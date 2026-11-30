@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Kiểm thư mục docs/requests/<ngày>-<slug>/: nguồn AC, ID AC, header plan.md, độ phủ AC bởi plan.md/tasks.md, AC nào chưa có test nhắc tới, mục "Ảnh hưởng spec" của design.md (W10–W14, W23 khi repo chưa có spec sống nào) và thư mục parts/ (Bảng part W19, AC trong design của part W20), khối `calc:` của AC tính lại bằng evalCalc (W22).
+// Kiểm thư mục docs/requests/<ngày>-<slug>/: nguồn AC, ID AC, header plan.md, độ phủ AC bởi plan.md/tasks.md, AC nào chưa có test nhắc tới, mục "Ảnh hưởng spec" của design.md (W10–W14, W23 khi repo chưa có spec sống nào) và thư mục parts/ (Bảng part W19, AC trong design của part W20), khối `calc:` của AC tính lại bằng evalCalc (W22), dòng **UI dùng:** của task FE-UI (W24).
 // Cách dùng: <thư-mục> [--tests <path>…] [--base <ref>] [--strict]. --base <ref> bật W13 (spec bị ảnh hưởng chưa đổi kể từ ref) và giới hạn W7 vào dòng test thêm từ ref. Chỉ cảnh báo; exit 1 chỉ khi --strict mà có cảnh báo, exit 2 khi sai đối số.
 // Chỉ dùng built-in của Node để chạy được ở project đích mà không cài thêm gì.
 import fs from 'node:fs';
@@ -292,14 +292,18 @@ export function checkRequest(texts, { readTest, override, readSpec, linkExists, 
       if (!/^###\s+Task\s+\d+/.test(l)) return;
       let kind;
       let tdd;
+      let hasUi = false;
       for (let j = i + 1; j < pl.length && !/^#{1,3}\s/.test(pl[j]); j++) {
         const m = pl[j].match(/^\*\*Kind:\*\*\s*(.*)$/);
         if (m && kind === undefined) kind = m[1].trim();
         const t = pl[j].match(/^\*\*TDD:\*\*\s*(.*)$/);
         if (t && !tdd) tdd = { line: j + 1, ...parseTddLine(t[1]) };
+        const u = pl[j].match(/^\*\*UI dùng:\*\*\s*(.*)$/);
+        if (u && u[1].trim()) hasUi = true;
       }
       if (kind === undefined) warn(pf, i + 1, 'W17', 'Task thiếu dòng **Kind:**');
       else if (!TASK_KINDS.includes(kind)) warn(pf, i + 1, 'W18', `Kind "${kind}" không hợp lệ, cần một trong: ${TASK_KINDS.join(' | ')}`);
+      if (kind === 'FE-UI' && !hasUi) warn(pf, i + 1, 'W24', 'Task FE-UI thiếu dòng **UI dùng:** (component trong project-knowledge/ui-inventory.md sẽ dùng)');
       if (!tdd) return;
       if (tdd.error) warn(pf, tdd.line, 'W21', tdd.error);
       else if (tdd.value === 'có' && !TDD_ALLOWED_KINDS.includes(kind)) {
