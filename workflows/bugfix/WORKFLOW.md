@@ -53,12 +53,12 @@ Mỗi bước có đủ 8 trường. Bước kết thúc bằng checkpoint ngư�
 - **Thực hiện:** session chính
 - **Đầu vào:** mô tả bug / stacktrace của người dùng
 - **Hành động:** làm rõ hành vi mong đợi vs hành vi thực tế; xác định phía bị ảnh hưởng (backend/frontend/cả
-  hai).
+  hai). Phía FE mà project đích thiếu `project-knowledge/ui-inventory.md` → chỉ ghi cảnh báo vào Evidence, không dừng, không chạy skill `frontend-ui-inventory`.
 - **Ràng buộc:** không phỏng đoán nguyên nhân ở bước này; không sửa code.
 - **Đầu ra:** mô tả "mong đợi vs thực tế" + phía BE/FE ghi rõ.
 - **Gate:** hành vi mong đợi vs thực tế + phía BE/FE ghi rõ.
 - **Khi fail:** mô tả bug không đủ để phân biệt mong đợi vs thực tế → hỏi lại người dùng.
-- **Evidence:** report bước.
+- **Evidence:** report bước; phía FE mà project đích thiếu `project-knowledge/ui-inventory.md` thì thêm một dòng cảnh báo.
 
 ### Bước 3 — Tái hiện
 

@@ -78,4 +78,17 @@ export default async function run({ ok, ctx }) {
   // AC7.1: skill nằm trong danh sách published
   const pub = JSON.parse(read('plugins', '_published.json')).published;
   ok(pub.includes('frontend/frontend-ui-inventory'), 'AC7.1: _published.json có frontend/frontend-ui-inventory');
+
+  // AC5.1, AC5.2: workflow feature đề nghị quét, workflow bugfix cảnh báo khi thiếu inventory
+  const feature = read('workflows', 'feature', 'WORKFLOW.md');
+  ok(feature.includes('frontend-ui-inventory'), 'AC5.1: workflows/feature/WORKFLOW.md nhắc frontend-ui-inventory');
+  const bugfix = read('workflows', 'bugfix', 'WORKFLOW.md');
+  ok(bugfix.includes('ui-inventory.md'), 'AC5.2: workflows/bugfix/WORKFLOW.md nhắc ui-inventory.md');
+
+  // AC6.1: frontend-init tạo inventory qua skill và giữ invoke: once, disable-model-invocation: true
+  const init = read('plugins', 'frontend', 'skills', 'frontend-init', 'SKILL.md');
+  const initFm = (init.match(/^---\n([\s\S]*?)\n---/) || [, ''])[1];
+  ok(init.includes('frontend-ui-inventory'), 'AC6.1: frontend-init SKILL.md nhắc frontend-ui-inventory');
+  ok(/^invoke: once$/m.test(initFm), 'AC6.1: frontend-init giữ invoke: once');
+  ok(/^disable-model-invocation: true$/m.test(initFm), 'AC6.1: frontend-init giữ disable-model-invocation: true');
 }
