@@ -34,6 +34,19 @@ export default async function run({ ok, ctx }) {
   const leaked = fs.existsSync(initDir) ? fs.readdirSync(initDir).filter((f) => f.startsWith('ui-inventory')) : [];
   ok(leaked.length === 0, `AC1.4: không có ui-inventory* trong artifact-templates/project-knowledge (thấy: ${leaked.join(', ') || 'không'})`);
 
+  // AC2.1, AC2.2: 4 skill FE đọc inventory và nêu tên skill tạo ra nó
+  for (const id of ['frontend-implement', 'frontend-refactor', 'frontend-data-integration', 'frontend-fix']) {
+    const body = read('plugins', 'frontend', 'skills', id, 'SKILL.md');
+    ok(body.includes('project-knowledge/ui-inventory.md'), `AC2.1: ${id} nhắc project-knowledge/ui-inventory.md`);
+    ok(body.includes('frontend-ui-inventory'), `AC2.2: ${id} nhắc skill frontend-ui-inventory`);
+  }
+
+  // AC2.4: mục 1 của "Thứ tự ưu tiên" nêu inventory trước component library
+  const mapping = read('plugins', 'frontend', 'skills', 'frontend-implement', 'references', 'component-mapping.md');
+  const order = (mapping.match(/## Thứ tự ưu tiên\n\n([\s\S]*?)\n\n## /) || [, ''])[1];
+  const first = (order.match(/^1\. (.*)$/m) || [, ''])[1];
+  ok(first.includes('ui-inventory.md'), 'AC2.4: mục 1 của Thứ tự ưu tiên nhắc ui-inventory.md');
+
   // AC7.1: skill nằm trong danh sách published
   const pub = JSON.parse(read('plugins', '_published.json')).published;
   ok(pub.includes('frontend/frontend-ui-inventory'), 'AC7.1: _published.json có frontend/frontend-ui-inventory');

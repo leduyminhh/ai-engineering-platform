@@ -25,6 +25,7 @@ gọi khi cần — không thuộc chuỗi bắt buộc.
 ## Quy trình
 
 ### 0. Nạp context (BẮT BUỘC — đọc TRƯỚC khi sinh)
+- Đọc `project-knowledge/ui-inventory.md` (component dùng chung đã có, mục Cấm). Thiếu file → DỪNG, đề nghị chạy skill `frontend-ui-inventory` trước; không dựng component khi chưa có inventory.
 - Đọc `project-knowledge/`: **kiến trúc UI đã chọn** (`architecture.md` — Feature-Based / FSD / Micro-FE),
   `design-system.md` (design tokens + nguyên tắc UI), `component-map.md`, `code-convention.md`,
   `tech-stack.yml`.
@@ -69,6 +70,7 @@ tương tác nhìn thấy) TRƯỚC khi sinh code. Cách rút cho từng dạng:
 
 ### 4. Verify (Definition of Done)
 Theo [references/fidelity-checklist.md](references/fidelity-checklist.md):
+- Task tạo component dùng chung mới: cập nhật dòng tương ứng trong `project-knowledge/ui-inventory.md` ngay trong cùng task.
 - `tsc` + lint (`eslint-plugin-boundaries` / Steiger của kiến trúc) + build xanh.
 - Fidelity self-check: cấu trúc, token, các state (hover/disabled/loading/empty), a11y cơ bản.
 - Nêu rõ phần **ước lượng** (nhất là từ ảnh) — độ trung thực pixel không tự verify tuyệt đối được.

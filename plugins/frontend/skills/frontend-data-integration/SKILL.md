@@ -49,6 +49,7 @@ nối); không dùng "đảm bảo / an toàn tuyệt đối"; luôn nêu rủi 
 
 ### 0. Nạp context (BẮT BUỘC — đọc TRƯỚC khi viết)
 
+- Đọc `project-knowledge/ui-inventory.md` (component dùng chung đã có). Thiếu file → DỪNG, đề nghị chạy skill `frontend-ui-inventory` trước.
 - Đọc `project-knowledge/`: `architecture.md` (Feature-Based / FSD / Micro-FE), `code-convention.md`,
   `tech-stack.yml`.
 - Đối chiếu blueprint kiến trúc ship kèm ở `architecture/react-<feature-based|fsd|micro-frontend>.template.md` để

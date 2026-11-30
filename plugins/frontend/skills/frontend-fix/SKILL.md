@@ -85,6 +85,7 @@ re-scan Bước 9 sạch.
 ## Quy trình — cổng F1–F5
 
 ### 0. Nạp context
+- Đọc `project-knowledge/ui-inventory.md`. Thiếu file → ghi cảnh báo "thiếu project-knowledge/ui-inventory.md (chạy skill `frontend-ui-inventory`)" vào báo cáo rồi làm tiếp; không dừng.
 - Nhận **oracle** (một loại ở "Oracle chấp nhận"; test: lệnh chạy + kỳ vọng đỏ → xanh) và **danh sách file được
   sửa** từ bước gọi. Thiếu một trong hai → DỪNG, hỏi.
 - Đọc `project-knowledge/architecture.md`, `code-convention.md`; dò lệnh THẬT từ `package.json` (`tsc --noEmit`,
