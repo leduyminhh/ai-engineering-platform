@@ -1,6 +1,6 @@
 # Thiết kế: project có mã nhưng không có thư mục UI dùng chung vẫn có ui-inventory.md
 - Ngày: 2026-11-30
-- Trạng thái: approved
+- Trạng thái: merged 75e49eca
 - Requirement: không có
 ## Vấn đề và lý do
 Request `2026-11-30-fe-ui-inventory` (AC1.7, cách hiểu B) cho chế độ khung rỗng chỉ với project mới. Project có mã mà không có thư mục UI dùng chung (component để trong từng feature, Next.js `app/` không có `components`) chỉ nhận câu "hỏi đường dẫn": không có đường dẫn nào để đưa, nên skill `frontend-ui-inventory` không ghi được file, còn `frontend-implement`, `frontend-refactor`, `frontend-data-integration` dừng khi thiếu file. Task FE của project đó bị chặn. Final review lần 2 của request đó gọi đây là `major` ngoài AC; người dùng chọn hướng "cho trả lời 'không có' rồi ghi khung rỗng qua cổng ⏸" ở G3 (2026-11-30).
