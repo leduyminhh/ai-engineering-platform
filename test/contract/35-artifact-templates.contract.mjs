@@ -520,6 +520,35 @@ export default async function run({ ok, ctx }) {
     ok(JSON.stringify(cr.TDD_ALLOWED_KINDS) === JSON.stringify(['BE', 'TOOLING']), 'AC5.1: TDD_ALLOWED_KINDS = BE, TOOLING');
   }
 
+  // 8b. check-request.mjs: dòng **UI dùng:** của task FE-UI (W24), một hành vi nhiều đầu vào.
+  {
+    const cr = await import(pathToFileURL(path.join(CORE_DIR, 'skills', 'artifact-templates', 'scripts', 'check-request.mjs')).href);
+    const design = ['# T', '## 3. Tiêu chí chấp nhận', '- [ ] **AC1.1** — Given a When b Then c', ''].join('\n');
+    const task = (n, kind, ui) => [`### Task ${n}: t`, `**Kind:** ${kind}`, ...(ui === null ? [] : [`**UI dùng:** ${ui}`])];
+    const planOf = (...tasks) => ['# Plan', '**Goal:** x', '**Spec:** design.md', '**Phủ AC:** AC1.1', ...tasks.flat(), ''].join('\n');
+    const w24Of = (files) => cr.checkRequest({ 'design.md': design, ...files }).filter((w) => w.code === 'W24');
+    const cases = [
+      { name: 'FE-UI thiếu dòng → W24', plan: planOf(task(1, 'FE-UI', null)), want: 1 },
+      { name: 'FE-UI có nội dung → sạch', plan: planOf(task(1, 'FE-UI', '`AppButton`')), want: 0 },
+      { name: 'FE-UI dòng để trống → W24', plan: planOf(task(1, 'FE-UI', '')), want: 1 },
+      { name: 'FE-UI dòng chỉ khoảng trắng → W24', plan: planOf(task(1, 'FE-UI', '   ')), want: 1 },
+      { name: 'FE-INT thiếu dòng → sạch', plan: planOf(task(1, 'FE-INT', null)), want: 0 },
+      { name: 'BE thiếu dòng → sạch', plan: planOf(task(1, 'BE', null)), want: 0 },
+      { name: 'DOCS thiếu dòng → sạch', plan: planOf(task(1, 'DOCS', null)), want: 0 },
+      { name: 'plan không có task → sạch', plan: planOf(), want: 0 },
+    ];
+    for (const c of cases) {
+      ok(w24Of({ 'plan.md': c.plan }).length === c.want, `AC3.1: check-request UI dùng: ${c.name}`);
+    }
+    // Task đầu thiếu, task sau có: dòng của task sau không được tính cho task đầu.
+    const adj = w24Of({ 'plan.md': planOf(task(1, 'FE-UI', null), task(2, 'FE-UI', '`AppButton`')) });
+    ok(adj.length === 1 && adj[0].line === 5, 'AC3.1: check-request UI dùng: hai task liền nhau, chỉ task đầu bị W24 ở dòng heading của nó');
+    // Plan của part: cùng luật, file báo là parts/<nn>-<part-slug>/plan.md.
+    const partPlan = ['# Plan part', '**Goal:** x', '**Spec:** ../../design.md', '**Phủ AC:** AC1.1', ...task(1, 'FE-UI', null), ''].join('\n');
+    const pw = w24Of({ 'parts/01-a/plan.md': partPlan });
+    ok(pw.length === 1 && pw[0].file === 'parts/01-a/plan.md', 'AC3.2: check-request UI dùng: plan part có FE-UI thiếu dòng → đúng 1 W24 mang file parts/01-a/plan.md');
+  }
+
   // 9. check-request.mjs: thư mục parts/ (W19, W20, W6/W7/W16 trên hợp plan), một hành vi nhiều đầu vào.
   {
     const cr = await import(pathToFileURL(path.join(CORE_DIR, 'skills', 'artifact-templates', 'scripts', 'check-request.mjs')).href);
