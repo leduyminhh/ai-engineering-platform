@@ -25,6 +25,7 @@
     "frontend:frontend-data-integration",
     "frontend:frontend-e2e-testing",
     "frontend:frontend-performance",
+    "frontend:frontend-ui-inventory",
     "engineering:engineering-quality-gate",
     "engineering:engineering-spec-writing",
     "engineering:engineering-writing-style",

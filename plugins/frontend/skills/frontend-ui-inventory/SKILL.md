@@ -1,6 +1,6 @@
 ---
 name: frontend-ui-inventory
-description: "Quét mã nguồn frontend đã có để ghi project-knowledge/ui-inventory.md: component dùng chung, token, import cấm, cấu hình ESLint đề xuất, sau khi duyệt bảng. Dùng khi người dùng muốn \"quét component dùng chung\", \"liệt kê UI đang dùng\", \"lập inventory UI\", \"cập nhật ui-inventory\". Không dùng khi dựng khung project mới → frontend-init; soát tái dùng UI trong PR → frontend-code-review; kiểm quy ước đặt tên → engineering-convention-enforce."
+description: "Quét mã nguồn frontend để ghi project-knowledge/ui-inventory.md: component dùng chung, token, import cấm, ESLint đề xuất; chưa có thư mục UI thì ghi khung rỗng. Dùng khi người dùng muốn \"quét component dùng chung\", \"liệt kê UI đang dùng\", \"lập inventory UI\", \"cập nhật ui-inventory\". Không dùng khi dựng khung project mới → frontend-init; soát tái dùng UI trong PR → frontend-code-review; kiểm quy ước đặt tên → engineering-convention-enforce."
 order: 12
 title: "Frontend UI Inventory — Quét component dùng chung ra project-knowledge (recipe on-demand)"
 runsIn: execute
@@ -80,7 +80,7 @@ tái dùng UI trong một PR; skill này chỉ lập và cập nhật inventory.
 - Trình bảng tóm tắt cho người dùng: số component, số hàng thay đổi so với file cũ, các dòng `[giả định]`, nội dung `## Rule lint đề xuất`.
 - Chờ người dùng đồng ý trong chính lượt này rồi mới ghi. Không đồng ý thì dừng, không ghi.
 - Ghi theo [mẫu](references/ui-inventory.template.md) vào `project-knowledge/ui-inventory.md` MỘT lần, gồm cả mục `## Rule lint đề xuất`. Header: **Import gốc** là thư mục UI dùng chung,
-  **Lib nền** là danh sách package, **Ngày quét** là ngày hôm nay, **Commit quét** chỉ đọc bằng `git rev-parse --short HEAD`.
+  **Lib nền** là danh sách package, **Ngày quét** là ngày hôm nay, **Commit quét** chỉ đọc bằng `git rev-parse --short HEAD`, là `chưa có` khi không có git hoặc HEAD.
 
 ### 8. Ghi vào config ESLint (hỏi riêng)
 

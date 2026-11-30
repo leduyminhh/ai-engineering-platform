@@ -162,8 +162,8 @@ export default async function run({ ok, ctx }) {
       ok((rd.split('\n').find((l) => l.startsWith('| WF09 |')) ?? '').includes('frontend-performance-analyst'),
         `${f}: WF09 liệt kê frontend-performance-analyst`);
     }
-    ok(flat23(fs.readFileSync(path.join(REPO_ROOT, 'CLAUDE.md'), 'utf8')).includes('`frontend` (10 skills published'),
-      'CLAUDE.md: frontend 10 skill published (gồm frontend-performance)');
+    ok(flat23(fs.readFileSync(path.join(REPO_ROOT, 'CLAUDE.md'), 'utf8')).includes('`frontend` (12 skills published'),
+      'CLAUDE.md: frontend 12 skill published (gồm frontend-performance)');
     ok(flat23(fs.readFileSync(path.join(REPO_ROOT, 'CLAUDE.md'), 'utf8')).includes('`frontend-performance`'),
       'CLAUDE.md: nêu frontend-performance');
   }

@@ -56,7 +56,7 @@ Mục đích: artefact đo và build không lọt vào git. Chỉ thêm dòng c�
 ### 4. Tài liệu đặc thù frontend (nhẹ)
 - `project-knowledge/design-system.md`: design tokens + nguyên tắc UI (mô tả, không code).
 - `project-knowledge/component-map.md`: cây component/màn hình dự kiến (mô tả).
-- `project-knowledge/ui-inventory.md`: khung rỗng qua skill `frontend-ui-inventory` (chế độ khung rỗng; project mới chưa có thư mục UI dùng chung nên không qua cổng ⏸). Chỉ khi file chưa có; đã có thì giữ nguyên.
+- `project-knowledge/ui-inventory.md`: khung rỗng qua skill `frontend-ui-inventory` (chế độ khung rỗng; project mới chưa có thư mục UI dùng chung nên không qua cổng ⏸). Chỉ khi framework ở bước 3 là React (skill chỉ phủ React/TypeScript; framework Khác thì bỏ dòng này và báo người dùng) và file chưa có; đã có thì giữ nguyên.
 
 ### 5. Sau khi tạo
 1. Liệt kê cây thư mục đã tạo.

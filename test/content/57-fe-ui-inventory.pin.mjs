@@ -84,6 +84,10 @@ export default async function run({ ok, ctx }) {
   const pub = JSON.parse(read('plugins', '_published.json')).published;
   ok(pub.includes('frontend/frontend-ui-inventory'), 'AC7.1: _published.json có frontend/frontend-ui-inventory');
 
+  // Gói Cowork có skill mới, như các skill FE còn lại
+  const cowork = JSON.parse(read('plugins', '_cowork.json')).skills;
+  ok(cowork.includes('frontend:frontend-ui-inventory'), '_cowork.json: có frontend:frontend-ui-inventory');
+
   // AC5.1, AC5.2: workflow feature đề nghị quét, workflow bugfix cảnh báo khi thiếu inventory
   const feature = read('workflows', 'feature', 'WORKFLOW.md');
   ok(feature.includes('frontend-ui-inventory'), 'AC5.1: workflows/feature/WORKFLOW.md nhắc frontend-ui-inventory');
