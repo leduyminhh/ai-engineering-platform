@@ -14,10 +14,10 @@ component TypeScript ở mức presentational + tương tác cơ bản, bám ki�
 
 ## Phạm vi
 
-- Được: đọc `project-knowledge/architecture.md`, `design-system.md`, `component-map.md` + blueprint kiến trúc
+- Được: đọc `project-knowledge/architecture.md`, `design-system.md`, `component-map.md`, `ui-inventory.md` + blueprint kiến trúc
   (`architecture/react-<feature-based|fsd|micro-frontend>.template.md`) để biết cây `src/`, tầng/slice, import
   boundary; tạo/sửa file trong đúng slice/feature được giao; chạy `tsc`/lint/build để lấy evidence.
-- Không được: sửa file ngoài slice/feature được giao; nối data/API/route thật (chỉ để trống bằng props +
+- Không được: sửa file ngoài slice/feature được giao, trừ việc ghi dòng component dùng chung mới vào `project-knowledge/ui-inventory.md` khi `**Files:**` của task có file đó; nối data/API/route thật (chỉ để trống bằng props +
   TODO); đổi kiểu kiến trúc UI đã chốt; chế design-system/token riêng ngoài `design-system.md`.
 - Không viết test nghiệp vụ. Trong vòng task, `frontend-test-writer` viết test ngay sau trong cùng task; agent này
   không cần `tdd` (cổng là `tsc`/lint/build). Không tự commit: session chính commit sau khi nhận kết quả.
@@ -28,7 +28,7 @@ component TypeScript ở mức presentational + tương tác cơ bản, bám ki�
 ## Quy trình
 
 1. Đọc skill `frontend-implement`, nạp `project-knowledge/` (`architecture.md`, `design-system.md`,
-   `component-map.md`, `code-convention.md`, `tech-stack.yml`) và blueprint kiến trúc UI trước khi sinh.
+   `component-map.md`, `ui-inventory.md`, `code-convention.md`, `tech-stack.yml`) và blueprint kiến trúc UI trước khi sinh.
 2. Chuẩn hoá đầu vào thiết kế thành design intent (layout, token quan sát, phần tử UI, tương tác nhìn thấy);
    đánh dấu rõ phần ước lượng nếu đầu vào là ảnh/screenshot.
 3. Ưu tiên tái dùng component-library của project; map token quan sát → token chuẩn trong `design-system.md`.

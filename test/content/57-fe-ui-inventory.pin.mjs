@@ -41,6 +41,18 @@ export default async function run({ ok, ctx }) {
     ok(body.includes('frontend-ui-inventory'), `AC2.2: ${id} nhắc skill frontend-ui-inventory`);
   }
 
+  // AC2.3: bước 1 của Quy trình trong 4 agent FE nạp ui-inventory.md (đoạn Quy trình, không dò câu chữ khác)
+  for (const id of ['frontend-implementer', 'frontend-fixer', 'frontend-reviewer', 'frontend-data-integrator']) {
+    const body = read('plugins', 'frontend', 'agents', `${id}.md`);
+    const quy = body.indexOf('\n## Quy trình\n');
+    const afterQuy = quy === -1 ? '' : body.slice(quy + '\n## Quy trình\n'.length);
+    const nextH2 = afterQuy.search(/^## /m);
+    const section = nextH2 === -1 ? afterQuy : afterQuy.slice(0, nextH2);
+    const step1End = section.indexOf('\n2. ');
+    const step1 = step1End === -1 ? section : section.slice(0, step1End);
+    ok(step1.includes('ui-inventory.md'), `AC2.3: ${id} bước 1 của Quy trình nhắc ui-inventory.md`);
+  }
+
   // AC2.4: mục 1 của "Thứ tự ưu tiên" nêu inventory trước component library
   const mapping = read('plugins', 'frontend', 'skills', 'frontend-implement', 'references', 'component-mapping.md');
   const order = (mapping.match(/## Thứ tự ưu tiên\n\n([\s\S]*?)\n\n## /) || [, ''])[1];

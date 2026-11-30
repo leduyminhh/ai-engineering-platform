@@ -25,7 +25,7 @@ Hiện thực tầng data cho component đã có, bám contract làm nguồn s�
 
 ## Quy trình
 
-1. Đọc skill `frontend-data-integration`, `project-knowledge/architecture.md`, contract liên quan.
+1. Đọc skill `frontend-data-integration`, `project-knowledge/architecture.md`, `project-knowledge/ui-inventory.md`, contract liên quan.
 2. Kiểm I1 (contract có và không drift) → không đạt thì dừng, báo.
 3. Dò codegen và thư viện data sẵn có (I2); chưa có → dừng, đề xuất, chờ người dùng chọn.
 4. Dùng type sinh từ contract; viết hook đúng tầng; nối ở container/page; đủ 4 trạng thái (I3, I4).

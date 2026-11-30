@@ -22,7 +22,7 @@ Reviewer frontend: đọc diff hoặc module được giao, tìm lỗi correctne
 ## Quy trình
 
 1. Đọc skill `frontend-code-review`, chốt scope (diff/PR/module), đọc diff thật (`git diff`), nạp
-   `project-knowledge/` (`architecture.md`, `code-convention.md`, `design-system.md`) + blueprint kiến trúc UI
+   `project-knowledge/` (`architecture.md`, `code-convention.md`, `design-system.md`, `ui-inventory.md`) + blueprint kiến trúc UI
    tương ứng (Feature-Based/FSD/Micro-FE).
 2. Review theo các trục cố định của skill: correctness, thiết kế & bám boundary, đơn giản hoá & tái dùng,
    a11y, readability & naming, test coverage.
