@@ -16,15 +16,15 @@
     "hash": "339c8dabc39e113e3f04fcc9a4d7df9fc63cbeb10541a8529bae813b84647d50"
   },
   "frontend": {
-    "version": "1.18.0",
-    "hash": "2b4ebb7745299514710906fcaff0fa11fd33d79eefe1a8b2998441fd2d5a182a"
+    "version": "1.18.1",
+    "hash": "273f170a5a292c2f1dae92e0f064e3dc2d64d765b00e49601db6088899e32252"
   },
   "ops": {
     "version": "2.2.0",
     "hash": "da8d99451b20b7ebe34bf66ca431877df0ff4ac2d274fd60a07d292778db8ca7"
   },
   "workflows": {
-    "version": "3.17.6",
-    "hash": "ae215b0206085b242878fd5e0a829cfc06a644b8dc21c019395d13ca9f9a5611"
+    "version": "3.17.7",
+    "hash": "61f62337f384f005af81c8fc7063f4f8fd0a51bc138734b0000c82d0b469cbcf"
   }
 }
