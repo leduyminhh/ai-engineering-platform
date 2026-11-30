@@ -1,0 +1,13 @@
+{
+  "positive": [
+    "Quét thư mục components xem đang có những component dùng chung nào, rồi ghi ra project-knowledge.",
+    "Liệt kê UI đang dùng trong project React này và đếm mỗi component được import ở bao nhiêu chỗ.",
+    "Lập inventory UI cho project này để agent sau dùng đúng component chung, đừng dựng lại.",
+    "Cập nhật ui-inventory cho project, giữ nguyên phần ghi chú của team."
+  ],
+  "negative": [
+    "Dựng khung thư mục và tài liệu cho project frontend mới chưa có code.",
+    "Tách component này thành hai và đổi style cho gọn code luôn đi.",
+    "Review PR này xem có dựng lại component đã có không và đánh giá severity."
+  ]
+}

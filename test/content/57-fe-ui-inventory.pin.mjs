@@ -1,0 +1,40 @@
+// Pin: docs/requests/2026-11-30-fe-ui-inventory — skill frontend-ui-inventory, template của project-knowledge/ui-inventory.md và đăng ký publish.
+
+export default async function run({ ok, ctx }) {
+  const { fs, path, REPO_ROOT } = ctx;
+  const read = (...p) => fs.readFileSync(path.join(REPO_ROOT, ...p), 'utf8');
+  const skillDir = ['plugins', 'frontend', 'skills', 'frontend-ui-inventory'];
+  const skill = read(...skillDir, 'SKILL.md');
+  const fm = (skill.match(/^---\n([\s\S]*?)\n---/) || [, ''])[1];
+
+  // AC1.1: frontmatter cho skill model gọi được, không tắt model invocation
+  ok(/^name: frontend-ui-inventory$/m.test(fm), 'AC1.1: frontmatter name là frontend-ui-inventory');
+  ok(/^invoke: per-request$/m.test(fm), 'AC1.1: frontmatter invoke là per-request');
+  ok(!/^disable-model-invocation:/m.test(fm), 'AC1.1: frontmatter không có disable-model-invocation');
+
+  // AC1.7: skill chạy ở giai đoạn execute, không có thư mục scripts/
+  ok(/^runsIn: execute$/m.test(fm), 'AC1.7: frontmatter runsIn là execute');
+  ok(!fs.existsSync(path.join(REPO_ROOT, ...skillDir, 'scripts')), 'AC1.7: skill không có thư mục scripts/');
+
+  // AC1.2: template có đủ 6 heading theo đúng thứ tự, bảng Component có đúng cột
+  const tpl = read(...skillDir, 'references', 'ui-inventory.template.md');
+  const headings = [...tpl.matchAll(/^## (.+)$/gm)].map((m) => m[1]);
+  const want = ['Component dùng chung', 'Token', 'Pattern trạng thái', 'Cấm', 'Rule lint đề xuất', 'Ghi chú của team'];
+  ok(JSON.stringify(headings) === JSON.stringify(want), 'AC1.2: template có đúng 6 heading theo thứ tự quy định');
+  const cols = '| Component | Import | Dùng khi | Variant/props chính | Thay cho | Số chỗ dùng |';
+  ok(tpl.includes(cols), 'AC1.2: bảng Component dùng chung có đúng 6 cột');
+
+  // AC1.3: dòng header
+  for (const key of ['Import gốc', 'Lib nền', 'Ngày quét', 'Commit quét']) {
+    ok(tpl.includes(`**${key}:**`), `AC1.3: template có dòng header ${key}`);
+  }
+
+  // AC1.4: template không nằm trong thư mục artifact-templates mà aip init --full chép vào mọi project
+  const initDir = path.join(REPO_ROOT, 'core', 'skills', 'artifact-templates', 'references', 'project-knowledge');
+  const leaked = fs.existsSync(initDir) ? fs.readdirSync(initDir).filter((f) => f.startsWith('ui-inventory')) : [];
+  ok(leaked.length === 0, `AC1.4: không có ui-inventory* trong artifact-templates/project-knowledge (thấy: ${leaked.join(', ') || 'không'})`);
+
+  // AC7.1: skill nằm trong danh sách published
+  const pub = JSON.parse(read('plugins', '_published.json')).published;
+  ok(pub.includes('frontend/frontend-ui-inventory'), 'AC7.1: _published.json có frontend/frontend-ui-inventory');
+}

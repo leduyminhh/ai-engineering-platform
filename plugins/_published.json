@@ -23,6 +23,7 @@
     "frontend/frontend-e2e-testing",
     "frontend/frontend-performance",
     "frontend/frontend-manual-check",
+    "frontend/frontend-ui-inventory",
     "data/data-db-migration",
     "engineering",
     "ops"

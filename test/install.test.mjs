@@ -208,7 +208,7 @@ ok(claudeCliScope('global') === 'user' && claudeCliScope('project') === 'project
   for (const s of ['frontend/frontend-data-integration', 'frontend/frontend-e2e-testing']) {
     ok(feOff && feOff.skillIds.includes(s), `offeredCatalog: offer ${s} (đã publish)`);
   }
-  ok(feOff && feOff.skillIds.length === 11, 'offeredCatalog: offer đủ 11 skill frontend đã publish');
+  ok(feOff && feOff.skillIds.length === 12, 'AC7.6: offeredCatalog: offer đủ 12 skill frontend đã publish');
 }
 
 // ── unit: wizardReportModel — report "phần nào cài được qua wizard" (offered vs draft) ──
