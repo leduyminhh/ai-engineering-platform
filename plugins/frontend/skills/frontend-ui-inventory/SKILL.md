@@ -18,7 +18,7 @@ tái dùng UI trong một PR; skill này chỉ lập và cập nhật inventory.
 
 ## Tiền đề
 
-- Project có `package.json` ở gốc và mã React/TypeScript. Không có mã UI và chưa có `ui-inventory.md` thì chuyển sang chế độ khung rỗng (bước 2).
+- Project có mã React/TypeScript (`package.json` ở gốc nếu đã có). Chưa có thư mục UI dùng chung và chưa có `ui-inventory.md` (vd project mới từ `frontend-init`, chưa có `package.json`) thì chuyển sang chế độ khung rỗng (bước 2).
 - Đọc `project-knowledge/architecture.md` và `source-structure.md` nếu có; chúng là nguồn ưu tiên để biết thư mục UI dùng chung.
 
 ## Phạm vi
@@ -34,7 +34,7 @@ tái dùng UI trong một PR; skill này chỉ lập và cập nhật inventory.
 - Đọc `project-knowledge/architecture.md`, `source-structure.md` nếu có; ghi lại thư mục UI dùng chung mà chúng nêu.
 - Đọc `project-knowledge/ui-inventory.md` nếu đã có: giữ lại chữ của `## Ghi chú của team` và cột `Dùng khi` đã được người duyệt sửa.
 - Đọc `package.json`: lấy các package UI đã cài (vd `@mui/material`, `antd`, `@chakra-ui/react`, `@radix-ui/*`,
-  `primereact`, `tailwindcss`). Tập này là **Lib nền**.
+  `primereact`, `tailwindcss`). Tập này là **Lib nền**; không có `package.json` thì **Lib nền** để trống.
 
 ### 2. Xác định thư mục UI dùng chung
 
