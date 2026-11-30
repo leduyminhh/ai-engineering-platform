@@ -38,6 +38,18 @@ Các mục dưới do session chính đề xuất và chưa được người d�
 - **G1k — từ builder check:** (1) `self-review.md` giữ đúng 6 mục, kiểm `**UI dùng:**` bằng một câu gộp vào mục 6, vì pin `31-workflow-self-sufficient` và các chỗ ghi "6 mục" ghim con số này; (2) hai test đang ghim 11 skill frontend published (`test/install.test.mjs`, `test/content/12-frontend-performance.pin.mjs`) đổi sang 12, chỉ đổi số và danh sách id (AC7.6); (3) skill mới `runsIn: execute` như 10/11 skill frontend, không lọt vào gói Cowork (`pack.mjs` chỉ gom `runsIn: plan`); (4) chế độ khung rỗng không qua cổng ⏸ khi không có thư mục UI dùng chung (AC1.7); (5) skill gọi từ `workflow-feature` chạy sau câu trả lời tin gom, trên nhánh `feature/<slug>`; (6) không thêm eval cho skill mới (checklist `aip-add-content` không bắt buộc).
 - **Thứ tự task (cho plan):** thêm `_published.json` trước `test/routing/frontend-ui-inventory.json`, vì `routing-score` chỉ thấy id đã published; viết `description` rồi chạy `routing-score.mjs` ngay, trước các task nối. Task W24 chạy lại cả `test/contract/35-artifact-templates.contract.mjs` (có snapshot cảnh báo) và các pin `31`, `33`, `48` (có fixture `FE-UI`), vì W24 có thể chen vào số cảnh báo đang ghim.
 
+## Quyết định khi thực thi (Ruling)
+Chép từ ledger ở bước kết thúc nhánh, vì ledger nằm trong `.aip/` không vào nhánh:
+- Cách chạy: Subagent + review từng task (người dùng chọn).
+- Task 1 mở rộng `**Files:**` sang `plugins/frontend/.manifest.json`, chỉ sửa `description` để nêu `frontend-ui-inventory` (contract "manifest nêu đủ skill published" đỏ nếu thiếu); `version` bump ở Task 9.
+- Task 3 thêm vào Phạm vi của `frontend-implementer` một vế cho phép ghi dòng component mới vào `ui-inventory.md` khi `**Files:**` của task có file đó (agent không có `writeScope`, nên chỉ là câu chữ). Xử lý một finding `minor` của Task 2.
+- AC3.3 ghi W24 cạnh mô tả W17/W21 còn brief Task 6 ghi W17/W18: giữ nguyên chữ AC, `plan-structure.md` có W24 cạnh cả W17/W18 và W21. Mâu thuẫn do chép W21 vào AC từ builder check.
+- Task 8: `workflow-feature` chỉ đưa đề nghị vào tin gom ở Bước 2, skill chạy ở đầu Bước 3 trên `feature/<slug>`, không sửa `Ràng buộc` Bước 2 (Global Constraints chỉ cho thêm chữ ở Hành động/Evidence).
+- Task 8 vòng sửa mở rộng `**Files:**` sang `plugins/frontend/skills/frontend-ui-inventory/SKILL.md` (Tiền đề và bước 1) để project mới của `frontend-init`, chưa có `package.json` và chưa có mã, vào được chế độ khung rỗng.
+- Review cuối, `major` ngoài AC giữ mức gốc, chưa sửa: người dùng từ chối đề nghị `frontend-ui-inventory` ở Bước 2 thì task FE-UI/FE-INT đầu tiên ở Bước 5 sẽ dừng mà không được báo trước.
+- Review cuối, AC1.7 giữ văn bản hiện tại (cách hiểu A) cho tới khi người dùng chọn: chế độ khung rỗng cũng phủ project cũ có thư mục UI ngoài danh sách heuristic, khi đó inventory rỗng được ghi không qua cổng.
+- Số đo sau khi sửa: `npm test` cho `node test/validate.mjs --build` 9808 pass, 3 fail đúng ba tên của baseline; vì `npm test` là chuỗi `&&` nên 13 suite sau đó chạy riêng, đều exit 0 (`install` 353 pass, `wizard` 66, `args` 36, `transcript-stats` 10, `transcript-usage` 95, `eval-run` 26, `statusline` 38, `status` 95, `route` 68, các suite còn lại exit 0). Routing: positive 71%, negative 94%, lock 70/94. Chạy lại: `npm test`, rồi từng `node test/<tên>.test.mjs`.
+
 ## Tiêu chí chấp nhận
 Nằm ở [requirement.md](requirement.md) (AC1.1–AC7.6); không lặp ở đây.
 
