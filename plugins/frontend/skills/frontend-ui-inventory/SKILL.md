@@ -42,7 +42,7 @@ tái dùng UI trong một PR; skill này chỉ lập và cập nhật inventory.
 - Không có, thử heuristic theo thứ tự: `src/components`, `src/shared/ui`, `packages/ui*`, `src/ui`.
 - Có nhiều thư mục: quét tất cả và ghi chú từng thư mục trong bảng.
 - Không thư mục nào tồn tại:
-  - Project mới (định nghĩa ở Tiền đề) **và** `project-knowledge/ui-inventory.md` **chưa có**: chuyển sang **chế độ khung rỗng**, ghi template với bảng trống, bỏ qua cổng ⏸ (bước 7). `Ngày quét` là ngày hôm nay, `Commit quét` là `chưa có` khi không có git hoặc HEAD, các dòng giữ chỗ của `## Token`, `## Cấm`, `## Pattern trạng thái` ghi `chưa có`.
+  - Project mới (định nghĩa ở Tiền đề) **và** `project-knowledge/ui-inventory.md` **chưa có**: chuyển sang **chế độ khung rỗng**, ghi template với bảng trống, bỏ qua cổng ⏸ (bước 7). `Ngày quét` là ngày hôm nay, `Commit quét` đọc bằng `git rev-parse --short HEAD` khi có HEAD, là `chưa có` khi không có git hoặc HEAD; `Import gốc`, `Lib nền` và các dòng giữ chỗ của `## Token`, `## Cấm`, `## Pattern trạng thái`, `## Rule lint đề xuất` ghi `chưa có`. Khung rỗng kết thúc ngay sau khi ghi (bỏ bước 7, 8).
   - Mọi ca khác (project có mã, hoặc file đã có): dừng, không ghi file; báo người dùng thư mục không tìm thấy và hỏi đường dẫn đúng. Có đường dẫn thì quay lại bước 2 với đường dẫn đó và đi qua cổng ⏸ như quét lại.
 
 ### 3. Liệt kê component export
@@ -94,7 +94,7 @@ tái dùng UI trong một PR; skill này chỉ lập và cập nhật inventory.
 
 - Chỉ đọc mã nguồn và cấu hình. Ghi duy nhất `project-knowledge/ui-inventory.md`; config ESLint chỉ khi người dùng đồng ý rõ ở bước 8.
 - Không cài package, không chạy install hay build, không sửa mã nguồn.
-- Không đọc, in hay ghi file `.env`, khoá, credential.
+- Không chủ động mở, in hay ghi file `.env*`, khoá, credential.
 - Chỉ ghi token thiết kế (màu, spacing, font) vào inventory. Gặp giá trị giống khoá, token hay chuỗi kết nối (áp cho mọi file `.env*`) thì bỏ qua, chỉ nêu `file:dòng` trong báo cáo và mask giá trị.
 - Cột `Dùng khi` suy đoán luôn gắn `[giả định]` cho tới khi người duyệt sửa.
 - Cổng ⏸ trước khi ghi file, trừ chế độ khung rỗng ở bước 2 (chỉ project mới và `ui-inventory.md` chưa tồn tại).
