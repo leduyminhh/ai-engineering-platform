@@ -61,7 +61,7 @@ Task `DOCS` luôn có một step bắt buộc, đặt sau step viết nội dung
 
 `**TDD:** có` hoặc `**TDD:** không — <lý do>` (dấu `—`, lý do không rỗng), đặt sau `**Kind:**`. Thiếu dòng thì mặc định theo
 kind: `BE` = có, kind khác = không (`FE-UI` giữ test viết sau). `có` chỉ hợp lệ với `BE` và `TOOLING`; ca khác hoặc dòng
-sai thì `check-request.mjs` cảnh báo W21. Task `có` bị đòi `tdd.red`/`tdd.green` (task `TOOLING` ghi `red:` vào dòng
+sai thì `check-request.mjs` cảnh báo W21. Dòng `**UI dùng:**` của task `FE-UI` có cảnh báo riêng W24 (mục "Trường UI dùng"). Task `có` bị đòi `tdd.red`/`tdd.green` (task `TOOLING` ghi `red:` vào dòng
 ledger). `không — <lý do>` là ngoại lệ mà `engineering-tdd` yêu cầu người dùng đồng ý: plan được duyệt chính là sự đồng ý đó.
 
 Trong `workflow-feature` không tạo task kind `CT` hay `DB`: contract đã chốt ở Bước 3, đổi schema đã dừng ở Bước 2 để chạy
@@ -72,7 +72,7 @@ không đưa vào plan.
 
 `**UI dùng:**` là một dòng trong thân task, trước heading kế tiếp. Task `FE-UI` ghi tên component trong `project-knowledge/ui-inventory.md`
 mà task sẽ dùng, kèm component dùng chung mới nếu có (vd `**UI dùng:** Button, Modal; mới: EmptyState`). Task `FE-INT`
-đụng UI nên ghi, không bắt buộc. Task khác không cần dòng này; có thì ghi `không áp dụng (<lý do>)`.
+đụng UI nên ghi, không bắt buộc.
 
 `check-request.mjs` cảnh báo W24 khi task `FE-UI` thiếu dòng này hoặc dòng để trống. W24 chỉ là cảnh báo (exit 0; chỉ `--strict` đổi thành exit 1), không chặn plan.
 
