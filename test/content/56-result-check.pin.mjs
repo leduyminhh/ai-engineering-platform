@@ -193,6 +193,7 @@ export default async function run({ ok, ctx }) {
       ['block scalar |', 'status: completed\nsummary: "x"\ndoc_check: |\n  khẳng định -> nguồn -> kết quả\n  a -> b -> khớp'],
       ['khoá có giá trị kèm dòng thụt sâu hơn', 'status: completed\nsummary: "x"\ndoi_chieu: đối chiếu 35 khẳng định:\n  - chú thích PowerShell `#` bị bỏ\n  - out-null thêm ở Task 8'],
       ['flow có chữ theo sau', 'status: completed\nsummary: "x"\nremaining_risks: [] (fullEffective vẫn được import)'],
+      ['khoá lạ có chữ có dấu (map và mục list)', 'status: completed\nsummary: "x"\nnới_kiểm_review: không có\nghi_chú:\n  - { đối_chiếu: a, kết_quả: khớp }'],
       ['mục list mở bằng [nhãn]', 'status: completed\nsummary: "x"\nremaining_risks:\n  - [Unverified] chưa đo trên Linux\n  - "[Inference] nhiễu tải"'],
     ];
     for (const [name, body] of REAL) ok(check(body).ok === true, `AC7.2: ${name} đạt`);

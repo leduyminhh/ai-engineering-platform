@@ -197,7 +197,7 @@ function deeperText(lines, i, indent) {
   return [out.join('\n'), i];
 }
 
-const KEY_LINE = /^([A-Za-z_][\w.-]*):(?:\s+(.*))?$/;
+const KEY_LINE = /^([\p{L}_][\p{L}\p{N}_.-]*):(?:\s+(.*))?$/u;
 
 function parseNode(lines, i, indent, key, depth) {
   return lines[i].text.startsWith('-') ? parseList(lines, i, indent, key, depth) : parseMap(lines, i, indent, depth);
