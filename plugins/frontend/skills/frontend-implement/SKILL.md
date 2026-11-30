@@ -18,8 +18,9 @@ gọi khi cần — không thuộc chuỗi bắt buộc.
 ## Tiền đề
 
 - Project **đã chạy `frontend-init`** (có `project-knowledge/`: `architecture.md`, `design-system.md`,
-  `component-map.md`, `code-convention.md`, `tech-stack.yml`). Chưa có → đề nghị chạy `frontend-init`
+  `component-map.md`, `code-convention.md`, `tech-stack.yml`, `ui-inventory.md`). Chưa có → đề nghị chạy `frontend-init`
   trước; hoặc chạy với giả định an toàn và **ghi rõ giả định** (fail-loud), không âm thầm bịa chuẩn.
+  Giả định an toàn KHÔNG áp cho `ui-inventory.md`: thiếu file đó vẫn DỪNG theo Bước 0.
 - Mọi bối cảnh nằm trong FILE. Con người giữ chốt: **duyệt diff trước merge/push** (protected branch: mỗi commit).
 
 ## Quy trình
