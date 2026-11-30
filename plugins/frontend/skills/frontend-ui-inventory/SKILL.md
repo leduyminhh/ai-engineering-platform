@@ -18,7 +18,7 @@ tái dùng UI trong một PR; skill này chỉ lập và cập nhật inventory.
 
 ## Tiền đề
 
-- Project có mã React/TypeScript (`package.json` ở gốc nếu đã có). Chưa có thư mục UI dùng chung và chưa có `ui-inventory.md` (vd project mới từ `frontend-init`, chưa có `package.json`) thì chuyển sang chế độ khung rỗng (bước 2).
+- Dùng cho project frontend React/TypeScript, kể cả project mới vừa dựng từ `frontend-init` (chưa có mã, chưa có `package.json`). Chưa có thư mục UI dùng chung và chưa có `ui-inventory.md` thì chuyển sang chế độ khung rỗng (bước 2); `package.json` ở gốc nếu đã có.
 - Đọc `project-knowledge/architecture.md` và `source-structure.md` nếu có; chúng là nguồn ưu tiên để biết thư mục UI dùng chung.
 
 ## Phạm vi
