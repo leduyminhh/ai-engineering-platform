@@ -96,6 +96,12 @@ file trước.
 - **Đặt logic đúng tầng (altitude):** business rule nằm trong presentational thay vì hook/container/model;
   fetch leo lên component hiển thị; helper kỹ thuật lẫn vào tầng UI domain.
 - **Chết & thừa:** component/biến/prop không dùng, nhánh không bao giờ render, import thừa, comment lạc hậu.
+- **Tái dùng UI** (đối chiếu `project-knowledge/ui-inventory.md`: mục `## Component dùng chung`, `## Token`, `## Cấm`):
+  - Dựng lại component đã có trong `## Component dùng chung` (viết khối UI tương đương thay vì import) → **major**; nêu component có sẵn làm đề xuất thay thế.
+  - Import trực tiếp thứ nằm trong `## Cấm` → **major**.
+  - Literal màu/spacing nằm ngoài `## Token` → **minor**.
+  - Thiếu `ui-inventory.md` → ghi vào phần chưa soát rằng không kiểm được tiêu chí này; KHÔNG dựng finding, không dừng review.
+  - Khi đối tượng trùng là component đã có trong inventory, tiêu chí này thay mức minor của "Trùng lặp" ở trên.
 
 ## Trục 4 — A11y (khả năng tiếp cận)
 

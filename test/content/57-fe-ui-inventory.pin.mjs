@@ -59,6 +59,12 @@ export default async function run({ ok, ctx }) {
   const first = (order.match(/^1\. (.*)$/m) || [, ''])[1];
   ok(first.includes('ui-inventory.md'), 'AC2.4: mục 1 của Thứ tự ưu tiên nhắc ui-inventory.md');
 
+  // AC4.1, AC4.2: review nêu tiêu chí Tái dùng UI và nạp ui-inventory.md
+  const reviewDims = read('plugins', 'frontend', 'skills', 'frontend-code-review', 'references', 'review-dimensions.md');
+  ok(reviewDims.includes('Tái dùng UI') && reviewDims.includes('ui-inventory.md'), 'AC4.1: review-dimensions.md có tiêu chí Tái dùng UI và ui-inventory.md');
+  const reviewSkill = read('plugins', 'frontend', 'skills', 'frontend-code-review', 'SKILL.md');
+  ok(reviewSkill.includes('project-knowledge/ui-inventory.md'), 'AC4.2: frontend-code-review SKILL.md nhắc project-knowledge/ui-inventory.md');
+
   // AC7.1: skill nằm trong danh sách published
   const pub = JSON.parse(read('plugins', '_published.json')).published;
   ok(pub.includes('frontend/frontend-ui-inventory'), 'AC7.1: _published.json có frontend/frontend-ui-inventory');
