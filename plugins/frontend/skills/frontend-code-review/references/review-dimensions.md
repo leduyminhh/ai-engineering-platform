@@ -101,7 +101,6 @@ file trước.
   - Import trực tiếp thứ nằm trong `## Cấm` → **major**.
   - Literal màu/spacing nằm ngoài `## Token` → **minor**.
   - Thiếu `ui-inventory.md` → ghi vào phần chưa soát rằng không kiểm được tiêu chí này; KHÔNG dựng finding, không dừng review.
-  - Khi đối tượng trùng là component đã có trong inventory, tiêu chí này thay mức minor của "Trùng lặp" ở trên.
 
 ## Trục 4 — A11y (khả năng tiếp cận)
 
