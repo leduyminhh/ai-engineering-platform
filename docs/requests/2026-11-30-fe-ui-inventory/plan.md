@@ -34,6 +34,8 @@
 | `workflows/bugfix/WORKFLOW.md` | Bước 2 cảnh báo | Task 8 |
 | `plugins/frontend/skills/frontend-init/SKILL.md` | Bước 4 tạo inventory qua skill mới | Task 8 |
 | `plugins/frontend/.manifest.json`, `plugins/engineering/.manifest.json`, `workflows/.manifest.json`, `core/.manifest.json`, `plugins/_versions.lock.json` | bump + lock | Task 9 |
+| `plugins/frontend/skills/frontend-ui-inventory/SKILL.md`, `plugins/frontend/skills/frontend-implement/SKILL.md`, `plugins/frontend/agents/frontend-implementer.md`, `workflows/feature/WORKFLOW.md` | sửa sau G3 lần 1 (khung rỗng chỉ cho project mới, cảnh báo khi từ chối, vá an toàn, đồng bộ điều kiện Files) | Task 10 |
+| `plugins/frontend/.manifest.json`, `workflows/.manifest.json`, `plugins/_versions.lock.json` | bump frontend 1.18.1, workflows 3.17.7 + lock | Task 11 |
 
 ## Global Constraints
 - Nhánh `feature/fe-ui-inventory`. Commit mỗi task qua `core:git-workflow` (`git commit -F`), header tiếng Anh, body tiếng Việt có dấu, không `Co-authored-by`. Không push, không merge khi chưa duyệt G3.
@@ -261,3 +263,47 @@
 - [ ] **Step 1:** Bump 4 manifest theo Global Constraints. Chạy `npm run build`, `node cli/lib/versions.mjs --lock`, `node test/validate.mjs --only versions`; mong đợi: đạt (AC7.3).
 - [ ] **Step 2:** Chạy `npm test` một lần (nền); mong đợi: fail ≤ 3 và đúng ba tên baseline (AC7.4). Chạy `git diff --name-only <merge-base>..HEAD`: không có `plugins/backend/`, `cli/`, `adapters/`, `core/skills/artifact-templates/references/project-knowledge/`, `plugins/frontend/templates/`, `design-system.md`, `component-map.md` (AC7.5); `git diff --name-only --diff-filter=A <merge-base>..HEAD`: không có `.mjs`/`.js`/`.sh` mới ngoài `test/` (AC1.6).
 - [ ] **Step 3: Commit** `chore(release): bump frontend, engineering, workflows and core for ui-inventory`.
+
+### Task 10: Sửa sau G3 lần 1 — khung rỗng chỉ cho project mới, cảnh báo khi từ chối, vá an toàn
+**Kind:** DOCS
+**TDD:** không — task nội dung
+**Ước lượng:** 30'
+**Phủ AC:** AC1.7, AC1.8, AC2.6, AC5.3
+**UI dùng:** không áp dụng (task nội dung repo aip)
+**Files:**
+- Modify: `plugins/frontend/skills/frontend-ui-inventory/SKILL.md`
+- Modify: `plugins/frontend/skills/frontend-implement/SKILL.md`
+- Modify: `plugins/frontend/agents/frontend-implementer.md`
+- Modify: `workflows/feature/WORKFLOW.md`
+- Test: `test/content/57-fe-ui-inventory.pin.mjs`
+
+**Interfaces:**
+- Consumes: tên file `project-knowledge/ui-inventory.md`, skill id `frontend-ui-inventory`, 6 heading của template (Task 1).
+- Produces: không có
+
+- [ ] **Step 1:** `frontend-ui-inventory/SKILL.md`, theo AC1.7: Tiền đề và bước 2 chỉ cho khung rỗng khi project mới (không có mã `.tsx`/`.ts` nào, hoặc gọi từ `frontend-init`) và chưa có `ui-inventory.md`; project có mã mà không tìm thấy thư mục UI dùng chung thì dừng, không ghi file, báo thư mục không tìm thấy và hỏi đường dẫn đúng (cùng nhánh với "file đã có"); khung rỗng điền `Ngày quét` là ngày hôm nay, `Commit quét` là `chưa có` khi không có git hoặc HEAD, dòng giữ chỗ của `## Token`, `## Cấm`, `## Pattern trạng thái` ghi `chưa có`. Theo AC1.8: Ranh giới an toàn thêm dòng chỉ ghi token thiết kế, bỏ qua giá trị giống khoá/token/chuỗi kết nối (nêu file:dòng, mask) cho mọi `.env*`; Phạm vi "Làm" nêu ghi config ESLint có điều kiện; đưa nội dung `## Rule lint đề xuất` vào bản trình ở cổng bước 7 và ghi cùng một lần với `ui-inventory.md`, còn việc ghi vào config ESLint là bước hỏi riêng nêu file config cụ thể; `Commit quét` chỉ đọc bằng `git rev-parse --short HEAD`. Không đổi frontmatter, `description`, các bước khác (giữ routing 71%/94%).
+- [ ] **Step 2:** `frontend-implement/SKILL.md` Bước 4 và `frontend-implementer.md` Phạm vi, theo AC2.6: cùng một điều kiện (`**Files:**` của task có `project-knowledge/ui-inventory.md`), chỉ thêm hoặc sửa dòng của component mới, không động vào `## Ghi chú của team`, cột `Dùng khi` của dòng mới gắn `[giả định]`. Giữ nguyên frontmatter của agent.
+- [ ] **Step 3:** `workflows/feature/WORKFLOW.md`, theo AC5.3: đề nghị ở Bước 2 (Hành động) nêu hệ quả của việc từ chối và cổng ⏸ của skill vẫn áp dụng; mục Checkpoint thêm cổng ⏸ của inventory (khi người dùng đã đồng ý ở tin gom) vào danh sách chỗ dừng. Không đổi `**Ràng buộc:**`, `**Gate:**`, trường **Thực hiện**, số bước, `graph.json`.
+- [ ] **Step 4:** Đối chiếu khẳng định với code (số dòng, tên file, điều kiện W24, không có `graph.json` trong `git diff --name-only`); bảng `khẳng định → file:line → khớp|lệch` trong báo cáo.
+- [ ] **Step 5:** Chạy `npm run build`, `node test/validate.mjs --build --only fe-ui-inventory`, `node test/validate.mjs --build --only workflows`, `node scripts/routing-score.mjs`; mong đợi đạt, routing positive ≥ 70 và negative ≥ 94.
+- [ ] **Step 6: Commit** `fix(frontend): restrict empty inventory scaffold to new projects and harden skill boundaries` (chỉ file plugin frontend) và `docs(workflows): warn that declining the inventory stops FE tasks` (chỉ `workflows/`).
+
+### Task 11: Bump version sau G3 lần 1 và làm mới lock
+**Kind:** TOOLING
+**TDD:** không — chỉ bump version và chạy suite
+**Ước lượng:** 15'
+**Phủ AC:** AC7.3
+**UI dùng:** không áp dụng (task tooling repo aip)
+**Files:**
+- Modify: `plugins/frontend/.manifest.json`
+- Modify: `workflows/.manifest.json`
+- Modify: `plugins/_versions.lock.json`
+- Test: `test/contract/35-artifact-templates.contract.mjs`
+
+**Interfaces:**
+- Consumes: mọi thay đổi của Task 10.
+- Produces: không có
+
+- [ ] **Step 1:** Bump `frontend` 1.18.0 → 1.18.1 và `workflows` 3.17.6 → 3.17.7 (nội dung của hai plugin đổi ở Task 10; `core` và `engineering` không đổi nội dung nên giữ version). Chạy `npm run build`, `node cli/lib/versions.mjs --lock`, `node test/validate.mjs --only versions`; mong đợi đạt (AC7.3).
+- [ ] **Step 2:** Chạy `node test/validate.mjs --build` một lần; mong đợi chỉ còn các fail baseline (`P4e AC1.3`, và hai test thời gian `hook-copy-alias-brace AC3.4` nếu nhiễu tải); chạy riêng các suite còn lại của chuỗi `npm test` (vì `&&` dừng ở lần fail đầu).
+- [ ] **Step 3: Commit** `chore(release): bump frontend and workflows after ui-inventory fixes`.
