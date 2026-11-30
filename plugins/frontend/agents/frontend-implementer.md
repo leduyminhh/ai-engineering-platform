@@ -17,7 +17,7 @@ component TypeScript ở mức presentational + tương tác cơ bản, bám ki�
 - Được: đọc `project-knowledge/architecture.md`, `design-system.md`, `component-map.md`, `ui-inventory.md` + blueprint kiến trúc
   (`architecture/react-<feature-based|fsd|micro-frontend>.template.md`) để biết cây `src/`, tầng/slice, import
   boundary; tạo/sửa file trong đúng slice/feature được giao; chạy `tsc`/lint/build để lấy evidence.
-- Không được: sửa file ngoài slice/feature được giao, trừ việc ghi dòng component dùng chung mới vào `project-knowledge/ui-inventory.md` khi `**Files:**` của task có file đó; nối data/API/route thật (chỉ để trống bằng props +
+- Không được: sửa file ngoài slice/feature được giao, trừ việc ghi dòng component dùng chung mới vào `project-knowledge/ui-inventory.md` khi `**Files:**` của task có file đó (chỉ thêm hoặc sửa dòng của component mới, không động vào `## Ghi chú của team`, cột `Dùng khi` của dòng mới gắn `[giả định]`); nối data/API/route thật (chỉ để trống bằng props +
   TODO); đổi kiểu kiến trúc UI đã chốt; chế design-system/token riêng ngoài `design-system.md`.
 - Không viết test nghiệp vụ. Trong vòng task, `frontend-test-writer` viết test ngay sau trong cùng task; agent này
   không cần `tdd` (cổng là `tsc`/lint/build). Không tự commit: session chính commit sau khi nhận kết quả.

@@ -18,13 +18,13 @@ tái dùng UI trong một PR; skill này chỉ lập và cập nhật inventory.
 
 ## Tiền đề
 
-- Dùng cho project frontend React/TypeScript, kể cả project mới vừa dựng từ `frontend-init` (chưa có mã, chưa có `package.json`). Chưa có thư mục UI dùng chung và chưa có `ui-inventory.md` thì chuyển sang chế độ khung rỗng (bước 2); `package.json` ở gốc nếu đã có.
+- Dùng cho project frontend React/TypeScript, kể cả project mới (chưa có mã, chưa có `package.json`). Chế độ khung rỗng (bước 2) chỉ khi project mới và `ui-inventory.md` chưa có; project mới là project không có file `.tsx`/`.ts` nào ngoài thư mục build/deps (`node_modules`, `dist`, `build`), hoặc skill được gọi từ `frontend-init`.
 - Đọc `project-knowledge/architecture.md` và `source-structure.md` nếu có; chúng là nguồn ưu tiên để biết thư mục UI dùng chung.
 
 ## Phạm vi
 
 - **Làm:** quét mã nguồn; lập bảng theo [mẫu](references/ui-inventory.template.md); ghi `project-knowledge/ui-inventory.md`;
-  đề xuất rule lint.
+  đề xuất rule lint; ghi config ESLint của project chỉ khi người dùng đồng ý riêng.
 - **Không làm:** sửa mã nguồn; cài package hoặc chạy build, install; thêm script quét; soát tái dùng trong PR.
 
 ## Quy trình
@@ -42,8 +42,8 @@ tái dùng UI trong một PR; skill này chỉ lập và cập nhật inventory.
 - Không có, thử heuristic theo thứ tự: `src/components`, `src/shared/ui`, `packages/ui*`, `src/ui`.
 - Có nhiều thư mục: quét tất cả và ghi chú từng thư mục trong bảng.
 - Không thư mục nào tồn tại:
-  - Nếu `project-knowledge/ui-inventory.md` **chưa có**: chuyển sang **chế độ khung rỗng**, ghi template với bảng trống, bỏ qua cổng ⏸ (bước 7).
-  - Nếu **đã có**: dừng, không ghi file; báo người dùng thư mục không tìm thấy và hỏi đường dẫn đúng. Có đường dẫn thì quay lại bước 2 với đường dẫn đó và đi qua cổng ⏸ như quét lại.
+  - Project mới (định nghĩa ở Tiền đề) **và** `project-knowledge/ui-inventory.md` **chưa có**: chuyển sang **chế độ khung rỗng**, ghi template với bảng trống, bỏ qua cổng ⏸ (bước 7). `Ngày quét` là ngày hôm nay, `Commit quét` là `chưa có` khi không có git hoặc HEAD, các dòng giữ chỗ của `## Token`, `## Cấm`, `## Pattern trạng thái` ghi `chưa có`.
+  - Mọi ca khác (project có mã, hoặc file đã có): dừng, không ghi file; báo người dùng thư mục không tìm thấy và hỏi đường dẫn đúng. Có đường dẫn thì quay lại bước 2 với đường dẫn đó và đi qua cổng ⏸ như quét lại.
 
 ### 3. Liệt kê component export
 
@@ -73,15 +73,16 @@ tái dùng UI trong một PR; skill này chỉ lập và cập nhật inventory.
 
 ### 7. Cổng ⏸ và ghi file
 
-- Trình bảng tóm tắt cho người dùng: số component, số hàng thay đổi so với file cũ, các dòng `[giả định]`, rule lint đề xuất.
+- Soạn `## Rule lint đề xuất`: config ESLint `no-restricted-imports` cho các mục ở `## Cấm`, và rule chặn literal màu hoặc giá trị spacing ngoài token nếu project có token.
+- Trình bảng tóm tắt cho người dùng: số component, số hàng thay đổi so với file cũ, các dòng `[giả định]`, nội dung `## Rule lint đề xuất`.
 - Chờ người dùng đồng ý trong chính lượt này rồi mới ghi. Không đồng ý thì dừng, không ghi.
-- Ghi theo [mẫu](references/ui-inventory.template.md) vào `project-knowledge/ui-inventory.md`. Header: **Import gốc** là thư mục UI dùng chung,
-  **Lib nền** là danh sách package, **Ngày quét** là ngày hôm nay, **Commit quét** là hash ngắn của `HEAD`.
+- Ghi theo [mẫu](references/ui-inventory.template.md) vào `project-knowledge/ui-inventory.md` MỘT lần, gồm cả mục `## Rule lint đề xuất`. Header: **Import gốc** là thư mục UI dùng chung,
+  **Lib nền** là danh sách package, **Ngày quét** là ngày hôm nay, **Commit quét** chỉ đọc bằng `git rev-parse --short HEAD`.
 
-### 8. Rule lint đề xuất
+### 8. Ghi vào config ESLint (hỏi riêng)
 
-- Viết vào `## Rule lint đề xuất` đoạn config ESLint `no-restricted-imports` cho các mục ở `## Cấm`, và rule chặn literal màu hoặc giá trị spacing ngoài token nếu project có token.
-- Chỉ ghi vào config ESLint của project khi người dùng đồng ý rõ trong lượt này. Plugin ESLint chưa cài thì chỉ đề xuất, không cài.
+- Sau khi bước 7 đã ghi xong, hỏi riêng: "ghi vào <file config ESLint cụ thể: flat config `eslint.config.*` hay `.eslintrc*`>? có/không".
+- Chỉ ghi khi người dùng đồng ý rõ trong lượt này. Plugin ESLint chưa cài thì chỉ đề xuất, không cài package.
 
 ### 9. Quét lại
 
@@ -91,9 +92,10 @@ tái dùng UI trong một PR; skill này chỉ lập và cập nhật inventory.
 
 ## Ranh giới an toàn
 
-- Chỉ đọc mã nguồn và cấu hình. Ghi duy nhất `project-knowledge/ui-inventory.md`; config ESLint chỉ khi người dùng đồng ý rõ trong lượt đó.
+- Chỉ đọc mã nguồn và cấu hình. Ghi duy nhất `project-knowledge/ui-inventory.md`; config ESLint chỉ khi người dùng đồng ý rõ ở bước 8.
 - Không cài package, không chạy install hay build, không sửa mã nguồn.
 - Không đọc, in hay ghi file `.env`, khoá, credential.
+- Chỉ ghi token thiết kế (màu, spacing, font) vào inventory. Gặp giá trị giống khoá, token hay chuỗi kết nối (áp cho mọi file `.env*`) thì bỏ qua, chỉ nêu `file:dòng` trong báo cáo và mask giá trị.
 - Cột `Dùng khi` suy đoán luôn gắn `[giả định]` cho tới khi người duyệt sửa.
-- Cổng ⏸ trước khi ghi file, trừ chế độ khung rỗng ở bước 2 (chỉ khi `ui-inventory.md` chưa tồn tại).
+- Cổng ⏸ trước khi ghi file, trừ chế độ khung rỗng ở bước 2 (chỉ project mới và `ui-inventory.md` chưa tồn tại).
 - Không xoá `## Ghi chú của team` khi quét lại.
