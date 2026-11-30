@@ -18,7 +18,7 @@ tái dùng UI trong một PR; skill này chỉ lập và cập nhật inventory.
 
 ## Tiền đề
 
-- Project có `package.json` ở gốc và mã React/TypeScript. Không có mã UI thì chuyển sang chế độ khung rỗng (bước 2).
+- Project có `package.json` ở gốc và mã React/TypeScript. Không có mã UI và chưa có `ui-inventory.md` thì chuyển sang chế độ khung rỗng (bước 2).
 - Đọc `project-knowledge/architecture.md` và `source-structure.md` nếu có; chúng là nguồn ưu tiên để biết thư mục UI dùng chung.
 
 ## Phạm vi
@@ -41,7 +41,9 @@ tái dùng UI trong một PR; skill này chỉ lập và cập nhật inventory.
 - Lấy thư mục từ `architecture.md`/`source-structure.md` nếu có.
 - Không có, thử heuristic theo thứ tự: `src/components`, `src/shared/ui`, `packages/ui*`, `src/ui`.
 - Có nhiều thư mục: quét tất cả và ghi chú từng thư mục trong bảng.
-- Không thư mục nào tồn tại: chuyển sang **chế độ khung rỗng**, ghi template với bảng trống, bỏ qua cổng ⏸ (bước 7).
+- Không thư mục nào tồn tại:
+  - Nếu `project-knowledge/ui-inventory.md` **chưa có**: chuyển sang **chế độ khung rỗng**, ghi template với bảng trống, bỏ qua cổng ⏸ (bước 7).
+  - Nếu **đã có**: dừng, không ghi file; báo người dùng thư mục không tìm thấy và hỏi đường dẫn đúng. Có đường dẫn thì quay lại bước 2 với đường dẫn đó và đi qua cổng ⏸ như quét lại.
 
 ### 3. Liệt kê component export
 
@@ -93,5 +95,5 @@ tái dùng UI trong một PR; skill này chỉ lập và cập nhật inventory.
 - Không cài package, không chạy install hay build, không sửa mã nguồn.
 - Không đọc, in hay ghi file `.env`, khoá, credential.
 - Cột `Dùng khi` suy đoán luôn gắn `[giả định]` cho tới khi người duyệt sửa.
-- Cổng ⏸ trước khi ghi file, trừ chế độ khung rỗng ở bước 2.
+- Cổng ⏸ trước khi ghi file, trừ chế độ khung rỗng ở bước 2 (chỉ khi `ui-inventory.md` chưa tồn tại).
 - Không xoá `## Ghi chú của team` khi quét lại.
