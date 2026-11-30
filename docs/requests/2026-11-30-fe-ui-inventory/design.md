@@ -1,6 +1,6 @@
 # Thiết kế: Kiến thức UI của project cho agent frontend (ui-inventory)
 - Ngày: 2026-11-30
-- Trạng thái: draft
+- Trạng thái: merged 89312696
 - Requirement: [requirement.md](requirement.md)
 
 ## Vấn đề và lý do
