@@ -64,7 +64,7 @@ Mỗi bước có đủ 8 trường. Bước kết thúc bằng checkpoint ngư�
   Xác định phạm vi ảnh hưởng thuộc `backend`, `frontend`, hay `fullstack`; có `brief.md` thì `phạm-vi` của brief ánh xạ `code-be` → backend, `code-fe` → frontend, `fullstack` → fullstack; `phạm-vi` `data` (kể cả khi `route-đã-duyệt` là workflow này) → dừng, đề xuất `data-db-migration`. Phạm vi cần đổi schema DB
   (bảng/cột/index/migration) → dừng, đề xuất chạy skill `data-db-migration` (chế độ `change`, plugin `data`)
   trước rồi quay lại feature. Với phạm vi có FE: đánh dấu AC nào là luồng UI đầu-cuối cần e2e, kèm lý do không
-  chứng minh được ở tầng unit/integration (bảng luồng → AC → lý do). Trong chính tin nhắn gom, hỏi người dùng có tách task
+  chứng minh được ở tầng unit/integration (bảng luồng → AC → lý do). Phạm vi `frontend`/`fullstack` mà project đích chưa có `project-knowledge/ui-inventory.md`: Bước 2 chỉ đưa đề nghị chạy `frontend-ui-inventory` vào tin nhắn gom, kèm hệ quả khi từ chối (task `FE-UI`/`FE-INT` sẽ dừng ở implementer cho tới khi có inventory) và lưu ý cổng ⏸ của skill vẫn áp dụng (trình bảng tóm tắt, chờ đồng ý rồi mới ghi); đồng ý thì skill chạy ở đầu Bước 3, trên nhánh `feature/<slug>` (không ghi lên nhánh được bảo vệ), xong trước Bước 4. Trong chính tin nhắn gom, hỏi người dùng có tách task
   không (gợi ý có khi phạm vi `fullstack` hoặc ≥ 2 use case); khi người dùng chọn tách task → đọc
   `references/task-breakdown.md`, mục Bước 2 (`tasks.md` được ghi ở Bước 3). Chưa có câu trả lời cho tin nhắn gom →
   chưa sang Bước 3. Bước này không phải cổng duyệt: hướng, cỡ việc, phạm vi và bảng e2e được duyệt cùng tài liệu ở G1
@@ -81,7 +81,7 @@ Mỗi bước có đủ 8 trường. Bước kết thúc bằng checkpoint ngư�
 - **Khi fail:** thông tin còn mơ hồ/không đo được sau khi hỏi → hỏi lại người dùng bằng một tin nhắn gom, không hỏi từng câu, không tự suy diễn tiếp; phạm vi
   có đổi schema → dừng, đề xuất skill `data-db-migration`.
 - **Evidence:** bản tóm tắt đã trình (hướng, cỡ việc, phạm vi, bảng e2e) + câu trả lời của người dùng cho tin nhắn gom (hoặc dòng "không còn câu cần hỏi"), hoặc dòng
-  "bỏ qua phần hỏi — quyết định của agent".
+  "bỏ qua phần hỏi — quyết định của agent"; đề nghị inventory đã đưa vào tin gom và câu trả lời (đồng ý | từ chối | không áp dụng).
 
 ### Bước 3 — Tài liệu ⏸
 
@@ -255,7 +255,7 @@ Mỗi bước có đủ 8 trường. Bước kết thúc bằng checkpoint ngư�
 
 ## Checkpoint
 
-Một request chỉ dừng chờ người dùng ở ba cổng cố định: G1 duyệt tài liệu (Bước 3), G2 duyệt plan (Bước 4), G3 duyệt diff cả nhánh (Bước 7); thiếu khoá `mergeLocal` thì push + PR là lựa chọn 2 của chính câu hỏi G3, còn `mergeLocal: true` thì câu hỏi push/PR đứng riêng một lần sau merge local. Ngoài ba cổng và câu push chỉ còn Bước 2 (khi còn câu làm rõ, một tin nhắn gom), thẻ Cách thực thi trước Task 1 và câu hỏi cách chạy part trước mỗi nhóm Song song (Bước 5; khoá chỉ đặt lựa chọn đứng đầu) và 6 loại dừng của `plan-execution`.
+Một request chỉ dừng chờ người dùng ở ba cổng cố định: G1 duyệt tài liệu (Bước 3), G2 duyệt plan (Bước 4), G3 duyệt diff cả nhánh (Bước 7); thiếu khoá `mergeLocal` thì push + PR là lựa chọn 2 của chính câu hỏi G3, còn `mergeLocal: true` thì câu hỏi push/PR đứng riêng một lần sau merge local. Ngoài ba cổng và câu push chỉ còn Bước 2 (khi còn câu làm rõ, một tin nhắn gom), cổng ⏸ của `frontend-ui-inventory` ở đầu Bước 3 (khi người dùng đã đồng ý ở tin gom), thẻ Cách thực thi trước Task 1 và câu hỏi cách chạy part trước mỗi nhóm Song song (Bước 5; khoá chỉ đặt lựa chọn đứng đầu) và 6 loại dừng của `plan-execution`.
 
 | Sau bước | Người duyệt xem gì | Chỉ đi tiếp khi |
 |---|---|---|

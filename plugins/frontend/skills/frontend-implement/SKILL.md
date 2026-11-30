@@ -18,13 +18,15 @@ gọi khi cần — không thuộc chuỗi bắt buộc.
 ## Tiền đề
 
 - Project **đã chạy `frontend-init`** (có `project-knowledge/`: `architecture.md`, `design-system.md`,
-  `component-map.md`, `code-convention.md`, `tech-stack.yml`). Chưa có → đề nghị chạy `frontend-init`
+  `component-map.md`, `code-convention.md`, `tech-stack.yml`, `ui-inventory.md`). Chưa có → đề nghị chạy `frontend-init`
   trước; hoặc chạy với giả định an toàn và **ghi rõ giả định** (fail-loud), không âm thầm bịa chuẩn.
+  Giả định an toàn KHÔNG áp cho `ui-inventory.md`: thiếu file đó vẫn DỪNG theo Bước 0.
 - Mọi bối cảnh nằm trong FILE. Con người giữ chốt: **duyệt diff trước merge/push** (protected branch: mỗi commit).
 
 ## Quy trình
 
 ### 0. Nạp context (BẮT BUỘC — đọc TRƯỚC khi sinh)
+- Đọc `project-knowledge/ui-inventory.md` (component dùng chung đã có, mục Cấm). Thiếu file → DỪNG, đề nghị chạy skill `frontend-ui-inventory` trước; không dựng component khi chưa có inventory.
 - Đọc `project-knowledge/`: **kiến trúc UI đã chọn** (`architecture.md` — Feature-Based / FSD / Micro-FE),
   `design-system.md` (design tokens + nguyên tắc UI), `component-map.md`, `code-convention.md`,
   `tech-stack.yml`.
@@ -69,6 +71,7 @@ tương tác nhìn thấy) TRƯỚC khi sinh code. Cách rút cho từng dạng:
 
 ### 4. Verify (Definition of Done)
 Theo [references/fidelity-checklist.md](references/fidelity-checklist.md):
+- Task tạo component dùng chung mới: cập nhật dòng tương ứng trong `project-knowledge/ui-inventory.md` ngay trong cùng task, khi `**Files:**` của task có file đó; chỉ thêm hoặc sửa dòng của component mới, không động vào `## Ghi chú của team`; cột `Dùng khi` của dòng mới gắn `[giả định]`.
 - `tsc` + lint (`eslint-plugin-boundaries` / Steiger của kiến trúc) + build xanh.
 - Fidelity self-check: cấu trúc, token, các state (hover/disabled/loading/empty), a11y cơ bản.
 - Nêu rõ phần **ước lượng** (nhất là từ ảnh) — độ trung thực pixel không tự verify tuyệt đối được.

@@ -29,7 +29,7 @@ trước của workflow.
 
 ## Quy trình
 
-1. Đọc skill `frontend-fix`; nhận oracle (bug/security: lệnh + kỳ vọng đỏ → xanh; performance: giả thuyết +
+1. Đọc skill `frontend-fix` và `project-knowledge/ui-inventory.md`; nhận oracle (bug/security: lệnh + kỳ vọng đỏ → xanh; performance: giả thuyết +
    evidence profile `file:line`/số đo; loại khác theo "Oracle chấp nhận" của skill), danh sách file và mốc
    `git status --porcelain` (+ `git hash-object` file test đang bẩn) do bước gọi ghi. Thiếu oracle hoặc danh
    sách → dừng, báo thiếu gì.

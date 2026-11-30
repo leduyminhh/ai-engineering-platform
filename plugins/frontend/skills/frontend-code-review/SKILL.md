@@ -55,14 +55,14 @@ của project, KHÔNG áp gu cá nhân.
 - **Chốt scope review:** diff làm việc (`git diff`), một PR, hay một module/thư mục? Dò cách lấy diff thật
   từ project (`git diff <base>...<head>`, `git diff --staged`) — KHÔNG đoán nội dung thay đổi, đọc diff thật.
 - Đọc `project-knowledge/` (`architecture.md` = **kiến trúc UI đã chọn** Feature-Based/FSD/Micro-FE, `source-structure.md`,
-  `code-convention.md`, `design-system.md`) để biết **ranh giới tầng, quy ước đặt tên, design-system**.
+  `code-convention.md`, `design-system.md`, `ui-inventory.md`) để biết **ranh giới tầng, quy ước đặt tên, design-system, component dùng chung**. Thiếu `project-knowledge/ui-inventory.md` thì không dừng: tiêu chí "Tái dùng UI" ghi vào phần chưa soát (xem `references/review-dimensions.md`, Trục 3).
   Đối chiếu blueprint [architecture/react-feature-based.template.md](architecture/react-feature-based.template.md),
   [architecture/react-fsd.template.md](architecture/react-fsd.template.md) hoặc
   [architecture/react-micro-frontend.template.md](architecture/react-micro-frontend.template.md) cho luật boundary tương ứng.
 - **Dò stack thật** từ chính project (`package.json`): React version, TypeScript, data-fetching (TanStack
   Query?), state lib (Zustand/Redux/Context), component-lib (shadcn/MUI/antd), test (Testing Library/msw),
   ép ranh giới (`eslint-plugin-boundaries`/Steiger?) — để biết luật nào lint đã ép, luật nào phải soát tay.
-- Thiếu diff/scope rõ hoặc thiếu `project-knowledge` → BÁO (fail-loud), hỏi người dùng thay vì tự bịa
+- Thiếu diff/scope rõ hoặc thiếu `project-knowledge` (trừ `ui-inventory.md`, xem trên) → BÁO (fail-loud), hỏi người dùng thay vì tự bịa
   phạm vi hay tự suy kiến trúc/design-system.
 - **PR fullstack:** chia file của diff thành backend / frontend / khác. Phần backend → `backend-code-review`;
   file CI/IaC/SQL (pipeline CI, Dockerfile/IaC, migration SQL) → `engineering-quality-gate`; docs/config thuần ghi

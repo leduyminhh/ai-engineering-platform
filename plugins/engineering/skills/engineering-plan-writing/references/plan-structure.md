@@ -33,7 +33,7 @@ của `self-review.md`); file thiếu ở đây làm implementer dừng `blocked
 
 `**Kind:**` thuộc tập đóng `BE`, `FE-UI`, `FE-INT`, `E2E`, `DB`, `CT`, `DOCS`, `TOOLING`, khớp lát dọc
 `CT→DB→BE→FE-UI→FE-INT→E2E` của `engineering-task-breakdown`. `check-request.mjs` cảnh báo W17 khi task thiếu kind,
-W18 khi kind ngoài tập. Kind quyết định chuỗi agent:
+W18 khi kind ngoài tập, W24 khi task FE-UI thiếu `**UI dùng:**` (mục "Trường UI dùng"). Kind quyết định chuỗi agent:
 
 | Kind | Chuỗi agent |
 |---|---|
@@ -61,12 +61,23 @@ Task `DOCS` luôn có một step bắt buộc, đặt sau step viết nội dung
 
 `**TDD:** có` hoặc `**TDD:** không — <lý do>` (dấu `—`, lý do không rỗng), đặt sau `**Kind:**`. Thiếu dòng thì mặc định theo
 kind: `BE` = có, kind khác = không (`FE-UI` giữ test viết sau). `có` chỉ hợp lệ với `BE` và `TOOLING`; ca khác hoặc dòng
-sai thì `check-request.mjs` cảnh báo W21. Task `có` bị đòi `tdd.red`/`tdd.green` (task `TOOLING` ghi `red:` vào dòng
+sai thì `check-request.mjs` cảnh báo W21. Dòng `**UI dùng:**` của task `FE-UI` có cảnh báo riêng W24 (mục "Trường UI dùng"). Task `có` bị đòi `tdd.red`/`tdd.green` (task `TOOLING` ghi `red:` vào dòng
 ledger). `không — <lý do>` là ngoại lệ mà `engineering-tdd` yêu cầu người dùng đồng ý: plan được duyệt chính là sự đồng ý đó.
 
 Trong `workflow-feature` không tạo task kind `CT` hay `DB`: contract đã chốt ở Bước 3, đổi schema đã dừng ở Bước 2 để chạy
 `data-db-migration`. Plan trỏ ID `tasks.md` thì task `CT`/`DB` của `tasks.md` đã `Done` ở Bước 3 hoặc ngoài workflow nên
 không đưa vào plan.
+
+## Trường UI dùng
+
+`**UI dùng:**` là một dòng trong thân task, trước heading kế tiếp. Task `FE-UI` ghi tên component trong `project-knowledge/ui-inventory.md`
+mà task sẽ dùng, kèm component dùng chung mới nếu có (vd `**UI dùng:** Button, Modal; mới: EmptyState`). Task `FE-INT`
+đụng UI nên ghi, không bắt buộc.
+
+`check-request.mjs` cảnh báo W24 khi task `FE-UI` thiếu dòng này hoặc dòng để trống. W24 chỉ là cảnh báo (exit 0; chỉ `--strict` đổi thành exit 1), không chặn plan.
+
+Task tạo component dùng chung mới ghi `project-knowledge/ui-inventory.md` vào `**Files:**` (Create nếu chưa có file,
+Modify nếu đã có), để implementer cập nhật inventory cùng lúc với component.
 
 ## Interfaces
 
