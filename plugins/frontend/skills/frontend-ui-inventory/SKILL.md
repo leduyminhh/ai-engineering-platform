@@ -34,7 +34,7 @@ tái dùng UI trong một PR; skill này chỉ lập và cập nhật inventory.
 - Đọc `project-knowledge/architecture.md`, `source-structure.md` nếu có; ghi lại thư mục UI dùng chung mà chúng nêu.
 - Đọc `project-knowledge/ui-inventory.md` nếu đã có: giữ lại chữ của `## Ghi chú của team` và cột `Dùng khi` đã được người duyệt sửa.
 - Đọc `package.json`: lấy các package UI đã cài (vd `@mui/material`, `antd`, `@chakra-ui/react`, `@radix-ui/*`,
-  `primereact`, `tailwindcss`). Tập này là **Lib nền**; không có `package.json` thì **Lib nền** để trống.
+  `primereact`, `tailwindcss`). Tập này là **Lib nền**; không có `package.json` hoặc không có package UI nào thì **Lib nền** là `chưa có`.
 
 ### 2. Xác định thư mục UI dùng chung
 
@@ -42,8 +42,11 @@ tái dùng UI trong một PR; skill này chỉ lập và cập nhật inventory.
 - Không có, thử heuristic theo thứ tự: `src/components`, `src/shared/ui`, `packages/ui*`, `src/ui`.
 - Có nhiều thư mục: quét tất cả và ghi chú từng thư mục trong bảng.
 - Không thư mục nào tồn tại:
-  - Project mới (định nghĩa ở Tiền đề) **và** `project-knowledge/ui-inventory.md` **chưa có**: chuyển sang **chế độ khung rỗng**, ghi template với bảng trống, bỏ qua cổng ⏸ (bước 7). `Ngày quét` là ngày hôm nay, `Commit quét` đọc bằng `git rev-parse --short HEAD` khi có HEAD, là `chưa có` khi không có git hoặc HEAD; `Import gốc`, `Lib nền` và các dòng giữ chỗ của `## Token`, `## Cấm`, `## Pattern trạng thái`, `## Rule lint đề xuất` ghi `chưa có`. Khung rỗng kết thúc ngay sau khi ghi (bỏ bước 7, 8).
-  - Mọi ca khác (project có mã, hoặc file đã có): dừng, không ghi file; báo người dùng thư mục không tìm thấy và hỏi đường dẫn đúng. Có đường dẫn thì quay lại bước 2 với đường dẫn đó và đi qua cổng ⏸ như quét lại.
+  - Project mới (định nghĩa ở Tiền đề) **và** `project-knowledge/ui-inventory.md` **chưa có**: chuyển sang **chế độ khung rỗng**, ghi template với bảng trống, bỏ qua cổng ⏸ (bước 7). `Ngày quét` là ngày hôm nay, `Commit quét` đọc bằng `git rev-parse --short HEAD` khi có HEAD, là `chưa có` khi không có git hoặc HEAD; `Import gốc` và các dòng giữ chỗ của `## Token`, `## Cấm`, `## Pattern trạng thái`, `## Rule lint đề xuất` ghi `chưa có`. Khung rỗng kết thúc ngay sau khi ghi (bỏ bước 7, 8).
+  - Mọi ca khác (project có mã, hoặc file đã có): chưa ghi file; báo người dùng thư mục không tìm thấy và hỏi đường dẫn đúng, kèm lựa chọn "project không có thư mục UI dùng chung" (vd component để trong từng feature).
+    - Có đường dẫn: quay lại bước 2 với đường dẫn đó và đi qua cổng ⏸ như quét lại.
+    - Chọn "không có" và `ui-inventory.md` **chưa có**: soạn khung rỗng như ca project mới (`Import gốc` ghi `chưa có`, `Lib nền` theo bước 1), trình khung ở cổng ⏸ (bước 7) và chỉ ghi sau khi người dùng đồng ý trong lượt này; không đồng ý thì dừng, không ghi. Bỏ bước 3–6 và 8 (không có gì để quét hay đề xuất).
+    - Chọn "không có" nhưng file **đã có**: giữ nguyên file, báo người dùng rồi dừng.
 
 ### 3. Liệt kê component export
 

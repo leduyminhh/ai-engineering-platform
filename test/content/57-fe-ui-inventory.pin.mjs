@@ -16,6 +16,11 @@ export default async function run({ ok, ctx }) {
   ok(/^runsIn: execute$/m.test(fm), 'AC1.7: frontmatter runsIn là execute');
   ok(!fs.existsSync(path.join(REPO_ROOT, ...skillDir, 'scripts')), 'AC1.7: skill không có thư mục scripts/');
 
+  // AC3.1 (no-shared-dir): bước 2 cho lựa chọn "không có thư mục UI dùng chung" và ca này đi qua cổng ⏸
+  const step2 = (skill.match(/### 2\.[\s\S]*?(?=\n### 3\.)/) || [''])[0];
+  ok(step2.includes('không có thư mục UI dùng chung'), 'AC3.1: bước 2 có lựa chọn "không có thư mục UI dùng chung"');
+  ok(/Chọn "không có"[^\n]*chưa có[^\n]*cổng ⏸/.test(step2), 'AC3.1: ca "không có" ghi khung rỗng qua cổng ⏸');
+
   // AC1.2: template có đủ 6 heading theo đúng thứ tự, bảng Component có đúng cột
   const tpl = read(...skillDir, 'references', 'ui-inventory.template.md');
   const headings = [...tpl.matchAll(/^## (.+)$/gm)].map((m) => m[1]);
