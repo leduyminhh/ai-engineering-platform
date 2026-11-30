@@ -65,6 +65,16 @@ export default async function run({ ok, ctx }) {
   const reviewSkill = read('plugins', 'frontend', 'skills', 'frontend-code-review', 'SKILL.md');
   ok(reviewSkill.includes('project-knowledge/ui-inventory.md'), 'AC4.2: frontend-code-review SKILL.md nhắc project-knowledge/ui-inventory.md');
 
+  // AC3.3: plan-structure nêu trường UI dùng, mã W24 và inventory; self-review nêu trường và giữ đúng 6 mục
+  const planStructure = read('plugins', 'engineering', 'skills', 'engineering-plan-writing', 'references', 'plan-structure.md');
+  ok(planStructure.includes('**UI dùng:**'), 'AC3.3: plan-structure.md nhắc **UI dùng:**');
+  ok(planStructure.includes('W24'), 'AC3.3: plan-structure.md nhắc W24');
+  ok(planStructure.includes('project-knowledge/ui-inventory.md'), 'AC3.3: plan-structure.md nhắc project-knowledge/ui-inventory.md');
+  const selfReview = read('plugins', 'engineering', 'skills', 'engineering-plan-writing', 'references', 'self-review.md');
+  ok(selfReview.includes('**UI dùng:**'), 'AC3.3: self-review.md nhắc **UI dùng:**');
+  const items = [...selfReview.matchAll(/^(\d+)\. /gm)].map((m) => Number(m[1]));
+  ok(JSON.stringify(items) === JSON.stringify([1, 2, 3, 4, 5, 6]), `AC3.3: self-review.md có đúng 6 mục đánh số 1.–6. (thấy: ${items.join(',') || 'không'})`);
+
   // AC7.1: skill nằm trong danh sách published
   const pub = JSON.parse(read('plugins', '_published.json')).published;
   ok(pub.includes('frontend/frontend-ui-inventory'), 'AC7.1: _published.json có frontend/frontend-ui-inventory');

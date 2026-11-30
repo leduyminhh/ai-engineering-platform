@@ -21,7 +21,7 @@ phát hiện thì sửa `plan.md` rồi đọc lại mục đó.
    hoặc hằng (số mục, số rule, số migration, tên khoá) thì grep giá trị cũ trên toàn repo: file test, fixture, cấu hình
    hoặc catalog khẳng định số đếm hay hằng đó (test đếm số mục, snapshot, file kiểu dùng chung) cũng phải nằm trong
    `**Files:**`. Đồng thời kiểm mỗi task
-   có `**Ước lượng:**` không quá 30 phút và không quá 5 file production (`plan-structure.md`, mục "Độ mịn task"); vượt thì tách.
+   có `**Ước lượng:**` không quá 30 phút và không quá 5 file production (`plan-structure.md`, mục "Độ mịn task"); vượt thì tách. Task `FE-UI` thiếu dòng `**UI dùng:**`, hoặc task tạo component dùng chung mới mà `**Files:**` thiếu `project-knowledge/ui-inventory.md`, thì bổ sung (`plan-structure.md`, mục "Trường UI dùng").
 
 Sau 6 mục, chạy script tất định:
 

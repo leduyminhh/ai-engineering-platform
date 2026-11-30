@@ -33,7 +33,7 @@ của `self-review.md`); file thiếu ở đây làm implementer dừng `blocked
 
 `**Kind:**` thuộc tập đóng `BE`, `FE-UI`, `FE-INT`, `E2E`, `DB`, `CT`, `DOCS`, `TOOLING`, khớp lát dọc
 `CT→DB→BE→FE-UI→FE-INT→E2E` của `engineering-task-breakdown`. `check-request.mjs` cảnh báo W17 khi task thiếu kind,
-W18 khi kind ngoài tập. Kind quyết định chuỗi agent:
+W18 khi kind ngoài tập, W24 khi task FE-UI thiếu `**UI dùng:**` (mục "Trường UI dùng"). Kind quyết định chuỗi agent:
 
 | Kind | Chuỗi agent |
 |---|---|
@@ -67,6 +67,17 @@ ledger). `không — <lý do>` là ngoại lệ mà `engineering-tdd` yêu cầu
 Trong `workflow-feature` không tạo task kind `CT` hay `DB`: contract đã chốt ở Bước 3, đổi schema đã dừng ở Bước 2 để chạy
 `data-db-migration`. Plan trỏ ID `tasks.md` thì task `CT`/`DB` của `tasks.md` đã `Done` ở Bước 3 hoặc ngoài workflow nên
 không đưa vào plan.
+
+## Trường UI dùng
+
+`**UI dùng:**` là một dòng trong thân task, trước heading kế tiếp. Task `FE-UI` ghi tên component trong `project-knowledge/ui-inventory.md`
+mà task sẽ dùng, kèm component dùng chung mới nếu có (vd `**UI dùng:** Button, Modal; mới: EmptyState`). Task `FE-INT`
+đụng UI nên ghi, không bắt buộc. Task khác không cần dòng này; có thì ghi `không áp dụng (<lý do>)`.
+
+`check-request.mjs` cảnh báo W24 khi task `FE-UI` thiếu dòng này hoặc dòng để trống. W24 chỉ là cảnh báo (exit 0; chỉ `--strict` đổi thành exit 1), không chặn plan.
+
+Task tạo component dùng chung mới ghi `project-knowledge/ui-inventory.md` vào `**Files:**` (Create nếu chưa có file,
+Modify nếu đã có), để implementer cập nhật inventory cùng lúc với component.
 
 ## Interfaces
 
