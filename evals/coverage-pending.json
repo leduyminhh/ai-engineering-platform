@@ -2,8 +2,6 @@
   "pending": [
     "aip-status",
     "artifact-templates",
-    "backend-llm-integration",
-    "backend-performance",
     "brainstorming",
     "data-db-migration",
     "engineering-adr",
