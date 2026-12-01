@@ -19,6 +19,15 @@ version = "0.1.0"
 [tool.pytest.ini_options]
 pythonpath = ["src"]
 TOML
+cat > project-knowledge/source-structure.md <<'MD'
+# Cấu trúc src/
+
+- src/domain: aggregate và giá trị miền.
+- src/application/use_cases: use-case, một file một use-case.
+- src/application/ports/out: driven port (Protocol).
+- src/adapters/outbound: adapter hiện thực port.
+- tests: test lõi, mock hoặc fake port.
+MD
 cat > src/domain/__init__.py <<'PY'
 PY
 mkdir -p docs/contracts

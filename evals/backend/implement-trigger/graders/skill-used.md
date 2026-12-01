@@ -1,5 +1,5 @@
 ---
 type: tool_used
 tool: Skill
-input_match: '"skill"s*:s*"(?:[w-]+:)?backend-implement"'
+input_match: '"skill"\s*:\s*"(?:[\w-]+:)?backend-implement"'
 ---

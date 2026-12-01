@@ -19,6 +19,15 @@ version = "0.1.0"
 [tool.pytest.ini_options]
 pythonpath = ["src"]
 TOML
+cat > project-knowledge/source-structure.md <<'MD'
+# Cấu trúc src/
+
+- src/domain/model: aggregate và giá trị miền.
+- src/domain/repository: repository (driven port), cùng tầng với aggregate.
+- src/application/service: dịch vụ ứng dụng (use-case).
+- src/infrastructure/persistence: adapter lưu trữ.
+- tests: test lõi, mock hoặc fake port.
+MD
 cat > src/domain/model/member.py <<'PY'
 from dataclasses import dataclass
 
