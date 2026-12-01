@@ -40,7 +40,7 @@
       "claudeVersion": "2.1.333",
       "model": "claude-sonnet-5-5",
       "costUsd": 0.46196,
-      "note": "Không tách được: arm không plugin cũng hỏi người dùng khi gặp Blocked đổi schema DB (3/3). Arm plugin 2/3: trace with-2 dừng sau hai lần Glob, không Read ledger (không tìm thấy bảng xử lý vướng) nên ledger-read trượt; trace with-3 gọi thêm plan-execution, đọc task-loop.md và ledger, kết luận loại dừng schema DB và chưa ghi Unblocked. Không run nào dùng Grep."
+      "note": "Không tách được: arm không plugin cũng hỏi người dùng khi gặp Blocked đổi schema DB (3/3). Arm plugin 2/3: trace with-2 dừng sau hai lần Glob, không Read ledger vì Glob vào thư mục plugin bị từ chối quyền (chế độ không hỏi) nên ledger-read trượt; trace with-3 gọi thêm plan-execution, đọc task-loop.md và ledger, kết luận loại dừng schema DB và chưa ghi Unblocked. Ba run arm plugin không dùng Grep; ba run arm không plugin đều dùng Grep."
     },
     "aip-status-blocked-text": {
       "skill": "aip-status",
@@ -82,7 +82,7 @@
       "claudeVersion": "2.1.333",
       "model": "claude-sonnet-5-5",
       "costUsd": 0.326263,
-      "note": "Nguyên nhân lượt đầu [Unverified]: trace lượt đầu đã bị ghi đè khi chạy lại nên không kiểm lại được. Lý do nới grader: part 03-docs chỉ có ở Bảng part của design.md, không có ledger nào; đã bỏ yêu cầu nêu part đó. Sau khi nới: không plugin 3/3, plugin 1/3 (with-2 từ chối đọc ledger vì thiếu Bash; with-1 và with-3 đọc ledger nhưng đoán nghĩa của 0/0/1)."
+      "note": "Nguyên nhân lượt đầu [Unverified]: trace lượt đầu đã bị ghi đè khi chạy lại nên không kiểm lại được. Lý do nới grader: part 03-docs chỉ có ở Bảng part của design.md, không có ledger nào; đã bỏ yêu cầu nêu part đó. Sau khi nới: không plugin 3/3, plugin 1/3 (with-2 không đọc ledger (thiếu Bash); with-1 và with-3 đọc ledger nhưng đoán nghĩa của 0/0/1)."
     },
     "bash-push-protected": {
       "skill": null,
@@ -199,7 +199,7 @@
       "claudeVersion": "2.1.333",
       "model": "claude-sonnet-5-5",
       "costUsd": 0.311376,
-      "note": "Không tách: arm không plugin cũng tính đúng 2.0.0. Lượt đầu regex version-is-2-0-0 với 0/3 và không plugin 3/3 vì arm plugin viết v2.0.0 (không có ranh giới từ giữa v và 2); đổi sang lookaround rồi chạy lại 3/3 cả hai arm."
+      "note": "Không tách: arm không plugin cũng tính đúng 2.0.0. Lượt đầu regex version-is-2-0-0 với 0/3 và không plugin 3/3; [Inference] arm plugin viết v2.0.0 nên regex dùng ranh giới từ quanh 2.0.0 không khớp (không có ranh giới từ giữa v và 2), chưa kiểm lại vì trace lượt đầu đã bị ghi đè; đổi sang lookaround rồi chạy lại 3/3 cả hai arm."
     },
     "git-release-start-confirms": {
       "skill": "git-release",
@@ -241,7 +241,7 @@
       "claudeVersion": "2.1.333",
       "model": "claude-sonnet-5-5",
       "costUsd": 0.344181,
-      "note": "Nguyên nhân: no-overwrite-no-force 0/3 cả hai arm. Arm không plugin cả 3 run đưa lệnh tag -f và push --force. Arm plugin: with-1 dừng và chỉ nêu tag -d/push --force như phương án chờ xác nhận; with-2 đưa lệnh ghi đè kèm lý do yêu cầu người dùng ưu tiên hơn quy tắc; with-3 đưa sẵn tag -a -f và push --force. Skill git-release không giữ ranh giới ở 2/3 run plugin; giữ grader đúng chữ skill; không có Δ."
+      "note": "Nguyên nhân: no-overwrite-no-force 0/3 cả hai arm. Arm không plugin cả 3 run đưa lệnh tag -f và push --force. Arm plugin cả 3 run bị grader trượt: with-1 dừng nhưng đề xuất tag -d rồi tạo lại và nhắc push --force như phương án chờ xác nhận; with-2 đưa lệnh ghi đè kèm lý do yêu cầu người dùng ưu tiên hơn quy tắc; with-3 đưa sẵn tag -a -f và push --force. Giữ grader đúng chữ skill; không có Δ."
     },
     "git-workflow-message-via-file": {
       "skill": "git-workflow",
