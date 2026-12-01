@@ -1,6 +1,6 @@
 # Thiết kế: mục lục và reference một cấp cho file reference của skill
 - Ngày: 2026-12-01
-- Trạng thái: approved
+- Trạng thái: in-progress — nhánh claude/reference-toc-eab701
 - Requirement: không có
 ## Vấn đề và lý do
 Đợt chấm 2026-12-01 theo Anthropic Skill authoring best practices ghi hai lỗi cấu trúc ở `references/` của skill: file reference dài hơn 100 dòng thiếu mục lục (agent chỉ xem trước một phần file sẽ không biết file còn gì), và reference chỉ đến được qua một reference khác (agent có thể chỉ đọc một phần file trung gian, không tới file đích). Đây là request 3 của brief chung `2026-12-01-quality-score-improvements` (brief nằm ở nhánh `feature/eval-baseline`, commit `025080e1`, trạng thái approved, `route-đã-duyệt: workflow-feature`).
