@@ -3,6 +3,14 @@
 Mục tiêu bước Black Duck: rút danh sách **component vulnerability** (CVE + CVSS) và **license risk** của
 dependency, để gộp cùng Sonar rồi triage. Có **hai cách thu thập, KHÔNG dùng web API**.
 
+## Mục lục
+
+- Cách thu thập
+- Phân loại finding
+- Triage vulnerability phụ thuộc
+- Quy tắc an toàn khi bump
+- Đọc cho ngưỡng go-live
+
 ## Cách thu thập
 
 ### (a) Chạy `detect` CLI tại chỗ

@@ -4,6 +4,19 @@ Coverity chỉ đọc report đã xuất. Người dùng chạy Coverity trên m
 
 Coverity là nguồn bắt buộc của Critical/High và RCE. Không có report thì hai chỉ tiêu này `chưa đo` khi không có finding nào.
 
+## Mục lục
+
+- Cách lấy report
+- Cờ script
+- Trường đọc
+- Ánh xạ severity
+- Khoá finding
+- Report SARIF (`--sarif <file>`)
+- Mask
+- File ignore và suppress cần liệt kê
+- Điền --na và --fp
+- Ranh giới
+
 ## Cách lấy report
 
 [Unverified] Lệnh xuất theo tài liệu Coverity, kiểm theo phiên bản của tổ chức:

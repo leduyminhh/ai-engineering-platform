@@ -4,6 +4,11 @@ Xuất report sau khi verify. Ngôn ngữ **đo được** (đếm được, có
 LUÔN có mục **Residual risk**. **Mask** mọi giá trị secret. KHÔNG tuyên bố "chặn / đảm bảo / loại bỏ / sửa
 triệt để" — findings phản ánh **thời điểm quét** với dữ liệu sẵn có, có thể sót.
 
+## Mục lục
+
+- Mẫu
+- Quy tắc viết
+
 ## Mẫu
 
 ```markdown
