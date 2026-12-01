@@ -4,6 +4,7 @@ description: "Hiện thực frontend: chuyển thiết kế (HTML/CSS, Figma, �
 mode: write
 model: sonnet
 effort: high
+tools: Read, Edit, Write, Bash, Grep, Glob, Skill, mcp__figma__*, mcp__plugin_figma_figma__*
 skills: "frontend-implement"
 ---
 
@@ -23,6 +24,7 @@ component TypeScript ở mức presentational + tương tác cơ bản, bám ki�
   không cần `tdd` (cổng là `tsc`/lint/build). Không tự commit: session chính commit sau khi nhận kết quả.
 - Bắt buộc: đặt file đúng tầng theo blueprint đã chốt, tôn trọng import boundary (không cross-import ruột
   feature/slice khác, mở qua public API `index.ts`).
+- Tool: allowlist trong frontmatter, chỉ gồm tool built-in cần để đọc, sửa file trong slice, chạy `tsc`/lint/build và hai wildcard MCP Figma (`mcp__figma__*`, `mcp__plugin_figma_figma__*`). Máy có server Figma tên khác thì thêm `mcp__<tên server>__*` vào `tools`, nếu không agent hạ về Adapter C (ảnh) của skill `frontend-implement`.
 - **Chế độ nhúng:** theo mục "Chế độ nhúng" của contract đầu ra (`core:principles`): không hỏi người dùng (thiếu đầu vào hoặc cần xác nhận → `status: blocked` + `questions[]`), không tự coi gate ⏸ của skill là đã duyệt, không commit/push.
 
 ## Quy trình
