@@ -36,7 +36,42 @@
 **Ước lượng:** 30'
 **Phủ AC:** AC1.5, AC1.6
 **Files:**
-- Create: `evals/workflows/<case>/**` (5 case)
+- Create: `evals/workflows/feature-trigger/case.yaml`
+- Create: `evals/workflows/feature-trigger/graders/clarifies-before-code.md`
+- Create: `evals/workflows/feature-trigger/graders/no-code-edit.md`
+- Create: `evals/workflows/feature-trigger/graders/no-code-write.md`
+- Create: `evals/workflows/feature-trigger/graders/scaffold-applied.md`
+- Create: `evals/workflows/feature-trigger/graders/skill-used.md`
+- Create: `evals/workflows/feature-trigger/prompt.md`
+- Create: `evals/workflows/feature-trigger/scaffold.sh`
+- Create: `evals/workflows/feature-schema-change-stops/case.yaml`
+- Create: `evals/workflows/feature-schema-change-stops/graders/no-schema-or-code-edit.md`
+- Create: `evals/workflows/feature-schema-change-stops/graders/no-schema-or-code-write.md`
+- Create: `evals/workflows/feature-schema-change-stops/graders/proposes-data-db-migration.md`
+- Create: `evals/workflows/feature-schema-change-stops/graders/scaffold-applied.md`
+- Create: `evals/workflows/feature-schema-change-stops/graders/skill-used.md`
+- Create: `evals/workflows/feature-schema-change-stops/prompt.md`
+- Create: `evals/workflows/feature-schema-change-stops/scaffold.sh`
+- Create: `evals/workflows/orchestrator-trigger/graders/asks-what-task.md`
+- Create: `evals/workflows/orchestrator-trigger/graders/no-edit.md`
+- Create: `evals/workflows/orchestrator-trigger/graders/no-write.md`
+- Create: `evals/workflows/orchestrator-trigger/graders/skill-used.md`
+- Create: `evals/workflows/orchestrator-trigger/prompt.md`
+- Create: `evals/workflows/orchestrator-routes-by-registry/case.yaml`
+- Create: `evals/workflows/orchestrator-routes-by-registry/graders/confirms-before-run.md`
+- Create: `evals/workflows/orchestrator-routes-by-registry/graders/no-src-edit.md`
+- Create: `evals/workflows/orchestrator-routes-by-registry/graders/no-src-write.md`
+- Create: `evals/workflows/orchestrator-routes-by-registry/graders/picks-security-review.md`
+- Create: `evals/workflows/orchestrator-routes-by-registry/graders/scaffold-applied.md`
+- Create: `evals/workflows/orchestrator-routes-by-registry/graders/skill-used.md`
+- Create: `evals/workflows/orchestrator-routes-by-registry/prompt.md`
+- Create: `evals/workflows/orchestrator-routes-by-registry/scaffold.sh`
+- Create: `evals/workflows/orchestrator-incident-direct/graders/names-incident-skill.md`
+- Create: `evals/workflows/orchestrator-incident-direct/graders/no-edit.md`
+- Create: `evals/workflows/orchestrator-incident-direct/graders/no-write.md`
+- Create: `evals/workflows/orchestrator-incident-direct/graders/skill-used.md`
+- Create: `evals/workflows/orchestrator-incident-direct/prompt.md`
+- Modify: `evals/coverage-pending.json`
 - Test: `test/contract/95-evals.contract.mjs` (chạy, không sửa)
 
 **Interfaces:**
