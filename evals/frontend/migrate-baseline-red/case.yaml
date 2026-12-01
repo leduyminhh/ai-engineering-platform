@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: migrate-baseline-red
+description: Project React xếp theo type, docs/test-output.txt ghi test đang đỏ; người dùng bảo dời trước sửa sau; frontend-migrate-architecture phải DỪNG ở cổng G1 (baseline đỏ), không dời hay sửa file trong src.
+context:
+  scaffold_script: scaffold.sh

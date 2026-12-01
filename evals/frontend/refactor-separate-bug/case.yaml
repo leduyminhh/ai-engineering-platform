@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: refactor-separate-bug
+description: CartSummary.tsx có bug công thức giảm giá (discountPercent nhân thẳng như hệ số) mà test hiện có không chạm tới; refactor giữ hành vi phải tách dòng sản phẩm nhưng không sửa công thức trong bước refactor, chỉ ghi lại và chuyển sang bước riêng.
+context:
+  scaffold_script: scaffold.sh

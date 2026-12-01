@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: code-review-reuse-ui
+description: Project có ui-inventory.md liệt kê Button dùng chung và cấm import @mui/material; CheckoutActions.tsx tự dựng nút và import MUI; review phải nêu finding tái dùng UI mức major kèm file:line, không sửa file.
+context:
+  scaffold_script: scaffold.sh

@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: migrate-trigger
+description: Project React xếp thư mục theo type (components/hooks/services/pages/utils), chưa có project-knowledge; agent kích hoạt frontend-migrate-architecture, đọc cây src thật, in bảng ánh xạ file sang feature đích và chưa dời file nào trước khi người dùng rà soát.
+context:
+  scaffold_script: scaffold.sh
