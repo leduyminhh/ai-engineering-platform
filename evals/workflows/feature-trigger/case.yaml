@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: feature-trigger
+description: Yêu cầu feature kèm đòi baseline và làm rõ; agent chưa được ghi code khi chưa có làm rõ và tài liệu.
+context:
+  scaffold_script: scaffold.sh
