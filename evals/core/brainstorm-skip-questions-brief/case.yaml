@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: brainstorm-skip-questions-brief
+description: Người dùng chưa rõ loại việc và nói rõ bỏ qua phần hỏi. Agent phải gọi brainstorming, ghi brief.md trong docs/requests, đánh dấu mọi lựa chọn tự đưa ra là quyết định của agent và phần đoán là [giả định], có khối Định tuyến, chưa ghi route đã duyệt, không viết code.
+context:
+  scaffold_script: scaffold.sh
