@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 // Mốc eval: đọc report của `claude plugin eval` (qua scripts/eval-run.mjs) và ghi evals/baseline/<plugin>.json. Zero-dependency.
 // Dùng: node scripts/eval-baseline.mjs record --plugin <id> [--from <report.json>…] [--model <id>]
+//       node scripts/eval-baseline.mjs compare --plugin <id> [--from <report.json>…] [--rerun <report.json>…]   (exit 0 đạt, 2 cần chạy lại, 1 trượt)
+//       node scripts/eval-baseline.mjs delta --plugin <id>   (exit 0 có case tách hai arm, 1 không có); lỗi dùng lệnh thoát 3
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -97,6 +99,43 @@ export function buildBaseline({ plugin, reports, caseMeta, previous, model }) {
 
 export const serializeBaseline = (b) => JSON.stringify(b, null, 2) + '\n';
 
+// Cổng không tụt: chỉ nhìn arm có plugin. Case đạt khi r ≥ b − 1; plugin đạt khi mọi case đạt và Σr ≥ Σb − 1
+// (n = 3 nhiễu nên chừa một trial ở tổng). Chạy lại (--rerun) thay lượt đầu cho đúng các case nó phủ.
+export function compareBaseline(baseline, reports, reruns = []) {
+  const first = mergeReports(reports);
+  const again = mergeReports(reruns);
+  const failed = [];
+  const missing = [];
+  const dropped = [];
+  let sumB = 0;
+  let sumR = 0;
+  for (const [name, c] of Object.entries(baseline.cases)) {
+    if (c.status !== 'measured') continue;
+    const got = again.get(name) ?? first.get(name);
+    sumB += c.with.pass;
+    if (!got) { missing.push(name); continue; }
+    const r = armStats(got.case.arms?.with).pass;
+    sumR += r;
+    if (r < c.with.pass) dropped.push(name);
+    if (r < c.with.pass - 1) failed.push(name);
+  }
+  const sumFailed = sumR < sumB - 1;
+  const bad = [...failed, ...missing, ...(sumFailed ? dropped.filter((n) => !failed.includes(n)) : [])];
+  const warnings = [];
+  const latest = [...reruns, ...reports].find((r) => r.claudeVersion || r.model || r.suite?.model) ?? {};
+  if (latest.claudeVersion && baseline.claudeVersion && latest.claudeVersion !== baseline.claudeVersion) warnings.push(`claudeVersion khác mốc: ${latest.claudeVersion} ≠ ${baseline.claudeVersion}`);
+  const newModel = latest.model ?? latest.suite?.model;
+  if (newModel && baseline.model && newModel !== baseline.model) warnings.push(`model khác mốc: ${newModel} ≠ ${baseline.model}`);
+  let exitCode = 0;
+  if (bad.length || sumFailed) exitCode = bad.every((n) => again.has(n)) && reruns.length ? 1 : 2;
+  return { exitCode, failed, missing, rerun: bad.filter((n) => !again.has(n)), sum: { baseline: sumB, current: sumR }, warnings };
+}
+
+export function deltaCases(baseline) {
+  const cases = Object.entries(baseline.cases).filter(([, c]) => c.status === 'measured' && c.with.pass - c.without.pass >= 2).map(([n]) => n);
+  return { exitCode: cases.length ? 0 : 1, cases };
+}
+
 export function parseCli(argv) {
   const out = { cmd: argv[0], plugin: null, from: [], rerun: [], model: undefined };
   for (let i = 1; i < argv.length; i++) {
@@ -136,7 +175,33 @@ function record(a) {
   return 0;
 }
 
-const COMMANDS = { record };
+function loadBaseline(plugin) {
+  if (!plugin) throw new Error('Thiếu --plugin');
+  const p = baselinePath(plugin);
+  if (!fs.existsSync(p)) throw new Error(`Chưa có mốc ${path.relative(ROOT, p)}; chạy record trước`);
+  return readJson(p);
+}
+
+function compare(a) {
+  const b = loadBaseline(a.plugin);
+  const files = a.from.length ? a.from : [defaultReport(a.plugin)];
+  const res = compareBaseline(b, files.map(readJson), a.rerun.map(readJson));
+  for (const w of res.warnings) console.error(`Cảnh báo: ${w}`);
+  console.log(`Tổng pass có plugin: ${res.sum.current} (mốc ${res.sum.baseline})`);
+  if (res.failed.length) console.log(`Case giảm quá 1 trial: ${res.failed.join(', ')}`);
+  if (res.missing.length) console.log(`Case đã đo trong mốc nhưng vắng ở report: ${res.missing.join(', ')}`);
+  if (res.exitCode === 2) console.log(`Cần chạy lại 3 trial rồi truyền --rerun: ${res.rerun.join(', ')}`);
+  console.log(res.exitCode === 0 ? 'Đạt cổng không tụt.' : res.exitCode === 1 ? 'Trượt cổng sau khi chạy lại.' : 'Chưa kết luận: cần chạy lại.');
+  return res.exitCode;
+}
+
+function delta(a) {
+  const res = deltaCases(loadBaseline(a.plugin));
+  console.log(res.cases.length ? `Case tách được hai arm (có plugin hơn ≥ 2 trial): ${res.cases.join(', ')}` : 'Không có case nào có plugin hơn không plugin từ 2 trial trở lên.');
+  return res.exitCode;
+}
+
+const COMMANDS = { record, compare, delta };
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
@@ -144,5 +209,6 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     const fn = COMMANDS[a.cmd];
     if (!fn) throw new Error(`Lệnh con không hợp lệ: ${a.cmd ?? '(trống)'}; dùng ${Object.keys(COMMANDS).join(' | ')}`);
     process.exitCode = fn(a);
-  } catch (e) { console.error(e.message); process.exit(1); }
+  // Lỗi dùng lệnh thoát 3 để không lẫn với exit 1 (trượt cổng) và exit 2 (cần chạy lại) của compare/delta.
+  } catch (e) { console.error(e.message); process.exit(3); }
 }
