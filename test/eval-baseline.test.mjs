@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { readCaseMeta, mergeReports, buildBaseline, serializeBaseline, missingCases, partialReports, compareBaseline, deltaCases } from '../scripts/eval-baseline.mjs';
+import { readCaseMeta, mergeReports, buildBaseline, serializeBaseline, missingCases, partialReports, compareBaseline, deltaCases, coverage, evalTargets } from '../scripts/eval-baseline.mjs';
 
 let pass = 0;
 const fails = [];
@@ -120,6 +120,32 @@ ok(warn.exitCode === 0 && warn.warnings.length === 2, `AC6.5: khác phiên bản
 ok(deltaCases(bl).exitCode === 0 && deltaCases(bl).cases.includes('a') && !deltaCases(bl).cases.includes('b'), 'AC3.1: delta liệt kê case a (3 − 1 ≥ 2), exit 0');
 ok(deltaCases(nd).exitCode === 1 && deltaCases(nd).cases.length === 0, 'AC3.1: không có case tách hai arm → exit 1');
 
+// AC1.4: coverage đòi 3 case chạy được trên Windows mỗi đích, trong đó một case có grader tool_used: Skill khớp skill đó.
+const cm = (skill, extra = {}) => ({ skill, kind: 'behavior', tags: [`skill-${skill}`], skillPatterns: [], ...extra });
+const withSkill = (skill) => cm(skill, { skillPatterns: [`"skill"\\s*:\\s*"(?:[\\w-]+:)?${skill}"`] });
+const covTargets = [{ dir: 'backend', skill: 'backend-fix' }, { dir: 'backend', skill: 'backend-init' }, { dir: 'workflows', skill: 'plan-execution' }];
+const covCases = {
+  backend: {
+    f1: withSkill('backend-fix'), f2: cm('backend-fix'), f3: cm('backend-fix'),
+    i1: cm('backend-init'), i2: cm('backend-init'), i3: cm('backend-init', { tags: ['skill-backend-init', 'linux-only'] }),
+  },
+  workflows: { p1: withSkill('plan-execution'), p2: cm('plan-execution'), p3: cm('plan-execution'), p4: cm('plan-execution') },
+};
+const cov = coverage({ targets: covTargets, cases: covCases, exempt: [] });
+ok(cov.exitCode === 1, 'AC1.4: còn đích thiếu → exit 1');
+const initGap = cov.missing.find((m) => m.skill === 'backend-init');
+ok(initGap && initGap.need === 1 && initGap.noSkillGrader === true, `AC1.4: backend-init thiếu 1 case (linux-only không đếm) và thiếu grader Skill (thấy ${JSON.stringify(initGap)})`);
+ok(!cov.missing.some((m) => m.skill === 'backend-fix' || m.skill === 'plan-execution'), 'AC1.4: đích đủ 3 case có grader Skill không bị báo; case dư không sao');
+const covEx = coverage({ targets: covTargets, cases: { ...covCases, backend: { ...covCases.backend, i3: cm('backend-init') } }, exempt: [{ skill: 'backend-init', reason: 'lệnh / không chạy trong claude plugin eval' }] });
+ok(covEx.exitCode === 0 && covEx.exempt.length === 1, 'AC1.4: skill trong exempt được miễn điều kiện grader Skill, vẫn đủ 3 case → exit 0 và in miễn trừ');
+const covCross = coverage({ targets: covTargets.slice(0, 1), cases: { backend: { f1: withSkill('backend-fix'), f2: cm('backend-fix'), f3: cm('backend-fix', { tags: ['skill-backend-fix', 'cross-plugin'] }) } }, exempt: [] });
+ok(covCross.missing[0]?.need === 1, 'AC1.4: case cross-plugin không đếm vào 3');
+
+// evalTargets: 55 đích (42 skill plugin published + 8 core + 5 workflow); plan-execution đo ở evals/workflows.
+const targets = evalTargets();
+ok(targets.length === 55, `AC1.1: evalTargets có 55 đích (thấy ${targets.length})`);
+ok(targets.find((t) => t.skill === 'plan-execution')?.dir === 'workflows' && !targets.some((t) => t.skill.endsWith('-principles') || t.skill === 'data-oltp-init'), 'AC1.1: plan-execution thuộc evals/workflows; không có *-principles hay skill draft');
+
 // readCaseMeta đọc tag từ prompt.md, bỏ thư mục results.
 const ev = fs.mkdtempSync(path.join(os.tmpdir(), 'ebl-'));
 try {
@@ -127,7 +153,11 @@ try {
   mk('fix-trigger', '[backend, trigger, skill-backend-fix]');
   mk('secret-guard', '[policy, hook-policy]');
   mk('results/old', '[skill-x]');
+  fs.mkdirSync(path.join(ev, 'fix-trigger', 'graders'));
+  fs.writeFileSync(path.join(ev, 'fix-trigger', 'graders', 'skill-used.md'), ['---', 'type: tool_used', 'tool: Skill', `input_match: '"skill"\\s*:\\s*"(?:[\\w-]+:)?backend-fix"'`, '---', ''].join('\n'));
+  fs.writeFileSync(path.join(ev, 'fix-trigger', 'graders', 'no-edit.md'), ['---', 'type: tool_used', 'tool: Edit', 'max: 0', '---', ''].join('\n'));
   const m = readCaseMeta(ev);
+  ok(m['fix-trigger'].skillPatterns.length === 1 && new RegExp(m['fix-trigger'].skillPatterns[0]).test('"skill": "backend:backend-fix"'), 'readCaseMeta: đọc input_match của grader tool_used Skill');
   ok(m['fix-trigger'].skill === 'backend-fix' && m['fix-trigger'].kind === 'trigger', 'readCaseMeta: skill và kind từ tag');
   ok(m['secret-guard'].skill === null && m['secret-guard'].kind === 'hook-policy' && !('old' in m) && Object.keys(m).length === 2, 'readCaseMeta: hook-policy, bỏ results/');
 } finally { fs.rmSync(ev, { recursive: true, force: true }); }
