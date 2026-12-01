@@ -256,9 +256,9 @@ Plan gốc (trước mọi part): task T0 (spike, mục "Spike T0") đi đầu, 
 Mỗi part: viết case còn thiếu của plugin mình, sửa case đỏ (chỉ `04-frontend`), chạy 3 trial, xem trace theo AC7.4, `record`, commit. Case `plan-execution` nằm ở `evals/workflows/` nên thuộc `01-workflows` dù skill thuộc core.
 
 ## Ảnh hưởng spec
-- skill-quality: thêm R6, thêm R7, thêm R8
+- skill-quality: thêm R7, thêm R8, thêm R9
 
-(skill-quality/R6: mỗi skill/workflow published có 3 case eval gán bằng tag `skill-<id>`, kiểm bằng contract và `eval-baseline.mjs coverage`. R7: mốc eval `evals/baseline/<plugin>.json` ghi bằng `eval-baseline.mjs record`. R8: cổng "không tụt" của `eval-baseline.mjs compare`. Spec hiện ghi "Không gồm: chạy eval bằng model thật"; ở bước gộp sửa dòng phạm vi đó cho khớp: chạy eval vẫn là thủ công, nhưng mốc và cổng thuộc năng lực này.)
+(skill-quality/R7: mỗi skill/workflow published có 3 case eval gán bằng tag `skill-<id>`, kiểm bằng contract và `eval-baseline.mjs coverage`. R8: mốc eval `evals/baseline/<plugin>.json` ghi bằng `eval-baseline.mjs record`. R9: cổng "không tụt" của `eval-baseline.mjs compare`. Spec hiện ghi "Không gồm: chạy eval bằng model thật"; ở bước gộp sửa dòng phạm vi đó cho khớp: chạy eval vẫn là thủ công, nhưng mốc và cổng thuộc năng lực này.)
 
 ## Ngoài phạm vi và anti-goal
 - Ngoài phạm vi: nội dung workflow (request 2), reference (request 3), `tools`/`description` (request 4); eval trong CI; model khác Sonnet; WSL2/Linux (case `linux-only` chờ); hook `guard-mcp`/`gate-stop` (chưa có eval, giữ nguyên).
