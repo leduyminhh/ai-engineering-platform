@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { readCaseMeta, mergeReports, buildBaseline, serializeBaseline, missingCases } from '../scripts/eval-baseline.mjs';
+import { readCaseMeta, mergeReports, buildBaseline, serializeBaseline, missingCases, partialReports } from '../scripts/eval-baseline.mjs';
 
 let pass = 0;
 const fails = [];
@@ -57,6 +57,9 @@ ok(bl.cases.a.model === 'claude-sonnet-5-5', 'AC5.1: report không có model th�
 // Case không có trong report lẫn mốc trước bị liệt kê để record cảnh báo, không im lặng.
 const sparse = buildBaseline({ plugin: 'backend', reports: [report([kase('a', T(3), T(0))])], caseMeta: meta, previous: null, model: 'm' });
 ok(JSON.stringify(missingCases(meta, sparse)) === JSON.stringify(['b', 'c']), `record: liệt kê case chưa có kết quả (thấy ${missingCases(meta, sparse)})`);
+
+// Report partial (lượt bị ngắt) được đếm để record cảnh báo; run đã chạy trong đó vẫn được ghi.
+ok(partialReports([report([], { partial: true }), report([]), report([], { partial: false })]) === 1, 'record: đếm report partial để cảnh báo');
 
 // AC5.2: hai report, report sau thắng theo tên case; case chỉ có ở report trước giữ nguyên.
 const full = report([kase('a', T(1), T(0)), kase('b', T(3), T(0))], { startedAt: '2026-12-02T01:00:00Z' });

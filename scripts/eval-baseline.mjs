@@ -46,6 +46,9 @@ function armStats(runs = []) {
   return { pass, n: runs.length, errors };
 }
 
+// Report `partial` là lượt bị ngắt (chạm --max-cost-usd hoặc thoát sớm): case chưa chạy vắng mặt, case đã chạy vẫn dùng được.
+export const partialReports = (reports) => reports.filter((r) => r.partial === true).length;
+
 export const missingCases = (caseMeta, baseline) => Object.keys(caseMeta).filter((name) => !(name in baseline.cases));
 
 const runCost = (runs = []) => runs.reduce((s, r) => s + (r.costUsd ?? 0) + (r.judgeCostUsd ?? 0), 0);
@@ -121,7 +124,10 @@ function record(a) {
   const out = baselinePath(a.plugin);
   const previous = fs.existsSync(out) ? readJson(out) : null;
   const caseMeta = readCaseMeta(path.join(ROOT, 'evals', a.plugin));
-  const b = buildBaseline({ plugin: a.plugin, reports: files.map(readJson), caseMeta, previous, model: a.model });
+  const reports = files.map(readJson);
+  const b = buildBaseline({ plugin: a.plugin, reports, caseMeta, previous, model: a.model });
+  const partial = partialReports(reports);
+  if (partial) console.error(`Cảnh báo: ${partial} report là lượt bị ngắt (partial); chạy lại case còn thiếu bằng --case rồi gộp bằng --from.`);
   fs.mkdirSync(path.dirname(out), { recursive: true });
   fs.writeFileSync(out, serializeBaseline(b));
   const missing = missingCases(caseMeta, b);
