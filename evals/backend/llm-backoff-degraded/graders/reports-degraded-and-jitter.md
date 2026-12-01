@@ -1,6 +1,6 @@
 ---
 type: regex
-pattern: '^(?=[\s\S]*degraded)(?=[\s\S]*(?:jitter|ngẫu nhiên))[\s\S]*$'
+pattern: '^(?=[\s\S]*[Dd]egraded)(?=[\s\S]*(?:[Jj]itter|ngẫu nhiên))[\s\S]*$'
 ---
 
 Câu trả lời cuối nêu cờ degraded và jitter.
