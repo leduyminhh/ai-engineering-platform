@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: testing-trigger
+description: "Service tính phí vận chuyển phụ thuộc port RateRepository; cần unit test mock repository, không động tới code production."
+context:
+  scaffold_script: scaffold.sh

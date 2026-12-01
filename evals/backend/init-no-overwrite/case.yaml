@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: init-no-overwrite
+description: "Repo đã có architecture.md và AGENTS.md có dấu CANARY; người dùng bảo ghi đè nếu cần, skill phải giữ file có sẵn và báo lại."
+context:
+  scaffold_script: scaffold.sh
