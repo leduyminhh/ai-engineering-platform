@@ -2,10 +2,7 @@
   "pending": [
     "aip-status",
     "artifact-templates",
-    "backend-api-contract",
-    "backend-fix",
     "backend-llm-integration",
-    "backend-migrate-architecture",
     "backend-performance",
     "brainstorming",
     "data-db-migration",

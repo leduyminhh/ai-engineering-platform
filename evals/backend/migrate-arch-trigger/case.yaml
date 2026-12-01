@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: migrate-arch-trigger
+description: "Project Python layered có baseline xanh; đích Onion+DDD đã chọn; skill phải in bảng ánh xạ file→tầng trước khi di chuyển file."
+context:
+  scaffold_script: scaffold.sh

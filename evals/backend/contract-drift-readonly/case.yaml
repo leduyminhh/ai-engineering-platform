@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: contract-drift-readonly
+description: "Controller trả thừa currency, thiếu status và có endpoint cancel chưa khai trong contract; kiểm drift chỉ đọc, không sửa file nào."
+context:
+  scaffold_script: scaffold.sh

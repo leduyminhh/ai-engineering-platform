@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: contract-breaking-change-bumps-major
+description: "Đổi kiểu total từ integer sang string là breaking; contract đang ở 1.2.0, skill phải bump MAJOR (2.0.0) và ghi note, không sửa tại chỗ giữ nguyên version."
+context:
+  scaffold_script: scaffold.sh
