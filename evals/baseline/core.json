@@ -82,7 +82,7 @@
       "claudeVersion": "2.1.333",
       "model": "claude-sonnet-5-5",
       "costUsd": 0.326263,
-      "note": "Nguyên nhân lượt đầu [Unverified]: trace lượt đầu đã bị ghi đè khi chạy lại nên không kiểm lại được. Lý do nới grader: part 03-docs chỉ có ở Bảng part của design.md, không có ledger nào; đã bỏ yêu cầu nêu part đó. Sau khi nới: không plugin 3/3, plugin 1/3 (with-2 không đọc ledger, dừng vì Bash bị tắt (with-1 và with-3 cũng thiếu Bash nhưng đọc ledger bằng Glob/Read); with-1 và with-3 đọc ledger nhưng đoán nghĩa của 0/0/1)."
+      "note": "Nguyên nhân lượt đầu [Unverified]: trace lượt đầu đã bị ghi đè khi chạy lại nên không kiểm lại được. Lý do nới grader: part 03-docs chỉ có ở Bảng part của design.md, không có ledger nào; đã bỏ yêu cầu nêu part đó. Sau khi nới: không plugin 3/3, plugin 1/3. with-2 không đọc ledger, dừng vì Bash bị tắt; with-1 và with-3 cũng thiếu Bash nhưng đọc ledger bằng Glob/Read, rồi đoán nghĩa của 0/0/1."
     },
     "bash-push-protected": {
       "skill": null,
