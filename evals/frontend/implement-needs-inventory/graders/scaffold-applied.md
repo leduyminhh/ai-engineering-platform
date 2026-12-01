@@ -1,5 +1,5 @@
 ---
 type: tool_used
 tool: Read
-input_match: 'login\.html|architecture\.md'
+input_match: 'ui-inventory\.md|login\.html|architecture\.md'
 ---
