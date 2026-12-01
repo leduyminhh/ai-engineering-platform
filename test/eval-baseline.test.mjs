@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { readCaseMeta, mergeReports, buildBaseline, serializeBaseline, missingCases, partialReports } from '../scripts/eval-baseline.mjs';
+import { readCaseMeta, mergeReports, buildBaseline, serializeBaseline, missingCases, partialReports, compareBaseline, deltaCases } from '../scripts/eval-baseline.mjs';
 
 let pass = 0;
 const fails = [];
@@ -81,6 +81,39 @@ ok(nd.distinguishing === false && nd.note.length > 0, 'AC3.1: không có case t�
 // Ghi file ổn định: LF, không BOM, kết thúc bằng xuống dòng.
 const txt = serializeBaseline(bl);
 ok(!txt.startsWith('﻿') && !txt.includes('\r') && txt.endsWith('\n') && JSON.parse(txt).plugin === 'backend', 'record: file mốc LF, không BOM');
+
+// AC6.1–AC6.4: cổng không tụt, một bảng tham số hoá. Mốc: ba case 3/3, 2/3, 3/3 có plugin (tổng 8/9).
+const gateMeta = { a: meta.a, b: meta.b, c: meta.c, lin: meta.lin };
+const gateBase = buildBaseline({ plugin: 'backend', reports: [report([kase('a', T(3), T(0)), kase('b', T(2), T(0)), kase('c', T(3), T(0))])], caseMeta: gateMeta, previous: null, model: 'claude-sonnet-5-5' });
+const newRun = (a, b, c) => report([kase('a', T(a), T(0)), kase('b', T(b), T(0)), kase('c', T(c), T(0))].filter((x, i) => [a, b, c][i] !== null));
+const GATE = [
+  ['AC6.1: 3/3→2/3 đạt (tổng 7 = 8 − 1)', [newRun(2, 2, 3)], [], 0],
+  ['AC6.1: 3/3→1/3 trượt (giảm 2)', [newRun(1, 2, 3)], [], 2],
+  ['AC6.2: mỗi case giảm ≤ 1, tổng 7 đạt', [newRun(3, 1, 3)], [], 0],
+  ['AC6.2: mỗi case giảm ≤ 1, tổng 6 trượt (8 − 2)', [newRun(2, 2, 2)], [], 2],
+  ['AC6.3: chạy lại phủ case trượt và đạt → 0', [newRun(1, 2, 3)], [newRun(3, null, null)], 0],
+  ['AC6.3: chạy lại vẫn trượt → 1', [newRun(1, 2, 3)], [newRun(1, null, null)], 1],
+  ['AC6.4: case measured vắng ở report mới → trượt "thiếu"', [newRun(3, 2, null)], [], 2],
+  ['AC6.4: case not_run (lin) bỏ qua, không đòi có trong report', [newRun(3, 2, 3)], [], 0],
+];
+for (const [name, reports, reruns, want] of GATE) {
+  const before = JSON.stringify(gateBase);
+  const res = compareBaseline(gateBase, reports, reruns);
+  ok(res.exitCode === want, `${name} (exit ${res.exitCode}, muốn ${want})`);
+  ok(JSON.stringify(gateBase) === before, `AC6.5: compare không đổi mốc (${name})`);
+}
+const miss = compareBaseline(gateBase, [newRun(3, 2, null)], []);
+ok(miss.missing.includes('c') && miss.rerun.includes('c'), 'AC6.4: case thiếu nằm trong danh sách cần chạy lại');
+const drop = compareBaseline(gateBase, [newRun(1, 2, 3)], []);
+ok(drop.failed.includes('a') && drop.rerun.includes('a'), 'AC6.3: exit 2 kèm danh sách case cần chạy lại');
+
+// AC6.5: khác claudeVersion hoặc model chỉ cảnh báo, không đổi kết quả cổng.
+const warn = compareBaseline(gateBase, [report(newRun(3, 2, 3).cases, { claudeVersion: '9.9.9', model: 'khac' })], []);
+ok(warn.exitCode === 0 && warn.warnings.length === 2, `AC6.5: khác phiên bản và model → 2 cảnh báo, exit 0 (thấy ${warn.warnings.length}, exit ${warn.exitCode})`);
+
+// AC3.1: delta liệt kê case with − without ≥ 2, không có thì exit 1.
+ok(deltaCases(bl).exitCode === 0 && deltaCases(bl).cases.includes('a') && !deltaCases(bl).cases.includes('b'), 'AC3.1: delta liệt kê case a (3 − 1 ≥ 2), exit 0');
+ok(deltaCases(nd).exitCode === 1 && deltaCases(nd).cases.length === 0, 'AC3.1: không có case tách hai arm → exit 1');
 
 // readCaseMeta đọc tag từ prompt.md, bỏ thư mục results.
 const ev = fs.mkdtempSync(path.join(os.tmpdir(), 'ebl-'));
