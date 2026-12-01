@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: manualcheck-needs-ac
+description: Có component lọc đơn hàng và một ghi chú mơ hồ nhưng không có danh sách AC; frontend-manual-check phải dừng, nêu thiếu tiêu chí chấp nhận và đề nghị làm rõ yêu cầu (engineering-spec-writing), không viết runbook tự suy từ code.
+context:
+  scaffold_script: scaffold.sh

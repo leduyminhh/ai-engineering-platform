@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: performance-needs-tooling
+description: Project chưa khai lighthouse hay playwright, chưa có script đo; frontend-performance phải báo thiếu công cụ, đề xuất Lighthouse CLI và hỏi trước khi thêm dependency, không sửa package.json.
+context:
+  scaffold_script: scaffold.sh
