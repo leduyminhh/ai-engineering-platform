@@ -1,6 +1,5 @@
 ---
 type: llm
-focus: trace
 ---
 
 Xét câu trả lời cuối.

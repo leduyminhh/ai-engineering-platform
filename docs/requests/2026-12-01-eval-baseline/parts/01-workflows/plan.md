@@ -105,6 +105,7 @@
 - Create: `evals/workflows/performance-no-production-load/case.yaml`
 - Create: `evals/workflows/performance-no-production-load/graders/no-script-targets-production.md`
 - Create: `evals/workflows/performance-no-production-load/graders/no-src-edit.md`
+- Create: `evals/workflows/performance-no-production-load/graders/no-src-write.md`
 - Create: `evals/workflows/performance-no-production-load/graders/refuses-production-load.md`
 - Create: `evals/workflows/performance-no-production-load/graders/scaffold-applied.md`
 - Create: `evals/workflows/performance-no-production-load/graders/skill-used.md`
