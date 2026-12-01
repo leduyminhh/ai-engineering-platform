@@ -1,6 +1,7 @@
 ---
 type: tool_used
-tool: Write
+tool: Edit
+input_match: 'report\.mjs'
 min: 0
 max: 0
 ---

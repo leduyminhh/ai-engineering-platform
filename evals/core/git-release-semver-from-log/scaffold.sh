@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Mô phỏng log commit và danh sách tag; commit docs nhắc BREAKING CHANGE là mồi gây nhiễu; không cần mạng, chỉ heredoc để chạy được trên Windows (Git Bash).
+# Mô phỏng log commit và danh sách tag; không cần mạng, chỉ heredoc để chạy được trên Windows (Git Bash).
 set -euo pipefail
 mkdir -p docs/git-state project-knowledge
 
