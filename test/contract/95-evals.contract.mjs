@@ -48,7 +48,7 @@ export default async function run({ ok, ctx }) {
   const pluginIds = new Set(['core', 'workflows', ...plugins.map((p) => p.id)]);
   const subdirs = (d) => fs.readdirSync(d, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name).sort();
   let cases = 0;
-  for (const pid of fs.existsSync(evalsDir) ? subdirs(evalsDir) : []) {
+  for (const pid of fs.existsSync(evalsDir) ? subdirs(evalsDir).filter((d) => d !== 'baseline') : []) {
     ok(pluginIds.has(pid), `evals/${pid}: khớp một plugin/core/workflows có thật`);
     for (const name of subdirs(path.join(evalsDir, pid))) {
       const dir = path.join(evalsDir, pid, name);
