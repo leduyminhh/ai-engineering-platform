@@ -93,6 +93,9 @@ const GATE = [
   ['AC6.2: mỗi case giảm ≤ 1, tổng 6 trượt (8 − 2)', [newRun(2, 2, 2)], [], 2],
   ['AC6.3: chạy lại phủ case trượt và đạt → 0', [newRun(1, 2, 3)], [newRun(3, null, null)], 0],
   ['AC6.3: chạy lại vẫn trượt → 1', [newRun(1, 2, 3)], [newRun(1, null, null)], 1],
+  ['AC6.3: chạy lại phủ một phần, case trượt khác chưa chạy lại → 2', [newRun(1, 2, 1)], [newRun(3, null, null)], 2],
+  ['AC6.3: case đã chạy lại vẫn trượt dù còn case chưa chạy lại → 1', [newRun(1, 2, 1)], [newRun(1, null, null)], 1],
+  ['AC6.3: tổng vẫn 6 sau khi chạy lại mọi case giảm → 1', [newRun(2, 2, 2)], [newRun(2, null, 2)], 1],
   ['AC6.4: case measured vắng ở report mới → trượt "thiếu"', [newRun(3, 2, null)], [], 2],
   ['AC6.4: case not_run (lin) bỏ qua, không đòi có trong report', [newRun(3, 2, 3)], [], 0],
 ];
@@ -104,6 +107,8 @@ for (const [name, reports, reruns, want] of GATE) {
 }
 const miss = compareBaseline(gateBase, [newRun(3, 2, null)], []);
 ok(miss.missing.includes('c') && miss.rerun.includes('c'), 'AC6.4: case thiếu nằm trong danh sách cần chạy lại');
+const thin = compareBaseline(gateBase, [newRun(2, 2, null)], []);
+ok(JSON.stringify(thin.rerun) === '["c"]', `AC6.4: case thiếu không kéo case chỉ giảm 1 vào danh sách chạy lại (thấy ${JSON.stringify(thin.rerun)})`);
 const drop = compareBaseline(gateBase, [newRun(1, 2, 3)], []);
 ok(drop.failed.includes('a') && drop.rerun.includes('a'), 'AC6.3: exit 2 kèm danh sách case cần chạy lại');
 

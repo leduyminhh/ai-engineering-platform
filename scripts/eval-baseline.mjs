@@ -112,9 +112,10 @@ export function compareBaseline(baseline, reports, reruns = []) {
   for (const [name, c] of Object.entries(baseline.cases)) {
     if (c.status !== 'measured') continue;
     const got = again.get(name) ?? first.get(name);
-    sumB += c.with.pass;
+    // Case vắng đã là trượt "thiếu"; không cộng b của nó vào tổng, nếu không mọi case giảm 1 bị kéo vào danh sách chạy lại.
     if (!got) { missing.push(name); continue; }
     const r = armStats(got.case.arms?.with).pass;
+    sumB += c.with.pass;
     sumR += r;
     if (r < c.with.pass) dropped.push(name);
     if (r < c.with.pass - 1) failed.push(name);
@@ -126,8 +127,10 @@ export function compareBaseline(baseline, reports, reruns = []) {
   if (latest.claudeVersion && baseline.claudeVersion && latest.claudeVersion !== baseline.claudeVersion) warnings.push(`claudeVersion khác mốc: ${latest.claudeVersion} ≠ ${baseline.claudeVersion}`);
   const newModel = latest.model ?? latest.suite?.model;
   if (newModel && baseline.model && newModel !== baseline.model) warnings.push(`model khác mốc: ${newModel} ≠ ${baseline.model}`);
-  let exitCode = 0;
-  if (bad.length || sumFailed) exitCode = bad.every((n) => again.has(n)) && reruns.length ? 1 : 2;
+  // Trượt dứt khoát khi một case đã chạy lại vẫn giảm quá 1, hoặc tổng vẫn thấp sau khi mọi case giảm đều đã chạy lại;
+  // còn case trượt chưa chạy lại thì chưa kết luận (exit 2).
+  const settled = failed.some((n) => again.has(n)) || (sumFailed && reruns.length > 0 && dropped.every((n) => again.has(n)));
+  const exitCode = settled ? 1 : bad.length || sumFailed ? 2 : 0;
   return { exitCode, failed, missing, rerun: bad.filter((n) => !again.has(n)), sum: { baseline: sumB, current: sumR }, warnings };
 }
 
