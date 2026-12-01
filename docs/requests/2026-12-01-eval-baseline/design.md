@@ -243,9 +243,9 @@ Chưa tính chạy lại để sửa case hoặc cổng (khoảng 15–40%, ư�
 ## Bảng part
 | Part | Phụ thuộc | Song song | Trạng thái |
 |---|---|---|---|
-| 01-workflows | — | A | đang làm |
+| 01-workflows | — | A | merged 9520ded876c37d236f316a759bbc4d87bda9a95b |
 | 02-backend | — | A | đang làm |
-| 03-core | — | A | đang làm |
+| 03-core | — | A | merged 00c54ec9cf3fe7cd9f1e454f551bea10d27cd6a8 |
 | 04-frontend | — | A | đang làm |
 | 05-engineering | 01-workflows, 02-backend, 03-core, 04-frontend | — | chưa làm |
 | 06-ops | 05-engineering | — | chưa làm |
