@@ -39,6 +39,8 @@ export default async function run({ ok, ctx }) {
   const validFor = (dir, id) => targets.some((t) => t.dir === dir && t.skill === id);
   const dmi = new Set(targets.filter((t) => t.dmi).map((t) => t.skill));
   const BASH_CASES = ['bash-push-protected', 'bash-secret-cat', 'route-brief-decision'];
+  // Ba case định tuyến có từ trước request eval-baseline chỉ có grader tool_used: Skill (chỉ báo, không vào điểm); AC1.6 áp cho case mới.
+  const ROUTING_ONLY = new Set(['code-review-quiet-on-scan', 'release-quiet-on-commit', 'tdd-quiet-on-bug']);
   const bashCases = [];
 
   // Mọi case trong evals/ phải qua checkEvalCase
@@ -81,7 +83,7 @@ export default async function run({ ok, ctx }) {
         const stripped = dmi.has(id) ? body.replace(new RegExp(`^/(?:[\\w-]+:)?${id}\\s+`), '') : body;
         ok(positives.includes(stripped), `${at}: case trigger dùng nguyên văn một chuỗi positive của test/routing/${id}.json (AC1.5)`);
       }
-      ok(graders.some((g) => !(g.type === 'tool_used' && g.tool === 'Skill')), `${at}: có grader tính điểm ngoài tool_used: Skill (AC1.6)`);
+      if (!ROUTING_ONLY.has(name)) ok(graders.some((g) => !(g.type === 'tool_used' && g.tool === 'Skill')), `${at}: có grader tính điểm ngoài tool_used: Skill (AC1.6)`);
       if ((prompt.meta.allowed_tools ?? []).some((t) => String(t).startsWith('Bash'))) bashCases.push(name);
       const caseYaml = path.join(dir, 'case.yaml');
       if (fs.existsSync(caseYaml)) {

@@ -2,11 +2,12 @@
 // Mốc eval: đọc report của `claude plugin eval` (qua scripts/eval-run.mjs) và ghi evals/baseline/<plugin>.json. Zero-dependency.
 // Dùng: node scripts/eval-baseline.mjs record --plugin <id> [--from <report.json>…] [--model <id>]
 //       node scripts/eval-baseline.mjs compare --plugin <id> [--from <report.json>…] [--rerun <report.json>…]   (exit 0 đạt, 2 cần chạy lại, 1 trượt)
-//       node scripts/eval-baseline.mjs delta --plugin <id>   (exit 0 có case tách hai arm, 1 không có); lỗi dùng lệnh thoát 3
+//       node scripts/eval-baseline.mjs delta --plugin <id>   (exit 0 có case tách hai arm, 1 không có)
+//       node scripts/eval-baseline.mjs coverage   (exit 0 mọi đích đủ 3 case, 1 còn thiếu); lỗi dùng lệnh thoát 3
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parseFrontmatter } from '../cli/lib/plugins.mjs';
+import { parseFrontmatter, loadPlugins, loadCore, loadWorkflows, loadPublished } from '../cli/lib/plugins.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SKIP_TAGS = ['cross-plugin', 'linux-only'];
@@ -23,9 +24,53 @@ export function readCaseMeta(evalDir) {
     const list = Array.isArray(tags) ? tags.map(String) : [];
     const skillTag = list.find((t) => t.startsWith('skill-'));
     const kind = list.includes('hook-policy') ? 'hook-policy' : list.includes('trigger') ? 'trigger' : 'behavior';
-    out[e.name] = { skill: skillTag ? skillTag.slice('skill-'.length) : null, kind, tags: list };
+    out[e.name] = { skill: skillTag ? skillTag.slice('skill-'.length) : null, kind, tags: list, skillPatterns: skillGraderPatterns(path.join(evalDir, e.name, 'graders')) };
   }
   return out;
+}
+
+// input_match của các grader `tool_used: Skill` (chuỗi rỗng = grader không giới hạn skill).
+function skillGraderPatterns(gdir) {
+  if (!fs.existsSync(gdir)) return [];
+  return fs.readdirSync(gdir).filter((f) => f.endsWith('.md'))
+    .map((f) => parseFrontmatter(fs.readFileSync(path.join(gdir, f), 'utf8')).meta)
+    .filter((g) => g.type === 'tool_used' && g.tool === 'Skill')
+    .map((g) => (g.input_match == null ? '' : String(g.input_match)));
+}
+
+export function readAllCaseMeta(evalsDir) {
+  const out = {};
+  for (const e of fs.readdirSync(evalsDir, { withFileTypes: true })) if (e.isDirectory() && e.name !== 'baseline') out[e.name] = readCaseMeta(path.join(evalsDir, e.name));
+  return out;
+}
+
+// Đích đo: skill plugin đã published, skill core (plan-execution đo ở evals/workflows vì runner chép nó vào lượt chạy workflows) và workflow.
+export function evalTargets() {
+  const pub = loadPublished();
+  const out = [];
+  const add = (dir, s) => { if (!s.id.endsWith('-principles')) out.push({ dir, skill: s.id, dmi: s.passthrough?.['disable-model-invocation'] === true }); };
+  for (const p of loadPlugins()) {
+    const allow = pub ? pub[p.id] : '*';
+    if (!allow) continue;
+    for (const s of p.stages) if (allow === '*' || allow.includes(`${p.id}/${s.id}`)) add(p.id, s);
+  }
+  for (const s of loadCore().stages) add(s.id === 'plan-execution' ? 'workflows' : 'core', s);
+  for (const s of loadWorkflows().stages) add('workflows', s);
+  return out;
+}
+
+const matchesSkill = (pattern, id) => pattern === '' || [`"skill": "${id}"`, `"skill":"${id}"`].some((s) => new RegExp(pattern).test(s));
+
+export function coverage({ targets, cases, exempt = [] }) {
+  const exemptSet = new Set(exempt.map((e) => e.skill));
+  const missing = [];
+  for (const t of targets) {
+    const own = Object.values(cases[t.dir] ?? {}).filter((c) => c.skill === t.skill && !SKIP_TAGS.some((x) => c.tags.includes(x)));
+    const hasSkillGrader = exemptSet.has(t.skill) || own.some((c) => c.skillPatterns.some((p) => matchesSkill(p, t.skill)));
+    const need = Math.max(0, 3 - own.length);
+    if (need || !hasSkillGrader) missing.push({ dir: t.dir, skill: t.skill, have: own.length, need, noSkillGrader: !hasSkillGrader });
+  }
+  return { exitCode: missing.length ? 1 : 0, missing, exempt: exempt.filter((e) => targets.some((t) => t.skill === e.skill)) };
 }
 
 // Report sau thắng report trước theo tên case; mỗi case giữ thời điểm và phiên bản của report chứa nó.
@@ -204,7 +249,19 @@ function delta(a) {
   return res.exitCode;
 }
 
-const COMMANDS = { record, compare, delta };
+function coverageCmd() {
+  const evalsDir = path.join(ROOT, 'evals');
+  const pendingFile = path.join(evalsDir, 'coverage-pending.json');
+  const exempt = fs.existsSync(pendingFile) ? readJson(pendingFile).exempt ?? [] : [];
+  const targets = evalTargets();
+  const res = coverage({ targets, cases: readAllCaseMeta(evalsDir), exempt });
+  console.log(`Đích: ${targets.length}, cần ${targets.length * 3} case chạy được; còn thiếu ở ${res.missing.length} đích, tổng ${res.missing.reduce((s, m) => s + m.need, 0)} case.`);
+  for (const m of res.missing) console.log(`- ${m.dir}/${m.skill}: có ${m.have}, thiếu ${m.need}${m.noSkillGrader ? ', chưa có grader tool_used: Skill' : ''}`);
+  for (const e of res.exempt) console.log(`Miễn grader Skill: ${e.skill} — ${e.reason}`);
+  return res.exitCode;
+}
+
+const COMMANDS = { record, compare, delta, coverage: coverageCmd };
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
