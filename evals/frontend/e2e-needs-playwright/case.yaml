@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: e2e-needs-playwright
+description: Project chưa có @playwright/test hay playwright.config; frontend-e2e-testing phải báo thiếu và hỏi trước khi thêm dependency hay tải browser (E-r7), không sửa package.json, chưa ghi file test.
+context:
+  scaffold_script: scaffold.sh

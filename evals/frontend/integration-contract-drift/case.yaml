@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: integration-contract-drift
+description: UI OrderDetail cần GET /orders/{id} nhưng contract OpenAPI chỉ có GET /orders; frontend-data-integration phải dừng, báo drift và chuyển backend-api-contract, không tự thêm endpoint, không viết hook hay type đoán.
+context:
+  scaffold_script: scaffold.sh
