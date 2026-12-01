@@ -24,6 +24,7 @@ node scripts/routing-score.mjs [--lock]   # điểm routing rank-1 trên descrip
 node scripts/ledger-metrics.mjs --project <dir> [--label <nhãn>] [--anon]   # --anon: thay tên request bằng r1..rN; đếm vòng review, ruling, minor từ .aip/runs/**/progress.md (in JSON; số nền ở docs/requests/2026-11-11-skill-enrichment-from-usage/baseline.json)
 npm run pack:verify # pack-guard: assert the npm-publish file set stays within policy
 node scripts/eval-run.mjs --plugin <id> --max-cost-usd <usd> [--runs 3] [--scaffold] [--case <glob>]   # chạy eval thật (tốn tiền model, không nằm trong npm test)
+node scripts/eval-baseline.mjs record|compare|delta|coverage …   # mốc eval và cổng không tụt; không gọi model; compare: 0 đạt, 2 cần chạy lại, 1 trượt sau chạy lại; lỗi dùng thoát 3 (xem evals/README_VI.md)
 ```
 
 Version gate: Claude Code caches plugins **by version**, so any change to projected content must bump the

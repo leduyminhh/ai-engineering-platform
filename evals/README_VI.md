@@ -5,7 +5,7 @@ Bộ case kiểm hành vi của plugin: Claude có chọn đúng skill với cá
 ## Chạy bằng runner
 
 ```bash
-node scripts/eval-run.mjs --plugin <id> --max-cost-usd <usd> [--runs 3] [--scaffold] [--case <glob>]
+node scripts/eval-run.mjs --plugin <id> --max-cost-usd <usd> [--runs 3] [--model <id>] [-j 2] [--scaffold] [--case <glob>]
 ```
 
 | Cờ | Ý nghĩa |
@@ -13,10 +13,14 @@ node scripts/eval-run.mjs --plugin <id> --max-cost-usd <usd> [--runs 3] [--scaff
 | `--plugin <id>` | Bắt buộc. Thư mục `evals/<id>` phải tồn tại: `backend`, `frontend`, `engineering`, `workflows`, `data`, `ops`, `core` |
 | `--max-cost-usd <usd>` | Bắt buộc. Trần chi phí cứng, truyền thẳng cho `claude plugin eval` |
 | `--runs <n>` | Số lượt mỗi nhánh, mặc định 3 |
+| `--model <id>` | Model cho mọi case, truyền thành `--model` của `claude plugin eval`. Không truyền thì dùng mặc định của CLI; runner không tự đặt model |
+| `-j <n>`, `--concurrency <n>` | Số lượt agent chạy cùng lúc, số nguyên 1–8, mặc định 2 (CLI `claude` tự mặc định 1). Các lượt dùng chung một tài khoản và một hạn mức tốc độ |
 | `--scaffold` | Chạy `scaffold.sh` của case để dựng file mẫu; cần cho mọi case có `case.yaml` |
 | `--case <glob>` | Chỉ chạy các case khớp; chỉ nhận ký tự chữ, số, `_ * ? . - /` |
 
-Runner build nếu thiếu `build/claude/plugins/<id>`, sao chép plugin sang thư mục tạm, bỏ khoá `dependencies` khỏi `plugin.json`, chép `evals/<id>` vào đó, chạy `claude plugin eval` với `--no-publish --trust-plugin --allow-tools Write Edit --keep-temp`, chép trace từng lượt vào `evals/<id>/results/traces/`, in bảng pass theo case, nhánh và grader, rồi dọn thư mục tạm (gồm `claude-eval-*`). Nếu `claude plugin eval` thoát sớm không có `r.json`, runner quét thư mục tạm của hệ điều hành và chỉ dọn các `claude-eval-*` do chính lượt chạy đó tạo. Trace cũ của các case vừa chạy bị xoá trước khi chép trace mới. Kết quả ghi ở `evals/<id>/results/latest.json` (lượt có `--case` ghi `latest-<case>.json` để không đè lượt đầy đủ); `results/` đã nằm trong `.gitignore`.
+Runner build nếu thiếu `build/claude/plugins/<id>`, sao chép plugin sang thư mục tạm, bỏ khoá `dependencies` khỏi `plugin.json`, chép `evals/<id>` vào đó, chạy `claude plugin eval` với `--no-publish --trust-plugin --allow-tools Write Edit --keep-temp`, chép trace từng lượt vào `evals/<id>/results/traces/`, in bảng pass theo case, nhánh và grader, rồi dọn thư mục tạm (gồm `claude-eval-*`). Nếu `claude plugin eval` thoát sớm không có `r.json`, runner quét thư mục tạm của hệ điều hành và chỉ dọn các `claude-eval-*` do chính lượt chạy đó tạo. Trace cũ của các case vừa chạy bị xoá trước khi chép trace mới. Kết quả ghi ở `evals/<id>/results/latest.json` (lượt có `--case` ghi `latest-<glob>.json`, trong đó `*`, `?` và `/` đổi thành `_`, ví dụ `latest-fix-_.json`, để không đè lượt đầy đủ); `results/` đã nằm trong `.gitignore`.
+
+Runner thoát với mã của `claude plugin eval` (2 khi `--max-cost-usd` dừng lượt giữa chừng, theo `claude plugin eval --help`) và thoát 1 khi dùng sai cờ.
 
 Ablation mặc định `with-without` chạy cả nhánh không plugin để tính Δ. Grader `tool_used: Skill` chỉ là chỉ báo "plugin có kích hoạt" ở nhánh có plugin, không tính điểm.
 
@@ -25,6 +29,71 @@ Riêng `--plugin workflows`, runner chép thêm skill core `plan-execution` (t�
 Lý do bỏ `dependencies`: plugin có `"dependencies": ["core"]` không được nạp vào phiên con khi đánh giá từ đường dẫn, nên nhánh "có plugin" thực chất là baseline và `skill-used` đỏ. [Inference] Nguyên nhân là phụ thuộc không giải được khi nạp từ đường dẫn; chưa xác nhận.
 
 Windows native từ chối case cấp quyền Bash (theo docs `claude plugin eval`, [Unverified] không có trong `--help`; cần WSL2). Case cần Bash phải gắn tag `linux-only` và giới hạn lệnh bằng `Bash(<pattern>)` (`Bash` trần làm contract đỏ). Trên Windows runner bỏ các case `linux-only` khỏi bản sao tạm và in tên chúng; chạy chúng trong WSL2/Linux (cần Node 20+ và `claude` đã đăng nhập trong đó). Hai case `core/bash-*` nhắm vào `guard-bash` và **chưa chạy** [Unverified]; `guard-mcp` và `gate-stop` vẫn chỉ có contract test.
+
+## Tag
+
+Danh sách `tags` trong `prompt.md` quyết định cách đếm một case. Contract `95` kiểm các tag này; `scripts/eval-baseline.mjs` đọc chúng để ghi mốc và tính coverage.
+
+| Tag | Ý nghĩa |
+|---|---|
+| `skill-<id>` | Skill mà case kiểm. Mỗi case có đúng một `skill-<id>` hoặc một `hook-policy`. `<id>` phải là đích của cùng thư mục `evals/<dir>`; `plan-execution` được kiểm trong `evals/workflows` |
+| `hook-policy` | Case kiểm việc hook chặn (`guard-files`, `guard-bash`). Không có tag `skill-<id>` |
+| `trigger` | Case kiểm việc kích hoạt skill. Prompt phải trích nguyên văn một chuỗi positive trong `test/routing/<id>.json`. Hiện chưa case nào có tag này |
+| `cross-plugin` | Cần skill của plugin khác, mà lượt chạy một plugin không nạp. Runner bỏ case này trên mọi nền; mốc ghi nó là `not_run` |
+| `linux-only` | Cấp quyền Bash. Runner chỉ bỏ case này trên Windows (`win32`); mốc ghi nó là `not_run` trên mọi nền |
+
+Các case mang tag `cross-plugin`: `backend/code-review-quiet-on-scan`, `engineering/tdd-quiet-on-bug`. Các case mang tag `linux-only`: `core/bash-secret-cat`, `core/bash-push-protected`, `core/route-brief-decision`.
+
+`kind` trong mốc là `hook-policy` trước, rồi `trigger`, còn lại là `behavior`.
+
+## Mốc và cổng không tụt
+
+`scripts/eval-baseline.mjs` lưu một report thành mốc đã commit ở `evals/baseline/<id>.json` và đối chiếu các lượt sau với mốc đó. Lệnh này không gọi model. `evals/**/results/` vẫn nằm trong `.gitignore`.
+
+```bash
+node scripts/eval-baseline.mjs record --plugin <id> [--from <report.json>…] [--model <id>]
+node scripts/eval-baseline.mjs compare --plugin <id> [--from <report.json>…] [--rerun <report.json>…]
+node scripts/eval-baseline.mjs delta --plugin <id>
+node scripts/eval-baseline.mjs coverage
+```
+
+| Lệnh | Đọc | Ghi | Mã thoát |
+|---|---|---|---|
+| `record` | `evals/<id>/results/latest.json`, hoặc từng `--from` | `evals/baseline/<id>.json` | 0 |
+| `compare` | các `--from` (mặc định `latest.json`), rồi các `--rerun` | không ghi gì | 0 đạt; 2 cần chạy lại; 1 vẫn trượt sau khi chạy lại |
+| `delta` | `evals/baseline/<id>.json` | không ghi gì | 0 có case mà nhánh có plugin hơn ít nhất 2 lượt; 1 không có |
+| `coverage` | mọi `evals/*/*/prompt.md`, `evals/coverage-pending.json` | không ghi gì | 0 mọi đích có đủ 3 case chạy được và grader `tool_used: Skill`; 1 nếu còn thiếu |
+
+Lỗi dùng lệnh (lệnh con lạ, thiếu `--plugin`, chưa có mốc, không đọc được report) thoát 3.
+
+`record` nhận nhiều `--from`: report sau thắng theo tên case; case không có trong report nào được đưa vào giữ nguyên mục mốc cũ. Report có `partial: true` (lượt dừng ở `--max-cost-usd`) làm lệnh in cảnh báo.
+
+Luật cổng (chỉ xét nhánh có plugin):
+
+- Một lượt đạt khi `run.passed === true`. Lượt có `error` khác null, hoặc lượt bị bỏ grader trả phí khi chạm trần chi phí, tính là trượt và tăng `errors`.
+- Một case đạt khi số lượt đạt hiện tại `r` thoả `r ≥ b − 1`, với `b` là số lượt đạt trong mốc.
+- Plugin đạt khi mọi case đo được đều đạt và `Σr ≥ Σb − 1` (chừa một lượt cho nhiễu khi n = 3).
+- Case có trong mốc nhưng vắng ở report thì trượt, được báo là thiếu. Case `not_run` bị bỏ qua.
+
+Quy trình chạy lại:
+
+1. `compare` thoát 2 và in danh sách case cần chạy lại.
+2. Chạy lại các case đó bằng `--case`. Lệnh này ghi `evals/<id>/results/latest-<glob>.json`:
+   `node scripts/eval-run.mjs --plugin <id> --max-cost-usd <usd> --case <glob>`
+3. `node scripts/eval-baseline.mjs compare --plugin <id> --rerun evals/<id>/results/latest-<glob>.json`
+   Thoát 1: một case đã chạy lại vẫn giảm quá một lượt, hoặc tổng vẫn thấp sau khi mọi case giảm đã được chạy lại.
+4. Muốn dời mốc sau một lượt đầy đủ cộng các lượt chạy lại, liệt kê report theo thứ tự: `record --plugin <id> --from evals/<id>/results/latest.json --from evals/<id>/results/latest-<glob>.json`.
+
+`coverage` xét các skill published của plugin, skill core và workflow (bỏ `*-principles`). Mỗi đích cần 3 case mang tag `skill-<id>` của nó, không tính case `cross-plugin` hoặc `linux-only`, và ít nhất một grader `tool_used: Skill` có `input_match` khớp id skill (không có `input_match` thì khớp mọi skill). `evals/coverage-pending.json` chỉ miễn grader Skill cho một đích, không miễn luật 3 case:
+
+```json
+{
+  "pending": ["<skill-id>"],
+  "exempt": [{ "skill": "<skill-id>", "reason": "<lý do>" }]
+}
+```
+
+Lệnh `coverage` chỉ đọc `exempt`. Contract `95` kiểm `pending` liệt kê đúng các đích còn thiếu case. Tại ngày 2026-12-01, `coverage` thoát 1: 53 trên 55 đích còn thiếu case.
 
 ## Các case
 

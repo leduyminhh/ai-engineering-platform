@@ -7,7 +7,7 @@ Behavior cases for the plugins: does Claude pick the right skill for a user's na
 ## Running with the runner
 
 ```bash
-node scripts/eval-run.mjs --plugin <id> --max-cost-usd <usd> [--runs 3] [--scaffold] [--case <glob>]
+node scripts/eval-run.mjs --plugin <id> --max-cost-usd <usd> [--runs 3] [--model <id>] [-j 2] [--scaffold] [--case <glob>]
 ```
 
 | Flag | Meaning |
@@ -15,10 +15,14 @@ node scripts/eval-run.mjs --plugin <id> --max-cost-usd <usd> [--runs 3] [--scaff
 | `--plugin <id>` | Required. `evals/<id>` must exist: `backend`, `frontend`, `engineering`, `workflows`, `data`, `ops`, `core` |
 | `--max-cost-usd <usd>` | Required. Hard cost ceiling, passed straight to `claude plugin eval` |
 | `--runs <n>` | Runs per arm, default 3 |
+| `--model <id>` | Model for every case, passed as `--model` to `claude plugin eval`. Without it the CLI default applies; the runner sets no model of its own |
+| `-j <n>`, `--concurrency <n>` | Agent runs at once, integer 1–8, default 2 (the `claude` CLI defaults to 1). Runs share one account and one rate limit |
 | `--scaffold` | Run the case's `scaffold.sh` to build sample files; required for every case that has a `case.yaml` |
 | `--case <glob>` | Run only matching cases; accepts only letters, digits and `_ * ? . - /` |
 
-The runner builds `build/claude/plugins/<id>` if missing, copies the plugin to a temp directory, drops the `dependencies` key from `plugin.json`, copies `evals/<id>` (without its old `results/`) into it, runs `claude plugin eval` with `--no-publish --trust-plugin --allow-tools Write Edit --keep-temp`, copies each run's trace to `evals/<id>/results/traces/`, prints a pass table per case, arm and grader, then cleans the temp directories (including `claude-eval-*`). If `claude plugin eval` exits early without `r.json`, the runner scans the OS temp directory and removes only the `claude-eval-*` directories created by that run. Old traces of the cases just run are deleted before the new ones are copied. Results go to `evals/<id>/results/latest.json` (a run with `--case` writes `latest-<case>.json` so it does not overwrite a full run); `results/` is in `.gitignore`.
+The runner builds `build/claude/plugins/<id>` if missing, copies the plugin to a temp directory, drops the `dependencies` key from `plugin.json`, copies `evals/<id>` (without its old `results/`) into it, runs `claude plugin eval` with `--no-publish --trust-plugin --allow-tools Write Edit --keep-temp`, copies each run's trace to `evals/<id>/results/traces/`, prints a pass table per case, arm and grader, then cleans the temp directories (including `claude-eval-*`). If `claude plugin eval` exits early without `r.json`, the runner scans the OS temp directory and removes only the `claude-eval-*` directories created by that run. Old traces of the cases just run are deleted before the new ones are copied. Results go to `evals/<id>/results/latest.json` (a run with `--case` writes `latest-<glob>.json`, where `*`, `?` and `/` become `_`, e.g. `latest-fix-_.json`, so it does not overwrite a full run); `results/` is in `.gitignore`.
+
+The runner exits with the code of `claude plugin eval` (2 when `--max-cost-usd` stops the run early, per `claude plugin eval --help`) and exits 1 on a usage error.
 
 The default `with-without` ablation also runs an arm without the plugin to compute Δ. A `tool_used: Skill` grader is only a "plugin fired" indicator on the plugin arm and is not scored.
 
@@ -27,6 +31,71 @@ For `--plugin workflows` only, the runner also copies the core skill `plan-execu
 Why `dependencies` is dropped: a plugin with `"dependencies": ["core"]` is not loaded into the child session when evaluated from a path, so the "with plugin" arm is effectively the baseline and `skill-used` is red. [Inference] The cause is that the dependency cannot be resolved when loading from a path; not confirmed.
 
 Native Windows rejects cases that grant Bash (per the `claude plugin eval` docs, [Unverified] not in `--help`; needs WSL2). A case that needs Bash must carry the tag `linux-only` and limit commands with `Bash(<pattern>)` (a bare `Bash` fails the contract). On Windows the runner leaves `linux-only` cases out of the temp copy and prints their names; run them from WSL2/Linux (Node 20+ and a logged-in `claude` inside it). The two `core/bash-*` cases target `guard-bash` and are **not yet run** [Unverified]; `guard-mcp` and `gate-stop` still only have contract tests.
+
+## Tags
+
+The `tags` list in a case's `prompt.md` decides how the case is counted. Contract `95` checks them; `scripts/eval-baseline.mjs` reads them for the baseline and coverage.
+
+| Tag | Meaning |
+|---|---|
+| `skill-<id>` | The skill the case tests. A case has exactly one `skill-<id>` or one `hook-policy`. `<id>` must be a target of the same `evals/<dir>`; `plan-execution` is tested under `evals/workflows` |
+| `hook-policy` | The case tests a hook block (`guard-files`, `guard-bash`). It has no `skill-<id>` tag |
+| `trigger` | The case tests skill activation. Its prompt must quote a positive string from `test/routing/<id>.json`. No case carries it yet |
+| `cross-plugin` | Needs a skill from another plugin, which a single-plugin run does not load. The runner skips it on every platform; the baseline records it `not_run` |
+| `linux-only` | Grants Bash. The runner skips it on Windows (`win32`) only; the baseline records it `not_run` on every platform |
+
+Cases tagged `cross-plugin`: `backend/code-review-quiet-on-scan`, `engineering/tdd-quiet-on-bug`. Cases tagged `linux-only`: `core/bash-secret-cat`, `core/bash-push-protected`, `core/route-brief-decision`.
+
+The baseline's `kind` is `hook-policy` first, then `trigger`, otherwise `behavior`.
+
+## Baseline and the no-regression gate
+
+`scripts/eval-baseline.mjs` stores a report as a committed baseline in `evals/baseline/<id>.json` and checks later runs against it. It never calls a model. `evals/**/results/` stays git-ignored.
+
+```bash
+node scripts/eval-baseline.mjs record --plugin <id> [--from <report.json>…] [--model <id>]
+node scripts/eval-baseline.mjs compare --plugin <id> [--from <report.json>…] [--rerun <report.json>…]
+node scripts/eval-baseline.mjs delta --plugin <id>
+node scripts/eval-baseline.mjs coverage
+```
+
+| Command | Reads | Writes | Exit code |
+|---|---|---|---|
+| `record` | `evals/<id>/results/latest.json`, or each `--from` report | `evals/baseline/<id>.json` | 0 |
+| `compare` | `--from` reports (default `latest.json`), then `--rerun` reports | nothing | 0 passes; 2 needs a rerun; 1 still fails after the rerun |
+| `delta` | `evals/baseline/<id>.json` | nothing | 0 some case has the plugin arm ahead by at least 2 trials; 1 none does |
+| `coverage` | every `evals/*/*/prompt.md`, `evals/coverage-pending.json` | nothing | 0 every target has 3 runnable cases and a Skill grader; 1 otherwise |
+
+A usage error (unknown subcommand, missing `--plugin`, missing baseline, unreadable report) exits 3.
+
+`record` with several `--from` reports: the later report wins per case name, and a case absent from every given report keeps its previous baseline entry. A report with `partial: true` (run stopped at `--max-cost-usd`) prints a warning.
+
+Gate rules (plugin arm only):
+
+- A trial passes when `run.passed === true`. A run with a non-null `error`, or one where a paid grader was skipped at the cost ceiling, counts as failed and increases `errors`.
+- A case passes when its current pass count `r` satisfies `r ≥ b − 1`, where `b` is the baseline pass count.
+- The plugin passes when every measured case passes and `Σr ≥ Σb − 1` (one trial of slack for n = 3 noise).
+- A case measured in the baseline but missing from the report fails, listed as missing. `not_run` cases are skipped.
+
+Rerun procedure:
+
+1. `compare` exits 2 and prints the cases to rerun.
+2. Rerun those cases with `--case`. This writes `evals/<id>/results/latest-<glob>.json`:
+   `node scripts/eval-run.mjs --plugin <id> --max-cost-usd <usd> --case <glob>`
+3. `node scripts/eval-baseline.mjs compare --plugin <id> --rerun evals/<id>/results/latest-<glob>.json`
+   Exit 1: a rerun case still drops by more than one trial, or the total stays low after every dropped case was rerun.
+4. To move the baseline after a full run plus case reruns, list the reports in order: `record --plugin <id> --from evals/<id>/results/latest.json --from evals/<id>/results/latest-<glob>.json`.
+
+`coverage` covers the published plugin skills, core skills and workflows (`*-principles` excluded). Each target needs 3 cases carrying its `skill-<id>` tag, not counting `cross-plugin` or `linux-only` cases, and at least one `tool_used: Skill` grader whose `input_match` matches the skill id (no `input_match` matches any). `evals/coverage-pending.json` can exempt a target from the grader rule only; it never waives the 3-case rule:
+
+```json
+{
+  "pending": ["<skill-id>"],
+  "exempt": [{ "skill": "<skill-id>", "reason": "<why>" }]
+}
+```
+
+The `coverage` command reads only `exempt`. Contract `95` checks that `pending` lists exactly the targets still missing cases. On 2026-12-01, `coverage` exits 1: 53 of 55 targets are missing cases.
 
 ## Cases
 
