@@ -37,12 +37,16 @@ export function mergeReports(reports) {
   return out;
 }
 
+// Run lỗi (CLI thoát) hoặc bị bỏ grader trả phí vì chạm --max-cost-usd thì `passed` chỉ phản ánh một phần grader, nên tính fail.
+const brokenRun = (r) => r.error != null || r.skippedPaidGraders === true;
+
 function armStats(runs = []) {
-  const errors = runs.filter((r) => r.error != null).length;
-  // Run lỗi (vd hết lượt, CLI thoát) không có kết quả grader đáng tin nên luôn tính fail.
-  const pass = runs.filter((r) => r.passed === true && r.error == null).length;
+  const errors = runs.filter(brokenRun).length;
+  const pass = runs.filter((r) => r.passed === true && !brokenRun(r)).length;
   return { pass, n: runs.length, errors };
 }
+
+export const missingCases = (caseMeta, baseline) => Object.keys(caseMeta).filter((name) => !(name in baseline.cases));
 
 const runCost = (runs = []) => runs.reduce((s, r) => s + (r.costUsd ?? 0) + (r.judgeCostUsd ?? 0), 0);
 const round = (x) => Math.round(x * 1e6) / 1e6;
@@ -76,7 +80,7 @@ export function buildBaseline({ plugin, reports, caseMeta, previous, model }) {
     schema: 1,
     plugin,
     runs,
-    model: model ?? latest.model ?? previous?.model ?? null,
+    model: latest.model ?? latest.suite?.model ?? model ?? previous?.model ?? null,
     judgeModel: JUDGE_MODEL,
     claudeVersion: latest.claudeVersion ?? previous?.claudeVersion ?? null,
     ranAt: latest.startedAt ?? previous?.ranAt ?? null,
@@ -116,9 +120,12 @@ function record(a) {
   const files = a.from.length ? a.from : [defaultReport(a.plugin)];
   const out = baselinePath(a.plugin);
   const previous = fs.existsSync(out) ? readJson(out) : null;
-  const b = buildBaseline({ plugin: a.plugin, reports: files.map(readJson), caseMeta: readCaseMeta(path.join(ROOT, 'evals', a.plugin)), previous, model: a.model });
+  const caseMeta = readCaseMeta(path.join(ROOT, 'evals', a.plugin));
+  const b = buildBaseline({ plugin: a.plugin, reports: files.map(readJson), caseMeta, previous, model: a.model });
   fs.mkdirSync(path.dirname(out), { recursive: true });
   fs.writeFileSync(out, serializeBaseline(b));
+  const missing = missingCases(caseMeta, b);
+  if (missing.length) console.error(`Cảnh báo: ${missing.length} case chưa có kết quả trong report hay mốc trước, không có trong mốc: ${missing.join(', ')}`);
   console.log(`Đã ghi ${path.relative(ROOT, out)}: ${b.totals.with.pass}/${b.totals.with.n} có plugin, ${b.totals.without.pass}/${b.totals.without.n} không plugin, ${b.totals.notRun} not_run`);
   return 0;
 }

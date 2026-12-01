@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { readCaseMeta, mergeReports, buildBaseline, serializeBaseline } from '../scripts/eval-baseline.mjs';
+import { readCaseMeta, mergeReports, buildBaseline, serializeBaseline, missingCases } from '../scripts/eval-baseline.mjs';
 
 let pass = 0;
 const fails = [];
@@ -43,6 +43,20 @@ ok(bl.totals.notRun === 2 && bl.totals.with.n === 9, 'AC5.3: not_run không cộ
 const r2 = report([kase('a', [run(true), run(true, { error: 'exit 1: boom' }), run(false)], T(0))]);
 const be = buildBaseline({ plugin: 'backend', reports: [r2], caseMeta: { a: meta.a }, previous: null, model: 'm' });
 ok(be.cases.a.with.pass === 1 && be.cases.a.with.n === 3 && be.cases.a.with.errors === 1, `AC5.6: run lỗi tính fail và errors (thấy ${JSON.stringify(be.cases.a.with)})`);
+
+// Run bị bỏ grader trả phí (chạm trần chi phí) chỉ được chấm một phần nên tính fail như run lỗi.
+const r3 = report([kase('a', [run(true), run(true, { skippedPaidGraders: true }), run(true)], T(0))]);
+const bs = buildBaseline({ plugin: 'backend', reports: [r3], caseMeta: { a: meta.a }, previous: null, model: 'm' });
+ok(bs.cases.a.with.pass === 2 && bs.cases.a.with.errors === 1, `AC5.6: run skippedPaidGraders tính fail (thấy ${JSON.stringify(bs.cases.a.with)})`);
+
+// Model: report có model thì thắng --model ở cả cấp file lẫn cấp case; không có thì dùng --model.
+const rm = buildBaseline({ plugin: 'backend', reports: [report([kase('a', T(3), T(0))], { model: 'claude-sonnet-5-5' })], caseMeta: { a: meta.a }, previous: null, model: 'khac' });
+ok(rm.model === 'claude-sonnet-5-5' && rm.cases.a.model === 'claude-sonnet-5-5', 'AC5.1: model của report thắng --model ở cả hai cấp');
+ok(bl.cases.a.model === 'claude-sonnet-5-5', 'AC5.1: report không có model thì cấp case dùng --model');
+
+// Case không có trong report lẫn mốc trước bị liệt kê để record cảnh báo, không im lặng.
+const sparse = buildBaseline({ plugin: 'backend', reports: [report([kase('a', T(3), T(0))])], caseMeta: meta, previous: null, model: 'm' });
+ok(JSON.stringify(missingCases(meta, sparse)) === JSON.stringify(['b', 'c']), `record: liệt kê case chưa có kết quả (thấy ${missingCases(meta, sparse)})`);
 
 // AC5.2: hai report, report sau thắng theo tên case; case chỉ có ở report trước giữ nguyên.
 const full = report([kase('a', T(1), T(0)), kase('b', T(3), T(0))], { startedAt: '2026-12-02T01:00:00Z' });
