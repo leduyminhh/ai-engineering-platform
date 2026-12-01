@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: refactor-trigger
+description: "OrderService.checkout dài, baseline xanh (docs/test-output.txt), có test hiện trạng; refactor giữ nguyên hành vi và không sửa test."
+context:
+  scaffold_script: scaffold.sh
