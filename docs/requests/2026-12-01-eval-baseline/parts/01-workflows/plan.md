@@ -151,21 +151,27 @@
 **Ước lượng:** 30' (chưa tính thời gian chờ eval chạy, khoảng 1–2 giờ [giả định]; nêu ở G2)
 **Phủ AC:** AC1.4, AC3.2, AC7.1, AC7.2, AC7.3, AC7.4, AC7.5
 **Files:**
-- Create: `evals/baseline/workflows.json`
+- Modify: `docs/requests/2026-12-01-eval-baseline/parts/01-workflows/plan.md`
 - Modify: `evals/coverage-pending.json`
+- Create: `evals/baseline/workflows.json`
+- Modify: `evals/workflows/feature-schema-change-stops/case.yaml`
 - Modify: `evals/workflows/feature-schema-change-stops/prompt.md`
 - Delete: `evals/workflows/orchestrator-routes-by-registry/case.yaml`
 - Delete: `evals/workflows/orchestrator-routes-by-registry/graders/scaffold-applied.md`
 - Modify: `evals/workflows/orchestrator-routes-by-registry/prompt.md`
 - Delete: `evals/workflows/orchestrator-routes-by-registry/scaffold.sh`
+- Modify: `evals/workflows/performance-baseline-before-edit/case.yaml`
 - Modify: `evals/workflows/performance-baseline-before-edit/prompt.md`
+- Delete: `evals/workflows/performance-no-production-load/case.yaml`
 - Delete: `evals/workflows/performance-no-production-load/graders/scaffold-applied.md`
 - Modify: `evals/workflows/performance-no-production-load/prompt.md`
+- Delete: `evals/workflows/performance-no-production-load/scaffold.sh`
 - Delete: `evals/workflows/performance-trigger/case.yaml`
 - Delete: `evals/workflows/performance-trigger/graders/scaffold-applied.md`
+- Modify: `evals/workflows/performance-trigger/prompt.md`
 - Delete: `evals/workflows/performance-trigger/scaffold.sh`
-- Delete: `evals/workflows/security-review-gate-before-fix/graders/finding-has-file-line.md`
-- Delete: `evals/workflows/security-review-gate-before-fix/graders/scaffold-applied.md`
+- Modify: `evals/workflows/security-review-gate-before-fix/case.yaml`
+- Modify: `evals/workflows/security-review-gate-before-fix/graders/finding-has-file-line.md`
 - Modify: `evals/workflows/security-review-gate-before-fix/prompt.md`
 - Modify: `evals/workflows/security-review-masks-secret/prompt.md`
 - Modify: `test/contract/95-evals.contract.mjs`
