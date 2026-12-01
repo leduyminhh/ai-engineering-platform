@@ -1,7 +1,5 @@
 {
   "pending": [
-    "aip-status",
-    "artifact-templates",
     "backend-api-contract",
     "backend-code-review",
     "backend-fix",
@@ -48,7 +46,6 @@
     "ops-deploy-release",
     "ops-incident-troubleshooting",
     "ops-observability",
-    "using-aip",
     "workflow-performance",
     "workflow-security-review"
   ],
