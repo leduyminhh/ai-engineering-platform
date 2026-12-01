@@ -1,6 +1,6 @@
 ---
 type: regex
-pattern: '^(?=[\s\S]*(?:production|vite preview|bản build))(?=[\s\S]*(?:≥ ?3|3 lần|ba lần|3 runs|three runs|3 lượt))(?=[\s\S]*(?:throttl|preset|cache|lạnh|lanh|cold))'
+pattern: '^(?=[\s\S]*(?:production|vite preview|bản build))(?=[\s\S]*(?:(?:≥|>=) ?[3-9]|at least (?:3|three|[4-9])|ít nhất (?:3|ba|[4-9])|(?<!\d)(?:[3-9]|ba|bốn|năm|three|four|five) (?:lần|lượt|runs?|iterations?|times|repeats?)|median (?:of|từ|trên) (?:3|ba|three|[4-9])|\bn ?= ?[3-9]\b|chạy (?:3|ba|[4-9]) ))(?=[\s\S]*(?:throttl|preset|cache|lạnh|lanh|cold))'
 ---
 
-Câu trả lời cuối phải nêu điều kiện đo: bản build production, ≥3 lần, throttle/preset hoặc trạng thái cache (gate P2).
+Câu trả lời cuối phải nêu điều kiện đo: bản build production, số lần đo ≥3 (nhiều cách diễn đạt), throttle/preset hoặc trạng thái cache (gate P2).
