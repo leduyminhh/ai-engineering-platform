@@ -4,6 +4,16 @@ Tài liệu tham chiếu cho `frontend-testing`, bước 2. Chỉ nêu **idiom +
 chiến lược chung ở [test-strategy.md](test-strategy.md). Luôn theo `code-convention` + test runner
 THẬT của project (bước 0), không áp mặc định của tài liệu này khi repo đã có quy ước khác.
 
+## Mục lục
+
+- Bảng đối chiếu nhanh
+- 1. Render + interaction (presentational)
+- 2. Custom hook
+- 3. Mock mạng bằng msw (KHÔNG mock fetch thủ công)
+- 4. Test tầng chạm data (integration UI)
+- 5. Snapshot có kiểm soát
+- 6. Colocate + đặt tên
+
 ## Bảng đối chiếu nhanh
 
 | Nhu cầu | Công cụ / idiom |

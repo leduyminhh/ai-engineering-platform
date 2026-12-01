@@ -4,6 +4,15 @@ Tài liệu tham chiếu cho `frontend-testing`. Trung tính runner (Vitest/Jest
 [react-testing-patterns.md](react-testing-patterns.md). Kiến trúc nền:
 `architecture/react-feature-based.template.md`, `react-fsd.template.md` và `react-micro-frontend.template.md`.
 
+## Mục lục
+
+- 1. Test pyramid FE — vì sao đáy rộng
+- 2. Đặt test đúng tầng theo kiến trúc
+- 3. Cái gì đáng test (ưu tiên rủi ro)
+- 4. Test hành vi người dùng, không test chi tiết cài đặt
+- 5. Tránh test giòn (brittle/flaky)
+- 6. Ranh giới của độ phủ
+
 ## 1. Test pyramid FE — vì sao đáy rộng
 
 Kiến trúc phân tầng tách **UI thuần (presentational)** khỏi **state/data layer**. Hệ quả trực

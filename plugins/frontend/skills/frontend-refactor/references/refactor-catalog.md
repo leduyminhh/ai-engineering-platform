@@ -17,6 +17,18 @@ Nguyên tắc chung cho MỌI move:
 - **Có công cụ thì dùng.** IDE refactoring (Rename/Extract) an toàn hơn sửa tay; `eslint-plugin-boundaries`/
   Steiger chứng minh boundary còn nguyên sau khi dời.
 
+## Mục lục
+
+- 1. Component quá lớn
+- 2. Logic lẫn trong JSX / trộn presentational với logic
+- 3. Prop drilling
+- 4. State đặt sai chỗ (lift / colocate)
+- 5. `useEffect` thừa hoặc sai
+- 6. Trùng lặp component / style
+- 7. Re-render không cần / memoize
+- 8. Đổi tên / làm phẳng điều kiện trong JSX
+- Chống nợ mới khi refactor
+
 ## 1. Component quá lớn
 - **Dấu hiệu:** một component vài trăm dòng JSX; nhiều khối UI độc lập trong cùng `return`; nhiều
   `useState`/handler không liên quan nhau; khó đặt tên vì làm quá nhiều việc.

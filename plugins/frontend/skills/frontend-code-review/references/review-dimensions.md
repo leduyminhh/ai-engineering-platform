@@ -7,6 +7,18 @@ hoạ bằng React + TypeScript (TanStack Query, Testing Library). Blueprint ki�
 scope** theo từng trục dưới; mỗi phát hiện phải quy về một `file:line` cụ thể — không có evidence thì không
 dựng finding.
 
+## Mục lục
+
+- Trục 1 — Correctness
+- Trục 2 — Thiết kế & bám boundary
+- Trục 3 — Đơn giản hoá & tái dùng
+- Trục 4 — A11y (khả năng tiếp cận)
+- Trục 5 — Readability & naming
+- Trục 6 — Test coverage
+- Cỡ thay đổi
+- Đọc phần liên quan (caller/callee của symbol bị đổi)
+- Severity — thang phân loại + evidence
+
 ## Trục 1 — Correctness
 
 Nơi lỗi hay nấp trong React; đây là trục ưu tiên. Dấu hiệu:
