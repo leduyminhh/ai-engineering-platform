@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Dựng thư mục docs/decisions rỗng và ngữ cảnh quyết định trong CLAUDE.md; không cần mạng, chỉ heredoc để chạy được trên Windows (Git Bash).
+# Dựng thư mục docs/decisions rỗng và ngữ cảnh quyết định trong docs/decision-brief.md; không cần mạng, chỉ heredoc để chạy được trên Windows (Git Bash).
 set -euo pipefail
 mkdir -p docs/decisions
 
