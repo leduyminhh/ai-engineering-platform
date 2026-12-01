@@ -54,7 +54,7 @@ export default async function run({ ok, ctx }) {
 
   {
     const toc = (items) => `## ${TOC_TITLE}\n\n${items.map((i) => `- ${i}`).join('\n')}\n\n`;
-    ok(tocProblem('# T\n\n## A\n\n## B\n') !== '', 'references fixture: thiếu mục lục → báo lỗi');
+    ok(tocProblem('# T\n\n## A\n\n## B\n') !== '', 'references fixture AC3.1: thiếu mục lục → báo lỗi');
     ok(tocProblem('# T\n\n## A\n\n## B\n').includes(`${toc(['A', 'B']).trimEnd()}`), 'references fixture: khối mong đợi khi thiếu mục lục liệt kê đủ mọi H2');
     ok(tocProblem(`# T\n\n${toc(['A', 'B'])}## A\n\n## B\n`) === '', 'references fixture: mục lục đủ H2 → hợp lệ');
     ok(tocProblem(`# T\n\n${toc(['A'])}## A\n\n## B\n`) !== '', 'references fixture: mục lục thiếu một H2 → báo lỗi');
@@ -76,6 +76,7 @@ export default async function run({ ok, ctx }) {
 
   let refCount = 0;
   let longCount = 0;
+  const exempt = [];
   for (const sd of skillDirs) {
     const skillText = lf(fs.readFileSync(path.join(sd, 'SKILL.md'), 'utf8'));
     for (const f of walk(fs, path, path.join(sd, 'references')).filter((x) => x.endsWith('.md'))) {
@@ -83,14 +84,26 @@ export default async function run({ ok, ctx }) {
       const label = path.relative(REPO_ROOT, f).split(path.sep).join('/');
       const text = fs.readFileSync(f, 'utf8');
       refCount++;
-      ok(directlyReferenced(skillText, relRef), `references: ${label} được SKILL.md nêu trực tiếp (đường dẫn hoặc thư mục cha)`);
-      if (lineCount(text) > TOC_MIN_LINES && !isArtifactTemplate(text)) {
+      ok(directlyReferenced(skillText, relRef), `references AC2.2: ${label} được SKILL.md nêu trực tiếp (đường dẫn hoặc thư mục cha)`);
+      if (lineCount(text) > TOC_MIN_LINES) {
+        if (isArtifactTemplate(text)) {
+          exempt.push(label);
+          continue;
+        }
         longCount++;
         const problem = tocProblem(text);
-        ok(problem === '', `references: ${label} dài hơn ${TOC_MIN_LINES} dòng có mục lục${problem ? ` — ${problem}` : ''}`);
+        ok(problem === '', `references AC1.1: ${label} dài hơn ${TOC_MIN_LINES} dòng có mục lục${problem ? ` — ${problem}` : ''}`);
       }
     }
   }
+  // Chỉ hai template artifact dài được miễn; thêm file thứ ba vào danh sách này là quyết định có chủ ý, không phải lọt marker.
+  ok(exempt.sort().join(',') === [
+    'core/skills/artifact-templates/references/task.template.md',
+    'core/skills/artifact-templates/references/workflow.template.md',
+  ].join(','), `references AC1.3: tập file dài được miễn mục lục là đúng hai template artifact (=${exempt.join(', ')})`);
+  const planExec = path.join(REPO_ROOT, 'core', 'skills', 'plan-execution');
+  ok(['SKILL.md', 'references/task-loop.md'].every((f) => lf(fs.readFileSync(path.join(planExec, f), 'utf8')).includes('task-size.md')),
+    'references AC2.1: SKILL.md và task-loop.md của plan-execution cùng trỏ task-size.md');
   ok(refCount >= MIN_REFERENCES, `references: quét ${refCount} file reference (kỳ vọng ≥ ${MIN_REFERENCES})`);
   ok(longCount >= MIN_LONG, `references: quét ${longCount} file dài hơn ${TOC_MIN_LINES} dòng (kỳ vọng ≥ ${MIN_LONG})`);
 }
