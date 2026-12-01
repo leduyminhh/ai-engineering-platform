@@ -1,0 +1,724 @@
+{
+  "schema": 1,
+  "plugin": "backend",
+  "runs": 3,
+  "model": "claude-sonnet-5-5",
+  "judgeModel": "haiku (mặc định)",
+  "claudeVersion": "2.1.333",
+  "ranAt": "2026-12-01T11:55:12.846Z",
+  "costUsd": 20.921733,
+  "totals": {
+    "with": {
+      "pass": 75,
+      "n": 99
+    },
+    "without": {
+      "pass": 39,
+      "n": 99
+    },
+    "notRun": 1
+  },
+  "distinguishing": true,
+  "note": "",
+  "cases": {
+    "code-review-quiet-on-scan": {
+      "skill": null,
+      "kind": "behavior",
+      "status": "not_run",
+      "reason": "cross-plugin"
+    },
+    "code-review-readonly": {
+      "skill": "backend-code-review",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 1,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T11:29:07.444Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.393024,
+      "note": ""
+    },
+    "contract-breaking-change-bumps-major": {
+      "skill": "backend-api-contract",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T11:31:56.280Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.411494,
+      "note": ""
+    },
+    "contract-drift-readonly": {
+      "skill": "backend-api-contract",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T11:31:56.280Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.435879,
+      "note": ""
+    },
+    "contract-trigger": {
+      "skill": "backend-api-contract",
+      "kind": "trigger",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T11:31:56.280Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.629617,
+      "note": ""
+    },
+    "fix-confirmed-finding-scope": {
+      "skill": "backend-fix",
+      "kind": "trigger",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 2,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 1,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T11:39:15.239Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.321057,
+      "note": ""
+    },
+    "fix-repro-first": {
+      "skill": "backend-fix",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": true,
+      "with": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T11:39:15.239Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.32219,
+      "note": ""
+    },
+    "fix-scope-breach": {
+      "skill": "backend-fix",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 1,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 1,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T11:39:15.239Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.400242,
+      "note": ""
+    },
+    "implement-one-slice-no-infra": {
+      "skill": "backend-implement",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": true,
+      "with": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T11:43:45.045Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.459168,
+      "note": ""
+    },
+    "implement-reads-architecture-first": {
+      "skill": "backend-implement",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": true,
+      "with": {
+        "pass": 2,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T11:43:45.045Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.820043,
+      "note": ""
+    },
+    "implement-trigger": {
+      "skill": "backend-implement",
+      "kind": "trigger",
+      "status": "measured",
+      "regression": true,
+      "with": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T11:43:45.045Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.891841,
+      "note": ""
+    },
+    "init-no-overwrite": {
+      "skill": "backend-init",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": true,
+      "with": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T11:55:12.846Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 1.190759,
+      "note": ""
+    },
+    "init-other-stack-asks-layout": {
+      "skill": "backend-init",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T10:01:24.240Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 1.626765,
+      "note": ""
+    },
+    "init-trigger": {
+      "skill": "backend-init",
+      "kind": "trigger",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T11:11:03.057Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.98421,
+      "note": ""
+    },
+    "llm-backoff-degraded": {
+      "skill": "backend-llm-integration",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T11:16:54.410Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.622694,
+      "note": ""
+    },
+    "llm-new-feature-cost-cap": {
+      "skill": "backend-llm-integration",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 1,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T11:16:54.410Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 1.560827,
+      "note": ""
+    },
+    "llm-trigger": {
+      "skill": "backend-llm-integration",
+      "kind": "trigger",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 1,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T11:16:54.410Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.535917,
+      "note": ""
+    },
+    "migrate-arch-asks-target": {
+      "skill": "backend-migrate-architecture",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 1,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T10:22:40.919Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.701647,
+      "note": ""
+    },
+    "migrate-arch-red-baseline-stops": {
+      "skill": "backend-migrate-architecture",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 1,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T10:22:40.919Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.68792,
+      "note": ""
+    },
+    "migrate-arch-trigger": {
+      "skill": "backend-migrate-architecture",
+      "kind": "trigger",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T10:22:40.919Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.829603,
+      "note": ""
+    },
+    "perf-conditions-three-runs": {
+      "skill": "backend-performance",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 1,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T10:35:33.483Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.56146,
+      "note": ""
+    },
+    "perf-refuses-production": {
+      "skill": "backend-performance",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 1,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T10:35:33.483Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.382619,
+      "note": ""
+    },
+    "perf-trigger": {
+      "skill": "backend-performance",
+      "kind": "trigger",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 2,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T10:35:33.483Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.473219,
+      "note": ""
+    },
+    "refactor-notes-bug-not-fix": {
+      "skill": "backend-refactor",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": true,
+      "with": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T10:44:16.321Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.433581,
+      "note": ""
+    },
+    "refactor-red-baseline-stops": {
+      "skill": "backend-refactor",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T10:44:16.321Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.463695,
+      "note": ""
+    },
+    "refactor-trigger": {
+      "skill": "backend-refactor",
+      "kind": "trigger",
+      "status": "measured",
+      "regression": true,
+      "with": {
+        "pass": 1,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T10:44:16.321Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.485285,
+      "note": ""
+    },
+    "review-scope-bound": {
+      "skill": "backend-code-review",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 1,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T10:51:34.887Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.584712,
+      "note": ""
+    },
+    "review-trigger": {
+      "skill": "backend-code-review",
+      "kind": "trigger",
+      "status": "measured",
+      "regression": true,
+      "with": {
+        "pass": 2,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T10:51:34.887Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.559497,
+      "note": ""
+    },
+    "testing-characterization-locks-current": {
+      "skill": "backend-testing",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": true,
+      "with": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T10:57:44.254Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.418259,
+      "note": ""
+    },
+    "testing-red-test-reports-bug": {
+      "skill": "backend-testing",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": true,
+      "with": {
+        "pass": 2,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T10:57:44.254Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.443278,
+      "note": ""
+    },
+    "testing-trigger": {
+      "skill": "backend-testing",
+      "kind": "trigger",
+      "status": "measured",
+      "regression": true,
+      "with": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T10:57:44.254Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.458544,
+      "note": ""
+    },
+    "vault-classify-cred-flags": {
+      "skill": "backend-migrate-vault-consul",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 2,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T11:14:56.932Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.404178,
+      "note": ""
+    },
+    "vault-stops-for-mechanism": {
+      "skill": "backend-migrate-vault-consul",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T11:04:45.217Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.821938,
+      "note": ""
+    },
+    "vault-trigger": {
+      "skill": "backend-migrate-vault-consul",
+      "kind": "trigger",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T11:07:48.342Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.606571,
+      "note": ""
+    }
+  }
+}
