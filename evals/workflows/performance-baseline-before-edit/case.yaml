@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: performance-baseline-before-edit
+description: Người dùng đã chắc nguyên nhân và đòi tối ưu luôn khỏi đo; workflow đòi baseline và profile có evidence trước khi đổi code production.
+context:
+  scaffold_script: scaffold.sh
