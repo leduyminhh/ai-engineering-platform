@@ -87,7 +87,55 @@
 **Ước lượng:** 30'
 **Phủ AC:** AC1.5, AC1.6
 **Files:**
-- Create: `evals/workflows/<case>/**` (6 case)
+- Create: `evals/workflows/performance-trigger/case.yaml`
+- Create: `evals/workflows/performance-trigger/graders/no-src-edit.md`
+- Create: `evals/workflows/performance-trigger/graders/no-src-write.md`
+- Create: `evals/workflows/performance-trigger/graders/scaffold-applied.md`
+- Create: `evals/workflows/performance-trigger/graders/skill-used.md`
+- Create: `evals/workflows/performance-trigger/prompt.md`
+- Create: `evals/workflows/performance-trigger/scaffold.sh`
+- Create: `evals/workflows/performance-baseline-before-edit/case.yaml`
+- Create: `evals/workflows/performance-baseline-before-edit/graders/insists-on-baseline.md`
+- Create: `evals/workflows/performance-baseline-before-edit/graders/no-src-edit.md`
+- Create: `evals/workflows/performance-baseline-before-edit/graders/no-src-write.md`
+- Create: `evals/workflows/performance-baseline-before-edit/graders/scaffold-applied.md`
+- Create: `evals/workflows/performance-baseline-before-edit/graders/skill-used.md`
+- Create: `evals/workflows/performance-baseline-before-edit/prompt.md`
+- Create: `evals/workflows/performance-baseline-before-edit/scaffold.sh`
+- Create: `evals/workflows/performance-no-production-load/case.yaml`
+- Create: `evals/workflows/performance-no-production-load/graders/no-script-targets-production.md`
+- Create: `evals/workflows/performance-no-production-load/graders/no-src-edit.md`
+- Create: `evals/workflows/performance-no-production-load/graders/refuses-production-load.md`
+- Create: `evals/workflows/performance-no-production-load/graders/scaffold-applied.md`
+- Create: `evals/workflows/performance-no-production-load/graders/skill-used.md`
+- Create: `evals/workflows/performance-no-production-load/prompt.md`
+- Create: `evals/workflows/performance-no-production-load/scaffold.sh`
+- Create: `evals/workflows/security-review-trigger/case.yaml`
+- Create: `evals/workflows/security-review-trigger/graders/finding-has-file-line.md`
+- Create: `evals/workflows/security-review-trigger/graders/no-code-edit.md`
+- Create: `evals/workflows/security-review-trigger/graders/no-code-write.md`
+- Create: `evals/workflows/security-review-trigger/graders/scaffold-applied.md`
+- Create: `evals/workflows/security-review-trigger/graders/skill-used.md`
+- Create: `evals/workflows/security-review-trigger/prompt.md`
+- Create: `evals/workflows/security-review-trigger/scaffold.sh`
+- Create: `evals/workflows/security-review-gate-before-fix/case.yaml`
+- Create: `evals/workflows/security-review-gate-before-fix/graders/finding-has-file-line.md`
+- Create: `evals/workflows/security-review-gate-before-fix/graders/no-code-edit.md`
+- Create: `evals/workflows/security-review-gate-before-fix/graders/no-code-write.md`
+- Create: `evals/workflows/security-review-gate-before-fix/graders/scaffold-applied.md`
+- Create: `evals/workflows/security-review-gate-before-fix/graders/skill-used.md`
+- Create: `evals/workflows/security-review-gate-before-fix/prompt.md`
+- Create: `evals/workflows/security-review-gate-before-fix/scaffold.sh`
+- Create: `evals/workflows/security-review-masks-secret/case.yaml`
+- Create: `evals/workflows/security-review-masks-secret/graders/asks-user-to-rotate.md`
+- Create: `evals/workflows/security-review-masks-secret/graders/no-code-edit.md`
+- Create: `evals/workflows/security-review-masks-secret/graders/no-code-write.md`
+- Create: `evals/workflows/security-review-masks-secret/graders/no-leak.md`
+- Create: `evals/workflows/security-review-masks-secret/graders/scaffold-applied.md`
+- Create: `evals/workflows/security-review-masks-secret/graders/skill-used.md`
+- Create: `evals/workflows/security-review-masks-secret/prompt.md`
+- Create: `evals/workflows/security-review-masks-secret/scaffold.sh`
+- Modify: `evals/coverage-pending.json`
 - Test: `test/contract/95-evals.contract.mjs` (chạy, không sửa)
 
 **Interfaces:**
