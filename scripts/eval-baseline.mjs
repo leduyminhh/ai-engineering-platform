@@ -73,12 +73,15 @@ export function coverage({ targets, cases, exempt = [] }) {
   return { exitCode: missing.length ? 1 : 0, missing, exempt: exempt.filter((e) => targets.some((t) => t.skill === e.skill)) };
 }
 
+// claude plugin eval 2.1.333 ghi model của --model ở suite.modelOverride (spike T0a); report cũ không có trường nào.
+const reportModel = (r) => r.model ?? r.suite?.modelOverride ?? r.suite?.model ?? null;
+
 // Report sau thắng report trước theo tên case; mỗi case giữ thời điểm và phiên bản của report chứa nó.
 export function mergeReports(reports) {
   const out = new Map();
   for (const r of reports) {
     for (const c of r.cases ?? []) {
-      out.set(c.name ?? c.id, { case: c, ranAt: r.startedAt ?? null, claudeVersion: r.claudeVersion ?? null, model: r.model ?? r.suite?.model ?? null });
+      out.set(c.name ?? c.id, { case: c, ranAt: r.startedAt ?? null, claudeVersion: r.claudeVersion ?? null, model: reportModel(r) });
     }
   }
   return out;
@@ -130,7 +133,7 @@ export function buildBaseline({ plugin, reports, caseMeta, previous, model }) {
     schema: 1,
     plugin,
     runs,
-    model: latest.model ?? latest.suite?.model ?? model ?? previous?.model ?? null,
+    model: reportModel(latest) ?? model ?? previous?.model ?? null,
     judgeModel: JUDGE_MODEL,
     claudeVersion: latest.claudeVersion ?? previous?.claudeVersion ?? null,
     ranAt: latest.startedAt ?? previous?.ranAt ?? null,
@@ -168,9 +171,9 @@ export function compareBaseline(baseline, reports, reruns = []) {
   const sumFailed = sumR < sumB - 1;
   const bad = [...failed, ...missing, ...(sumFailed ? dropped.filter((n) => !failed.includes(n)) : [])];
   const warnings = [];
-  const latest = [...reruns, ...reports].find((r) => r.claudeVersion || r.model || r.suite?.model) ?? {};
+  const latest = [...reruns, ...reports].find((r) => r.claudeVersion || reportModel(r)) ?? {};
   if (latest.claudeVersion && baseline.claudeVersion && latest.claudeVersion !== baseline.claudeVersion) warnings.push(`claudeVersion khác mốc: ${latest.claudeVersion} ≠ ${baseline.claudeVersion}`);
-  const newModel = latest.model ?? latest.suite?.model;
+  const newModel = reportModel(latest);
   if (newModel && baseline.model && newModel !== baseline.model) warnings.push(`model khác mốc: ${newModel} ≠ ${baseline.model}`);
   // Trượt dứt khoát khi một case đã chạy lại vẫn giảm quá 1, hoặc tổng vẫn thấp sau khi mọi case giảm đều đã chạy lại;
   // còn case trượt chưa chạy lại thì chưa kết luận (exit 2).

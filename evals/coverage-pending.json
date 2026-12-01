@@ -54,5 +54,14 @@
     "workflow-performance",
     "workflow-security-review"
   ],
-  "exempt": []
+  "exempt": [
+    {
+      "skill": "backend-init",
+      "reason": "Lệnh / nạp skill trực tiếp, không qua tool Skill, nên grader tool_used: Skill không bắt được (spike T0c 2026-12-01); AC1.4 mở rộng miễn trừ được người dùng duyệt"
+    },
+    {
+      "skill": "frontend-init",
+      "reason": "Lệnh / nạp skill trực tiếp, không qua tool Skill, nên grader tool_used: Skill không bắt được (spike T0c 2026-12-01); AC1.4 mở rộng miễn trừ được người dùng duyệt"
+    }
+  ]
 }

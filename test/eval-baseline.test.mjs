@@ -53,6 +53,9 @@ ok(bs.cases.a.with.pass === 2 && bs.cases.a.with.errors === 1, `AC5.6: run skipp
 const rm = buildBaseline({ plugin: 'backend', reports: [report([kase('a', T(3), T(0))], { model: 'claude-sonnet-5-5' })], caseMeta: { a: meta.a }, previous: null, model: 'khac' });
 ok(rm.model === 'claude-sonnet-5-5' && rm.cases.a.model === 'claude-sonnet-5-5', 'AC5.1: model của report thắng --model ở cả hai cấp');
 ok(bl.cases.a.model === 'claude-sonnet-5-5', 'AC5.1: report không có model thì cấp case dùng --model');
+// Report thật (claude 2.1.333, spike T0a) ghi model ở suite.modelOverride.
+const ro = buildBaseline({ plugin: 'core', reports: [report([kase('a', T(1), T(0))], { suite: { modelOverride: 'claude-sonnet-5-5' } })], caseMeta: { a: meta.a }, previous: null, model: undefined });
+ok(ro.model === 'claude-sonnet-5-5' && ro.cases.a.model === 'claude-sonnet-5-5', 'AC5.1: đọc model từ suite.modelOverride ở cả hai cấp');
 
 // Case không có trong report lẫn mốc trước bị liệt kê để record cảnh báo, không im lặng.
 const sparse = buildBaseline({ plugin: 'backend', reports: [report([kase('a', T(3), T(0))])], caseMeta: meta, previous: null, model: 'm' });
