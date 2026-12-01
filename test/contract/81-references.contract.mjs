@@ -9,7 +9,8 @@ const lineCount = (t) => lf(t).replace(/\n$/, '').split('\n').length;
 // Template artifact được chép nguyên ra project đích nên không được chèn mục lục.
 const isArtifactTemplate = (t) => /^<!-- artifact-template/m.test(lf(t));
 
-// references/ chỉ dùng hàng rào ba dấu backtick; H2 trong khối code là nội dung mẫu, không phải mục của file.
+// H2 trong khối code là nội dung mẫu, không phải mục của file. Mọi dòng bắt đầu bằng ``` đổi trạng thái khối, kể cả hàng rào bốn dấu
+// (có ở task-template-*.md, hiện < 100 dòng): file dài nào lồng ``` trong hàng rào bốn dấu thì cần đo theo độ dài hàng rào.
 function h2List(text) {
   const out = [];
   let fence = false;
@@ -23,9 +24,10 @@ function h2List(text) {
 /** Trả '' khi mục lục hợp lệ, ngược lại là thông báo kèm khối cần chép. */
 function tocProblem(text) {
   const h2 = h2List(text);
-  const want = h2.slice(1);
+  const hasToc = h2[0] === TOC_TITLE;
+  const want = hasToc ? h2.slice(1) : h2;
   const block = [`## ${TOC_TITLE}`, '', ...want.map((t) => `- ${t}`)].join('\n');
-  if (h2[0] !== TOC_TITLE) return `thiếu "## ${TOC_TITLE}" ngay trước H2 đầu tiên; chèn khối:\n${block}`;
+  if (!hasToc) return `thiếu "## ${TOC_TITLE}" ngay trước H2 đầu tiên; chèn khối:\n${block}`;
   const lines = lf(text).split('\n');
   const start = lines.indexOf(`## ${TOC_TITLE}`);
   const got = [];
@@ -53,6 +55,7 @@ export default async function run({ ok, ctx }) {
   {
     const toc = (items) => `## ${TOC_TITLE}\n\n${items.map((i) => `- ${i}`).join('\n')}\n\n`;
     ok(tocProblem('# T\n\n## A\n\n## B\n') !== '', 'references fixture: thiếu mục lục → báo lỗi');
+    ok(tocProblem('# T\n\n## A\n\n## B\n').includes(`${toc(['A', 'B']).trimEnd()}`), 'references fixture: khối mong đợi khi thiếu mục lục liệt kê đủ mọi H2');
     ok(tocProblem(`# T\n\n${toc(['A', 'B'])}## A\n\n## B\n`) === '', 'references fixture: mục lục đủ H2 → hợp lệ');
     ok(tocProblem(`# T\n\n${toc(['A'])}## A\n\n## B\n`) !== '', 'references fixture: mục lục thiếu một H2 → báo lỗi');
     ok(tocProblem(`# T\n\n${toc(['A'])}## A\n\n\`\`\`md\n## Trong khối code\n\`\`\`\n`) === '', 'references fixture: H2 trong khối code không bị tính');
