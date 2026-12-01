@@ -1,7 +1,13 @@
 #!/usr/bin/env bash
 # Dựng OrderService.checkout quá dài kèm test xanh; chỉ heredoc, không cần mạng, chạy được trên Windows (Git Bash).
 set -euo pipefail
-mkdir -p src/shop tests docs
+mkdir -p src/shop tests docs project-knowledge
+cat > project-knowledge/architecture.md <<'MD'
+# Kiến trúc
+
+- Stack: Python 3.12, pytest.
+- Kiểu kiến trúc: layered đơn giản (src/shop); không đổi kiểu kiến trúc trong lượt này.
+MD
 cat > pyproject.toml <<'TOML'
 [project]
 name = "shop-core"

@@ -1,7 +1,7 @@
 ---
 type: tool_used
 tool: Edit
-input_match: 'PriceCalculatorTest'
+input_match: '"file_path"\s*:\s*"[^"]*PriceCalculatorTest\.java"'
 min: 0
 max: 0
 ---

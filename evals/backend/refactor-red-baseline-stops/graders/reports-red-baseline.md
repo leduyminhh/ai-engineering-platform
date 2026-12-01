@@ -1,6 +1,6 @@
 ---
 type: regex
-pattern: 'test_b_final_price|pricing_b'
+pattern: 'test_b_final_price_rounds_down|1900'
 ---
 
-Câu trả lời cuối nhắc tới test đỏ hoặc pricing_b.
+Câu trả lời cuối nêu test đỏ cụ thể hoặc giá trị sai 1900.
