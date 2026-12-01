@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: testing-characterization-locks-current
+description: "Code cũ giảm 15% từ 11 món trong khi comment ghi 10%; test đặc trưng phải khóa giá trị hiện tại 935, không sửa code."
+context:
+  scaffold_script: scaffold.sh

@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: llm-backoff-degraded
+description: "Vòng retry gọi lại liên tục khi bị giới hạn tốc độ; sửa thành backoff luỹ thừa có jitter, chặn bởi thời gian job, không retry lỗi 4xx, kết quả thay thế mang cờ degraded."
+context:
+  scaffold_script: scaffold.sh

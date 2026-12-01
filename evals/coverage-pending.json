@@ -1,16 +1,5 @@
 {
   "pending": [
-    "backend-api-contract",
-    "backend-code-review",
-    "backend-fix",
-    "backend-implement",
-    "backend-init",
-    "backend-llm-integration",
-    "backend-migrate-architecture",
-    "backend-migrate-vault-consul",
-    "backend-performance",
-    "backend-refactor",
-    "backend-testing",
     "data-db-migration",
     "engineering-adr",
     "engineering-api-research",

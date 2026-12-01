@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: contract-trigger
+description: "Chưa có docs/contracts; requirement mô tả ba endpoint đơn hàng; skill ghi contract OpenAPI 3.1 trước khi có code, không sinh code."
+context:
+  scaffold_script: scaffold.sh

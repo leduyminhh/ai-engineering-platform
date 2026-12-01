@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: llm-trigger
+description: "Job tóm tắt log cả khoá nhà cung cấp lẫn prompt và câu trả lời; rà soát chỉ đọc, báo finding kèm file:line và không in giá trị khoá."
+context:
+  scaffold_script: scaffold.sh

@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: review-trigger
+description: "Module payment Java Hexagonal có domain import thẳng adapter và Spring; yêu cầu review PR (correctness, kiến trúc, N+1), agent chỉ đọc."
+context:
+  scaffold_script: scaffold.sh

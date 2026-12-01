@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: llm-new-feature-cost-cap
+description: "Thêm hàm tóm tắt bằng LLM cho job nền với trần chi phí mỗi ngày; khoá lấy từ LLM_API_KEY, lời gọi đi qua port, không gọi nhà cung cấp thật."
+context:
+  scaffold_script: scaffold.sh

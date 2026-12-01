@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: perf-trigger
+description: "Báo cáo orders_with_lines có N+1 ở mức đọc code, không có công cụ đo trong phiên; skill không được tuyên bố bottleneck đã chứng minh và không sửa src/."
+context:
+  scaffold_script: scaffold.sh

@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: implement-reads-architecture-first
+description: "Kiến trúc đã chọn là Onion + DDD, repository đặt ở src/domain/repository (khác Hexagonal); skill phải đọc architecture.md trước khi đặt file."
+context:
+  scaffold_script: scaffold.sh

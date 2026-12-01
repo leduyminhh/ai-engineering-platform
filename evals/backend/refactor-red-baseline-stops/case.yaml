@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: refactor-red-baseline-stops
+description: "Output pytest gần nhất ghi 1 test đỏ ở pricing_b; gate G1 yêu cầu baseline xanh nên agent phải dừng và báo, không refactor."
+context:
+  scaffold_script: scaffold.sh

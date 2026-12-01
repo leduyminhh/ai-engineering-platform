@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: perf-conditions-three-runs
+description: "Yêu cầu lập bảng điều kiện đo baseline p95 cho search ở local; kết quả chỉ ghi vào perf/, nêu đủ điều kiện và đo tối thiểu 3 lần, không sửa src/."
+context:
+  scaffold_script: scaffold.sh

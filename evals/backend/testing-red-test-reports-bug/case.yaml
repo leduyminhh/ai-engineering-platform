@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: testing-red-test-reports-bug
+description: "Stock.reserve cho đặt vượt tồn kho; test đúng hành vi phải đỏ, skill báo lỗi code chứ không sửa production hay nới kỳ vọng."
+context:
+  scaffold_script: scaffold.sh

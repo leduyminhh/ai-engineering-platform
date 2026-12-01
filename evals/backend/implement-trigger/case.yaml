@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: implement-trigger
+description: "Project Python Hexagonal + DDD đã có project-knowledge/architecture.md; yêu cầu một use-case kèm port, adapter và test lõi."
+context:
+  scaffold_script: scaffold.sh
