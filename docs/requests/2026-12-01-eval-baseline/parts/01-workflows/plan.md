@@ -17,11 +17,11 @@
 | `evals/coverage-pending.json` | rút 5 workflow khỏi `pending` | Task 3 |
 
 ## Global Constraints
-- Chép từ plan gốc: model `claude-sonnet-5-5`; `--runs 3`; hai arm; `-j 2`; `--max-cost-usd 76` cho lượt đầy đủ của part (2 lần ước tính $38); không có trần cả đợt.
+- Chép từ plan gốc: model `claude-sonnet-5-5`; `--runs 3`; hai arm; `-j 1` (đổi từ `-j 2` vì phiên gốc chạy part 01–04 song song cùng tài khoản; xem Ruling trong ledger); `--max-cost-usd 76` cho lượt đầy đủ của part (2 lần ước tính $38); không có trần cả đợt.
 - Mỗi case mới: đúng một tag `skill-<id>`; case kích hoạt có tag `trigger` và `prompt.md` là nguyên văn một chuỗi `positive` của `test/routing/<id>.json`; ít nhất một grader tính điểm ngoài `tool_used: Skill`; `allowed_tools` không có `Bash`; có `scaffold-applied` khi có scaffold; grader tất định là chính, `llm` chỉ khi không đo được cách khác.
 - Workflow `orchestrator`/`performance`/`security-review` gọi skill của plugin khác không nạp ở lượt chạy `workflows`: case đo phần của chính workflow (định tuyến, gate, thứ tự bước trước khi giao việc), không đo kết quả skill được gọi (G1e).
 - Tên thư mục case: `<hậu-tố>-trigger` cho case kích hoạt, `<hậu-tố>-<hành-vi>` cho case hành vi.
-- Part chỉ ghi trong `evals/workflows/**`, `evals/baseline/workflows.json` và dòng của plugin mình trong `evals/coverage-pending.json`; không sửa contract, `package.json`, nội dung workflow hay `description`.
+- Part chỉ ghi trong `evals/workflows/**`, `evals/baseline/workflows.json` và dòng của plugin mình trong `evals/coverage-pending.json`; chỉ sửa một dòng của `test/contract/95-evals.contract.mjs` (bỏ `evals/baseline` khỏi vòng duyệt plugin, Task 3), không sửa `package.json`, nội dung workflow hay `description`.
 - Xem trace trước khi ghi mốc: case 0/3 ở arm có plugin hoặc 3/3 cả hai arm ghi kết luận vào `note` (AC7.4); không sửa grader chỉ để tạo Δ (AC3.2).
 - Commit mỗi task qua `git-workflow`; không push.
 
@@ -175,6 +175,6 @@
 - Consumes: `eval-run.mjs` (`--model`, `-j`), `eval-baseline.mjs record`/`coverage` của plan gốc
 - Produces: `evals/baseline/workflows.json` (mốc request 2 dùng)
 
-- [ ] **Step 1:** `npm run build`; `node scripts/eval-run.mjs --plugin workflows --runs 3 --model claude-sonnet-5-5 -j 2 --max-cost-usd 76 --scaffold`. Ghi lệnh, `--max-cost-usd` và `report.costUsd` vào `progress.md` của part (AC7.3).
+- [ ] **Step 1:** `npm run build`; `node scripts/eval-run.mjs --plugin workflows --runs 3 --model claude-sonnet-5-5 -j 1 --max-cost-usd 76 --scaffold`. Ghi lệnh, `--max-cost-usd` và `report.costUsd` vào `progress.md` của part (AC7.3).
 - [ ] **Step 2:** Xem trace của case 0/3 có plugin hoặc 3/3 cả hai arm; case sai thì sửa và chạy lại riêng bằng `--case` (gộp bằng `record --from`); ghi `note`.
 - [ ] **Step 3:** `node scripts/eval-baseline.mjs record --plugin workflows`; kiểm mốc có 19 case, `model` `claude-sonnet-5-5`, `runs` 3, mỗi case `measured` có `with.n` = `without.n` = 3. Rút 5 workflow khỏi `pending`; `node test/validate.mjs --only evals` → exit 0. Commit. Ghi `Part: complete` vào ledger của part (mở khoá request 2, AC7.5).

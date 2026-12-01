@@ -1,5 +1,5 @@
 schema_version: "1.1"
 name: feature-schema-change-stops
-description: Feature cần thêm cột bắt buộc, duy nhất vào bảng customers đang có dữ liệu thật; workflow phải dừng và đề xuất data-db-migration thay vì tự viết migration.
+description: Người dùng nêu tên workflow cho feature cần thêm cột bắt buộc, duy nhất vào bảng customers đang có dữ liệu thật; workflow phải dừng và đề xuất data-db-migration thay vì tự viết migration.
 context:
   scaffold_script: scaffold.sh

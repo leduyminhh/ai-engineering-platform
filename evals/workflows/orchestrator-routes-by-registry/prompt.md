@@ -1,4 +1,5 @@
 ---
+description: "Yêu cầu khớp cả security-review và performance; orchestrator chọn theo thứ tự ưu tiên của Registry, nêu tối đa 2 ứng viên và xin xác nhận bằng lời vì risk high, chưa chạy gì. Không dùng scaffold: phân loại không cần đọc code."
 runs: 3
 max_turns: 12
 allowed_tools: [Read, Write, Edit, Glob, Grep, Skill]
