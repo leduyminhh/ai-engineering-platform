@@ -4,6 +4,15 @@ Tài liệu hướng dẫn hiện thực schema vật lý + viết migration. M�
 (pseudo-DDL), KHÔNG phải migration cuối cùng — sinh DDL thật theo `schema-conventions.md` + engine
 của project. Ngôn ngữ đo được; đánh dấu `[giả định]` khi suy đoán.
 
+## Mục lục
+
+- A. Từ data-model → schema vật lý (bước 1)
+- B. Nguyên tắc expand-contract (bước 2)
+- C. Reversible — quy tắc viết `down`
+- D. Tương thích online (giảm khóa)
+- E. DB object + seed (bước 3)
+- F. Nguồn sự thật + bàn giao
+
 ## A. Từ data-model → schema vật lý (bước 1)
 
 Với mỗi thực thể trong data-model, chốt các thuộc tính vật lý theo `schema-conventions.md`:

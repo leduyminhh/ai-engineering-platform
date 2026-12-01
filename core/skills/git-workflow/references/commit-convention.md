@@ -4,6 +4,16 @@ File này là điểm vào duy nhất cho việc viết commit message. Chỉ n�
 `commit-templates.md` / `commit-examples.md` / `config-env-rules.md` khi thay đổi
 thật sự cần tới mức hướng dẫn đó.
 
+## Mục lục
+
+- Luồng chọn
+- Định dạng
+- Type cho phép
+- Scope
+- Quy tắc body
+- Sinh tự động (grounding)
+- An toàn encoding
+
 ## Luồng chọn
 
 1. Xác định cỡ thay đổi: `small`, `medium`, `large`, hoặc `breaking`.

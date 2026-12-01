@@ -4,6 +4,13 @@ Cả hai nguồn chỉ đọc report đã xuất. Agent không chạy ZAP, khôn
 
 ZAP và Nessus là nguồn bắt buộc của Critical/High và RCE. Nessus cũng là nguồn bắt buộc của KEV.
 
+## Mục lục
+
+- ZAP: `--zap <file>`
+- Nessus: `--nessus <file.csv>`
+- Điền --na và --fp
+- Ranh giới
+
 ## ZAP: `--zap <file>`
 
 Script đọc ZAP JSON. ZAP XML đọc tay theo mục dưới, không đưa vào script.

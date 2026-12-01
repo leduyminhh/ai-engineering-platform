@@ -6,6 +6,16 @@ story/task chi tiết thuộc bước lập kế hoạch (`plan.md`) hoặc skil
 Bám scaffold `docs/requests/_TEMPLATE/requirement.md` (`Yêu cầu gốc` / `Bối cảnh` / `Ràng buộc` / `Tiêu chí
 chấp nhận`) và **mở rộng** nó bằng các mục dưới đây — KHÔNG dựng cấu trúc song song.
 
+## Mục lục
+
+- Feature-level granularity (nguyên tắc)
+- Các mục của spec (đặt trong `requirement.md`)
+- Acceptance criteria ĐO ĐƯỢC
+- Functional vs NFR (phân biệt)
+- Link ADR / contract / data-model
+- Điền `design.md` (cỡ dự án)
+- Map vào `_TEMPLATE` (requirement.md + design.md)
+
 ## Feature-level granularity (nguyên tắc)
 
 - Một requirement = **một khả năng của tính năng** ("hệ thống cho phép X"), không phải một bước thao tác code.

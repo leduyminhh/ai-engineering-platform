@@ -6,6 +6,19 @@ Subagent không thấy skill này: mọi luật cần thiết được dán nguy
 
 Các khối dùng chung (dán nguyên, không sửa chữ) nằm ở mục A, B, C, D. Mỗi prompt ở mục 1–4 đã ghi sẵn vị trí dán.
 
+## Mục lục
+
+- Mục A. Luật file cấu hình (dán nguyên)
+- Mục B. Luật bằng chứng (dán nguyên)
+- Mục C. Luật file có sẵn (dán nguyên)
+- Mục D. Khối agent_result (dán nguyên, subagent trả khối agent_result theo mẫu này)
+- Mục E. Luật lệnh, Dockerfile và CI (dán nguyên)
+- 1. Prompt nhóm module
+- 2. Prompt ghép module vượt trần
+- 3. Prompt tổng hợp README root và bốn file project-knowledge
+- 4. Prompt reviewer
+- 5. Mục kiểm đầu ra ở session chính
+
 ## Mục A. Luật file cấu hình (dán nguyên)
 
 ```text

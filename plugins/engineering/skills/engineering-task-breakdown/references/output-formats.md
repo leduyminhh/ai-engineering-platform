@@ -1,5 +1,12 @@
 # Định dạng đầu ra
 
+## Mục lục
+
+- 1. Chọn định dạng
+- 2. Vị trí
+- 3. Cấu trúc `tasks.md`
+- 4. Excel
+
 ## 1. Chọn định dạng
 
 Hỏi một lần ở bước 6 (bỏ qua nếu người dùng đã nói từ đầu):

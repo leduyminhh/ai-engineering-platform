@@ -2,6 +2,21 @@
 
 Khung chép từ `plan.template.md` của skill `artifact-templates`. File này nói **cách điền**, không lặp lại khung.
 
+## Mục lục
+
+- Bản đồ file
+- Độ mịn task
+- Độ mịn step
+- Kind và chuỗi agent
+- Task DOCS — đối chiếu khẳng định với code
+- Trường TDD
+- Trường UI dùng
+- Interfaces
+- Global Constraints
+- Review Focus
+- Request chia part
+- Có tasks.md
+
 ## Bản đồ file
 
 Trước khi chia task, liệt kê mọi file sẽ tạo hoặc sửa, mỗi file **một trách nhiệm**, bám pattern và layout đang có của

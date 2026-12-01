@@ -3,6 +3,16 @@
 Tài liệu tham chiếu cho `frontend-data-integration`, cổng I1–I3. Contract là nguồn sự thật FE↔BE; frontend **không
 sửa** contract, chỉ đọc và sinh type từ nó.
 
+## Mục lục
+
+- 1. Đọc contract
+- 2. Dò codegen sẵn có (cổng I2)
+- 2a. Kiểm tương thích công cụ (trước khi đề xuất hoặc chốt)
+- 3. Đề xuất mặc định khi chưa có codegen
+- 4. Nơi đặt type sinh
+- 5. `*.dto.ts` là alias, không viết lại
+- 6. Khi contract đổi
+
 ## 1. Đọc contract
 
 Contract nằm ở `docs/contracts/` (thường `openapi.json`, do `backend-api-contract` chốt). Với mỗi màn hình cần nối,

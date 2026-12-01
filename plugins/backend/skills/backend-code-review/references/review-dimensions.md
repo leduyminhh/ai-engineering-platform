@@ -5,6 +5,18 @@ minh hoạ bằng Java/Spring và Python. Kiến trúc nền + Dependency Rule +
 `architecture/ARD.md` (mục 1, 7). Đọc soát phần **trong scope** theo từng trục dưới; mỗi phát hiện
 phải quy về một `file:line` cụ thể — không có evidence thì không dựng finding.
 
+## Mục lục
+
+- Trục 1 — Correctness
+- Trục 2 — Thiết kế & bám kiến trúc (Dependency Rule)
+- Trục 3 — Đơn giản hoá & tái dùng
+- Trục 4 — Readability & naming
+- Trục 5 — Test coverage
+- Trục 6 — Performance
+- Cỡ thay đổi
+- Đọc phần liên quan (caller/callee của symbol bị đổi)
+- Severity — thang phân loại + evidence
+
 ## Trục 1 — Correctness
 
 Nơi lỗi hay nấp; đây là trục ưu tiên. Dấu hiệu:
