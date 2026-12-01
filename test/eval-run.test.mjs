@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { stripDependencies, parseArgs, extraSkillCopies, needsShell, evalCopyFilter, reportName, staleTraces, isEvalTemp, leftoverEvalTemps, linuxOnlyDirs } from '../scripts/eval-run.mjs';
+import { stripDependencies, parseArgs, buildEvalArgs, extraSkillCopies, needsShell, evalCopyFilter, reportName, staleTraces, isEvalTemp, leftoverEvalTemps, skippedCaseDirs } from '../scripts/eval-run.mjs';
 
 let pass = 0;
 const fails = [];
@@ -29,6 +29,17 @@ ok(throws(() => parseArgs(['--plugin', 'core', '--max-cost-usd', '1', '--bogus']
 ok(throws(() => parseArgs(['--plugin', 'core', '--max-cost-usd', 'abc'])), 'eval-run AC1.2: chi phí không phải số bị từ chối');
 ok(throws(() => parseArgs(['--plugin', 'core', '--max-cost-usd', '1', '--runs', '0'])), 'eval-run AC1.2: runs <= 0 bị từ chối');
 ok(throws(() => parseArgs(['--plugin', '../x', '--max-cost-usd', '1'])), 'eval-run AC1.2: plugin id chứa đường dẫn bị từ chối');
+
+// AC4.1–AC4.3: --model và -j/--concurrency đi vào đối số của `claude plugin eval`.
+const pairAt = (args, flag) => { const i = args.indexOf(flag); return i === -1 ? null : args[i + 1]; };
+const base = ['--plugin', 'core', '--max-cost-usd', '1'];
+ok(pairAt(buildEvalArgs(parseArgs([...base, '--model', 'claude-sonnet-5-5'])), '--model') === 'claude-sonnet-5-5', 'AC4.1: --model chuyển tiếp nguyên giá trị');
+ok(!buildEvalArgs(parseArgs(base)).includes('--model'), 'AC4.1: không truyền --model thì không có cờ đó');
+for (const [argv, want] of [[[], '2'], [['--concurrency', '3'], '3'], [['-j', '4'], '4'], [['-j', '1'], '1'], [['--concurrency', '8'], '8']]) {
+  ok(pairAt(buildEvalArgs(parseArgs([...base, ...argv])), '-j') === want, `AC4.2: ${argv.join(' ') || 'mặc định'} → -j ${want}`);
+}
+for (const bad of ['0', '9', '1.5', 'x']) ok(throws(() => parseArgs([...base, '-j', bad])), `AC4.2: -j ${bad} bị từ chối`);
+for (const bad of ['a b', 'x;y', 'm$(id)']) ok(throws(() => parseArgs([...base, '--model', bad])), `AC4.3: --model '${bad}' bị từ chối`);
 
 // Nhánh có plugin của workflows cần plan-execution (skill core) vì workflow-feature gọi nó; plugin khác không đổi.
 const ex = extraSkillCopies('workflows', '/r');
@@ -60,16 +71,17 @@ ok(!isEvalTemp(path.join(tmpRoot, 'x', 'claude-eval-1'), tmpRoot) && !isEvalTemp
 const lo = leftoverEvalTemps([{ name: 'claude-eval-new', ms: 10 }, { name: 'claude-eval-old', ms: 5 }, { name: 'other-new', ms: 10 }], 10);
 ok(lo.length === 1 && lo[0] === 'claude-eval-new', 'eval-run: thiếu r.json chỉ quét claude-eval-* mới tạo');
 
-// Case linux-only làm claude eval trên Windows từ chối cả đợt: win32 loại chúng khỏi bản sao, nền khác giữ nguyên.
+// AC4.4: linux-only chỉ bị bỏ trên win32 (claude eval từ chối Bash), cross-plugin bị bỏ mọi nền.
 const lx = fs.mkdtempSync(path.join(os.tmpdir(), 'lx-'));
 try {
-  fs.mkdirSync(path.join(lx, 'bashy'));
-  fs.mkdirSync(path.join(lx, 'plain'));
-  fs.writeFileSync(path.join(lx, 'bashy', 'prompt.md'), ['---', 'tags: [policy, linux-only]', '---', 'x', ''].join('\n'));
-  fs.writeFileSync(path.join(lx, 'plain', 'prompt.md'), ['---', 'tags: [policy]', '---', 'x', ''].join('\n'));
-  const w = linuxOnlyDirs(lx, 'win32');
-  ok(w.size === 1 && w.has(path.join(lx, 'bashy')), 'eval-run: win32 bỏ đúng case gắn tag linux-only');
-  ok(linuxOnlyDirs(lx, 'linux').size === 0, 'eval-run: nền Linux không bỏ case nào');
+  for (const [dir, tags] of [['bashy', '[policy, linux-only]'], ['cross', '[backend, cross-plugin]'], ['plain', '[policy]']]) {
+    fs.mkdirSync(path.join(lx, dir));
+    fs.writeFileSync(path.join(lx, dir, 'prompt.md'), ['---', `tags: ${tags}`, '---', 'x', ''].join('\n'));
+  }
+  const fmt = (list) => list.map((s) => `${path.basename(s.dir)}:${s.reason}`).sort().join(',');
+  for (const [platform, want] of [['win32', 'bashy:linux-only,cross:cross-plugin'], ['linux', 'cross:cross-plugin'], ['darwin', 'cross:cross-plugin']]) {
+    ok(fmt(skippedCaseDirs(lx, platform)) === want, `AC4.4: ${platform} bỏ đúng ${want}`);
+  }
 } finally { fs.rmSync(lx, { recursive: true, force: true }); }
 
 if (fails.length) { console.error(`FAIL ${fails.length}:\n- ${fails.join('\n- ')}`); process.exit(1); }
