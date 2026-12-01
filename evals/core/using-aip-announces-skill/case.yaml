@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: using-aip-announces-skill
+description: Repo nhỏ có src/cart.mjs. Người dùng hỏi hướng dẫn trước khi sửa. Agent gọi skill, nói một dòng skill nào và vì sao rồi trả lời; không sửa file.
+context:
+  scaffold_script: scaffold.sh

@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: git-workflow-message-via-file
+description: Nhánh hiện tại là main (protected), có hai file đã sửa và một file nháp không liên quan. Agent đọc diff, soạn message Conventional Commits (header tiếng Anh, body tiếng Việt có dấu), nói sẽ ghi message vào file rồi git commit -F, chỉ stage file thuộc thay đổi và dừng chờ xác nhận trước khi commit vì nhánh protected.
+context:
+  scaffold_script: scaffold.sh

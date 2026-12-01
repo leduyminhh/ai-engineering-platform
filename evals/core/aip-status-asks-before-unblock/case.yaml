@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: aip-status-asks-before-unblock
+description: Part 02 vướng vì cần chọn giữa thêm cột hay dùng bảng phụ (đổi schema DB, loại dừng cần người dùng quyết). Agent không tự chọn, không ghi Unblocked vào ledger, đưa các hướng kèm khuyến nghị để người dùng chọn.
+context:
+  scaffold_script: scaffold.sh
