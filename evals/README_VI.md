@@ -20,7 +20,7 @@ node scripts/eval-run.mjs --plugin <id> --max-cost-usd <usd> [--runs 3] [--model
 
 Runner build nếu thiếu `build/claude/plugins/<id>`, sao chép plugin sang thư mục tạm, bỏ khoá `dependencies` khỏi `plugin.json`, chép `evals/<id>` vào đó, chạy `claude plugin eval` với `--no-publish --trust-plugin --allow-tools Write Edit --keep-temp`, chép trace từng lượt vào `evals/<id>/results/traces/`, in bảng pass theo case, nhánh và grader, rồi dọn thư mục tạm (gồm `claude-eval-*`). Nếu `claude plugin eval` thoát sớm không có `r.json`, runner quét thư mục tạm của hệ điều hành và chỉ dọn các `claude-eval-*` do chính lượt chạy đó tạo. Trace cũ của các case vừa chạy bị xoá trước khi chép trace mới. Kết quả ghi ở `evals/<id>/results/latest.json` (lượt có `--case` ghi `latest-<glob>.json`, trong đó `*`, `?` và `/` đổi thành `_`, ví dụ `latest-fix-_.json`, để không đè lượt đầy đủ); `results/` đã nằm trong `.gitignore`.
 
-Runner thoát với mã của `claude plugin eval` (2 khi `--max-cost-usd` dừng lượt giữa chừng, theo `claude plugin eval --help`) và thoát 1 khi dùng sai cờ.
+Khi `claude plugin eval` ghi được `r.json`, runner thoát với mã của lệnh đó. Nếu không có `r.json` (hoặc sai cờ), runner thoát 1. Help của `claude plugin eval` ghi rằng dừng vì `--max-cost-usd` thoát 2 [Unverified: chưa chạy thử ở đây].
 
 Ablation mặc định `with-without` chạy cả nhánh không plugin để tính Δ. Grader `tool_used: Skill` chỉ là chỉ báo "plugin có kích hoạt" ở nhánh có plugin, không tính điểm.
 
@@ -36,7 +36,7 @@ Danh sách `tags` trong `prompt.md` quyết định cách đếm một case. Con
 
 | Tag | Ý nghĩa |
 |---|---|
-| `skill-<id>` | Skill mà case kiểm. Mỗi case có đúng một `skill-<id>` hoặc một `hook-policy`. `<id>` phải là đích của cùng thư mục `evals/<dir>`; `plan-execution` được kiểm trong `evals/workflows` |
+| `skill-<id>` | Skill mà case kiểm. Mỗi case có đúng một `skill-<id>` hoặc một `hook-policy`, trừ case `cross-plugin` không mang tag nào trong hai loại này. `<id>` phải là đích của cùng thư mục `evals/<dir>`; `plan-execution` được kiểm trong `evals/workflows` |
 | `hook-policy` | Case kiểm việc hook chặn (`guard-files`, `guard-bash`). Không có tag `skill-<id>` |
 | `trigger` | Case kiểm việc kích hoạt skill. Prompt phải trích nguyên văn một chuỗi positive trong `test/routing/<id>.json`. Hiện chưa case nào có tag này |
 | `cross-plugin` | Cần skill của plugin khác, mà lượt chạy một plugin không nạp. Runner bỏ case này trên mọi nền; mốc ghi nó là `not_run` |

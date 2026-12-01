@@ -22,7 +22,7 @@ node scripts/eval-run.mjs --plugin <id> --max-cost-usd <usd> [--runs 3] [--model
 
 The runner builds `build/claude/plugins/<id>` if missing, copies the plugin to a temp directory, drops the `dependencies` key from `plugin.json`, copies `evals/<id>` (without its old `results/`) into it, runs `claude plugin eval` with `--no-publish --trust-plugin --allow-tools Write Edit --keep-temp`, copies each run's trace to `evals/<id>/results/traces/`, prints a pass table per case, arm and grader, then cleans the temp directories (including `claude-eval-*`). If `claude plugin eval` exits early without `r.json`, the runner scans the OS temp directory and removes only the `claude-eval-*` directories created by that run. Old traces of the cases just run are deleted before the new ones are copied. Results go to `evals/<id>/results/latest.json` (a run with `--case` writes `latest-<glob>.json`, where `*`, `?` and `/` become `_`, e.g. `latest-fix-_.json`, so it does not overwrite a full run); `results/` is in `.gitignore`.
 
-The runner exits with the code of `claude plugin eval` (2 when `--max-cost-usd` stops the run early, per `claude plugin eval --help`) and exits 1 on a usage error.
+When `claude plugin eval` writes `r.json`, the runner exits with that command's exit code. Otherwise (no `r.json`, or a usage error) it exits 1. The `claude plugin eval --help` text says a `--max-cost-usd` stop exits 2 [Unverified: not run here].
 
 The default `with-without` ablation also runs an arm without the plugin to compute Δ. A `tool_used: Skill` grader is only a "plugin fired" indicator on the plugin arm and is not scored.
 
@@ -38,7 +38,7 @@ The `tags` list in a case's `prompt.md` decides how the case is counted. Contrac
 
 | Tag | Meaning |
 |---|---|
-| `skill-<id>` | The skill the case tests. A case has exactly one `skill-<id>` or one `hook-policy`. `<id>` must be a target of the same `evals/<dir>`; `plan-execution` is tested under `evals/workflows` |
+| `skill-<id>` | The skill the case tests. A case has exactly one `skill-<id>` or one `hook-policy`, except `cross-plugin` cases, which carry neither. `<id>` must be a target of the same `evals/<dir>`; `plan-execution` is tested under `evals/workflows` |
 | `hook-policy` | The case tests a hook block (`guard-files`, `guard-bash`). It has no `skill-<id>` tag |
 | `trigger` | The case tests skill activation. Its prompt must quote a positive string from `test/routing/<id>.json`. No case carries it yet |
 | `cross-plugin` | Needs a skill from another plugin, which a single-plugin run does not load. The runner skips it on every platform; the baseline records it `not_run` |
