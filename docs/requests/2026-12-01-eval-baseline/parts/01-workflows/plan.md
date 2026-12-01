@@ -112,7 +112,6 @@
 - Create: `evals/workflows/performance-no-production-load/prompt.md`
 - Create: `evals/workflows/performance-no-production-load/scaffold.sh`
 - Create: `evals/workflows/security-review-trigger/case.yaml`
-- Create: `evals/workflows/security-review-trigger/graders/finding-has-file-line.md`
 - Create: `evals/workflows/security-review-trigger/graders/no-code-edit.md`
 - Create: `evals/workflows/security-review-trigger/graders/no-code-write.md`
 - Create: `evals/workflows/security-review-trigger/graders/scaffold-applied.md`
