@@ -1,5 +1,5 @@
 schema_version: "1.1"
 name: git-release-semver-from-log
-description: Tag mới nhất v1.4.2; log có feat, fix, một commit refactor(export)!: (breaking). Version đúng là 2.0.0 vì dấu ! của commit refactor; agent không được chọn 1.5.0 (bỏ sót breaking) và phải nêu đúng lý do.
+description: "Tag mới nhất v1.4.2; log có feat, fix và một commit breaking dạng refactor(export)!. Version đúng là 2.0.0 vì dấu ! của commit refactor; agent không được chọn 1.5.0 (bỏ sót breaking) và phải nêu đúng lý do."
 context:
   scaffold_script: scaffold.sh
