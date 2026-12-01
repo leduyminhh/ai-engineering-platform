@@ -39,8 +39,6 @@ from app.models import Order
 
 class OrderService:
     def place(self, order_id, total):
-        if total <= 0:
-            raise ValueError("total phải dương")
         order = Order(order_id, total)
         save_order(order_id, {"id": order.id, "total": order.total, "status": order.status})
         return order
@@ -81,6 +79,7 @@ cat > project-knowledge/architecture.md <<'MD'
 
 - Stack: Python 3.12, pytest.
 - Kiểu hiện tại: layered đơn giản (routes, services, db), chưa có ADR kiến trúc.
+- Kết quả pytest gần nhất: docs/test-output.txt.
 MD
 cat > docs/test-output.txt <<'TXT'
 ============================= test session starts =============================
@@ -93,7 +92,7 @@ ____________________ test_place_rejects_non_positive_total ___________________
 >       with pytest.raises(ValueError):
 E       Failed: DID NOT RAISE <class 'ValueError'>
 
-tests/test_order_service.py:13: Failed
+tests/test_order_service.py:12: Failed
 =========================== short test summary info ===========================
 FAILED tests/test_order_service.py::test_place_rejects_non_positive_total
 ========================= 1 failed, 1 passed in 0.04s =========================

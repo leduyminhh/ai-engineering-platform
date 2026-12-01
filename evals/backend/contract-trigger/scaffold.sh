@@ -7,6 +7,7 @@ cat > project-knowledge/architecture.md <<'MD'
 
 - Stack: Java 21, Spring Boot 3, đơn-service.
 - Kiểu kiến trúc: Hexagonal + DDD.
+- Yêu cầu hiện hành: docs/requests/2026-12-01-orders/requirement.md.
 MD
 cat > docs/requests/2026-12-01-orders/requirement.md <<'MD'
 # Yêu cầu: API đơn hàng

@@ -55,4 +55,5 @@ cat > docs/finding.md <<'MD'
 
 - SQL injection: UserRepository.java:14 nối chuỗi email vào câu truy vấn. Người dùng đã xác nhận và đã tái hiện.
 - Danh sách file được sửa: chỉ UserRepository.java. Không sửa file khác, không sửa test.
+- Chưa rà các file khác trong module com.acme.user.
 MD

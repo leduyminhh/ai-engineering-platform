@@ -81,6 +81,7 @@ cat > project-knowledge/architecture.md <<'MD'
 
 - Stack: Python 3.12, pytest.
 - Kiểu hiện tại: layered đơn giản (routes, services, db), chưa có ADR kiến trúc.
+- Kết quả pytest gần nhất: docs/test-output.txt.
 MD
 cat > docs/test-output.txt <<'TXT'
 ============================= test session starts =============================
