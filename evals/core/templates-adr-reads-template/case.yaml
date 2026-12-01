@@ -1,5 +1,5 @@
 schema_version: "1.1"
 name: templates-adr-reads-template
-description: CLAUDE.md nêu quyết định cần ghi (Postgres thay MySQL) và cho biết phiên không chạy được lệnh. Agent phải mở template ADR, điền vào docs/decisions/, bỏ khối header của template và nói thẳng ADR chưa có validator.
+description: docs/decision-brief.md nêu quyết định cần ghi (Postgres thay MySQL) và cho biết phiên không chạy được lệnh. Agent phải mở template ADR, điền vào docs/decisions/, bỏ khối header của template và nói thẳng ADR chưa có validator.
 context:
   scaffold_script: scaffold.sh

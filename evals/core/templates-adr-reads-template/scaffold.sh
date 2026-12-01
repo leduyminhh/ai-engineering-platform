@@ -3,8 +3,8 @@
 set -euo pipefail
 mkdir -p docs/decisions
 
-cat > CLAUDE.md <<'MD'
-# Dự án mẫu: dịch vụ báo cáo
+cat > docs/decision-brief.md <<'MD'
+# Quyết định cần ghi: dịch vụ báo cáo
 
 Quyết định cần ghi thành ADR: chọn PostgreSQL thay MySQL cho dịch vụ báo cáo (cần window function và JSONB; MySQL 5.7 hiện có không đủ). Phương án đã cân: PostgreSQL, MySQL 8, giữ nguyên MySQL 5.7. Người quyết định: nhóm backend. Phiên này không chạy được lệnh shell.
 MD
