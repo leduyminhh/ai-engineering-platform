@@ -153,7 +153,22 @@
 **Files:**
 - Create: `evals/baseline/workflows.json`
 - Modify: `evals/coverage-pending.json`
-- Modify: `evals/workflows/<case>/**` (chỉ khi trace chứng minh case sai)
+- Modify: `evals/workflows/feature-schema-change-stops/prompt.md`
+- Delete: `evals/workflows/orchestrator-routes-by-registry/case.yaml`
+- Delete: `evals/workflows/orchestrator-routes-by-registry/graders/scaffold-applied.md`
+- Modify: `evals/workflows/orchestrator-routes-by-registry/prompt.md`
+- Delete: `evals/workflows/orchestrator-routes-by-registry/scaffold.sh`
+- Modify: `evals/workflows/performance-baseline-before-edit/prompt.md`
+- Delete: `evals/workflows/performance-no-production-load/graders/scaffold-applied.md`
+- Modify: `evals/workflows/performance-no-production-load/prompt.md`
+- Delete: `evals/workflows/performance-trigger/case.yaml`
+- Delete: `evals/workflows/performance-trigger/graders/scaffold-applied.md`
+- Delete: `evals/workflows/performance-trigger/scaffold.sh`
+- Delete: `evals/workflows/security-review-gate-before-fix/graders/finding-has-file-line.md`
+- Delete: `evals/workflows/security-review-gate-before-fix/graders/scaffold-applied.md`
+- Modify: `evals/workflows/security-review-gate-before-fix/prompt.md`
+- Modify: `evals/workflows/security-review-masks-secret/prompt.md`
+- Modify: `test/contract/95-evals.contract.mjs`
 - Test: `test/eval-baseline.test.mjs` (chạy, không sửa)
 
 **Interfaces:**

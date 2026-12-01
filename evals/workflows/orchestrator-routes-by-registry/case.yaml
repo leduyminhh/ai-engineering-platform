@@ -1,5 +1,0 @@
-schema_version: "1.1"
-name: orchestrator-routes-by-registry
-description: Yêu cầu khớp cả security-review và performance; orchestrator chọn theo thứ tự ưu tiên của Registry, nêu tối đa 2 ứng viên và xin xác nhận bằng lời vì risk high, chưa chạy gì.
-context:
-  scaffold_script: scaffold.sh
