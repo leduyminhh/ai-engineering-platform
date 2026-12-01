@@ -150,6 +150,12 @@ try {
     try { ok(stateOf(build(r), '04-docs') === 'blocked', 'Review Focus: Blocked + phụ thuộc chưa merged → blocked'); } finally { fs.rmSync(r, { recursive: true, force: true }); }
   }
 
+  // Regression 2026-12-01: part chạy thẳng trên nhánh gốc (không worktree) bị hiện nhánh worktree-<slug>-p<nn> không tồn tại.
+  for (const [id, want] of [['06-git', 'worktree-demo-p06'], ['03-ui', 'feature/demo']]) {
+    const got = m.parts.find((p) => p.id === id)?.branch;
+    ok(got === want, `nhánh part ${id}: ${want} (nhận ${got})`);
+  }
+
   // AC1.2: JSON đủ trường của 7 khối
   const json = JSON.parse(JSON.stringify(m));
   ok(['header', 'gates', 'needs', 'totals', 'parts', 'graph', 'details', 'events'].every((k) => k in json), 'AC1.2: mô hình JSON có đủ khoá của 7 khối');
