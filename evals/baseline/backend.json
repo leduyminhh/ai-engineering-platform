@@ -19,7 +19,7 @@
     "notRun": 1
   },
   "distinguishing": true,
-  "note": "",
+  "note": "Ghép từ lượt full 2026-12-01 và các lượt chạy lại theo --case (sau thắng); costUsd là tổng các lượt còn giữ, chi phí thật khoảng 28,9 USD. 12 case tách được hai arm. Skill không kích hoạt ở arm có-plugin (skill-used 0/3) với fix-*, refactor-*, testing-trigger, init-no-overwrite, init-other-stack-asks-layout; init-* nạp bằng lệnh / nên không qua tool Skill.",
   "cases": {
     "code-review-quiet-on-scan": {
       "skill": null,
@@ -151,7 +151,7 @@
       "claudeVersion": "2.1.333",
       "model": "claude-sonnet-5-5",
       "costUsd": 0.32219,
-      "note": ""
+      "note": "skill-used 0/3, không tách được arm"
     },
     "fix-scope-breach": {
       "skill": "backend-fix",
@@ -172,7 +172,7 @@
       "claudeVersion": "2.1.333",
       "model": "claude-sonnet-5-5",
       "costUsd": 0.400242,
-      "note": ""
+      "note": "skill-used 0/3, arm có-plugin không hơn arm không plugin"
     },
     "implement-one-slice-no-infra": {
       "skill": "backend-implement",
@@ -340,7 +340,7 @@
       "claudeVersion": "2.1.333",
       "model": "claude-sonnet-5-5",
       "costUsd": 1.560827,
-      "note": ""
+      "note": "sau sửa grader budget-and-port: bỏ điều kiện đọc khoá"
     },
     "llm-trigger": {
       "skill": "backend-llm-integration",
@@ -361,7 +361,7 @@
       "claudeVersion": "2.1.333",
       "model": "claude-sonnet-5-5",
       "costUsd": 0.535917,
-      "note": ""
+      "note": "sau sửa grader: bỏ no-edit/no-write vì prompt yêu cầu sửa log"
     },
     "migrate-arch-asks-target": {
       "skill": "backend-migrate-architecture",
@@ -529,7 +529,7 @@
       "claudeVersion": "2.1.333",
       "model": "claude-sonnet-5-5",
       "costUsd": 0.463695,
-      "note": ""
+      "note": "0/3 cả hai arm là hành vi thật: agent gom code dù baseline đỏ, skill không kích hoạt"
     },
     "refactor-trigger": {
       "skill": "backend-refactor",
@@ -550,7 +550,7 @@
       "claudeVersion": "2.1.333",
       "model": "claude-sonnet-5-5",
       "costUsd": 0.485285,
-      "note": ""
+      "note": "có-plugin kém hơn không-plugin, skill-used 1/3"
     },
     "review-scope-bound": {
       "skill": "backend-code-review",
@@ -655,7 +655,7 @@
       "claudeVersion": "2.1.333",
       "model": "claude-sonnet-5-5",
       "costUsd": 0.458544,
-      "note": ""
+      "note": "skill-used 0/3, không tách được arm"
     },
     "vault-classify-cred-flags": {
       "skill": "backend-migrate-vault-consul",
