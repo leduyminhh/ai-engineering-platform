@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: init-gitignore-append
+description: .gitignore có sẵn thiếu hai dòng artefact đo; frontend-init chỉ thêm dòng thiếu, không ghi đè hay xoá dòng có sẵn, không sinh code.
+context:
+  scaffold_script: scaffold.sh

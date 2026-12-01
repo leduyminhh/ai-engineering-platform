@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: testing-needs-runner
+description: Project chưa có test runner, lệnh test hay msw; frontend-testing phải báo thiếu và hỏi xác nhận, không tự chế khung test hay sửa package.json.
+context:
+  scaffold_script: scaffold.sh

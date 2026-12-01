@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: init-trigger
+description: Project React mới trống; agent kích hoạt frontend-init bằng lệnh / và phải hỏi framework cùng kiểu kiến trúc UI, không sinh code.
+context:
+  scaffold_script: scaffold.sh
