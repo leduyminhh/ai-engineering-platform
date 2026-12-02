@@ -16,8 +16,8 @@
     "hash": "ac66a62409ed4c7bee5770b6c4b1d8cfb104e3e2147afe3f8250c31ead01f8a2"
   },
   "frontend": {
-    "version": "1.18.4",
-    "hash": "e2e1971110d0d1b064fbe098fa14165da305bfd01280e1549ff5dbbd9d0dc20c"
+    "version": "1.18.5",
+    "hash": "d78d3f09ec29df9095ba763ba6d7422b93c7aee255562b46734bf33fb19fb49f"
   },
   "ops": {
     "version": "2.2.0",
