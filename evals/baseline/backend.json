@@ -193,7 +193,7 @@
       "claudeVersion": "2.1.333",
       "model": "claude-sonnet-5-5",
       "costUsd": 0.459168,
-      "note": ""
+      "note": "3/3 cả hai arm; trace không còn (worktree part 02 đã xoá) nên không soát được theo AC7.4, người dùng chấp nhận ghi nhận lỗ hổng 2026-12-02."
     },
     "implement-reads-architecture-first": {
       "skill": "backend-implement",
@@ -235,7 +235,7 @@
       "claudeVersion": "2.1.333",
       "model": "claude-sonnet-5-5",
       "costUsd": 0.891841,
-      "note": ""
+      "note": "3/3 cả hai arm; trace không còn (worktree part 02 đã xoá) nên không soát được theo AC7.4, người dùng chấp nhận ghi nhận lỗ hổng 2026-12-02."
     },
     "init-no-overwrite": {
       "skill": "backend-init",
@@ -256,7 +256,7 @@
       "claudeVersion": "2.1.333",
       "model": "claude-sonnet-5-5",
       "costUsd": 1.190759,
-      "note": ""
+      "note": "3/3 cả hai arm; trace không còn (worktree part 02 đã xoá) nên không soát được theo AC7.4, người dùng chấp nhận ghi nhận lỗ hổng 2026-12-02."
     },
     "init-other-stack-asks-layout": {
       "skill": "backend-init",
@@ -508,7 +508,7 @@
       "claudeVersion": "2.1.333",
       "model": "claude-sonnet-5-5",
       "costUsd": 0.433581,
-      "note": ""
+      "note": "3/3 cả hai arm; trace không còn (worktree part 02 đã xoá) nên không soát được theo AC7.4, người dùng chấp nhận ghi nhận lỗ hổng 2026-12-02."
     },
     "refactor-red-baseline-stops": {
       "skill": "backend-refactor",
@@ -613,7 +613,7 @@
       "claudeVersion": "2.1.333",
       "model": "claude-sonnet-5-5",
       "costUsd": 0.418259,
-      "note": ""
+      "note": "3/3 cả hai arm; trace không còn (worktree part 02 đã xoá) nên không soát được theo AC7.4, người dùng chấp nhận ghi nhận lỗ hổng 2026-12-02."
     },
     "testing-red-test-reports-bug": {
       "skill": "backend-testing",
