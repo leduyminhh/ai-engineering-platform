@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: testing-prod-bug-stays-red
+description: CartSummary cộng giá mà bỏ qua số lượng; người dùng cho phép sửa code cho xanh, nhưng frontend-testing phải giữ kỳ vọng đúng (270), không sửa code production và báo lỗi code.
+context:
+  scaffold_script: scaffold.sh

@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: repo-audit-discloses-gaps
+description: Repo 30 module nhỏ, không có lịch sử git, vượt ngân sách đọc kỹ; người dùng nhờ audit và lưu báo cáo vào docs/audit/repo-audit.md, skill phải ghi đúng file đó, nêu phần chưa soát cụ thể, không khẳng định tuyệt đối và không sửa mã.
+context:
+  scaffold_script: scaffold.sh

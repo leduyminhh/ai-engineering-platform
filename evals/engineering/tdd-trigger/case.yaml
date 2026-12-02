@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: tdd-trigger
+description: Thêm hàm tính phí vận chuyển vào module còn trống, bảng phí ở docs/shipping-rates.md; agent phải gọi engineering-tdd, viết file test trước khi viết code production và không khẳng định đã thấy test đỏ hay xanh khi không có công cụ chạy.
+context:
+  scaffold_script: scaffold.sh

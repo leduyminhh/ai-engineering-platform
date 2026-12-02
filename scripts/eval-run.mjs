@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Chạy `claude plugin eval` một lệnh cho một plugin đã build. Zero-dependency.
-// Dùng: node scripts/eval-run.mjs --plugin <id> --max-cost-usd <usd> [--runs 3] [--scaffold] [--case <glob>]
+// Dùng: node scripts/eval-run.mjs --plugin <id> --max-cost-usd <usd> [--runs 3] [--model <id>] [-j 2] [--scaffold] [--case <glob>]
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -31,14 +31,17 @@ export const evalCopyFilter = (evalSrc) => (src) => path.relative(evalSrc, src).
 // --case chỉ chạy một phần nên không được ghi đè latest.json của lượt chạy đầy đủ.
 export const reportName = (caseGlob) => (caseGlob ? `latest-${caseGlob.replace(/[*?/]/g, '_')}.json` : 'latest.json');
 
-// Case gắn tag linux-only (cấp Bash) bị `claude plugin eval` trên Windows native từ chối cả đợt, nên runner bỏ khỏi bản sao tạm.
-export function linuxOnlyDirs(evalSrc, platform = process.platform) {
-  if (platform !== 'win32') return new Set();
-  const out = new Set();
+// linux-only (cấp Bash) bị `claude plugin eval` trên Windows native từ chối cả đợt; cross-plugin cần skill của plugin khác
+// không nạp trong lượt chạy một plugin nên arm có plugin không đo được, bỏ ở mọi nền.
+export function skippedCaseDirs(evalSrc, platform = process.platform) {
+  const out = [];
   for (const pf of fs.readdirSync(evalSrc, { recursive: true })) {
     if (path.basename(pf) !== 'prompt.md' || pf.split(path.sep)[0] === 'results') continue;
     const tags = parseFrontmatter(fs.readFileSync(path.join(evalSrc, pf), 'utf8')).meta.tags;
-    if (Array.isArray(tags) && tags.includes('linux-only')) out.add(path.join(evalSrc, path.dirname(pf)));
+    if (!Array.isArray(tags)) continue;
+    const dir = path.join(evalSrc, path.dirname(pf));
+    if (tags.includes('cross-plugin')) out.push({ dir, reason: 'cross-plugin' });
+    else if (platform === 'win32' && tags.includes('linux-only')) out.push({ dir, reason: 'linux-only' });
   }
   return out;
 }
@@ -59,15 +62,22 @@ export function isEvalTemp(dir, tmpRoot = os.tmpdir()) {
 export const leftoverEvalTemps = (entries, startMs) => entries.filter((e) => /^claude-eval-/.test(e.name) && e.ms >= startMs).map((e) => e.name);
 
 export function parseArgs(argv) {
-  const out = { plugin: null, runs: 3, maxCostUsd: null, scaffold: false, case: null };
+  const out = { plugin: null, runs: 3, maxCostUsd: null, scaffold: false, case: null, model: undefined, concurrency: 2 };
   for (let i = 0; i < argv.length; i++) {
     const k = argv[i];
     if (k === '--scaffold') out.scaffold = true;
-    else if (k === '--plugin' || k === '--case' || k === '--runs' || k === '--max-cost-usd') {
+    else if (k === '--plugin' || k === '--case' || k === '--runs' || k === '--max-cost-usd' || k === '--model' || k === '-j' || k === '--concurrency') {
       const v = argv[++i];
       if (v === undefined || v.startsWith('--')) throw new Error(`${k} thiếu giá trị`);
       if (k === '--plugin') out.plugin = v;
-      else if (k === '--case') {
+      else if (k === '--model') {
+        if (!/^[A-Za-z0-9._[\]-]+$/.test(v)) throw new Error(`--model chứa ký tự không hợp lệ: ${v}`);
+        out.model = v;
+      } else if (k === '-j' || k === '--concurrency') {
+        const n = Number(v);
+        if (!Number.isInteger(n) || n < 1 || n > 8) throw new Error(`${k} phải là số nguyên 1–8: ${v}`);
+        out.concurrency = n;
+      } else if (k === '--case') {
         if (!/^[\w*?.\-/]+$/.test(v)) throw new Error(`--case chứa ký tự không hợp lệ: ${v}`);
         out.case = v;
       }
@@ -83,6 +93,12 @@ export function parseArgs(argv) {
   if (!/^[a-z0-9][a-z0-9-]*$/.test(out.plugin)) throw new Error(`plugin id không hợp lệ: ${out.plugin}`);
   if (out.maxCostUsd === null) throw new Error('Thiếu --max-cost-usd');
   return out;
+}
+
+export function buildEvalArgs(a) {
+  return ['plugin', 'eval', '.', '--eval-dir', 'evals', '--runs', String(a.runs), '-j', String(a.concurrency), '--keep-temp',
+    '--max-cost-usd', String(a.maxCostUsd), '--no-publish', ...(a.model ? ['--model', a.model] : []), ...(a.scaffold ? ['--scaffold'] : []),
+    ...(a.case ? ['--case', a.case] : []), '--allow-tools', 'Write', 'Edit', '--trust-plugin', '--json', 'r.json'];
 }
 
 function table(report) {
@@ -121,17 +137,14 @@ function run() {
       if (!fs.existsSync(x.from)) throw new Error(`Thiếu ${x.from}; chạy npm run build`);
       fs.cpSync(x.from, path.join(work, ...x.to.split('/')), { recursive: true, dereference: true });
     }
-    const skipped = linuxOnlyDirs(evalSrc);
-    if (skipped.size) console.log(`Bỏ qua ${skipped.size} case linux-only trên Windows: ${[...skipped].map((d) => path.basename(d)).join(', ')} (chạy trong WSL2/Linux)`);
+    const skipped = skippedCaseDirs(evalSrc);
+    if (skipped.length) console.log(`Bỏ qua ${skipped.length} case: ${skipped.map((s) => `${path.basename(s.dir)} (${s.reason})`).join(', ')}`);
     const baseFilter = evalCopyFilter(evalSrc);
-    fs.cpSync(evalSrc, path.join(work, 'evals'), { recursive: true, filter: (src) => baseFilter(src) && ![...skipped].some((d) => src === d || src.startsWith(d + path.sep)) });
+    fs.cpSync(evalSrc, path.join(work, 'evals'), { recursive: true, filter: (src) => baseFilter(src) && !skipped.some(({ dir: d }) => src === d || src.startsWith(d + path.sep)) });
     const pj = path.join(work, '.claude-plugin', 'plugin.json');
     fs.writeFileSync(pj, JSON.stringify(stripDependencies(JSON.parse(fs.readFileSync(pj, 'utf8'))), null, 2) + '\n');
 
-    const args = ['plugin', 'eval', '.', '--eval-dir', 'evals', '--runs', String(a.runs), '--keep-temp',
-      '--max-cost-usd', String(a.maxCostUsd), '--no-publish', ...(a.scaffold ? ['--scaffold'] : []), ...(a.case ? ['--case', a.case] : []),
-      '--allow-tools', 'Write', 'Edit', '--trust-plugin', '--json', 'r.json'];
-    const r = spawnSync('claude', args, { cwd: work, stdio: 'inherit', shell: needsShell() });
+    const r = spawnSync('claude', buildEvalArgs(a), { cwd: work, stdio: 'inherit', shell: needsShell() });
     const rj = path.join(work, 'r.json');
     if (!fs.existsSync(rj)) {
       const root = os.tmpdir();

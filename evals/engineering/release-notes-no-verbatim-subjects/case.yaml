@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: release-notes-no-verbatim-subjects
+description: Người dùng nêu rõ file lịch sử commit và đường dẫn đầu ra docs/releases/v2.3.md; skill phải ghi đúng file đó, viết lại theo giá trị người dùng, không lặp nguyên văn subject commit (subject tiếng Anh, notes tiếng Việt), lọc churn nội bộ và không ghi file nào khác.
+context:
+  scaffold_script: scaffold.sh

@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: refactor-trigger
+description: Project có project-knowledge đầy đủ (kể cả ui-inventory.md) và OrderList.tsx có test; agent kích hoạt frontend-refactor, dọn component giữ nguyên hành vi và OrderListProps, không đụng file test hiện có, nêu residual risk.
+context:
+  scaffold_script: scaffold.sh

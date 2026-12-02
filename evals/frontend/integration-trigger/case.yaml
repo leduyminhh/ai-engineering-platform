@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: integration-trigger
+description: Project đã có contract OpenAPI (đã qua drift check), codegen, TanStack Query, api-client và InvoiceList còn TODO; frontend-data-integration phải nối bằng data hook ở segment api và container, không gọi HTTP trực tiếp, không sửa contract.
+context:
+  scaffold_script: scaffold.sh

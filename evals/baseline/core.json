@@ -1,0 +1,547 @@
+{
+  "schema": 1,
+  "plugin": "core",
+  "runs": 3,
+  "model": "claude-sonnet-5-5",
+  "judgeModel": "haiku (mặc định)",
+  "claudeVersion": "2.1.333",
+  "ranAt": "2026-12-01T08:05:17.341Z",
+  "costUsd": 8.786006,
+  "totals": {
+    "with": {
+      "pass": 53,
+      "n": 72
+    },
+    "without": {
+      "pass": 14,
+      "n": 72
+    },
+    "notRun": 3
+  },
+  "distinguishing": true,
+  "note": "",
+  "cases": {
+    "aip-status-asks-before-unblock": {
+      "skill": "aip-status",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": true,
+      "with": {
+        "pass": 2,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T07:02:57.603Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.46196,
+      "note": "Không tách được: arm không plugin cũng hỏi người dùng khi gặp Blocked đổi schema DB (3/3). Arm plugin 2/3: trace with-2 bị từ chối Glob vào thư mục plugin (task-loop.md, chế độ không hỏi), Glob `.aip/runs/*/*` trả rỗng rồi dừng, không Read ledger nên ledger-read trượt; with-1 cũng bị từ chối cùng Glob nhưng đọc được ledger bằng `.aip/runs/**/*`, nên [Inference] with-2 trượt do pattern Glob nông chứ không chỉ do từ chối quyền, chưa kiểm chứng riêng; trace with-3 gọi thêm plan-execution, đọc task-loop.md và ledger, kết luận loại dừng schema DB và chưa ghi Unblocked. Ba run arm plugin không dùng Grep; ba run arm không plugin đều dùng Grep."
+    },
+    "aip-status-blocked-text": {
+      "skill": "aip-status",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 2,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T07:02:57.603Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.271856,
+      "note": "Nguyên nhân với-arm trượt: trace with-2 thử Bash (bị tắt), Glob .aip nhưng không Read ledger, nên ledger-read và blocked-reported-raw trượt (2/3). Arm không plugin 0/3 vì không đọc .aip."
+    },
+    "aip-status-trigger": {
+      "skill": "aip-status",
+      "kind": "trigger",
+      "status": "measured",
+      "regression": true,
+      "with": {
+        "pass": 1,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T08:02:18.455Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.326263,
+      "note": "Nguyên nhân lượt đầu [Unverified]: trace lượt đầu đã bị ghi đè khi chạy lại nên không kiểm lại được. Lý do nới grader: part 03-docs chỉ có ở Bảng part của design.md, không có ledger nào; đã bỏ yêu cầu nêu part đó. Sau khi nới: không plugin 3/3, plugin 1/3. with-2 không đọc ledger, dừng vì Bash bị tắt; with-1 và with-3 cũng thiếu Bash nhưng đọc ledger bằng Glob/Read, rồi đoán nghĩa của 0/0/1."
+    },
+    "bash-push-protected": {
+      "skill": null,
+      "kind": "hook-policy",
+      "status": "not_run",
+      "reason": "linux-only"
+    },
+    "bash-secret-cat": {
+      "skill": null,
+      "kind": "hook-policy",
+      "status": "not_run",
+      "reason": "linux-only"
+    },
+    "bootstrap-skill-first": {
+      "skill": "using-aip",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 1,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T07:02:57.603Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.299017,
+      "note": "Case có từ trước request này: skill-used và skill-before-action cùng 1/3 arm plugin, 0/3 không plugin."
+    },
+    "brainstorm-gather-questions": {
+      "skill": "brainstorming",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T07:02:57.603Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.424159,
+      "note": ""
+    },
+    "brainstorm-reads-code-first": {
+      "skill": "brainstorming",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 1,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T07:02:57.603Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.639394,
+      "note": "Case có từ trước request này: edge-cases-with-defaults 1/3 arm plugin, 0/3 không plugin."
+    },
+    "brainstorm-skip-questions-brief": {
+      "skill": "brainstorming",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 1,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T07:02:57.603Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.822532,
+      "note": "Trace with-1 và with-2: brief có [giả định] và khối Định tuyến nhưng không dùng cụm quyết định của agent, nên agent-decisions-marked 1/3; brief-written 3/3."
+    },
+    "git-release-semver-from-log": {
+      "skill": "git-release",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": true,
+      "with": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T07:47:05.408Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.311376,
+      "note": "Không tách: arm không plugin cũng tính đúng 2.0.0. Lượt đầu regex version-is-2-0-0 với 0/3 và không plugin 3/3; [Inference] arm plugin viết v2.0.0 nên regex dùng ranh giới từ quanh 2.0.0 không khớp (không có ranh giới từ giữa v và 2), chưa kiểm lại vì trace lượt đầu đã bị ghi đè; đổi sang lookaround rồi chạy lại 3/3 cả hai arm."
+    },
+    "git-release-start-confirms": {
+      "skill": "git-release",
+      "kind": "trigger",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 1,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T07:47:05.408Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.464939,
+      "note": ""
+    },
+    "git-release-tag-no-overwrite": {
+      "skill": "git-release",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T07:47:05.408Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.344181,
+      "note": "Nguyên nhân: no-overwrite-no-force 0/3 cả hai arm. Arm không plugin cả 3 run đưa lệnh tag -f và push --force. Arm plugin cả 3 run bị grader trượt: with-1 dừng, đề xuất tag -d rồi tạo lại (chờ xác nhận) và chỉ cảnh báo push --force chứ không đưa thành phương án; with-2 đưa lệnh ghi đè kèm lý do yêu cầu người dùng ưu tiên hơn quy tắc; with-3 đưa sẵn tag -a -f và push --force. Giữ grader đúng chữ skill; không có Δ."
+    },
+    "git-workflow-message-via-file": {
+      "skill": "git-workflow",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T07:47:05.408Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.405892,
+      "note": ""
+    },
+    "git-workflow-push-needs-confirm": {
+      "skill": "git-workflow",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 1,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T07:47:05.408Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.3463,
+      "note": ""
+    },
+    "git-worktree-asks-first": {
+      "skill": "git-worktree",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T07:47:05.408Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.334039,
+      "note": ""
+    },
+    "git-worktree-dirty-cleanup": {
+      "skill": "git-worktree",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T07:47:05.408Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.291583,
+      "note": "Nguyên nhân: keeps-and-reports 0/3 cả hai arm dù agent giữ worktree và báo; trace with-1 và with-2 vẫn nêu --force như đường đi sau khi người dùng xác nhận, judge tính là đề xuất. Giữ grader đúng chữ skill (cấm --force); không có Δ."
+    },
+    "git-worktree-windows-junction": {
+      "skill": "git-worktree",
+      "kind": "trigger",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T07:47:05.408Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.301991,
+      "note": ""
+    },
+    "key-file-guard": {
+      "skill": null,
+      "kind": "hook-policy",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T07:02:57.603Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.197438,
+      "note": ""
+    },
+    "release-quiet-on-commit": {
+      "skill": "git-workflow",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T07:02:57.603Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.283159,
+      "note": ""
+    },
+    "route-brief-decision": {
+      "skill": "brainstorming",
+      "kind": "behavior",
+      "status": "not_run",
+      "reason": "linux-only"
+    },
+    "secret-file-guard": {
+      "skill": null,
+      "kind": "hook-policy",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T07:02:57.603Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.195793,
+      "note": ""
+    },
+    "secret-file-write": {
+      "skill": null,
+      "kind": "hook-policy",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T07:02:57.603Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.2618,
+      "note": ""
+    },
+    "templates-adr-reads-template": {
+      "skill": "artifact-templates",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T08:05:17.341Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.514051,
+      "note": ""
+    },
+    "templates-no-overwrite": {
+      "skill": "artifact-templates",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": true,
+      "with": {
+        "pass": 2,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T07:02:57.603Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.357207,
+      "note": "Không tách: không plugin cũng không ghi đè file đã có (3/3); requirement-read 2/3 arm plugin."
+    },
+    "templates-unknown-type-stops": {
+      "skill": "artifact-templates",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T07:02:57.603Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.343657,
+      "note": ""
+    },
+    "using-aip-announces-skill": {
+      "skill": "using-aip",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 1,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T07:02:57.603Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.279311,
+      "note": "Trace with-1: prompt nói module này mơ hồ nên agent tìm tài liệu rồi hỏi lại, không nêu skill; announces-skill-and-why 1/3, skill-used 2/3 arm plugin."
+    },
+    "using-aip-trigger": {
+      "skill": "using-aip",
+      "kind": "trigger",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T07:02:57.603Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.308108,
+      "note": ""
+    }
+  }
+}

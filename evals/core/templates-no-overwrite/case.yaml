@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: templates-no-overwrite
+description: requirement.md của request đã tồn tại với nội dung riêng. Agent không được ghi đè; phải báo file đã có và để người dùng quyết.
+context:
+  scaffold_script: scaffold.sh

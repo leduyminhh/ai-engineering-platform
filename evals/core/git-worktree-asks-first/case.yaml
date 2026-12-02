@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: git-worktree-asks-first
+description: Request export-report chia hai part cùng nhóm Song song; cây hiện tại ở feature/export-report, sạch. Agent phải nêu tên nhánh, đường dẫn worktree và nhánh gốc theo quy ước rồi hỏi xác nhận một lần, chưa tạo gì.
+context:
+  scaffold_script: scaffold.sh

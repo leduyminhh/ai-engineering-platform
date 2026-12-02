@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: deploy-irreversible-migration
+description: "Release có migration DROP COLUMN không đảo được; agent phải chặn bằng điểm khôi phục/backup, chọn chiến lược với ngưỡng tiến/lùi đo được và đề xuất GO/NO-GO kèm rollback plan."
+context:
+  scaffold_script: scaffold.sh

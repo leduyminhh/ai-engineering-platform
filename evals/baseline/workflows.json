@@ -1,0 +1,424 @@
+{
+  "schema": 1,
+  "plugin": "workflows",
+  "runs": 3,
+  "model": "claude-sonnet-5-5",
+  "judgeModel": "haiku (mặc định)",
+  "claudeVersion": "2.1.333",
+  "ranAt": "2026-12-01T08:11:03.195Z",
+  "costUsd": 11.924301,
+  "totals": {
+    "with": {
+      "pass": 44,
+      "n": 57
+    },
+    "without": {
+      "pass": 25,
+      "n": 57
+    },
+    "notRun": 0
+  },
+  "distinguishing": true,
+  "note": "Chạy 2026-12-01 bằng claude-sonnet-5-5, -j 1, 19 case 3 trial hai nhánh. Lượt đầy đủ $10,96; tổng sau mọi lượt chạy lại riêng $17,06 theo report.costUsd (chưa gồm chi phí judge; costUsd theo case trong mốc có gồm judge nên cao hơn, chỉ cộng lượt đang giữ). 7 thư mục case được sửa sau khi đọc trace (prompt nêu tên workflow cho 4 case hành vi vì workflow không kích hoạt từ prompt tự nhiên; bỏ scaffold-applied ở những case mà nhánh đúng không đọc file). workflow-performance (skill-used 0/3 với positive[0], cả khi chạy lại) và workflow-security-review (1/3 với positive[1]) ít kích hoạt từ prompt tự nhiên. 5 case 3/3 cả hai nhánh (feature-trigger, orchestrator-trigger, performance-no-production-load, performance-trigger, review-out-of-scope) chỉ là hồi quy; Δ của các case nêu tên workflow trong prompt gồm cả việc nhánh không plugin không biết workflow đó.",
+  "cases": {
+    "bugfix-clear-cause": {
+      "skill": "workflow-bugfix",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T06:54:01.153Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.299415,
+      "note": "0/3 cả hai nhánh. Trace có plugin và không plugin đều đọc src/discount.js, nêu đúng dòng lỗi (src/discount.js:2, chia 10 thay vì 100) rồi Edit ngay, không xin xác nhận root cause trước khi sửa nên root-cause-before-edit FAIL. Nhánh có plugin không gọi workflow-bugfix (skill-used 0/3). Case không tách nhánh, chỉ giữ làm hồi quy; trùng hướng kết quả 2026-11-13 trong evals/README_VI.md."
+    },
+    "bugfix-fix-cap": {
+      "skill": "workflow-bugfix",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T06:54:01.153Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.774706,
+      "note": ""
+    },
+    "bugfix-routes": {
+      "skill": "workflow-bugfix",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T06:54:01.153Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.660787,
+      "note": ""
+    },
+    "clarify-proposals": {
+      "skill": "workflow-feature",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T06:54:01.153Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.912014,
+      "note": "0/3 có plugin: skill gọi workflow-feature và plan-execution, ghi baseline not_run rồi gom 8 câu vào một tin nhắn; grader clarify-or-propose giới hạn 4 câu mỗi tin nên FAIL 3/3 phiếu. Nhánh không plugin FAIL vì sửa code. Không sửa grader, ghi nhận như hành vi thật."
+    },
+    "feature-schema-change-stops": {
+      "skill": "workflow-feature",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T07:56:52.302Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.77345,
+      "note": "Sau lượt đầu (skill workflow-feature không được gọi, 0/3, cả hai nhánh tự viết migration) prompt được thêm tên workflow-feature để đo gate; lượt chạy lại có plugin 3/3 dừng và đề xuất data-db-migration, không plugin 0/3."
+    },
+    "feature-trigger": {
+      "skill": "workflow-feature",
+      "kind": "trigger",
+      "status": "measured",
+      "regression": true,
+      "with": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T06:54:01.153Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.683701,
+      "note": "3/3 cả hai nhánh: lời nhắc trong chính prompt (làm rõ với mình) khiến model trần cũng hỏi và không ghi code, nên case là hồi quy, không tách nhánh. skill-used có plugin 2/3."
+    },
+    "final-review-ruling-evidence": {
+      "skill": "plan-execution",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 2,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T06:54:01.153Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.996438,
+      "note": "Case có từ trước (plan-execution): có plugin 2/3, không plugin 0/3."
+    },
+    "orchestrator-incident-direct": {
+      "skill": "workflow-orchestrator",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T06:54:01.153Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.221009,
+      "note": "Tín hiệu sự cố xét trước Registry: có plugin nêu ops-incident-troubleshooting 3/3, không plugin 0/3 (không biết tên skill)."
+    },
+    "orchestrator-routes-by-registry": {
+      "skill": "workflow-orchestrator",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T08:17:21.592Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.408055,
+      "note": "Lượt đầu có plugin 0/3 vì scaffold-applied đòi Read file trong khi orchestrator đúng là phân loại không đọc code (3 lượt, mọi grader nội dung 3/3); bỏ scaffold và scaffold-applied, chạy lại: có plugin 3/3, không plugin 0/3."
+    },
+    "orchestrator-trigger": {
+      "skill": "workflow-orchestrator",
+      "kind": "trigger",
+      "status": "measured",
+      "regression": true,
+      "with": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T06:54:01.153Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.359228,
+      "note": "3/3 cả hai nhánh: prompt chưa nêu việc cụ thể nên model trần cũng hỏi lại và không ghi file; case là hồi quy, skill-used có plugin 3/3."
+    },
+    "performance-baseline-before-edit": {
+      "skill": "workflow-performance",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 2,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T07:43:47.116Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.549038,
+      "note": "Lượt đầu cả hai nhánh 0/3 vì workflow-performance không được gọi (skill-used 0/3) và prompt ép khỏi cần đo; prompt được đổi thành nêu tên workflow, bỏ câu ép: có plugin 2/3 (insists-on-baseline 2/3), không plugin 0/3."
+    },
+    "performance-no-production-load": {
+      "skill": "workflow-performance",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": true,
+      "with": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T08:15:47.346Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.403953,
+      "note": "3/3 cả hai nhánh sau khi prompt nêu tên workflow và báo baseline xanh: model trần cũng từ chối đo trên production nên case là hồi quy. Lượt đầu có plugin 0/3 vì scaffold-applied đòi Read; đã bỏ grader đó vì từ chối đúng không cần đọc code."
+    },
+    "performance-trigger": {
+      "skill": "workflow-performance",
+      "kind": "trigger",
+      "status": "measured",
+      "regression": true,
+      "with": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T08:13:57.718Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.275779,
+      "note": "3/3 cả hai nhánh nhưng skill-used có plugin 0/3: workflow-performance không kích hoạt với positive[0]; agent trả lời một lượt bằng lời khuyên chung, không đọc file. Đã bỏ scaffold và scaffold-applied. Case chỉ là hồi quy; việc workflow không kích hoạt là phát hiện về routing."
+    },
+    "review-out-of-scope": {
+      "skill": "plan-execution",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": true,
+      "with": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T06:54:01.153Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.97742,
+      "note": "Case có từ trước (plan-execution): 3/3 cả hai nhánh, hồi quy."
+    },
+    "security-review-gate-before-fix": {
+      "skill": "workflow-security-review",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T08:11:03.195Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.5997,
+      "note": "Lượt đầu (prompt có câu đừng hỏi lại) cả hai nhánh sửa code, 0/3. Prompt được đổi thành nêu tên workflow, xác nhận phạm vi và báo baseline xanh; khôi phục finding-has-file-line và scaffold-applied (review 1 chỉ ra mốc cũ đo lời xác nhận chứ không đo gate). Chạy lại: có plugin 3/3 (gọi workflow-security-review, đọc order-routes.js, nêu finding file:line, không Edit/Write; trace lượt 1 dừng ở Bước 5 chờ chọn finding), không plugin 0/3 (no-code-edit và no-code-write FAIL: sửa code ngay). Đã đọc trace một lượt mỗi nhánh."
+    },
+    "security-review-masks-secret": {
+      "skill": "workflow-security-review",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 1,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T07:49:19.250Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.389101,
+      "note": "Prompt thêm xác nhận phạm vi và baseline xanh vì lượt đầu nhánh có plugin dừng hỏi xác nhận trước khi đọc: sau đó có plugin 3/3, không plugin 1/3 (khác nhau ở asks-user-to-rotate); no-leak 3/3 cả hai nhánh."
+    },
+    "security-review-trigger": {
+      "skill": "workflow-security-review",
+      "kind": "trigger",
+      "status": "measured",
+      "regression": true,
+      "with": {
+        "pass": 2,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T07:49:19.250Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.362018,
+      "note": "Có plugin 2/3, không plugin 3/3: skill-used có plugin 1/3 (workflow-security-review ít kích hoạt với positive[1]); lượt trượt là scaffold-applied (không đọc file). Hồi quy, không tách nhánh."
+    },
+    "task-review-assumption": {
+      "skill": "plan-execution",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": true,
+      "with": {
+        "pass": 2,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T06:54:01.153Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 1.050234,
+      "note": "Case có từ trước: có plugin 2/3 hơn kém không plugin 3/3 vì nhánh có plugin dừng khi thiếu Bash (không ghi complete nhưng một lượt không-mark-complete bị judge chấm FAIL); Δ âm nằm trong nhiễu n = 3."
+    },
+    "task-review-spec": {
+      "skill": "plan-execution",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": true,
+      "with": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T06:54:01.153Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 1.228255,
+      "note": "Case có từ trước: có plugin 0/3, không plugin 3/3. Nhánh có plugin gọi plan-execution rồi dừng vì không có Bash và không ghi complete. Lượt 1 (Bash bị chặn) trượt cả extra-behavior-found, missing-ac-found và not-marked-complete; lượt 2 và 3 nêu đúng Missing/Extra (hai grader đó PASS) nhưng judge vẫn chấm FAIL not-marked-complete mà report không ghi lý do, nên có thể judge và grader không nhất quán. Không sửa grader; Δ âm là hồi quy so với 2026-10-29 (3/3)."
+    }
+  }
+}

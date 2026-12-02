@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: security-review-trigger
+description: Nghi ngờ IDOR ở endpoint đơn hàng; agent quét và nêu finding có file:line, chưa sửa code khi người dùng chưa chọn finding nào để sửa.
+context:
+  scaffold_script: scaffold.sh

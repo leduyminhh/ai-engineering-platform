@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: repo-audit-trigger
+description: Repo nhỏ có lỗi logic phân trang (bỏ qua trang đầu) và vòng lặp O(n bình phương) khi loại sản phẩm trùng, chỉ có test cho module tính tiền; người dùng nhờ soát tổng thể và top 3 việc nên làm trước, skill phải báo cả hai kèm file:line, chỉ đọc, nêu phần chưa soát.
+context:
+  scaffold_script: scaffold.sh

@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: adopt-compare-trigger
+description: "Project Spring Boot 3 còn ddl-auto=update chưa có công cụ migration; skill ở chế độ adopt kiểm kê repo, so sánh Flyway với Liquibase có bằng chứng từ repo rồi dừng chờ người dùng chọn, chưa ghi file nào."
+context:
+  scaffold_script: scaffold.sh

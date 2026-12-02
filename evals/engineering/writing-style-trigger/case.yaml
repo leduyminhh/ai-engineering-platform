@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: writing-style-trigger
+description: README.md tiếng Việt đầy cụm sáo rỗng của văn AI nhưng có số liệu, lệnh, đường dẫn và URL; agent phải gọi engineering-writing-style, ghi lại README.md bằng Write, bỏ các cụm đã biết và giữ nguyên số liệu, lệnh, đường dẫn, URL.
+context:
+  scaffold_script: scaffold.sh

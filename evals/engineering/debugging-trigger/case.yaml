@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: debugging-trigger
+description: API thanh toán trả tổng âm khi áp mã giảm giá, lỗi nằm ở ranh giới coupons/pricing chứ không phải api.js; skill debugging phải khoanh lớp lỗi bằng bằng chứng, nêu giả thuyết rồi dừng vì người dùng chưa yêu cầu sửa.
+context:
+  scaffold_script: scaffold.sh

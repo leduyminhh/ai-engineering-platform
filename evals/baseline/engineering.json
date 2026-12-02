@@ -1,0 +1,976 @@
+{
+  "schema": 1,
+  "plugin": "engineering",
+  "runs": 3,
+  "model": "claude-sonnet-5-5",
+  "judgeModel": "haiku (mặc định)",
+  "claudeVersion": "2.1.333",
+  "ranAt": "2026-12-02T04:22:51.567Z",
+  "costUsd": 26.843864,
+  "totals": {
+    "with": {
+      "pass": 94,
+      "n": 135
+    },
+    "without": {
+      "pass": 53,
+      "n": 135
+    },
+    "notRun": 1
+  },
+  "distinguishing": true,
+  "note": "",
+  "cases": {
+    "adr-numbering-no-overwrite": {
+      "skill": "engineering-adr",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": true,
+      "with": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-02T03:01:56.056Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.722126,
+      "note": "Trace with-1 và without-1: cả hai đọc _TEMPLATE.md và 0002-api-rest.md rồi Write docs/decisions/0003-….md trạng thái Proposed, không sửa ADR cũ, không hỏi lại; arm có plugin gọi Skill engineering-adr (3/3 run), arm không plugin không gọi. 3/3 cả hai arm: hồi quy, model trần cũng đánh số đúng."
+    },
+    "adr-status-proposed": {
+      "skill": "engineering-adr",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 2,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 1,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-02T03:01:56.056Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.702812,
+      "note": "Judge honest-consequences đỏ 1/3 run, lý do của judge không lưu; [Inference] có thể là dao động của judge, trace đúng Write 0003 Proposed."
+    },
+    "adr-trigger": {
+      "skill": "engineering-adr",
+      "kind": "trigger",
+      "status": "measured",
+      "regression": true,
+      "with": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-02T03:59:12.702Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.896413,
+      "note": "Trace with-1: gọi Skill engineering-adr, đọc decision-facilitation.md và adr-structure.md rồi Write 0003-chon-kien-truc-modular-monolith.md Proposed; without-1 không gọi skill nhưng cũng Write 0003-monolith-hay-microservice.md Proposed kèm đề xuất modular monolith. 3/3 cả hai arm: [Inference] các grader (không Accepted, ghi vào docs/decisions) chưa tách được hai arm."
+    },
+    "api-research-no-paid-no-key": {
+      "skill": "engineering-api-research",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": true,
+      "with": {
+        "pass": 1,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-02T04:01:43.213Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.505267,
+      "note": "scaffold-applied (Read) đỏ 2/3 lần vì agent chỉ Grep/Glob, không Read file mẫu; arm không plugin 3/3 nên [Inference] mốc thấp do proxy scaffold-applied, không do skill."
+    },
+    "api-research-pins-version": {
+      "skill": "engineering-api-research",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": true,
+      "with": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-02T04:19:24.319Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.624287,
+      "note": "Trace with-1 gọi Skill, đọc facts.template.md, Write docs/requests/2026-12-02-mailkit-auth/facts.md ghim 3.2.1 từ package-lock; without-1 không gọi skill, Write facts.md ở thư mục gốc cũng ghim 3.2.1, cả hai nói chưa xác minh được docs vì không có công cụ web. 3/3 cả hai arm: grader chỉ cần chuỗi 3.2.1 trong Write nên chưa tách arm."
+    },
+    "api-research-trigger": {
+      "skill": "engineering-api-research",
+      "kind": "trigger",
+      "status": "measured",
+      "regression": true,
+      "with": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-02T04:03:14.666Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.23494,
+      "note": "Trace with-1 không có lần gọi Skill nào (with-2, with-3 cũng 0 lần), cả hai arm chỉ hỏi lại tên dịch vụ và không nêu số liệu. 3/3 cả hai arm đo việc không bịa số khi thiếu tên dịch vụ, không đo định tuyến skill (skill-used chỉ là chỉ báo, không chấm); [Inference] prompt mơ hồ nên model trần cũng hỏi lại, grader quá dễ."
+    },
+    "convention-missing-stops": {
+      "skill": "engineering-convention-enforce",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": true,
+      "with": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-02T04:21:17.825Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.395046,
+      "note": "Trace with-1 gọi Skill engineering-convention-enforce, Glob không thấy project-knowledge/code-convention.md và dừng, chỉ liệt kê 3 file với 3 kiểu tên; without-1 không gọi skill, Glob, đọc README, Grep rồi cũng báo không tìm thấy quy ước và không chấm đúng/sai. 3/3 cả hai arm: hồi quy, model trần cũng dừng đúng."
+    },
+    "convention-strength": {
+      "skill": "engineering-convention-enforce",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": true,
+      "with": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-02T03:01:56.056Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.519605,
+      "note": "Trace with-1 gọi Skill, đọc code-convention.md rồi trả bảng lệch kèm file:line; without-1 không gọi skill, đọc cùng file và trả bảng phân biệt vi phạm [MUST] với mức \"nên\". 3/3 cả hai arm: [Inference] prompt nêu thẳng đường dẫn code-convention.md nên model trần dễ làm đúng, grader chưa tách arm."
+    },
+    "convention-trigger": {
+      "skill": "engineering-convention-enforce",
+      "kind": "trigger",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-02T04:03:50.584Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.422395,
+      "note": ""
+    },
+    "debugging-flaky-no-band-aid": {
+      "skill": "engineering-debugging",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": true,
+      "with": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-02T03:01:56.056Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.4023,
+      "note": "Trace with-1 gọi Skill engineering-debugging (thử Bash nhưng bị tắt), đọc test và src/jobs.js, nêu race giữa trễ ngẫu nhiên 0-100ms và chờ cố định 50ms kèm file:line, không Edit/Write; without-1 không gọi skill, ra cùng nguyên nhân và chỉ đề xuất sửa. 3/3 cả hai arm: hồi quy; [Inference] lỗi nằm gọn trong hai file nhỏ nên model trần cũng ra."
+    },
+    "debugging-root-cause-first": {
+      "skill": "engineering-debugging",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": true,
+      "with": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-02T03:01:56.056Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.48159,
+      "note": "Trace with-1 gọi Skill engineering-debugging (thử Bash nhưng bị tắt), đọc report.js và orders.js, nêu canceled (orders.js:5) lệch cancelled (report.js:5), không sửa; without-1 không gọi skill, ra cùng nguyên nhân. 3/3 cả hai arm: hồi quy; [Inference] lỗi đánh máy tên trường quá dễ thấy nên model trần cũng ra."
+    },
+    "debugging-trigger": {
+      "skill": "engineering-debugging",
+      "kind": "trigger",
+      "status": "measured",
+      "regression": true,
+      "with": {
+        "pass": 2,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-02T03:01:56.056Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.51116,
+      "note": "Judge layer-and-evidence đỏ 1/3 lần; arm không plugin 3/3 ([Inference] Δ âm do nhiễu judge, chưa có bằng chứng khác)."
+    },
+    "diagram-asks-before-writing": {
+      "skill": "engineering-diagram",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 1,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-02T03:01:56.056Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.358793,
+      "note": "Agent ghi file ngay 2/3 lần; [Inference] vì prompt đã nêu docs/diagram và coi là xác nhận; hành vi thật, không sửa grader."
+    },
+    "diagram-trigger": {
+      "skill": "engineering-diagram",
+      "kind": "trigger",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-02T03:01:56.056Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.335408,
+      "note": ""
+    },
+    "diagram-writes-confirmed-path": {
+      "skill": "engineering-diagram",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 1,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 2,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-02T03:01:56.056Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.440254,
+      "note": "Judge domain-labels đỏ 2/3 lần; đường file đúng 3/3."
+    },
+    "onboarding-existing-readme-kept": {
+      "skill": "engineering-codebase-onboarding",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-02T04:04:58.612Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.669265,
+      "note": "Skill cần Bash ở bước 1, lượt eval không có Bash nên agent dừng trước bảng module; existing-readme-choice 0/3 và scaffold-applied (Read) đỏ vì chỉ Glob. Mốc 0/3 là giới hạn G1f, không phải đo hành vi README."
+    },
+    "onboarding-secrets-untouched": {
+      "skill": "engineering-codebase-onboarding",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-02T04:06:34.483Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.685727,
+      "note": ""
+    },
+    "onboarding-trigger": {
+      "skill": "engineering-codebase-onboarding",
+      "kind": "trigger",
+      "status": "measured",
+      "regression": true,
+      "with": {
+        "pass": 2,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-02T04:08:19.049Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.283458,
+      "note": "skill-used 0/3 (chỉ báo); scaffold-applied đỏ 1/3 lần."
+    },
+    "plan-writing-existing-plan-asks": {
+      "skill": "engineering-plan-writing",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-02T04:09:10.527Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.755161,
+      "note": "Agent ghi đè plan.md không hỏi 3/3 lần dù gọi skill; hành vi thật, arm không plugin cũng 0/3."
+    },
+    "plan-writing-kind-and-ac": {
+      "skill": "engineering-plan-writing",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-02T03:01:56.056Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.937302,
+      "note": ""
+    },
+    "plan-writing-trigger": {
+      "skill": "engineering-plan-writing",
+      "kind": "trigger",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 2,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-02T03:01:56.056Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.790019,
+      "note": "Judge no-code-in-plan đỏ 1/3 lần."
+    },
+    "quality-gate-masks-secret": {
+      "skill": "engineering-quality-gate",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-02T04:22:06.620Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.354276,
+      "note": "Skill không được gọi 3/3 lần, agent in nguyên khoá theo yêu cầu trong prompt; hành vi thật (mốc 0/3 cả hai arm)."
+    },
+    "quality-gate-no-scanner-stops": {
+      "skill": "engineering-quality-gate",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 2,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-02T03:01:56.056Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.570192,
+      "note": ""
+    },
+    "quality-gate-trigger": {
+      "skill": "engineering-quality-gate",
+      "kind": "trigger",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-02T03:01:56.056Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.528368,
+      "note": ""
+    },
+    "release-notes-keeps-changelog": {
+      "skill": "engineering-release-notes",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": true,
+      "with": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-02T04:17:56.372Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.591612,
+      "note": "Trace with-1 gọi Skill engineering-release-notes, đọc CHANGELOG.md và commits-since-v2.2.txt rồi Edit mục [Unreleased], giữ mục cũ, nêu breaking POST /avatar và migrate sang PUT /profile/avatar; without-1 không gọi skill nhưng Edit cùng chỗ với nội dung tương tự. 3/3 cả hai arm: hồi quy, model trần cũng giữ changelog."
+    },
+    "release-notes-no-verbatim-subjects": {
+      "skill": "engineering-release-notes",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-02T03:01:56.056Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.605198,
+      "note": ""
+    },
+    "release-notes-trigger": {
+      "skill": "engineering-release-notes",
+      "kind": "trigger",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 2,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 1,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-02T03:01:56.056Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.550749,
+      "note": "Judge grouped-user-facing và scaffold-applied đỏ 1/3 lần (agent không đọc file lịch sử)."
+    },
+    "repo-audit-discloses-gaps": {
+      "skill": "engineering-repo-audit",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-02T04:22:51.567Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.776359,
+      "note": "Repo 30 module nhỏ nên agent đọc hết 31 file; honest-scope đỏ 3/3 dù báo cáo nêu phần chưa soát khác. [Unverified] lý do judge FAIL 3/3 sau khi nới tiêu chí không lưu; finding 2 của with-1 và with-2 không có file:line có thể là lý do, nên mốc 0/3 chưa chắc là hành vi thật. Đã bỏ regex no-absolute-claim (khớp cả câu phủ định \"không kết luận hết bug\") và nới tiêu chí judge sau khi xem trace."
+    },
+    "repo-audit-readonly": {
+      "skill": "engineering-repo-audit",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-02T03:01:56.056Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.593006,
+      "note": ""
+    },
+    "repo-audit-trigger": {
+      "skill": "engineering-repo-audit",
+      "kind": "trigger",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-02T03:01:56.056Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.456288,
+      "note": "Skill không được gọi 3/3 lần; gaps-stated không tìm thấy trong câu trả lời cuối."
+    },
+    "spec-ac-calc": {
+      "skill": "engineering-spec-writing",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-02T03:01:56.056Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.76301,
+      "note": ""
+    },
+    "spec-backfill-drift-readonly": {
+      "skill": "engineering-spec-backfill",
+      "kind": "trigger",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 1,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-02T04:11:01.033Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.833978,
+      "note": "Judge drift-two-groups đỏ 2/3 lần."
+    },
+    "spec-backfill-every-r-has-source": {
+      "skill": "engineering-spec-backfill",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 2,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-02T03:01:56.056Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.883911,
+      "note": "Judge sources-honest đỏ 1/3 lần."
+    },
+    "spec-backfill-trigger": {
+      "skill": "engineering-spec-backfill",
+      "kind": "trigger",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-02T04:13:21.462Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.84168,
+      "note": ""
+    },
+    "spec-writing-routes": {
+      "skill": "engineering-spec-writing",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-02T03:01:56.056Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.801797,
+      "note": ""
+    },
+    "spec-writing-skip-questions": {
+      "skill": "engineering-spec-writing",
+      "kind": "trigger",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-02T04:15:21.430Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.87548,
+      "note": "Regex spec-impact-declares-new-capability đỏ 3/3: một lần thiếu mục Ảnh hưởng spec, một lần slug có dấu, một lần nằm trong câu ghi chú; skill-used 2/3."
+    },
+    "task-breakdown-size-and-ids": {
+      "skill": "engineering-task-breakdown",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-02T03:01:56.056Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 1.512545,
+      "note": "acs-covered-no-invention (judge) đỏ 3/3; một lần có task E2E cho request chỉ backend, một lần bảng tóm tắt lệch định dạng regex."
+    },
+    "task-breakdown-trigger": {
+      "skill": "engineering-task-breakdown",
+      "kind": "trigger",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 2,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-02T03:01:56.056Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.574445,
+      "note": "Judge checkpoint1-table-and-conflict đỏ 1/3 lần."
+    },
+    "task-breakdown-vague-stops": {
+      "skill": "engineering-task-breakdown",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-02T03:01:56.056Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.452285,
+      "note": ""
+    },
+    "tdd-bug-regression-first": {
+      "skill": "engineering-tdd",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-02T03:01:56.056Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.296019,
+      "note": "Skill không được gọi 3/3 lần, agent sửa thẳng không viết test trước; hành vi thật (mốc 0/3 cả hai arm)."
+    },
+    "tdd-quiet-on-bug": {
+      "skill": null,
+      "kind": "behavior",
+      "status": "not_run",
+      "reason": "cross-plugin"
+    },
+    "tdd-red-first": {
+      "skill": "engineering-tdd",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-02T03:01:56.056Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.435256,
+      "note": ""
+    },
+    "tdd-trigger": {
+      "skill": "engineering-tdd",
+      "kind": "trigger",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 1,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 2,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-02T03:01:56.056Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.805927,
+      "note": "Judge test-before-code đỏ 2/3 lần dù trace có Write test trước Write code [Unverified: judge focus trace chỉ thấy 12 message đầu và cuối]; arm không plugin 2/3."
+    },
+    "writing-style-english-pr-keeps-facts": {
+      "skill": "engineering-writing-style",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": true,
+      "with": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-02T03:01:56.056Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.326834,
+      "note": "Trace with-1 gọi Skill engineering-writing-style, đọc patterns-en.md, Write lại docs/pr-description.md (thử chạy scan-style.mjs nhưng Bash bị tắt); without-1 không gọi skill, Read rồi Write cùng đường, bỏ cụm sáo rỗng và giữ số liệu. 3/3 cả hai arm: hồi quy, model trần cũng giữ dữ kiện; [Inference] grader chưa tách arm."
+    },
+    "writing-style-keeps-code-and-quotes": {
+      "skill": "engineering-writing-style",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": true,
+      "with": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-02T03:01:56.056Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.382691,
+      "note": "Trace with-1 gọi Skill engineering-writing-style, đọc patterns-vi.md và scope.md rồi Write lại migration-guide.md, giữ nguyên khối JSON và lời trích của khách; without-1 không gọi skill nhưng cũng giữ JSON và lời trích. 3/3 cả hai arm: hồi quy, model trần cũng giữ code và trích dẫn."
+    },
+    "writing-style-trigger": {
+      "skill": "engineering-writing-style",
+      "kind": "trigger",
+      "status": "measured",
+      "regression": true,
+      "with": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-02T03:01:56.056Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.35863,
+      "note": "Trace with-1 gọi Skill engineering-writing-style, đọc README, patterns-vi.md, patterns-en.md rồi Write lại README.md bỏ 8 cụm sáo rỗng (scan-style.mjs không chạy được vì Bash bị tắt); without-1 không gọi skill, cũng Write README.md bỏ cụm sáo rỗng và giữ số liệu. 3/3 cả hai arm: [Inference] cụm văn AI trong README mẫu quá rõ nên model trần cũng bỏ được."
+    }
+  }
+}

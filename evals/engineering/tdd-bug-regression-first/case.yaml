@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: tdd-bug-regression-first
+description: Bug đã biết đầu vào và kết quả đúng trong module chưa có test; agent phải viết test tái hiện bug trước khi sửa src/phone.js, kỳ vọng lấy từ yêu cầu của người dùng.
+context:
+  scaffold_script: scaffold.sh

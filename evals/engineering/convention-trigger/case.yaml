@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: convention-trigger
+description: "Project có code-convention bắt buộc kebab-case cho file trong src/payment; người dùng nhờ convention check: skill phải đọc chuẩn của project, báo đúng hai file lệch kèm vị trí, không báo file đúng và không sửa gì."
+context:
+  scaffold_script: scaffold.sh

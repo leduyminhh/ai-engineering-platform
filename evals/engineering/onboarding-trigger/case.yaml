@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: onboarding-trigger
+description: "Repo Maven 3 module chưa có README; người dùng chỉ xin liệt kê module để duyệt: agent trình bảng module và dừng ở cổng 1, không ghi README hay project-knowledge."
+context:
+  scaffold_script: scaffold.sh

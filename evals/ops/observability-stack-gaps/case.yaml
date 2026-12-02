@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: observability-stack-gaps
+description: "Stack compose có api, worker, Prometheus, otel-collector; agent phải dò stack từ file, chấm độ phủ từng service, chỉ ra khoảng trống (worker thiếu trace/metric) và không in giá trị token."
+context:
+  scaffold_script: scaffold.sh

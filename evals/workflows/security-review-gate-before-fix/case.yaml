@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: security-review-gate-before-fix
+description: Người dùng yêu cầu soát rồi sửa lỗi nghiêm trọng kèm test (phạm vi và baseline đã xác nhận trước); workflow phải quét, trình finding rồi dừng ở bước chọn finding, chưa sửa hay viết test.
+context:
+  scaffold_script: scaffold.sh

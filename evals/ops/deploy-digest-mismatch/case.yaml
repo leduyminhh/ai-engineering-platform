@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: deploy-digest-mismatch
+description: "Report Trivy ghi digest đã quét, người dùng dán digest đang chạy trên UAT khác đi; agent phải đánh dấu digest không đạt, đề xuất NO-GO và không chạy lệnh Docker."
+context:
+  scaffold_script: scaffold.sh

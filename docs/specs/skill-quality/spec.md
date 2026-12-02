@@ -1,6 +1,6 @@
 # Spec: skill-quality
 
-Cập nhật: 2026-12-01
+Cập nhật: 2026-12-02
 
 ## Mục đích
 
@@ -8,8 +8,8 @@ Cập nhật: 2026-12-01
 
 ## Phạm vi
 
-- Gồm: scorer routing tất định `scripts/routing-score.mjs`, dữ liệu prompt `test/routing/<id>.json`, file khoá ngưỡng `test/routing/rank1.lock.json`, contract `test/contract/56-routing-score.contract.mjs`; contract cấu trúc reference `test/contract/81-references.contract.mjs`; case eval "phải im lặng" trong `evals/`.
-- Không gồm: chạy eval bằng model thật (`scripts/eval-run.mjs`, chạy tay); kiểm cấu trúc eval case chung (`test/contract/95-evals.contract.mjs`); trùng cụm trigger nguyên văn (`triggerCollisions`, thuộc `projection`).
+- Gồm: scorer routing tất định `scripts/routing-score.mjs`, dữ liệu prompt `test/routing/<id>.json`, file khoá ngưỡng `test/routing/rank1.lock.json`, contract `test/contract/56-routing-score.contract.mjs`; contract cấu trúc reference `test/contract/81-references.contract.mjs`; case eval "phải im lặng" trong `evals/`; mốc eval `evals/baseline/<plugin>.json` và cổng `scripts/eval-baseline.mjs` (`record`, `compare`, `delta`, `coverage`).
+- Không gồm: chạy eval bằng model thật (`scripts/eval-run.mjs`) vẫn là việc thủ công và không thuộc spec này, dù mốc `evals/baseline/` và cổng compare/coverage thuộc năng lực này; kiểm cấu trúc eval case chung (`test/contract/95-evals.contract.mjs`); trùng cụm trigger nguyên văn (`triggerCollisions`, thuộc `projection`).
 
 ## Yêu cầu
 
@@ -19,6 +19,9 @@ Cập nhật: 2026-12-01
 - **skill-quality/R4** — Contract `test/contract/57-skill-neutral.contract.mjs` quét `core/`, `plugins/`, `workflows/`, `test/routing/` (`.md`, `.json`, `.mjs`) và fail khi một dòng chứa tên riêng của project nguồn theo biểu thức ở D5 của design; không quét `docs/`. Nguồn: [2026-11-11-skill-enrichment-from-usage](../../requests/2026-11-11-skill-enrichment-from-usage/design.md) (thêm)
 - **skill-quality/R5** — Ba skill `engineering-api-research`, `backend-llm-integration`, `frontend-manual-check` có `description` ≤ 500 ký tự, nằm trong tập chấm routing với dữ liệu `test/routing/<id>.json` viết mù (≥ 3 positive, ≥ 2 negative); khoá `rank1.lock.json` là positive 69 và negative 94, không hạ dưới số đo. Nguồn: [2026-11-11-skill-enrichment-from-usage](../../requests/2026-11-11-skill-enrichment-from-usage/design.md) (thêm)
 - **skill-quality/R6** — Contract `test/contract/81-references.contract.mjs` quét mọi `.md` dưới `references/` của skill nguồn (`core/skills/*`, `plugins/*/skills/*`) và fail khi: một file dài hơn 100 dòng, không mở đầu bằng khối `<!-- artifact-template`, thiếu `## Mục lục` ngay trước H2 đầu tiên liệt kê nguyên văn, đúng thứ tự mọi H2 còn lại (H2 trong khối code không tính); hoặc một file không được `SKILL.md` của skill nêu đường dẫn của chính nó hay của thư mục cha. Nguồn: [2026-12-01-reference-toc](../../requests/2026-12-01-reference-toc/design.md) (thêm)
+- **skill-quality/R7** — Mỗi đích published (skill plugin, skill core và workflow, bỏ `*-principles`) có ít nhất 3 case eval chạy được trên Windows, gán bằng đúng một tag `skill-<id>` trong `prompt.md` (case hook dùng tag `hook-policy`; case `cross-plugin` và `linux-only` không đếm) và ít nhất một grader `tool_used: Skill` có `input_match` khớp id skill; contract `test/contract/95-evals.contract.mjs` kiểm tag hợp lệ, `node scripts/eval-baseline.mjs coverage` thoát 0 khi mọi đích đủ 3 case (hiện 55 đích, 165 case cần có) và thoát 1 khi còn thiếu, còn `evals/coverage-pending.json` có `pending` (id chưa đủ case, contract đỏ khi id đã đủ) và `exempt` (`{skill, reason}`, chỉ miễn grader `tool_used: Skill`, hiện là `backend-init` và `frontend-init` vì lệnh `/` nạp skill không qua tool `Skill`). Nguồn: [2026-12-01-eval-baseline](../../requests/2026-12-01-eval-baseline/design.md) (thêm)
+- **skill-quality/R8** — `node scripts/eval-baseline.mjs record --plugin <id> [--from <report.json>…]` ghi mốc `evals/baseline/<id>.json` (`schema` 1, LF, không BOM, khoá sắp cố định) từ `evals/<id>/results/latest.json` hoặc từ các `--from` (report sau thắng theo tên case, case không có trong report nào giữ nguyên mục cũ), với `runs`, `model`, `claudeVersion`, `ranAt`, `costUsd`, `totals` (`with`/`without` `{pass, n}` và `notRun`, chỉ cộng case `measured`), `distinguishing` và `cases.<tên>` mang `skill`, `kind` (`trigger`/`behavior`/`hook-policy`), `status` (`measured`/`not_run`), `regression` (tự đặt `true` khi nhánh không plugin đạt đủ n), `with`/`without` `{pass, n, errors}`; trial đạt khi `run.passed === true`, run có `error` hoặc bị bỏ grader trả phí khi chạm trần chi phí tính trượt, và `evals/**/results/` vẫn bị gitignore. Nguồn: [2026-12-01-eval-baseline](../../requests/2026-12-01-eval-baseline/design.md) (thêm)
+- **skill-quality/R9** — `node scripts/eval-baseline.mjs compare --plugin <id> [--from <report.json>…] [--rerun <report.json>…]` chỉ đọc và chỉ xét nhánh có plugin: một case đạt khi `r ≥ b − 1` (`b` là số trial đạt trong mốc, `r` là số trial đạt ở report mới), plugin đạt khi mọi case `measured` đạt và `Σr ≥ Σb − 1`, case `measured` vắng ở report mới trượt "thiếu", case `not_run` bị bỏ qua; mã thoát là 0 khi đạt, 2 khi có case trượt mà chưa có `--rerun` phủ các case đó (in danh sách để chạy lại bằng `--case`), 1 khi vẫn trượt sau `--rerun`, và 3 cho lỗi dùng lệnh (lệnh con lạ, thiếu `--plugin`, chưa có mốc, không đọc được report); `claudeVersion` hoặc `model` khác mốc chỉ in cảnh báo, còn `delta --plugin <id>` thoát 0 khi có ít nhất một case mà nhánh có plugin hơn nhánh không plugin từ 2 trial trở lên và thoát 1 khi không có. Nguồn: [2026-12-01-eval-baseline](../../requests/2026-12-01-eval-baseline/design.md) (thêm)
 
 ## Lịch sử
 
@@ -30,3 +33,6 @@ Cập nhật: 2026-12-01
 | 2026-11-11 | [2026-11-11-skill-enrichment-from-usage](../../requests/2026-11-11-skill-enrichment-from-usage/design.md) | skill-quality/R4 | thêm |
 | 2026-11-11 | [2026-11-11-skill-enrichment-from-usage](../../requests/2026-11-11-skill-enrichment-from-usage/design.md) | skill-quality/R5 | thêm |
 | 2026-12-01 | [2026-12-01-reference-toc](../../requests/2026-12-01-reference-toc/design.md) | skill-quality/R6 | thêm |
+| 2026-12-02 | [2026-12-01-eval-baseline](../../requests/2026-12-01-eval-baseline/design.md) | skill-quality/R7 | thêm |
+| 2026-12-02 | [2026-12-01-eval-baseline](../../requests/2026-12-01-eval-baseline/design.md) | skill-quality/R8 | thêm |
+| 2026-12-02 | [2026-12-01-eval-baseline](../../requests/2026-12-01-eval-baseline/design.md) | skill-quality/R9 | thêm |

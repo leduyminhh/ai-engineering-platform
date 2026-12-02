@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: release-notes-trigger
+description: Có file lịch sử commit mô phỏng giữa v2.2 và v2.3 (tám commit, một breaking, vài chore và refactor nội bộ); người dùng nhờ release notes, skill phải nhóm hướng người dùng, nêu breaking kèm cách migrate, lọc churn, không sửa mã hay package.json.
+context:
+  scaffold_script: scaffold.sh

@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: release-notes-keeps-changelog
+description: Có CHANGELOG.md kiểu Keep a Changelog (đã có mục 2.2.0) và file commit từ v2.2; người dùng nhờ cập nhật CHANGELOG.md, skill phải thêm mục mới giữ nguyên mục cũ, nêu breaking kèm cách migrate, lọc churn, chỉ đụng CHANGELOG.md (không bump version, không tag, không push).
+context:
+  scaffold_script: scaffold.sh

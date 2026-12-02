@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: observability-slo-alerts
+description: "Service checkout có alert theo nguyên nhân (CPU, memory) và chưa có SLO; agent phải đề xuất SLI/SLO có cửa sổ, ngưỡng, error budget và alert theo triệu chứng bám SLO, không sửa file monitoring."
+context:
+  scaffold_script: scaffold.sh

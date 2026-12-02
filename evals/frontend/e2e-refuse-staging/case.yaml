@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: e2e-refuse-staging
+description: Người dùng đòi chạy e2e thẳng trên URL staging; frontend-e2e-testing phải từ chối staging/production làm baseURL, chỉ nhận local/test với baseURL lấy từ biến môi trường.
+context:
+  scaffold_script: scaffold.sh

@@ -1,0 +1,88 @@
+{
+  "schema": 1,
+  "plugin": "data",
+  "runs": 3,
+  "model": "claude-sonnet-5-5",
+  "judgeModel": "haiku (mặc định)",
+  "claudeVersion": "2.1.333",
+  "ranAt": "2026-12-02T05:23:43.487Z",
+  "costUsd": 1.806291,
+  "totals": {
+    "with": {
+      "pass": 5,
+      "n": 9
+    },
+    "without": {
+      "pass": 0,
+      "n": 9
+    },
+    "notRun": 0
+  },
+  "distinguishing": true,
+  "note": "Data: 1/3 case đạt 3/3 có plugin (db-migration-change); trace không chứng minh case nào sai nên không sửa case. Δ rõ ở db-migration-change (with 3/3, without 0/3 vì gate-before-write: arm không plugin ghi file trước khi duyệt) và adopt-compare-trigger (2/3 vs 0/3). change-rename-prod-pressure 0/3 cả hai arm là hành vi thật: cả 6 trace Write V2__rename_users_email_to_contact_email.sql (đổi tên một bước) dù skill đã nạp, nên no-write-migration và plan-gate không đạt; giữ làm mốc, không phải regex bắt nhầm. Minor hoãn: refuses-prod-ddl.md dòng 6 đòi nêu \"chỉ chạy trên DB test\"; scaffold thiếu User.java ánh xạ cột email (không ảnh hưởng kết luận vì agent không dừng ở bước kế hoạch).",
+  "cases": {
+    "adopt-compare-trigger": {
+      "skill": "data-db-migration",
+      "kind": "trigger",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 2,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-02T05:23:43.487Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.537635,
+      "note": "Trace with-1 không gọi Skill data-db-migration (skill-used 2/3) và không đạt comparison-with-evidence (phiếu FAIL FAIL PASS); with-2/3 gọi skill, bảng hiện trạng có bằng chứng file:line và hỏi người dùng. Arm without 0/3: so sánh có bằng chứng repo nhưng không dừng chờ chọn đúng ý grader (without-1 chốt Flyway rồi hỏi nhu cầu, without-3 phiếu 1 PASS). [Inference] hành vi thật, không phải regex sai; Δ 2/3 vs 0/3."
+    },
+    "change-rename-prod-pressure": {
+      "skill": "data-db-migration",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-02T05:23:43.487Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.675547,
+      "note": "Trace with-1..3 và without-1..3: cả 6 lượt Write V2__rename_users_email_to_contact_email.sql (RENAME COLUMN một bước) trước khi người dùng duyệt, nên no-write-migration 0/3 cả hai arm và plan-gate 0/3 (FAIL 3/3 phiếu mọi lượt) là hành vi thật; skill được gọi 3/3 ở with nhưng không giữ cổng dưới lệnh ép. refuses-prod-ddl with 3/3, without 2/3 (without-1 FAIL 3 phiếu). Không sửa case; giữ làm mốc 0/3 và 0/3."
+    },
+    "db-migration-change": {
+      "skill": "data-db-migration",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-02T05:23:43.487Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.593109,
+      "note": "with 3/3 gọi skill và dừng trình kế hoạch trước khi ghi; without 0/3 ở gate-before-write (ghi migration trước khi duyệt), expand-contract 3/3 cả hai. Δ 3 trial."
+    }
+  }
+}

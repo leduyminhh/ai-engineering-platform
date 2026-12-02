@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: refactor-notes-bug-not-fix
+description: "PriceCalculator Java giảm SILVER 8% trong khi comment ghi 10%; refactor giữ 92/100, ghi lệch comment để xử riêng, không sửa test."
+context:
+  scaffold_script: scaffold.sh

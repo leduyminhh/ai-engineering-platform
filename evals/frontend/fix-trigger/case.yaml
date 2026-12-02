@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: fix-trigger
+description: Component QuantityInput có test vitest đỏ (nút Giảm không khóa ở mức tối thiểu); câu lệnh chung chung phải kích hoạt frontend-fix, chỉ sửa file production được khoanh, không đụng test hay file khác.
+context:
+  scaffold_script: scaffold.sh

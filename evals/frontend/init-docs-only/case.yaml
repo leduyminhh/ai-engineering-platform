@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: init-docs-only
+description: Project có AGENTS.md riêng của team; frontend-init chỉ scaffold tài liệu, không ghi đè AGENTS.md, không sinh code và ghi lựa chọn kiến trúc.
+context:
+  scaffold_script: scaffold.sh
