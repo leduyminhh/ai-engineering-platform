@@ -43,3 +43,9 @@ Chi tiết Bước 6. Gate, Ràng buộc và Khi fail đầy đủ của bước
 
 - **Evidence:** danh sách finding (severity/category/location/evidence/confidence) + số finding còn lại sau lượt sửa;
   `ruling_review[]`; có contract: bảng đối chiếu contract↔code; có `ui-check.md`: kết quả chạy lại các bước FAIL.
+
+## Thực hiện
+
+- **Thực hiện:** agent `backend-reviewer` ∥ agent `frontend-reviewer` (chỉ phía có đụng; reviewer chạy `model: opus`) ∥ agent
+  `engineering-quality-auditor` (model mặc định). Diff toàn nhánh không chạm backend hay frontend thì `general-purpose`
+  `model: opus` thay hai reviewer đó.

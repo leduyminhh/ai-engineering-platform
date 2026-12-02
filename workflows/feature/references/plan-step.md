@@ -33,3 +33,7 @@ Chi tiết Bước 4. Gate, Ràng buộc và Khi fail đầy đủ của bước
 ## Evidence
 
 - **Evidence:** đường dẫn `plan.md` gốc (nếu có) và `parts/*/plan.md` + output `check-request.mjs` (số cảnh báo, chỉ còn W9, W11 của `thêm` hoặc 0) + output `check-partition.mjs` khi có part, hoặc dòng bỏ qua.
+
+## Đầu vào
+
+- **Đầu vào:** `requirement.md` + `design.md` (+ `tasks.md` nếu có) + contract từ Bước 3 + baseline Bước 1

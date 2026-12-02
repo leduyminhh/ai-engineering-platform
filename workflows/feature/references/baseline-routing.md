@@ -22,3 +22,11 @@ Chi tiết Bước 1. Gate, Ràng buộc và Khi fail đầy đủ của bước
 ## Evidence
 
 - **Evidence:** lệnh build/test + exit code + số liệu pass/fail. Với brief: dòng so khớp `loại-việc` và `phạm-vi`, kết luận (khớp, hoặc `misrouted` kèm lý do); khi dừng trước baseline, baseline ghi `status: not_run`, `reason: misrouted`.
+
+## Đầu vào
+
+- **Đầu vào:** yêu cầu tính năng của người dùng
+
+## Đầu ra
+
+- **Đầu ra:** baseline build/test (lệnh + exit code + số liệu).

@@ -43,3 +43,7 @@ Chi tiết Bước 2. Gate, Ràng buộc và Khi fail đầy đủ của bước
 
 - **Evidence:** bản tóm tắt đã trình (hướng, cỡ việc, phạm vi, bảng e2e) + câu trả lời của người dùng cho tin nhắn gom (hoặc dòng "không còn câu cần hỏi"), hoặc dòng
   "bỏ qua phần hỏi — quyết định của agent"; đề nghị inventory đã đưa vào tin gom và câu trả lời (đồng ý | từ chối | không áp dụng).
+
+## Đầu vào
+
+- **Đầu vào:** mô tả yêu cầu/user story của người dùng + baseline Bước 1

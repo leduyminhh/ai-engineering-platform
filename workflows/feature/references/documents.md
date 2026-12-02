@@ -50,3 +50,8 @@ Chi tiết Bước 3. Gate, Ràng buộc và Khi fail đầy đủ của bước
 - **Evidence:** đường dẫn `requirement.md` (+ `design.md`) + trích đoạn acceptance criteria; kết quả builder check
   (số câu theo nhóm đã trả lời/nhỏ/của người dùng); lệnh spike + kết quả cho từng giả định công cụ (hoặc `not_run` kèm lý do); đường dẫn contract (hoặc dòng "không có API") + đường dẫn ADR nếu
   có; có `tasks.md` thì đường dẫn + output `check-tasks.mjs` (dòng tổng + exit code) hoặc kết quả checklist thủ công.
+
+## Đầu vào
+
+- **Đầu vào:** hướng, cỡ việc, phạm vi và các quyết định đã chốt ở Bước 2 (session chính chuyển cho agent; agent không
+  hỏi người dùng)
