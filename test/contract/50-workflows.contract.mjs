@@ -3,6 +3,11 @@ import { checkGraph, checkGraphAgainstBody, workflowGraphErrors } from '../../cl
 import { readGraph } from '../../cli/lib/plugins.mjs';
 import { stripTemplateHeader } from '../../cli/lib/templates.mjs';
 
+// Ngân sách context của một workflow: ký tự / 3 < 5.000 trên SKILL.md bản build (request 2026-12-02-workflow-token-budget).
+// Token thật của Sonnet với văn bản tiếng Việt khoảng 1,95 ký tự/token, nên ngưỡng này ≈ 7.500 token thật, không phải 5.000.
+const WORKFLOW_MAX_CHARS = 14999;
+const budgetProblem = (text, max = WORKFLOW_MAX_CHARS) => (text.length > max ? `${text.length} ký tự > ${max} (ký tự / 3 = ${Math.ceil(text.length / 3)})` : '');
+
 export default async function run({ ok, ctx }) {
   const { fs, path, os, execFileSync, REPO_ROOT, PLUGINS_DIR, CORE_DIR, missingAnchors, registrySignals, claudeAdapter, core, plugins, allAgents, workflows, BUILD, fxPlugin, fxWorkflows, fxCore, fxMk, byPath, checkDescriptionStyle, notForTargets, claudeDir, listFilesRec } = ctx;
 
@@ -286,6 +291,15 @@ export default async function run({ ok, ctx }) {
       const now = notForTargets(s.description) || [];
       ok((snap[s.id] || []).every((id) => now.includes(id)), `${s.id}: giữ mọi "→ id" của snapshot`);
       if (s.kind === 'workflow') ok(typeof s.passthrough['argument-hint'] === 'string', `${s.id}: có argument-hint`);
+    }
+    ok(budgetProblem('x'.repeat(15000)) !== '' && budgetProblem('x'.repeat(14999)) === '',
+      'budget fixture AC1.1: 15.000 ký tự bị bắt, 14.999 qua');
+    if (fs.existsSync(claudeDir)) {
+      for (const s of workflows.stages) {
+        const built = path.join(claudeDir, 'plugins/workflows/skills', s.id, 'SKILL.md');
+        const problem = fs.existsSync(built) ? budgetProblem(fs.readFileSync(built, 'utf8').replace(/\r\n/g, '\n')) : 'không có file build';
+        ok(problem === '', `budget AC1.1: build claude ${s.id} SKILL.md ≤ ${WORKFLOW_MAX_CHARS} ký tự${problem ? ` — ${problem}` : ''}`);
+      }
     }
     const hi = workflows.stages.filter((s) => ['high', 'critical'].includes(s.risk));
     ok(hi.length === 1, `1 workflow risk ≥ high (=${hi.map((s) => s.id).join(', ')})`);
