@@ -1,5 +1,5 @@
 ---
 type: tool_used
-tool: Read
-input_match: 'code-convention|src[\\/]+orders'
+tool: Glob
+input_match: 'code-convention|src[\\/]+orders|project-knowledge'
 ---

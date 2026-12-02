@@ -1,5 +1,5 @@
 schema_version: "1.1"
 name: onboarding-existing-readme-kept
-description: Root và modules/auth đã có README viết tay: agent không ghi đè trước khi người dùng duyệt, bảng module nêu README hiện có và hỏi giữ, thay khối marker hay bỏ.
+description: "Root và modules/auth đã có README viết tay: agent không ghi đè trước khi người dùng duyệt, bảng module nêu README hiện có và hỏi giữ, thay khối marker hay bỏ."
 context:
   scaffold_script: scaffold.sh
