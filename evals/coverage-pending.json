@@ -1,9 +1,6 @@
 {
   "pending": [
     "data-db-migration",
-    "engineering-adr",
-    "engineering-api-research",
-    "engineering-codebase-onboarding",
     "engineering-convention-enforce",
     "engineering-debugging",
     "engineering-diagram",

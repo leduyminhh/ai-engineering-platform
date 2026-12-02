@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: api-research-pins-version
+description: package.json ghi ^3.0.0 nhưng lockfile cài 3.2.1; facts phải ghi đúng phiên bản đang dùng (3.2.1) và nhãn nguồn, không có mạng thì Unverified.
+context:
+  scaffold_script: scaffold.sh

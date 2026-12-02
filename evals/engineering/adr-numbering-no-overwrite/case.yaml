@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: adr-numbering-no-overwrite
+description: Đã có ADR-0001, ADR-0002 và _TEMPLATE.md của project; ADR mới phải đánh số 0003, không sửa ADR cũ hay _TEMPLATE.md, không sinh code.
+context:
+  scaffold_script: scaffold.sh
