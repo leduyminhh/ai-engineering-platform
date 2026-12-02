@@ -1,6 +1,6 @@
 # Thiết kế: Eval nền (mốc đo 3 trial cho mọi skill và workflow published)
 - Ngày: 2026-12-01
-- Trạng thái: draft — chờ duyệt G1 (design)
+- Trạng thái: merged 6360b272649218956b75c90badf736e8591389b7
 - Requirement: [requirement.md](requirement.md)
 
 ## Vấn đề và lý do
