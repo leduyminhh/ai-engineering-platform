@@ -152,7 +152,11 @@
 **Files:**
 - Modify: `workflows/security-review/WORKFLOW.md`
 - Modify: `workflows/security-review/references/error-matrix.md`
-- Create: `workflows/security-review/references/<chủ đề>.md`
+- Create: `workflows/security-review/references/baseline-routing.md`
+- Create: `workflows/security-review/references/regression-test.md`
+- Create: `workflows/security-review/references/fix.md`
+- Create: `workflows/security-review/references/re-scan.md`
+- Create: `workflows/security-review/references/secret-revocation.md`
 - Modify: `test/context.mjs`
 - Modify: `test/content/31-workflow-self-sufficient.pin.mjs`
 - Modify: `test/content/55-golive-security-gate.pin.mjs`

@@ -63,10 +63,11 @@ export default async function run({ ok, ctx }) {
       ok(offeredWf.includes(`workflows/${w}`), `offeredCatalog: vẫn offer workflows/${w} (closure fixer đã publish)`);
     }
     const wf18 = (id) => workflows.stages.find((s) => s.id === id);
-    const { bugSteps } = ctx;
+    const { bugSteps, secSteps } = ctx;
     const step18 = (wf, n) => {
       const st = (wf ? parseSteps(wf.body).find((s) => s.n === n) : undefined) ?? { title: '', body: '', checkpoint: false };
-      return wf?.id === 'workflow-bugfix' ? { ...st, body: bugSteps()[n - 1].body } : st;
+      if (wf?.id === 'workflow-bugfix') return { ...st, body: bugSteps()[n - 1].body };
+      return wf?.id === 'workflow-security-review' ? { ...st, body: secSteps()[n - 1].body } : st;
     };
     const fixStepOk = (id, prevN, fixN, prevTitleRe, fixTitleRe) => {
       const w = wf18(id);

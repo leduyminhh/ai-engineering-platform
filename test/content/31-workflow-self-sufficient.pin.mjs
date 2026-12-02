@@ -626,7 +626,7 @@ export default async function run({ ok, ctx }) {
     const wf = fs.readFileSync(path.join(sdir, 'WORKFLOW.md'), 'utf8').replace(/\r\n/g, '\n');
     const matrix = fs.readFileSync(path.join(sdir, 'references', 'error-matrix.md'), 'utf8').replace(/\r\n/g, '\n');
     const flatS = (t) => t.replace(/\s+/g, ' ');
-    const secs = wf.split(/^### Bước /m).slice(1).map((x) => ({ head: x.split('\n')[0], body: x }));
+    const secs = ctx.secSteps();
     const field = (n, name) => flatS((secs[n - 1].body.split(`- **${name}:**`)[1] || '').split(/\n- \*\*/)[0]);
     ok(secs.length === 10 && secs[8].head.includes('Re-scan'), 'AC6.2: workflow-security-review vẫn 10 bước, Bước 9 là Re-scan');
 

@@ -97,8 +97,10 @@ export async function buildContext({ build = false, fails = [] } = {}) {
   const featureSteps = () => workflowSteps('feature', [['baseline-routing'], ['clarify'], ['documents'], ['plan-step'], ['task-loop', 'ui-check'], ['final-review'], ['finish-branch']]);
   const bugSteps = () => workflowSteps('bugfix', [['baseline-routing'], [], ['reproduce'], ['evidence'], ['root-cause'], ['fix'], [], [], ['commit']]);
 
+  const secSteps = () => workflowSteps('security-review', [['baseline-routing'], [], [], [], [], ['secret-revocation'], ['regression-test'], ['fix'], ['re-scan'], []]);
+
   return {
-    featureSteps, bugSteps,
+    featureSteps, bugSteps, secSteps, workflowSteps,
     fs, path, os, execFileSync, pathToFileURL,
     loadPlugins, loadCore, loadMarketplace, loadWorkflows, loadPublished, splitList, parseFrontmatter, loadSkillsFrom, REPO_ROOT, PLUGINS_DIR, CORE_DIR,
     checkWorkflowBody, parseSteps, stepRefs, parseRegistry, expandWorkflowDeps, missingDeps, RISKS, missingAnchors, registrySignals,
