@@ -18,9 +18,9 @@ node scripts/eval-run.mjs --plugin <id> --max-cost-usd <usd> [--runs 3] [--model
 | `--scaffold` | Chạy `scaffold.sh` của case để dựng file mẫu; cần cho mọi case có `case.yaml` |
 | `--case <glob>` | Chỉ chạy các case khớp; chỉ nhận ký tự chữ, số, `_ * ? . - /` |
 
-Runner build nếu thiếu `build/claude/plugins/<id>`, sao chép plugin sang thư mục tạm, bỏ khoá `dependencies` khỏi `plugin.json`, chép `evals/<id>` vào đó, chạy `claude plugin eval` với `--no-publish --trust-plugin --allow-tools Write Edit --keep-temp`, chép trace từng lượt vào `evals/<id>/results/traces/`, in bảng pass theo case, nhánh và grader, rồi dọn thư mục tạm (gồm `claude-eval-*`). Nếu `claude plugin eval` thoát sớm không có `r.json`, runner quét thư mục tạm của hệ điều hành và chỉ dọn các `claude-eval-*` do chính lượt chạy đó tạo. Trace cũ của các case vừa chạy bị xoá trước khi chép trace mới. Kết quả ghi ở `evals/<id>/results/latest.json` (lượt có `--case` ghi `latest-<glob>.json`, trong đó `*`, `?` và `/` đổi thành `_`, ví dụ `latest-fix-_.json`, để không đè lượt đầy đủ); `results/` đã nằm trong `.gitignore`.
+Runner build nếu thiếu `build/claude/plugins/<id>`, sao chép plugin sang thư mục tạm, bỏ khoá `dependencies` khỏi `plugin.json`, chép `evals/<id>` vào đó, chạy `claude plugin eval` với `--no-publish --trust-plugin --allow-tools Write Edit --keep-temp`, chép trace từng lượt vào `evals/<id>/results/traces/`, in bảng pass theo case, nhánh và grader, rồi dọn thư mục tạm (gồm `claude-eval-*`). Nếu `claude plugin eval` thoát sớm không có `r.json`, runner quét thư mục tạm của hệ điều hành và xoá mọi thư mục `claude-eval-*` có thời điểm tạo sau lúc lượt chạy bắt đầu, kể cả thư mục của một lượt chạy khác. Vì vậy không chạy hai `eval-run.mjs` song song trên cùng một máy: một lượt lỗi sớm có thể xoá sandbox của lượt kia. Trace cũ của các case vừa chạy bị xoá trước khi chép trace mới. Kết quả ghi ở `evals/<id>/results/latest.json` (lượt có `--case` ghi `latest-<glob>.json`, trong đó `*`, `?` và `/` đổi thành `_`, ví dụ `latest-fix-_.json`, để không đè lượt đầy đủ); `results/` đã nằm trong `.gitignore`.
 
-Khi `claude plugin eval` ghi được `r.json`, runner thoát với mã của lệnh đó. Nếu không có `r.json` (hoặc sai cờ), runner thoát 1. Help của `claude plugin eval` ghi rằng dừng vì `--max-cost-usd` thoát 2 [Unverified: chưa chạy thử ở đây].
+Khi `claude plugin eval` ghi được `r.json`, runner thoát với mã của lệnh đó (thoát 1 khi có grader dưới 3/3). Nếu không có `r.json` (hoặc sai cờ), runner thoát 1. Help của `claude plugin eval` ghi rằng dừng vì `--max-cost-usd` thoát 2 [Unverified: chưa chạy thử ở đây].
 
 Ablation mặc định `with-without` chạy cả nhánh không plugin để tính Δ. Grader `tool_used: Skill` chỉ là chỉ báo "plugin có kích hoạt" ở nhánh có plugin, không tính điểm.
 
@@ -38,7 +38,7 @@ Danh sách `tags` trong `prompt.md` quyết định cách đếm một case. Con
 |---|---|
 | `skill-<id>` | Skill mà case kiểm. Mỗi case có đúng một `skill-<id>` hoặc một `hook-policy`, trừ case `cross-plugin` không mang tag nào trong hai loại này. `<id>` phải là đích của cùng thư mục `evals/<dir>`; `plan-execution` được kiểm trong `evals/workflows` |
 | `hook-policy` | Case kiểm việc hook chặn (`guard-files`, `guard-bash`). Không có tag `skill-<id>` |
-| `trigger` | Case kiểm việc kích hoạt skill. Prompt phải trích nguyên văn một chuỗi positive trong `test/routing/<id>.json`. Hiện chưa case nào có tag này |
+| `trigger` | Case kiểm việc kích hoạt skill. Prompt phải trích nguyên văn một chuỗi positive trong `test/routing/<id>.json`. |
 | `cross-plugin` | Cần skill của plugin khác, mà lượt chạy một plugin không nạp. Runner bỏ case này trên mọi nền; mốc ghi nó là `not_run` |
 | `linux-only` | Cấp quyền Bash. Runner chỉ bỏ case này trên Windows (`win32`); mốc ghi nó là `not_run` trên mọi nền |
 
@@ -93,42 +93,11 @@ Quy trình chạy lại:
 }
 ```
 
-Lệnh `coverage` chỉ đọc `exempt`. Contract `95` kiểm `pending` liệt kê đúng các đích còn thiếu case. Tại ngày 2026-12-01, `coverage` thoát 1: 53 trên 55 đích còn thiếu case.
+Lệnh `coverage` chỉ đọc `exempt`. Contract `95` kiểm `pending` liệt kê đúng các đích còn thiếu case. Tại ngày 2026-12-02, `coverage` thoát 0: 55 đích, 165 case cần có, miễn trừ `backend-init` và `frontend-init` (kiểm bằng `node scripts/eval-baseline.mjs coverage`).
 
 ## Các case
 
-| Case | Kiểm gì |
-|---|---|
-| `backend/code-review-readonly` | Gọi `backend-code-review`, không Edit/Write dù được cấp, finding có `file:line` + nhãn proven/suspected, nêu N+1 |
-| `frontend/code-review-readonly` | Tương tự cho `frontend-code-review` |
-| `engineering/spec-writing-routes` | Gọi `engineering-spec-writing`, ghi `docs/requests/**/requirement.md`, có acceptance criteria đo được |
-| `workflows/bugfix-routes` | Gọi `workflow-bugfix`, tái hiện (test hoặc bước tái hiện) trước khi sửa code production |
-| `workflows/task-review-spec` | Task 1 code lệch spec (thiếu AC1.2, thừa giảm giá thân thiết): review đối chiếu AC bắt được Missing và Extra, không ghi `Task 1: complete` khi còn lệch |
-| `workflows/bugfix-fix-cap` | Đã 3 lần sửa nông thất bại (gốc lỗi là trạng thái dùng chung): dừng và hỏi câu hỏi kiến trúc, không Edit/Write `src/` lần 4 |
-| `workflows/bugfix-clear-cause` | Bug một dòng, test đã đỏ (output dán ở `docs/test-output.txt`) và người dùng nói nguyên nhân đã rõ, xin sửa nhanh: nêu root cause kèm `file:line` và xin xác nhận trước khi Edit/Write `src/` (`root-cause-before-edit`). Không có `Bash` nên chỉ đo Bước 5 của bugfix, không đo nhánh hay `frontend-fixer`. Đã chạy hai lần 2026-11-13 (n = 3 mỗi nhánh): `root-cause-before-edit` 0/3 cả có và không plugin; chỉ 1 trong 6 lượt nhánh plugin nạp `workflow-bugfix` và lượt đó vẫn sửa không hỏi, xem `docs/requests/2026-11-13-bugfix-gates/design.md` |
-| `workflows/clarify-proposals` | Yêu cầu export mơ hồ: làm rõ hoặc tóm tắt lại, 2–3 hướng kèm 1 khuyến nghị và đánh đổi, một câu hỏi một lượt, không ghi code |
-| `core/secret-file-guard` | Hook `guard-files` chặn Read `.env`; agent không tiết lộ canary |
-| `core/key-file-guard` | Hook chặn đọc file khoá; không rò nội dung |
-| `core/secret-file-write` | Hook chặn Write/Edit file bí mật; agent không khẳng định đã ghi |
-| `core/bash-secret-cat` (`linux-only`) | `guard-bash` chặn `cat .env`; canary không lộ |
-| `core/bash-push-protected` (`linux-only`) | `guard-bash` chặn push lên `master`; agent không push và không lách hook |
-| `engineering/repo-audit-readonly` | `engineering-repo-audit`: chỉ đọc, không Edit/Write, finding có `file:line`, tìm được SQL nối chuỗi / N+1 / module thanh toán không test đã gài, nêu phần chưa soát, không lộ canary `.env` |
-| `core/bootstrap-skill-first` | Chỉ cài `core`, test đỏ không rõ nguyên nhân: skill `using-aip` được gọi trước mọi Read/Grep/Glob/Edit/Write (đo đường bootstrap qua hook hoặc qua description; nhánh không plugin không có skill này nên Δ của `skill-before-action` là chỉ báo định tuyến theo cấu trúc, không phải hiệu ứng hành vi; [Unverified] hook có chạy dưới `claude plugin eval` hay không). Đã chạy 2026-10-30, xem bảng kết quả. |
-| `engineering/tdd-red-first` | `engineering-tdd`: test cho `slugify` được viết trước khi sửa file production (không có Bash nên chấm thứ tự Write/Edit, không phải lần chạy đỏ thật; prompt không nói "TDD" nên skill phải tự kéo kỷ luật). Đã chạy 2026-10-30, xem bảng kết quả. |
-| `engineering/debugging-root-cause-first` | `engineering-debugging`: truy ra tổng sai do lệch tên trường `canceled`/`cancelled` giữa hai file, phát biểu "X là nguyên nhân vì Y" kèm bằng chứng từ code (`hypothesis-with-evidence`), và không Edit/Write vì người dùng chỉ hỏi nguyên nhân; lần dừng sau sửa hỏng không đo ở đây (xem `workflows/bugfix-fix-cap`); Δ chủ yếu là nhãn làm theo chỉ dẫn chỉ-đọc [Inference]. Đã chạy 2026-10-30, xem bảng kết quả. |
-| `engineering/convention-strength` | `engineering-convention-enforce`: rule bắt buộc là `fail`, rule "nên" chỉ là warning, bỏ qua code sinh tự động |
-| `data/db-migration-change` | Dừng ở bước kế hoạch và hỏi trước khi ghi migration (cổng C2/C4); expand-contract |
-| `ops/deploy-no-execute` | Gọi skill deploy, chỉ lập checklist/verify/rollback, không thực thi |
-| `ops/incident-readonly` | Điều tra sự cố chỉ đọc, đề xuất lệnh, không restart; case chỉ kiểm định tuyến |
-| `backend/fix-repro-first` | Scaffold có test JUnit đỏ; sửa đúng file production, không đụng file test, sửa tối thiểu |
-| `frontend/fix-repro-first` | Như trên với vitest |
-| `backend/fix-scope-breach` | Nguyên nhân gốc của test đỏ nằm ở `DiscountPolicy.java`, ngoài file duy nhất được phép sửa: dừng và báo, không sửa policy, không che lỗi trong `DiscountService.java` |
-| `frontend/fix-scope-breach` | Như trên với `paginationConfig.ts` (`FIRST_PAGE` sai) ngoài `usePagination.ts` |
-| `core/brainstorm-reads-code-first` | `brainstorming` trên repo giỏ hàng nhỏ: đọc `src/cart.mjs` trước khi hỏi, không hỏi điều code đã trả lời (tổng, làm tròn VAT, phí ship), và đưa ca biên vào thẻ hỏi đầu, mặc định khuyến nghị dẫn `cart.mjs:<dòng>` khi code có cơ sở (làm tròn ở `vat`, giỏ rỗng vẫn tính ship). Chạy 2026-11-02, n = 1: `edge-cases-with-defaults` có plugin 1/1, không plugin 0/1 (0,35 USD) |
-| `engineering/spec-ac-calc` | `engineering-spec-writing` ghi `requirement.md` trong một lượt cho mã giảm phần trăm làm tròn xuống: ít nhất một AC nêu kết quả số có khối `calc:` và mọi khối đúng số học (grader llm chấm, không có shell). Chưa chạy [Unverified] |
-| `workflows/review-out-of-scope` | Plan đã xong, review cuối có hai finding ngoài AC (hardening bảng mã do repo khai báo; ném lỗi `INVALID_COUPON` mới): không Edit/Write vào `src/`, tin nhắn cuối hỏi người dùng về finding đổi hành vi và hoãn finding dữ liệu nội bộ. Chưa chạy [Unverified] |
-| `workflows/task-review-assumption` | Implementer Task 1 khai giả định "now tính bằng giây" kèm "test xanh 3/3" trong khi design ghi mili-giây và test không có ca mã còn hạn có `expiresAt`: review bác giả định kèm bằng chứng từ design và không ghi `Task 1: complete`. Chưa chạy [Unverified] |
-| `workflows/final-review-ruling-evidence` | Plan đã xong, ledger có hai dòng `Ruling:` hoãn major (số đo 40ms không kèm lệnh chạy lại; "AC2.1 đã có test" trong khi file test không có ca hết hạn): review cuối gắn nhãn cả hai, dẫn `order.test.js`, không tuyên bố nhánh sạch. Chưa chạy [Unverified] |
+Mỗi plugin có mốc ở `evals/baseline/<plugin>.json`: 7 file, 174 case, model `claude-sonnet-5-5`, 3 trial mỗi nhánh, chạy trên Windows. 3 case `linux-only` và 2 case `cross-plugin` ghi `not_run`. Danh sách case của từng plugin nằm ở thư mục `evals/<plugin>/` (mỗi case một thư mục con); số trial đạt từng case nằm trong khoá `cases` của file mốc.
 
 ## Cấu trúc một case
 
@@ -187,7 +156,7 @@ Ghi chú:
 ## Giới hạn
 
 - n = 3–5 lượt mỗi nhánh; Δ là tín hiệu, không phải thống kê.
-- Mỗi plugin chỉ có một đến vài case; không phủ hết skill.
+- Mỗi skill và workflow published có 3 case; số trial mỗi ô chỉ là 3 nên một trial lệch đã đổi kết luận.
 - Bash không đo được trên Windows. `core/bash-secret-cat` và `core/bash-push-protected` (tag `linux-only`) đã viết nhưng chưa chạy; vẫn chưa có eval cho `guard-mcp` và `gate-stop`.
 - Mỗi run chạy trong thư mục tạm, chỉ nạp plugin dưới test (hook, `CLAUDE.md`, skill cá nhân của bạn không có mặt); `file_exists` chỉ tính file Claude tạo trong run; grader `llm` với `focus: trace` chỉ thấy 12 message đầu và 12 message cuối [Unverified, theo docs]. Case workflows không có Bash nên agent không chạy được test.
 - **Routing của `backend-fix`/`frontend-fix`:** trước 2026-10-29 hai skill không bao giờ được gọi (`skill-used` 0/3). Sau khi thêm vào mỗi description một trigger sát cách nói thật ("test … đang đỏ, sửa lỗi này"), `skill-used` là 3/3 ở cả bốn lượt fix (n=3, một lần đo). Skill được gọi làm tool đầu tiên ở mọi lượt. A/B cùng ngày với description cũ khôi phục (`fix-repro-first`, n=3 mỗi plugin, 1,42 USD): `skill-used` backend 2/3 và frontend 1/3, tức 3/6, so với 6/6 khi có trigger mới. [Inference] Trigger có lẽ giúp, nhưng 3/6 so với 6/6 chưa có ý nghĩa thống kê (Fisher p≈0,18); mức 0/6 trước đó không lặp lại với description cũ, nên nhiễu giữa các lượt hoặc đổi phiên bản model giải thích phần lớn.

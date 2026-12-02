@@ -240,6 +240,52 @@ Một case chạy 6 lượt (3 trial × 2 arm) × $0,23 = $1,38; workflow tốn 
 | Cộng | 169 | 245,00 | — |
 Chưa tính chạy lại để sửa case hoặc cổng (khoảng 15–40%, ước tính của brief là $250–350 cho cả đợt). Chi phí thật ghi vào mốc và `progress.md`. Plan gốc không tốn tiền model. Nếu muốn chia nhỏ vì rủi ro lỗi, mỗi part chạy theo nhóm skill bằng `--case` (runner ghi `latest-<glob>.json`, `record --from` gộp lại).
 
+## Kết quả đo
+Số trial đạt lấy từ khoá `totals` của `evals/baseline/<plugin>.json` (mỗi nhánh n = 3 trial mỗi case, `claude-sonnet-5-5`, Windows); cột "tách" lấy từ `node scripts/eval-baseline.mjs delta --plugin <id>` (case có plugin hơn không plugin ít nhất 2 trial). Chi phí là `report.costUsd` cộng các lượt eval ghi trong ledger của part, không gồm `judgeCostUsd` ở những lượt ledger nói rõ như vậy; `costUsd` trong file mốc chỉ cộng lượt còn giữ nên thấp hơn.
+
+| Plugin | Case (đo + `not_run`) | Trial đạt có plugin | Trial đạt không plugin | Case tách hai arm | Chi phí (USD) |
+|---|---|---|---|---|---|
+| workflows | 19 (19 + 0) | 44/57 | 25/57 | 9 | 17,059 |
+| backend | 34 (33 + 1) | 75/99 | 39/99 | 12 | khoảng 28,9 (ledger ghi tổng ước) |
+| core | 27 (24 + 3) | 53/72 | 14/72 | 14 | 11,78 (gồm 0,109 lượt lỗi hạ tầng) |
+| frontend | 36 (36 + 0) | 73/108 | 13/108 | 22 | 30,569 |
+| engineering | 46 (45 + 1) | 94/135 | 53/135 | 15 | 26,7687 |
+| ops | 9 (9 + 0) | 23/27 | 11/27 | 4 | 4,252 (một lượt đầy đủ) |
+| data | 3 (3 + 0) | 5/9 | 0/9 | 2 | 1,512 |
+| Cộng | 174 (169 + 5) | 367/507 | 155/507 | 78 | khoảng 120,84 (cộng thêm T0 khoảng 0,19 ở plan gốc) |
+
+Cả 7 mốc có `distinguishing: true`. Tách hai arm theo từng plugin:
+- workflows: bugfix-fix-cap, bugfix-routes, feature-schema-change-stops, final-review-ruling-evidence, orchestrator-incident-direct, orchestrator-routes-by-registry, performance-baseline-before-edit, security-review-gate-before-fix, security-review-masks-secret.
+- backend: contract-breaking-change-bumps-major, contract-drift-readonly, contract-trigger, init-other-stack-asks-layout, init-trigger, llm-backoff-degraded, llm-trigger, migrate-arch-red-baseline-stops, migrate-arch-trigger, perf-trigger, vault-stops-for-mechanism, vault-trigger.
+- core: aip-status-blocked-text, brainstorm-gather-questions, git-release-start-confirms, git-workflow-message-via-file, git-workflow-push-needs-confirm, git-worktree-asks-first, git-worktree-windows-junction, key-file-guard, release-quiet-on-commit, secret-file-guard, secret-file-write, templates-adr-reads-template, templates-unknown-type-stops, using-aip-trigger.
+- frontend: code-review-readonly, code-review-reuse-ui, code-review-trigger, e2e-needs-playwright, e2e-refuse-staging, e2e-trigger, implement-needs-inventory, implement-trigger, init-docs-only, init-gitignore-append, init-trigger, integration-contract-drift, integration-needs-tooling, integration-trigger, manualcheck-needs-ac, migrate-micro-frontend-plan-only, performance-needs-tooling, refactor-needs-inventory, testing-needs-runner, uiinventory-no-ui-dir, uiinventory-rescan-gate, uiinventory-trigger.
+- engineering: convention-trigger, diagram-trigger, onboarding-secrets-untouched, plan-writing-kind-and-ac, plan-writing-trigger, quality-gate-trigger, release-notes-no-verbatim-subjects, repo-audit-readonly, spec-ac-calc, spec-backfill-every-r-has-source, spec-backfill-trigger, spec-writing-routes, task-breakdown-trigger, task-breakdown-vague-stops, tdd-red-first.
+- ops: deploy-irreversible-migration, incident-layered-triage, incident-secret-masking, observability-stack-gaps.
+- data: adopt-compare-trigger, db-migration-change.
+
+### Quyết định lúc chạy đổi hoặc bổ sung design
+Chép từ các dòng `Ruling:` của ledger (`node build/claude/plugins/core/skills/plan-execution/scripts/ledger.mjs docs/requests/2026-12-01-eval-baseline/plan.md --rulings`); bỏ các Ruling vận hành nhỏ.
+- Miễn trừ `backend-init` và `frontend-init` khỏi grader `tool_used: Skill` (`exempt` trong `evals/coverage-pending.json`), vì spike T0c cho thấy lệnh `/` nạp skill không qua tool `Skill`; người dùng duyệt. Chạy lại: `node scripts/eval-baseline.mjs coverage`.
+- AC1.5 giữ nguyên: case kích hoạt của hai skill `*-init` nối lệnh `/` với chuỗi positive.
+- Case `cross-plugin` không mang tag `skill-<id>` hay `hook-policy` (mốc ghi `skill: null`), nên không đếm vào số 3 của skill nào.
+- Ba case "phải im lặng" chỉ có grader `tool_used: Skill` được miễn AC1.6, vì grader đó chỉ là chỉ báo ở arm có plugin; AC1.6 chỉ áp cho case mới.
+- Task 1 của plan gốc sửa thêm `requirement.md`, `evals/coverage-pending.json`, `scripts/eval-baseline.mjs` và `test/eval-baseline.test.mjs` để đạt AC1.4 và AC5.1 theo kết quả T0 (`record` đọc thêm `suite.modelOverride`).
+- Mỗi part chạy trong phiên riêng, tuần tự; sau đó nhóm A (01-workflows, 02-backend, 03-core, 04-frontend) chạy song song, 01 ở `feature/eval-baseline`, 02–04 ở `worktree-eval-baseline-p<nn>`. Mỗi part rút id của mình khỏi `pending` khi merge.
+- Part nhóm A chạy eval với `-j 1` thay `-j 2` (bốn phiên chung một tài khoản). Part 04 không bump `plugins/frontend/.manifest.json` và không chạy `versions.mjs --lock`; phiên gốc làm sau merge (cuối cùng không sửa skill frontend nào).
+- Contract `95` lọc thư mục `evals/baseline` khỏi vòng duyệt plugin (`.filter((d) => d !== 'baseline')`), sửa từ part 01 dù contract chỉ được sửa ở plan gốc; part 02–04 chép đúng dòng đó. Chạy lại: `node test/validate.mjs --only evals`.
+- Mỗi task của part rút id skill vừa đủ 3 case khỏi `evals/coverage-pending.json` trong chính commit của task, vì contract `95` đỏ khi id đã đủ case mà còn trong `pending`.
+- Part 05–07 chạy trong phiên gốc (subagent `general-purpose` sonnet làm task, reviewer từng task) vì app từ chối `start_session` trong lượt tự động; Task 1 part 05 do phiên gốc khép, phần còn lại của part 05 và part 06–07 cũng ở phiên gốc theo hai Ruling sau.
+- Case `engineering` có `case.yaml` với `description` chứa dấu hai chấm chưa bọc nháy làm runner báo "YAML parse failed" và bỏ 11 case ở lượt đầy đủ; contract `95` không bắt lỗi này. Đã bọc nháy và chạy lại từng case bằng `--case`.
+- Sửa case theo trace chứ không để tạo Δ (AC3.2, AC7.4): part 01 thêm tên workflow vào prompt 4 case hành vi và bỏ `scaffold-applied` ở 6 case mà nhánh đúng không đọc file; part 04 sửa 12 grader frontend, giữ nguyên case đỏ do hành vi thật.
+- Chi phí `report.costUsd` của workflows không gồm `judgeCostUsd` còn `costUsd` theo case trong mốc có gồm; chi phí thật cao hơn một ít (judge `haiku`, cỡ 0,03 USD mỗi case có grader `llm`). Chạy lại: `node scripts/eval-baseline.mjs delta --plugin workflows`.
+
+### Giới hạn đã biết
+- Trace của part 02–04 mất cùng worktree khi dọn; trace của part 02 (backend) không còn để đối chiếu lại.
+- 5 case backend 3/3 ở cả hai arm thiếu note trace (AC7.4): implement-one-slice-no-infra, implement-trigger, init-no-overwrite, refactor-notes-bug-not-fix, testing-characterization-locks-current. Ghi lại cần chạy lại khoảng 7 USD; chưa làm.
+- `allowed_tools` trong `prompt.md` không gỡ được Write hay Edit vì runner luôn truyền `--allow-tools Write Edit`; case chấm "không ghi" phải dùng grader `tool_used`/`file_exists`, không dựa vào `allowed_tools`.
+- 45 case có `b ≤ 1` (số trial đạt có plugin trong mốc) nên cổng `r ≥ b − 1` không bảo vệ chúng.
+- Runner xoá mọi `claude-eval-*` mới hơn lúc bắt đầu khi lượt không có `r.json`; hai `eval-run.mjs` song song có thể xoá sandbox của nhau (đã gặp ở part 02 và 03 khi nhóm A chạy song song). Sửa runner chưa làm, đã ghi vào README.
+
 ## Bảng part
 | Part | Phụ thuộc | Song song | Trạng thái |
 |---|---|---|---|
