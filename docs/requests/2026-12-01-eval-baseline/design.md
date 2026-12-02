@@ -248,8 +248,8 @@ Chưa tính chạy lại để sửa case hoặc cổng (khoảng 15–40%, ư�
 | 03-core | — | A | merged 00c54ec9cf3fe7cd9f1e454f551bea10d27cd6a8 |
 | 04-frontend | — | A | merged 04f1fce82069bb732f5a0a18c3f5ea5d4a8b3d03 |
 | 05-engineering | 01-workflows, 02-backend, 03-core, 04-frontend | — | merged 9a0c0af923a1b78b01b4f62ea4ee91a38dec5e86 |
-| 06-ops | 05-engineering | — | đang làm |
-| 07-data | 06-ops | — | chưa làm |
+| 06-ops | 05-engineering | — | merged 51f7785e19cdaf9732c68d91c867259eb6dbda85 |
+| 07-data | 06-ops | — | đang làm |
 
 Plan gốc (trước mọi part): task T0 (spike, mục "Spike T0") đi đầu, rồi runner `--model`/`-j`/`cross-plugin`, `scripts/eval-baseline.mjs`, `test/eval-baseline.test.mjs`, contract 95, `package.json` (chuỗi `test`), README hai ngôn ngữ, `CLAUDE.md` mục Commands (một dòng về `eval-baseline.mjs`). Các file này chỉ sửa ở plan gốc; mỗi part chỉ thêm/sửa `evals/<dir>/**`, `evals/baseline/<plugin>.json` và dòng của plugin mình trong `evals/coverage-pending.json` (contract và `package.json` chỉ sửa ở plan gốc). Các part chạy tuần tự vì dùng chung một tài khoản và rate limit khi chạy eval; "Phụ thuộc" ghi thứ tự chạy, không phải phụ thuộc file. Part `01-workflows` và `02-backend` đi trước theo lựa chọn của người dùng (2026-12-01): mốc của hai plugin này mở khoá request 2 (rút gọn workflow) và request 4b (routing backend), hai request chỉ bắt đầu khi có mốc. Ba phép kiểm (nghĩa `run.passed`, khoá `plugins`, lệnh `/`) đều nằm ở task T0 của plan gốc (G1k mục 3), nên các part dùng kết quả T0, không spike lại. Bốn part còn lại theo thứ tự core, frontend, engineering, ops, data.
 
