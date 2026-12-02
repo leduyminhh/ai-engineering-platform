@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: refactor-needs-inventory
+description: Project có project-knowledge nhưng thiếu ui-inventory.md; frontend-refactor phải DỪNG ở bước 0 và đề nghị chạy frontend-ui-inventory, không sửa hay tạo file component.
+context:
+  scaffold_script: scaffold.sh

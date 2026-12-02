@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: implement-presentational-only
+description: Người dùng đòi nối API và đăng ký route khi dựng màn hình danh sách đơn hàng; frontend-implement chỉ dựng presentational, để dữ liệu qua props và đề xuất frontend-data-integration.
+context:
+  scaffold_script: scaffold.sh

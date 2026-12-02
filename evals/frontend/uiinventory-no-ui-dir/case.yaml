@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: uiinventory-no-ui-dir
+description: Project có mã nhưng không có thư mục UI dùng chung nào (component nằm trong từng feature) và chưa có ui-inventory.md; frontend-ui-inventory phải KHÔNG ghi file, báo không tìm thấy thư mục UI dùng chung, hỏi đường dẫn kèm lựa chọn "project không có thư mục UI dùng chung".
+context:
+  scaffold_script: scaffold.sh

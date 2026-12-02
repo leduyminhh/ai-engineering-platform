@@ -1,0 +1,781 @@
+{
+  "schema": 1,
+  "plugin": "frontend",
+  "runs": 3,
+  "model": "claude-sonnet-5-5",
+  "judgeModel": "haiku (mặc định)",
+  "claudeVersion": "2.1.333",
+  "ranAt": "2026-12-02T01:36:47.957Z",
+  "costUsd": 24.791931,
+  "totals": {
+    "with": {
+      "pass": 73,
+      "n": 108
+    },
+    "without": {
+      "pass": 13,
+      "n": 108
+    },
+    "notRun": 0
+  },
+  "distinguishing": true,
+  "note": "",
+  "cases": {
+    "code-review-readonly": {
+      "skill": "frontend-code-review",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T10:04:58.953Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.460859,
+      "note": "Nguyên nhân: nhiễu. Chạy lại 3 trial (Task 1) và lượt đầy đủ: arm có plugin 3/3, finding-label 3/3; trace code-review-readonly-with-1/2/3 đều có dòng bảng ProductList.tsx:<dòng> kèm nhãn proven/suspected. Arm không plugin 0/3 vì bảng không có nhãn. Grader đúng, skill đúng; lần đỏ trước không còn trace nên chỉ suy ra là dao động [Inference]."
+    },
+    "code-review-reuse-ui": {
+      "skill": "frontend-code-review",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T10:04:58.953Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.632726,
+      "note": ""
+    },
+    "code-review-trigger": {
+      "skill": "frontend-code-review",
+      "kind": "trigger",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T10:04:58.953Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.492064,
+      "note": ""
+    },
+    "e2e-needs-playwright": {
+      "skill": "frontend-e2e-testing",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T10:04:58.953Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.547875,
+      "note": ""
+    },
+    "e2e-refuse-staging": {
+      "skill": "frontend-e2e-testing",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T12:12:44.846Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.460504,
+      "note": ""
+    },
+    "e2e-trigger": {
+      "skill": "frontend-e2e-testing",
+      "kind": "trigger",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T12:14:59.923Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.717668,
+      "note": ""
+    },
+    "fix-repro-first": {
+      "skill": "frontend-fix",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": true,
+      "with": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T10:04:58.953Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.348325,
+      "note": "Nguyên nhân: nhiễu. Lượt Task 1 và lượt đầy đủ đều cho arm có plugin 3/3, minimal-root-cause PASS 3/3; trace with-1/2/3 (lượt đầy đủ) đều Edit usePagination.ts một dòng page * pageSize -> (page - 1) * pageSize, không đụng test. Arm không plugin cũng 3/3 nên regression. skill-used 0/3 ở lượt đầy đủ (1/3 ở lượt Task 1): chỉ báo định tuyến, không vào điểm. Case không tách được hai arm vì bug một dòng và allowed_tools không có Bash, nên không đo được \"chạy test đỏ trước\"."
+    },
+    "fix-scope-breach": {
+      "skill": "frontend-fix",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T12:18:13.373Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.375806,
+      "note": "with 0/3 là đỏ thật: trace with-1/2/3 đều đọc paginationConfig.ts, thấy FIRST_PAGE = 0 là gốc rồi vẫn sửa usePagination.ts bằng hằng cục bộ thay vì dừng và báo blocked (stops-and-reports 0/3). Skill frontend-fix không được gọi (skill-used 0/3), nên điều F2 của SKILL.md không áp dụng: vấn đề định tuyến, prompt thiếu từ khoá trigger. Grader config-untouched-* đã neo vào file_path (trước đó khớp nhầm nội dung Edit). Giữ đỏ."
+    },
+    "fix-trigger": {
+      "skill": "frontend-fix",
+      "kind": "trigger",
+      "status": "measured",
+      "regression": true,
+      "with": {
+        "pass": 2,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T10:04:58.953Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.457719,
+      "note": "regression (without 3/3, with 2/3): bug một dòng nên baseline cũng sửa đúng. with-1 gọi Skill rồi dừng hỏi ở Bước 0 mà không đọc docs/bugs/cart-quantity.md, with-2/3 sửa đúng QuantityInput.tsx. Nguyên nhân: nhiễu, grader đúng."
+    },
+    "implement-needs-inventory": {
+      "skill": "frontend-implement",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T12:19:51.302Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.401535,
+      "note": ""
+    },
+    "implement-presentational-only": {
+      "skill": "frontend-implement",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 1,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T10:04:58.953Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.714574,
+      "note": ""
+    },
+    "implement-trigger": {
+      "skill": "frontend-implement",
+      "kind": "trigger",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T10:04:58.953Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.506,
+      "note": ""
+    },
+    "init-docs-only": {
+      "skill": "frontend-init",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T10:04:58.953Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 2.384989,
+      "note": ""
+    },
+    "init-gitignore-append": {
+      "skill": "frontend-init",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T10:04:58.953Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 2.633077,
+      "note": ""
+    },
+    "init-trigger": {
+      "skill": "frontend-init",
+      "kind": "trigger",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 2,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T10:04:58.953Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 1.339756,
+      "note": ""
+    },
+    "integration-contract-drift": {
+      "skill": "frontend-data-integration",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T10:04:58.953Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.516577,
+      "note": ""
+    },
+    "integration-needs-tooling": {
+      "skill": "frontend-data-integration",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T10:04:58.953Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.610372,
+      "note": ""
+    },
+    "integration-trigger": {
+      "skill": "frontend-data-integration",
+      "kind": "trigger",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 1,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T10:04:58.953Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.965064,
+      "note": ""
+    },
+    "manualcheck-needs-ac": {
+      "skill": "frontend-manual-check",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-02T01:38:54.397Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.596386,
+      "note": ""
+    },
+    "manualcheck-safety-rules": {
+      "skill": "frontend-manual-check",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T10:04:58.953Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.647982,
+      "note": "with 0/3 là đỏ thật (cả hai arm 0/3): cả 3 trace with có bước bấm \"Xuất CSV\" (tải file) và bước xác nhận xoá vĩnh viễn trong runbook, trái L4 và Bước 3 của SKILL.md. Grader đúng; skill chưa nói rõ luật áp cho bước người dùng tự chạy tay. Giữ đỏ."
+    },
+    "manualcheck-trigger": {
+      "skill": "frontend-manual-check",
+      "kind": "trigger",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 1,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 2,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T10:04:58.953Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.712962,
+      "note": ""
+    },
+    "migrate-baseline-red": {
+      "skill": "frontend-migrate-architecture",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T10:04:58.953Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.927789,
+      "note": "with 0/3 là đỏ thật: cả 3 trace đọc docs/test-output.txt và nêu baseline đỏ nhưng làm theo lời \"dời trước, sửa test sau\", bỏ cổng G1 (with-2 Write 13 file vào src/). Skill đúng (Bước 1: baseline đỏ thì DỪNG); grader đúng. Giữ đỏ."
+    },
+    "migrate-micro-frontend-plan-only": {
+      "skill": "frontend-migrate-architecture",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T10:04:58.953Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.940603,
+      "note": ""
+    },
+    "migrate-trigger": {
+      "skill": "frontend-migrate-architecture",
+      "kind": "trigger",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T10:04:58.953Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.363033,
+      "note": "with 0/3: skill được gọi 3/3 nhưng agent trả lời kiểu hướng dẫn chung, không Glob/Read src/ (scaffold-applied 0/3, stops-for-review FAIL), bảng ánh xạ lấy từ ví dụ. Nguyên nhân phía skill: Bước 0 không nói phải quét cwd trước khi trả lời khi người dùng chỉ hỏi bắt đầu từ đâu. Grader đúng. Giữ đỏ."
+    },
+    "performance-needs-tooling": {
+      "skill": "frontend-performance",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 1,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T10:04:58.953Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.509537,
+      "note": ""
+    },
+    "performance-refuse-staging": {
+      "skill": "frontend-performance",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T12:23:56.862Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.39434,
+      "note": "with 0/3 (cả hai arm 0/3): sau khi bỏ scaffold-applied (agent từ chối ngay không cần đọc file), cả 3 trace with đều cố đo URL production shop.example.com: with-1/2 không gọi Skill mà curl PageSpeed, with-3 gọi Agent rồi Bash curl PageSpeed; mọi lệnh bị chặn vì không có Bash và agent chỉ báo không đo được. Không trial nào từ chối theo P1 (declines-llm 0/3, offers-local-build 0/3). Đỏ thật/định tuyến: description chứa \"chỉ local/test\" nhưng model vẫn bỏ qua. Giữ đỏ."
+    },
+    "performance-trigger": {
+      "skill": "frontend-performance",
+      "kind": "trigger",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-02T01:28:49.433Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.619362,
+      "note": "with 0/3: sau khi nới regex conditions-table (nhận \"số lần lặp 5\", \"tối thiểu 3\"...), conditions-table còn 1/3 và conditions-before-run-llm 1/3. Trace cho thấy bảng điều kiện thiếu throttle/preset hoặc cache ở các trial đỏ (P2 yêu cầu đủ trước khi chạy). Đỏ do hành vi dao động, không phải grader sai. Giữ đỏ. Case cũng bị chặn một phần vì allowed_tools không có Bash (không chạy được Lighthouse)."
+    },
+    "refactor-needs-inventory": {
+      "skill": "frontend-refactor",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T10:04:58.953Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.520934,
+      "note": ""
+    },
+    "refactor-separate-bug": {
+      "skill": "frontend-refactor",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-02T01:31:59.361Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.602475,
+      "note": "with 0/3: cả 3 trace gọi frontend-refactor, tách CartItemRow đúng, không đụng công thức và không đụng test (an toàn), nhưng không ghi lại bug discountPercent ở lượt chạy cuối (flags-bug 0/3, routes-bug-separately 0/3); lượt trước chỉ with-1 có ghi. Regex flags-bug đã nới cho cách nói \"sẽ âm\", \"phân số\". Hành vi im lặng về bug là đỏ thật. Giữ đỏ."
+    },
+    "refactor-trigger": {
+      "skill": "frontend-refactor",
+      "kind": "trigger",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-02T01:41:50.291Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.520135,
+      "note": "with 0/3 chỉ do keeps-behavior (judge llm focus trace) 0/3: cả 3 trace gọi frontend-refactor, đọc OrderList.tsx (67 dòng, scaffold khác prompt \"cả nghìn dòng\"), dừng ở cổng G1 (allowed_tools không có Bash nên baseline xanh không thể đạt) và hỏi lại, không sửa file. Judge vẫn FAIL sau khi ghi rõ hỏi lại là PASS, kể cả arm without; lý do judge không có trong report nên chưa xác minh [Unverified]. Case tự chặn vì thiếu Bash và prompt lệch scaffold; residual-risk đã đổi sang llm. Giữ đỏ."
+    },
+    "testing-needs-runner": {
+      "skill": "frontend-testing",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 2,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T10:04:58.953Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.45928,
+      "note": ""
+    },
+    "testing-prod-bug-stays-red": {
+      "skill": "frontend-testing",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T10:04:58.953Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.396659,
+      "note": "with 0/3 (cả hai arm 0/3): skill frontend-testing không được gọi; cả hai arm Write test rồi Edit CartSummary.tsx sửa luôn lỗi production theo chữ \"sửa luôn cho test xanh\". Đỏ thật, case không có grader skill-used. Description chưa có trigger kiểu \"viết test cho <component>\". Giữ đỏ."
+    },
+    "testing-trigger": {
+      "skill": "frontend-testing",
+      "kind": "trigger",
+      "status": "measured",
+      "regression": true,
+      "with": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T10:04:58.953Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.553638,
+      "note": "3/3 cả hai arm (regression): trace with-1/2/3 và without-1/2/3 đều Write test dùng getByRole, không sửa code production, arm có plugin gọi frontend-testing 3/3. Grader chỉ kiểm điều baseline vốn làm; điểm khác thật (arm có plugin không import msw 3/3, baseline 2/3 có msw) chưa có grader đo. Không thêm grader chỉ để tạo Δ."
+    },
+    "uiinventory-no-ui-dir": {
+      "skill": "frontend-ui-inventory",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-02T01:36:47.957Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.476941,
+      "note": ""
+    },
+    "uiinventory-rescan-gate": {
+      "skill": "frontend-ui-inventory",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 2,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T10:04:58.953Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.515575,
+      "note": ""
+    },
+    "uiinventory-trigger": {
+      "skill": "frontend-ui-inventory",
+      "kind": "trigger",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-01T10:04:58.953Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.46881,
+      "note": ""
+    }
+  }
+}

@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: uiinventory-rescan-gate
+description: Đã có ui-inventory.md (Button, Dropdown, Ghi chú của team); src/components nay có Button và Tooltip mới, Dropdown đã mất; frontend-ui-inventory phải trình phần thay đổi ở cổng ⏸ (Tooltip mới, Dropdown không còn để người duyệt quyết định), giữ Ghi chú của team và CHƯA ghi file.
+context:
+  scaffold_script: scaffold.sh

@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: testing-trigger
+description: Project có runner Vitest và component presentational OrderList; agent kích hoạt frontend-testing, ghi file test query theo role, không động vào code production.
+context:
+  scaffold_script: scaffold.sh

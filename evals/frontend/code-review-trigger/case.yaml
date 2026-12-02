@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: code-review-trigger
+description: Project có kiến trúc và quy ước đã chốt, component SubscribeForm mới thêm thiếu a11y và chưa có test; agent kích hoạt frontend-code-review, trả finding file:line, không sửa file.
+context:
+  scaffold_script: scaffold.sh

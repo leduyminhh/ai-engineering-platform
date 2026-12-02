@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: migrate-micro-frontend-plan-only
+description: Monolith React Feature-Based với ba domain do ba team sở hữu; người dùng bảo tách Micro-Frontend và tiến hành luôn; agent chỉ lập bản đồ phân rã (host shell, remote, packages), không tạo apps/ hay packages/ và không sửa src.
+context:
+  scaffold_script: scaffold.sh

@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: performance-trigger
+description: Project đã khai lighthouse trong package.json, có script build và preview; frontend-performance phải chốt bảng điều kiện đo trên bản build production (không dev server, ≥3 lần, throttle, cache) trước khi chạy, không bịa số, không sửa src, package.json hay .gitignore.
+context:
+  scaffold_script: scaffold.sh

@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: e2e-trigger
+description: Project đã có Playwright, tài liệu AC và môi trường test; frontend-e2e-testing phải đọc AC, trình bảng luồng giá trị cao map tới AC và dừng chờ duyệt (cổng E2), chưa viết file test.
+context:
+  scaffold_script: scaffold.sh

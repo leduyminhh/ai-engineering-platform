@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: uiinventory-trigger
+description: Project có src/components (Button, Modal, EmptyState) bọc MUI, nhiều feature import qua @/components; frontend-ui-inventory phải quét, trình bảng tóm tắt ở cổng ⏸ (component, số chỗ dùng, [giả định], rule lint) và dừng hỏi, CHƯA ghi project-knowledge/ui-inventory.md.
+context:
+  scaffold_script: scaffold.sh

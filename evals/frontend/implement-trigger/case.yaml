@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: implement-trigger
+description: Project có ui-inventory và design/login.html; agent kích hoạt frontend-implement, đọc ui-inventory.md trước khi dựng component presentational không nối data.
+context:
+  scaffold_script: scaffold.sh
