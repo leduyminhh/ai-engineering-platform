@@ -1,6 +1,6 @@
 # Thiết kế: workflow aip tự đủ, thay superpowers
 - Ngày: 2026-10-23
-- Trạng thái: approved — chủ repo duyệt 2026-10-23, trần eval 20 USD
+- Trạng thái: merged — master `37b584d8` (2026-10-29)
 - Requirement: không có (AC nằm ở mục Tiêu chí chấp nhận bên dưới)
 
 ## Vấn đề và lý do

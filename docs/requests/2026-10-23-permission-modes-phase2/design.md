@@ -1,6 +1,6 @@
 # Thiết kế: chế độ quyền giai đoạn 2 — chặn `full` từ file được git theo dõi, vá minor, root chỉ-đọc (project P4e-2)
 - Ngày: 2026-10-23
-- Trạng thái: đã duyệt 2026-10-23 (cả phép đo I5: nhánh A); phép đo I5 đã chạy 2026-10-23, kết quả ở mục "Kết quả phép đo I5"
+- Trạng thái: merged — master `4d677e64` (2026-10-23)
 - Requirement: không có (AC nằm ở mục Tiêu chí chấp nhận bên dưới)
 - Thuộc lộ trình: tiếp nối [P4e](../2026-10-22-permission-modes/design.md) (đã merge master c149703, chưa push)
 

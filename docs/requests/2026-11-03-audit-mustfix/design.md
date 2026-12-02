@@ -1,6 +1,6 @@
 # Thiết kế: sửa 11 lỗi Must-fix của audit 2026-11-03
 - Ngày: 2026-11-03
-- Trạng thái: in-progress — nhánh claude/audit-mustfix-996a36, chưa merge
+- Trạng thái: merged — master `19291a76` (2026-11-03)
 - Requirement: không có
 ## Vấn đề và lý do
 Audit chỉ đọc ngày 2026-11-03 tìm 11 lỗi Must-fix trong hook an toàn (`core/hooks/scripts/`), script skill `plan-execution` và CLI cài đặt. Session cha đã tự chạy hoặc đọc code để xác nhận #1–#5 và #7; các mục còn lại lấy từ subagent và được tái hiện bằng test đỏ trước khi sửa (xem Kiểm thử). Một request bugfix gom cả 11 mục vì chúng cùng một lượt audit và dùng chung file test; mỗi mục một commit.

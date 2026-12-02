@@ -1,6 +1,6 @@
 # Backlog: gap độ bao phủ và độ giàu của bộ skill
 - Ngày: 2026-11-12
-- Trạng thái: draft
+- Trạng thái: merged — master `f6357293` (2026-11-12); năm gap đầu thành năm brief 2026-11-12-*, chưa brief nào được làm
 - Brief: [brief.md](brief.md) (approved, route `chưa-có-quy-trình`)
 
 Đây là đầu ra audit của brief. Chưa sửa hay thêm skill nào. Người dùng duyệt, bổ sung tình huống của mình, rồi chọn top N cho request sau.

@@ -1,6 +1,6 @@
 # Brief: Process Discernment — aip đã có gì để đánh giá quá trình lập luận của AI
 - Ngày: 2026-11-11
-- Trạng thái: approved
+- Trạng thái: merged — master `ea462ce4` (2026-11-11); đầu ra là chính brief, hướng B đã làm ở request `2026-11-11-reasoning-review` (`39ef1f1f`)
 
 ## Vấn đề và loại việc
 Người dùng hỏi aip đã có gì về "Process Discernment", định nghĩa là đánh giá QUÁ TRÌNH AI đi tới kết quả: có lỗi logic, chỗ bỏ sót hay lập luận không hợp lý hay không, không chỉ kiểm kết quả cuối. Loại việc là nghiên cứu (kiểm kê hiện trạng và chỉ ra khoảng trống), phạm vi không-code. Điểm đặc biệt: repo không chứa chính cụm "Process Discernment" hay "discern" (đã grep toàn repo, trừ `build/`, `.git/`, `.aip/`); nghĩa của khái niệm lấy từ lời người dùng, chưa có nguồn ngoài đối chiếu (người dùng chọn chỉ repo aip).

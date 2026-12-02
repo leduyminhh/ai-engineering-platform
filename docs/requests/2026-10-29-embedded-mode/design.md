@@ -1,6 +1,6 @@
 # Thiết kế: chế độ nhúng của skill khi agent chạy trong workflow
 - Ngày: 2026-10-29
-- Trạng thái: approved — người dùng chọn hướng "quy tắc chung + contract" ngày 2026-10-29 (B7 của backlog `2026-10-23-eval-coverage-and-upgrade`)
+- Trạng thái: merged — master `68211405` (2026-10-29)
 - Requirement: không có
 ## Vấn đề và lý do
 Skill được viết cho phiên tương tác: hỏi người dùng, xin xác nhận, chờ duyệt. Khi workflow giao việc cho agent worker nạp skill đó, agent không có người dùng để hỏi. Hiện từng agent tự ghi hành vi này theo cách riêng (`engineering-spec-analyst` trả `blocked` kèm `questions[]`, `backend-fixer` chặn mở rộng phạm vi) và không có quy tắc chung, nên agent mới hoặc agent cũ có thể lệch nhau mà contract không bắt được.

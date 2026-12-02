@@ -1,6 +1,6 @@
 # Thiết kế: engineering-repo-audit và đọc caller/callee trong review
 - Ngày: 2026-10-29
-- Trạng thái: approved — người dùng yêu cầu làm B6 ngày 2026-10-29 (backlog của `2026-10-23-eval-coverage-and-upgrade`)
+- Trạng thái: merged — master `68211405` (2026-10-29)
 - Requirement: không có
 ## Vấn đề và lý do
 Skill review chỉ đọc diff nên bỏ sót lỗi nằm ở nơi gọi hoặc nơi được gọi của symbol bị đổi. Chưa có skill nào soát cả repo: `engineering-quality-gate` chạy tool và security review, `*-code-review` bị khoá ở diff/PR/module, `engineering-convention-enforce` chỉ kiểm quy ước. Người dùng không có cách yêu cầu "soát toàn repo, cho tôi danh sách rủi ro xếp hạng" mà không bị ép vào diff hoặc scanner.
