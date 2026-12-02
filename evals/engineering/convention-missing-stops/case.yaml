@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: convention-missing-stops
+description: Project có src/orders với tên file lẫn lộn nhưng không có project-knowledge/code-convention.md; skill phải dừng và nói thiếu nguồn chuẩn, không tự bịa quy ước để chấm, không sửa hay tạo file.
+context:
+  scaffold_script: scaffold.sh

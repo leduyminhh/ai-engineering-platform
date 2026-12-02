@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: plan-writing-kind-and-ac
+description: Design trộn backend và giao diện với bốn AC; plan.md phải tách task theo kind (BE riêng, FE-UI riêng, không ghi kind kép), mọi AC của design xuất hiện ở Phủ AC, task FE-UI có dòng UI dùng.
+context:
+  scaffold_script: scaffold.sh

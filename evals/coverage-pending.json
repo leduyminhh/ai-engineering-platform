@@ -1,10 +1,6 @@
 {
   "pending": [
     "data-db-migration",
-    "engineering-convention-enforce",
-    "engineering-debugging",
-    "engineering-diagram",
-    "engineering-plan-writing",
     "engineering-quality-gate",
     "engineering-release-notes",
     "engineering-repo-audit",

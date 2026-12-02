@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: plan-writing-trigger
+description: Có design.md đã duyệt cho tính năng xuất CSV (chỉ backend, ba AC); skill plan-writing phải ghi plan.md vào đúng thư mục request, mỗi task có Kind và Files.
+context:
+  scaffold_script: scaffold.sh

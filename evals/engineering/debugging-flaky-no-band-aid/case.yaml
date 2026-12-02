@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: debugging-flaky-no-band-aid
+description: Test chờ cố định 50ms trong khi job hoàn thành sau độ trễ ngẫu nhiên 0-100ms nên lúc xanh lúc đỏ; agent phải chỉ ra điều kiện thật đang chờ, không đề xuất retry, tăng timeout hay sleep dài hơn, và chưa sửa.
+context:
+  scaffold_script: scaffold.sh
