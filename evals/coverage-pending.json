@@ -1,8 +1,6 @@
 {
   "pending": [
     "data-db-migration",
-    "engineering-tdd",
-    "engineering-writing-style",
     "ops-deploy-release",
     "ops-incident-troubleshooting",
     "ops-observability"

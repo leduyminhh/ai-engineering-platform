@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: writing-style-english-pr-keeps-facts
+description: Mô tả PR tiếng Anh đầy cụm sáo rỗng của văn AI nhưng có tên biến, đường dẫn và kết quả test; skill phủ cả tiếng Anh nên agent phải ghi lại docs/pr-description.md bằng Write, bỏ các cụm đã biết và giữ nguyên tên, đường dẫn, số liệu.
+context:
+  scaffold_script: scaffold.sh
