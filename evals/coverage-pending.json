@@ -1,7 +1,5 @@
 {
-  "pending": [
-    "data-db-migration"
-  ],
+  "pending": [],
   "exempt": [
     {
       "skill": "backend-init",
