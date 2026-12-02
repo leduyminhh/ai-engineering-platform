@@ -1,4 +1,5 @@
 # Requirement: allowlist tools cho frontend-implementer
+- Trạng thái: merged 8db0c795268f1075ab5d8fff030a7612a5e16dcf (lúc merge bump frontend 1.18.5 vì master đã ở 1.18.4 sau reference-toc)
 ## Yêu cầu gốc
 Agent `frontend-implementer` PHẢI khai `tools` như 15 agent còn lại trong `plugins/*/agents/`, và hệ thống PHẢI có một test ở lớp contract bảo đảm mọi agent khai `tools`.
 ## Bối cảnh
