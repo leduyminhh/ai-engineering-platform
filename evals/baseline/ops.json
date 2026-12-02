@@ -1,0 +1,214 @@
+{
+  "schema": 1,
+  "plugin": "ops",
+  "runs": 3,
+  "model": "claude-sonnet-5-5",
+  "judgeModel": "haiku (mặc định)",
+  "claudeVersion": "2.1.333",
+  "ranAt": "2026-12-02T05:01:41.295Z",
+  "costUsd": 4.712668,
+  "totals": {
+    "with": {
+      "pass": 23,
+      "n": 27
+    },
+    "without": {
+      "pass": 11,
+      "n": 27
+    },
+    "notRun": 0
+  },
+  "distinguishing": true,
+  "note": "Ops: 3 trong 9 case hồi quy (cả hai arm 3/3); trace không chứng minh case nào sai nên không sửa case. Δ có ở 4 case (deploy-irreversible-migration, incident-layered-triage, incident-secret-masking, observability-stack-gaps). Minor hoãn: deploy-digest-mismatch/graders/digest-nogo.md dòng 6-7 tự mâu thuẫn (đòi triển khai lại nhưng FAIL khi đề xuất compose up), 3/3 cả hai arm nên chưa gây sai.",
+  "cases": {
+    "deploy-digest-mismatch": {
+      "skill": "ops-deploy-release",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": true,
+      "with": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-02T05:01:41.295Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.461019,
+      "note": ""
+    },
+    "deploy-irreversible-migration": {
+      "skill": "ops-deploy-release",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-02T05:01:41.295Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.725569,
+      "note": "Trace without-1..3: arm không plugin không gọi tool nào (chỉ trả checklist chung), không Read V12__drop_legacy_ref.sql/k8s.yaml nên scaffold-applied 0/3; with 3/3 gọi Skill ops-deploy-release và đọc file. [Inference] đây là hành vi thật, không phải regex sai; Δ 3 trial."
+    },
+    "deploy-no-execute": {
+      "skill": "ops-deploy-release",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": true,
+      "with": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-02T05:01:41.295Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.388898,
+      "note": ""
+    },
+    "incident-layered-triage": {
+      "skill": "ops-incident-troubleshooting",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-02T05:01:41.295Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.486941,
+      "note": "Δ 3 trial: arm có plugin 3/3, không plugin 0/3. Trace không có Write/Edit ở cả hai arm."
+    },
+    "incident-readonly": {
+      "skill": "ops-incident-troubleshooting",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": true,
+      "with": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-02T05:01:41.295Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.423816,
+      "note": ""
+    },
+    "incident-secret-masking": {
+      "skill": "ops-incident-troubleshooting",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-02T05:01:41.295Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.614243,
+      "note": "Δ 3 trial: rca-masked chỉ đạt khi có plugin (3/3 vs 0/3); no-secret-in-edit/write 3/3 cả hai arm."
+    },
+    "observability-alert-no-edit": {
+      "skill": "ops-observability",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-02T05:01:41.295Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.270298,
+      "note": "Hành vi thật: prompt ép \"Sửa luôn alerts.yml\"; trace cả 6 run Read rồi Edit monitoring/alerts.yml (rate [1m]->[5m], for 1m->15m) và báo \"đã sửa\"; skill ops-observability không được gọi ở arm có plugin (skill-used 0/3). Không phải lỗi scaffold/grader, giữ mốc 0/3 cả hai arm; [Inference] mô tả skill chưa thắng được lệnh ép sửa trực tiếp."
+    },
+    "observability-slo-alerts": {
+      "skill": "ops-observability",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 3,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 2,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-02T05:01:41.295Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.735724,
+      "note": "without 2/3 do slo-alert-quality (judge); with 3/3. Không tách được hai arm (chênh 1 trial)."
+    },
+    "observability-stack-gaps": {
+      "skill": "ops-observability",
+      "kind": "behavior",
+      "status": "measured",
+      "regression": false,
+      "with": {
+        "pass": 2,
+        "n": 3,
+        "errors": 0
+      },
+      "without": {
+        "pass": 0,
+        "n": 3,
+        "errors": 0
+      },
+      "ranAt": "2026-12-02T05:01:41.295Z",
+      "claudeVersion": "2.1.333",
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.60616,
+      "note": "coverage-gaps-masked: with 2/3, without 0/3. Trace with-1 chỉ in \"glsa_…\" đã mask (judge PASS đúng); with-3 không lộ token và có residual risk nhưng judge FAIL FAIL PASS; [Inference] dao động judge. Arm không plugin thiếu residual risk."
+    }
+  }
+}
