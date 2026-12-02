@@ -63,23 +63,7 @@ export default async function run({ ok, ctx }) {
       ok(offeredWf.includes(`workflows/${w}`), `offeredCatalog: vẫn offer workflows/${w} (closure fixer đã publish)`);
     }
     const wf18 = (id) => workflows.stages.find((s) => s.id === id);
-    // Chi tiết từng trường của bước bugfix nằm ở references/<tên>.md (mỗi `## <Trường>` ứng với một trường); ghép vào dòng trường cùng tên để pin theo bước đọc đủ nội dung.
-    const bugSteps = () => {
-      const dir = path.join(REPO_ROOT, 'workflows', 'bugfix');
-      const rd = (f) => fs.readFileSync(path.join(dir, f), 'utf8').replace(/\r\n/g, '\n');
-      const refOf = [['baseline-routing'], [], ['reproduce'], ['evidence'], ['root-cause'], ['fix'], [], [], ['commit']];
-      return rd('WORKFLOW.md').split(/^### Bước /m).slice(1).map((s, i) => {
-        let body = s;
-        for (const r of refOf[i]) {
-          for (const sec of rd(`references/${r}.md`).split(/^## /m).slice(1)) {
-            const [name, ...rest] = sec.split('\n');
-            const txt = rest.join('\n').trim().replace(/^- \*\*[^*]+:\*\*\s*/, '').replace(/\n+/g, ' ');
-            body = body.replace(new RegExp(`^(- \\*\\*${name.trim()}:\\*\\*.*)$`, 'm'), (m) => `${m} ${txt}`);
-          }
-        }
-        return { head: s.split('\n')[0], body };
-      });
-    };
+    const { bugSteps } = ctx;
     const step18 = (wf, n) => {
       const st = (wf ? parseSteps(wf.body).find((s) => s.n === n) : undefined) ?? { title: '', body: '', checkpoint: false };
       return wf?.id === 'workflow-bugfix' ? { ...st, body: bugSteps()[n - 1].body } : st;

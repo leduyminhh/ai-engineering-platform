@@ -1,23 +1,7 @@
 // Pin nội dung: sửa lỗi workflow (major, P2, P3).
 export default async function run({ ok, ctx }) {
   const { fs, path, REPO_ROOT, PLUGINS_DIR, parseSteps, stepRefs, frontmatter, workflows, wfText } = ctx;
-  // Chi tiết từng trường của bước bugfix nằm ở references/<tên>.md (mỗi `## <Trường>` ứng với một trường); ghép vào dòng trường cùng tên để pin theo bước đọc đủ nội dung.
-  const bugSteps = () => {
-    const dir = path.join(REPO_ROOT, 'workflows', 'bugfix');
-    const rd = (f) => fs.readFileSync(path.join(dir, f), 'utf8').replace(/\r\n/g, '\n');
-    const refOf = [['baseline-routing'], [], ['reproduce'], ['evidence'], ['root-cause'], ['fix'], [], [], ['commit']];
-    return rd('WORKFLOW.md').split(/^### Bước /m).slice(1).map((s, i) => {
-      let body = s;
-      for (const r of refOf[i]) {
-        for (const sec of rd(`references/${r}.md`).split(/^## /m).slice(1)) {
-          const [name, ...rest] = sec.split('\n');
-          const txt = rest.join('\n').trim().replace(/^- \*\*[^*]+:\*\*\s*/, '').replace(/\n+/g, ' ');
-          body = body.replace(new RegExp(`^(- \\*\\*${name.trim()}:\\*\\*.*)$`, 'm'), (m) => `${m} ${txt}`);
-        }
-      }
-      return { head: s.split('\n')[0], body };
-    });
-  };
+  const { bugSteps } = ctx;
 
   // 15. SOURCE: workflow — sửa lỗi major không phụ thuộc skill draft (spec 2026-09-29 §5.3 WF7, WF4, WF3; lỗi D7–D10)
   {

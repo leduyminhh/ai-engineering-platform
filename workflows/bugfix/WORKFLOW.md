@@ -17,13 +17,13 @@ invoke: per-request
 
 ## Mục tiêu & đầu vào
 
-- **Mục tiêu:** sửa đúng nguyên nhân gốc, có failing test tái hiện bug và chuyển xanh sau fix, không phá hành vi khác, sẵn sàng để người dùng duyệt diff và commit.
+- **Mục tiêu:** sửa đúng nguyên nhân gốc: failing test tái hiện bug chuyển xanh, không phá hành vi khác, sẵn sàng để người dùng duyệt diff và commit.
 - **Đầu vào bắt buộc:** mô tả bug (hành vi mong đợi vs thực tế), hoặc stacktrace/log lỗi.
 - **Đầu vào tuỳ chọn:** bước tái hiện thủ công, metric/DB, PR/commit nghi ngờ.
 
 ## Điều kiện tiên quyết
 
-- Skill/agent đã cài: `backend-test-writer`, `frontend-test-writer`, `backend-fixer`, `frontend-fixer`, `backend-reviewer`, `frontend-reviewer`, `engineering-quality-auditor`, skill `core/git-workflow`.
+- Skill/agent đã cài: các agent trong `agents` của frontmatter, skill `core/git-workflow`.
 - Artifact phải có sẵn: không bắt buộc (log/stacktrace/bug report giúp thu evidence).
 - Baseline: xác định được vùng code nghi ngờ; build hiện tại XANH ngoài phần đang lỗi — được đo và ghi số mốc ở Bước 1.
 
@@ -37,8 +37,8 @@ Mỗi bước có đủ 8 trường. Bước kết thúc bằng checkpoint ngư�
 
 - **Thực hiện:** session chính
 - **Đầu vào:** mô tả lỗi + vùng nghi ngờ của người dùng
-- **Hành động:** trước mọi việc khác, gọi skill `plan-execution` (bản cài: `core:plan-execution`) để có `ask-user.md` cho Bước 5 và 9; chạy build/test vùng nghi ngờ, ghi số mốc (lệnh, exit code, pass/fail). Có `brief.md` → đối chiếu `loại-việc`/`phạm-vi` với Registry của orchestrator (`references/baseline-routing.md`).
-- **Ràng buộc:** chỉ build/test cục bộ; không sửa code để làm xanh. Brief `approved` có `route-đã-duyệt` trùng workflow này → không `misrouted` chỉ vì brief.
+- **Hành động:** trước mọi việc khác, gọi skill `plan-execution` (bản cài: `core:plan-execution`) để có `ask-user.md` cho Bước 5 và 9 (không chạy vòng task); chạy build/test vùng nghi ngờ, ghi số mốc. Có `brief.md` → đối chiếu `loại-việc`/`phạm-vi` với Registry của orchestrator (`references/baseline-routing.md`).
+- **Ràng buộc:** chỉ build/test cục bộ; không chạy lệnh tác động môi trường; không sửa code để làm xanh. Brief `approved` có `route-đã-duyệt` trùng workflow này → không `misrouted` chỉ vì brief.
 - **Đầu ra:** baseline (lệnh + exit code + số liệu).
 - **Gate:** build xanh; số mốc test ghi xong (test được phép đỏ đúng vì bug).
 - **Khi fail:** brief lệch route, hoặc việc thật là thêm hành vi mới → dừng, trả `status: misrouted` (điều kiện: `references/baseline-routing.md`). Build đỏ, hoặc test đỏ ngoài vùng bug → dừng `blocked`.
@@ -53,17 +53,17 @@ Mỗi bước có đủ 8 trường. Bước kết thúc bằng checkpoint ngư�
 - **Đầu ra:** "mong đợi vs thực tế" + phía BE/FE.
 - **Gate:** như Đầu ra.
 - **Khi fail:** không đủ để phân biệt mong đợi vs thực tế → hỏi lại người dùng.
-- **Evidence:** report bước (+ cảnh báo thiếu `ui-inventory.md`).
+- **Evidence:** report bước.
 
 ### Bước 3 — Tái hiện
 
 - **Thực hiện:** agent `backend-test-writer` ∥ agent `frontend-test-writer` (chỉ phía có lỗi theo Bước 2)
 - **Đầu vào:** mô tả "mong đợi vs thực tế" từ Bước 2
 - **Hành động:** đầu bước kiểm nhánh: ở `main`/`master`/`dev`/`develop` → tạo `bugfix/<slug>` qua `core:git-workflow`, không tạo được → dừng `blocked`. Viết failing test đỏ đúng lý do bug; có test đỏ sẵn đúng lý do → không dispatch test-writer; thử viết script hoặc test tự động ít nhất một lần trước khi tái hiện thủ công (phương án cuối). Ca còn lại → `references/reproduce.md`, mục Hành động.
-- **Ràng buộc:** không sửa code production; race/timing thì chờ theo điều kiện, không sleep cứng, không nới timeout.
+- **Ràng buộc:** không sửa code production; không viết test phụ thuộc thứ tự/thời gian thực/mạng thật; race/timing thì chờ theo điều kiện, không sleep cứng, không nới timeout.
 - **Đầu ra:** failing test đỏ, hoặc log tái hiện thủ công.
 - **Gate:** test đỏ đúng lý do (hoặc tái hiện thủ công kèm evidence); so với mốc `git status --porcelain` đầu bước, file đổi chỉ gồm file test (và fixture/mock).
-- **Khi fail:** không tái hiện được bug → quay lại Bước 2 làm rõ bối cảnh, hoặc hỏi người dùng bước tái hiện chính xác hơn.
+- **Khi fail:** không tái hiện được bug → quay lại Bước 2 làm rõ bối cảnh, hoặc hỏi người dùng bước tái hiện chính xác.
 - **Evidence:** lệnh test + output đỏ; file đổi; tên nhánh.
 
 ### Bước 4 — Thu evidence
@@ -71,7 +71,7 @@ Mỗi bước có đủ 8 trường. Bước kết thúc bằng checkpoint ngư�
 - **Thực hiện:** session chính
 - **Đầu vào:** failing test/bước tái hiện từ Bước 3
 - **Hành động:** thu log/stacktrace/metric/DB gắn với lỗi, thay đổi gần đây, code tương tự đang đúng. Log tạm chỉ khi đã ghi mốc `git status --porcelain` đầu bước, gỡ hết trước Bước 5. Truy vết ngược: skill `engineering-debugging` (khi skill đã cài); cách thu → `references/evidence.md`.
-- **Ràng buộc:** không suy diễn khi chưa có evidence; log tạm không lọt sang Bước 5–6.
+- **Ràng buộc:** không mask sai lệch hay bỏ qua log gây khó hiểu; không suy diễn khi chưa có evidence.
 - **Đầu ra:** tập evidence gắn với lỗi.
 - **Gate:** ≥1 evidence gắn với lỗi; diff sạch so với mốc đầu bước (log tạm đã gỡ).
 - **Khi fail:** không thu được evidence → hỏi người dùng log/quyền truy cập; còn log tạm → gỡ hết, kiểm lại gate.
@@ -82,28 +82,28 @@ Mỗi bước có đủ 8 trường. Bước kết thúc bằng checkpoint ngư�
 - **Thực hiện:** session chính
 - **Đầu vào:** failing test (Bước 3) + evidence (Bước 4)
 - **Hành động:** nêu giả thuyết "X là nguyên nhân vì Y" kèm cách kiểm; dựng chuỗi nhân quả từ evidence, truy ngược từ chỗ nổ lỗi tới nguồn; đối chiếu lý do đỏ của test Bước 3; trình người dùng xác nhận trước khi fix. Pha 1–3: skill `engineering-debugging` (khi skill đã cài), không làm pha 4; cách kiểm → `references/root-cause.md`.
-- **Ràng buộc:** hỏi duyệt theo `ask-user.md`; không kết luận khi evidence chưa đủ khớp; bug nhỏ, nguyên nhân thấy ngay, hoặc test đã đỏ sẵn không phải lý do bỏ hay gộp bước này. Không có công cụ hỏi có lựa chọn → kết thúc lượt bằng `workflow_result` có `status: blocked`, câu hỏi ở `next_actions`; không sửa code; chỉ câu trả lời của người dùng ở lượt sau mở Bước 6 (`references/root-cause.md`, mục Ràng buộc).
+- **Ràng buộc:** không kết luận khi evidence chưa đủ khớp; bug nhỏ, nguyên nhân thấy ngay, hoặc test đã đỏ sẵn không phải lý do bỏ bước này. Không có công cụ hỏi có lựa chọn → kết thúc lượt bằng `workflow_result` có `status: blocked`, câu hỏi ở `next_actions`; không sửa code; chỉ câu trả lời của người dùng ở lượt sau mở Bước 6 (`references/root-cause.md`, mục Ràng buộc).
 - **Đầu ra:** root cause kèm evidence; **danh sách file/module được sửa** gồm nguồn (không chỉ chỗ nổ lỗi); người dùng xác nhận.
 - **Gate:** nhân quả khớp evidence, lý do đỏ của test Bước 3 khớp root cause, người dùng đồng ý; có danh sách file được sửa; không còn thay đổi thử (khớp mốc đầu Bước 4).
 - **Khi fail:** người dùng không đồng ý root cause → quay lại Bước 4 thu thêm evidence hoặc xem lại giả thuyết; lý do đỏ của test Bước 3 lệch → quay lại Bước 3 sửa test.
-- **Evidence:** giả thuyết + cách kiểm, evidence trích dẫn, danh sách file, xác nhận của người dùng.
+- **Evidence:** giả thuyết + cách kiểm, evidence trích dẫn, danh sách file, xác nhận.
 
 ### Bước 6 — Fix tối thiểu
 
 - **Thực hiện:** agent `backend-fixer` ∥ agent `frontend-fixer` (chỉ phía có lỗi theo Bước 2)
 - **Đầu vào:** oracle = failing test Bước 3 + root cause và danh sách file đã xác nhận ở Bước 5; oracle khác (tái hiện thủ công, quay lại từ Bước 7/8) → `references/fix.md`, mục Đầu vào.
-- **Hành động:** ghi mốc `git status --porcelain` (+ `git hash-object` file test đang bẩn) TRƯỚC khi dispatch; agent sửa đúng nguyên nhân gốc theo skill `backend-fix`/`frontend-fix` (chế độ `bug`), trong danh sách file, mỗi lần một thay đổi.
+- **Hành động:** ghi mốc `git status --porcelain` (+ `git hash-object` file test đang bẩn) TRƯỚC khi dispatch; agent sửa đúng nguyên nhân gốc theo skill `backend-fix`/`frontend-fix` (chế độ `bug`), trong danh sách file (hợp của hai phía, mỗi agent chỉ đối chiếu phần phía mình), mỗi lần một thay đổi.
 - **Ràng buộc:** các điều cấm của bảng Xử lý lỗi; không sửa ngoài danh sách file (cần mở rộng → agent trả `blocked`, session chính hỏi người dùng rồi gọi lại). Bug FE giao `frontend-fixer`, BE giao `backend-fixer`, kể cả bản sửa một dòng; không có công cụ giao agent → session chính tự sửa theo skill `frontend-fix`/`backend-fix`, ghi lý do vào Evidence.
 - **Đầu ra:** code fix đạt Gate (các loại oracle: `references/fix.md`, mục Đầu ra).
 - **Gate:** oracle xanh; build/lint xanh; file đổi so với mốc đầu bước ⊆ danh sách file Bước 5, không chứa file test/fixture/snapshot/mock, file test đã bẩn không đổi; session chính tự chạy lại oracle Bước 3 và ghi exit code, không chỉ tin report fixer (`references/fix.md`, mục Gate).
-- **Khi fail:** agent trả `blocked` → người dùng mở rộng danh sách → gọi lại; test vẫn đỏ → quay lại Bước 5; diff lệch danh sách → revert phần lệch (`references/fix.md`, mục Khi fail). Tổng 3 lần sửa thất bại (6→5, 7→6, 8→6) → dừng `ask_user`, hỏi câu hỏi kiến trúc.
-- **Evidence:** report agent; exit code oracle session chính chạy lại; số lần sửa thất bại cộng dồn; file đổi; `git hash-object` trước/sau.
+- **Khi fail:** agent trả `blocked` → hỏi người dùng mở rộng danh sách; test vẫn đỏ → quay lại Bước 5; diff lệch danh sách → revert phần lệch (`references/fix.md`, mục Khi fail). Tổng 3 lần sửa thất bại (6→5, 7→6, 8→6) → dừng `ask_user`, hỏi câu hỏi kiến trúc.
+- **Evidence:** report agent; số lần sửa thất bại cộng dồn; dữ liệu của Gate (file đổi, `git hash-object` trước/sau, exit code oracle).
 
 ### Bước 7 — Regression
 
 - **Thực hiện:** agent `backend-test-writer` ∥ agent `frontend-test-writer` (phía đã fix)
 - **Đầu vào:** code fix từ Bước 6
-- **Hành động:** chạy toàn bộ test suite của phía đã fix, không chỉ test mới; đối chiếu số test trước/sau.
+- **Hành động:** chạy toàn bộ test suite phía đã fix, không chỉ test mới; đối chiếu số test trước/sau.
 - **Ràng buộc:** không xoá/nới test nào để toàn bộ pass.
 - **Đầu ra:** toàn bộ test suite pass.
 - **Gate:** toàn bộ test pass; so với mốc `git status --porcelain` đầu bước, file đổi (`git diff --name-only`, `git ls-files --others --exclude-standard`) chỉ gồm file test (và fixture/mock).
@@ -116,18 +116,18 @@ Mỗi bước có đủ 8 trường. Bước kết thúc bằng checkpoint ngư�
 - **Đầu vào:** diff fix hoàn chỉnh từ Bước 6–7
 - **Hành động:** review correctness/kiến trúc của phần fix; chạy quality/security gate; validate lại từng finding.
 - **Ràng buộc:** chỉ đọc, không tự sửa code; chạy cả khi diff chỉ một dòng, session chính không tự đọc diff thay reviewer.
-- **Đầu ra:** danh sách finding theo severity (`core:principles`).
+- **Đầu ra:** danh sách finding theo severity.
 - **Gate:** 0 finding `blocker`.
 - **Khi fail:** còn finding `blocker` → quay lại Bước 6 sửa, review lại phần đã sửa.
-- **Evidence:** danh sách finding (severity/category/location/evidence/confidence).
+- **Evidence:** danh sách finding (severity, location, evidence).
 
 ### Bước 9 — Commit ⏸
 
 - **Thực hiện:** skill `git-workflow`
 - **Đầu vào:** diff fix hoàn chỉnh (code + test) đã qua Bước 1–8
-- **Hành động:** tóm tắt bug + root cause + fix, đề xuất commit message Conventional Commits (header EN, body VI); trình diff để người dùng duyệt.
-- **Ràng buộc:** hỏi duyệt theo `ask-user.md`; không tự commit khi chưa duyệt diff; không push trừ khi được yêu cầu; áp cả trên feature branch. Không có công cụ hỏi có lựa chọn (như Bước 5) → kết thúc lượt bằng `workflow_result` có `status: blocked`, câu hỏi ở `next_actions`; không commit; chỉ câu trả lời của người dùng ở lượt sau cho commit (`references/commit.md`).
-- **Đầu ra:** commit đã tạo (sau khi người dùng duyệt).
+- **Hành động:** tóm tắt bug + root cause + fix, đề xuất commit message Conventional Commits (header EN, body VI), trình diff để duyệt.
+- **Ràng buộc:** không tự commit khi chưa duyệt diff; không push trừ khi được yêu cầu; áp cả trên feature branch. Không có công cụ hỏi có lựa chọn → như Bước 5: kết thúc lượt bằng `workflow_result` có `status: blocked`, câu hỏi ở `next_actions`, không commit; chỉ câu trả lời của người dùng ở lượt sau cho commit (`references/commit.md`).
+- **Đầu ra:** commit đã tạo sau khi người dùng duyệt.
 - **Gate:** người dùng duyệt diff.
 - **Khi fail:** người dùng yêu cầu sửa thêm → quay lại bước người dùng chỉ định, không commit tạm.
 - **Evidence:** hash commit + message.
@@ -139,7 +139,7 @@ Mỗi bước có đủ 8 trường. Bước kết thúc bằng checkpoint ngư�
 | 5 | Giải thích root cause + evidence trích dẫn | Người dùng đồng ý root cause khớp evidence |
 | 9 | Diff fix hoàn chỉnh (code + test) | Người dùng duyệt diff |
 
-Commit/push/tag luôn qua `core:git-workflow` sau checkpoint cuối; agent không tự commit.
+Commit/push/tag qua `core:git-workflow` sau checkpoint cuối; agent không tự commit.
 
 ## Xử lý lỗi & rollback
 
@@ -152,19 +152,19 @@ Supervisor (session chính) kiểm `agent_result` của worker và giới hạn 
 | Cấm: xoá/nới điều kiện test cho qua | Từ chối, quay lại Bước 6 sửa đúng code |
 | Cấm: bỏ bước ⏸ hoặc Bước 8 vì bug "đã rõ" | Dừng, quay lại bước bị bỏ, chạy bước đó như thường, không nhận kết quả |
 
-Baseline đỏ, build/test fail, fixer `blocked`, finding `blocker`, yêu cầu mơ hồ, lần sửa thứ 3 thất bại, log tạm chưa gỡ, test đỏ lệch root cause, race/timing → `references/error-matrix.md` (Khi fail của bước vẫn là nguồn chính).
+Baseline đỏ, build/test fail, fixer `blocked`, finding `blocker`, yêu cầu mơ hồ, lần sửa thứ 3, log tạm, test đỏ lệch root cause, race/timing → `references/error-matrix.md` (Khi fail của bước vẫn là nguồn chính).
 
-- **Điều kiện dừng:** không tái hiện được bug sau khi hỏi lại; không đồng ý root cause sau nhiều vòng; `blocker` không sửa được trong phạm vi bugfix; không duyệt diff.
+- **Điều kiện dừng:** không tái hiện được bug sau khi hỏi lại; không đồng ý root cause sau nhiều vòng; `blocker` không sửa được; không duyệt diff.
 - **Rollback:** trước commit chưa có gì để rollback; huỷ giữa chừng thì người dùng tự xoá thay đổi chưa commit (workflow không tự `reset --hard`).
 
 ## Definition of Done
 
-- [ ] Baseline build/test đã đo, số mốc đã ghi — evidence: Bước 1
+- [ ] Baseline build/test đã đo, ghi số mốc — evidence: Bước 1
 - [ ] Mong đợi vs thực tế + phía BE/FE ghi rõ — evidence: Bước 2
 - [ ] Failing test tái hiện đúng bug — evidence: Bước 3
 - [ ] ≥1 evidence gắn với lỗi, log tạm đã gỡ — evidence: Bước 4
 - [ ] Root cause được người dùng xác nhận — evidence: Bước 5
-- [ ] Failing test xanh sau fix, session chính đã tự chạy lại oracle và ghi exit code — evidence: Bước 6
+- [ ] Failing test xanh sau fix, session chính đã tự chạy lại oracle, ghi exit code — evidence: Bước 6
 - [ ] Toàn bộ test suite pass — evidence: Bước 7
 - [ ] Người dùng đã duyệt diff, commit đã tạo — evidence: Bước 9
 - [ ] Mọi gate có evidence `passed`; 0 finding `blocker`

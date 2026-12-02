@@ -528,20 +528,7 @@ export default async function run({ ok, ctx }) {
     const wf = fs.readFileSync(path.join(bfDir, 'WORKFLOW.md'), 'utf8').replace(/\r\n/g, '\n');
     const matrix = fs.readFileSync(path.join(bfDir, 'references', 'error-matrix.md'), 'utf8').replace(/\r\n/g, '\n');
     const flatB = (t) => t.replace(/\s+/g, ' ');
-    // Chi tiết từng trường của bước nằm ở references/<tên>.md (mỗi `## <Trường>` ứng với một trường); ghép vào dòng trường cùng tên để pin theo bước đọc đủ nội dung.
-    const refOf = [['baseline-routing'], [], ['reproduce'], ['evidence'], ['root-cause'], ['fix'], [], [], ['commit']];
-    const rdRef = (f) => fs.readFileSync(path.join(bfDir, 'references', `${f}.md`), 'utf8').replace(/\r\n/g, '\n');
-    const secs = wf.split(/^### Bước /m).slice(1).map((s, i) => {
-      let body = s;
-      for (const r of refOf[i]) {
-        for (const sec of rdRef(r).split(/^## /m).slice(1)) {
-          const [name, ...rest] = sec.split('\n');
-          const txt = rest.join('\n').trim().replace(/^- \*\*[^*]+:\*\*\s*/, '').replace(/\n+/g, ' ');
-          body = body.replace(new RegExp(`^(- \\*\\*${name.trim()}:\\*\\*.*)$`, 'm'), (m) => `${m} ${txt}`);
-        }
-      }
-      return { head: s.split('\n')[0], body };
-    });
+    const secs = ctx.bugSteps();
     const field = (n, name) => flatB((secs[n - 1].body.split(`- **${name}:**`)[1] || '').split(/\n- \*\*/)[0]);
     ok(secs.length === 9, 'AC5.1: workflow-bugfix vẫn đúng 9 bước');
 

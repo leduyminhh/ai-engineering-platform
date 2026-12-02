@@ -77,10 +77,9 @@ export async function buildContext({ build = false, fails = [] } = {}) {
       .map((f) => fs.readFileSync(f, 'utf8').replace(/\r\n/g, '\n')).join('\n');
   };
   // Chi tiết từng trường của bước được tách sang references/<tên>.md (mỗi `## <Trường>` ứng với một trường); ghép lại vào dòng trường cùng tên để pin theo bước đọc đủ nội dung như trước.
-  const featureSteps = () => {
-    const dir = path.join(REPO_ROOT, 'workflows', 'feature');
+  const workflowSteps = (slug, refOf) => {
+    const dir = path.join(REPO_ROOT, 'workflows', slug);
     const rd = (f) => fs.readFileSync(path.join(dir, f), 'utf8').replace(/\r\n/g, '\n');
-    const refOf = [['baseline-routing'], ['clarify'], ['documents'], ['plan-step'], ['task-loop', 'ui-check'], ['final-review'], ['finish-branch']];
     return rd('WORKFLOW.md').split(/^### Bước /m).slice(1).map((s, i) => {
       let body = s;
       for (const r of refOf[i] ?? []) {
@@ -95,9 +94,11 @@ export async function buildContext({ build = false, fails = [] } = {}) {
       return { head: s.split('\n')[0], body };
     });
   };
+  const featureSteps = () => workflowSteps('feature', [['baseline-routing'], ['clarify'], ['documents'], ['plan-step'], ['task-loop', 'ui-check'], ['final-review'], ['finish-branch']]);
+  const bugSteps = () => workflowSteps('bugfix', [['baseline-routing'], [], ['reproduce'], ['evidence'], ['root-cause'], ['fix'], [], [], ['commit']]);
 
   return {
-    featureSteps,
+    featureSteps, bugSteps,
     fs, path, os, execFileSync, pathToFileURL,
     loadPlugins, loadCore, loadMarketplace, loadWorkflows, loadPublished, splitList, parseFrontmatter, loadSkillsFrom, REPO_ROOT, PLUGINS_DIR, CORE_DIR,
     checkWorkflowBody, parseSteps, stepRefs, parseRegistry, expandWorkflowDeps, missingDeps, RISKS, missingAnchors, registrySignals,
