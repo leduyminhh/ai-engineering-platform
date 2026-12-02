@@ -121,7 +121,13 @@
 **Files:**
 - Modify: `workflows/bugfix/WORKFLOW.md`
 - Modify: `workflows/bugfix/references/error-matrix.md`
-- Create: `workflows/bugfix/references/<chủ đề>.md`
+- Create: `workflows/bugfix/references/baseline-routing.md`
+- Create: `workflows/bugfix/references/commit.md`
+- Create: `workflows/bugfix/references/evidence.md`
+- Create: `workflows/bugfix/references/fix.md`
+- Create: `workflows/bugfix/references/reproduce.md`
+- Create: `workflows/bugfix/references/root-cause.md`
+- Modify: `test/context.mjs` (Ruling task 3: gộp helper ghép trường bước dùng chung)
 - Modify: `test/content/31-workflow-self-sufficient.pin.mjs`
 - Modify: `test/content/32-superpowers-gap.pin.mjs`
 - Modify: `test/content/54-bugfix-gates.pin.mjs`

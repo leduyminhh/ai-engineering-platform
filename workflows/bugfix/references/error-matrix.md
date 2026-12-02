@@ -4,6 +4,11 @@ Bổ sung cho bảng "Xử lý lỗi & rollback" trong `WORKFLOW.md`; trường 
 
 | Tình huống | Hành động |
 |---|---|
+| Baseline đỏ (Bước 1) | Build đỏ, hoặc test đỏ ngoài vùng bug → dừng `blocked`, báo người dùng; test đỏ trong vùng bug là bình thường và được ghi vào số mốc |
+| Build fail | Chẩn đoán → sửa → build lại, tính vào bộ đếm 3 lần sửa thất bại của Bước 6; đủ 3 lần → `ask_user` |
+| Test fail | Phân tích failure → sửa code (không xoá/nới test) → chạy lại, tính vào bộ đếm 3 lần sửa thất bại của Bước 6; đủ 3 lần → `ask_user` |
+| Yêu cầu mơ hồ | Dừng, hỏi lại người dùng |
+| Finding `blocker` | Chặn hoàn thành cho tới khi sửa hoặc người dùng chấp nhận rủi ro |
 | Fixer trả `blocked` (Bước 6) | Người dùng mở rộng danh sách file có xác nhận, gọi lại agent; không tự mở phạm vi |
 | Người dùng không đồng ý root cause (sau Bước 5 ⏸) | Quay lại Bước 4 thu thêm evidence hoặc xem lại giả thuyết |
 | Người dùng không duyệt diff (sau Bước 9 ⏸) | Không commit, quay lại bước người dùng yêu cầu sửa |
