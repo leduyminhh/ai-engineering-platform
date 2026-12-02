@@ -14,3 +14,9 @@ Bổ sung cho bảng "Xử lý lỗi & rollback" trong `WORKFLOW.md`; trường 
 | Build/test đỏ sau tối ưu (Bước 5) | Revert thay đổi đỏ (không `reset --hard`), thử thay đổi khác; tối đa 3 lần thất bại rồi `ask_user` |
 | Không đạt ngưỡng mục tiêu (Bước 6) | Báo rõ, quay lại Bước 4 tìm hướng khác hoặc dừng theo quyết định người dùng |
 | Người dùng không duyệt diff (sau Bước 8 ⏸) | Không commit, quay lại bước người dùng yêu cầu sửa |
+| Build fail | Chẩn đoán → sửa → build lại, tối đa 3 lần thất bại ở Bước 5 rồi `ask_user` |
+| Test fail | Phân tích failure → sửa code (không xoá/nới test) → chạy lại, tối đa 3 lần thất bại ở Bước 5 rồi `ask_user` |
+| Yêu cầu mơ hồ | Dừng, hỏi lại người dùng |
+| Finding `blocker` (Bước 7) | Quay lại Bước 5 sửa, review lại |
+| Không có số đo trước/sau trên cùng điều kiện | Dừng `blocked`, không kết luận về hiệu năng |
+| Môi trường đo thiếu (Bước 3/6, `not_run`) | Dừng `blocked`, báo người dùng cung cấp môi trường local/test; không tối ưu khi chưa có baseline |

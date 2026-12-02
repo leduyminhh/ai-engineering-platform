@@ -673,7 +673,7 @@ export default async function run({ ok, ctx }) {
     const wf = fs.readFileSync(path.join(pdir, 'WORKFLOW.md'), 'utf8').replace(/\r\n/g, '\n');
     const matrix = fs.readFileSync(path.join(pdir, 'references', 'error-matrix.md'), 'utf8').replace(/\r\n/g, '\n');
     const flatS = (t) => t.replace(/\s+/g, ' ');
-    const secs = wf.split(/^### Bước /m).slice(1).map((x) => ({ head: x.split('\n')[0], body: x }));
+    const secs = ctx.workflowSteps('performance', [['baseline-routing'], [], ['baseline'], ['profile'], ['optimize'], ['benchmark'], [], []]);
     const field = (n, name) => flatS((secs[n - 1].body.split(`- **${name}:**`)[1] || '').split(/\n- \*\*/)[0]);
     ok(secs.length === 8 && secs[0].head.includes('Baseline build/test') && secs[1].head.includes('Metric') && secs[2].head.includes('Baseline hiệu năng')
       && secs[3].head.includes('Profile') && secs[4].head.includes('Tối ưu') && secs[5].head.includes('Benchmark') && secs[7].head.includes('Commit'),

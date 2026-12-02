@@ -179,7 +179,11 @@
 - Modify: `workflows/performance/WORKFLOW.md`
 - Modify: `workflows/performance/references/error-matrix.md`
 - Modify: `workflows/performance/references/frontend.md`
-- Create: `workflows/performance/references/<chủ đề>.md`
+- Create: `workflows/performance/references/baseline-routing.md`
+- Create: `workflows/performance/references/baseline.md`
+- Create: `workflows/performance/references/profile.md`
+- Create: `workflows/performance/references/optimize.md`
+- Create: `workflows/performance/references/benchmark.md`
 - Modify: `test/content/09-backend-performance.pin.mjs`
 - Modify: `test/content/12-frontend-performance.pin.mjs`
 - Modify: `test/content/31-workflow-self-sufficient.pin.mjs`

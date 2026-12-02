@@ -7,7 +7,12 @@ export default async function run({ ok, ctx }) {
   {
     const flat23 = (t) => t.replace(/\s+/g, ' ');
     const wf23 = (id) => workflows.stages.find((s) => s.id === id);
-    const step23 = (wf, n) => (wf ? parseSteps(wf.body).find((s) => s.n === n) : undefined) ?? { title: '', body: '', checkpoint: false };
+    // Chi tiết từng trường của Bước 1/3/4/5/6 nằm ở references/; ghép lại để pin đọc đủ nội dung như trước.
+    const perfRefs23 = [['baseline-routing'], [], ['baseline'], ['profile'], ['optimize'], ['benchmark'], [], []];
+    const step23 = (wf, n) => {
+      const st = (wf ? parseSteps(wf.body).find((s) => s.n === n) : undefined) ?? { title: '', body: '', checkpoint: false };
+      return wf?.id === 'workflow-performance' ? { ...st, body: ctx.workflowSteps('performance', perfRefs23)[n - 1].body } : st;
+    };
     // Cắt đúng một trường cột 0 để assert không khớp nhầm chữ của trường khác trong cùng bước.
     const field23 = (body, name) => {
       const esc = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');

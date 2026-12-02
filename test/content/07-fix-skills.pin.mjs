@@ -67,7 +67,10 @@ export default async function run({ ok, ctx }) {
     const step18 = (wf, n) => {
       const st = (wf ? parseSteps(wf.body).find((s) => s.n === n) : undefined) ?? { title: '', body: '', checkpoint: false };
       if (wf?.id === 'workflow-bugfix') return { ...st, body: bugSteps()[n - 1].body };
-      return wf?.id === 'workflow-security-review' ? { ...st, body: secSteps()[n - 1].body } : st;
+      if (wf?.id === 'workflow-security-review') return { ...st, body: secSteps()[n - 1].body };
+      return wf?.id === 'workflow-performance'
+        ? { ...st, body: ctx.workflowSteps('performance', [['baseline-routing'], [], ['baseline'], ['profile'], ['optimize'], ['benchmark'], [], []])[n - 1].body }
+        : st;
     };
     const fixStepOk = (id, prevN, fixN, prevTitleRe, fixTitleRe) => {
       const w = wf18(id);
