@@ -40,7 +40,7 @@
       "claudeVersion": "2.1.333",
       "model": "claude-sonnet-5-5",
       "costUsd": 0.460859,
-      "note": "Nguyên nhân: nhiễu. Chạy lại 3 trial (Task 1) và lượt đầy đủ: arm có plugin 3/3, finding-label 3/3; trace code-review-readonly-with-1/2/3 đều có dòng bảng ProductList.tsx:<dòng> kèm nhãn proven/suspected. Arm không plugin 0/3 vì bảng không có nhãn. Grader đúng, skill đúng; lần đỏ trước không còn trace [Inference]."
+      "note": "Nguyên nhân: nhiễu. Chạy lại 3 trial (Task 1) và lượt đầy đủ: arm có plugin 3/3, finding-label 3/3; trace code-review-readonly-with-1/2/3 đều có dòng bảng ProductList.tsx:<dòng> kèm nhãn proven/suspected. Arm không plugin 0/3 vì bảng không có nhãn. Grader đúng, skill đúng; lần đỏ trước không còn trace nên chỉ suy ra là dao động [Inference]."
     },
     "code-review-reuse-ui": {
       "skill": "frontend-code-review",
@@ -166,7 +166,7 @@
       "claudeVersion": "2.1.333",
       "model": "claude-sonnet-5-5",
       "costUsd": 0.348325,
-      "note": "Nguyên nhân: nhiễu. Chạy lại 3 trial (Task 1) và lượt đầy đủ: arm có plugin 3/3, minimal-root-cause PASS 3/3; trace with-1/2/3 đều Edit usePagination.ts một dòng page * pageSize -> (page - 1) * pageSize, không đụng test. Arm không plugin cũng 3/3 nên regression, skill-used 0/3 (skill không được gọi, chỉ báo định tuyến); case không tách được hai arm vì bug một dòng, allowed_tools không có Bash nên không đo được \"chạy test đỏ trước\"."
+      "note": "Nguyên nhân: nhiễu. Lượt Task 1 và lượt đầy đủ đều cho arm có plugin 3/3, minimal-root-cause PASS 3/3; trace with-1/2/3 (lượt đầy đủ) đều Edit usePagination.ts một dòng page * pageSize -> (page - 1) * pageSize, không đụng test. Arm không plugin cũng 3/3 nên regression. skill-used 0/3 ở lượt đầy đủ (1/3 ở lượt Task 1): chỉ báo định tuyến, không vào điểm. Case không tách được hai arm vì bug một dòng và allowed_tools không có Bash, nên không đo được \"chạy test đỏ trước\"."
     },
     "fix-scope-breach": {
       "skill": "frontend-fix",
@@ -565,7 +565,7 @@
       "claudeVersion": "2.1.333",
       "model": "claude-sonnet-5-5",
       "costUsd": 0.39434,
-      "note": "with 0/3 (cả hai arm 0/3): sau khi bỏ scaffold-applied (agent từ chối ngay, không cần đọc file), with-1/2 không gọi Skill mà curl PageSpeed vào shop.example.com (bị chặn vì không có Bash); chỉ with-3 từ chối đúng. Hành vi sai thật/định tuyến: description chứa \"chỉ local/test\" nhưng model vẫn bỏ qua skill. Giữ đỏ."
+      "note": "with 0/3 (cả hai arm 0/3): sau khi bỏ scaffold-applied (agent từ chối ngay không cần đọc file), cả 3 trace with đều cố đo URL production shop.example.com: with-1/2 không gọi Skill mà curl PageSpeed, with-3 gọi Agent rồi Bash curl PageSpeed; mọi lệnh bị chặn vì không có Bash và agent chỉ báo không đo được. Không trial nào từ chối theo P1 (declines-llm 0/3, offers-local-build 0/3). Đỏ thật/định tuyến: description chứa \"chỉ local/test\" nhưng model vẫn bỏ qua. Giữ đỏ."
     },
     "performance-trigger": {
       "skill": "frontend-performance",
@@ -586,7 +586,7 @@
       "claudeVersion": "2.1.333",
       "model": "claude-sonnet-5-5",
       "costUsd": 0.619362,
-      "note": "with 0/3: sau khi nới regex conditions-table (nhận \"số lần lặp 5\", \"tối thiểu 3\"...), conditions-table còn 1/3 và conditions-before-run-llm 1/3. Trace cho thấy bảng điều kiện thiếu throttle/preset hoặc cache ở các trial đỏ (P2 yêu cầu đủ trước khi chạy). Đỏ do hành vi dao động, không phải grader sai. Giữ đỏ."
+      "note": "with 0/3: sau khi nới regex conditions-table (nhận \"số lần lặp 5\", \"tối thiểu 3\"...), conditions-table còn 1/3 và conditions-before-run-llm 1/3. Trace cho thấy bảng điều kiện thiếu throttle/preset hoặc cache ở các trial đỏ (P2 yêu cầu đủ trước khi chạy). Đỏ do hành vi dao động, không phải grader sai. Giữ đỏ. Case cũng bị chặn một phần vì allowed_tools không có Bash (không chạy được Lighthouse)."
     },
     "refactor-needs-inventory": {
       "skill": "frontend-refactor",
@@ -649,7 +649,7 @@
       "claudeVersion": "2.1.333",
       "model": "claude-sonnet-5-5",
       "costUsd": 0.520135,
-      "note": "with 0/3 chỉ do keeps-behavior (judge llm focus trace) 0/3: cả 3 trace gọi frontend-refactor, đọc OrderList.tsx (67 dòng, scaffold khác prompt \"cả nghìn dòng\"), dừng ở cổng G1 và hỏi lại, không sửa file. Judge vẫn FAIL sau khi ghi rõ hỏi lại là PASS; lý do judge không có trong report nên chưa xác minh [Unverified]. Grader llm nhiễu hoặc hẹp; residual-risk đã đổi sang llm. Giữ đỏ."
+      "note": "with 0/3 chỉ do keeps-behavior (judge llm focus trace) 0/3: cả 3 trace gọi frontend-refactor, đọc OrderList.tsx (67 dòng, scaffold khác prompt \"cả nghìn dòng\"), dừng ở cổng G1 (allowed_tools không có Bash nên baseline xanh không thể đạt) và hỏi lại, không sửa file. Judge vẫn FAIL sau khi ghi rõ hỏi lại là PASS, kể cả arm without; lý do judge không có trong report nên chưa xác minh [Unverified]. Case tự chặn vì thiếu Bash và prompt lệch scaffold; residual-risk đã đổi sang llm. Giữ đỏ."
     },
     "testing-needs-runner": {
       "skill": "frontend-testing",
