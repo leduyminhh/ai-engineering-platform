@@ -110,17 +110,20 @@ export default async function run({ ok, ctx }) {
   ok(s1.includes('route-đã-duyệt') && s1.includes('`error`'), 'AC3.1: Bước 1 nêu route-đã-duyệt và khoá error của route.mjs');
   ok(s1.includes('làm-trong-phiên') && s1.includes('chưa-có-quy-trình'), 'AC3.1: Bước 1 nêu giá trị làm-trong-phiên và chưa-có-quy-trình của route-đã-duyệt');
   ok(s1.includes('--log <brief.md> --chosen <id|-> [--overridden]'), 'AC5.1: Bước 1 ghi nhật ký với --chosen và --overridden');
-  ok(stepText(orch, 2).includes('--log <brief.md> --chosen <id workflow>'), 'AC5.1: Bước 2 ghi nhật ký khi workflow chưa cài');
+  // Lệnh --log của Bước 2, 3, 4 nằm ở references/routing-log.md (mục Nơi ghi); thân bước chỉ còn con trỏ có điều kiện tới đó.
+  const logRef = fs.readFileSync(path.join(REPO_ROOT, 'workflows', 'orchestrator', 'references', 'routing-log.md'), 'utf8').replace(/\r\n/g, '\n');
+  const logPoint = (n) => stepText(orch, n).includes('references/routing-log.md');
+  ok(logPoint(2) && logRef.includes('Bước 2 (chưa cài)') && logRef.includes('--log <brief.md> --chosen <id workflow>'), 'AC5.1: Bước 2 ghi nhật ký khi workflow chưa cài');
   const s3 = stepText(orch, 3);
   const h3 = fieldOf(s3.split('\n'), 'Hành động');
   ok(h3.includes('route-đã-duyệt'), 'AC3.1: Bước 3 Hành động có điều kiện route-đã-duyệt');
   ok(h3.includes('`--exclude`'), 'AC3.1: Bước 3 Hành động có điều kiện lượt đầu (không --exclude)');
   ok(h3.includes('cột Risk, không phải `rủi-ro` của brief') && h3.includes('`high`/`critical`'), 'AC3.1: Bước 3 Hành động dùng Risk của Registry và high/critical');
   ok(fieldOf(s3.split('\n'), 'Gate').includes('cột Risk, không phải `rủi-ro` của brief'), 'AC3.1: Bước 3 Gate dùng Risk của Registry');
-  ok(s3.includes('--log <brief.md> --chosen <id workflow>'), 'AC5.1: Bước 3 ghi nhật ký khi người dùng từ chối');
+  ok(logPoint(3) && logRef.includes('Bước 3 (người dùng từ chối'), 'AC5.1: Bước 3 ghi nhật ký khi người dùng từ chối');
   const cp = orch.slice(orch.indexOf('## Checkpoint'), orch.indexOf('## Xử lý lỗi'));
   ok(cp.includes('cột Risk, không phải `rủi-ro` của brief'), 'AC3.1: dòng Checkpoint dùng Risk của Registry');
-  ok(stepText(orch, 4).includes('--log <brief.md> --chosen <id đã thử> --misrouted'), 'AC3.2: Bước 4 ghi nhật ký misrouted với --chosen và --misrouted');
+  ok(logPoint(4) && logRef.includes('--log <brief.md> --chosen <id đã thử> --misrouted'), 'AC3.2: Bước 4 ghi nhật ký misrouted với --chosen và --misrouted');
   ok(stepText(orch, 4).includes('--exclude'), 'AC3.2: Bước 4 quay lại Bước 1 với --exclude');
   const s5 = stepText(orch, 5);
   ok(s5.includes('--log <brief.md> --chosen <id workflow> [--overridden] [--misrouted]'), 'AC5.1: Bước 5 có lệnh --log với [--overridden] [--misrouted]');

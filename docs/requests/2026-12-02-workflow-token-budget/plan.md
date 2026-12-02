@@ -153,6 +153,7 @@
 - Modify: `workflows/security-review/WORKFLOW.md`
 - Modify: `workflows/security-review/references/error-matrix.md`
 - Create: `workflows/security-review/references/<chủ đề>.md`
+- Modify: `test/context.mjs`
 - Modify: `test/content/31-workflow-self-sufficient.pin.mjs`
 - Modify: `test/content/55-golive-security-gate.pin.mjs`
 - Modify: `test/content/06-workflow-fixes.pin.mjs`
@@ -194,7 +195,12 @@
 **Phủ AC:** AC1.1, AC1.2, AC1.3, AC1.4, AC2.1
 **Files:**
 - Modify: `workflows/orchestrator/WORKFLOW.md`
-- Create: `workflows/orchestrator/references/<chủ đề>.md`
+- Create: `workflows/orchestrator/references/route-brief.md`
+- Create: `workflows/orchestrator/references/routing-log.md`
+- Create: `workflows/orchestrator/references/confirm.md`
+- Create: `workflows/orchestrator/references/install-check.md`
+- Create: `workflows/orchestrator/references/result-synthesis.md`
+- Create: `workflows/orchestrator/references/error-matrix.md`
 - Modify: `test/content/32-superpowers-gap.pin.mjs`
 - Modify: `test/content/36-brainstorming-routing.pin.mjs`
 - Modify: `test/content/15-workflow-pruning.pin.mjs`
