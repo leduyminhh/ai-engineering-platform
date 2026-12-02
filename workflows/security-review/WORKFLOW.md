@@ -81,7 +81,7 @@ Mỗi bước có đủ 8 trường. Bước kết thúc bằng checkpoint ngư�
 
 - **Thực hiện:** session chính
 - **Đầu vào:** finding đã validate từ Bước 4
-- **Hành động:** trình finding theo severity; người dùng chọn finding sửa ngay, finding chấp nhận rủi ro.
+- **Hành động:** trình finding theo severity; người dùng chọn finding sửa ngay, finding chấp nhận rủi ro (ghi lý do).
 - **Ràng buộc:** hỏi duyệt theo `ask-user.md` của skill `plan-execution` (bản cài: `core:plan-execution`); không tự bỏ qua finding `blocker` khi chưa có xác nhận rõ ràng của người dùng.
 - **Đầu ra:** finding chọn sửa + **danh sách file được sửa cho mỗi finding đã chọn** (đầu vào Bước 8) + finding chấp nhận rủi ro.
 - **Gate:** người dùng chọn finding cần sửa; có danh sách file được sửa.
@@ -179,7 +179,7 @@ Tình huống theo bước chưa nêu ở bảng, và điều kiện dừng → 
 - [ ] Build/test xanh sau khi sửa, gồm regression — evidence: Bước 8
 - [ ] Re-scan: finding đã sửa không còn, reviewer không báo `blocker` về correctness — evidence: Bước 9
 - [ ] Người dùng duyệt diff, commit đã tạo — evidence: Bước 10
-- [ ] Mọi gate có evidence `passed`; 0 finding `blocker` (hoặc được chấp nhận, ghi trong `remaining_risks`)
+- [ ] Mọi gate có evidence `passed`; 0 finding `blocker` (hoặc người dùng chấp nhận, ghi trong `remaining_risks`)
 
 ## Report cuối
 
@@ -197,8 +197,8 @@ workflow_result:
       status: passed       # passed | failed | not_run
       summary: "<số liệu>"
       reason: ""
-  findings: []             # severity, category, location, evidence, confidence
-  remaining_risks: []      # blocker được chấp nhận
+  findings: []             # severity, category, location, evidence, impact, recommendation, confidence
+  remaining_risks: []      # blocker được chấp nhận + lý do
   docs_updated: []
   next_actions: []         # dọn secret khỏi lịch sử git (người dùng quyết định) nếu có secret bị lộ
 ```
