@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { stripDependencies, parseArgs, buildEvalArgs, extraSkillCopies, needsShell, evalCopyFilter, reportName, staleTraces, isEvalTemp, leftoverEvalTemps, skippedCaseDirs } from '../scripts/eval-run.mjs';
+import { stripDependencies, parseArgs, buildEvalArgs, extraSkillCopies, needsShell, evalCopyFilter, reportName, staleTraces, childTmpEnv, removeAll, skippedCaseDirs } from '../scripts/eval-run.mjs';
 
 let pass = 0;
 const fails = [];
@@ -62,14 +62,23 @@ const files = ['a-with-1.jsonl', 'a-without-1.jsonl', 'ab-with-1.jsonl', 'b-with
 ok(JSON.stringify(staleTraces(files, null)) === JSON.stringify(files.slice(0, 4)), 'eval-run: lượt đầy đủ xoá mọi trace .jsonl');
 ok(JSON.stringify(staleTraces(files, ['a'])) === JSON.stringify(['a-with-1.jsonl', 'a-without-1.jsonl']), 'eval-run: --case chỉ xoá trace của case vừa chạy, không nhầm tiền tố ab');
 
-// Thư mục dọn phải nằm ngay dưới tmp; tracePath giả không được trỏ rmSync ra ngoài.
-const tmpRoot = path.join(os.tmpdir(), 'evt');
-ok(isEvalTemp(path.join(tmpRoot, 'claude-eval-1'), tmpRoot), 'eval-run: claude-eval-* dưới tmp được dọn');
-ok(!isEvalTemp(path.join(tmpRoot, 'x', 'claude-eval-1'), tmpRoot) && !isEvalTemp(path.join(path.resolve('.'), 'claude-eval-1'), tmpRoot) && !isEvalTemp(path.join(tmpRoot, 'other'), tmpRoot), 'eval-run: ngoài tmp hoặc sai tên không bị dọn');
+// Race dọn temp: mỗi lượt cho claude một thư mục temp riêng; dọn thư mục đó không được đụng sandbox của lượt chạy song song.
+const env = { PATH: 'p', TEMP: 'x' };
+const e = childTmpEnv('/run/a', env);
+ok(e.TMPDIR === '/run/a' && e.TEMP === '/run/a' && e.TMP === '/run/a' && e.PATH === 'p' && env.TEMP === 'x', 'eval-run: temp riêng đặt đủ TMPDIR/TEMP/TMP, không đổi env gốc');
 
-// Eval thoát sớm không có r.json: chỉ dọn thư mục claude-eval-* tạo sau lúc bắt đầu, không đụng thư mục của lượt khác.
-const lo = leftoverEvalTemps([{ name: 'claude-eval-new', ms: 10 }, { name: 'claude-eval-old', ms: 5 }, { name: 'other-new', ms: 10 }], 10);
-ok(lo.length === 1 && lo[0] === 'claude-eval-new', 'eval-run: thiếu r.json chỉ quét claude-eval-* mới tạo');
+const rc = fs.mkdtempSync(path.join(os.tmpdir(), 'race-'));
+try {
+  const mine = path.join(rc, 'a', 'claude-eval-1');
+  const other = path.join(rc, 'b', 'claude-eval-2');
+  fs.mkdirSync(mine, { recursive: true });
+  fs.mkdirSync(other, { recursive: true });
+  const failed = removeAll([path.join(rc, 'missing-parent', 'x'), path.join(rc, 'a')]);
+  ok(!fs.existsSync(mine) && fs.existsSync(other), 'eval-run: dọn thư mục của lượt này không xoá sandbox của lượt khác');
+  ok(failed.length === 0, 'eval-run: thư mục không tồn tại không tính là lỗi dọn');
+  const bad = removeAll([path.join(rc, 'b'), path.join(rc, 'c')], (d) => { if (d.endsWith('b')) throw new Error('EBUSY'); });
+  ok(bad.length === 1 && bad[0].endsWith('b'), 'eval-run: lỗi dọn một thư mục không bỏ dở thư mục sau và được báo lại đường dẫn');
+} finally { fs.rmSync(rc, { recursive: true, force: true }); }
 
 // AC4.4: linux-only chỉ bị bỏ trên win32 (claude eval từ chối Bash), cross-plugin bị bỏ mọi nền.
 const lx = fs.mkdtempSync(path.join(os.tmpdir(), 'lx-'));

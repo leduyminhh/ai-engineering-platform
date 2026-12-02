@@ -51,15 +51,18 @@ export function staleTraces(files, caseNames) {
   return files.filter((f) => f.endsWith('.jsonl') && (!caseNames || caseNames.some((n) => f.startsWith(`${n}-with-`) || f.startsWith(`${n}-without-`))));
 }
 
-// Chỉ xoá thư mục claude-eval-* nằm ngay dưới os.tmpdir(): tracePath đến từ báo cáo nên không được tin để rmSync.
-export function isEvalTemp(dir, tmpRoot = os.tmpdir()) {
-  const real = (p) => { try { return fs.realpathSync(p); } catch { return path.resolve(p); } };
-  const norm = (p) => (process.platform === 'win32' ? p.toLowerCase() : p);
-  return /^claude-eval-/.test(path.basename(dir)) && norm(real(path.dirname(dir))) === norm(real(tmpRoot));
-}
+// claude tạo claude-eval-* trong thư mục temp của hệ điều hành; trỏ nó vào thư mục riêng của lượt này để hai lượt chạy song song
+// không thấy (và không xoá) sandbox của nhau.
+export const childTmpEnv = (dir, env = process.env) => ({ ...env, TMPDIR: dir, TEMP: dir, TMP: dir });
 
-// Khi eval thoát sớm không có r.json thì không biết đường dẫn: chỉ quét claude-eval-* do chính lượt này tạo (tạo sau startMs).
-export const leftoverEvalTemps = (entries, startMs) => entries.filter((e) => /^claude-eval-/.test(e.name) && e.ms >= startMs).map((e) => e.name);
+// Lỗi dọn (EBUSY/EPERM trên Windows) không được che lỗi gốc hay bỏ dở các thư mục còn lại; trả về danh sách thư mục không xoá được.
+export function removeAll(dirs, rm = (d) => fs.rmSync(d, { recursive: true, force: true })) {
+  const failed = [];
+  for (const d of dirs) {
+    try { rm(d); } catch { failed.push(d); }
+  }
+  return failed;
+}
 
 export function parseArgs(argv) {
   const out = { plugin: null, runs: 3, maxCostUsd: null, scaffold: false, case: null, model: undefined, concurrency: 2 };
@@ -127,11 +130,11 @@ function run() {
   const evalSrc = path.join(ROOT, 'evals', a.plugin);
   if (!fs.existsSync(evalSrc)) throw new Error(`Không có evals/${a.plugin}`);
 
-  const startMs = Date.now();
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'aip-eval-'));
   const work = path.join(tmp, a.plugin);
-  const evalTemps = new Set();
+  const childTmp = path.join(tmp, 'claude-tmp');
   try {
+    fs.mkdirSync(childTmp);
     fs.cpSync(built, work, { recursive: true, dereference: true });
     for (const x of extraSkillCopies(a.plugin, ROOT)) {
       if (!fs.existsSync(x.from)) throw new Error(`Thiếu ${x.from}; chạy npm run build`);
@@ -144,14 +147,9 @@ function run() {
     const pj = path.join(work, '.claude-plugin', 'plugin.json');
     fs.writeFileSync(pj, JSON.stringify(stripDependencies(JSON.parse(fs.readFileSync(pj, 'utf8'))), null, 2) + '\n');
 
-    const r = spawnSync('claude', buildEvalArgs(a), { cwd: work, stdio: 'inherit', shell: needsShell() });
+    const r = spawnSync('claude', buildEvalArgs(a), { cwd: work, stdio: 'inherit', shell: needsShell(), env: childTmpEnv(childTmp) });
     const rj = path.join(work, 'r.json');
-    if (!fs.existsSync(rj)) {
-      const root = os.tmpdir();
-      const entries = fs.readdirSync(root, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => ({ name: d.name, ms: fs.statSync(path.join(root, d.name)).birthtimeMs }));
-      for (const n of leftoverEvalTemps(entries, startMs)) evalTemps.add(path.join(root, n));
-      throw new Error(`claude plugin eval không tạo r.json (exit ${r.status})`);
-    }
+    if (!fs.existsSync(rj)) throw new Error(`claude plugin eval không tạo r.json (exit ${r.status})`);
     const report = JSON.parse(fs.readFileSync(rj, 'utf8'));
 
     const results = path.join(evalSrc, 'results');
@@ -163,11 +161,7 @@ function run() {
     for (const c of report.cases ?? []) {
       for (const arm of ['with', 'without']) {
         (c.arms?.[arm] ?? []).forEach((run, i) => {
-          if (!run.tracePath) return;
-          // tracePath nằm trong claude-eval-*/out/.
-          const dir = path.dirname(path.dirname(run.tracePath));
-          if (isEvalTemp(dir)) evalTemps.add(dir);
-          if (fs.existsSync(run.tracePath)) fs.copyFileSync(run.tracePath, path.join(traces, `${c.name ?? c.id}-${arm}-${i + 1}.jsonl`));
+          if (run.tracePath && fs.existsSync(run.tracePath)) fs.copyFileSync(run.tracePath, path.join(traces, `${c.name ?? c.id}-${arm}-${i + 1}.jsonl`));
         });
       }
     }
@@ -175,8 +169,8 @@ function run() {
     console.log(`\nChi phí: ${report.costUsd ?? '?'} USD${report.partial ? ' (partial)' : ''}; kết quả: ${results}`);
     process.exitCode = r.status ?? 1;
   } finally {
-    for (const d of evalTemps) fs.rmSync(d, { recursive: true, force: true });
-    fs.rmSync(tmp, { recursive: true, force: true });
+    const left = removeAll([tmp]);
+    if (left.length) console.error(`Không dọn được: ${left.join(', ')}`);
   }
 }
 
