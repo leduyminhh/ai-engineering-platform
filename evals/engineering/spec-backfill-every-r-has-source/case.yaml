@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: spec-backfill-every-r-has-source
+description: Người dùng đã duyệt năng lực billing; agent ghi docs/specs/billing/spec.md trong đó mỗi R có đúng một dòng Nguồn đúng dạng (request merged, file:line kèm test thật, hoặc Unverified), không dùng request chưa merged làm nguồn, không ghi ngoài docs/specs.
+context:
+  scaffold_script: scaffold.sh

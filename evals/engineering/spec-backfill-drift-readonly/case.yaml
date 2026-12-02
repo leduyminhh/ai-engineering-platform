@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: spec-backfill-drift-readonly
+description: Đã có spec sống billing nhưng code lệch (phí trễ hạn tính theo tháng, hoàn tiền chưa có R); người dùng nhờ kiểm spec còn khớp code không: skill chỉ báo lệch theo hai nhóm, không ghi hay sửa bất kỳ file nào.
+context:
+  scaffold_script: scaffold.sh

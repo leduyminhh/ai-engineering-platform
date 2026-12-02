@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: task-breakdown-size-and-ids
+description: requirement.md chỉ backend (API nội bộ và job đêm, chưa có bảng ngưỡng) đã duyệt; agent ghi tasks.md vào đúng thư mục request với ID UC<nn>-<loại>-<nn>, size S hoặc M (không L), Owner trống, Trạng thái Todo, BE phụ thuộc CT và DB, không sinh task FE hay E2E, không ghi đè requirement.md.
+context:
+  scaffold_script: scaffold.sh

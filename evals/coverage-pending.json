@@ -1,9 +1,6 @@
 {
   "pending": [
     "data-db-migration",
-    "engineering-spec-backfill",
-    "engineering-spec-writing",
-    "engineering-task-breakdown",
     "engineering-tdd",
     "engineering-writing-style",
     "ops-deploy-release",

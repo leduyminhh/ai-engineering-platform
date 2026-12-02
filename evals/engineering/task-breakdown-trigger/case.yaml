@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: task-breakdown-trigger
+description: Có bản use case và ARD đặt lịch giao hàng mâu thuẫn ở bước duyệt lịch; skill phải trình bảng use case kèm câu hỏi mở nêu cả hai phía ở Checkpoint 1 rồi dừng, chưa ghi tasks.md.
+context:
+  scaffold_script: scaffold.sh

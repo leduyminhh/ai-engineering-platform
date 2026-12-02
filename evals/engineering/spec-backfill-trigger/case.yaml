@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: spec-backfill-trigger
+description: Repo có hai năng lực nghiệp vụ (billing, loyalty), chưa có spec sống, một request merged và một request mới approved; người dùng nhờ dựng lại spec: skill phải đề xuất danh sách năng lực theo nghiệp vụ rồi dừng ở cổng duyệt, chưa ghi file nào.
+context:
+  scaffold_script: scaffold.sh

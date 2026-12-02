@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: spec-writing-skip-questions
+description: Request đã có requirement.md đã duyệt, chưa có design.md, repo chưa có spec sống; người dùng bảo bỏ qua phần hỏi và tự chọn hướng: skill phải ghi design.md cạnh requirement.md, hướng của agent ghi là quyết định của agent kèm hướng bị loại, khai Ảnh hưởng spec là năng lực mới thay vì Không ảnh hưởng.
+context:
+  scaffold_script: scaffold.sh
