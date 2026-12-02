@@ -5,6 +5,15 @@ Sau khi thu thập findings từ SonarQube ([sonarqube.md](sonarqube.md)), Black
 chạy một vòng chung để triage và xử lý nhất quán. Con người giữ chốt: **duyệt diff trước merge/push**
 (protected branch: mỗi commit).
 
+## Mục lục
+
+- Vòng xử lý
+- Bảng quyết định: tự sửa vs người quyết
+- Nhãn go-live: FP, chấp nhận rủi ro, suppress
+- Finding từ pentest
+- Fix-từ-report (áp fix từ một report cũ)
+- Ranh giới an toàn (nhắc lại)
+
 ## Vòng xử lý
 
 1. **Gộp findings mọi nguồn** vào một danh sách chung, mỗi mục có: nguồn (Sonar / Black Duck / Trivy /

@@ -3,6 +3,18 @@
 Dùng ở bước **A6** (chế độ `adopt`). Chỉ có template cho Spring Boot 3 + PostgreSQL; stack khác sinh layout trung tính
 và hỏi người dùng. Template **chưa được pilot** trên project thật.
 
+## Mục lục
+
+- Mô hình
+- Ma trận file
+- Placeholder
+- Làm sạch DDL baseline
+- Baseline Flyway — luôn ship V0, bật baseline-on-migrate theo môi trường
+- Liquibase với DB đã có dữ liệu
+- Lưu ý dependency
+- Flyway và `CREATE INDEX CONCURRENTLY`
+- Kiểm khi pilot
+
 ## Mô hình
 
 Module `<app>-db-migration` là một **job** (`WebApplicationType.NONE`) chạy trước khi app chính lên. App chính dùng

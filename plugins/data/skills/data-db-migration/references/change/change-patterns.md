@@ -11,6 +11,19 @@ không còn dùng cấu trúc cũ đã deploy hết mọi môi trường.
 
 Mức khoá của từng lệnh: [lock-risk-postgres.md](lock-risk-postgres.md). Ví dụ dùng bảng `invoice`.
 
+## Mục lục
+
+- Backfill theo lô
+- Thêm bảng
+- Thêm cột nullable
+- Thêm cột NOT NULL
+- Đổi tên cột
+- Đổi kiểu cột
+- Thêm index
+- Thêm unique
+- Thêm FK
+- Drop cột / bảng
+
 ## Backfill theo lô
 
 Mặc định Flyway bọc **mỗi migration** trong một transaction

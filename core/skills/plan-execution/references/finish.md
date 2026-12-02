@@ -3,6 +3,16 @@
 Chạy sau khi review cuối sạch (không còn blocker/major mở **trong phạm vi**, hoặc phần còn lại đã có `Ruling:`/được người dùng chấp nhận). Mục tiêu: đưa
 nhánh về trạng thái người dùng có thể quyết định, không tự merge hay push thay họ.
 
+## Mục lục
+
+- Thứ tự
+- Merge local theo khoá
+- Chi tiết từng lựa chọn
+- Xoá và huỷ
+- Dọn theo khoá
+- Đóng phiên con
+- Ghi nhận
+
 ## Thứ tự
 
 1. **Cập nhật docs.** Docs của thay đổi (README, hướng dẫn, `design.md`/`requirement.md` đổi trạng thái) theo đúng

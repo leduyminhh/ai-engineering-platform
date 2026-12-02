@@ -4,6 +4,17 @@ Tài liệu tham chiếu cho `frontend-e2e-testing`, cổng E1 và quy tắc E-r
 `playwright.config.ts` dựng sẵn; bảng và mã dưới đây là mẫu để agent bám theo, luôn đọc config thật của project
 trước khi sửa.
 
+## Mục lục
+
+- 1. Vị trí e2e theo kiến trúc
+- 2. Config mẫu
+- 3. Chặn host không phải local/test (E-r3)
+- 4. Đăng nhập một lần (E-r4)
+- 5. Evidence (E-r6)
+- 6. Môi trường (E1)
+- 7. Dependency (E-r7)
+- 8. Nguồn đối chiếu
+
 ## 1. Vị trí e2e theo kiến trúc
 
 Lấy từ các template ở `architecture/react-<feature-based|fsd|micro-frontend>.template.md` và

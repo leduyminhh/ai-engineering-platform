@@ -5,6 +5,21 @@ Session chính chạy giao thức này cho từng task của `plan.md`, lần l�
 Mọi lệnh chạy từ gốc project, gọi thẳng `node <thư mục skill plan-execution>/scripts/<script>.mjs …` (không prefix `cd … &&`, không bọc PowerShell: quyền `Bash(node *)` theo mẫu lệnh sẽ không khớp); đường dẫn
 `plan.md` tương đối theo gốc project (script tự tính workspace `.aip/` từ plan).
 
+## Mục lục
+
+- Rà plan trước khi chạy
+- Các bước của một task
+- Nhận review
+- Vòng sửa
+- Breaker và `Ruling:`
+- Báo tiến độ
+- Part vướng
+- Cỡ task và review từng task
+- Gom task nhỏ
+- Chế độ part
+- Review cuối và các điểm cố định
+- Ledger
+
 ## Rà plan trước khi chạy
 
 Một lượt đọc `plan.md` trước Task 1, ghi kết quả vào ledger bằng một dòng `Ruling:` nếu có quyết định:

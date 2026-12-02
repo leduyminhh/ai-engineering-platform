@@ -4,6 +4,20 @@ Dùng sau khi đã đọc `commit-convention.md`, khi staged diff cần chọn t
 Ưu tiên template NHỎ NHẤT giải thích được thay đổi mà không giấu ngữ cảnh review
 hay migration quan trọng.
 
+## Mục lục
+
+- Chọn cỡ commit
+- Daily commit (small/medium)
+- Structured body (khi có nhiều loại thay đổi)
+- Multi-module (một thay đổi chạm nhiều tầng)
+- Long body (large/breaking, hoặc mục ≥3 bullet dày)
+- Refactor
+- Fix (khi đã biết root cause)
+- Breaking change
+- Large architecture commit
+- Pull Request notes
+- Chuẩn chất lượng
+
 ## Chọn cỡ commit
 
 - `small`: một thay đổi tập trung, title đủ nói hết, không cần body dài.

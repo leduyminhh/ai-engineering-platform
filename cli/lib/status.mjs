@@ -129,8 +129,10 @@ export function buildStatus({ docsRoot, runsRoot, request, now = Date.now(), sta
       ? (planText ? parsePartition(planText) : []).map((t) => ({ ...t, files: t.files.map((f) => original.get(f) ?? f) }))
       : [...new Set(lg.lines.map((l) => l.match(/^Task (\d+): (?:start|review|complete)\b/)?.[1]).filter(Boolean))]
         .map((n) => ({ n: Number(n), title: 'theo requirement.md', files: [], consumes: new Set(), produces: new Set() }));
-    const branch = id === 'root' ? rootBranch : `worktree-${slug}-p${nnOf(id)}`;
-    const log = id === 'root' ? null : tryGit(git, ['log', '--format=%H%x09%ct%x09%s', `${rootBranch}..${branch}`], docsRoot);
+    // Part tuần tự hoặc phiên riêng không worktree commit thẳng lên nhánh gốc, nên chỉ coi là nhánh part khi nhánh đó tồn tại.
+    const partBranch = `worktree-${slug}-p${nnOf(id)}`;
+    const branch = id !== 'root' && tryGit(git, ['rev-parse', '--verify', '--quiet', `refs/heads/${partBranch}`], docsRoot) ? partBranch : rootBranch;
+    const log = branch === rootBranch ? null : tryGit(git, ['log', '--format=%H%x09%ct%x09%s', `${rootBranch}..${branch}`], docsRoot);
     const commits = linesOf(log).map((l) => l.split('\t')).filter((c) => c.length >= 3)
       .map(([hash, ct, ...s]) => ({ hash, ts: new Date(Number(ct) * 1000).toISOString(), subject: s.join('\t') }));
     const done = new Set(lg.lines.map((l) => l.match(/^Task (\d+): complete\b/)?.[1]).filter(Boolean));

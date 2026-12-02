@@ -3,6 +3,14 @@
 Mục tiêu của bước Sonar: rút một danh sách findings chất lượng/bảo mật **có vị trí file:line** để gộp cùng
 Black Duck rồi triage. Có **hai cách thu thập, KHÔNG dùng web API**.
 
+## Mục lục
+
+- Cách thu thập
+- Phân loại finding
+- Tự sửa an toàn vs cần người review
+- Ranh giới (nhắc lại)
+- Đọc cho ngưỡng go-live
+
 ## Cách thu thập
 
 ### (a) Chạy `sonar-scanner` tại chỗ

@@ -110,6 +110,7 @@ không cần khai báo model riêng cho từng task.
 ## Tham chiếu
 
 - [references/task-loop.md](references/task-loop.md): giao thức từng task, vòng sửa, breaker, ledger.
+- [references/task-size.md](references/task-size.md): cách đọc bốn điều kiện cỡ Nhỏ và cách đối chiếu diff sau commit của task cỡ Nhỏ.
 - [references/prompts/implementer.md](references/prompts/implementer.md), [task-review.md](references/prompts/task-review.md),
   [re-review.md](references/prompts/re-review.md), [final-review.md](references/prompts/final-review.md): mẫu prompt giao việc.
 - [references/inline.md](references/inline.md): chế độ inline, session chính tự thực thi plan; dòng ledger inline cần `tests: <lệnh> exit 0`.

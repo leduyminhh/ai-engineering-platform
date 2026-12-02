@@ -12,6 +12,16 @@ project thắng — `init` không ghi đè nên file đó là khung project đan
 `artifact-templates`, vẫn viết theo `_TEMPLATE.md` của project, nêu chỗ khác trong báo cáo và gợi ý người dùng cập
 nhật; KHÔNG tự ghi đè `_TEMPLATE.md`. Chỉ khi project chưa có `_TEMPLATE.md` mới dùng khung MADR của core.
 
+## Mục lục
+
+- Các mục của ADR
+- Đánh số (numbering convention)
+- Status + supersede
+- Ghi hệ quả trung thực (residual risk)
+- Link spec / contract / data-model
+- Ví dụ rút gọn
+- Checklist (Definition of Done cho ADR)
+
 ## Các mục của ADR
 
 1. **Tiêu đề** — `# ADR-<số>: <tiêu đề quyết định>`. Tiêu đề là **quyết định**, không phải chủ đề

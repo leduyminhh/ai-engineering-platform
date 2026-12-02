@@ -2,6 +2,13 @@
 
 Dùng khi giao prompt tổng hợp và prompt nhóm module (dán nguyên khung vào prompt). Ngôn ngữ theo đầu vào; mặc định tiếng Việt có dấu.
 
+## Mục lục
+
+- Khung README module
+- Khung README root
+- Bốn file project-knowledge
+- Luật file có sẵn (README, project-knowledge)
+
 ## Khung README module
 
 ```markdown
