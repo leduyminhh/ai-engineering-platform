@@ -13,7 +13,7 @@ export default async function run({ ok, ctx }) {
   ok(at(mech) !== -1 && at(mech) < mech.indexOf('git merge --no-ff --no-commit'),
     'AC1.1, AC4.1: "Merge local theo khoá" chuyển nhánh bằng git checkout <nhánh gốc> trước git merge --no-ff --no-commit (checkout lỗi là lỗi chặn)');
 
-  const mirrors = ['workflows/feature/WORKFLOW.md', 'workflows/feature/references/error-matrix.md', 'docs/specs/workflows/spec.md'];
+  const mirrors = ['workflows/feature/references/checkpoints.md', 'workflows/feature/references/error-matrix.md', 'docs/specs/workflows/spec.md'];
   const missing = mirrors.filter((p) => !/MERGE_HEAD/.test(read(p)));
   ok(missing.length === 0, `AC3.1, AC4.1: WORKFLOW.md, error-matrix.md và spec R7 nêu MERGE_HEAD (--abort chỉ khi có merge)${missing.length ? ` (thiếu ở: ${missing.join(', ')})` : ''}`);
 }

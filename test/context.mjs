@@ -76,8 +76,28 @@ export async function buildContext({ build = false, fails = [] } = {}) {
     return [path.join(dir, 'WORKFLOW.md'), ...refs.map((f) => path.join(refDir, f))]
       .map((f) => fs.readFileSync(f, 'utf8').replace(/\r\n/g, '\n')).join('\n');
   };
+  // Chi tiết từng trường của bước được tách sang references/<tên>.md (mỗi `## <Trường>` ứng với một trường); ghép lại vào dòng trường cùng tên để pin theo bước đọc đủ nội dung như trước.
+  const featureSteps = () => {
+    const dir = path.join(REPO_ROOT, 'workflows', 'feature');
+    const rd = (f) => fs.readFileSync(path.join(dir, f), 'utf8').replace(/\r\n/g, '\n');
+    const refOf = [['baseline-routing'], ['clarify'], ['documents'], ['plan-step'], ['task-loop', 'ui-check'], ['final-review'], ['finish-branch']];
+    return rd('WORKFLOW.md').split(/^### Bước /m).slice(1).map((s, i) => {
+      let body = s;
+      for (const r of refOf[i] ?? []) {
+        for (const sec of rd(`references/${r}.md`).split(/^## /m).slice(1)) {
+          const [name, ...rest] = sec.split('\n');
+          const txt = rest.join('\n').trim().replace(/^- \*\*[^*]+:\*\*\s*/, '').replace(/\n+/g, ' ');
+          const isField = ['Thực hiện', 'Đầu vào', 'Hành động', 'Ràng buộc', 'Đầu ra', 'Gate', 'Khi fail', 'Evidence'].includes(name.trim());
+          const re = new RegExp(`^(- \\*\\*${isField ? name.trim() : 'Hành động'}:\\*\\*.*)$`, 'm');
+          body = body.replace(re, (m) => `${m} ${txt}`);
+        }
+      }
+      return { head: s.split('\n')[0], body };
+    });
+  };
 
   return {
+    featureSteps,
     fs, path, os, execFileSync, pathToFileURL,
     loadPlugins, loadCore, loadMarketplace, loadWorkflows, loadPublished, splitList, parseFrontmatter, loadSkillsFrom, REPO_ROOT, PLUGINS_DIR, CORE_DIR,
     checkWorkflowBody, parseSteps, stepRefs, parseRegistry, expandWorkflowDeps, missingDeps, RISKS, missingAnchors, registrySignals,

@@ -1,6 +1,6 @@
 // Pin nội dung: sửa lỗi workflow (major, P2, P3).
 export default async function run({ ok, ctx }) {
-  const { fs, path, REPO_ROOT, PLUGINS_DIR, parseSteps, stepRefs, frontmatter, workflows } = ctx;
+  const { fs, path, REPO_ROOT, PLUGINS_DIR, parseSteps, stepRefs, frontmatter, workflows, wfText } = ctx;
 
   // 15. SOURCE: workflow — sửa lỗi major không phụ thuộc skill draft (spec 2026-09-29 §5.3 WF7, WF4, WF3; lỗi D7–D10)
   {
@@ -80,8 +80,9 @@ export default async function run({ ok, ctx }) {
         const doers = refs17.find((r) => r.n === st.n)?.agents ?? [];
         if (!doers.some((a) => a === 'backend-test-writer' || a === 'frontend-test-writer')) continue;
         matched += 1;
-        const gate = flat17((st.body.split('**Gate:**')[1] ?? '').split('\n- **')[0]);
-        const evidence = flat17((st.body.split('**Evidence:**')[1] ?? '').split('\n- **')[0]);
+        const stBody = w17.id === 'workflow-feature' ? ctx.featureSteps()[st.n - 1].body : st.body;
+        const gate = flat17((stBody.split('**Gate:**')[1] ?? '').split('\n- **')[0]);
+        const evidence = flat17((stBody.split('**Evidence:**')[1] ?? '').split('\n- **')[0]);
         ok(gate.includes('git diff --name-only') && gate.includes('đầu bước') && /file test/.test(gate) && evidence.includes('đầu bước'),
           `${w17.id} bước ${st.n}: Gate/Evidence kiểm file thay đổi so với đầu bước, chỉ chứa file test`);
       }
@@ -103,7 +104,7 @@ export default async function run({ ok, ctx }) {
     for (const id of ['workflow-feature', 'workflow-bugfix']) {
       const w = wf17(id);
       const s1 = step17(w, 1);
-      ok(/^Baseline/.test(s1.title) && flat17(s1.body).includes('session chính') && flat17(w?.body ?? '').includes('Baseline đỏ'),
+      ok(/^Baseline/.test(s1.title) && flat17(s1.body).includes('session chính') && flat17(id === 'workflow-feature' ? wfText('feature') : (w?.body ?? '')).includes('Baseline đỏ'),
         `${id}: Bước 1 là Baseline build/test do session chính đo, có hàng lỗi Baseline đỏ`);
       ok(flat17((w?.body ?? '').split('## Điều kiện tiên quyết')[1]?.split('## Các bước')[0] ?? '').includes('ở Bước 1'),
         `${id}: tiền điều kiện Baseline nêu được đo ở Bước 1`);

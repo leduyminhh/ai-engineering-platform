@@ -70,8 +70,7 @@ export default async function run({ ok, ctx }) {
   ok(nRows >= 4 && nRows <= 7, `AC2.3: bảng tự biện minh không tăng so với 7 dòng hiện có (có ${nRows})`);
   const finalReview = read(`${PE}/references/prompts/final-review.md`);
   ok(/đọc kỹ[^\n]*cỡ nhỏ/i.test(finalReview), 'AC2.3: final-review.md bảo reviewer đọc kỹ diff task ghi "cỡ nhỏ"');
-  const wf = read('workflows/feature/WORKFLOW.md');
-  const wfStep5 = (wf.split(/^### Bước /m).find((s) => s.startsWith('5 — ')) || '').replace(/\s+/g, ' ');
+  const wfStep5 = ctx.featureSteps()[4].body.replace(/\s+/g, ' ');
   ok(/Cỡ task và review từng task/.test(wfStep5) && /cỡ Nhỏ.{0,400}bỏ task review/.test(wfStep5),
     'AC2.3: Bước 5 workflow-feature trỏ mục cỡ task và cho task cỡ Nhỏ bỏ review từng task');
 

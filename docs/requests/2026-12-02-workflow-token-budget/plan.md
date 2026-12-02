@@ -76,8 +76,31 @@
 **Files:**
 - Modify: `workflows/feature/WORKFLOW.md`
 - Modify: `workflows/feature/references/error-matrix.md`
-- Create: `workflows/feature/references/<chủ đề>.md` (tên do implementer chọn, vd `task-loop.md`, `finish.md`, `ui-check.md`)
-- Modify (khi đỏ vì câu đã chuyển): các pin feature ở Bản đồ file
+- Create: `workflows/feature/references/baseline-routing.md`
+- Create: `workflows/feature/references/checkpoints.md`
+- Create: `workflows/feature/references/clarify.md`
+- Create: `workflows/feature/references/documents.md`
+- Create: `workflows/feature/references/final-review.md`
+- Create: `workflows/feature/references/finish-branch.md`
+- Create: `workflows/feature/references/plan-step.md`
+- Create: `workflows/feature/references/task-loop.md`
+- Create: `workflows/feature/references/ui-check.md`
+- Modify: `test/context.mjs` (Ruling task 2: helper featureSteps)
+- Modify: `test/content/06-workflow-fixes.pin.mjs`
+- Modify: `test/content/08-publish.pin.mjs`
+- Modify: `test/content/14-task-breakdown-integration.pin.mjs`
+- Modify: `test/content/31-workflow-self-sufficient.pin.mjs`
+- Modify: `test/content/33-request-parts.pin.mjs`
+- Modify: `test/content/37-eval-findings.pin.mjs`
+- Modify: `test/content/38-scope-discipline.pin.mjs`
+- Modify: `test/content/41-finish-merge-edge-cases.pin.mjs`
+- Modify: `test/content/43-progress-plan-quality.pin.mjs`
+- Modify: `test/content/48-ask-execution-mode.pin.mjs`
+- Modify: `test/content/48-enrich-core.pin.mjs`
+- Modify: `test/content/53-reasoning-review.pin.mjs`
+- Modify: `test/content/54-codegen-compat.pin.mjs`
+- Modify: `test/content/54-frontend-ui-verify.pin.mjs`
+- Modify: `test/content/57-fe-ui-inventory.pin.mjs`
 - Test: `test/contract/50-workflows.contract.mjs`
 
 **Interfaces:**
@@ -99,7 +122,13 @@
 - Modify: `workflows/bugfix/WORKFLOW.md`
 - Modify: `workflows/bugfix/references/error-matrix.md`
 - Create: `workflows/bugfix/references/<chủ đề>.md`
-- Modify (khi đỏ vì câu đã chuyển): các pin bugfix ở Bản đồ file
+- Modify: `test/content/31-workflow-self-sufficient.pin.mjs`
+- Modify: `test/content/32-superpowers-gap.pin.mjs`
+- Modify: `test/content/54-bugfix-gates.pin.mjs`
+- Modify: `test/content/57-fe-ui-inventory.pin.mjs`
+- Modify: `test/content/06-workflow-fixes.pin.mjs`
+- Modify: `test/content/07-fix-skills.pin.mjs`
+- Modify: `test/content/08-publish.pin.mjs`
 - Test: `test/contract/50-workflows.contract.mjs`
 
 **Interfaces:**
@@ -118,7 +147,10 @@
 - Modify: `workflows/security-review/WORKFLOW.md`
 - Modify: `workflows/security-review/references/error-matrix.md`
 - Create: `workflows/security-review/references/<chủ đề>.md`
-- Modify (khi đỏ vì câu đã chuyển): các pin security-review ở Bản đồ file
+- Modify: `test/content/31-workflow-self-sufficient.pin.mjs`
+- Modify: `test/content/55-golive-security-gate.pin.mjs`
+- Modify: `test/content/06-workflow-fixes.pin.mjs`
+- Modify: `test/content/07-fix-skills.pin.mjs`
 - Test: `test/contract/50-workflows.contract.mjs`
 
 **Interfaces:**
@@ -137,7 +169,10 @@
 - Modify: `workflows/performance/references/error-matrix.md`
 - Modify: `workflows/performance/references/frontend.md`
 - Create: `workflows/performance/references/<chủ đề>.md`
-- Modify (khi đỏ vì câu đã chuyển): các pin performance ở Bản đồ file
+- Modify: `test/content/09-backend-performance.pin.mjs`
+- Modify: `test/content/12-frontend-performance.pin.mjs`
+- Modify: `test/content/31-workflow-self-sufficient.pin.mjs`
+- Modify: `test/content/07-fix-skills.pin.mjs`
 - Test: `test/contract/50-workflows.contract.mjs`
 
 **Interfaces:**
@@ -154,7 +189,10 @@
 **Files:**
 - Modify: `workflows/orchestrator/WORKFLOW.md`
 - Create: `workflows/orchestrator/references/<chủ đề>.md`
-- Modify (khi đỏ vì câu đã chuyển): các pin và contract orchestrator ở Bản đồ file
+- Modify: `test/content/32-superpowers-gap.pin.mjs`
+- Modify: `test/content/36-brainstorming-routing.pin.mjs`
+- Modify: `test/content/15-workflow-pruning.pin.mjs`
+- Modify: `test/contract/55-routing.contract.mjs`
 - Test: `test/contract/50-workflows.contract.mjs`, `test/route.test.mjs`
 
 **Interfaces:**

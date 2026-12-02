@@ -47,7 +47,7 @@ export default async function run({ ok, ctx }) {
       ok(offWf19.includes(`workflows/${w}`), `offeredCatalog: vẫn offer workflows/${w} (closure agent frontend đã publish)`);
     }
     const feat19 = wf19('workflow-feature');
-    const fS2 = step19(feat19, 2), fS4 = step19(feat19, 5), fS5 = fS4; // Bước 5 mới gộp implement + test trong vòng task
+    const fS2 = step19(feat19, 2), fS4 = { ...step19(feat19, 5), body: ctx.featureSteps()[4].body }, fS5 = fS4; // Bước 5 mới gộp implement + test trong vòng task
     ok(/^Làm rõ/.test(fS2.title) && flat19(fS2.body).includes('schema') && flat19(fS2.body).includes('`data-db-migration`'),
       'workflow-feature Bước 2: phạm vi có đổi schema → dừng, đề xuất skill data-db-migration trước');
     // Integrator nối vào component do implementer dựng, nên phải chạy SAU, không song song.
@@ -88,7 +88,7 @@ export default async function run({ ok, ctx }) {
     ok(field19(fS4.body, 'Khi fail').includes('codegen') && field19(fS4.body, 'Khi fail').includes('blocked'),
       'workflow-feature Bước 5: Khi fail xử lý integrator trả blocked vì thiếu codegen/thư viện data');
     for (const [name, w] of [['workflow-feature', feat19]]) {
-      const b = w?.body ?? '';
+      const b = w ? fs.readFileSync(path.join(REPO_ROOT, 'workflows', 'feature', 'references', 'checkpoints.md'), 'utf8') + '\n## Report' : '';
       const i = b.indexOf('## Definition of Done'), j = b.indexOf('## Report');
       ok(i !== -1 && j > i && flat19(b.slice(i, j)).includes('e2e `not_run`'), `${name}: Definition of Done có ngoại lệ e2e not_run`);
     }

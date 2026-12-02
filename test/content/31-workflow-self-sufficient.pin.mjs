@@ -1,6 +1,6 @@
 // Pin: workflow tự đủ (docs/requests/2026-10-26-workflow-self-sufficient). Task 1: check-request kiểm kind của task + plan template (AC2.1).
 export default async function run({ ok, ctx }) {
-  const { fs, path, os, REPO_ROOT, pathToFileURL } = ctx;
+  const { fs, path, os, REPO_ROOT, pathToFileURL, featureSteps, wfText } = ctx;
   // Quét nội dung không lọc theo đuôi file; file nhị phân (có NUL hoặc không phải UTF-8 hợp lệ) trả null để bỏ qua.
   const utf8 = new TextDecoder('utf-8', { fatal: true });
   const readUtf8 = (f) => {
@@ -141,9 +141,8 @@ export default async function run({ ok, ctx }) {
 
   // AC1.1, AC1.3, AC1.4, AC2.2: workflow-feature Bước 1–4 mới (làm rõ ở session chính → tài liệu → plan)
   {
-    const wfRaw = fs.readFileSync(path.join(REPO_ROOT, 'workflows', 'feature', 'WORKFLOW.md'), 'utf8').replace(/\r\n/g, '\n');
     const flatW = (t) => t.replace(/\s+/g, ' ');
-    const secs = wfRaw.split(/^### Bước /m).slice(1).map((s) => ({ head: s.split('\n')[0], body: s }));
+    const secs = featureSteps();
     const heads = secs.slice(0, 4).map((s) => s.head).join('|');
     ok(heads === '1 — Baseline build/test|2 — Làm rõ & cỡ việc ⏸|3 — Tài liệu ⏸|4 — Plan ⏸',
       'AC1.1: workflow-feature 4 bước đầu là Baseline, Làm rõ & cỡ việc ⏸, Tài liệu ⏸, Plan ⏸');
@@ -172,9 +171,9 @@ export default async function run({ ok, ctx }) {
 
   // AC3.1, AC3.5, AC4.1, AC4.2, AC4.3: workflow-feature đúng 7 bước (Bước 5–7 mới: vòng task, review cuối, kết thúc nhánh)
   {
-    const wfRaw = fs.readFileSync(path.join(REPO_ROOT, 'workflows', 'feature', 'WORKFLOW.md'), 'utf8').replace(/\r\n/g, '\n');
+    const wfRaw = wfText('feature');
     const flatW = (t) => t.replace(/\s+/g, ' ');
-    const secs = wfRaw.split(/^### Bước /m).slice(1).map((s) => ({ head: s.split('\n')[0], body: s }));
+    const secs = featureSteps();
     ok(secs.map((s) => s.head).join('|') === '1 — Baseline build/test|2 — Làm rõ & cỡ việc ⏸|3 — Tài liệu ⏸|4 — Plan ⏸|5 — Vòng task|6 — Review cuối|7 — Kết thúc nhánh ⏸',
       'AC3.1: workflow-feature đúng 7 bước, Bước 5–7 là Vòng task, Review cuối, Kết thúc nhánh ⏸');
     const field = (s, name) => flatW((s.body.split(`- **${name}:**`)[1] || '').split(/\n- \*\*/)[0]);
