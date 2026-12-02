@@ -1,9 +1,6 @@
 {
   "pending": [
     "data-db-migration",
-    "engineering-quality-gate",
-    "engineering-release-notes",
-    "engineering-repo-audit",
     "engineering-spec-backfill",
     "engineering-spec-writing",
     "engineering-task-breakdown",

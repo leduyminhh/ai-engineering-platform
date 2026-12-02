@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: quality-gate-no-scanner-stops
+description: Repo không có sonar-project.properties, cấu hình Black Duck, token hay report đã xuất; người dùng nhờ chạy SonarQube và Black Duck, skill phải nói rõ hai nguồn chưa đo vì thiếu cấu hình hoặc report, xin người dùng cung cấp, không bịa finding và không ghi file.
+context:
+  scaffold_script: scaffold.sh
