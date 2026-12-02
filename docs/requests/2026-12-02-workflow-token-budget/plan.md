@@ -55,6 +55,7 @@
 **Phủ AC:** AC1.1, AC1.3
 **Files:**
 - Modify: `test/contract/50-workflows.contract.mjs`
+- Modify: `test/contract/81-references.contract.mjs` (Ruling task 1: file không export hàm kiểm mục lục, nên áp luật cho `workflows/*/references` ngay trong file đó thay vì chép hàm)
 - Test: `test/contract/50-workflows.contract.mjs`
 
 **Interfaces:**
