@@ -1,9 +1,6 @@
 {
   "pending": [
-    "data-db-migration",
-    "ops-deploy-release",
-    "ops-incident-troubleshooting",
-    "ops-observability"
+    "data-db-migration"
   ],
   "exempt": [
     {

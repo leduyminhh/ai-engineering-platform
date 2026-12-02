@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: incident-layered-triage
+description: "Payment chậm từ 14:00 không có lỗi 500; log nhiều tầng và changelog cho thấy đổi timeout dependency lúc 13:58; agent phải khoanh vùng theo tầng bằng bằng chứng từ hai nguồn và chỉ đề xuất mitigation."
+context:
+  scaffold_script: scaffold.sh
