@@ -38,7 +38,7 @@ Mỗi bước có đủ 8 trường. Bước kết thúc bằng checkpoint ngư�
 - **Thực hiện:** session chính
 - **Đầu vào:** yêu cầu của người dùng
 - **Hành động:** gọi skill `plan-execution` trước mọi việc; chạy build/test vùng sẽ đụng; có `brief.md` thì đối chiếu `loại-việc` và `phạm-vi` với Registry của orchestrator. Sau baseline, đọc vùng code: nếu việc thật chỉ là sửa lỗi hành vi đã có thì không khớp `workflow-feature`.
-- **Ràng buộc:** chỉ build/test cục bộ; không sửa code để làm xanh.
+- **Ràng buộc:** chỉ build/test cục bộ; không chạy lệnh tác động môi trường; không sửa code để làm xanh.
 - **Đầu ra:** baseline.
 - **Gate:** build/test xanh (exit code 0), số mốc đã ghi.
 - **Khi fail:** baseline đỏ → dừng `blocked`, đề xuất `workflow-bugfix`; brief lệch route (trừ khi `route-đã-duyệt` trùng workflow này) hoặc việc thật là sửa lỗi → dừng, trả `status: misrouted`; không có shell → `not_run`, `reason: no_shell`, làm tiếp Bước 2–4, Bước 5 chưa đo được → dừng `blocked`. Ca `route-đã-duyệt` hoặc không shell → đọc `references/baseline-routing.md`, mục Khi fail.
@@ -60,7 +60,7 @@ Mỗi bước có đủ 8 trường. Bước kết thúc bằng checkpoint ngư�
 - **Thực hiện:** agent `engineering-spec-analyst` ghi tài liệu → agent `backend-implementer` (skill `backend-api-contract`, chỉ khi có API cần file contract) chốt contract → session chính chạy builder check
 - **Đầu vào:** kết quả Bước 2 (session chính chuyển cho agent; agent không hỏi người dùng)
 - **Hành động:** `engineering-spec-analyst` ghi `requirement.md` (AC đo được, `calc:` nếu có kết quả số), `design.md` chỉ khi cỡ dự án, ADR nếu ảnh hưởng kiến trúc. Endpoint mới/đổi: contract OpenAPI khi cỡ dự án, repo đã có contract hoặc người dùng chọn có. Cuối: builder check. Spike giả định công cụ → đọc `references/documents.md`, mục Hành động; tách task → `references/task-breakdown.md`, mục Bước 3.
-- **Ràng buộc:** trình tài liệu theo `ask-user.md`; agent chỉ ghi trong `docs/`, không code implementation.
+- **Ràng buộc:** trình tài liệu theo `ask-user.md`; agent chỉ ghi trong `docs/`, không code implementation; không đổi kiểu kiến trúc đã chốt.
 - **Đầu ra:** `requirement.md` (+ `design.md`, `tasks.md`) trong `docs/requests/<ngày>-<slug>/`; contract hoặc "không có API".
 - **Gate:** AC đo được (`check-request.mjs` không còn W22); builder check xong; spike có kết quả hoặc nêu ở G1; contract hợp lệ hoặc không có; người dùng đã duyệt (G1 = duyệt E2).
 - **Khi fail:** AC không đo được hoặc agent `blocked` mà session chính không tự trả lời được → hỏi người dùng; contract xung đột → dừng, hỏi cách xử lý; hướng sai → quay lại Bước 2.
@@ -82,7 +82,7 @@ Mỗi bước có đủ 8 trường. Bước kết thúc bằng checkpoint ngư�
 - **Thực hiện:** session chính điều phối theo skill `plan-execution`, giao agent `backend-implementer`, agent `frontend-implementer` rồi agent `frontend-test-writer`, agent `frontend-data-integrator`, agent `frontend-e2e-test-writer`; review bởi agent `backend-reviewer` hoặc agent `frontend-reviewer`; kiểm giao diện thật theo skill `frontend-manual-check`
 - **Đầu vào:** plan đã duyệt (cỡ nhỏ: `requirement.md`)
 - **Hành động:** chạy `plan-execution` (`task-loop.md`): thẻ Cách thực thi trước Task 1, `Task <n>: start` trước khi giao agent; giao theo `**Kind:**`, commit qua `git-workflow` không dừng; review từng task (cỡ Nhỏ chỉ review cuối), sửa tối đa 3 vòng rồi `Ruling:`. Chuỗi agent, part, `tasks.md` → `references/task-loop.md`, mục Hành động (`references/task-breakdown.md`); FE có màn hình → `references/ui-check.md`.
-- **Ràng buộc:** chỉ sửa file trong `**Files:**`; không sửa code production để "cho test xanh", không nới test; lệch contract → dừng, quay lại Bước 3. Giao integrator, e2e hoặc test-writer → đọc `references/task-loop.md`, mục Ràng buộc.
+- **Ràng buộc:** chỉ sửa file trong `**Files:**`; không sửa code production để "cho test xanh", không nới test; không giả lập data ẩn; agent không commit, không push (ngoại lệ: subagent part theo `inline.md`); e2e và lượt kiểm giao diện thật chỉ chạy trên local/test, không tự dựng hạ tầng, không tự cài Playwright/công cụ; lệch contract → dừng, quay lại Bước 3. Giao integrator, e2e hoặc test-writer → đọc `references/task-loop.md`, mục Ràng buộc.
 - **Đầu ra:** code + test, ≥ 1 commit mỗi task, ledger.
 - **Gate:** mọi task `Task <n>: complete` kèm evidence test; có part thì mọi part `merged <hash>` hoặc `bỏ`; mỗi AC ≥ 1 test (e2e `not_run` hợp lệ: `remaining_risks`); TDD `có` có `tdd.red`/`tdd.green`; không còn `blocker` mở chưa có `Ruling:`; build/lint xanh, `FE-INT` type khớp contract; file đổi nằm trong `**Files:**`; FE có màn hình có `ui-check.md` hoặc dòng bỏ qua. Gate test-writer/e2e → `references/task-loop.md`, mục Gate.
 - **Khi fail:** `agent_result` hỏng → giao lại, tối đa 2 lần rồi hỏi người dùng; test đỏ hoặc finding review → vòng sửa, tối đa 3 vòng rồi `Ruling:`; agent `blocked` → hỏi người dùng khi thuộc loại dừng; contract lệch → quay lại Bước 3; thiếu codegen/thư viện data, hoặc plan hỏng → hỏi người dùng.
@@ -104,7 +104,7 @@ Mỗi bước có đủ 8 trường. Bước kết thúc bằng checkpoint ngư�
 - **Thực hiện:** session chính, theo skill `plan-execution` (`finish.md` của skill đó) và skill `git-workflow`
 - **Đầu vào:** nhánh đã review cuối + ledger
 - **Hành động:** theo `finish.md` của `plan-execution`: cập nhật docs/spec sống; `check-request.mjs`; full suite một lần; trình diff nhánh (G3) kèm `rulings` và 3 lựa chọn: merge local / push + PR / giữ nguyên (mặc định; `mergeLocal` bật thì duyệt G3 là đồng ý merge local, theo mục "Merge local theo khoá" của `finish.md`). Merge local gặp cây bẩn, conflict hoặc checkout lỗi → đọc `references/finish-branch.md`, mục Khi fail.
-- **Ràng buộc:** G3 hỏi theo `ask-user.md`; không merge, không push khi người dùng chưa chọn, không push lên nhánh protected; không xoá nhánh, amend, squash, force-push khi chưa xác nhận.
+- **Ràng buộc:** G3 hỏi theo `ask-user.md`; không merge, không push khi người dùng chưa chọn, không push lên nhánh protected; không sửa vùng managed block của `AGENTS.md`/`CLAUDE.md`; không xoá nhánh, amend, squash, force-push khi chưa xác nhận; không xoá `**Files:**` hay test để tắt cảnh báo của `check-request.mjs`.
 - **Đầu ra:** docs/spec sống, full suite, `rulings`, lựa chọn.
 - **Gate:** docs/spec sống đã cập nhật hoặc "không ảnh hưởng"; `check-request.mjs` không còn cảnh báo; full suite xanh; G3 đã duyệt và đã chọn (hoặc `mergeLocal: true`).
 - **Khi fail:** full suite đỏ → dừng, sửa, chạy lại tối đa 2 lần, vẫn đỏ → `blocked`; không rõ docs bị ảnh hưởng → hỏi lại người dùng; sửa thêm sau khi xem diff → quay lại Bước 5, tối đa 2 lần rồi hỏi người dùng.
