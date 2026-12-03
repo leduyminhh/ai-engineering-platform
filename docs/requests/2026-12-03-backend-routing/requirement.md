@@ -1,5 +1,5 @@
 # Requirement: nâng routing rank-1 cho skill backend
-- Trạng thái: đã duyệt G3 (2026-12-03), người dùng chấp nhận case refactor-notes-bug-not-fix trượt vì không do nhánh này; chờ merge ở checkout chính
+- Trạng thái: merged 7da9289817a6b196877203fcd329ed7b03cb684d (nội dung ở 848916af; người dùng chấp nhận case refactor-notes-bug-not-fix trượt vì không do nhánh này)
 ## Yêu cầu gốc
 Description của các skill trong plugin `backend` PHẢI được viết lại theo các prompt đang bị skill khác giành, sao cho rank-1 của backend trong `scripts/routing-score.mjs` tăng, không plugin nào tụt, ngưỡng khoá trong `test/routing/rank1.lock.json` được nâng, và eval backend không tụt so với `evals/baseline/backend.json`.
 ## Bối cảnh
