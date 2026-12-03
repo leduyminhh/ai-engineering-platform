@@ -1,6 +1,6 @@
 # Brief: nâng điểm chất lượng workflow và plugin theo rubric chuẩn
 - Ngày: 2026-12-01
-- Trạng thái: approved
+- Trạng thái: merged — 4 hạng mục đã làm ở các request riêng: eval-baseline (`6360b272`), workflow-token-budget (`25ea85a2`), reference-toc (`c456b2dd`), fe-implementer-tools (`8db0c795`), backend-routing (`7da92898`); đã push origin `e6c69c60` (2026-12-03)
 
 ## Vấn đề và loại việc
 Đợt chấm 2026-12-01 theo rubric 8 tiêu chí (dựng từ Anthropic Skill authoring best practices, agentskills.io specification, Claude Code plugin docs, Anthropic "Demystifying evals for AI agents", OWASP Top 10 for Agentic Applications 2026) cho cả bộ khoảng 6,9/10. Hai tiêu chí kéo điểm xuống: D4 eval (frontend 1,5; backend 3,0; ops 2,7) và D2 ngân sách context (workflows 4,0).
