@@ -1,6 +1,6 @@
 # Thiết kế: rút gọn 5 workflow xuống dưới 5.000 token
 - Ngày: 2026-12-02
-- Trạng thái: draft
+- Trạng thái: merged 25ea85a2b43d252e550a52390422d05997e7a497
 - Requirement: không có
 ## Vấn đề và lý do
 Đợt chấm 2026-12-01 cho tiêu chí D2 (ngân sách context) của plugin `workflows` 4,0/10: cả 5 workflow nạp vào context một thân `SKILL.md` dài 20–45 nghìn ký tự, trong khi Anthropic Skill authoring best practices khuyên thân skill ngắn, chi tiết đặt ở file reference đọc khi cần. Đây là request 2 của brief chung [2026-12-01-quality-score-improvements](../2026-12-01-quality-score-improvements/brief.md) (approved, `route-đã-duyệt: workflow-feature`). Mốc eval của request 1 đã có ở `evals/baseline/workflows.json` (19 case, 3 trial, `claude-sonnet-5-5`), nên đo được rút gọn có làm đổi hành vi không.
