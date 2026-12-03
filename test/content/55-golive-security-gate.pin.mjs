@@ -585,13 +585,13 @@ export default async function run({ ok, ctx }) {
     const flatWf = (t) => t.replace(/\s+/g, ' ').trim();
     const wfOptIn = flatWf((wfMd.split('- **Đầu vào tuỳ chọn:**')[1] || '').split(/\n- \*\*|\n## /)[0]);
     ok(['pentest', 'Coverity', 'ZAP', 'Nessus'].every((s) => wfOptIn.includes(s)), 'AC4.1: Đầu vào tuỳ chọn nêu pentest, Coverity, ZAP, Nessus');
-    const wfSteps = wfMd.split(/^### Bước /m).slice(1);
+    const wfSteps = ctx.secSteps().map((s) => s.body);
     ok(wfSteps.length === 10, 'AC4.1: WORKFLOW.md vẫn 10 mục ### Bước');
     const wfField = (body, name) => flatWf((body.split(`- **${name}:**`)[1] || '').split(/\n- \*\*/)[0]);
     const wfAct9 = wfField(wfSteps[8], 'Hành động');
     ok(wfAct9.includes('retest pentest') && wfAct9.includes('Critical/High/Medium') && wfAct9.includes('engineering-quality-gate') && wfAct9.includes('100%'),
       'AC4.1: Bước 9 có dòng đối chiếu retest pentest (Critical/High/Medium), tham chiếu engineering-quality-gate');
-    ok((wfMd.match(/retest pentest/g) || []).length === 1, 'AC4.1: "retest pentest" xuất hiện đúng một lần trong WORKFLOW.md');
+    ok((ctx.wfText('security-review').match(/retest pentest/g) || []).length === 1, 'AC4.1: "retest pentest" xuất hiện đúng một lần trong WORKFLOW.md và references');
     ok(wfField(wfSteps[8], 'Gate') === 'finding đã sửa không còn; 0 finding `blocker` (từ auditor và từ reviewer) hoặc blocker được chấp nhận rõ ràng.',
       'AC4.1: gate Bước 9 không đổi');
 

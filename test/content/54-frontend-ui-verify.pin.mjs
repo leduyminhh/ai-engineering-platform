@@ -9,7 +9,7 @@ export default async function run({ ok, ctx }) {
   const field = (sec, name) => flat((sec.split(`- **${name}:**`)[1] || '').split(/\n- \*\*/)[0]);
 
   const wf = read(REPO_ROOT, 'workflows', 'feature', 'WORKFLOW.md');
-  const secs = wf.split(/^### Bước /m).slice(1);
+  const secs = ctx.featureSteps().map((s) => s.body);
   const s5 = secs[4] || '';
   const s6 = secs[5] || '';
   const s5f = flat(s5);
@@ -54,12 +54,13 @@ export default async function run({ ok, ctx }) {
   // AC1.5: requires, bảng Xử lý lỗi, Definition of Done.
   const requires = (wf.match(/^requires: "([^"]*)"/m) || [, ''])[1];
   ok(requires.split(',').includes('frontend/frontend-manual-check'), 'AC1.5: frontmatter requires có frontend/frontend-manual-check');
-  const errTable = (wf.split('## Xử lý lỗi & rollback')[1] || '').split('\n## ')[0];
+  const refDir = (f) => read(REPO_ROOT, 'workflows', 'feature', 'references', f);
+  const errTable = refDir('error-matrix.md');
   ok(/^\|[^|\n]*kiểm giao diện[^|\n]*\|/im.test(errTable), 'AC1.5: bảng Xử lý lỗi có hàng cho lượt kiểm giao diện');
-  const dod = (wf.split('## Definition of Done')[1] || '').split('\n## ')[0];
+  const dod = (refDir('checkpoints.md').split('## Definition of Done')[1] || '').split('\n## ')[0];
   ok(dod.split(/\n(?=- \[ \])/).some((item) => /^- \[ \]/.test(item) && flat(item).includes('kiểm giao diện')),
     'AC1.5: Definition of Done có mục kiểm giao diện');
-  const prereq = (wf.split('## Điều kiện tiên quyết')[1] || '').split('\n## ')[0];
+  const prereq = (refDir('checkpoints.md').split('## Điều kiện tiên quyết')[1] || '').split('\n## ')[0];
   ok(prereq.includes('frontend-manual-check'), 'AC1.5: Điều kiện tiên quyết nêu skill frontend-manual-check');
 
   const mc = path.join(PLUGINS_DIR, 'frontend', 'skills', 'frontend-manual-check');

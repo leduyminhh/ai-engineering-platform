@@ -4,7 +4,7 @@ export default async function run({ ok, ctx }) {
   const read = (rel) => { try { return fs.readFileSync(path.join(REPO_ROOT, rel), 'utf8').replace(/\r\n/g, '\n'); } catch { return ''; } };
   const PE = 'core/skills/plan-execution';
   const ANCHORS = [
-    ['F1', 'workflows/feature/WORKFLOW.md', /không có công cụ chạy lệnh[^\n]*`reason: no_shell`[\s\S]*làm tiếp Bước 2–4[\s\S]*trước Bước 5[\s\S]*`blocked`/, 'baseline không có shell → not_run, làm rõ tiếp, đo trước Bước 5'],
+    ['F1', 'workflows/feature/references/baseline-routing.md', /không có công cụ chạy lệnh[^\n]*`reason: no_shell`[\s\S]*làm tiếp Bước 2–4[\s\S]*trước Bước 5[\s\S]*`blocked`/, 'baseline không có shell → not_run, làm rõ tiếp, đo trước Bước 5'],
     ['F4', `${PE}/references/prompts/task-review.md`, /Vi phạm AC, tiêu chí thành công hoặc ràng buộc đã duyệt[^\n]*\n?[^\n]*major trở lên, không bao giờ minor/, 'task-review: vi phạm AC/tiêu chí đã duyệt không phải minor'],
     ['F4', `${PE}/references/task-loop.md`, /vi phạm AC hay tiêu chí đã duyệt cũng là `major` trở lên/, 'task-loop bước 8: nâng minor vi phạm AC lên major trước khi hoãn'],
     ['F5', `${PE}/references/prompts/final-review.md`, /một dispatch, `model: sonnet`/, 'lần sửa sau review cuối dùng sonnet'],

@@ -96,6 +96,23 @@ export default async function run({ ok, ctx }) {
       }
     }
   }
+  // Workflow đọc reference theo cùng luật, thân là WORKFLOW.md (request 2026-12-02-workflow-token-budget AC1.3); không tính vào số đếm của skill.
+  const wfRoot = path.join(REPO_ROOT, 'workflows');
+  for (const w of fs.existsSync(wfRoot) ? fs.readdirSync(wfRoot) : []) {
+    const body = path.join(wfRoot, w, 'WORKFLOW.md');
+    if (!fs.existsSync(body)) continue;
+    const bodyText = lf(fs.readFileSync(body, 'utf8'));
+    for (const f of walk(fs, path, path.join(wfRoot, w, 'references')).filter((x) => x.endsWith('.md'))) {
+      const relRef = path.relative(path.join(wfRoot, w, 'references'), f).split(path.sep).join('/');
+      const label = path.relative(REPO_ROOT, f).split(path.sep).join('/');
+      const text = fs.readFileSync(f, 'utf8');
+      ok(directlyReferenced(bodyText, relRef), `workflow references AC1.3: ${label} được WORKFLOW.md nêu trực tiếp`);
+      if (lineCount(text) > TOC_MIN_LINES) {
+        const problem = tocProblem(text);
+        ok(problem === '', `workflow references AC1.3: ${label} dài hơn ${TOC_MIN_LINES} dòng có mục lục${problem ? ` — ${problem}` : ''}`);
+      }
+    }
+  }
   // Chỉ hai template artifact dài được miễn; thêm file thứ ba vào danh sách này là quyết định có chủ ý, không phải lọt marker.
   ok(exempt.sort().join(',') === [
     'core/skills/artifact-templates/references/task.template.md',

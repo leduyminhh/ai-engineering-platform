@@ -489,8 +489,8 @@ export default async function run({ ok, ctx }) {
     }
     ok(/chỉ song song giữa part/i.test(flat(rd('core', 'skills', 'git-worktree', 'SKILL.md'))), 'AC6.2: git-worktree nêu chỉ song song giữa part');
 
-    const wf = rd('workflows', 'feature', 'WORKFLOW.md');
-    const step = (n) => wf.slice(wf.indexOf(`### Bước ${n} `), wf.indexOf(`### Bước ${n + 1} `));
+    const wf = ctx.wfText('feature');
+    const step = (n) => ctx.featureSteps()[n - 1].body;
     ok(step(4).includes('Bảng part') && step(5).includes('Chế độ part'), 'AC6.1: workflow-feature Bước 4 nhắc chia part, Bước 5 nhắc chế độ part');
     ok(step(4).includes('parts/*/plan.md') && step(4).includes('check-partition.mjs') && step(5).includes('merged <hash>'),
       'AC6.1: workflow-feature Bước 4 nêu parts/*/plan.md và check-partition.mjs, Bước 5 yêu cầu mọi part merged <hash> hoặc bỏ');

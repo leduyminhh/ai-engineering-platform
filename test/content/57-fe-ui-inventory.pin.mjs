@@ -89,7 +89,7 @@ export default async function run({ ok, ctx }) {
   ok(cowork.includes('frontend:frontend-ui-inventory'), '_cowork.json: có frontend:frontend-ui-inventory');
 
   // AC5.1, AC5.2: workflow feature đề nghị quét, workflow bugfix cảnh báo khi thiếu inventory
-  const feature = read('workflows', 'feature', 'WORKFLOW.md');
+  const feature = ctx.wfText('feature');
   ok(feature.includes('frontend-ui-inventory'), 'AC5.1: workflows/feature/WORKFLOW.md nhắc frontend-ui-inventory');
   const bugfix = read('workflows', 'bugfix', 'WORKFLOW.md');
   ok(bugfix.includes('ui-inventory.md'), 'AC5.2: workflows/bugfix/WORKFLOW.md nhắc ui-inventory.md');

@@ -66,7 +66,7 @@ export default async function run({ ok, ctx }) {
   // workflow-feature Bước 3: lấy riêng từng trường để chữ ở Thực hiện/Khi fail không khớp nhầm.
   const feature = workflows.stages.find((s) => s.id === 'workflow-feature');
   const steps = feature ? parseSteps(feature.body) : [];
-  const step3 = steps.find((s) => s.n === 3) ?? { body: '' };
+  const step3 = { body: ctx.featureSteps()[2]?.body ?? '' };
   const field = (name) => {
     const lines = step3.body.split('\n');
     const i = lines.findIndex((l) => l.startsWith(`- **${name}:**`));

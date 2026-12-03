@@ -5,7 +5,7 @@ export default async function run({ ok, ctx }) {
   const PE = 'core/skills/plan-execution';
   const TL = read(`${PE}/references/task-loop.md`);
   const SK = read(`${PE}/SKILL.md`);
-  const WF = read('workflows/feature/WORKFLOW.md');
+  const WF = ctx.wfText('feature');
   const PS = read('plugins/engineering/skills/engineering-plan-writing/references/plan-structure.md');
   const SR = read('plugins/engineering/skills/engineering-plan-writing/references/self-review.md');
   const SW = 'plugins/engineering/skills/engineering-spec-writing';

@@ -64,7 +64,7 @@ export default async function run({ ok, ctx }) {
   ok(/Hạ nhãn \(trong phạm vi → ngoài AC\) phải có `Ruling:` nêu AC cụ thể không liên quan hoặc lý do đầu vào không hợp lệ; không đủ thì giữ trong phạm vi/.test(NR) && /đổi tự do theo chiều `ngoài AC` → trong phạm vi/.test(NR), 'AC3.1: hạ nhãn trong phạm vi → ngoài AC cần Ruling:, không đủ thì giữ trong phạm vi');
   ok(/Đầu vào hợp lệ là đầu vào đúng kiểu và đúng miền mà design mô tả/.test(NR), 'AC3.1: định nghĩa đầu vào hợp lệ theo design');
   ok(/vi phạm AC hay tiêu chí đã duyệt áp quy tắc vi phạm AC \(major trở lên\) trước; trần `minor` chỉ áp cho finding không vi phạm AC/.test(TB), 'AC3.3: trust-boundary — vi phạm AC áp quy tắc major trở lên trước, trần minor chỉ cho finding không vi phạm AC');
-  const WF = read('workflows/feature/WORKFLOW.md');
+  const WF = ctx.wfText('feature');
   const IL = read(`${PE}/inline.md`);
   ok(/`blocker`\/`major` trong phạm vi hoặc `spec_verdict` khác `compliant` vào vòng sửa \(finding ngoài AC xếp theo mục "Nhận review"/.test(WF.replace(/\n\s+/g, ' ')), 'AC3.1: workflow-feature Bước 5 chỉ finding trong phạm vi vào vòng sửa');
   ok(/một lần sửa cho toàn bộ finding `blocker`\/`major` trong phạm vi/.test(WF.replace(/\n\s+/g, ' ')), 'AC3.1: workflow-feature Bước 6 một lần sửa cho finding trong phạm vi');

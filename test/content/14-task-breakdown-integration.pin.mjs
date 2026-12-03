@@ -29,7 +29,7 @@ export default async function run({ ok, ctx }) {
   // ─────────────────────────────────────────────────────────────────────────────
   {
     const wf = wfText('feature');
-    const step = (n) => wf.split(/^### Bước /m).find((s) => s.startsWith(`${n} `)) || '';
+    const step = (n) => ctx.featureSteps()[n - 1]?.body ?? '';
     ok(wf.includes('engineering-task-breakdown') && step(2).includes('`tasks.md`') && step(3).includes('`tasks.md`'),
       'workflow-feature: Bước 2 hỏi tách task, Bước 3 ghi tasks.md bằng engineering-task-breakdown');
     ok(!wf.includes('không phân rã story/task chi tiết'), 'workflow-feature: bỏ câu cấm phân rã task');
