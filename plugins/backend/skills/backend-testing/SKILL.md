@@ -1,6 +1,6 @@
 ---
 name: backend-testing
-description: "Chiến lược và viết test backend (Java/Spring, Python) đúng tầng kiến trúc: unit cho lõi domain với fake port, integration cho adapter, web slice cho controller, characterization cho code cũ. Dùng khi người dùng muốn \"viết test backend\", \"unit test\", \"integration test\", \"test coverage\", \"kiểm thử backend\". Không dùng khi test luồng đầu-cuối qua UI → frontend-e2e-testing; failure là lỗi code cần sửa → workflow-bugfix."
+description: "Viết test backend (Java/Spring, Python) đúng tầng: unit cho service, use-case với mock/fake repository, integration cho adapter, web slice cho controller (MockMvc), characterization khóa code cũ. Dùng khi người dùng muốn \"viết test backend\", \"unit test\", \"integration test\", \"test coverage\", \"kiểm thử backend\". Không dùng khi test luồng đầu-cuối qua UI → frontend-e2e-testing; failure là lỗi code cần sửa → workflow-bugfix."
 order: 3
 title: "Backend Testing — Chiến lược và viết test bám kiến trúc (recipe on-demand)"
 runsIn: execute

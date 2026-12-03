@@ -1,8 +1,8 @@
 {
   "positive": {
-    "threshold": 70
+    "threshold": 76
   },
   "negative": {
-    "threshold": 94
+    "threshold": 95
   }
 }
