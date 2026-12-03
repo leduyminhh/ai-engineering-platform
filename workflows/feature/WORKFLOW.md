@@ -23,6 +23,7 @@ invoke: per-request
 ## Điều kiện tiên quyết
 
 - Skill/agent đã cài (danh sách: `references/checkpoints.md`, mục Điều kiện tiên quyết); baseline XANH (đo ở Bước 1).
+- Artifact phải có sẵn (đọc ở Bước 2): `project-knowledge/architecture.md` (backend và/hoặc frontend, tuỳ phạm vi); `design-system.md` nếu có phần frontend.
 
 Thiếu điều kiện nào → dừng, báo thiếu gì, không tự tạo thay.
 
@@ -36,7 +37,7 @@ Mỗi bước có đủ 8 trường. Bước kết thúc bằng checkpoint ngư�
 
 - **Thực hiện:** session chính
 - **Đầu vào:** yêu cầu của người dùng
-- **Hành động:** gọi skill `plan-execution` trước mọi việc; chạy build/test vùng sẽ đụng; có `brief.md` thì đối chiếu `loại-việc` và `phạm-vi` với Registry của orchestrator.
+- **Hành động:** gọi skill `plan-execution` trước mọi việc; chạy build/test vùng sẽ đụng; có `brief.md` thì đối chiếu `loại-việc` và `phạm-vi` với Registry của orchestrator. Sau baseline, đọc vùng code: nếu việc thật chỉ là sửa lỗi hành vi đã có thì không khớp `workflow-feature`.
 - **Ràng buộc:** chỉ build/test cục bộ; không sửa code để làm xanh.
 - **Đầu ra:** baseline.
 - **Gate:** build/test xanh (exit code 0), số mốc đã ghi.
