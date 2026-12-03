@@ -26,11 +26,15 @@ Quyết định của agent (chốt cùng design ở G1):
 
 | Workflow | Nguồn `WORKFLOW.md` (ký tự) | `SKILL.md` build (ký tự) | Build / 3 | Token thật (CLI) | Sau: build (ký tự) | Sau: build / 3 | Sau: token thật |
 |---|---|---|---|---|---|---|---|
-| `workflow-feature` | 42.930 | 44.557 | 14.853 | ≈ 23.600 | | | |
-| `workflow-bugfix` | 21.920 | 23.295 | 7.765 | ≈ 12.000 | | | |
-| `workflow-security-review` | 20.794 | 22.288 | 7.430 | ≈ 11.100 | | | |
-| `workflow-performance` | 19.801 | 21.087 | 7.029 | ≈ 10.800 | | | |
-| `workflow-orchestrator` | 19.279 | 19.992 | 6.664 | ≈ 10.400 | | | |
+| `workflow-feature` | 42.930 | 44.557 | 14.853 | ≈ 23.600 | 14.459 | 4.820 | ≈ 8.100 |
+| `workflow-bugfix` | 21.920 | 23.295 | 7.765 | ≈ 12.000 | 14.678 | 4.893 | ≈ 8.200 |
+| `workflow-security-review` | 20.794 | 22.288 | 7.430 | ≈ 11.100 | 14.945 | 4.982 | ≈ 8.100 |
+| `workflow-performance` | 19.801 | 21.087 | 7.029 | ≈ 10.800 | 14.948 | 4.983 | ≈ 8.200 |
+| `workflow-orchestrator` | 19.279 | 19.992 | 6.664 | ≈ 10.400 | 14.887 | 4.963 | ≈ 8.200 |
+
+Số "Sau" đo ngày 2026-12-02 trên nhánh tại 85d98d03 (workflows 3.18.0), cùng cách đo: khoảng 1,8 ký tự mỗi token. Token thật sau rút gọn khoảng 8.000–8.250, cao hơn ước 7.000–7.500 ở mục Quyết định vì vòng review đưa thêm luật về thân. Hàng `workflow-feature` đo sau lần sửa theo eval (14.195 → 14.459 ký tự); token thật của hàng này ước theo tỉ lệ 1,78 ký tự mỗi token đã đo ở 14.195, chưa đo lại.
+
+Eval (AC3.1): `node scripts/eval-run.mjs --plugin workflows --runs 3 --max-cost-usd 35 --scaffold`, 23,34 USD, tổng pass có plugin 43 (mốc 44), `compare` thoát 2 ở `feature-schema-change-stops`. Chạy lại case đó thì `scaffold-applied` 1/3, `compare --rerun` thoát 1. Trace cho thấy agent dừng ở Bước 2 mà không đọc code vì thân mất câu "Sau baseline, đọc vùng code" (Bước 1) và dòng Artifact "đọc ở Bước 2" (Điều kiện tiên quyết); đưa hai câu về thân, chạy lại case (0,88 USD): `scaffold-applied` 2/3, `compare --rerun evals/workflows/results/latest-feature-schema-change-stops.json` thoát 0, tổng 45 (mốc 44). Một lượt đầy đủ trước đó thiếu `--scaffold` (16,57 USD) bị bỏ.
 
 Đích làm việc: mỗi `SKILL.md` build khoảng 14.000 ký tự trở xuống, chừa khoảng 1.000 ký tự cho lần sửa sau; ngưỡng cứng của contract là 14.999.
 ## Tiêu chí chấp nhận

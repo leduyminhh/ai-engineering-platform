@@ -254,7 +254,7 @@
 - Consumes: build Task 7
 - Produces: kết quả `compare` cho review cuối và G3
 
-- [ ] **Step 1:** `node scripts/eval-run.mjs --plugin workflows --runs 3 --max-cost-usd 35` (chạy nền); ghi chi phí thật vào ledger.
+- [ ] **Step 1:** `node scripts/eval-run.mjs --plugin workflows --runs 3 --max-cost-usd 35 --scaffold` (chạy nền; 14/19 case có `case.yaml` cần `--scaffold`); ghi chi phí thật vào ledger.
 - [ ] **Step 2:** `node scripts/eval-baseline.mjs compare --plugin workflows`; thoát 2 → chạy lại case được liệt kê bằng `--case` (`--max-cost-usd 15`) rồi `compare --rerun evals/workflows/results/<report>.json`; thoát 1 → đọc transcript case trượt, quay về task của workflow đó (không sửa case, không nới cổng).
 - [ ] **Step 3:** đo lại 5 `SKILL.md` build (ký tự, /3) và token thật bằng hiệu số `usage` của `claude -p --model sonnet --output-format json` như design; điền cột "Sau" của bảng Số đo.
 - [ ] **Step 4:** commit qua `git-workflow` (`docs(requests): record workflow budget measurements`).
