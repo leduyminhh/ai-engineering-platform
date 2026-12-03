@@ -1,6 +1,6 @@
 # Thiết kế: PowerShell Set-Content/Out-File/Add-Content có cờ có giá trị đứng trước đường dẫn
 - Ngày: 2026-11-13
-- Trạng thái: draft
+- Trạng thái: merged — master `9731615b` (2026-11-16)
 - Requirement: không có
 
 ## Vấn đề và lý do

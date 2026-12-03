@@ -1,6 +1,6 @@
 # Thiết kế: độ phủ eval thật và lộ trình nâng cấp sau đo (project E1)
 - Ngày: 2026-10-23
-- Trạng thái: đã duyệt và thực thi trên feature/eval-coverage (2026-10-23); chưa merge
+- Trạng thái: merged — master `eb386ec9` (2026-10-23)
 - Requirement: không có (AC nằm ở mục Tiêu chí chấp nhận bên dưới)
 - Thuộc lộ trình: nâng cấp theo bài học từ humanizer và ponytail (danh sách A/B/C, 2026-10-23); mục A1 và A3 đã commit (`45acfb3`, `7fdada2`).
 

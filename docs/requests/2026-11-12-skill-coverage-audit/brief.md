@@ -1,6 +1,6 @@
 # Brief: audit độ bao phủ và độ giàu của bộ skill
 - Ngày: 2026-11-12
-- Trạng thái: approved
+- Trạng thái: merged — master `f6357293` (2026-11-12)
 
 ## Vấn đề và loại việc
 

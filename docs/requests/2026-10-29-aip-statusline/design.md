@@ -1,6 +1,6 @@
 # Thiết kế: aip statusline
 - Ngày: 2026-10-29
-- Trạng thái: approved — người dùng yêu cầu làm B8 ngày 2026-10-29 (backlog của `2026-10-23-eval-coverage-and-upgrade`)
+- Trạng thái: merged — master `68211405` (2026-10-29)
 - Requirement: không có
 ## Vấn đề và lý do
 Baseline (`AGENTS.md`, mục Model and session routing) bắt người dùng xoay phiên theo ngưỡng context (mềm ~40%, cứng ~60%) và cảnh báo phiên rảnh quá TTL của cache, nhưng chỉ có người hoặc statusline đọc được `context_window.used_percentage`. Chưa có statusline nào bám các ngưỡng của baseline. Người dùng phải tự viết script và nhớ ngưỡng.

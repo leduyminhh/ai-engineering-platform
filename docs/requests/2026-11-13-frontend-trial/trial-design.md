@@ -2,6 +2,8 @@
 
 Ngày: 2026-11-13. Người duyệt: người dùng (G1 của trial này). Đầu ra cuối: `trial-report.md` cùng thư mục.
 
+- Trạng thái: merged — master `a9d2c4ed` (2026-11-16); báo cáo `trial-report.md` đã chốt, năm nâng cấp rút ra đã merge cùng ngày
+
 ## Mục đích
 
 Chạy thật plugin `frontend` của aip và các workflow liên quan (`workflow-feature`, `workflow-bugfix`, `workflow-performance`) để dựng một UI mới, rồi ghi nhận chỗ nào đúng, chỗ nào lỗ, và nâng cấp nào đáng làm. Các trial trước (lifecycle, e2e headless) tìm ra lỗ ở cổng finish và routing nhưng chưa có trial nào tập trung vào frontend thật.

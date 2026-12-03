@@ -1,6 +1,6 @@
 # Thiết kế: báo tiến độ tổng thể, cỡ task và chất lượng plan trong workflow-feature
 - Ngày: 2026-11-10
-- Trạng thái: draft
+- Trạng thái: merged — master `73ba86e6` (2026-11-10)
 - Requirement: không có
 ## Vấn đề và lý do
 Đánh giá một lần chạy thật `workflow-feature` (repo `be-distributed-worker-platform`, request `2026-11-10-hoan-thien-luong-job`, 8 task, 2h49' tới review cuối) cho thấy:

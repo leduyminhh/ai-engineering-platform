@@ -1,6 +1,6 @@
 # Thiết kế: giới hạn handoffPath của hook session-start trong project
 - Ngày: 2026-10-30
-- Trạng thái: approved — sửa theo yêu cầu "Tiếp tục 2 việc còn mở" ngày 2026-10-30; regression test đỏ trước, xanh sau sửa
+- Trạng thái: merged — master `b37ae3d1` (2026-10-30)
 - Requirement: không có
 ## Vấn đề và lý do
 Quality gate toàn nhánh `2026-10-29-superpowers-gap-closure` tái lập được: `handoffPath` trong `.claude/aip-gate.json` có thể trỏ ra ngoài repo (đường dẫn tương đối `../`, đường dẫn tuyệt đối) hoặc tới file bí mật trong repo (vd `.env`), và hook `session-start` nạp nguyên văn file đó vào `additionalContext`. Hook không đi qua `guard-files`, nên lỗi này lách được cổng đọc file bí mật H3. `aip-gate.json` nằm trong repo, nên một repo lạ có thể đặt giá trị này.
