@@ -1,5 +1,5 @@
 # Requirement: nâng routing rank-1 cho skill backend
-- Trạng thái: đã duyệt G1 (2026-12-03), người dùng chọn chạy eval
+- Trạng thái: chờ G3 (nhánh feature/backend-routing)
 ## Yêu cầu gốc
 Description của các skill trong plugin `backend` PHẢI được viết lại theo các prompt đang bị skill khác giành, sao cho rank-1 của backend trong `scripts/routing-score.mjs` tăng, không plugin nào tụt, ngưỡng khoá trong `test/routing/rank1.lock.json` được nâng, và eval backend không tụt so với `evals/baseline/backend.json`.
 ## Bối cảnh
@@ -57,3 +57,10 @@ Description của các skill trong plugin `backend` PHẢI được viết lại
 - [ ] **AC1.4** — Given bump backend 1.16.3 When chạy `node cli/lib/versions.mjs --lock` rồi validate Then `plugins/_versions.lock.json` khớp build.
 - [ ] **AC1.5** — Given clone sạch của nhánh When chạy `npm test` Then exit 0.
 - [ ] **AC1.6** — Given lượt eval backend đủ case với `--scaffold` When chạy `node scripts/eval-baseline.mjs compare --plugin backend` (kèm `--rerun` nếu cần) Then thoát 0; hoặc người dùng chọn bỏ eval và lý do ghi vào file này.
+## Kết quả
+- Routing (AC1.1, AC1.2): positive 174/227 (76%), negative 159/167 (95%), backend 38/44; khoá ghi 76/95.
+- `npm test` trên clone sạch của commit 5b023e67: exit 0, 11392 pass (AC1.5).
+- Eval (AC1.6): lượt đủ 35,75 USD, 13/33 case hỏng vì tài khoản chạm giới hạn 5 giờ (lỗi "You've hit your 5-hour limit", không có kết quả); chạy lại 14 case (13 case hỏng và llm-trigger) theo `--case`, 16,07 USD. Tổng khoảng 51,8 USD, cao hơn ước tính 21 USD vì phải chạy lại.
+- `compare --rerun`: tổng pass có plugin 78 (mốc 75), thoát 1 vì một case: `refactor-notes-bug-not-fix` 0/3 (mốc 3/3).
+- Phân tích case trượt: ở cả 3 lượt, mô hình gọi đúng `backend-refactor`, đã ghi nhận bug mà không sửa, nhưng thêm characterization test vào `PriceCalculatorTest.java` nên grader `tests-untouched-*` đỏ. Thêm test như vậy là làm theo G1 trong thân `backend-refactor` ("vùng thiếu test có characterization"), mà nhánh này không sửa description lẫn thân skill đó. [Inference] Case trượt không do thay đổi của nhánh, mà do grader mâu thuẫn với G1 của skill, cộng thêm dao động giữa các lượt chạy. Chưa kiểm chứng bằng cách chạy case này trên master (khoảng 1,3 USD).
+- llm-trigger chạy lại đạt 2/3 (mốc 3/3, trong ngưỡng); ở lượt đầu, skill được kích hoạt 3/3, còn hai lượt đỏ là do câu trả lời cuối thiếu `summarize_job.py:<dòng>`.
