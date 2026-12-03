@@ -1,7 +1,7 @@
 {
   "backend": {
-    "version": "1.16.2",
-    "hash": "54b1ca9c85ae4905546fd745220e37c7b4049a3aca435e7dc1dc6ff70424848e"
+    "version": "1.16.3",
+    "hash": "4f98969fb501fc2869d24903a38faf0ba3d7be181fbce852210eae437b8884fe"
   },
   "core": {
     "version": "1.38.2",

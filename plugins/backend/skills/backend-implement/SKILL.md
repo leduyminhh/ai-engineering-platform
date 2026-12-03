@@ -1,6 +1,6 @@
 ---
 name: backend-implement
-description: "Biến một use-case/feature/contract thành một vertical slice tối thiểu (aggregate, use-case, port, adapter) đúng kiến trúc backend đã chọn, kèm test lõi mock/fake port. Dùng khi người dùng muốn \"code API mới\", \"hiện thực feature backend\", \"sinh endpoint/use-case\", \"viết vertical slice\", \"làm API theo contract\". Không dùng khi contract API chưa chốt → backend-api-contract; làm feature end-to-end nhiều bước → workflow-feature."
+description: "Hiện thực phần backend của use-case/feature hoặc contract OpenAPI đã chốt thành một vertical slice tối thiểu (aggregate, use-case, port, adapter, endpoint) đúng kiến trúc project đang dùng. Dùng khi người dùng muốn \"code API mới\", \"hiện thực feature backend\", \"sinh endpoint/use-case\", \"viết vertical slice\", \"làm API theo contract\". Không dùng khi contract API chưa chốt → backend-api-contract; làm feature end-to-end nhiều bước → workflow-feature."
 order: 2
 title: "Backend Implement — Sinh vertical slice từ use-case/contract"
 runsIn: execute

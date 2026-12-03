@@ -1,6 +1,6 @@
 ---
 name: backend-performance
-description: "Đo và profile hiệu năng backend (Java/Spring, Python) trên local/test: k6/benchmark báo p50/p95/p99, throughput; tìm bottleneck DB (N+1), CPU, I/O có evidence, không sửa code. Dùng khi người dùng muốn \"đo hiệu năng backend\", \"load test\", \"benchmark\", \"tìm bottleneck\", \"query chậm\". Không dùng khi cần cả quy trình tối ưu có commit → workflow-performance; sửa theo bottleneck đã xác nhận → backend-fix; kiểm đúng/sai bằng test → backend-testing."
+description: "Đo và profile hiệu năng backend (Java/Spring, Python) trên local/test: k6/benchmark ≥3 lần báo p95, flame graph async-profiler, tìm bottleneck DB (N+1), CPU, I/O có evidence; không sửa code. Dùng khi người dùng muốn \"đo hiệu năng backend\", \"load test\", \"benchmark\", \"tìm bottleneck\", \"query chậm\". Không dùng khi cần cả quy trình tối ưu có commit → workflow-performance; sửa theo bottleneck → backend-fix; kiểm đúng/sai → backend-testing."
 order: 10
 title: "Backend Performance — Đo và profile hiệu năng backend có điều kiện tái lập (recipe on-demand)"
 runsIn: execute

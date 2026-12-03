@@ -1,6 +1,6 @@
 ---
 name: backend-llm-integration
-description: "Thêm hoặc rà phần backend gọi nhà cung cấp LLM: ngân sách, thử lại, fail-soft có đánh dấu, ghi usage, redact output, prompt dự phòng. Dùng khi người dùng muốn \"tích hợp LLM vào backend\", \"fail-soft khi LLM lỗi\", \"ngân sách cho lời gọi LLM\", \"redact output của LLM\". Không dùng khi code slice không gọi LLM → backend-implement; review diff chung → backend-code-review."
+description: "Thêm hoặc rà phần backend gọi LLM (mô hình ngôn ngữ): ngân sách theo ngày, thử lại có backoff khi giới hạn tốc độ, fail-soft có đánh dấu, ghi usage token mỗi lần gọi, redact output, prompt dự phòng. Dùng khi người dùng muốn \"tích hợp LLM vào backend\", \"fail-soft khi LLM lỗi\", \"ngân sách cho lời gọi LLM\", \"redact output của LLM\". Không dùng khi code slice không gọi LLM → backend-implement; review diff chung → backend-code-review."
 order: 11
 title: "Backend LLM Integration — Gọi LLM từ backend có ngân sách, fail-soft có đánh dấu (recipe on-demand)"
 runsIn: execute

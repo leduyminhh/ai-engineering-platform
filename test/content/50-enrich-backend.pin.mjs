@@ -34,7 +34,7 @@ export default async function run({ ok, ctx }) {
   // AC4.3: skill backend-llm-integration, description nguyên văn D6, phủ 7 chủ đề.
   const llm = read('plugins/backend/skills/backend-llm-integration/SKILL.md');
   const llmRef = read('plugins/backend/skills/backend-llm-integration/references/llm-call-checklist.md');
-  const D6 = 'Thêm hoặc rà phần backend gọi nhà cung cấp LLM: ngân sách, thử lại, fail-soft có đánh dấu, ghi usage, redact output, prompt dự phòng. Dùng khi người dùng muốn "tích hợp LLM vào backend", "fail-soft khi LLM lỗi", "ngân sách cho lời gọi LLM", "redact output của LLM". Không dùng khi code slice không gọi LLM → backend-implement; review diff chung → backend-code-review.';
+  const D6 = 'Thêm hoặc rà phần backend gọi LLM (mô hình ngôn ngữ): ngân sách theo ngày, thử lại có backoff khi giới hạn tốc độ, fail-soft có đánh dấu, ghi usage token mỗi lần gọi, redact output, prompt dự phòng. Dùng khi người dùng muốn "tích hợp LLM vào backend", "fail-soft khi LLM lỗi", "ngân sách cho lời gọi LLM", "redact output của LLM". Không dùng khi code slice không gọi LLM → backend-implement; review diff chung → backend-code-review.';
   const fm = ctx.parseFrontmatter ? ctx.parseFrontmatter(llm) : null;
   const desc = fm?.data?.description ?? fm?.meta?.description ?? fm?.description;
   ok(desc === D6, 'AC4.3: description đúng nguyên văn D6');
