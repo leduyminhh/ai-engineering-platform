@@ -307,6 +307,64 @@ Mỗi finding có 6 trường (Location, Evidence, Pattern, Why obsolete, Confid
 - **Confidence:** Medium (mâu thuẫn có thật giữa hai tài liệu; chưa rõ chủ ý của tác giả là giữ điểm dừng thêm)
 - **Action:** `flag`: đây là cổng con người nên không đề xuất hunk. Người duyệt chọn một trong hai: bỏ ba câu "áp cả trên feature branch" để skill theo baseline, hoặc ghi ngoại lệ này vào baseline. Phần hunk (nếu chọn bỏ) làm ở request riêng; part 03 không tự áp.
 
+### T5-1
+
+- **Location:** `plugins/frontend/skills/frontend-code-review/SKILL.md:54`; `frontend-data-integration/SKILL.md:50`; `frontend-e2e-testing/SKILL.md:67`; `frontend-implement/SKILL.md:28`; `frontend-refactor/SKILL.md:58`; `frontend-testing/SKILL.md:41` (cùng thư mục `plugins/frontend/skills/`)
+- **Evidence:**
+  - frontend-code-review:54: "### 0. Nạp context + chốt scope — BẮT BUỘC trước khi review"
+  - frontend-data-integration:50: "### 0. Nạp context (BẮT BUỘC — đọc TRƯỚC khi viết)"
+  - frontend-e2e-testing:67: "### 0. Nạp context (BẮT BUỘC — đọc TRƯỚC khi viết)"
+  - frontend-implement:28: "### 0. Nạp context (BẮT BUỘC — đọc TRƯỚC khi sinh)"
+  - frontend-refactor:58: "### 0. Nạp context — BẮT BUỘC trước khi động code"
+  - frontend-testing:41: "### 0. Nạp context + dò stack, test runner, lệnh test — BẮT BUỘC trước khi viết"
+- **Pattern:** Group 1a, Pressure language (cùng mẫu với T2-1, T3-2 và T4-1, ở plugin frontend).
+- **Why obsolete:** như T2-1: chữ hoa "BẮT BUỘC" là cách nói cho model cũ hay bỏ bước đọc; model hiện tại đọc `project-knowledge/` ở âm lượng thường, còn nhấn mạnh làm nó áp dụng thái quá. Bước 0 vẫn là điều kiện thật (thiếu `ui-inventory.md` thì DỪNG, thiếu `project-knowledge` thì báo), và các điều kiện đó nằm trong thân bước, không nhờ vào nhãn. Không đụng "Ngôn ngữ (bắt buộc)" (frontend-code-review:45, -data-integration:44, -e2e-testing:49, -migrate-architecture:48, -performance:99, -refactor:49, -testing:32, -fix:71) vì đó là nhãn thường của một ràng buộc có lý do (văn bản người dùng đọc viết tiếng Việt có dấu), cũng không đụng tiêu đề `## Quy tắc bắt buộc` của frontend-e2e-testing:53 (tên một bảng quy tắc, không phải lời nhấn).
+- **Confidence:** Medium (cùng căn cứ với T2-1; chưa đo trên eval frontend)
+- **Action:** `rewrite`: bỏ "BẮT BUỘC" khỏi sáu tiêu đề bước 0. code-review: "— trước khi review"; data-integration và e2e-testing: "### 0. Nạp context (đọc TRƯỚC khi viết)"; implement: "### 0. Nạp context (đọc TRƯỚC khi sinh)"; refactor: "— trước khi động code"; testing: "— trước khi viết". Sáu hunk, mỗi file một hunk, cùng nhóm với T2-1, T3-2, T4-1. Kiểm trước khi áp: Grep `Nạp context` và `BẮT BUỘC` trong `test/`, `cli/`, `evals/`, `scripts/`, `adapters/` chỉ trúng `test/content/54-bugfix-gates.pin.mjs:10` ("các chuỗi bắt buộc", không phải câu văn của skill) và `test/install.test.mjs:85`; không test nào ghim tiêu đề này.
+
+### T5-2
+
+- **Location:** `plugins/frontend/skills/frontend-code-review/SKILL.md:17`; `frontend-data-integration/SKILL.md:15`; `frontend-e2e-testing/SKILL.md:15`; `frontend-implement/SKILL.md:16`; `frontend-migrate-architecture/SKILL.md:18`; `frontend-testing/SKILL.md:15`; `frontend-init/SKILL.md:16`; `frontend-refactor/SKILL.md:16-17`
+- **Evidence:**
+  - frontend-code-review:17: "cũng KHÔNG phải công cụ codegen. KHÔNG nằm trong chuỗi bắt buộc; gọi khi cần."
+  - frontend-data-integration:15: "sẵn. Recipe on-demand, gọi khi cần — không thuộc chuỗi bắt buộc."
+  - frontend-e2e-testing:15: "cụ sinh test. Recipe on-demand, gọi khi cần — không thuộc chuỗi bắt buộc."
+  - frontend-implement:16: "gọi khi cần — không thuộc chuỗi bắt buộc."
+  - frontend-migrate-architecture:18: "KHÔNG nằm trong chuỗi bắt buộc; gọi khi cần."
+  - frontend-testing:15: "`code-convention` của project. KHÔNG nằm trong chuỗi bắt buộc; gọi khi cần. Đây là **docs-only"
+  - frontend-init:16: "skeleton, KHÔNG thuộc pipeline nào."
+  - frontend-refactor:16-17: "KHÔNG nằm trong chuỗi bắt buộc `init → implement →" và "testing`; gọi khi cần trên project đã có mã nguồn."
+- **Pattern:** Group 1d, Migration-relative phrasing (cùng mẫu với T2-2, T3-3, T4-3).
+- **Why obsolete:** như T2-2: `CLAUDE.md` ghi "There is no mandatory pipeline", nên câu phủ định chỉ là diff với một bản trước còn chuỗi bắt buộc. Riêng frontend-refactor còn nêu tên một chuỗi cụ thể `init → implement → testing` mà không tài liệu nào khác nêu (Grep `init → implement` ngoài `build/`, `node_modules/` và `docs/requests/` chỉ trúng chính dòng này; plan-execution và workflow-feature chạy theo `kind` của task, không theo chuỗi này), nên model phải đoán chuỗi đó là gì. "gọi khi cần" đã có ở `description` ("Dùng khi người dùng muốn …") và `invoke` của từng skill.
+- **Confidence:** Medium
+- **Action:** `rewrite`: code-review, migrate-architecture và testing bỏ nguyên câu "KHÔNG nằm trong chuỗi bắt buộc; gọi khi cần." (phần còn lại của đoạn đã nói đây là docs-only recipe, không phải công cụ); data-integration, e2e-testing và implement đổi cuối câu thành "Recipe on-demand, gọi khi cần."; init bỏ mệnh đề ", KHÔNG thuộc pipeline nào" và giữ "KHÔNG sinh code skeleton"; refactor đổi hai dòng 16-17 thành "… Gọi khi cần trên project đã có mã nguồn." (bỏ cả chuỗi `init → implement → testing`). Tám hunk, mỗi file một hunk, cùng nhóm với T2-2, T3-3, T4-3.
+
+### T5-3
+
+- **Location:** `plugins/frontend/skills/frontend-migrate-architecture/SKILL.md:42-43`, `:108`, `:137`; `plugins/frontend/skills/frontend-testing/SKILL.md:30-31`, `:118`; đối chiếu `AGENTS.md:127-128` (và `core/agents/AGENTS.template.md`)
+- **Evidence:**
+  - frontend-migrate-architecture:42-43: "Không push thẳng main. Mỗi bước = 1 commit logic, DỪNG cho người duyệt diff trước khi commit." và "Đây là chốt riêng của skill, áp cả trên feature branch."
+  - frontend-migrate-architecture:108: "4. DỪNG cho người duyệt diff → commit (header ≤72, body tiếng Việt có dấu, nói đúng MỘT việc của lô)."
+  - frontend-migrate-architecture:137: "| G6 | 1 bước = 1 commit, DỪNG duyệt diff, không push main | Xuyên suốt | — |"
+  - frontend-testing:30-31: "- Mỗi task = 1 commit, DỪNG cho người **duyệt diff** trước khi commit; không push thẳng main." và "Đây là chốt riêng của skill, áp cả trên feature branch."
+  - frontend-testing:118: "| T6 | 1 task = 1 commit, DỪNG duyệt diff, không push main | Xuyên suốt | — |"
+  - AGENTS.md:127: "- **Stop for human diff review before integrating.** On a feature branch, commit each task without"
+- **Pattern:** Group 2, hai nơi ruling khác nhau về cùng một điểm (có dừng duyệt diff trước mỗi commit trên feature branch không); cùng mẫu với T4-6.
+- **Why obsolete:** như T4-6: baseline bảo commit từng task không dừng, người duyệt cả diff nhánh trước merge hoặc push; hai skill frontend bảo dừng trước mỗi commit, kể cả trên feature branch, và tự gọi đó là "chốt riêng của skill". Ở frontend-migrate-architecture điểm dừng còn lặp ở ba chỗ (dòng 42, 108 và hàng G6), ở frontend-testing ở hai chỗ (dòng 30 và hàng T6), nên bỏ một dòng không đủ để gỡ mâu thuẫn. Các skill còn lại của plugin (frontend-implement:24 và :78, frontend-refactor:47 và :102, frontend-performance:97, frontend-data-integration:26 và :122, frontend-e2e-testing:28, frontend-fix:69) nói "duyệt diff trước merge/push", khớp baseline. `frontend-migrate-architecture:137` (hàng G6) và `frontend-testing:118` (hàng T6) là hai hàng trong bảng gate nên mọi chỉnh sửa phải đi cùng văn bản.
+- **Confidence:** Medium (mâu thuẫn có thật giữa hai tài liệu; chưa rõ chủ ý của tác giả là giữ điểm dừng thêm)
+- **Action:** `flag`: đây là cổng con người nên không đề xuất hunk; quyết định chung với T4-6 (cùng một lựa chọn cho cả năm skill của hai plugin). Nếu người duyệt chọn theo baseline, request riêng sửa 5 nơi ở migrate-architecture (dòng 42-43, 108, hàng G6) và testing (dòng 30-31, hàng T6) của frontend; part 03 không tự áp.
+
+### T5-4
+
+- **Location:** `plugins/frontend/skills/frontend-data-integration/SKILL.md:150`; `plugins/frontend/skills/frontend-e2e-testing/SKILL.md:134`
+- **Evidence:**
+  - frontend-data-integration:150: "- Kit chưa được pilot trên project React thật."
+  - frontend-e2e-testing:134: "- Kit chưa được pilot trên project React thật."
+- **Pattern:** Group 1, Dated text (mệnh đề về trạng thái dự án tại thời điểm viết).
+- **Why obsolete:** `docs/requests/2026-11-13-frontend-trial/` (`trial-design.md`, `trial-report.md`, merged master `a9d2c4ed` 2026-11-16) ghi lần chạy thật hai skill này, trong đó `frontend-data-integrator` ×5 và `frontend-e2e-test-writer` ×1 ở một project React + TypeScript + Vite + Playwright, 7 E2E xanh theo log. Đó là project mẫu do người làm trial dựng, nên "project React thật" vẫn có thể đúng theo nghĩa hẹp; tôi không xác minh được chủ ý của tác giả khi viết câu này.
+- **Confidence:** Low (câu có thể vẫn đúng nếu "thật" nghĩa là project của người dùng, không phải project mẫu)
+- **Action:** `flag`: không hunk. Người duyệt quyết định giữ, đổi thành "đã chạy thử trên một project mẫu (trial 2026-11-13), chưa trên project thật", hoặc bỏ dòng. Nếu đổi, nên không ghi ngày trong skill (ngày sẽ lỗi thời), chỉ ghi "project mẫu".
+
 ## Diff đề xuất
 
 (điền ở Task 7)
@@ -324,6 +382,7 @@ Mỗi file đã đọc ngoài 77 file phạm vi, kèm lý do. File không có tr
 - Nguồn đã mở để kiểm Evidence (chỉ đọc, không chạy): `adapters/codex/adapter.mjs`, `cli/lib/conventions.mjs`, `cli/lib/workflows.mjs`, `cli/lib/plugins.mjs`, `test/contract/40-conventions.contract.mjs`, `workflows/feature/WORKFLOW.md` (chỉ tiêu đề).
 - Nguồn đã mở để kiểm Evidence ở Task 3 (chỉ đọc, grep theo dòng): `core/skills/artifact-templates/references/docs-conventions.md` (dòng 11-13, `_TEMPLATE` legacy), `core/skills/brainstorming/references/clarify-core.md` (tiêu đề mục), `plugins/engineering/skills/engineering-adr/references/adr-structure.md` (dòng 6-13), `plugins/engineering/skills/engineering-spec-backfill/references/subagent-prompt.md` (dòng 3), `plugins/engineering/skills/engineering-quality-gate/scripts/go-live-gate.mjs` (`statusOf`, tên nguồn, trường KEV), `core/skills/artifact-templates/scripts/check-request.mjs` (W9, W11), `core/hooks/scripts/guard-files.mjs`, `templates/init/` (cây thư mục và `CLAUDE.md`), `cli/lib/args.mjs`, `cli/lib/init.mjs`.
 - Nguồn đã mở để kiểm Evidence ở Task 4 (chỉ đọc): `cli/lib/templates.mjs` (dòng 11-67, `INIT_DOC_MAP` và `initDocFiles`; dùng để rút lại T3-1), `cli/lib/plugins.mjs` (dòng 205-235, tài sản của skill `*-init`), `workflows/{bugfix,security-review,performance}/WORKFLOW.md` (chỉ tiêu đề bước, đối chiếu số bước backend-fix và backend-performance trích), `plugins/backend/templates/architecture/ARD.md` (tiêu đề mục 5, 6.1, 7, 8), `plugins/backend/shared/principles.md` (dòng 1-16, ngoài phạm vi), `templates/init/docs/decisions/`, danh sách file của `build/claude/plugins/backend/skills/backend-init` và `backend-llm-integration`.
+- Nguồn đã mở để kiểm Evidence ở Task 5 (chỉ đọc): `docs/requests/2026-11-13-frontend-trial/trial-design.md` (đầu file) và `trial-report.md` (Grep theo từ khoá; dùng cho T5-4), `test/content/54-bugfix-gates.pin.mjs` và `test/install.test.mjs` (chỉ dòng Grep trúng, để loại trừ test ghim tiêu đề bước 0).
 
 ## Chi phí token
 
