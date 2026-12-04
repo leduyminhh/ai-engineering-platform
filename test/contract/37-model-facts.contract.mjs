@@ -37,5 +37,10 @@ export default async function run({ ok, ctx }) {
     ok(JSON.stringify(source) === JSON.stringify(detail), 'AC3.1: hai bảng tầng khớp (Tier → Default model) theo thứ tự hàng');
   }
 
+  {
+    const errors = findModelFactErrors(extractTierTable(sourceText), extractTierTable(detailText));
+    ok(errors.length === 0, `AC3.3: token backtick cột Default model hợp lệ (${errors.join('; ') || 'không lỗi'})`);
+  }
+
   ok(JSON.stringify(MODEL_ALIASES) === JSON.stringify(['sonnet', 'opus', 'haiku', 'fable']), 'AC3.4: MODEL_ALIASES được export từ conventions.mjs');
 }
