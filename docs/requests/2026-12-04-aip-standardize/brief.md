@@ -33,6 +33,7 @@ Thành công khi:
 ## Goal, non-goal, anti-goal
 - **Goal:** báo cáo prompt-audit theo tầng; áp các finding đã duyệt (gồm finding trùng lặp/mâu thuẫn nằm trong file đã
   audit); gom dữ kiện model về một nguồn và thêm contract kiểm khớp.
+- **Goal (bổ sung, chờ duyệt):** reference hướng dẫn giảm context do MCP server/plugin không liên quan, ở `using-aip`.
 - **Non-goal:** audit toàn bộ 223 reference; mở rộng validator cho cấu trúc reference/agent/WORKFLOW.md; kiểm docs song
   ngữ README/README_VI; trục dedupe cấu trúc riêng (refactor chia lại reference); chạy eval/hillclimb thật; phần việc của
   request 1.
@@ -43,7 +44,7 @@ Thành công khi:
   thêm dòng `Co-authored-by` vào commit.
 
 ## Hiện trạng và tham khảo đã thấy
-Đo ngày 2026-12-04: 54 SKILL.md (~6.077 dòng), 17 agent (~1.068), 223 reference (~14.371), 5 WORKFLOW.md (~909).
+Đo ngày 2026-12-04: 54 SKILL.md (~6.077 dòng), 16 agent (`git ls-files`; bản brief đầu ghi 17, số dòng ~1.068 chưa đo lại), 223 reference (~14.371), 5 WORKFLOW.md (~909).
 Đã xem trong phiên này (đọc nhỏ, chỉ đọc):
 - `cli/lib/conventions.mjs`: kiểm thân SKILL.md (≤500 dòng, cảnh báo >300, có heading Quy trình và Ranh giới an
   toàn), description (≤500 ký tự, "Không dùng khi → id"), khoá frontmatter nguồn, agent (model/effort/tools/writeScope),
@@ -62,6 +63,19 @@ không có ở Codex, Cursor, Antigravity, nên pha 1 chỉ chạy được tron
 
 Chưa xem: `shared/prompt-audit.md` của skill `claude-api` (guide thật của audit), thân `81-references` và `50-workflows`,
 các file ngoài `conventions.mjs` có luật model (adapter, agent frontmatter), chi phí token thật của audit.
+
+## Bổ sung phạm vi sau khi duyệt: giảm context do MCP/plugin không liên quan
+Trạng thái phần bổ sung: **approved ở G1 (2026-12-04)**; phần còn lại của brief đã duyệt ở trên, không đổi.
+Người dùng nói "Gộp vào request 2" cho một mảng mới; phiên gốc chuyển lời, nên nội dung cụ thể dưới đây là
+**quyết định của agent** để người dùng sửa:
+- Thêm một reference ngắn ở `core/skills/using-aip/references/` hướng dẫn tắt MCP server và plugin không liên quan theo
+  từng project (xem server đang nạp, tắt theo project, tool search, quan hệ với `mcpAllow`/`mcpDeny` của aip). Skill
+  `using-aip` trỏ tới nó; bump `core/.manifest.json` và khoá versions. Không chạm 7 file của request 1.
+- Chỉ là hướng dẫn cho người dùng tự làm; aip không tự sửa `.claude/settings*.json` hay `~/.claude.json`.
+- Cảnh báo tuỳ chọn trong `aip check` (server bật nhưng bị `mcpDeny` chặn) **không nằm trong phạm vi mặc định**; đưa vào
+  câu hỏi mở ở design, mặc định hoãn, vì cần đọc cấu hình riêng tư của người dùng.
+- Tên khoá settings lấy từ docs chính thức qua một lượt tra cứu; kiểu giá trị của vài khoá chưa xác nhận được nên
+  reference ghi [Unverified] thay vì khẳng định.
 
 ## Hướng đã cân nhắc
 - **A. Audit theo tầng + một nguồn dữ kiện model (chọn).** Audit đủ SKILL.md/agent/WORKFLOW.md/AGENTS*.md, reference chỉ
