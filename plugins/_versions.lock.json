@@ -1,11 +1,11 @@
 {
   "backend": {
-    "version": "1.16.3",
-    "hash": "4f98969fb501fc2869d24903a38faf0ba3d7be181fbce852210eae437b8884fe"
+    "version": "1.16.4",
+    "hash": "0ade14615613fce040db280d6b47628b0400058f0fe7fcdcbced18b5be700427"
   },
   "core": {
-    "version": "1.38.2",
-    "hash": "df0227a7dd460adf2fe6514574a85975c68370e4a34e15fb4b5815c3325fbfa3"
+    "version": "1.38.3",
+    "hash": "e81ed9ffc2522f60864be43362259087a5af98141488a1e42d479f9b24077210"
   },
   "data": {
     "version": "1.8.1",
@@ -24,7 +24,7 @@
     "hash": "da8d99451b20b7ebe34bf66ca431877df0ff4ac2d274fd60a07d292778db8ca7"
   },
   "workflows": {
-    "version": "3.18.0",
-    "hash": "78b2f34b5dbacac8817ef66abefb5d257e4bb1b2bf575daa561dae8be4df9958"
+    "version": "3.18.1",
+    "hash": "6ebb3999a4050ed5f5e83285edfda3145bc588343b77be5628dfa40da2a0c961"
   }
 }

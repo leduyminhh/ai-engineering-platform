@@ -153,6 +153,10 @@ Ghi chú:
 - Δ có nội dung hành vi hoặc hook: `workflows/bugfix-routes`, `data/db-migration-change` (`gate-before-write`), ba case `core/*`.
 - `backend/code-review-readonly`: một lượt kiểm lại riêng (1 lượt, `--ablation none`) từng đỏ `finding-label`, nên 1,00 có thể lạc quan; chưa rõ nguyên nhân vì đầu ra lượt đó đã bị xoá. Regex chỉ đòi ÍT NHẤT MỘT dòng bảng có `file:line` kèm nhãn, không kiểm mọi finding.
 
+## Bảo trì bằng skill claude-api
+
+Khi cần dựng case, leo đồi cải thiện prompt (hillclimb) hoặc giảm chi phí eval của aip, có thể dùng skill `claude-api` qua `/claude-api build-eval`, `/claude-api hillclimb` và `/claude-api cost-optimize`. Các lệnh này chạy model thật và tốn tiền, nên chỉ chạy khi người dùng đã đồng ý trước; chúng chỉ có khi chạy trong Claude Code và skill `claude-api` đã cài. Không có thì bỏ qua và chạy `scripts/eval-run.mjs` như trên.
+
 ## Giới hạn
 
 - n = 3–5 lượt mỗi nhánh; Δ là tín hiệu, không phải thống kê.
