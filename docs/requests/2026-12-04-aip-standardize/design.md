@@ -121,8 +121,8 @@ Anti-goal (không được làm):
 | Part | Phụ thuộc | Song song | Trạng thái |
 |---|---|---|---|
 | 01-audit | — | — | merged a3ee7d3b |
-| 02-model-facts-contract | — | — | đang làm |
-| 04-mcp-context-saving | 01-audit | — | chưa làm |
+| 02-model-facts-contract | — | — | merged e7b11d86 |
+| 04-mcp-context-saving | 01-audit | — | đang làm |
 | 03-apply | 01-audit, 02-model-facts-contract | — | chưa làm |
 
 Các part chạy tuần tự theo Quyết định của agent, mục 1. Plan của từng part (`parts/<nn>-<part-slug>/plan.md`) chưa lập: part 01, 02 và 04 lập sau G1, part 03 lập sau G2 (xem Thiết kế).
@@ -191,3 +191,5 @@ Rủi ro:
 - `AGENTS.template.md` đang đúng trần 200 dòng: mọi sửa đổi có thể làm đỏ contract `30-templates`.
 - Plan chưa lập: `check-request.mjs` sẽ cảnh báo W19 (thiếu `parts/<nn>/plan.md`) và các cảnh báo phụ thuộc plan; đây là cảnh báo dự kiến, không phải lỗi của spec.
 - Có xung đột giữa gợi ý attribution (thêm `Co-authored-by`) và `AGENTS.md` (không thêm). Thiết kế theo `AGENTS.md` vì quy tắc dự án ưu tiên hơn gợi ý chung; người dùng có thể đổi.
+
+Phối hợp với request `2026-12-04-claude-md-template` (nhánh `claude/serene-goodall-2cdee3`, chưa merge): request đó cũng sửa `core/agents/AGENTS.template.md` và `AGENTS.md` (rút template xuống ≤ 165 dòng, đổi trần ở contract `30-templates`) và giữ nguyên mục `### Model and session routing`. Phần part 03 của request này chạm hai file đó chỉ ở nhóm N10 (xoá 2 dòng con trỏ catalog ở mục Command routing, `:141-142`) và N11 (sửa một dòng ở mục Workflow defaults, `:152`), không đụng Safety, Comments, Testing hay bảng routing; N10 chỉ làm file ngắn đi. Request này merge trước theo thứ tự họ đã chốt, nếu người duyệt G3 không đổi.
