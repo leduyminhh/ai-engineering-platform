@@ -1,5 +1,5 @@
 # Requirement: dẫn từ backend sang skill claude-api
-- Trạng thái: approved
+- Trạng thái: merged `1a145d82` (2026-12-04, chưa push)
 ## Yêu cầu gốc
 Từ `backend-implement` (slice có lời gọi LLM) và `backend-code-review` (diff có lời gọi LLM) PHẢI có đường dẫn một bước tới `backend-llm-integration`; từ đó trỏ tới skill `claude-api` khi nhà cung cấp là Anthropic và môi trường có skill này. Orchestrator PHẢI có một dòng route cho tín hiệu về Claude API; `evals/README*` và `model-routing.md` PHẢI có ghi chú bảo trì bằng `claude-api`. Không thêm model ID, giá hay tham số API cụ thể vào nội dung aip.
 ## Bối cảnh

@@ -1,6 +1,6 @@
 # Brief: Tích hợp skill claude-api vào aip
 - Ngày: 2026-12-04
-- Trạng thái: approved
+- Trạng thái: merged `1a145d82` (2026-12-04, chưa push)
 
 ## Vấn đề và loại việc
 Claude Code có sẵn skill `claude-api` (tham chiếu Anthropic SDK: model ID, thinking/effort, streaming, tool use, caching,
