@@ -155,6 +155,10 @@ Notes:
 - Δ with behavior or hook content: `workflows/bugfix-routes`, `data/db-migration-change` (`gate-before-write`), the three `core/*` cases.
 - `backend/code-review-readonly`: a separate re-check (1 run, `--ablation none`) once turned `finding-label` red, so 1.00 may be optimistic; the cause is unclear because that run's output was deleted. The regex only requires AT LEAST ONE table row with `file:line` plus a label, not every finding.
 
+## Maintaining with the claude-api skill
+
+To build cases, hill-climb prompts or cut the cost of aip evals, you can use the `claude-api` skill through `/claude-api build-eval`, `/claude-api hillclimb` and `/claude-api cost-optimize`. These commands run real models and cost money, so run them only after the user agrees beforehand; they exist only inside Claude Code and only when the `claude-api` skill is installed. Without it, skip this and run `scripts/eval-run.mjs` as above.
+
 ## Limits
 
 - n = 3–5 runs per arm; Δ is a signal, not statistics.

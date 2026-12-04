@@ -51,6 +51,7 @@ Từ nguồn đầu vào (mô tả người dùng · `docs/requests/<...>/requir
 Một aggregate · một use-case · một driven port + một adapter — theo ARD "**tối giản, không phình**"
 ([ARD.md](architecture/ARD.md) mục 8: "Tối giản, không phình"). KHÔNG sinh nhiều feature trong một
 lần; feature khác là slice khác, gọi lại skill.
+- Slice có lời gọi LLM thì áp thêm skill `backend-llm-integration` (bản cài plugin `backend:backend-llm-integration`) cho lớp riêng của lời gọi đó.
 
 ### 3. Test đỏ trước (khi được giao task TDD `có` trong vòng task)
 Viết test lõi của use-case (unit mock/fake port, KHÔNG DB) TRƯỚC khi có code production, chạy và xác nhận **đỏ đúng

@@ -20,6 +20,8 @@ Soft guidance (no hook). Facts are from the official docs: [prompt-caching](http
 
 **Choosing a model**
 
+The model and effort defaults below (`opus` → `medium`, `sonnet` → `high`) were correct when written; when a model or Claude Code default changes, re-check them with the `claude-api` skill if it is available.
+
 1. Choose model and effort when creating a session or calling a subagent. Never switch model on a session that
    already has context; to change it, hand off to a new session. Each model has its own cache, so a switch
    recomputes the whole request ([prompt-caching](https://code.claude.com/docs/en/prompt-caching)).
