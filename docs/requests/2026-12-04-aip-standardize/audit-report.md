@@ -94,7 +94,92 @@ Mỗi finding có 6 trường (Location, Evidence, Pattern, Why obsolete, Confid
 - **Confidence:** Low (idiom-dating; không có nguồn đối chiếu bằng hành vi)
 - **Action:** `flag`: không đề xuất hunk.
 
-## Diff đề xuất
+### T2-1
+
+- **Location:** `plugins/ops/skills/ops-deploy-release/SKILL.md:47`; `plugins/ops/skills/ops-incident-troubleshooting/SKILL.md:40`; `plugins/ops/skills/ops-observability/SKILL.md:43`
+- **Evidence:** "0. **Nạp context + dò cấu hình (BẮT BUỘC — trước khi triển khai).**" (ops-deploy-release); "0. **Nạp context + chốt phạm vi (BẮT BUỘC — trước khi điều tra).**" (ops-incident-troubleshooting); "0. **Nạp context + dò stack (BẮT BUỘC — trước khi đánh giá).**" (ops-observability)
+- **Pattern:** Group 1a, Pressure language (CRITICAL/MUST dạng tiếng Việt viết hoa trong tiêu đề bước).
+- **Why obsolete:** chữ viết hoa "BẮT BUỘC" trong tiêu đề bước là cách nói cho model cũ hay bỏ qua bước nạp context; model hiện tại làm theo chỉ dẫn ở âm lượng bình thường và áp dụng thái quá khi bị nhấn mạnh. Bước vẫn giữ nguyên nội dung (đọc `CLAUDE.md`/project-knowledge, dò cấu hình); chỉ bỏ nhãn nhấn mạnh. Cùng mẫu xuất hiện ở backend, frontend, engineering (xem các finding của các task sau).
+- **Confidence:** Medium (hành vi áp dụng thái quá được ghi nhận rộng; chưa đo trên project này)
+- **Action:** `rewrite` bỏ cụm "BẮT BUỘC — ", để lại ví dụ "(trước khi triển khai)". Ba hunk (mỗi file một hunk), cùng nhóm. Kiểm trước khi áp: Grep `Nạp context` trong `test/`, `cli/` và `core/skills/artifact-templates/references/` không có khớp nào ghim cụm này.
+
+### T2-2
+
+- **Location:** `core/skills/git-workflow/SKILL.md:19-21`; `plugins/ops/skills/ops-deploy-release/SKILL.md:21`; `plugins/ops/skills/ops-incident-troubleshooting/SKILL.md:21`; `plugins/ops/skills/ops-observability/SKILL.md:22`; `plugins/data/skills/data-olap-init/SKILL.md:15`; `plugins/data/skills/data-oltp-init/SKILL.md:15`; `plugins/data/skills/data-olap-implement/SKILL.md:16`; `plugins/data/skills/data-oltp-implement/SKILL.md:15`
+- **Evidence:**
+  - git-workflow:19: "Skill này KHÔNG thuộc chuỗi pipeline bắt buộc của plugin nào; gọi khi cần ở bất kỳ"
+  - ops-deploy-release:21: "Skill này KHÔNG thuộc chuỗi pipeline bắt buộc của plugin nào; gọi khi cần triển khai/phát hành."
+  - ops-incident-troubleshooting:21: "Skill này KHÔNG thuộc chuỗi pipeline bắt buộc của plugin nào; gọi khi cần điều tra sự cố."
+  - ops-observability:22: "Skill này KHÔNG thuộc chuỗi pipeline bắt buộc của plugin nào; gọi khi cần thiết lập/đánh giá observability."
+  - data-olap-init:15 và data-oltp-init:15: "KHÔNG thuộc pipeline nào." (cuối câu "... KHÔNG sinh code skeleton, KHÔNG thuộc pipeline nào.")
+  - data-olap-implement:16 và data-oltp-implement:15: "Skill này KHÔNG nằm trong chuỗi bắt buộc; gọi khi cần trên project đã chạy"
+- **Pattern:** Group 1d, Migration-relative phrasing (câu phủ định một pipeline bắt buộc không còn tồn tại; hàm ý phương án vắng mặt).
+- **Why obsolete:** repo đã bỏ khái niệm chuỗi bắt buộc (`CLAUDE.md`: "There is no mandatory pipeline; every skill and workflow is invoked on demand") và contract `test/contract/40-conventions.contract.mjs:234-246` cấm cụm "pipeline bắt buộc" trong `description` của skill principles; chỉ thân skill còn sót câu cũ. Câu này là diff với một phiên bản trước mà model chưa từng thấy, và phần "gọi khi cần" đã nằm sẵn trong `description` của từng skill.
+- **Confidence:** Medium (kho mã tự nói không có chuỗi bắt buộc; không có test nào ghim câu này ở thân skill)
+- **Action:** `rewrite`: bỏ câu hoặc mệnh đề phủ định, giữ phần chỉ thời điểm gọi nếu skill chưa nêu ở chỗ khác. Với git-workflow: thay cả câu bằng "Gọi ở mọi giai đoạn có thao tác git (init commit scaffold, implement commit từng task, release/hotfix...)." Với ba ops: xoá nguyên câu (thời điểm gọi đã có trong `description`). Với hai skill `*-init`: bỏ mệnh đề ", KHÔNG thuộc pipeline nào" (giữ "KHÔNG sinh code skeleton"). Với hai skill `*-implement`: bỏ câu "Skill này KHÔNG nằm trong chuỗi bắt buộc;" và giữ "gọi khi cần trên project đã chạy `data-*-init`". Tám hunk (mỗi file một hunk), cùng nhóm.
+
+### T2-3
+
+- **Location:** `core/skills/brainstorming/SKILL.md:84`
+- **Evidence:** "cài (đã kiểm: bản build của file này parse ra route đúng); đọc orchestrator qua `route.mjs` là bước máy của skill,"
+- **Pattern:** Group 2, History narratives (khẳng định đã kiểm ở thì quá khứ, không ngày, không bằng chứng đi kèm).
+- **Why obsolete:** quyền lực của câu chỉ dẫn nằm ở hành vi nó quy định, không ở một lần kiểm cũ; câu "đã kiểm" sẽ sai âm thầm khi build đổi, và model không có cách nào kiểm lại từ chính câu này. Hành vi cần giữ (đọc orchestrator qua `route.mjs` không tính là đi xem) vẫn nằm ở phần còn lại của câu.
+- **Confidence:** Medium
+- **Action:** `rewrite` bỏ phần trong ngoặc: "... trong bản cài; đọc orchestrator qua `route.mjs` là bước máy của skill, ...". Một hunk.
+
+### T2-4
+
+- **Location:** `core/skills/artifact-templates/SKILL.md:41`
+- **Evidence:** "mới: W19 Bảng part lệch (part `chưa làm`/`đang làm` không có `plan.md`"
+- **Pattern:** Group 1d, Migration-relative phrasing ("mới" so với danh sách cảnh báo ngay trước, hàm ý một phiên bản cũ của đoạn văn).
+- **Why obsolete:** "mới:" viết như diff với một lần soạn trước; người đọc hôm nay chỉ cần danh sách cảnh báo W19–W21, không cần biết cảnh báo nào thêm sau.
+- **Confidence:** Medium (nhỏ, nhưng khớp một hàng có tài liệu)
+- **Action:** `rewrite` bỏ từ "mới: " ở đầu danh sách W19–W21. Một hunk.
+
+### T2-5
+
+- **Location:** `core/skills/plan-execution/references/model-routing.md:26-28` (file thuộc request 1, chờ request 1 merge)
+- **Evidence:** "2. Set `effort` together with the model. Our defaults: `opus` → `medium` (same as the 5.5 product default)," / "`high` only for the heavy work named in the deep-subagent row; `sonnet` → `high` (the product default is" / "`medium`); `haiku` → product default."
+- **Pattern:** Group 2, Volatile specifics (mặc định effort của sản phẩm không có ngày kiểm); cũng là dữ kiện model của design, Câu hỏi mở 2.
+- **Why obsolete:** bảng model của skill `claude-api` đọc trong phiên này ghi Claude Sonnet 5.5 mặc định effort `high` và Claude Opus 5.5 mặc định `medium`. Vế `opus` khớp, vế `sonnet` ("product default is `medium`") lệch với mặc định API. [Unverified] "product" ở đây có thể là Claude Code chứ không phải API, nên chưa kết luận được là sai. Luật `checkAgentModel` (`cli/lib/conventions.mjs`) bắt agent `sonnet` khai `effort: high` bất kể mặc định, nên sửa câu này không đổi hành vi cài đặt.
+- **Confidence:** Low (không đối chiếu được mặc định của Claude Code)
+- **Action:** `flag`: người duyệt kiểm mặc định effort của Claude Code trên bản đang dùng, rồi quyết định giữ nguyên hay gỡ phần ngoặc đơn. Không đề xuất hunk.
+
+### T2-6
+
+- **Location:** `core/skills/plan-execution/references/model-routing.md:28-30` (file thuộc request 1, chờ request 1 merge)
+- **Evidence:** "`medium`); `haiku` → product default. Unlike a model switch, changing `effort` keeps the prompt cache on 5.5" / "models (Claude Code with an API key or subscription; see prompt-caching for exceptions), so raise or lower it"
+- **Pattern:** Group 2, Volatile specifics (khẳng định hành vi cache của sản phẩm, không ngày kiểm).
+- **Why obsolete:** `SKILL.md` của `claude-api` ghi một lần đổi `effort` ở cấp cao nhất giữa hội thoại vẫn làm mất cache messages, và chỉ system message effort theo từng message (beta, model hỗ trợ) thì giữ cache. Câu của repo đúng khi Claude Code gửi thay đổi effort theo dạng thứ hai; [Unverified] chưa thấy nguồn nói Claude Code làm vậy.
+- **Confidence:** Low
+- **Action:** `flag`: kiểm lại trên docs prompt-caching của Claude Code bản đang dùng. Không đề xuất hunk.
+
+### T2-7
+
+- **Location:** `core/skills/plan-execution/references/model-routing.md:3` (file thuộc request 1, chờ request 1 merge)
+- **Evidence:** "Moved verbatim from the `### Model and session routing` section of the AI Engineering baseline (`AGENTS.md`), which keeps a pointer to this file."
+- **Pattern:** Group 2, History narratives (nguồn gốc di chuyển, không phải hành vi).
+- **Why obsolete:** câu kể lịch sử di chuyển nội dung, không quy định điều gì. Nó vẫn đúng về sự kiện (baseline còn dòng trỏ tới file này ở `AGENTS.template.md:184`), nhưng bảng 5 hàng hiện nằm ở cả hai nơi, nên mô tả "moved" đã không còn mô tả trạng thái hiện tại.
+- **Confidence:** Low
+- **Action:** `flag`: không đề xuất hunk. Hai bảng trùng nhau đang khớp nhau; contract part 02 sẽ kiểm khớp, nên đây chỉ là chú thích lịch sử.
+
+### T2-8
+
+- **Location:** `plugins/data/skills/data-db-migration/SKILL.md:63-68`
+- **Evidence:** "tài liệu Boot 4.1 ghi starter `spring-boot-starter-flyway` / `spring-boot-starter-liquibase`"
+- **Pattern:** Group 2, Volatile specifics (tên artifact và phiên bản framework, không ngày kiểm).
+- **Why obsolete:** hai tên starter và việc Spring Boot 4.1 "ghi" chúng là khẳng định về tài liệu bên ngoài mà kho mã không kiểm được; dòng 67-68 đã gắn `[Inference]` cho phần suy ra. Không có finding Group 1 nào đi kèm.
+- **Confidence:** Low
+- **Action:** `flag`: người duyệt kiểm lại hai tên starter trên tài liệu Spring Boot hiện hành. Không đề xuất hunk.
+
+### T2-9
+
+- **Location:** `plugins/ops/skills/ops-deploy-release/SKILL.md:25-43`; `plugins/ops/skills/ops-incident-troubleshooting/SKILL.md:25-36`; `plugins/ops/skills/ops-observability/SKILL.md:26-39`; `plugins/data/skills/data-olap-implement/SKILL.md:27-35`; `plugins/data/skills/data-oltp-implement/SKILL.md:25-33`
+- **Evidence:** "- **KHÔNG tự thực thi deploy/rollback production.** Trình bày **kế hoạch + lệnh cụ thể**, chờ người xác nhận" (ops-deploy-release:25); "- KHÔNG tự kết nối / áp migration/DDL lên **production**: nêu kế hoạch, con người duyệt và tự chạy." (data-oltp-implement:25)
+- **Pattern:** Group 1a / 1e, mật độ chữ hoa và in đậm trong các bullet ranh giới an toàn.
+- **Why obsolete:** register viết hoa dày ("KHÔNG", "LUÔN", "ĐỌC", "ĐỀ XUẤT") là kiểu viết cho model cần nhắc to. Nhưng các bullet này mã hoá ranh giới thật (không tự tác động production, không lệnh phá huỷ, không lộ secret) nên thuộc keep list mục 5 và 12: không nên xoá hay làm yếu. Chỉ ghi nhận register để người duyệt biết, không đề xuất sửa.
+- **Confidence:** Low
+- **Action:** `flag`: giữ nguyên nội dung; nếu muốn hạ âm lượng, làm riêng và đo trên eval của ops. Không đề xuất hunk.
 
 (điền ở Task 7)
 
@@ -105,6 +190,10 @@ Mỗi finding có 6 trường (Location, Evidence, Pattern, Why obsolete, Confid
 ## Reference đã đọc
 
 Mỗi file đã đọc ngoài 77 file phạm vi, kèm lý do. File không có trong danh sách là chưa đọc.
+
+- `core/skills/plan-execution/references/model-routing.md` (Task 2): chứa dữ kiện model (effort mặc định, cache); chỉ đọc, thuộc nhóm file request 1.
+- `core/skills/plan-execution/references/inline.md` (Task 1): đối chiếu finding T1-2 về ngoại lệ review từng task.
+- Nguồn đã mở để kiểm Evidence (chỉ đọc, không chạy): `adapters/codex/adapter.mjs`, `cli/lib/conventions.mjs`, `cli/lib/workflows.mjs`, `cli/lib/plugins.mjs`, `test/contract/40-conventions.contract.mjs`, `workflows/feature/WORKFLOW.md` (chỉ tiêu đề).
 
 ## Chi phí token
 
