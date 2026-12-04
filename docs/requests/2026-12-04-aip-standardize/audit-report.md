@@ -365,6 +365,53 @@ Mỗi finding có 6 trường (Location, Evidence, Pattern, Why obsolete, Confid
 - **Confidence:** Low (câu có thể vẫn đúng nếu "thật" nghĩa là project của người dùng, không phải project mẫu)
 - **Action:** `flag`: không hunk. Người duyệt quyết định giữ, đổi thành "đã chạy thử trên một project mẫu (trial 2026-11-13), chưa trên project thật", hoặc bỏ dòng. Nếu đổi, nên không ghi ngày trong skill (ngày sẽ lỗi thời), chỉ ghi "project mẫu".
 
+### T6-1
+
+- **Location:** `plugins/backend/agents/backend-implementer.md:51-52`
+- **Evidence:**
+  - backend-implementer:51: "- `workflow_result`-style: slice đã sinh (aggregate/use-case/port/adapter, `file:line` các điểm chính), file"
+  - backend-implementer:49: "- Trả khối `agent_result` theo contract đầu ra (`core:principles`); các ý dưới là nội dung riêng của agent này."
+- **Pattern:** Group 1, Dated text (nhãn của contract đã bị thay).
+- **Why obsolete:** `git log -S` cho thấy nhãn "`workflow_result`-style" vào file ở commit `3dc5ed6e` (2026-09-25, lúc tạo 11 agent); khối `agent_result` chỉ vào contract đầu ra ở `6b2e5966` (2026-10-23). Dòng 49 đã được đổi sang `agent_result`, dòng 51 còn nhãn cũ. `workflow_result` là khối của workflow (có `workflow`, `docs_updated`, `rulings`, `misrouted`) và `test/contract/55-routing.contract.mjs:139` ghi `agent_result` là khối của worker; một implementer đọc hai dòng sẽ không biết nên điền khối nào. Mười lăm agent còn lại không có nhãn này.
+- **Confidence:** Medium (nguồn gốc nhãn xác minh bằng lịch sử git; việc model có thật sự điền sai khối chưa đo)
+- **Action:** `rewrite`: dòng 51-52 đổi thành "- Slice đã sinh (aggregate/use-case/port/adapter, `file:line` các điểm chính), file contract đã cập nhật (nếu có)." (bỏ nhãn "`workflow_result`-style:"). Một hunk.
+
+### T6-2
+
+- **Location:** `plugins/engineering/agents/engineering-spec-analyst.md:5`; đối chiếu bảng "Model and session routing" ở `AGENTS.md` (và `core/agents/AGENTS.template.md`)
+- **Evidence:**
+  - engineering-spec-analyst:5: "model: haiku"
+  - AGENTS.md (bảng tầng): "| Logic subagent | implement, write tests, fix, regular review, spec/plan, semantic conflicts | `sonnet` (frontmatter) |"
+- **Pattern:** Group 2, hai nơi ruling khác nhau về cùng một điểm (model của agent viết spec).
+- **Why obsolete:** không lỗi thời mà là bảng baseline xếp "spec/plan" vào tầng `sonnet`, còn agent khai `haiku`. Lệch này có chủ ý: `docs/decisions/0002-model-and-session-routing.md`, mục "Cập nhật 2026-10-30", ghi người dùng chọn `engineering-spec-analyst` khai `model: haiku` sau thí nghiệm n=1 (haiku ngang chất lượng ở viết spec). Bảng baseline không ghi ngoại lệ này, nên người đọc riêng bảng sẽ thấy mâu thuẫn. 15 agent còn lại đều `sonnet` + `effort: high`, khớp bảng và quy tắc `checkAgentModel` trong `cli/lib/conventions.mjs` (sonnet cần `effort: high`); haiku không khai `effort` là hợp lệ.
+- **Confidence:** Low (quyết định có thật và đã được duyệt; chỉ bảng chưa nêu ngoại lệ)
+- **Action:** `flag`: không hunk. Giữ `haiku`; người duyệt quyết định có thêm một dòng ngoại lệ vào bảng của `AGENTS.md` và template hay không (hai file phải giữ byte-identical, nên thuộc request riêng).
+
+### T6-3
+
+- **Location:** `workflows/bugfix/WORKFLOW.md:129`; `workflows/performance/WORKFLOW.md:121`; `workflows/security-review/WORKFLOW.md:140`; đối chiếu `AGENTS.md:127-128`
+- **Evidence:**
+  - bugfix:129: "- **Ràng buộc:** không tự commit khi chưa duyệt diff; không push trừ khi được yêu cầu; áp cả trên feature branch. Không có công cụ hỏi có lựa chọn → như Bước 5"
+  - performance:121: "- **Ràng buộc:** câu hỏi duyệt hỏi theo `ask-user.md` của skill `plan-execution`, không hỏi suông; không tự commit khi người dùng chưa duyệt diff, kể cả trên feature branch."
+  - security-review:140: "- **Ràng buộc:** hỏi duyệt theo `ask-user.md` như Bước 5; không tự commit khi chưa duyệt diff; không push trừ khi được yêu cầu; không commit kèm giá trị secret thật; áp cả trên feature branch."
+  - AGENTS.md:127: "- **Stop for human diff review before integrating.** On a feature branch, commit each task without"
+- **Pattern:** Group 2, cùng điểm với T4-6 và T5-3 (dừng duyệt diff trước commit trên feature branch).
+- **Why obsolete:** ba workflow này dừng duyệt diff trước commit duy nhất ở bước cuối và nói rõ "kể cả trên feature branch". Khác ba skill ở T4-6 và T5-3, workflow không chạy vòng task của `plan-execution`, nên không có plan đã duyệt; bước 7 của `core/skills/git-workflow/SKILL.md` ghi dừng duyệt diff khi nhánh là protected "hoặc chưa có plan đã duyệt", nên ba dòng này khớp git-workflow. Câu của baseline ("commit each task without pausing") giả định có plan, nên đọc riêng AGENTS.md thì ba dòng này trông trái. `workflows/bugfix/references/commit.md:8` lặp cùng câu (file reference, ngoài 77 file phạm vi).
+- **Confidence:** Low (không phát hiện mâu thuẫn thật khi đọc cùng git-workflow)
+- **Action:** `flag`: không hunk, không đề xuất đổi. Ghi để người duyệt thấy rõ vì sao T4-6 và T5-3 (skill) khác T6-3 (workflow): nếu G2 chọn cho skill theo baseline, ba workflow này vẫn giữ nguyên.
+
+### T6-4
+
+- **Location:** `plugins/backend/agents/backend-fixer.md:26`; `backend-implementer.md:23`; `backend-performance-analyst.md:20`; `plugins/data/agents/data-migration-writer.md:23`; `plugins/engineering/agents/engineering-quality-auditor.md:24`; `engineering-spec-analyst.md:26`; `plugins/frontend/agents/frontend-fixer.md:26`; `frontend-implementer.md:25`; `frontend-performance-analyst.md:20`; `plugins/ops/agents/ops-incident-investigator.md:24`
+- **Evidence:**
+  - backend-fixer:26: "- Bắt buộc: cần mở rộng phạm vi → trả `status: blocked` + danh sách file đề nghị thêm; **không tự mở**."
+  - engineering-quality-auditor:24: "- Bắt buộc: chạy `engineering-convention-enforce` ở chế độ **CHỈ KIỂM** — chỉ đối chiếu và báo lệch kèm"
+  - ops-incident-investigator:24: "- Bắt buộc: mọi hành động khắc phục chỉ ở dạng **ĐỀ XUẤT LỆNH** kèm rủi ro + điều kiện áp dụng; không tự thực"
+- **Pattern:** Group 1a, Pressure language, mức nhẹ (nhãn "Bắt buộc:" đầu bullet; chỉ viết hoa chữ đầu).
+- **Why obsolete:** không kết luận là cruft. Mỗi bullet nêu một ràng buộc có lý do và cách xử lý cụ thể (trả `blocked`, `not_run`, chỉ đề xuất lệnh), thuộc phạm vi an toàn của agent ghi hoặc agent chỉ đọc; chữ in hoa trong ba bullet trên đi với từ khoá thao tác ("CHỈ KIỂM", "ĐỀ XUẤT LỆNH") chứ không phải lời nhấn. Danh sách keep của audit: giữ ranh giới an toàn và ràng buộc có lý do.
+- **Confidence:** Low
+- **Action:** `flag`: không hunk, không đề xuất đổi. Ghi lại để thấy mười agent này đã được xét và cố ý để nguyên.
+
 ## Diff đề xuất
 
 (điền ở Task 7)
@@ -383,6 +430,7 @@ Mỗi file đã đọc ngoài 77 file phạm vi, kèm lý do. File không có tr
 - Nguồn đã mở để kiểm Evidence ở Task 3 (chỉ đọc, grep theo dòng): `core/skills/artifact-templates/references/docs-conventions.md` (dòng 11-13, `_TEMPLATE` legacy), `core/skills/brainstorming/references/clarify-core.md` (tiêu đề mục), `plugins/engineering/skills/engineering-adr/references/adr-structure.md` (dòng 6-13), `plugins/engineering/skills/engineering-spec-backfill/references/subagent-prompt.md` (dòng 3), `plugins/engineering/skills/engineering-quality-gate/scripts/go-live-gate.mjs` (`statusOf`, tên nguồn, trường KEV), `core/skills/artifact-templates/scripts/check-request.mjs` (W9, W11), `core/hooks/scripts/guard-files.mjs`, `templates/init/` (cây thư mục và `CLAUDE.md`), `cli/lib/args.mjs`, `cli/lib/init.mjs`.
 - Nguồn đã mở để kiểm Evidence ở Task 4 (chỉ đọc): `cli/lib/templates.mjs` (dòng 11-67, `INIT_DOC_MAP` và `initDocFiles`; dùng để rút lại T3-1), `cli/lib/plugins.mjs` (dòng 205-235, tài sản của skill `*-init`), `workflows/{bugfix,security-review,performance}/WORKFLOW.md` (chỉ tiêu đề bước, đối chiếu số bước backend-fix và backend-performance trích), `plugins/backend/templates/architecture/ARD.md` (tiêu đề mục 5, 6.1, 7, 8), `plugins/backend/shared/principles.md` (dòng 1-16, ngoài phạm vi), `templates/init/docs/decisions/`, danh sách file của `build/claude/plugins/backend/skills/backend-init` và `backend-llm-integration`.
 - Nguồn đã mở để kiểm Evidence ở Task 5 (chỉ đọc): `docs/requests/2026-11-13-frontend-trial/trial-design.md` (đầu file) và `trial-report.md` (Grep theo từ khoá; dùng cho T5-4), `test/content/54-bugfix-gates.pin.mjs` và `test/install.test.mjs` (chỉ dòng Grep trúng, để loại trừ test ghim tiêu đề bước 0).
+- Nguồn đã mở để kiểm Evidence ở Task 6 (chỉ đọc): `core/principles/workflow-output-contract.md` (tiêu đề mục, khối `agent_result` và `workflow_result`; dùng cho T6-1), `docs/decisions/0002-model-and-session-routing.md` (mục "Cập nhật 2026-10-30"; dùng cho T6-2), `cli/lib/conventions.mjs` (`checkAgentModel`), `core/skills/plan-execution/references/model-routing.md` (Grep "spec"), `test/contract/55-routing.contract.mjs` (dòng 139), `workflows/bugfix/references/commit.md` (chỉ biết tồn tại và Grep dòng 8, không đọc hết).
 
 ## Chi phí token
 
