@@ -181,6 +181,66 @@ Mỗi finding có 6 trường (Location, Evidence, Pattern, Why obsolete, Confid
 - **Confidence:** Low
 - **Action:** `flag`: giữ nguyên nội dung; nếu muốn hạ âm lượng, làm riêng và đo trên eval của ops. Không đề xuất hunk.
 
+### T3-1
+
+- **Location:** `plugins/engineering/skills/engineering-adr/SKILL.md:21-22`; `plugins/engineering/skills/engineering-spec-writing/SKILL.md:21-22`
+- **Evidence:**
+  - engineering-adr:21-22: "bám `docs/decisions/_TEMPLATE.md`" và "(sinh từ template `adr.template.md` của skill core `artifact-templates`) — không dựng cấu trúc song song."
+  - engineering-spec-writing:21-22: "bám scaffold" (cuối dòng 21) và "`docs/requests/_TEMPLATE` — không dựng cấu trúc song song." (đầu dòng 22)
+- **Pattern:** Group 2, Volatile specifics (đường dẫn scaffold nêu như mặc định, nay là bản cũ); stale-fact.
+- **Why obsolete:** `templates/init/docs/` chỉ còn `contracts/` và `decisions/0001…`, `0002…`; không có `decisions/_TEMPLATE.md` và không có `requests/`. `core/skills/artifact-templates/references/docs-conventions.md:11-13` gọi `docs/requests/_TEMPLATE` là "legacy" và dặn xoá bản cũ rồi chạy lại `aip init --full` để có template mới. [Inference] `aip init` chép cả cây `templates/init`, nên project mới không có hai `_TEMPLATE` này. Hai câu mở đầu vẫn trình bày chúng là khung mặc định và "sinh từ" `adr.template.md`; chỗ xử lý đúng (project có `_TEMPLATE` cũ thì nó thắng, thiếu thì dùng template core) chỉ nằm ở `engineering-adr:36-37` và `engineering-spec-writing:36-39`.
+- **Confidence:** Medium (cây `templates/init` và `docs-conventions.md` cho thấy `_TEMPLATE` không còn được sinh; chưa chạy `aip init` để kiểm vì audit chỉ đọc)
+- **Action:** `rewrite` hai câu mở đầu cho khớp phần xử lý ở dòng 36-39. Hai hunk (mỗi file một hunk), cùng nhóm. Các dòng 35-37 của `engineering-adr` và 36-39 của `engineering-spec-writing` giữ nguyên: chúng đã nêu đúng thứ tự ưu tiên.
+
+### T3-2
+
+- **Location:** `plugins/engineering/skills/engineering-adr/SKILL.md:43`; `plugins/engineering/skills/engineering-convention-enforce/SKILL.md:43`; `plugins/engineering/skills/engineering-quality-gate/SKILL.md:63`; `plugins/engineering/skills/engineering-release-notes/SKILL.md:42`; `plugins/engineering/skills/engineering-spec-writing/SKILL.md:48`; `plugins/engineering/skills/engineering-task-breakdown/SKILL.md:38`
+- **Evidence:**
+  - engineering-adr:43: "0. **Nạp context (BẮT BUỘC — trước khi làm rõ).**"
+  - engineering-convention-enforce:43: "0. **Nạp context (BẮT BUỘC — trước khi kiểm).**"
+  - engineering-quality-gate:63: "1. **Nạp context + dò cấu hình (BẮT BUỘC — trước khi quét/review).**"
+  - engineering-release-notes:42: "0. **Nạp context (BẮT BUỘC — trước khi viết).**"
+  - engineering-spec-writing:48: "1. **Nạp context (BẮT BUỘC — trước khi hỏi).**"
+  - engineering-task-breakdown:38: "0. **Nạp context (BẮT BUỘC).**"
+- **Pattern:** Group 1a, Pressure language (cùng mẫu với T2-1, lần này ở plugin engineering).
+- **Why obsolete:** như T2-1: chữ hoa "BẮT BUỘC" ở tiêu đề bước là cách nói cho model cũ hay bỏ bước nạp context; model hiện tại làm theo ở âm lượng thường và áp dụng thái quá khi bị nhấn mạnh. Nội dung bước (đọc `project-knowledge/`, quét `docs/decisions/`, chốt scope) giữ nguyên. Vế "trước khi …" là thứ tự có lý do nên ở lại.
+- **Confidence:** Medium
+- **Action:** `rewrite` bỏ cụm "BẮT BUỘC — " (riêng task-breakdown bỏ "(BẮT BUỘC)" cùng dấu cách đứng trước). Sáu hunk (mỗi file một hunk), cùng nhóm với T2-1 để duyệt một lần. Kiểm trước khi áp: Grep `Nạp context` trong `test/`, `cli/`, `evals/` không có khớp nào ghim cụm này.
+
+### T3-3
+
+- **Location:** `plugins/engineering/skills/engineering-adr/SKILL.md:22`; `plugins/engineering/skills/engineering-diagram/SKILL.md:17`; `plugins/engineering/skills/engineering-quality-gate/SKILL.md:30`; `plugins/engineering/skills/engineering-release-notes/SKILL.md:24`; `plugins/engineering/skills/engineering-spec-writing/SKILL.md:24`
+- **Evidence:**
+  - engineering-adr:22: "KHÔNG thuộc chuỗi pipeline bắt buộc; gọi khi cần ở giai đoạn **plan**."
+  - engineering-diagram:17: "Skill này KHÔNG thuộc chuỗi pipeline bắt buộc của plugin nào; gọi khi cần ở bất kỳ giai đoạn nào cần trực"
+  - engineering-quality-gate:30: "Skill này KHÔNG thuộc chuỗi pipeline bắt buộc của plugin nào; gọi khi cần ở bất kỳ giai đoạn nào cần kiểm"
+  - engineering-release-notes:24: "hướng người dùng. Skill này KHÔNG thuộc chuỗi pipeline bắt buộc của plugin nào; gọi khi cần ở giai đoạn"
+  - engineering-spec-writing:24: "Skill này KHÔNG thuộc chuỗi pipeline bắt buộc của plugin nào; gọi khi cần ở giai đoạn **plan** (trước khi lập"
+- **Pattern:** Group 1d, Migration-relative phrasing (cùng mẫu với T2-2: phủ định một chuỗi pipeline bắt buộc không còn tồn tại).
+- **Why obsolete:** như T2-2: `CLAUDE.md` ghi "There is no mandatory pipeline; every skill and workflow is invoked on demand", nên câu phủ định chỉ là diff với một phiên bản trước mà model chưa từng thấy. Phần chỉ thời điểm gọi ("gọi khi cần ở giai đoạn …") vẫn có giá trị vì `description` của các skill này chỉ liệt kê cụm người dùng nói, không nêu giai đoạn.
+- **Confidence:** Medium (kho mã tự nói không có chuỗi bắt buộc; không thấy test nào ghim câu này ở thân skill)
+- **Action:** `rewrite` bỏ mệnh đề phủ định, giữ phần thời điểm gọi, ví dụ "Gọi khi cần ở giai đoạn **plan**." Với diagram, quality-gate, release-notes, spec-writing: bỏ "Skill này KHÔNG thuộc chuỗi pipeline bắt buộc của plugin nào; " và viết hoa chữ "gọi". Với adr: bỏ "KHÔNG thuộc chuỗi pipeline bắt buộc; " và viết hoa "gọi". Năm hunk (mỗi file một hunk), cùng nhóm với T2-2. Trên `engineering-adr:22`, hunk này và hunk T3-1 nằm cùng dòng nhưng hai chuỗi Evidence không giao nhau.
+
+### T3-4
+
+- **Location:** `plugins/engineering/skills/engineering-diagram/SKILL.md:18-20` và `:31-32`
+- **Evidence:** "`docs/` là **protected path** —" (dòng 19-20) và "- **Protected path:** `docs/` được bảo vệ. Chỉ ghi file diagram khi người dùng **xác nhận**" (dòng 31)
+- **Pattern:** Group 2, Volatile specifics (khẳng định về cấu hình bảo vệ của repo không có nguồn đối chiếu).
+- **Why obsolete:** Grep `docs` trong `core/hooks/scripts/guard-files.mjs` không ra khớp nào, và baseline `AGENTS.template.md:23` chỉ nhắc "protected paths" chung chung; không tài liệu nào của repo định nghĩa `docs/` là đường dẫn được bảo vệ (các skill spec, plan, ADR ghi thẳng vào `docs/`). Quy tắc thật là "chỉ ghi file diagram khi người dùng xác nhận", là một ranh giới an toàn do skill tự đặt; nhãn "protected path" chỉ là lý do thêm vào.
+- **Confidence:** Low (quy tắc xác nhận trước khi ghi là ranh giới an toàn thuộc keep list; chỉ cái nhãn là chưa kiểm được)
+- **Action:** `flag`: giữ nguyên quy tắc xác nhận; người duyệt quyết định có đổi nhãn thành "ghi file cần xác nhận" hay không. Không đề xuất hunk.
+
+### T3-5
+
+- **Location:** `plugins/engineering/skills/engineering-codebase-onboarding/SKILL.md:45`
+- **Evidence:** "Agent trả 404 với `sonnet` thì bỏ trống `model` và ghi vào báo cáo cuối rằng subagent kế thừa model của session."
+- **Pattern:** Group 2, Volatile specifics (workaround cho lỗi bên ngoài, không ngày kiểm).
+- **Why obsolete:** [Inference] đây là cách né lỗi tên model từng bị 404 ở công cụ Agent; nếu lỗi đã được vá thì nhánh này không bao giờ chạy. Không kiểm được vì audit không chạy agent. Workaround có lý do thuộc keep list nên không đề xuất xoá, và nhánh dự phòng không gây hại khi lỗi không còn.
+- **Confidence:** Low
+- **Action:** `flag`: người duyệt kiểm lần gần nhất công cụ Agent trả 404 với `model: "sonnet"`; còn thì giữ, hết thì gỡ cả câu. Không đề xuất hunk.
+
+## Diff đề xuất
+
 (điền ở Task 7)
 
 ## Nhóm duyệt
@@ -194,6 +254,7 @@ Mỗi file đã đọc ngoài 77 file phạm vi, kèm lý do. File không có tr
 - `core/skills/plan-execution/references/model-routing.md` (Task 2): chứa dữ kiện model (effort mặc định, cache); chỉ đọc, thuộc nhóm file request 1.
 - `core/skills/plan-execution/references/inline.md` (Task 1): đối chiếu finding T1-2 về ngoại lệ review từng task.
 - Nguồn đã mở để kiểm Evidence (chỉ đọc, không chạy): `adapters/codex/adapter.mjs`, `cli/lib/conventions.mjs`, `cli/lib/workflows.mjs`, `cli/lib/plugins.mjs`, `test/contract/40-conventions.contract.mjs`, `workflows/feature/WORKFLOW.md` (chỉ tiêu đề).
+- Nguồn đã mở để kiểm Evidence ở Task 3 (chỉ đọc, grep theo dòng): `core/skills/artifact-templates/references/docs-conventions.md` (dòng 11-13, `_TEMPLATE` legacy), `core/skills/brainstorming/references/clarify-core.md` (tiêu đề mục), `plugins/engineering/skills/engineering-adr/references/adr-structure.md` (dòng 6-13), `plugins/engineering/skills/engineering-spec-backfill/references/subagent-prompt.md` (dòng 3), `plugins/engineering/skills/engineering-quality-gate/scripts/go-live-gate.mjs` (`statusOf`, tên nguồn, trường KEV), `core/skills/artifact-templates/scripts/check-request.mjs` (W9, W11), `core/hooks/scripts/guard-files.mjs`, `templates/init/` (cây thư mục và `CLAUDE.md`), `cli/lib/args.mjs`, `cli/lib/init.mjs`.
 
 ## Chi phí token
 
