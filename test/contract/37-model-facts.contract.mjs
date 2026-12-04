@@ -68,15 +68,22 @@ export default async function run({ ok, ctx }) {
 
   // Mutation chạy trên bản sao trong bộ nhớ; khẳng định văn bản thật sự đổi để ca đỏ không vô nghĩa.
   {
-    const mutate = (from, to) => {
-      const text = detailText.replace(from, to);
-      ok(text !== detailText, `AC3.2: mutation "${from}" → "${to}" áp được lên bản sao`);
-      return findModelFactErrors(extractTierTable(sourceText), extractTierTable(text));
+    const changed = (text, from, to) => {
+      const out = text.replace(from, to);
+      ok(out !== text, `AC3.2: mutation "${from}" → "${to}" áp được lên bản sao`);
+      return out;
     };
-    ok(mutate('`sonnet` (frontmatter)', '`gpt` (frontmatter)').length > 0, 'AC3.2: đổi sonnet thành gpt ở một hàng làm contract đỏ');
-    ok(mutate('effort `high`', 'effort `ultra`').length > 0, 'AC3.3: effort token ngoài {medium, high} làm contract đỏ');
-    ok(mutate('`haiku` (call-time', '`opus` (call-time').length > 0, 'AC3.2: đổi model mặc định hợp lệ nhưng lệch nguồn làm contract đỏ');
-    ok(findModelFactErrors(extractTierTable(sourceText), extractTierTable(detailText)).length === 0, 'AC3.2: bản gốc không lỗi');
+    const run = (src, det) => findModelFactErrors(extractTierTable(src), extractTierTable(det));
+    // Ca một bên: lệch tập (tier, model) giữa nguồn và bản chi tiết.
+    const detailOnly = run(sourceText, changed(detailText, '`sonnet` (frontmatter)', '`gpt` (frontmatter)'));
+    ok(detailOnly.some((e) => /^hàng chỉ có/.test(e)), 'AC3.2: đổi sonnet thành gpt ở bản chi tiết làm lệch tập hàng');
+    ok(run(sourceText, changed(detailText, '`haiku` (call-time', '`opus` (call-time')).some((e) => /^hàng chỉ có/.test(e)), 'AC3.2: đổi model mặc định hợp lệ nhưng lệch nguồn làm contract đỏ');
+    // Ca cả hai bên: hai bảng vẫn khớp nhau nên chỉ vòng kiểm token mới bắt được.
+    const bothAlias = run(changed(sourceText, '`sonnet` (frontmatter)', '`gpt` (frontmatter)'), changed(detailText, '`sonnet` (frontmatter)', '`gpt` (frontmatter)'));
+    ok(bothAlias.length > 0 && bothAlias.every((e) => /không hợp lệ/.test(e)), 'AC3.3: alias ngoài MODEL_ALIASES ở cả hai bảng bị kiểm token bắt');
+    const bothEffort = run(changed(sourceText, 'effort `high`', 'effort `ultra`'), changed(detailText, 'effort `high`', 'effort `ultra`'));
+    ok(bothEffort.length > 0 && bothEffort.every((e) => /effort "ultra" không hợp lệ/.test(e)), 'AC3.3: effort ngoài {medium, high} ở cả hai bảng bị kiểm token bắt');
+    ok(run(sourceText, detailText).length === 0, 'AC3.2: bản gốc không lỗi (token high sau "effort " không bị coi là alias)');
   }
 
   ok(JSON.stringify(MODEL_ALIASES) === JSON.stringify(['sonnet', 'opus', 'haiku', 'fable']), 'AC3.4: MODEL_ALIASES được export từ conventions.mjs');
