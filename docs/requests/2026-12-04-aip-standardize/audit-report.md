@@ -181,16 +181,11 @@ Mỗi finding có 6 trường (Location, Evidence, Pattern, Why obsolete, Confid
 - **Confidence:** Low
 - **Action:** `flag`: giữ nguyên nội dung; nếu muốn hạ âm lượng, làm riêng và đo trên eval của ops. Không đề xuất hunk.
 
-### T3-1
+### T3-1 (rút lại)
 
 - **Location:** `plugins/engineering/skills/engineering-adr/SKILL.md:21-22`; `plugins/engineering/skills/engineering-spec-writing/SKILL.md:21-22`
-- **Evidence:**
-  - engineering-adr:21-22: "bám `docs/decisions/_TEMPLATE.md`" và "(sinh từ template `adr.template.md` của skill core `artifact-templates`) — không dựng cấu trúc song song."
-  - engineering-spec-writing:21-22: "bám scaffold" (cuối dòng 21) và "`docs/requests/_TEMPLATE` — không dựng cấu trúc song song." (đầu dòng 22)
-- **Pattern:** Group 2, Volatile specifics (đường dẫn scaffold nêu như mặc định, nay là bản cũ); stale-fact.
-- **Why obsolete:** `templates/init/docs/` chỉ còn `contracts/` và `decisions/0001…`, `0002…`; không có `decisions/_TEMPLATE.md` và không có `requests/`. `core/skills/artifact-templates/references/docs-conventions.md:11-13` gọi `docs/requests/_TEMPLATE` là "legacy" và dặn xoá bản cũ rồi chạy lại `aip init --full` để có template mới. [Inference] `aip init` chép cả cây `templates/init`, nên project mới không có hai `_TEMPLATE` này. Hai câu mở đầu vẫn trình bày chúng là khung mặc định và "sinh từ" `adr.template.md`; chỗ xử lý đúng (project có `_TEMPLATE` cũ thì nó thắng, thiếu thì dùng template core) chỉ nằm ở `engineering-adr:36-37` và `engineering-spec-writing:36-39`.
-- **Confidence:** Medium (cây `templates/init` và `docs-conventions.md` cho thấy `_TEMPLATE` không còn được sinh; chưa chạy `aip init` để kiểm vì audit chỉ đọc)
-- **Action:** `rewrite` hai câu mở đầu cho khớp phần xử lý ở dòng 36-39. Hai hunk (mỗi file một hunk), cùng nhóm. Các dòng 35-37 của `engineering-adr` và 36-39 của `engineering-spec-writing` giữ nguyên: chúng đã nêu đúng thứ tự ưu tiên.
+- **Trạng thái:** rút lại sau khi đối chiếu nguồn, không có hunk và không vào nhóm duyệt; Task 7 bỏ mục này khi đánh số lại.
+- **Lý do rút:** bản ghi trước cho rằng `docs/decisions/_TEMPLATE.md` và `docs/requests/_TEMPLATE` không còn được sinh. Sai: `cli/lib/templates.mjs:11-19` (`INIT_DOC_MAP`) ánh xạ `adr.template.md` sang `docs/decisions/_TEMPLATE.md` và `requirement/design/plan.template.md` sang `docs/requests/_TEMPLATE/`; `cli/lib/init.mjs:120` (`aip init`) và `cli/lib/plugins.mjs:229` (skill `*-init`) đều sinh các file đó. Câu "sinh từ template `adr.template.md`" ở `engineering-adr:22` vì vậy đúng. Ban đầu chỉ nhìn cây `templates/init/docs/` mà bỏ sót đường sinh qua `initDocFiles()`.
 
 ### T3-2
 
@@ -219,8 +214,7 @@ Mỗi finding có 6 trường (Location, Evidence, Pattern, Why obsolete, Confid
 - **Pattern:** Group 1d, Migration-relative phrasing (cùng mẫu với T2-2: phủ định một chuỗi pipeline bắt buộc không còn tồn tại).
 - **Why obsolete:** như T2-2: `CLAUDE.md` ghi "There is no mandatory pipeline; every skill and workflow is invoked on demand", nên câu phủ định chỉ là diff với một phiên bản trước mà model chưa từng thấy. Phần chỉ thời điểm gọi ("gọi khi cần ở giai đoạn …") vẫn có giá trị vì `description` của các skill này chỉ liệt kê cụm người dùng nói, không nêu giai đoạn.
 - **Confidence:** Medium (kho mã tự nói không có chuỗi bắt buộc; không thấy test nào ghim câu này ở thân skill)
-- **Action:** `rewrite` bỏ mệnh đề phủ định, giữ phần thời điểm gọi, ví dụ "Gọi khi cần ở giai đoạn **plan**." Với diagram, quality-gate, release-notes, spec-writing: bỏ "Skill này KHÔNG thuộc chuỗi pipeline bắt buộc của plugin nào; " và viết hoa chữ "gọi". Với adr: bỏ "KHÔNG thuộc chuỗi pipeline bắt buộc; " và viết hoa "gọi". Năm hunk (mỗi file một hunk), cùng nhóm với T2-2. Trên `engineering-adr:22`, hunk này và hunk T3-1 nằm cùng dòng nhưng hai chuỗi Evidence không giao nhau.
-
+- **Action:** `rewrite` bỏ mệnh đề phủ định, giữ phần thời điểm gọi, ví dụ "Gọi khi cần ở giai đoạn **plan**." Với diagram, quality-gate, release-notes, spec-writing: bỏ "Skill này KHÔNG thuộc chuỗi pipeline bắt buộc của plugin nào; " và viết hoa chữ "gọi". Với adr: bỏ "KHÔNG thuộc chuỗi pipeline bắt buộc; " và viết hoa "gọi". Năm hunk (mỗi file một hunk), cùng nhóm với T2-2.
 ### T3-4
 
 - **Location:** `plugins/engineering/skills/engineering-diagram/SKILL.md:18-20` và `:31-32`
@@ -239,6 +233,80 @@ Mỗi finding có 6 trường (Location, Evidence, Pattern, Why obsolete, Confid
 - **Confidence:** Low
 - **Action:** `flag`: người duyệt kiểm lần gần nhất công cụ Agent trả 404 với `model: "sonnet"`; còn thì giữ, hết thì gỡ cả câu. Không đề xuất hunk.
 
+### T4-1
+
+- **Location:** `plugins/backend/skills/backend-api-contract/SKILL.md:55`; `plugins/backend/skills/backend-refactor/SKILL.md:54`; `plugins/backend/skills/backend-testing/SKILL.md:41`; `plugins/backend/skills/backend-migrate-vault-consul/SKILL.md:123`, `:134`, `:215`
+- **Evidence:**
+  - backend-api-contract:55: "### 0. Nạp context + chốt scope — BẮT BUỘC trước khi làm"
+  - backend-refactor:54: "### 0. Nạp context — BẮT BUỘC trước khi động code"
+  - backend-testing:41: "### 0. Nạp context + dò stack, test runner, lệnh test — BẮT BUỘC trước khi viết"
+  - backend-migrate-vault-consul:123: "- **Lọc `.env` — CHECK TRỰC TIẾP từng biến (BẮT BUỘC, KHÔNG tự định nghĩa):** áp cho các biến config/secret"
+  - backend-migrate-vault-consul:134: "- **BẮT BUỘC: chuyển `.properties` → `.yaml` — KHÔNG được bỏ qua.** Nếu project còn BẤT KỲ file cấu hình"
+  - backend-migrate-vault-consul:215: "- **CỔNG BẮT BUỘC — định dạng cấu hình:** trước khi kết luận xong, kiểm lại KHÔNG còn file cấu hình app dạng"
+- **Pattern:** Group 1a, Pressure language (cùng mẫu với T2-1 và T3-2, ở plugin backend).
+- **Why obsolete:** như T2-1: chữ hoa "BẮT BUỘC" là cách nói cho model cũ hay bỏ bước; model hiện tại làm theo ở âm lượng thường và áp dụng thái quá khi bị nhấn mạnh. Ở `backend-migrate-vault-consul` việc chuyển `.properties` → `.yaml` đã có cổng kiểm chứng và ngoại lệ duy nhất nêu ngay dòng 138-141 và ở bước 8 (dòng 215-216), nên nhãn "BẮT BUỘC … KHÔNG được bỏ qua" ở dòng 134 chỉ nhắc lại cùng yêu cầu ba lần. Các cổng, ngoại lệ và quy tắc "kết luận chỉ dựa trên kết quả tìm được" giữ nguyên.
+- **Confidence:** Medium (cùng căn cứ với T2-1; chưa đo trên eval backend)
+- **Action:** `rewrite`: bỏ cụm "BẮT BUỘC — " ở ba tiêu đề bước (giữ vế "trước khi …"); dòng 123 bỏ "BẮT BUỘC, " và giữ "KHÔNG tự định nghĩa"; dòng 134 đổi thành "- **Chuyển `.properties` → `.yaml`.** Nếu project còn BẤT KỲ file cấu hình"; dòng 215 đổi thành "- **CỔNG — định dạng cấu hình:**". Sáu hunk (mỗi chỗ một hunk), cùng nhóm với T2-1 và T3-2. Kiểm trước khi áp: Grep `Nạp context` và `CỔNG BẮT BUỘC` trong `test/`, `cli/`, `evals/` không có khớp nào ghim cụm này.
+
+### T4-2
+
+- **Location:** `plugins/backend/skills/backend-code-review/SKILL.md:51`; `plugins/backend/skills/backend-implement/SKILL.md:29` (cả hai file thuộc request 1, chờ request 1 merge)
+- **Evidence:**
+  - backend-code-review:51: "### 0. Nạp context + chốt scope — BẮT BUỘC trước khi review"
+  - backend-implement:29: "### 0. Nạp context (BẮT BUỘC — đọc TRƯỚC khi sinh)"
+- **Pattern:** Group 1a, Pressure language (cùng mẫu với T4-1).
+- **Why obsolete:** như T4-1.
+- **Confidence:** Medium
+- **Action:** `rewrite`: code-review bỏ "BẮT BUỘC " và để "— trước khi review"; implement đổi thành "### 0. Nạp context (đọc TRƯỚC khi sinh)". Hai hunk, vào nhóm bị chặn `B<k>` vì cả hai file nằm trong bảy file của request 1.
+
+### T4-3
+
+- **Location:** `plugins/backend/skills/backend-api-contract/SKILL.md:18`; `plugins/backend/skills/backend-testing/SKILL.md:15`; `plugins/backend/skills/backend-init/SKILL.md:15`
+- **Evidence:**
+  - backend-api-contract:18: "on-demand, gọi khi cần — không thuộc chuỗi bắt buộc."
+  - backend-testing:15: "project. KHÔNG nằm trong chuỗi bắt buộc; gọi khi cần."
+  - backend-init:15: "skeleton, KHÔNG thuộc pipeline nào."
+- **Pattern:** Group 1d, Migration-relative phrasing (cùng mẫu với T2-2 và T3-3).
+- **Why obsolete:** như T2-2: repo không còn chuỗi bắt buộc, nên câu phủ định chỉ là diff với một phiên bản trước. "gọi khi cần" đã có ở `description` (cụm "Dùng khi người dùng muốn …") và `invoke` của từng skill.
+- **Confidence:** Medium
+- **Action:** `rewrite`: api-contract đổi cuối câu thành "Recipe on-demand, gọi khi cần."; testing bỏ câu "KHÔNG nằm trong chuỗi bắt buộc; gọi khi cần." (giữ phần "Đây là **docs-only recipe** …" ở dòng 15-16); init bỏ mệnh đề ", KHÔNG thuộc pipeline nào" và giữ "KHÔNG sinh code skeleton". Ba hunk, cùng nhóm với T2-2 và T3-3.
+
+### T4-4
+
+- **Location:** `plugins/backend/skills/backend-implement/SKILL.md:17`; `plugins/backend/skills/backend-code-review/SKILL.md:17` (cả hai file thuộc request 1, chờ request 1 merge)
+- **Evidence:**
+  - backend-implement:17: "gọi khi cần — không thuộc chuỗi bắt buộc."
+  - backend-code-review:17: "KHÔNG nằm trong chuỗi bắt buộc; gọi khi cần."
+- **Pattern:** Group 1d, Migration-relative phrasing (cùng mẫu với T4-3).
+- **Why obsolete:** như T4-3.
+- **Confidence:** Medium
+- **Action:** `rewrite`: implement đổi thành "gọi khi cần."; code-review bỏ câu "KHÔNG nằm trong chuỗi bắt buộc; gọi khi cần." (dòng 16-17 vẫn nói đây là docs-only recipe, không phải công cụ). Hai hunk, vào nhóm `B<k>`.
+
+### T4-5
+
+- **Location:** `plugins/backend/skills/backend-migrate-architecture/SKILL.md:36-38`, `:57`, `:83`
+- **Evidence:**
+  - dòng 36: "- **Nhánh A — đã init:** đọc `docs/decisions/0004-architecture.md` (ADR-0004) +"
+  - dòng 57: "chiếu ADR-0004; nếu tài liệu lệch code, BÁO trước khi tiếp."
+  - dòng 83: "`docs/decisions/` (supersede ADR-0004 nếu có) chốt: kiểu đích, LÝ DO, phạm vi, chiến lược"
+- **Pattern:** Group 2, Volatile specifics (số ADR và tên file cố định nêu như thể bước init đã tạo).
+- **Why obsolete:** `templates/init/docs/decisions/` chỉ có `0001-vi-du-quyet-dinh.md` và `0002-code-convention.md`; `backend-init` ghi "Ghi ADR cho quyết định lớn … vào `docs/decisions/`" mà không đặt số hay tên. Grep `0004` trong `plugins/backend`, `templates/` và `core/skills/artifact-templates` chỉ trúng ba chỗ này và `plugins/backend/shared/principles.md:8` (file ngoài 77 file phạm vi, sinh ra skill `backend-principles`); không bước nào tạo `0004-architecture.md`. [Inference] một phiên bản `backend-init` cũ từng tạo file này. Một project vừa init sẽ không có file đó, nên Nhánh A bảo model đọc một đường dẫn không tồn tại.
+- **Confidence:** Medium (đã tìm nơi sinh file trong các thư mục trên và không thấy; chưa đọc mọi file trong `docs/` của repo)
+- **Action:** `rewrite`: dòng 36 đổi thành "- **Nhánh A — đã init:** đọc ADR chốt kiến trúc trong `docs/decisions/` (tìm theo nội dung, không theo số) +"; dòng 57 đổi "ADR-0004" thành "ADR chốt kiến trúc"; dòng 83 đổi "supersede ADR-0004 nếu có" thành "supersede ADR chốt kiến trúc nếu có". Ba hunk trong cùng một file. Dòng 8 của `plugins/backend/shared/principles.md` cùng lỗi nhưng nằm ngoài phạm vi, nêu ở phần Chưa audit của Tóm tắt.
+
+### T4-6
+
+- **Location:** `plugins/backend/skills/backend-migrate-architecture/SKILL.md:27-28`; `plugins/backend/skills/backend-migrate-vault-consul/SKILL.md:24-25`; `plugins/backend/skills/backend-testing/SKILL.md:30-31`; đối chiếu `AGENTS.md:127-128` (và `core/agents/AGENTS.template.md`)
+- **Evidence:**
+  - backend-migrate-architecture:27-28: "Không push thẳng main. Mỗi task = 1 commit, DỪNG cho người duyệt diff trước khi commit." và "Đây là chốt riêng của skill, áp cả trên feature branch."
+  - backend-migrate-vault-consul:24-25: "phải gitignore). Mỗi task = 1 commit, DỪNG cho người duyệt diff trước khi commit." và "Đây là chốt riêng của skill, áp cả trên feature branch."
+  - backend-testing:30-31: "- Mỗi task = 1 commit, DỪNG cho người **duyệt diff** trước khi commit; không push thẳng main." và "Đây là chốt riêng của skill, áp cả trên feature branch."
+  - AGENTS.md:127: "- **Stop for human diff review before integrating.** On a feature branch, commit each task without"
+- **Pattern:** Group 2, hai nơi ruling khác nhau về cùng một điểm (có dừng duyệt diff trước mỗi commit trên feature branch không).
+- **Why obsolete:** không hẳn lỗi thời mà là hai quy tắc cùng nạp: baseline bảo commit từng task không dừng, người duyệt cả diff nhánh trước merge hoặc push; ba skill bảo dừng trước mỗi commit, kể cả trên feature branch, và tự gọi đó là "chốt riêng của skill". Thứ tự ưu tiên của baseline (`AGENTS.md`, mục Priority) đặt baseline trên chỉ dẫn của skill, nên theo đúng thứ tự thì dòng của skill thua; model đọc cả hai phải tự quyết. Các skill còn lại của plugin (ví dụ `backend-refactor`, `backend-implement`, `backend-api-contract`) nói "duyệt diff trước merge/push", khớp baseline.
+- **Confidence:** Medium (mâu thuẫn có thật giữa hai tài liệu; chưa rõ chủ ý của tác giả là giữ điểm dừng thêm)
+- **Action:** `flag`: đây là cổng con người nên không đề xuất hunk. Người duyệt chọn một trong hai: bỏ ba câu "áp cả trên feature branch" để skill theo baseline, hoặc ghi ngoại lệ này vào baseline. Phần hunk (nếu chọn bỏ) làm ở request riêng; part 03 không tự áp.
+
 ## Diff đề xuất
 
 (điền ở Task 7)
@@ -255,6 +323,7 @@ Mỗi file đã đọc ngoài 77 file phạm vi, kèm lý do. File không có tr
 - `core/skills/plan-execution/references/inline.md` (Task 1): đối chiếu finding T1-2 về ngoại lệ review từng task.
 - Nguồn đã mở để kiểm Evidence (chỉ đọc, không chạy): `adapters/codex/adapter.mjs`, `cli/lib/conventions.mjs`, `cli/lib/workflows.mjs`, `cli/lib/plugins.mjs`, `test/contract/40-conventions.contract.mjs`, `workflows/feature/WORKFLOW.md` (chỉ tiêu đề).
 - Nguồn đã mở để kiểm Evidence ở Task 3 (chỉ đọc, grep theo dòng): `core/skills/artifact-templates/references/docs-conventions.md` (dòng 11-13, `_TEMPLATE` legacy), `core/skills/brainstorming/references/clarify-core.md` (tiêu đề mục), `plugins/engineering/skills/engineering-adr/references/adr-structure.md` (dòng 6-13), `plugins/engineering/skills/engineering-spec-backfill/references/subagent-prompt.md` (dòng 3), `plugins/engineering/skills/engineering-quality-gate/scripts/go-live-gate.mjs` (`statusOf`, tên nguồn, trường KEV), `core/skills/artifact-templates/scripts/check-request.mjs` (W9, W11), `core/hooks/scripts/guard-files.mjs`, `templates/init/` (cây thư mục và `CLAUDE.md`), `cli/lib/args.mjs`, `cli/lib/init.mjs`.
+- Nguồn đã mở để kiểm Evidence ở Task 4 (chỉ đọc): `cli/lib/templates.mjs` (dòng 11-67, `INIT_DOC_MAP` và `initDocFiles`; dùng để rút lại T3-1), `cli/lib/plugins.mjs` (dòng 205-235, tài sản của skill `*-init`), `workflows/{bugfix,security-review,performance}/WORKFLOW.md` (chỉ tiêu đề bước, đối chiếu số bước backend-fix và backend-performance trích), `plugins/backend/templates/architecture/ARD.md` (tiêu đề mục 5, 6.1, 7, 8), `plugins/backend/shared/principles.md` (dòng 1-16, ngoài phạm vi), `templates/init/docs/decisions/`, danh sách file của `build/claude/plugins/backend/skills/backend-init` và `backend-llm-integration`.
 
 ## Chi phí token
 
