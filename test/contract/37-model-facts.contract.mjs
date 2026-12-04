@@ -26,6 +26,30 @@ export default async function run({ ok, ctx }) {
     return rows;
   }
 
+  // Token effort hợp lệ theo luật checkAgentModel (sonnet cố định high, opus medium hoặc high).
+  const EFFORTS = ['medium', 'high'];
+
+  // Trả mảng lỗi (rỗng khi khớp): tập (tier, model) hai bảng phải bằng nhau, token backtick kiểm theo hai tập.
+  function findModelFactErrors(sourceTable, detailTable) {
+    const errors = [];
+    const key = (r) => `${r.tier} → ${r.model}`;
+    const sourceKeys = new Set(sourceTable.map(key));
+    const detailKeys = new Set(detailTable.map(key));
+    for (const k of sourceKeys) if (!detailKeys.has(k)) errors.push(`hàng chỉ có ở nguồn: ${k}`);
+    for (const k of detailKeys) if (!sourceKeys.has(k)) errors.push(`hàng chỉ có ở bản chi tiết: ${k}`);
+    for (const [name, table] of [['nguồn', sourceTable], ['chi tiết', detailTable]]) {
+      for (const row of table) {
+        for (const m of String(row.model).matchAll(/`([^`]+)`/g)) {
+          // Token đứng ngay sau "effort " là mức effort, không phải alias model.
+          const isEffort = /effort $/.test(row.model.slice(0, m.index));
+          const valid = isEffort ? EFFORTS : MODEL_ALIASES;
+          if (!valid.includes(m[1])) errors.push(`${name}, ${row.tier}: ${isEffort ? 'effort' : 'model'} "${m[1]}" không hợp lệ`);
+        }
+      }
+    }
+    return errors;
+  }
+
   const sourceText = read(path.join(CORE_DIR, 'agents', 'AGENTS.template.md'));
   const detailText = read(path.join(CORE_DIR, 'skills', 'plan-execution', 'references', 'model-routing.md'));
 
@@ -40,6 +64,19 @@ export default async function run({ ok, ctx }) {
   {
     const errors = findModelFactErrors(extractTierTable(sourceText), extractTierTable(detailText));
     ok(errors.length === 0, `AC3.3: token backtick cột Default model hợp lệ (${errors.join('; ') || 'không lỗi'})`);
+  }
+
+  // Mutation chạy trên bản sao trong bộ nhớ; khẳng định văn bản thật sự đổi để ca đỏ không vô nghĩa.
+  {
+    const mutate = (from, to) => {
+      const text = detailText.replace(from, to);
+      ok(text !== detailText, `AC3.2: mutation "${from}" → "${to}" áp được lên bản sao`);
+      return findModelFactErrors(extractTierTable(sourceText), extractTierTable(text));
+    };
+    ok(mutate('`sonnet` (frontmatter)', '`gpt` (frontmatter)').length > 0, 'AC3.2: đổi sonnet thành gpt ở một hàng làm contract đỏ');
+    ok(mutate('effort `high`', 'effort `ultra`').length > 0, 'AC3.3: effort token ngoài {medium, high} làm contract đỏ');
+    ok(mutate('`haiku` (call-time', '`opus` (call-time').length > 0, 'AC3.2: đổi model mặc định hợp lệ nhưng lệch nguồn làm contract đỏ');
+    ok(findModelFactErrors(extractTierTable(sourceText), extractTierTable(detailText)).length === 0, 'AC3.2: bản gốc không lỗi');
   }
 
   ok(JSON.stringify(MODEL_ALIASES) === JSON.stringify(['sonnet', 'opus', 'haiku', 'fable']), 'AC3.4: MODEL_ALIASES được export từ conventions.mjs');
