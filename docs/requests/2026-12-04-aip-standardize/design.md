@@ -120,8 +120,8 @@ Anti-goal (không được làm):
 ## Bảng part
 | Part | Phụ thuộc | Song song | Trạng thái |
 |---|---|---|---|
-| 01-audit | — | — | đang làm |
-| 02-model-facts-contract | — | — | chưa làm |
+| 01-audit | — | — | merged a3ee7d3b |
+| 02-model-facts-contract | — | — | đang làm |
 | 04-mcp-context-saving | 01-audit | — | chưa làm |
 | 03-apply | 01-audit, 02-model-facts-contract | — | chưa làm |
 
