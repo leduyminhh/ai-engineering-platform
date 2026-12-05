@@ -81,7 +81,7 @@ người dùng. Phần làm rõ chung (cổng "đủ thông tin", lối thoát, 
 10. **Kiểm route rồi trình một thẻ duyệt brief.** Chạy
     `node <thư mục skill brainstorming>/scripts/route.mjs <brief.md> <orchestrator>`. `<orchestrator>` là
     `workflows/orchestrator/WORKFLOW.md` trong repo aip, hoặc file `SKILL.md` của skill `workflow-orchestrator` trong bản
-    cài (đã kiểm: bản build của file này parse ra route đúng); đọc orchestrator qua `route.mjs` là bước máy của skill,
+    cài; đọc orchestrator qua `route.mjs` là bước máy của skill,
     không tính là đi xem. Không tìm thấy orchestrator, hoặc `route.mjs` thoát 2
     (thiếu đối số hoặc không đọc được file): ghi "chưa kiểm route", báo đường dẫn lỗi cho người dùng và để
     `route-đã-duyệt` trống. Từ JSON `{ chosen, candidates, reason, confidence }` trình **một thẻ duyệt brief**: mở `brief.md` ở pane file rồi hỏi bằng lựa chọn bấm được (Duyệt brief và route đề xuất / Chọn route khác / Sửa brief / Dừng; theo `ask-user.md`; yêu cầu đầu của người dùng nói rõ bằng lời là làm luôn khi chốt xong, vd "rồi làm luôn", "chốt xong thì làm", "làm luôn nếu chốt được", và route là một workflow hoặc skill thì lựa chọn đầu là "Duyệt và chạy `<route>` ngay", và thẻ giữ đúng 4 lựa chọn: Duyệt và chạy `<route>` ngay / Duyệt brief, chưa chạy / Sửa brief hoặc đổi route / Dừng; câu chỉ nhờ nghĩ cùng, hoặc không chắc người dùng có ý đó, thì không đưa lựa chọn này) kèm nội dung gồm: tóm
