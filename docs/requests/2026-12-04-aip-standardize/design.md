@@ -1,6 +1,6 @@
 # Thiết kế: Chuẩn hóa lại project aip (prompt-audit và một nguồn dữ kiện model)
 - Ngày: 2026-12-04
-- Trạng thái: approved (G1, 2026-12-04, gồm phạm vi MCP; cảnh báo aip check hoãn; effort không kiểm bằng contract); chưa lập plan
+- Trạng thái: merged 233bac8d
 - Requirement: [requirement.md](requirement.md)
 - Brief đã duyệt: [brief.md](brief.md)
 
