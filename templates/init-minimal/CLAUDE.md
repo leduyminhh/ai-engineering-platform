@@ -20,7 +20,7 @@ Baseline chung ở `AGENTS.md` (`aip init` làm mới khối giữa marker). Fil
 ## Đặt chỉ dẫn ở đâu
 - Luật phải chặn được → hook PreToolUse (plugin `core` của aip), không viết lại ở đây.
 - Claude Code nạp nối bốn nơi: managed policy (tổ chức), `~/.claude/CLAUDE.md` (mọi repo của bạn), file này (team, commit),
-  `CLAUDE.local.md` (ghi chú riêng cho repo này; tự thêm vào `.gitignore`).
+  `CLAUDE.local.md` (ghi chú riêng cho repo này; nhớ thêm vào `.gitignore`).
 - `@import` chỉ để chia file: nội dung vẫn nạp lúc khởi động, không giảm context.
 
 ## Bảo trì

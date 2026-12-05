@@ -235,7 +235,7 @@ vào `master` (vd `git log master --oneline -- core/agents/AGENTS.template.md` c
 - baseline: đổi R5, đổi R8, đổi R9, thêm R12, thêm R13
 - cli-wizard: thêm R10
 
-(baseline/R9: trần 165 dòng và 11.000 ký tự cho template, ngân sách tổ hợp; R12: luật cứng có hook một dòng trỏ hook, cấm
+(baseline/R5: rút bullet confined/open; R8: bỏ hai bullet trùng sang Safety và Testing; R9: trần 165 dòng và 11.000 ký tự cho template, ngân sách tổ hợp; R12: luật cứng có hook một dòng trỏ hook, cấm
 kèm cách thay; R13: ngân sách nhấn mạnh ≤ 3 dòng mỗi tổ hợp. cli-wizard/R10: `CLAUDE.md` template ≤ 35 dòng có mục `## Đặt
 chỉ dẫn ở đâu` và `## Bảo trì`.)
 
