@@ -1,6 +1,6 @@
 # Thiết kế: Template file chỉ dẫn của `aip init` theo sáu khái niệm CLAUDE.md
 - Ngày: 2026-12-04
-- Trạng thái: approved
+- Trạng thái: in-progress — nhánh feature/claude-md-template
 - Requirement: [requirement.md](requirement.md)
 
 ## Vấn đề và lý do
