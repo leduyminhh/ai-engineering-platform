@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Shared baseline for AI coding agents (Claude Code, Cursor, Codex, Antigravity); project-specific rules live
+Shared baseline for AI coding agents; project-specific rules live
 in each tool's project file (e.g. `CLAUDE.md`).
 
 <!-- AI-ENGINEERING:BEGIN AGENTS_BASELINE -->
@@ -11,7 +11,7 @@ in each tool's project file (e.g. `CLAUDE.md`).
 1. User request → 2. Project-specific rules (e.g. `CLAUDE.md`) → 3. This baseline (`AGENTS.md`)
    → 4. Tool/skill instructions → 5. General AI knowledge
 
-If rules conflict with each other, choose the **safest change that still satisfies the user request**,
+If rules conflict, choose the **safest change that still satisfies the user request**,
 and state the assumption.
 
 ### Rules
@@ -33,14 +33,14 @@ and state the assumption.
 8. **One Bash command per call.** No `&&` chains: the permission prompt shows the whole chain, so the
    user cannot review each step.
 
-> **Long tasks:** state the success condition (command + expected result) up front; checkpoint after
+> **Long / ambiguous tasks:** state the success condition (command + expected result) up front; checkpoint after
 > plan/edit/verify/publish; read narrowly (`grep`, line ranges).
 
 ### Comments
 
 Assume the reader is an experienced engineer: do not teach the language, framework or API. Comment only
-domain knowledge, design decisions, invariants, workarounds for external bugs and non-obvious behavior the
-code cannot show; skip what the code already expresses, framework features and TODOs the user did not request.
+domain knowledge, design decisions, invariants, workarounds for external bugs, subtle easily reintroduced bugs and non-obvious
+behavior the code cannot show; skip what the code already expresses, framework features and TODOs the user did not request.
 
 **Quality gate (comment only if all three pass):**
 
@@ -49,7 +49,7 @@ code cannot show; skip what the code already expresses, framework features and T
 3. If the comment is removed, will maintainability decrease? → No → do not comment.
 
 Write comments in Vietnamese with correct diacritics, 1–2 lines. Delete redundant or outdated comments
-instead of adding new ones.
+instead of adding.
 
 ### Testing
 
@@ -61,7 +61,7 @@ Every test must catch a real defect no other test catches; the suite must not gr
 - **Cross-component contracts** (schemas, HTTP JSON, shared vectors) are tested on both sides from one
   shared source.
 - **Skip:** re-asserting a mock just configured; pinning implementation details (call order, log wording,
-  private names); cases the type system makes impossible; documentation prose (except commands, env var
+  private names); cases the type system or a boundary invariant makes impossible; documentation prose (except commands, env var
   names, thresholds); duplicates of a behavior caught at the same or a lower layer.
 - **Protected when pruning** (delete only after naming the test that still covers it): security checks
   (auth/permission matrices, input/URL validation, no secrets in logs), money/data invariants
@@ -86,7 +86,7 @@ Every test must catch a real defect no other test catches; the suite must not gr
 - **Never run destructive or schema-changing operations** (migration/DDL, data deletion, `reset --hard`, history rewrite) → ask first and wait for an explicit yes.
 - **Do not merge or push before a human diff review** → commit each task on a feature branch without pausing
   (each task ends with at least one commit; fix rounds may add more); the human reviews the whole branch diff.
-  On a protected branch stop before every commit, unless `autonomy.mergeLocal` is in effect (see **Workflow defaults**).
+  On a protected branch stop before every commit, unless `autonomy.mergeLocal` is in effect: approving the whole-branch diff then covers the local merge commit (see **Workflow defaults**).
 - **`confined` and `open` permission modes are an owner opt-in**: they apply only when
   `.claude/aip-gate.json` sets that `mode`, the session runs in `bypassPermissions` and git does not track the file. `confined`
   never asks, denies what is outside the project roots (heuristic, not a sandbox) and a protected-branch push while `fullKeep` has `push`; `open` never asks, no fence. Details (aip repo): `docs/aip-gate.md`.
@@ -94,24 +94,24 @@ Every test must catch a real defect no other test catches; the suite must not gr
 ### Command routing (if the tool supports commands/workflows)
 
 Prefer an installed command/workflow entry point over ad-hoc skill choice; treat a command file as an
-*orchestration contract* (intent → skills → steps → output). If none matches, use the most specific skill and **say so**.
+*orchestration contract*. If none matches, use the most specific skill and **say so**.
 
 ### Workflow defaults
 
-Spec/design and plan approval stay human gates; these defaults only remove the prompts after them, and
-apply when the aip workflows and skills are installed.
+Spec/design and plan approval stay human gates; these defaults only remove the prompts after them
+(aip workflows and skills installed).
 
 - Route by request: a feature → `workflow-feature`; a bugfix → `workflow-bugfix`.
 - Execution: skill `plan-execution` (a task loop with a per-task review, except small tasks and inline mode); it asks how to run (subagent per
   task or inline) before each execution and remembers the answer as a suggestion.
 - Finishing the branch: default to "Keep the branch as-is"; merge or push only after the human
-  confirms. With `autonomy.mergeLocal: true` in `.claude/aip-gate.json` (ignored when git tracks that file), approving the whole-branch diff confirms the local merge; a push is always asked.
+  confirms. With `autonomy.mergeLocal: true` in `.claude/aip-gate.json` (ignored when git tracks that file) approving the diff confirms the local merge; a push is always asked.
 
 #### Docs location and format
 
 - Write the spec to `docs/requests/<yyyy-mm-dd>-<slug>/design.md` (skill `engineering-spec-writing`) and the plan to `plan.md` in the same folder (skill `engineering-plan-writing`).
-- Resume a change that already has a folder: read `design.md`, `plan.md` and the ledger `.aip/runs/<request>/<part>/progress.md`; never create a second folder, design or plan for the same change.
-- Knowledge that outlives the change → propose it to long-term memory. AC format, `check-request.mjs`, living specs, memory table: skill `artifact-templates`, `references/docs-conventions.md`.
+- Resume a change that already has a folder: read `design.md`, `plan.md` and the ledger `.aip/runs/<request>/<part>/progress.md`; never create a second folder, design or plan for it.
+- Knowledge that outlives the change → propose it to long-term memory (a human updates it). AC format, `check-request.mjs`, living specs, memory table: skill `artifact-templates`, `references/docs-conventions.md`.
 
 ### Agents in CI and Parallel agents
 

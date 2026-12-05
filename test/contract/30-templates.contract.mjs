@@ -164,6 +164,11 @@ export default async function run({ ok, ctx }) {
     ok(bans.length >= 4 && bans.every((b) => b.includes(' → ')),
       `claude-md-template AC2.2: mọi bullet Safety cấm (${bans.length}) nêu cách thay sau " → "`);
 
+    // Ngoại lệ mergeLocal chỉ miễn commit merge cục bộ sau khi người duyệt diff cả nhánh, không miễn luật dừng trước mỗi commit.
+    const diffBullet = safety.find((b) => b.includes('diff review')) ?? '';
+    ok(/autonomy\.mergeLocal[^]*approving the whole-branch diff then covers the local merge commit/.test(diffBullet.replace(/\s+/g, ' ')),
+      'claude-md-template AC3.2: bullet duyệt diff nêu mergeLocal chỉ miễn commit merge cục bộ sau khi duyệt diff cả nhánh');
+
     // Cách thay của bullet push không được bảo push: bullet duyệt diff đòi người duyệt trước khi merge hoặc push.
     const pushBullet = safety.find((b) => b.includes('master')) ?? '';
     ok(pushBullet.includes(' → ') && !/\bpush\b/i.test(pushBullet.split(' → ')[1] ?? 'push'),
