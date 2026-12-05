@@ -267,3 +267,9 @@ chỉ dẫn ở đâu` và `## Bảo trì`.)
 - Rút Testing/Comments có thể làm mất luật mà project đích đang dựa vào; reviewer đối chiếu từng luật bị gộp.
 - Tài liệu Claude Code không ghi phiên bản; nếu đường dẫn `CLAUDE.local.md` hay hành vi import đổi, AC5.1 cần sửa.
 - Câu hỏi mở: ba luật nhấn mạnh ở trên có đúng là ba luật vi phạm gây hại nhất với bạn không?
+
+## Quyết định khi thực thi
+- Request `2026-12-04-aip-standardize` đã dùng `baseline/R10` và `R11`, nên luật mới của request này là `baseline/R12` và `R13`.
+- Spec sống `baseline/R5` và `R8` cũng đổi theo template mới (bullet confined/open rút gọn, hai bullet commit và full suite chuyển sang Safety và Testing).
+- Câu mẫu của mục Safety trong design (push nhánh feature, H3 chặn) là ví dụ hướng; template dùng "work on a feature branch" và "H3 blocks or asks" sau review Task 2.
+- Baseline đo được 10.998/11.000 ký tự: ký tự là ràng buộc chính, trần 165 dòng còn dư 15. Thêm câu vào baseline sau này phải cắt câu khác. Đo lại: `node test/validate.mjs --only 30-templates`.
