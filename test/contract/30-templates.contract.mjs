@@ -89,6 +89,37 @@ export default async function run({ ok, ctx }) {
       'templates/init/CLAUDE.md: pointer git-workflow (phẳng + core:git-workflow)');
   }
 
+  // 5e. claude-md-template: ngưỡng và cấu trúc của hai CLAUDE.md template (định dạng, không ghim câu văn)
+  {
+    const CLAUDE_TEMPLATES = ['templates/init/CLAUDE.md', 'templates/init-minimal/CLAUDE.md'];
+    const norm = (s) => s.replace(/\r\n/g, '\n');
+    const countLines = (s) => (norm(s).match(/\n/g) ?? []).length;
+    const sectionOf = (text, heading) => {
+      const t = norm(text);
+      const at = t.indexOf(`\n${heading}\n`);
+      if (at < 0) return '';
+      const rest = t.slice(at + 1);
+      const next = rest.indexOf('\n## ', heading.length);
+      return next < 0 ? rest : rest.slice(0, next);
+    };
+    ok(sectionOf('# T\n\n## A\nx\n## B\ny\n', '## A') === '## A\nx' && sectionOf('# T\n', '## A') === '', 'claude-md-template: sectionOf tách đúng một mục');
+
+    const agents = norm(fs.readFileSync(path.join(REPO_ROOT, 'core', 'agents', 'AGENTS.template.md'), 'utf8'));
+    ok(!agents.includes('CLAUDE.local.md'), 'claude-md-template AC5.2: AGENTS.template.md không nhắc CLAUDE.local.md');
+    for (const rel of CLAUDE_TEMPLATES) {
+      const text = fs.readFileSync(path.join(REPO_ROOT, rel), 'utf8');
+      ok(countLines(text) <= 35, `claude-md-template AC1.2: ${rel} ≤ 35 dòng (đo được ${countLines(text)})`);
+      ok(!/main\/master|\.env|co-authored-by/i.test(text), `claude-md-template AC2.3: ${rel} không lặp luật cứng của baseline`);
+      const where = sectionOf(text, '## Đặt chỉ dẫn ở đâu');
+      ok(['managed policy', '~/.claude/CLAUDE.md', 'CLAUDE.local.md', '.gitignore'].every((w) => where.includes(w))
+        && where.split('\n').some((l) => l.includes('@import') && l.includes('context')),
+        `claude-md-template AC5.1: ${rel} có mục "Đặt chỉ dẫn ở đâu" đủ bốn vị trí và câu @import`);
+      const upkeep = sectionOf(text, '## Bảo trì');
+      ok(upkeep.includes('→') && upkeep.includes('xoá') && upkeep.includes('<…>') && upkeep.includes('35'),
+        `claude-md-template AC6.1: ${rel} có mục "Bảo trì" (luật thêm, xoá, placeholder, trần 35 dòng)`);
+    }
+  }
+
   // 5d. DRIFT GUARD: AGENTS.md Safety chuyển chốt duyệt diff sang trước khi tích hợp; bản cũ còn sót ở tầng
   // core (template init, principles, digest nhúng mọi skill) và skill plugin từng làm agent vẫn dừng ở mỗi commit.
   {
