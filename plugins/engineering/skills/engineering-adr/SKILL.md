@@ -19,7 +19,7 @@ Một ADR ghi lại: **bối cảnh & lực đẩy (forces)** dẫn tới quyế
 Mục tiêu: giúp teamlead/manager **chốt quyết định có truy vết**, để người sau đọc lại hiểu *vì sao* chọn thế.
 
 Skill này **portable ra mọi provider** (claude/cursor/codex/antigravity) và bám `docs/decisions/_TEMPLATE.md`
-(sinh từ template `adr.template.md` của skill core `artifact-templates`) — không dựng cấu trúc song song. KHÔNG thuộc chuỗi pipeline bắt buộc; gọi khi cần ở giai đoạn **plan**. Con
+(sinh từ template `adr.template.md` của skill core `artifact-templates`) — không dựng cấu trúc song song. Gọi khi cần ở giai đoạn **plan**. Con
 người giữ chốt: **duyệt và chốt Status** trước khi ADR được coi là quyết định chính thức.
 
 ## Ranh giới an toàn
@@ -40,7 +40,7 @@ người giữ chốt: **duyệt và chốt Status** trước khi ADR được c
 
 ## Quy trình — viết ADR
 
-0. **Nạp context (BẮT BUỘC — trước khi làm rõ).**
+0. **Nạp context (trước khi làm rõ).**
    Đọc `project-knowledge/` (`project-overview.md`, `domain-context.md`) và **quét `docs/decisions/`** hiện có
    để xác định **số ADR kế tiếp** + **phong cách** đang dùng; đọc `_TEMPLATE.md`. Từ đó xác định **quyết định
    cần ghi** + **đối tượng đọc** (teamlead / dev / stakeholder). Thiếu `docs/decisions/` → nói rõ (fail-loud) và

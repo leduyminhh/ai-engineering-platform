@@ -14,7 +14,7 @@ sharedAssets: templates/architecture, templates/robustness
 Recipe hướng dẫn agent **review một diff / PR / module BACKEND** (Java/Spring, Python) theo các
 **TRỤC review** cố định, phân loại **severity**, kèm **evidence `file:line`** và **đề xuất fix**.
 Đây là **docs-only recipe** — hướng dẫn cách agent đọc soát và báo cáo, KHÔNG phải công cụ lint/scan
-dựng sẵn, cũng KHÔNG phải công cụ codegen. KHÔNG nằm trong chuỗi bắt buộc; gọi khi cần.
+dựng sẵn, cũng KHÔNG phải công cụ codegen.
 
 **READ-ONLY mặc định:** skill này *đọc và nhận xét*, KHÔNG tự sửa code trừ khi người dùng yêu cầu rõ.
 Con người giữ chốt: đọc review rồi **tự quyết** sửa gì. Với thay đổi lớn (tái cấu trúc, siết bảo mật),
@@ -48,7 +48,7 @@ tầng, map rò kiểu ở biên) — review bám `architecture/ARD.md` mục "D
 
 ## Quy trình (trung tính stack)
 
-### 0. Nạp context + chốt scope — BẮT BUỘC trước khi review
+### 0. Nạp context + chốt scope — trước khi review
 - **Chốt scope review:** diff làm việc (`git diff`), một PR, hay một module/thư mục? Dò cách lấy diff thật
   từ project (`git diff <base>...<head>`, `git diff --staged`) — KHÔNG đoán nội dung thay đổi, đọc diff thật.
 - Đọc `project-knowledge/` (`architecture.md` = **kiến trúc đã chọn**, `source-structure.md`,
@@ -70,6 +70,7 @@ tầng, map rò kiểu ở biên) — review bám `architecture/ARD.md` mục "D
 ### 1. Review theo TRỤC
 Đọc soát phần trong scope theo các trục cố định, mỗi trục có dấu hiệu cụ thể cho backend:
 [references/review-dimensions.md](references/review-dimensions.md).
+- **Diff có lời gọi LLM** — đối chiếu thêm checklist `references/llm-call-checklist.md` của skill `backend-llm-integration`.
 - **Đọc phần liên quan** — symbol công khai mà diff đổi chữ ký hoặc hành vi: đọc caller/callee trực tiếp (tối đa 5 symbol, một bước) theo mục "Đọc phần liên quan" của tài liệu trên; finding ngoài diff ghi "ngoài scope, ảnh hưởng trực tiếp".
 - **Correctness** — bug/edge/null, error-handling nuốt lỗi, concurrency-race, resource-leak (không đóng
   connection/stream), ranh giới transaction sai.

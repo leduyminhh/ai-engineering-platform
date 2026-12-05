@@ -60,6 +60,7 @@ Việc chỉ cần một năng lực là skill, không có workflow: khi yêu c�
 | "chuyển .env sang Vault/Consul", "externalize config/secret", "đưa secret vào Vault" | `backend-migrate-vault-consul` | — | — | — |
 | "release", "phát hành", "ra version", "release start", "release finish", "hotfix start", "tạo tag version" | `git-release` (core) | — | — | — |
 | "chuẩn bị deploy", "deploy checklist", "rollback" | `ops-deploy-release` (plugin `ops`) | — | — | — |
+| "Claude API", "Anthropic SDK", "gọi LLM" | `backend-llm-integration`; kèm `claude-api` nếu có | — | — | — |
 
 ## Các bước
 

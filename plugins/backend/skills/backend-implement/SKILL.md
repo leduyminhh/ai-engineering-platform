@@ -14,7 +14,7 @@ sharedAssets: templates/architecture, templates/robustness
 Biến một **use-case / feature / contract** thành **MỘT vertical slice tối thiểu** (một aggregate + một
 use-case + một driven port + một adapter) bám kiến trúc backend + quy ước đặt tên của project. Skill này là
 **hướng dẫn cách agent sinh code** (docs-only recipe), KHÔNG phải công cụ codegen. Recipe on-demand,
-gọi khi cần — không thuộc chuỗi bắt buộc.
+gọi khi cần.
 
 ## Tiền đề
 
@@ -26,7 +26,7 @@ gọi khi cần — không thuộc chuỗi bắt buộc.
 
 ## Quy trình
 
-### 0. Nạp context (BẮT BUỘC — đọc TRƯỚC khi sinh)
+### 0. Nạp context (đọc TRƯỚC khi sinh)
 - Đọc `project-knowledge/`: **kiến trúc đã chọn** (`architecture.md` — stack **java/python** + kiểu
   **hexagonal-ddd / onion-ddd / hexagonal-clean-cqrs / layered**), `source-structure.md` (cây `src/` thật),
   `data-model.md` (ERD/aggregate), `code-convention.md`, `tech-stack`.
@@ -51,6 +51,7 @@ Từ nguồn đầu vào (mô tả người dùng · `docs/requests/<...>/requir
 Một aggregate · một use-case · một driven port + một adapter — theo ARD "**tối giản, không phình**"
 ([ARD.md](architecture/ARD.md) mục 8: "Tối giản, không phình"). KHÔNG sinh nhiều feature trong một
 lần; feature khác là slice khác, gọi lại skill.
+- Slice có lời gọi LLM thì áp thêm skill `backend-llm-integration` (bản cài plugin `backend:backend-llm-integration`) cho lớp riêng của lời gọi đó.
 
 ### 3. Test đỏ trước (khi được giao task TDD `có` trong vòng task)
 Viết test lõi của use-case (unit mock/fake port, KHÔNG DB) TRƯỚC khi có code production, chạy và xác nhận **đỏ đúng

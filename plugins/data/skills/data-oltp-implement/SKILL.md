@@ -12,7 +12,7 @@ invoke: per-request
 Recipe hiện thực SCHEMA VẬT LÝ của một database OLTP dùng chung: từ **data-model** +
 **schema-conventions** (nguồn trong `project-knowledge/`, do `data-oltp-init` tạo) sinh DDL
 thật, **migration versioned expand-contract reversible**, DB object tối thiểu + seed, rồi test
-toàn vẹn. Skill này KHÔNG nằm trong chuỗi bắt buộc; gọi khi cần trên project đã chạy
+toàn vẹn. Gọi khi cần trên project đã chạy
 `data-oltp-init`. Đây là skill DOCS/hướng dẫn — sản phẩm là DDL + migration của project đích,
 KHÔNG sinh code ứng dụng.
 

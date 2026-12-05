@@ -12,7 +12,7 @@ disable-model-invocation: true
 
 Skill tạo bộ khung TÀI LIỆU nền (cầu nối Cowork→Code) cho một DATABASE project (CSDL vận hành
 OLTP dùng chung). Chạy MỘT LẦN khi bắt đầu project mới. CHỈ scaffold tài liệu — KHÔNG sinh code
-skeleton, KHÔNG thuộc pipeline nào.
+skeleton.
 
 ## Tiền đề
 - Project mới hoặc chưa có cấu trúc. Nếu đã tồn tại: KHÔNG ghi đè — báo lại.

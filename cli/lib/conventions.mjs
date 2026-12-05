@@ -215,7 +215,7 @@ export function checkAgentTools(agent) {
   return errs;
 }
 
-const MODEL_ALIASES = ['sonnet', 'opus', 'haiku', 'fable'];
+export const MODEL_ALIASES = ['sonnet', 'opus', 'haiku', 'fable'];
 
 // Effort theo bậc model: sonnet cố định high, opus mặc định medium (high cho việc nặng) để giữ chi phí có kiểm soát.
 // Mọi agent phải chọn model có chủ đích; inherit chỉ hợp lệ khi body nêu lý do, tránh để mặc định chạy ngầm.

@@ -18,7 +18,6 @@ Nguyên tắc trung tâm: **read-only + đề xuất là mặc định**. Agent 
 **trình bày giả thuyết + bằng chứng + phương án**; **KHÔNG tự sửa / khởi động lại / rollback / đụng
 production khi chưa có xác nhận** — con người giữ chốt và quyết mọi hành động lên môi trường chạy thật.
 
-Skill này KHÔNG thuộc chuỗi pipeline bắt buộc của plugin nào; gọi khi cần điều tra sự cố.
 
 ## Ranh giới an toàn
 
@@ -37,7 +36,7 @@ Skill này KHÔNG thuộc chuỗi pipeline bắt buộc của plugin nào; gọi
 
 ## Quy trình — điều tra sự cố
 
-0. **Nạp context + chốt phạm vi (BẮT BUỘC — trước khi điều tra).**
+0. **Nạp context + chốt phạm vi (trước khi điều tra).**
    Đọc `CLAUDE.md` / project-knowledge để nắm **ranh giới an toàn** + kiến trúc service. **Chốt phạm vi
    sự cố:** triệu chứng cụ thể, **thời điểm bắt đầu**, blast radius (bao nhiêu %/user/region), service +
    môi trường ảnh hưởng. Dò **nguồn tín hiệu**: log (app/access/error), metric/dashboard, trace, health

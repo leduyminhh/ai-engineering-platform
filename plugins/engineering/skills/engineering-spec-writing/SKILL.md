@@ -21,7 +21,7 @@ tiếp được với người dùng. Agent `engineering-spec-analyst` chỉ **g
 rủi ro/giả định là gì. Spec này **portable ra mọi provider** (claude/cursor/codex/antigravity) và bám scaffold
 `docs/requests/_TEMPLATE` — không dựng cấu trúc song song.
 
-Skill này KHÔNG thuộc chuỗi pipeline bắt buộc của plugin nào; gọi khi cần ở giai đoạn **plan** (trước khi lập
+Gọi khi cần ở giai đoạn **plan** (trước khi lập
 `plan.md` hoặc bắt tay code). Con người giữ chốt: **duyệt spec** trước khi dùng làm nguồn.
 Phân rã story/task chi tiết → `engineering-task-breakdown`; viết `plan.md` sau khi design được duyệt → `engineering-plan-writing`.
 
@@ -45,7 +45,7 @@ Phân rã story/task chi tiết → `engineering-task-breakdown`; viết `plan.m
 
 **A. Làm rõ (session chính)**
 
-1. **Nạp context (BẮT BUỘC — trước khi hỏi).**
+1. **Nạp context (trước khi hỏi).**
    Đọc `project-knowledge/` (`project-overview.md`, `domain-context.md`), `docs/decisions/` (ADR đã có),
    `docs/contracts/` (contract/data-model nếu có), `CLAUDE.md`. Tìm trong repo là mặc định, không cần xin phép; chỉ
    xin khi phải ra ngoài repo (web). Từ đó xác định **feature/yêu cầu cần đặc tả** + **đối tượng đọc** (dev / BA /

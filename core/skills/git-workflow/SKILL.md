@@ -16,8 +16,7 @@ Việt CÓ DẤU UTF-8), push an toàn và chuẩn bị PR. Hỗ trợ thêm vi�
 phần VIẾT changelog/release notes cuối cùng giao cho skill `engineering-release-notes`
 khi được cài.
 
-Skill này KHÔNG thuộc chuỗi pipeline bắt buộc của plugin nào; gọi khi cần ở bất kỳ
-giai đoạn nào có thao tác git (init commit scaffold, implement commit từng task,
+Gọi ở mọi giai đoạn có thao tác git (init commit scaffold, implement commit từng task,
 release/hotfix...).
 
 ## Ranh giới an toàn
