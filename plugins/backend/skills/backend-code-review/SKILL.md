@@ -48,7 +48,7 @@ tầng, map rò kiểu ở biên) — review bám `architecture/ARD.md` mục "D
 
 ## Quy trình (trung tính stack)
 
-### 0. Nạp context + chốt scope — BẮT BUỘC trước khi review
+### 0. Nạp context + chốt scope — trước khi review
 - **Chốt scope review:** diff làm việc (`git diff`), một PR, hay một module/thư mục? Dò cách lấy diff thật
   từ project (`git diff <base>...<head>`, `git diff --staged`) — KHÔNG đoán nội dung thay đổi, đọc diff thật.
 - Đọc `project-knowledge/` (`architecture.md` = **kiến trúc đã chọn**, `source-structure.md`,
