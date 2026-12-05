@@ -61,7 +61,7 @@ cannot be inferred from the code itself.
 - Framework or language features.
 - TODOs unless the user explicitly requested them.
 
-**Quality gate before adding a comment (all three answers):**
+**Quality gate (comment only if all three pass):**
 
 1. Can a senior engineer understand this code without the comment? → Yes → do not comment.
 2. Does the comment explain *why* instead of *what*? → No → do not comment.
@@ -113,17 +113,17 @@ invariants (idempotency, outbox, retention), schema/contract tests, and regressi
 
 ### Safety — never act without explicit confirmation
 
-- No push to `main`/`master`/`dev`/`develop`, no force push → push a feature branch and leave the diff for review
+- No push to `main`/`master`/`dev`/`develop`, no force push → work on a feature branch and leave the diff for review
   (Claude Code with the aip `core` plugin: hook H1 asks).
 - No reading, printing or editing secret files (`.env`, `*.env`, credentials, `*.jks`/`*.keystore`, key material) → ask
-  the user for the value or use `.env.example` (Claude Code with the aip `core` plugin: hook H3 blocks).
+  the user for the value or use `.env.example` (Claude Code with the aip `core` plugin: hook H3 blocks or asks).
 - No `Co-Authored-By` or assistant attribution in commits, PR bodies, tags, release notes → plain message per skill
   `git-workflow` (Claude Code with the aip `core` plugin: `guard-bash` denies it in commits).
 - **Never run destructive or schema-changing operations** (migration/DDL, data deletion, `reset --hard`, history rewrite) → ask first and wait for an explicit yes.
 - **Do not merge or push before a human diff review** → on a feature branch commit each task without pausing (each task ends with at least one commit; fix rounds may add more) and let the human review the whole branch diff. On a protected branch stop before every commit, except that with `autonomy.mergeLocal` in effect (see **Workflow defaults**) approving the whole-branch diff covers the local merge commit.
 - **`confined` and `open` permission modes are an owner opt-in** (`full` is the old name of `confined`): they apply only when
   `.claude/aip-gate.json` sets that `mode`, the session runs in `bypassPermissions` and git does not track the file. `confined`
-  never asks and denies what is outside the project roots, plus a protected-branch push while `fullKeep` has `push`; `open` never asks and has no fence. Details: `docs/aip-gate.md`.
+  never asks and denies what is outside the project roots (heuristic, not a sandbox), plus a protected-branch push while `fullKeep` has `push`; `open` never asks and has no fence. Details (aip repo): `docs/aip-gate.md`.
 
 > The project file may add more specific boundaries (e.g. generated dirs, source-of-truth paths).
 

@@ -130,9 +130,9 @@ export default async function run({ ok, ctx }) {
       return CAPS.some((r) => r.test(line)) || bold ? [i + 1] : [];
     });
     const unbalancedBold = (text) => norm(text).split('\n').flatMap((l, i) => (stripCode(l).split('**').length % 2 === 0 ? [i + 1] : []));
-    const emphasisSample = ['a **Never do x** b', 'MUST do y', 'z **Do not** w', 'Phải làm **LUÔN**'].join('\n');
-    ok(emphasisLines(emphasisSample).join() === '1,2,3,4', 'claude-md-template AC3.1: emphasisLines đếm đủ 4 dòng nhấn mạnh (ca âm của ngưỡng ≤ 3)');
-    ok(emphasisLines('Không làm thế\n**Write:** x\n### Safety — never act without confirmation\nthường `NEVER` x\nHÃYGO KHÔNGGÌ').length === 0,
+    const emphasisSample = ['a **Never do x** b', 'MUST do y', 'z **Do not** w', 'Phải làm **LUÔN**', 'hãy KHÔNG làm thế'].join('\n');
+    ok(emphasisLines(emphasisSample).join() === '1,2,3,4,5', 'claude-md-template AC3.1: emphasisLines đếm đủ 5 dòng nhấn mạnh, gồm chữ hoa tiếng Việt giữa câu (ca âm của ngưỡng ≤ 3)');
+    ok(emphasisLines('Không làm thế\nta không làm thế\n**Write:** x\n### Safety — never act without confirmation\nthường `NEVER` x\nHÃYGO KHÔNGGÌ').length === 0,
       'claude-md-template AC3.1: không tính chữ thường, nhãn in đậm trung tính, tiêu đề, backtick, từ dính chữ khác');
     ok(unbalancedBold('**a\nb**').join() === '1,2' && unbalancedBold('**a** b').length === 0, 'claude-md-template AC3.1: unbalancedBold bắt cụm in đậm mở ở dòng này đóng ở dòng sau');
 
@@ -163,6 +163,11 @@ export default async function run({ ok, ctx }) {
     const bans = safety.filter((b) => /^(No |Don't|Do not|Never)/.test(firstWords(b)));
     ok(bans.length >= 4 && bans.every((b) => b.includes(' → ')),
       `claude-md-template AC2.2: mọi bullet Safety cấm (${bans.length}) nêu cách thay sau " → "`);
+
+    // Cách thay của bullet push không được bảo push: bullet duyệt diff đòi người duyệt trước khi merge hoặc push.
+    const pushBullet = safety.find((b) => b.includes('master')) ?? '';
+    ok(pushBullet.includes(' → ') && !/\bpush\b/i.test(pushBullet.split(' → ')[1] ?? 'push'),
+      'claude-md-template AC2.2: cách thay của bullet push nhánh bảo vệ không bảo agent push');
 
     for (const rel of CLAUDE_TEMPLATES) {
       const text = fs.readFileSync(path.join(REPO_ROOT, rel), 'utf8');
