@@ -51,7 +51,7 @@ Dependency Rule của nó — refactor *trong* ranh giới, không dời ranh gi
 
 ## Quy trình (trung tính stack) — cổng behavior-preserving
 
-### 0. Nạp context — BẮT BUỘC trước khi động code
+### 0. Nạp context — trước khi động code
 - **Chốt scope refactor:** file/class/module/thư mục nào? Đọc code THẬT trong scope, không đoán.
 - Đọc `project-knowledge/` (`architecture.md` = **kiến trúc đã chốt**, `source-structure.md`,
   `code-convention.md`, `stack-profile`/`tech-stack`) + blueprint `architecture/<stack>-<kiểu>.template.md`

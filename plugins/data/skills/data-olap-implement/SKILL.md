@@ -13,7 +13,7 @@ Recipe hiện thực TRANSFORM/MODEL của một data warehouse/lakehouse OLAP: 
 (schema đầu ra + grain + SLA/freshness + kỳ vọng chất lượng) và **kiến trúc pipeline phân tầng**
 (nguồn trong `project-knowledge/`, do `data-olap-init` tạo) build transform thật trong
 `pipelines/` (`source/ingest` → `transform/model` → `sink/serving`), kèm **data-quality test** và
-**lineage** nguồn→đích. Skill này KHÔNG nằm trong chuỗi bắt buộc; gọi khi cần trên project đã chạy
+**lineage** nguồn→đích. Gọi khi cần trên project đã chạy
 `data-olap-init`. Đây là skill DOCS/hướng dẫn — sản phẩm là transform/model + DQ test của
 project đích, KHÔNG sinh code ứng dụng và KHÔNG chạy pipeline lên dữ liệu prod khi chưa duyệt.
 

@@ -15,7 +15,6 @@ chuẩn — **Feature-Based** (nhóm theo domain, ranh giới mềm) hoặc **Fe
 segment + public API, ranh giới cứng); hoặc **Micro-Frontend** như một **target đặc biệt chỉ-lập-kế-hoạch**.
 GIỮ NGUYÊN hành vi: chỉ đổi cách phân tầng/slice + ranh giới import, KHÔNG đổi logic nghiệp vụ. Skill này là
 **hướng dẫn cách agent tái cấu trúc an toàn** (docs-only recipe), KHÔNG phải công cụ refactor tự động.
-KHÔNG nằm trong chuỗi bắt buộc; gọi khi cần.
 
 **Hai lớp đích — ranh giới khác nhau:**
 - **Feature-Based / FSD → migrate dời-file IN-PLACE:** tái tổ chức trong cùng một `src/` bằng cách dời/gom

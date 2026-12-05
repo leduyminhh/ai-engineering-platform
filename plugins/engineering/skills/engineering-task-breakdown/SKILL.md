@@ -35,7 +35,7 @@ Teamlead giữ chốt ở hai điểm: duyệt danh sách use case (**Checkpoint
 
 ## Quy trình — phân rã task
 
-0. **Nạp context (BẮT BUỘC).**
+0. **Nạp context.**
    Đọc `project-knowledge/` (`architecture.md` BE/FE, `data-model.md`, `design-system.md`, `code-convention.md`),
    `docs/contracts/`, `docs/decisions/`, `CLAUDE.md`. Thiếu `project-knowledge/` → nói rõ (fail-loud), vẫn tách
    được nhưng đánh dấu **[giả định]** ở mục "File dự kiến" và "Lệnh verify" của mọi task.

@@ -13,7 +13,7 @@ sharedAssets: templates/architecture
 
 Chuyển một thiết kế có sẵn thành **React component** bám kiến trúc + design-system của project. Skill này
 là **hướng dẫn cách agent sinh code** (docs-only recipe), KHÔNG phải công cụ codegen. Recipe on-demand,
-gọi khi cần — không thuộc chuỗi bắt buộc.
+gọi khi cần.
 
 ## Tiền đề
 
@@ -25,7 +25,7 @@ gọi khi cần — không thuộc chuỗi bắt buộc.
 
 ## Quy trình
 
-### 0. Nạp context (BẮT BUỘC — đọc TRƯỚC khi sinh)
+### 0. Nạp context (đọc TRƯỚC khi sinh)
 - Đọc `project-knowledge/ui-inventory.md` (component dùng chung đã có, mục Cấm). Thiếu file → DỪNG, đề nghị chạy skill `frontend-ui-inventory` trước; không dựng component khi chưa có inventory.
 - Đọc `project-knowledge/`: **kiến trúc UI đã chọn** (`architecture.md` — Feature-Based / FSD / Micro-FE),
   `design-system.md` (design tokens + nguyên tắc UI), `component-map.md`, `code-convention.md`,
