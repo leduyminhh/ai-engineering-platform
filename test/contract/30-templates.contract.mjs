@@ -24,10 +24,10 @@ export default async function run({ ok, ctx }) {
 
   // Template được chiếu vào CLAUDE.md/AGENTS.md của project đích; docs Claude Code khuyến nghị dưới 200 dòng vì file dài giảm mức tuân thủ.
   {
-    const MAX = 200;
+    const MAX = 165;
     const countLines = (s) => (s.replace(/\r\n/g, '\n').match(/\n/g) ?? []).length;
     const withinLimit = (s) => countLines(s) <= MAX;
-    ok(!withinLimit('x\n'.repeat(MAX + 1)) && withinLimit('x\r\n'.repeat(MAX)), 'baseline-slim AC1.2: kiểm giới hạn đỏ với 201 dòng, xanh với 200 dòng');
+    ok(!withinLimit('x\n'.repeat(MAX + 1)) && withinLimit('x\r\n'.repeat(MAX)), `claude-md-template AC1.1: kiểm giới hạn đỏ với ${MAX + 1} dòng, xanh với ${MAX} dòng`);
     const tpl = fs.readFileSync(path.join(REPO_ROOT, 'core', 'agents', 'AGENTS.template.md'), 'utf8');
     ok(withinLimit(tpl), `baseline-slim AC1.1: AGENTS.template.md ≤ ${MAX} dòng (đo được ${countLines(tpl)})`);
     ok(tpl.split('<!-- AI-ENGINEERING:BEGIN AGENTS_BASELINE -->').length === 2 && tpl.split('<!-- AI-ENGINEERING:END AGENTS_BASELINE -->').length === 2,
@@ -180,6 +180,26 @@ export default async function run({ ok, ctx }) {
     const emph = emphasisLines(agents).map((n) => lines[n - 1]);
     ok(emph.length === 3 && emph.every((l) => keys.filter((k) => l.includes(k)).length === 1) && keys.every((k) => emph.some((l) => l.includes(k))),
       `claude-md-template AC3.2: đúng 3 dòng nhấn mạnh, mỗi dòng một khoá ${keys.join(' / ')} (đo được ${emph.length})`);
+
+    // Ngân sách gộp: CLAUDE.md import cả AGENTS.md nên mỗi phiên nạp tổ hợp hai file, không phải từng file.
+    const countChars = (s) => [...norm(s)].length;
+    ok(countChars('é😀a\r\n') === 4, 'claude-md-template AC1.3: countChars đếm code point, không đếm byte và coi CRLF là một ký tự');
+    const MAX_AGENTS_CHARS = 11000;
+    ok(countChars(agents) <= MAX_AGENTS_CHARS, `claude-md-template AC1.3: AGENTS.template.md ≤ ${MAX_AGENTS_CHARS} ký tự (đo được ${countChars(agents)})`);
+    for (const rel of CLAUDE_TEMPLATES) {
+      const text = fs.readFileSync(path.join(REPO_ROOT, rel), 'utf8');
+      ok(countLines(agents) + countLines(text) <= 200, `claude-md-template AC1.2: tổ hợp AGENTS.template.md + ${rel} ≤ 200 dòng (đo được ${countLines(agents) + countLines(text)})`);
+      ok(countChars(agents) + countChars(text) <= 12500, `claude-md-template AC1.3: tổ hợp AGENTS.template.md + ${rel} ≤ 12.500 ký tự (đo được ${countChars(agents) + countChars(text)})`);
+    }
+
+    // Cụm mơ hồ: luật không kiểm được; viết lại thành ví dụ hoặc ngưỡng cụ thể.
+    const VAGUE = ['best practice', 'as appropriate', 'where appropriate', 'when appropriate', 'khi phù hợp', 'theo chuẩn chung', 'nếu cần thiết',
+      'real complexity', 'significantly longer', 'protected paths or external references', 'technical, and neutral'];
+    for (const rel of ['core/agents/AGENTS.template.md', ...CLAUDE_TEMPLATES]) {
+      const text = fs.readFileSync(path.join(REPO_ROOT, rel), 'utf8').toLowerCase().replace(/\s+/g, ' ');
+      const hits = VAGUE.filter((p) => text.includes(p));
+      ok(hits.length === 0, `claude-md-template AC4.1: ${rel} không chứa cụm mơ hồ (${hits.join(', ')})`);
+    }
   }
 
   // 5d. DRIFT GUARD: AGENTS.md Safety chuyển chốt duyệt diff sang trước khi tích hợp; bản cũ còn sót ở tầng
