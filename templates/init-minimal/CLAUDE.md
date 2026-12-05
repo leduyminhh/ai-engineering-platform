@@ -2,19 +2,27 @@
 
 @AGENTS.md
 
-Baseline chung (cách hành xử, an toàn, Definition of Done, ngôn ngữ) nằm ở `AGENTS.md`, được nạp
-qua dòng import phía trên — giữ dòng đó ở đầu file. File này lưu rule RIÊNG của dự án — điền theo project.
+Baseline chung ở `AGENTS.md` (`aip init` làm mới khối giữa marker). File này chỉ giữ quy ước riêng của project.
 
-## Đọc trước khi làm (nguyên tắc nền tảng)
-Trước khi làm bất kỳ việc gì, đọc skill nguyên tắc nền tảng: `principles`
-(bản cài dạng plugin: `core:principles`).
+## Project
+<một câu: project làm gì>
 
-## Git (commit / push / branch / PR)
-Khi commit, push, tạo/chuyển branch, chuẩn bị PR, merge, release hoặc hotfix: gọi skill
-`git-workflow` (bản cài dạng plugin: `core:git-workflow`). Không thêm dòng `Co-authored-by`.
+## Lệnh
+- Build: <lệnh> · Test: <lệnh> · Lint: <lệnh>
 
-## Tổng quan
-<mô tả ngắn folder/project là gì, làm gì>
+## Quy ước riêng
+- <luật cụ thể, kiểm được; cấm thì nêu cách thay, vd "route API mới đặt ở `src/api/handlers`, mỗi file một route">
 
-## Rule riêng
-- <rule chỉ áp dụng cho project này>
+## Skill
+- Nguyên tắc nền: skill `principles` (`core:principles`). Commit, push, branch, PR: skill `git-workflow` (`core:git-workflow`).
+- Skill aip chưa có trong phiên → hỏi người dùng có muốn cài bằng `aip install` không; chưa đồng ý thì không cài.
+
+## Đặt chỉ dẫn ở đâu
+- Luật phải chặn được → hook PreToolUse (plugin `core` của aip), không viết lại ở đây.
+- Claude Code nạp nối bốn nơi: managed policy (tổ chức), `~/.claude/CLAUDE.md` (mọi repo của bạn), file này (team, commit),
+  `CLAUDE.local.md` (ghi chú riêng cho repo này; tự thêm vào `.gitignore`).
+- `@import` chỉ để chia file: nội dung vẫn nạp lúc khởi động, không giảm context.
+
+## Bảo trì
+- Claude làm sai lặp lại → thêm một luật cụ thể vào "Quy ước riêng".
+- Dòng không chỉ ra được lỗi nó ngăn → xoá; dòng `<…>` chưa điền → điền hoặc xoá. Giữ file ≤ 35 dòng.
