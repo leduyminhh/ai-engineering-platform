@@ -39,7 +39,7 @@ hướng người dùng. Skill này KHÔNG thuộc chuỗi pipeline bắt buộc
 
 ## Quy trình — viết release notes
 
-0. **Nạp context (BẮT BUỘC — trước khi viết).**
+0. **Nạp context (trước khi viết).**
    Chốt **phạm vi so sánh nhỏ nhất có ích**: giữa 2 tag/version (`vX..vY`), một khoảng ngày, N ngày gần nhất,
    hoặc từ một nhóm commit đã gom. Xác định **đối tượng đọc** (người dùng cuối / dev / stakeholder) và **kênh
    xuất** (`CHANGELOG.md` / trang release / bản tin). Lịch sử thường do skill `git-workflow` gom sẵn; nếu chưa

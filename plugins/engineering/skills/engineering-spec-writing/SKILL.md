@@ -45,7 +45,7 @@ Phân rã story/task chi tiết → `engineering-task-breakdown`; viết `plan.m
 
 **A. Làm rõ (session chính)**
 
-1. **Nạp context (BẮT BUỘC — trước khi hỏi).**
+1. **Nạp context (trước khi hỏi).**
    Đọc `project-knowledge/` (`project-overview.md`, `domain-context.md`), `docs/decisions/` (ADR đã có),
    `docs/contracts/` (contract/data-model nếu có), `CLAUDE.md`. Tìm trong repo là mặc định, không cần xin phép; chỉ
    xin khi phải ra ngoài repo (web). Từ đó xác định **feature/yêu cầu cần đặc tả** + **đối tượng đọc** (dev / BA /
