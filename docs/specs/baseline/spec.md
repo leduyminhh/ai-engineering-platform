@@ -1,6 +1,6 @@
 # Spec: baseline
 
-Cập nhật: 2026-11-19
+Cập nhật: 2026-12-05
 
 ## Mục đích
 
@@ -23,6 +23,8 @@ Baseline `AGENTS.md` (managed block) đặt quy tắc làm việc chung cho agen
 - **baseline/R7** — Mục `Model and session routing` của baseline giữ bảng tầng 5 hàng và 4 bullet quy tắc (chọn model + effort lúc tạo; xoay phiên ~40%/~60% kèm `handoff.md`; không nhắn chỉ để báo; bullet thứ tư gộp song song chỉ giữa part và khi độc lập file với chạy foreground khi bước sau cần kết quả) và dòng trỏ `plan-execution/references/model-routing.md`; bản chi tiết ở reference đó. Nội dung: chọn model theo tầng việc, không đổi model của phiên đã có context, xoay phiên theo gói việc hoặc khi context vượt ngưỡng mềm (~40%) / cứng (~60%) kèm `handoff.md`, nêu chỉ người hoặc statusline đọc được % context, báo cáo dài ghi file kèm tin một dòng; số liệu có link nguồn hoặc nhãn [Unverified]/[Inference]. Nguồn: [2026-10-21-model-session-routing](../../requests/2026-10-21-model-session-routing/design.md), [2026-10-21-long-session-context](../../requests/2026-10-21-long-session-context/design.md) (thêm); ADR [0002](../../decisions/0002-model-and-session-routing.md), [0003](../../decisions/0003-long-session-context.md); [2026-11-03-baseline-slim](../../requests/2026-11-03-baseline-slim/design.md) (đổi).
 - **baseline/R8** — Mục `Workflow defaults` giữ duyệt spec/design và duyệt plan là human gate (mặc định chỉ bỏ các câu hỏi sau hai gate này) và đặt mặc định quy trình là workflow aip: yêu cầu feature → `workflow-feature`, bugfix → `workflow-bugfix`; thực thi plan đã duyệt bằng skill `plan-execution`, hỏi cách chạy (subagent từng task hoặc inline) trước mỗi lần thực thi và nhớ câu trả lời làm gợi ý; commit từng task trên nhánh `feature/` không dừng, người duyệt diff cả nhánh trước merge/push; chạy full suite các component bị chạm trước khi kết thúc; kết thúc nhánh mặc định "Keep the branch as-is", chỉ merge hoặc push sau khi người dùng xác nhận. Nguồn: [2026-10-23-workflow-self-sufficient](../../requests/2026-10-23-workflow-self-sufficient/design.md) (thêm); ADR [0004](../../decisions/0004-aip-workflows-replace-superpowers.md).; [2026-11-11-ask-execution-mode](../../requests/2026-11-11-ask-execution-mode/design.md) (đổi: bỏ "không hỏi lại cách thực thi")
 - **baseline/R9** — `core/agents/AGENTS.template.md` dài tối đa 200 dòng (đếm `\n` sau chuẩn hoá `\r\n`, gồm phần ngoài marker); mỗi mục đã chuyển ra reference của skill core có đúng một dòng trỏ dạng skill `<tên>`, `references/<file>.md`, và file đó có ở nguồn lẫn mọi build; dòng trỏ CI giữ `dontAsk`, `--allowedTools`, `--max-budget-usd`, dòng trỏ Parallel giữ `rm -rf`, bullet song song của routing giữ `between parts`. Nguồn: [2026-11-03-baseline-slim](../../requests/2026-11-03-baseline-slim/design.md) (thêm); test `test/contract/30-templates.contract.mjs`
+- **baseline/R10** — Bảng tầng model ở `core/agents/AGENTS.template.md` (mục `Model and session routing`) và bảng trùng ở `plan-execution/references/model-routing.md` có cùng tập (tầng, model mặc định); mọi alias trong cột model thuộc `MODEL_ALIASES` (`cli/lib/conventions.mjs`) và mức effort ghi kèm là `medium` hoặc `high`. Nguồn: [2026-12-04-aip-standardize](../../requests/2026-12-04-aip-standardize/design.md) (thêm); test `test/contract/37-model-facts.contract.mjs`
+- **baseline/R11** — Skill `using-aip` có reference `references/mcp-context.md`, link trực tiếp từ `SKILL.md`, hướng dẫn người dùng tự giảm context do MCP server và plugin không liên quan (xem cái đang nạp, tắt theo project, tool search) và nêu rõ `mcpDeny` chỉ chặn lời gọi tool chứ không bớt context; tên lệnh và khoá chưa kiểm gắn [Unverified] hoặc [Inference]. Nguồn: [2026-12-04-aip-standardize](../../requests/2026-12-04-aip-standardize/design.md) (thêm)
 
 ## Lịch sử
 
@@ -49,3 +51,5 @@ Baseline `AGENTS.md` (managed block) đặt quy tắc làm việc chung cho agen
 | 2026-11-03 | [2026-11-03-baseline-slim](../../requests/2026-11-03-baseline-slim/design.md) | baseline/R9 | thêm |
 | 2026-11-11 | [2026-11-11-ask-execution-mode](../../requests/2026-11-11-ask-execution-mode/design.md) | baseline/R8 | đổi |
 | 2026-11-19 | [2026-11-19-permission-modes-standard](../../requests/2026-11-19-permission-modes-standard/design.md) | baseline/R5 | đổi |
+| 2026-12-05 | [2026-12-04-aip-standardize](../../requests/2026-12-04-aip-standardize/design.md) | baseline/R10 | thêm |
+| 2026-12-05 | [2026-12-04-aip-standardize](../../requests/2026-12-04-aip-standardize/design.md) | baseline/R11 | thêm |

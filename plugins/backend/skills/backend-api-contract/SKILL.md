@@ -15,7 +15,7 @@ Recipe hướng dẫn agent **chốt và đồng bộ API contract giữa backen
 FE↔BE**, quản **versioning + backward-compat**, và **kiểm drift** contract↔code (endpoint/DTO thực tế
 có khớp contract không). Đây là **docs-only recipe** — hướng dẫn cách agent đọc, thiết kế contract và
 báo cáo lệch, KHÔNG phải công cụ codegen/sinh client, cũng KHÔNG phải trình validate dựng sẵn. Recipe
-on-demand, gọi khi cần — không thuộc chuỗi bắt buộc.
+on-demand, gọi khi cần.
 
 Vị trí trong hệ: contract là **mặt published** của service — theo `architecture/ARD.md` mục 5 (module
 `<bc>-api-contract`: "chỉ hợp đồng, không logic, không domain") và mục 6.1 ("Publish & versioning
@@ -52,7 +52,7 @@ slice bám theo nó.
 
 ## Quy trình (trung tính stack)
 
-### 0. Nạp context + chốt scope — BẮT BUỘC trước khi làm
+### 0. Nạp context + chốt scope — trước khi làm
 
 - Đọc `project-knowledge/` (`architecture.md` = **kiến trúc đã chọn**, `source-structure.md`,
   `code-convention.md`, `tech-stack`). Xác định **kiến trúc có module/tầng `api-contract` không** (đối chiếu

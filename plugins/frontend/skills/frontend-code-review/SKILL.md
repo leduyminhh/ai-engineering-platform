@@ -14,7 +14,7 @@ sharedAssets: templates/architecture
 Recipe hướng dẫn agent **review một diff / PR / module FRONTEND** (React + TypeScript) theo các **TRỤC
 review** cố định, phân loại **severity**, kèm **evidence `file:line`** và **đề xuất fix**. Đây là
 **docs-only recipe** — hướng dẫn cách agent đọc soát và báo cáo, KHÔNG phải công cụ lint/scan dựng sẵn,
-cũng KHÔNG phải công cụ codegen. KHÔNG nằm trong chuỗi bắt buộc; gọi khi cần.
+cũng KHÔNG phải công cụ codegen.
 
 **READ-ONLY mặc định:** skill này *đọc và nhận xét*, KHÔNG tự sửa code trừ khi người dùng yêu cầu rõ.
 Con người giữ chốt: đọc review rồi **tự quyết** sửa gì. Với thay đổi lớn (tái cấu trúc, siết bảo mật),
@@ -51,7 +51,7 @@ của project, KHÔNG áp gu cá nhân.
 
 ## Quy trình (trung tính stack)
 
-### 0. Nạp context + chốt scope — BẮT BUỘC trước khi review
+### 0. Nạp context + chốt scope — trước khi review
 - **Chốt scope review:** diff làm việc (`git diff`), một PR, hay một module/thư mục? Dò cách lấy diff thật
   từ project (`git diff <base>...<head>`, `git diff --staged`) — KHÔNG đoán nội dung thay đổi, đọc diff thật.
 - Đọc `project-knowledge/` (`architecture.md` = **kiến trúc UI đã chọn** Feature-Based/FSD/Micro-FE, `source-structure.md`,

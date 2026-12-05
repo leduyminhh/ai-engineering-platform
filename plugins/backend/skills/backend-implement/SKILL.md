@@ -14,7 +14,7 @@ sharedAssets: templates/architecture, templates/robustness
 Biến một **use-case / feature / contract** thành **MỘT vertical slice tối thiểu** (một aggregate + một
 use-case + một driven port + một adapter) bám kiến trúc backend + quy ước đặt tên của project. Skill này là
 **hướng dẫn cách agent sinh code** (docs-only recipe), KHÔNG phải công cụ codegen. Recipe on-demand,
-gọi khi cần — không thuộc chuỗi bắt buộc.
+gọi khi cần.
 
 ## Tiền đề
 
@@ -26,7 +26,7 @@ gọi khi cần — không thuộc chuỗi bắt buộc.
 
 ## Quy trình
 
-### 0. Nạp context (BẮT BUỘC — đọc TRƯỚC khi sinh)
+### 0. Nạp context (đọc TRƯỚC khi sinh)
 - Đọc `project-knowledge/`: **kiến trúc đã chọn** (`architecture.md` — stack **java/python** + kiểu
   **hexagonal-ddd / onion-ddd / hexagonal-clean-cqrs / layered**), `source-structure.md` (cây `src/` thật),
   `data-model.md` (ERD/aggregate), `code-convention.md`, `tech-stack`.

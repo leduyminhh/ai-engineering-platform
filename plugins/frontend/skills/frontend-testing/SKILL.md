@@ -12,7 +12,7 @@ sharedAssets: templates/architecture
 
 Recipe hướng dẫn agent **chọn loại test, đặt test đúng tầng, và viết test** cho một FRONTEND
 React/TypeScript project sao cho test **bám KIẾN TRÚC UI đã chọn** (Feature-Based / FSD / Micro-FE) và
-`code-convention` của project. KHÔNG nằm trong chuỗi bắt buộc; gọi khi cần. Đây là **docs-only
+`code-convention` của project. Đây là **docs-only
 recipe** — hướng dẫn cách agent viết/chạy test, KHÔNG phải bộ test dựng sẵn hay công cụ codegen.
 
 Nguyên tắc trục: kiến trúc phân tầng tách **UI thuần (presentational)** khỏi **state/data layer**,
@@ -38,7 +38,7 @@ trong `ui` ... test được bằng render + props". Test **hành vi người d�
 
 ## Quy trình
 
-### 0. Nạp context + dò stack, test runner, lệnh test — BẮT BUỘC trước khi viết
+### 0. Nạp context + dò stack, test runner, lệnh test — trước khi viết
 - Đọc `project-knowledge/`: **kiến trúc UI đã chọn** (`architecture.md` — Feature-Based / FSD / Micro-FE),
   `design-system.md`, `component-map.md`, `code-convention.md`, `tech-stack.yml` để biết ranh
   giới tầng/slice, quy ước đặt tên và idiom test hiện có.

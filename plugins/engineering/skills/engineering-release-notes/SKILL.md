@@ -21,7 +21,7 @@ vết** (tag/hash/PR/ticket) để đối chiếu ngược.
 Skill này là **bước HOÀN TẤT của handoff** từ skill core `git-workflow`: `git-workflow` gom lịch sử git theo
 phạm vi (`Quy trình — changelog / release notes`) và giao phần **VIẾT nội dung cuối** cho skill này. Nếu chỉ có
 `git-workflow` mà thiếu skill này, `git-workflow` chỉ tạo bản tóm tắt tối thiểu; skill này viết bản đầy đủ,
-hướng người dùng. Skill này KHÔNG thuộc chuỗi pipeline bắt buộc của plugin nào; gọi khi cần ở giai đoạn
+hướng người dùng. Gọi khi cần ở giai đoạn
 **plan** (chuẩn bị phát hành). Con người giữ chốt: **duyệt release notes** trước khi công bố.
 
 ## Ranh giới an toàn
@@ -39,7 +39,7 @@ hướng người dùng. Skill này KHÔNG thuộc chuỗi pipeline bắt buộc
 
 ## Quy trình — viết release notes
 
-0. **Nạp context (BẮT BUỘC — trước khi viết).**
+0. **Nạp context (trước khi viết).**
    Chốt **phạm vi so sánh nhỏ nhất có ích**: giữa 2 tag/version (`vX..vY`), một khoảng ngày, N ngày gần nhất,
    hoặc từ một nhóm commit đã gom. Xác định **đối tượng đọc** (người dùng cuối / dev / stakeholder) và **kênh
    xuất** (`CHANGELOG.md` / trang release / bản tin). Lịch sử thường do skill `git-workflow` gom sẵn; nếu chưa

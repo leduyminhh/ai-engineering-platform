@@ -33,7 +33,7 @@ chưa duyệt. Cho phép code cũ/mới cùng tồn tại TẠM trong lúc migra
 từng bước, commit message, comment trong file sinh ra — viết **tiếng Việt CÓ DẤU** (UTF-8).
 
 ## Hai nhánh đầu vào
-- **Nhánh A — đã init:** đọc `docs/decisions/0004-architecture.md` (ADR-0004) +
+- **Nhánh A — đã init:** đọc ADR chốt kiến trúc trong `docs/decisions/` (tìm theo nội dung, không theo số) +
   `project-knowledge/architecture.md` để biết kiến trúc TUYÊN BỐ; đối chiếu với code thật ở
   bước 2, báo nếu tài liệu lệch thực tế.
 - **Nhánh B — chưa init (code cũ):** không có ADR/tài liệu nền. Nhận diện hiện trạng từ code
@@ -54,7 +54,7 @@ Dò từ CODE THẬT, không chỉ tin tài liệu: cây thư mục/package, chi
 module/package, có interface repository (port) hay gọi thẳng ORM/framework, domain có
 import hạ tầng/web/framework không, có tách command/query chưa. Kết luận: hiện trạng GẦN kiểu
 nào trong 4 chuẩn (heuristic chi tiết: `references/migration-heuristic.md`). Nhánh A: đối
-chiếu ADR-0004; nếu tài liệu lệch code, BÁO trước khi tiếp.
+chiếu ADR chốt kiến trúc; nếu tài liệu lệch code, BÁO trước khi tiếp.
 
 ### 3. Chọn kiến trúc đích — DỪNG cho người chọn
 Trình bày 4 kiểu (mô tả + "tín hiệu nâng cấp" theo `architecture/ARD.md`): Onion+DDD (mặc
@@ -80,7 +80,7 @@ Characterization test ở lại repo làm tài sản.
 
 ### 6. Nhánh migration + ADR
 `git checkout -b refactor/architecture-<kiểu-đích>` (theo CONTRIBUTING.md). Ghi ADR mới trong
-`docs/decisions/` (supersede ADR-0004 nếu có) chốt: kiểu đích, LÝ DO, phạm vi, chiến lược
+`docs/decisions/` (supersede ADR chốt kiến trúc nếu có) chốt: kiểu đích, LÝ DO, phạm vi, chiến lược
 incremental. Nhánh B: đây cũng là nơi tạo tài liệu nền tối thiểu (xem "Hai nhánh đầu vào").
 Mọi commit của migration nằm trên nhánh này; không push thẳng main.
 

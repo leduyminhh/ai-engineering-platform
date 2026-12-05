@@ -12,7 +12,7 @@ sharedAssets: templates/architecture
 
 Recipe hướng dẫn agent **chọn loại test, đặt test đúng tầng, và viết test** cho một BACKEND
 project (Java/Spring, Python) sao cho test **bám KIẾN TRÚC đã chọn** và `code-convention` của
-project. KHÔNG nằm trong chuỗi bắt buộc; gọi khi cần. Đây là **docs-only recipe** — hướng dẫn
+project. Đây là **docs-only recipe** — hướng dẫn
 cách agent viết/chạy test, KHÔNG phải bộ test dựng sẵn hay công cụ codegen.
 
 Nguyên tắc trục: kiến trúc hướng miền tách lõi khỏi hạ tầng, nên **test lõi không cần bật
@@ -38,7 +38,7 @@ framework/DB** (nhanh, nhiều), còn adapter mới cần dependency thật (ít
 
 ## Quy trình (trung tính stack)
 
-### 0. Nạp context + dò stack, test runner, lệnh test — BẮT BUỘC trước khi viết
+### 0. Nạp context + dò stack, test runner, lệnh test — trước khi viết
 - Đọc CLAUDE.md + `project-knowledge/` (`architecture.md`, `source-structure.md`,
   `stack-profile.md`, `code-convention.md`) để biết **kiến trúc đã chọn**, ranh giới an toàn,
   quy ước đặt tên và idiom test hiện có.

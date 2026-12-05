@@ -13,8 +13,7 @@ sharedAssets: templates/architecture
 Recipe hướng dẫn agent **refactor mã nguồn FRONTEND** (React + TypeScript) — cải thiện cấu trúc bên
 trong (đọc-hiểu, tái dùng, giảm trùng lặp, giảm phức tạp, tách rành mạch UI/logic) **mà KHÔNG đổi hành
 vi quan sát được từ phía người dùng**. Đây là **docs-only recipe** — hướng dẫn cách agent làm việc,
-KHÔNG phải công cụ codegen hay lint dựng sẵn. KHÔNG nằm trong chuỗi bắt buộc `init → implement →
-testing`; gọi khi cần trên project đã có mã nguồn.
+KHÔNG phải công cụ codegen hay lint dựng sẵn. Gọi khi cần trên project đã có mã nguồn.
 
 Định nghĩa refactor ở skill này: các move quen thuộc của React/TS — Extract Component, Extract Custom
 Hook, nâng (lift) / hạ (colocate) state đúng chỗ, bỏ prop drilling bằng Context/composition, tách
@@ -55,7 +54,7 @@ fetch/store; feature không cross-import ruột feature khác; import chỉ tr�
 
 ## Quy trình (trung tính stack React/TS) — cổng behavior-preserving
 
-### 0. Nạp context — BẮT BUỘC trước khi động code
+### 0. Nạp context — trước khi động code
 - **Chốt scope refactor:** component/hook/module/thư mục nào? Đọc code THẬT trong scope, không đoán.
 - Đọc `project-knowledge/ui-inventory.md` để biết component dùng chung đã có trong scope. Thiếu file → DỪNG, đề nghị chạy skill `frontend-ui-inventory` trước.
 - Đọc `project-knowledge/` (`architecture.md` = **kiến trúc đã chốt** Feature-Based/FSD/Micro-FE, `source-structure.md`,
