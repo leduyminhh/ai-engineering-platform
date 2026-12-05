@@ -40,7 +40,7 @@ người giữ chốt: **duyệt và chốt Status** trước khi ADR được c
 
 ## Quy trình — viết ADR
 
-0. **Nạp context (BẮT BUỘC — trước khi làm rõ).**
+0. **Nạp context (trước khi làm rõ).**
    Đọc `project-knowledge/` (`project-overview.md`, `domain-context.md`) và **quét `docs/decisions/`** hiện có
    để xác định **số ADR kế tiếp** + **phong cách** đang dùng; đọc `_TEMPLATE.md`. Từ đó xác định **quyết định
    cần ghi** + **đối tượng đọc** (teamlead / dev / stakeholder). Thiếu `docs/decisions/` → nói rõ (fail-loud) và

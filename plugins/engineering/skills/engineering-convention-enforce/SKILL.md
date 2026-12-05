@@ -40,7 +40,7 @@ buộc; gọi khi cần ở bất kỳ giai đoạn nào cần kiểm/áp quy ư
 
 ## Quy trình — kiểm & enforce
 
-0. **Nạp context (BẮT BUỘC — trước khi kiểm).**
+0. **Nạp context (trước khi kiểm).**
    Đọc `project-knowledge/code-convention.md` làm **nguồn chuẩn** (+ `source-structure.md` / `architecture.md`
    và lint config của project — ESLint/Prettier/Ruff/Checkstyle… — nếu có). **Chốt scope** với người dùng:
    thư mục/module nào được kiểm. Xác định **stack** để áp đúng idiom ngôn ngữ.

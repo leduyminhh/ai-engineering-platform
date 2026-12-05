@@ -60,7 +60,7 @@ Kiểm quy ước đặt tên và cấu trúc thư mục/file (không phải ch�
 
 ## Quy trình — quality + security gate
 
-1. **Nạp context + dò cấu hình (BẮT BUỘC — trước khi quét/review).**
+1. **Nạp context + dò cấu hình (trước khi quét/review).**
    Đọc CLAUDE.md / project-knowledge để nắm **ranh giới an toàn** + `code-convention.md`, và **chốt scope +
    stack** (Java/Spring, Node/React, Python, Docker…). Dò: `sonar-project.properties`, cấu hình Black Duck
    (`detect`) hoặc `trivy`, **file report có sẵn** (issues JSON, SARIF, BOM SPDX/CycloneDX, report bảo mật
