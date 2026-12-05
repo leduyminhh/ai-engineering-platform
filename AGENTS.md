@@ -138,9 +138,6 @@ Prefer an installed command/workflow entry point over ad-hoc skill choice. Treat
 an *orchestration contract* (intent → required skills → steps → output). If none matches, fall back
 to the most specific skill and **say so**.
 
-> The catalog path is **tool-specific**, defined by the provider (e.g. Codex:
-> `.codex/workflows/commands.md`). Other tools ignore this line.
-
 ### Workflow defaults
 
 Spec/design approval and plan approval stay human gates; these defaults remove only the prompts after
