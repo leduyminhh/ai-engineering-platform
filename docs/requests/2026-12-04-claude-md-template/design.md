@@ -220,7 +220,7 @@ build).
 ### Spec sống
 
 Bước gộp spec của `plan-execution` (trước khi kết thúc nhánh) cập nhật `docs/specs/baseline/spec.md` (R9 đổi trần
-200 → 165 và ngân sách tổ hợp, thêm R10, R11, thêm dòng Lịch sử) và `docs/specs/cli-wizard/spec.md` (thêm R10), rồi chạy
+200 → 165 và ngân sách tổ hợp, thêm R12, R13, thêm dòng Lịch sử) và `docs/specs/cli-wizard/spec.md` (thêm R10), rồi chạy
 `check-request.mjs` (W10–W14).
 
 ### Thứ tự với request 2
@@ -232,11 +232,11 @@ vào `master` (vd `git log master --oneline -- core/agents/AGENTS.template.md` c
 `merged` ở `design.md`), chưa merge thì dừng và báo. Commit `master` lúc cắt nhánh là `<base>` của AC7.2.
 
 ## Ảnh hưởng spec
-- baseline: đổi R9, thêm R10, thêm R11
+- baseline: đổi R5, đổi R8, đổi R9, thêm R12, thêm R13
 - cli-wizard: thêm R10
 
-(baseline/R9: trần 165 dòng và 11.000 ký tự cho template, ngân sách tổ hợp; R10: luật cứng có hook một dòng trỏ hook, cấm
-kèm cách thay; R11: ngân sách nhấn mạnh ≤ 3 dòng mỗi tổ hợp. cli-wizard/R10: `CLAUDE.md` template ≤ 35 dòng có mục `## Đặt
+(baseline/R9: trần 165 dòng và 11.000 ký tự cho template, ngân sách tổ hợp; R12: luật cứng có hook một dòng trỏ hook, cấm
+kèm cách thay; R13: ngân sách nhấn mạnh ≤ 3 dòng mỗi tổ hợp. cli-wizard/R10: `CLAUDE.md` template ≤ 35 dòng có mục `## Đặt
 chỉ dẫn ở đâu` và `## Bảo trì`.)
 
 ## Ngoài phạm vi và anti-goal

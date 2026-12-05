@@ -16,7 +16,7 @@
 | `templates/init/CLAUDE.md` | `CLAUDE.md` của `aip init --full` và skill `*-init` | Task 1 |
 | `core/agents/AGENTS.template.md` | Khối baseline chung bốn provider | Task 2, 3 |
 | `AGENTS.md` | Bản sao byte-identical của template (baseline/R1) | Task 2, 3 |
-| `docs/specs/baseline/spec.md` | Spec sống baseline: đổi R9, thêm R10, R11 | Task 4 |
+| `docs/specs/baseline/spec.md` | Spec sống baseline: đổi R9, thêm R12, R13 | Task 4 |
 | `docs/specs/cli-wizard/spec.md` | Spec sống cli-wizard: thêm R10 | Task 4 |
 | `core/.manifest.json`, `plugins/{backend,frontend,data}/.manifest.json`, `plugins/_versions.lock.json` | Bump version và lock theo output `versions.mjs --lock` | Task 5 |
 
@@ -109,13 +109,15 @@
 **Files:**
 - Modify: `docs/specs/baseline/spec.md`
 - Modify: `docs/specs/cli-wizard/spec.md`
+- Modify: `docs/requests/2026-12-04-claude-md-template/design.md` (mục `## Ảnh hưởng spec`)
+- Modify: `docs/requests/2026-12-04-claude-md-template/plan.md` (đánh số R12, R13)
 - Test: `core/skills/artifact-templates/scripts/check-request.mjs` (chạy, không sửa)
 
 **Interfaces:**
 - Consumes: template và contract đã xong ở Task 1–3
 - Produces: không có
 
-- [ ] **Step 1:** `baseline/R9` đổi trần 200 → 165 dòng, thêm 11.000 ký tự và ngân sách tổ hợp 200 dòng / 12.500 ký tự; thêm `baseline/R10` (luật cứng có hook một bullet ≤ 2 dòng, mã hook, `` `core` plugin ``, cấm kèm ` → `) và `baseline/R11` (≤ 3 dòng nhấn mạnh mỗi tổ hợp, ba khoá); thêm `cli-wizard/R10` (`CLAUDE.md` template ≤ 35 dòng, mục `## Đặt chỉ dẫn ở đâu` và `## Bảo trì`). Mỗi R có `Nguồn:` trỏ `design.md` của request này; thêm dòng Lịch sử ngày gộp.
+- [ ] **Step 1:** `baseline/R9` đổi trần 200 → 165 dòng, thêm 11.000 ký tự và ngân sách tổ hợp 200 dòng / 12.500 ký tự; thêm `baseline/R12` (luật cứng có hook một bullet ≤ 2 dòng, mã hook, `` `core` plugin ``, cấm kèm ` → `) và `baseline/R13` (≤ 3 dòng nhấn mạnh mỗi tổ hợp, ba khoá); thêm `cli-wizard/R10` (`CLAUDE.md` template ≤ 35 dòng, mục `## Đặt chỉ dẫn ở đâu` và `## Bảo trì`). Mỗi R có `Nguồn:` trỏ `design.md` của request này; thêm dòng Lịch sử ngày gộp.
 - [ ] **Step 2:** Đối chiếu khẳng định với code: liệt kê từng số, đường dẫn, tên mục vừa viết; grep/đọc file nguồn; ghi bảng `khẳng định → file:line → khớp|lệch` vào báo cáo task; dòng lệch thì sửa spec hoặc gắn `[Unverified]`.
 - [ ] **Step 3:** Chạy `node core/skills/artifact-templates/scripts/check-request.mjs docs/requests/2026-12-04-claude-md-template/` → 0 cảnh báo (W10–W14 xanh).
 - [ ] **Step 4:** Commit qua `git-workflow`: `docs(specs): record instruction template budgets`.
