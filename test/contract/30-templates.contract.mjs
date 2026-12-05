@@ -118,6 +118,63 @@ export default async function run({ ok, ctx }) {
       ok(upkeep.includes('→') && upkeep.includes('xoá') && upkeep.includes('<…>') && upkeep.includes('35'),
         `claude-md-template AC6.1: ${rel} có mục "Bảo trì" (luật thêm, xoá, placeholder, trần 35 dòng)`);
     }
+
+    // Dòng nhấn mạnh: từ viết hoa nguyên dạng hoặc cụm in đậm chứa từ cấm/bắt buộc (biên chữ Unicode vì \b của JS không hiểu chữ Việt).
+    const edge = (w, flags) => new RegExp(`(?<![\\p{L}\\p{N}])${w}(?![\\p{L}\\p{N}])`, flags);
+    const CAPS = ['IMPORTANT', 'MUST', 'NEVER', 'ALWAYS', 'CRITICAL', 'REQUIRED', 'QUAN TRỌNG', 'BẮT BUỘC', 'PHẢI', 'KHÔNG', 'HÃY', 'LUÔN', 'CẤM', 'RÀNG BUỘC', 'TUYỆT ĐỐI'].map((w) => edge(w, 'u'));
+    const BOLD_WORDS = ['never', "don't", 'do not', 'must', 'always', 'không', 'phải', 'luôn', 'cấm', 'đừng'].map((w) => edge(w, 'iu'));
+    const stripCode = (l) => l.replace(/`[^`]*`/g, '');
+    const emphasisLines = (text) => norm(text).split('\n').flatMap((raw, i) => {
+      const line = stripCode(raw);
+      const bold = [...line.matchAll(/\*\*(.+?)\*\*/g)].some((m) => BOLD_WORDS.some((r) => r.test(m[1])));
+      return CAPS.some((r) => r.test(line)) || bold ? [i + 1] : [];
+    });
+    const unbalancedBold = (text) => norm(text).split('\n').flatMap((l, i) => (stripCode(l).split('**').length % 2 === 0 ? [i + 1] : []));
+    const emphasisSample = ['a **Never do x** b', 'MUST do y', 'z **Do not** w', 'Phải làm **LUÔN**'].join('\n');
+    ok(emphasisLines(emphasisSample).join() === '1,2,3,4', 'claude-md-template AC3.1: emphasisLines đếm đủ 4 dòng nhấn mạnh (ca âm của ngưỡng ≤ 3)');
+    ok(emphasisLines('Không làm thế\n**Write:** x\n### Safety — never act without confirmation\nthường `NEVER` x\nHÃYGO KHÔNGGÌ').length === 0,
+      'claude-md-template AC3.1: không tính chữ thường, nhãn in đậm trung tính, tiêu đề, backtick, từ dính chữ khác');
+    ok(unbalancedBold('**a\nb**').join() === '1,2' && unbalancedBold('**a** b').length === 0, 'claude-md-template AC3.1: unbalancedBold bắt cụm in đậm mở ở dòng này đóng ở dòng sau');
+
+    // Bullet = dòng `- ` cùng các dòng nối thụt 2 space, tính tới hết mục `###`.
+    const sectionBullets = (text, headingPrefix) => {
+      const t = norm(text);
+      const at = t.indexOf(`\n${headingPrefix}`);
+      if (at < 0) return [];
+      const rest = t.slice(at + 1);
+      const end = rest.indexOf('\n### ', 1);
+      const bullets = [];
+      for (const l of (end < 0 ? rest : rest.slice(0, end)).split('\n').slice(1)) {
+        if (l.startsWith('- ')) bullets.push(l);
+        else if (l.startsWith('  ') && bullets.length) bullets[bullets.length - 1] += `\n${l}`;
+      }
+      return bullets;
+    };
+    ok(sectionBullets('x\n### S — a\n- one\n  cont\n> q\n- two\n### T\n- three\n', '### S').join('|') === '- one\n  cont|- two', 'claude-md-template: sectionBullets gộp dòng nối và dừng ở mục ###');
+
+    const safety = sectionBullets(agents, '### Safety');
+    const hookBullets = [['master', 'H1'], ['.env', 'H3'], ['Co-Authored-By', 'guard-bash']];
+    for (const [needle, code] of hookBullets) {
+      const hits = safety.filter((b) => b.includes(needle));
+      ok(hits.length === 1 && hits[0].split('\n').length <= 2 && hits[0].includes('`core` plugin') && hits[0].includes(code),
+        `claude-md-template AC2.1: bullet Safety chứa ${needle} dài ≤ 2 dòng, có \`core\` plugin và mã ${code}`);
+    }
+    const firstWords = (b) => b.replace(/^- (\*\*)?/, '');
+    const bans = safety.filter((b) => /^(No |Don't|Do not|Never)/.test(firstWords(b)));
+    ok(bans.length >= 4 && bans.every((b) => b.includes(' → ')),
+      `claude-md-template AC2.2: mọi bullet Safety cấm (${bans.length}) nêu cách thay sau " → "`);
+
+    for (const rel of CLAUDE_TEMPLATES) {
+      const text = fs.readFileSync(path.join(REPO_ROOT, rel), 'utf8');
+      const total = emphasisLines(agents).length + emphasisLines(text).length;
+      ok(total <= 3, `claude-md-template AC3.1: tổ hợp AGENTS.template.md + ${rel} có ≤ 3 dòng nhấn mạnh (đo được ${total})`);
+    }
+    ok(unbalancedBold(agents).length === 0, `claude-md-template AC3.1: cụm in đậm của AGENTS.template.md mở và đóng trên cùng dòng (dòng ${unbalancedBold(agents).join(',')})`);
+    const keys = ['reset --hard', 'diff review', 'evidence'];
+    const lines = norm(agents).split('\n');
+    const emph = emphasisLines(agents).map((n) => lines[n - 1]);
+    ok(emph.length === 3 && emph.every((l) => keys.filter((k) => l.includes(k)).length === 1) && keys.every((k) => emph.some((l) => l.includes(k))),
+      `claude-md-template AC3.2: đúng 3 dòng nhấn mạnh, mỗi dòng một khoá ${keys.join(' / ')} (đo được ${emph.length})`);
   }
 
   // 5d. DRIFT GUARD: AGENTS.md Safety chuyển chốt duyệt diff sang trước khi tích hợp; bản cũ còn sót ở tầng
