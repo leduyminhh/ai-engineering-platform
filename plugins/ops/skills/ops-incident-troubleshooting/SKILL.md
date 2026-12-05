@@ -37,7 +37,7 @@ Skill này KHÔNG thuộc chuỗi pipeline bắt buộc của plugin nào; gọi
 
 ## Quy trình — điều tra sự cố
 
-0. **Nạp context + chốt phạm vi (BẮT BUỘC — trước khi điều tra).**
+0. **Nạp context + chốt phạm vi (trước khi điều tra).**
    Đọc `CLAUDE.md` / project-knowledge để nắm **ranh giới an toàn** + kiến trúc service. **Chốt phạm vi
    sự cố:** triệu chứng cụ thể, **thời điểm bắt đầu**, blast radius (bao nhiêu %/user/region), service +
    môi trường ảnh hưởng. Dò **nguồn tín hiệu**: log (app/access/error), metric/dashboard, trace, health

@@ -40,7 +40,7 @@ Skill này KHÔNG thuộc chuỗi pipeline bắt buộc của plugin nào; gọi
 
 ## Quy trình — observability
 
-0. **Nạp context + dò stack (BẮT BUỘC — trước khi đánh giá).**
+0. **Nạp context + dò stack (trước khi đánh giá).**
    Đọc `CLAUDE.md` / project-knowledge để nắm **ranh giới an toàn** + kiến trúc service. **Chốt service /
    scope** cần quan sát. Dò **stack observability hiện có** từ config/dependency: Prometheus/Grafana,
    OpenTelemetry (SDK/collector), ELK/Loki (log), Jaeger/Tempo/Datadog (trace/APM) — qua file dependency,

@@ -44,7 +44,7 @@ Skill này KHÔNG thuộc chuỗi pipeline bắt buộc của plugin nào; gọi
 
 ## Quy trình — deploy / release
 
-0. **Nạp context + dò cấu hình (BẮT BUỘC — trước khi triển khai).**
+0. **Nạp context + dò cấu hình (trước khi triển khai).**
    Đọc `CLAUDE.md` / project-knowledge để nắm **ranh giới an toàn** + quy trình release. Dò cấu hình deploy/CI:
    `Dockerfile`, `docker-compose*.yml`, **k8s manifest** (Deployment/Service/Ingress), **CI pipeline**
    (`.github/workflows`, `.gitlab-ci.yml`, Jenkinsfile…), **script release** có sẵn. Xác định **môi trường**
