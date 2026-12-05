@@ -14,7 +14,7 @@ sharedAssets: templates/architecture
 Recipe hướng dẫn agent **review một diff / PR / module FRONTEND** (React + TypeScript) theo các **TRỤC
 review** cố định, phân loại **severity**, kèm **evidence `file:line`** và **đề xuất fix**. Đây là
 **docs-only recipe** — hướng dẫn cách agent đọc soát và báo cáo, KHÔNG phải công cụ lint/scan dựng sẵn,
-cũng KHÔNG phải công cụ codegen. KHÔNG nằm trong chuỗi bắt buộc; gọi khi cần.
+cũng KHÔNG phải công cụ codegen.
 
 **READ-ONLY mặc định:** skill này *đọc và nhận xét*, KHÔNG tự sửa code trừ khi người dùng yêu cầu rõ.
 Con người giữ chốt: đọc review rồi **tự quyết** sửa gì. Với thay đổi lớn (tái cấu trúc, siết bảo mật),
