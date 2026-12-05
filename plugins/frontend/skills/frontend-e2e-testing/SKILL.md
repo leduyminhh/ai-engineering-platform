@@ -64,7 +64,7 @@ dùng "đảm bảo / loại bỏ hoàn toàn / test hết"; luôn nêu luồng 
 
 ## Quy trình
 
-### 0. Nạp context (BẮT BUỘC — đọc TRƯỚC khi viết)
+### 0. Nạp context (đọc TRƯỚC khi viết)
 
 - Đọc `project-knowledge/`: `architecture.md` (Feature-Based / FSD / Micro-FE) để biết vị trí `e2e/`,
   `code-convention.md`, `tech-stack.yml`.
