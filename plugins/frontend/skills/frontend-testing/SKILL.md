@@ -38,7 +38,7 @@ trong `ui` ... test được bằng render + props". Test **hành vi người d�
 
 ## Quy trình
 
-### 0. Nạp context + dò stack, test runner, lệnh test — BẮT BUỘC trước khi viết
+### 0. Nạp context + dò stack, test runner, lệnh test — trước khi viết
 - Đọc `project-knowledge/`: **kiến trúc UI đã chọn** (`architecture.md` — Feature-Based / FSD / Micro-FE),
   `design-system.md`, `component-map.md`, `code-convention.md`, `tech-stack.yml` để biết ranh
   giới tầng/slice, quy ước đặt tên và idiom test hiện có.

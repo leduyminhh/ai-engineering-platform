@@ -55,7 +55,7 @@ fetch/store; feature không cross-import ruột feature khác; import chỉ tr�
 
 ## Quy trình (trung tính stack React/TS) — cổng behavior-preserving
 
-### 0. Nạp context — BẮT BUỘC trước khi động code
+### 0. Nạp context — trước khi động code
 - **Chốt scope refactor:** component/hook/module/thư mục nào? Đọc code THẬT trong scope, không đoán.
 - Đọc `project-knowledge/ui-inventory.md` để biết component dùng chung đã có trong scope. Thiếu file → DỪNG, đề nghị chạy skill `frontend-ui-inventory` trước.
 - Đọc `project-knowledge/` (`architecture.md` = **kiến trúc đã chốt** Feature-Based/FSD/Micro-FE, `source-structure.md`,
