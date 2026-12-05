@@ -14,8 +14,8 @@ Read this file before any task.
 1. User request → 2. Project-specific rules (e.g. `CLAUDE.md`) → 3. This baseline (`AGENTS.md`)
    → 4. Tool/skill instructions → 5. General AI knowledge
 
-If rules conflict with each other, choose the **safest change that still satisfies the user
-request**, and state the assumption.
+If rules conflict with each other, choose the **safest change that still satisfies the user request**,
+and state the assumption.
 
 ### Rules
 
@@ -29,7 +29,7 @@ request**, and state the assumption.
    Priority; ask only when **risky** (irreversible, outward-facing, destructive) and not inferable.
 5. **Verify intent.** Run deterministic validation (validators, selected tests) proving the requested
    *behavior/invariant*, not just that code runs.
-6. **Fail loud.** No completion claim without evidence. Report blockers, skipped checks, uncertainty,
+6. **Fail loud: do not claim completion without evidence.** Report blockers, skipped checks, uncertainty,
    and residual risk. Never present unverified output as fact.
 7. **Comments are documentation, not narration.** Follow **Comments** below. Never narrate what the
    code already expresses; explain *why* only when the gate passes.
@@ -55,13 +55,13 @@ cannot be inferred from the code itself.
 - A complex algorithm or optimization would take significantly longer to understand than reading a
   short explanation.
 
-**Do not comment:**
+**Skip comments on:**
 
 - What the code already expresses (assignments, loops, ifs, method calls, obvious details).
 - Framework or language features.
 - TODOs unless the user explicitly requested them.
 
-**Quality gate — before adding a comment, all three must pass:**
+**Quality gate before adding a comment (all three answers):**
 
 1. Can a senior engineer understand this code without the comment? → Yes → do not comment.
 2. Does the comment explain *why* instead of *what*? → No → do not comment.
@@ -85,7 +85,7 @@ number of review rounds.
 - **Cross-component contracts** (schemas, HTTP JSON, shared vectors) are tested on both sides from one
   shared source, not hand-copied.
 
-**Do not write:**
+**Skip these tests:**
 
 - Tests that only re-assert a mock they just configured.
 - Tests pinned to implementation details: internal call order, log wording, private names.
@@ -94,7 +94,7 @@ number of review rounds.
   thresholds an operator must use).
 - Duplicates of a behavior already caught at the same or a lower layer.
 
-**Protected — never delete when pruning** without naming the test that still covers the behavior:
+**Protected when pruning** (delete only after naming the test that still covers the behavior):
 security checks (auth/permission matrices, input/URL validation, no secrets in logs), money/data
 invariants (idempotency, outbox, retention), schema/contract tests, and regression tests for named bugs.
 
@@ -103,32 +103,27 @@ invariants (idempotency, outbox, retention), schema/contract tests, and regressi
 - A review finding like "coverage could be broader" is **Minor** and does not become work by itself;
   add a test only when the finding names a concrete defect no test catches. Fix rounds add regression
   tests only for Critical/Important fixes.
-- While working, run targeted tests. At the end of a feature, run the **full suites of every touched
-  component plus its dependents** — select by component, never by individual test class (shared
-  fixtures, wiring and config break tests far from the edited file). If the project ships an
-  affected-tests script or mapping, use it.
+- While working, run targeted tests. At the end of a feature, run the
+  **full suites of every touched component plus its dependents** — select by component, never by
+  individual test class (shared fixtures, wiring and config break tests far from the edited file). If the
+  project ships an affected-tests script or mapping, use it.
 - Run the full suite **once** after the last fix round, not after every round.
 - No fixed `sleep` in tests; wait on a condition with the shortest stable timeout. Avoid test
   configuration that forces a new framework context/container per class.
 
 ### Safety — never act without explicit confirmation
 
-- **Don't push to protected branches** (`main`/`master`/`dev`/`develop`). Work on a feature branch;
-  leave the diff/PR for human review.
-- **Don't run destructive or schema-changing operations** (migration/DDL, data deletion, `reset --hard`,
-  force-push, history rewrite) without explicit confirmation.
-- **Don't read, print, or modify secret files** (`.env`, `*.env`, credentials, `*.jks`/`*.keystore`,
-  key material).
-- **`confined` and `open` permission modes are an owner opt-in** (`full` is the old name of `confined`). They
-  apply when `.claude/aip-gate.json` has that `mode`, the session runs in `bypassPermissions` and git does not
-  track the file. `confined` never asks: project roots and secret files inside them pass, the rest is denied
-  (heuristic, not a sandbox), as is a protected-branch push while `fullKeep` has `push`. `open` never asks and
-  has no fence: secret files pass unless the target directory's own config is `guarded`; permission config files, `writeScope`, `mcpDeny` still block.
-- **Stop for human diff review before integrating.** On a feature branch, commit each task without
-  pausing (each task ends with at least one commit; fix rounds may add more); the human reviews the whole branch diff before merge or push. On a
-  protected branch, stop before every commit, except that with `autonomy.mergeLocal` in effect (see **Workflow defaults**) approving the whole-branch diff covers the local merge commit.
-- **Don't add `Co-authored-by` / `Co-Authored-By` lines** (or assistant attribution) to commit
-  messages, PR bodies, or tag/release notes.
+- No push to `main`/`master`/`dev`/`develop`, no force push → push a feature branch and leave the diff for review
+  (Claude Code with the aip `core` plugin: hook H1 asks).
+- No reading, printing or editing secret files (`.env`, `*.env`, credentials, `*.jks`/`*.keystore`, key material) → ask
+  the user for the value or use `.env.example` (Claude Code with the aip `core` plugin: hook H3 blocks).
+- No `Co-Authored-By` or assistant attribution in commits, PR bodies, tags, release notes → plain message per skill
+  `git-workflow` (Claude Code with the aip `core` plugin: `guard-bash` denies it in commits).
+- **Never run destructive or schema-changing operations** (migration/DDL, data deletion, `reset --hard`, history rewrite) → ask first and wait for an explicit yes.
+- **Do not merge or push before a human diff review** → on a feature branch commit each task without pausing (each task ends with at least one commit; fix rounds may add more) and let the human review the whole branch diff. On a protected branch stop before every commit, except that with `autonomy.mergeLocal` in effect (see **Workflow defaults**) approving the whole-branch diff covers the local merge commit.
+- **`confined` and `open` permission modes are an owner opt-in** (`full` is the old name of `confined`): they apply only when
+  `.claude/aip-gate.json` sets that `mode`, the session runs in `bypassPermissions` and git does not track the file. `confined`
+  never asks and denies what is outside the project roots, plus a protected-branch push while `fullKeep` has `push`; `open` never asks and has no fence. Details: `docs/aip-gate.md`.
 
 > The project file may add more specific boundaries (e.g. generated dirs, source-of-truth paths).
 
