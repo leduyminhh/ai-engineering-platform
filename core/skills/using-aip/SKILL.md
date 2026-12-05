@@ -45,6 +45,7 @@ nói rõ bỏ qua một skill thì bỏ qua; không tự suy ra điều đó t�
 ## Tham chiếu
 
 - [references/agents-in-ci.md](references/agents-in-ci.md): chạy agent trong CI (cờ `claude -p`, quyền, môi trường bảo vệ), chuyển từ baseline.
+- [references/mcp-context.md](references/mcp-context.md): giảm context do MCP server và plugin không liên quan (xem, tắt theo project, tool search, quan hệ với `mcpDeny`).
 
 ## Ranh giới an toàn
 
