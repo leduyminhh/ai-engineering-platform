@@ -123,7 +123,7 @@ Anti-goal (không được làm):
 | 01-audit | — | — | merged a3ee7d3b |
 | 02-model-facts-contract | — | — | merged e7b11d86 |
 | 04-mcp-context-saving | 01-audit | — | merged a9fdbdb4 |
-| 03-apply | 01-audit, 02-model-facts-contract | — | đang làm |
+| 03-apply | 01-audit, 02-model-facts-contract | — | merged 103df397 |
 
 Các part chạy tuần tự theo Quyết định của agent, mục 1. Plan của từng part (`parts/<nn>-<part-slug>/plan.md`) chưa lập: part 01, 02 và 04 lập sau G1, part 03 lập sau G2 (xem Thiết kế).
 
