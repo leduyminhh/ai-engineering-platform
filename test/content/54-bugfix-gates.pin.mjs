@@ -40,4 +40,12 @@ export default async function run({ ok, ctx }) {
 
   const rows = (wf?.body ?? '').split('\n').filter((l) => l.startsWith('| Cấm: bỏ bước ⏸ hoặc Bước 8'));
   ok(rows.length === 1, `AC1.2: bảng lỗi có đúng một hàng "Cấm: bỏ bước ⏸ hoặc Bước 8" (có ${rows.length})`);
+
+  // Cỡ nhỏ (request 2026-12-04-bugfix-small-path): bớt agent ở Bước 6–8, không bỏ bước nào và không bỏ cổng người.
+  const small = path.join(REPO_ROOT, 'workflows', 'bugfix', 'references', 'small.md');
+  ok(fs.existsSync(small), 'AC1.1: có workflows/bugfix/references/small.md');
+  ok(field(5, 'Đầu ra').includes('references/small.md'), 'AC1.2: Bước 5 Đầu ra ghi cỡ và trỏ references/small.md');
+  ok(field(8, 'Thực hiện').includes('cỡ nhỏ') && field(8, 'Thực hiện').includes('`engineering-quality-auditor`'),
+    'AC2.1: Bước 8 vẫn chạy ở cỡ nhỏ (một reviewer), auditor chỉ bỏ ở cỡ nhỏ');
+  ok(field(6, 'Ràng buộc').includes('trừ cỡ nhỏ'), 'AC2.2: Bước 6 chỉ cho session chính tự sửa ở cỡ nhỏ');
 }
