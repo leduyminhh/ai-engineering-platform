@@ -13,8 +13,7 @@ sharedAssets: templates/architecture
 Recipe hướng dẫn agent **refactor mã nguồn FRONTEND** (React + TypeScript) — cải thiện cấu trúc bên
 trong (đọc-hiểu, tái dùng, giảm trùng lặp, giảm phức tạp, tách rành mạch UI/logic) **mà KHÔNG đổi hành
 vi quan sát được từ phía người dùng**. Đây là **docs-only recipe** — hướng dẫn cách agent làm việc,
-KHÔNG phải công cụ codegen hay lint dựng sẵn. KHÔNG nằm trong chuỗi bắt buộc `init → implement →
-testing`; gọi khi cần trên project đã có mã nguồn.
+KHÔNG phải công cụ codegen hay lint dựng sẵn. Gọi khi cần trên project đã có mã nguồn.
 
 Định nghĩa refactor ở skill này: các move quen thuộc của React/TS — Extract Component, Extract Custom
 Hook, nâng (lift) / hạ (colocate) state đúng chỗ, bỏ prop drilling bằng Context/composition, tách

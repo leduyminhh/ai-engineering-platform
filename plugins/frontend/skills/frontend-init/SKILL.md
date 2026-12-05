@@ -13,7 +13,7 @@ sharedAssets: templates/architecture
 
 Skill tạo bộ khung TÀI LIỆU nền (cầu nối Cowork→Code) cho một FRONTEND project (web app/SPA
 component-based). Chạy MỘT LẦN khi bắt đầu project mới. CHỈ scaffold tài liệu — KHÔNG sinh code
-skeleton, KHÔNG thuộc pipeline nào.
+skeleton.
 
 ## Tiền đề
 - Project mới hoặc chưa có cấu trúc. Nếu đã tồn tại: KHÔNG ghi đè — báo lại (trừ `.gitignore`, xem bước 2).
