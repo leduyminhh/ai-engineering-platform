@@ -1,7 +1,7 @@
 {
   "backend": {
-    "version": "1.16.6",
-    "hash": "524e91c56c16be25a82d3c3d9e996019eadeef34929dfc9f97eab5ecd4fb9f06"
+    "version": "1.16.7",
+    "hash": "893359dc424da4fca7846c4cf6f47ecf97c014d9bbbd7a38e011286ce2a02754"
   },
   "core": {
     "version": "1.38.5",
@@ -16,8 +16,8 @@
     "hash": "98044a8a3b21d0982c5d2a9baa24338d184b3692300ed5fc70d52cc4eb380de9"
   },
   "frontend": {
-    "version": "1.18.7",
-    "hash": "7946a46cea947cfd06a4ebee82c7ce3bc6a78b0461af8bd3173fefc6b6d33ff7"
+    "version": "1.18.8",
+    "hash": "16e762ccc91154b2dfeb57343493c2972b45e4fcb495b0af999c86b145770d86"
   },
   "ops": {
     "version": "2.2.1",
