@@ -11,6 +11,7 @@ Baseline chung ở `AGENTS.md` (`aip init` làm mới khối giữa marker). Fil
 - Build: <lệnh> · Test: <lệnh> · Lint: <lệnh>
 
 ## Quy ước riêng
+- Lint/format đỏ → sửa tới khi xanh rồi mới commit (lệnh ở mục Lệnh).
 - <luật cụ thể, kiểm được; cấm thì nêu cách thay, vd "route API mới đặt ở `src/api/handlers`, mỗi file một route">
 
 ## Skill

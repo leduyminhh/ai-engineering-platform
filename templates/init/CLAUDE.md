@@ -12,6 +12,7 @@ Baseline chung ở `AGENTS.md` (`aip init` làm mới khối giữa marker). Fil
 
 ## Quy ước riêng
 - Chuẩn code: `project-knowledge/code-convention.md` + lint config; đổi chuẩn qua ADR mới trong `docs/decisions/`.
+- Lint/format đỏ → sửa tới khi xanh rồi mới commit (lệnh ở mục Lệnh).
 - <luật cụ thể, kiểm được; cấm thì nêu cách thay, vd "route API mới đặt ở `src/api/handlers`, mỗi file một route">
 
 ## Tài liệu
