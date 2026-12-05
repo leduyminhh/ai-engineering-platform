@@ -14,7 +14,7 @@ Nguyên tắc cốt lõi: **chọn đúng loại diagram TRƯỚC rồi mới si
 bằng **ít notation nhất**. Skill này là **hướng dẫn cách agent chọn loại + sinh nguồn** (docs-only recipe),
 KHÔNG phải công cụ render.
 
-Skill này KHÔNG thuộc chuỗi pipeline bắt buộc của plugin nào; gọi khi cần ở bất kỳ giai đoạn nào cần trực
+Gọi khi cần ở bất kỳ giai đoạn nào cần trực
 quan hoá (vd `engineering-spec-writing` cần nhúng flow/ERD/sequence/kiến trúc vào spec). `docs/` là
 **protected path** —
 chỉ ghi file khi người dùng **xác nhận**.

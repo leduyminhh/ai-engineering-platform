@@ -27,7 +27,7 @@ Có **hai chế độ truy cập, KHÔNG dùng web API**: (a) **chạy scanner t
 + token qua biến môi trường; (b) **đọc report/BOM/SARIF đã xuất sẵn**. Chọn theo cái đang có. Ngoài ra hỗ trợ
 **fix-từ-report**: đọc một report bảo mật/chất lượng cũ rồi **áp fix an toàn trong đúng scope** của report.
 
-Skill này KHÔNG thuộc chuỗi pipeline bắt buộc của plugin nào; gọi khi cần ở bất kỳ giai đoạn nào cần kiểm
+Gọi khi cần ở bất kỳ giai đoạn nào cần kiểm
 chất lượng/bảo mật. Con người giữ chốt: **duyệt diff trước merge/push** (protected branch: mỗi commit).
 Kiểm quy ước đặt tên và cấu trúc thư mục/file (không phải chất lượng hay bảo mật) → `engineering-convention-enforce`.
 

@@ -19,7 +19,7 @@ Một ADR ghi lại: **bối cảnh & lực đẩy (forces)** dẫn tới quyế
 Mục tiêu: giúp teamlead/manager **chốt quyết định có truy vết**, để người sau đọc lại hiểu *vì sao* chọn thế.
 
 Skill này **portable ra mọi provider** (claude/cursor/codex/antigravity) và bám `docs/decisions/_TEMPLATE.md`
-(sinh từ template `adr.template.md` của skill core `artifact-templates`) — không dựng cấu trúc song song. KHÔNG thuộc chuỗi pipeline bắt buộc; gọi khi cần ở giai đoạn **plan**. Con
+(sinh từ template `adr.template.md` của skill core `artifact-templates`) — không dựng cấu trúc song song. Gọi khi cần ở giai đoạn **plan**. Con
 người giữ chốt: **duyệt và chốt Status** trước khi ADR được coi là quyết định chính thức.
 
 ## Ranh giới an toàn
