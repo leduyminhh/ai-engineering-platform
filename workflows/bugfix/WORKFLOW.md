@@ -83,7 +83,7 @@ Mỗi bước có đủ 8 trường. Bước kết thúc bằng checkpoint ngư�
 - **Đầu vào:** failing test (Bước 3) + evidence (Bước 4)
 - **Hành động:** nêu giả thuyết "X là nguyên nhân vì Y" kèm cách kiểm; dựng chuỗi nhân quả từ evidence, truy ngược từ chỗ nổ lỗi tới nguồn; đối chiếu lý do đỏ của test Bước 3; trình người dùng xác nhận trước khi fix. Pha 1–3: skill `engineering-debugging` (khi skill đã cài), không làm pha 4; cách kiểm → `references/root-cause.md`.
 - **Ràng buộc:** không kết luận khi evidence chưa đủ khớp; bug nhỏ, nguyên nhân thấy ngay, hoặc test đã đỏ sẵn không phải lý do bỏ bước này. Không có công cụ hỏi có lựa chọn → kết thúc lượt bằng `workflow_result` có `status: blocked`, câu hỏi ở `next_actions`; không sửa code; chỉ câu trả lời của người dùng ở lượt sau mở Bước 6 (`references/root-cause.md`, mục Ràng buộc).
-- **Đầu ra:** root cause kèm evidence; **danh sách file/module được sửa** gồm nguồn (không chỉ chỗ nổ lỗi); người dùng xác nhận.
+- **Đầu ra:** root cause kèm evidence; **danh sách file/module được sửa** gồm nguồn (không chỉ chỗ nổ lỗi); cỡ nhỏ hay đủ (`references/small.md`); người dùng xác nhận.
 - **Gate:** nhân quả khớp evidence, lý do đỏ của test Bước 3 khớp root cause, người dùng đồng ý; có danh sách file được sửa; không còn thay đổi thử (khớp mốc đầu Bước 4).
 - **Khi fail:** người dùng không đồng ý root cause → quay lại Bước 4 thu thêm evidence hoặc xem lại giả thuyết; lý do đỏ của test Bước 3 lệch → quay lại Bước 3 sửa test.
 - **Evidence:** giả thuyết + cách kiểm, evidence trích dẫn, danh sách file, xác nhận.
@@ -93,7 +93,7 @@ Mỗi bước có đủ 8 trường. Bước kết thúc bằng checkpoint ngư�
 - **Thực hiện:** agent `backend-fixer` ∥ agent `frontend-fixer` (chỉ phía có lỗi theo Bước 2)
 - **Đầu vào:** oracle = failing test Bước 3 + root cause và danh sách file đã xác nhận ở Bước 5; oracle khác (tái hiện thủ công, quay lại từ Bước 7/8) → `references/fix.md`, mục Đầu vào.
 - **Hành động:** ghi mốc `git status --porcelain` (+ `git hash-object` file test đang bẩn) TRƯỚC khi dispatch; agent sửa đúng nguyên nhân gốc theo skill `backend-fix`/`frontend-fix` (chế độ `bug`), trong danh sách file (hợp của hai phía, mỗi agent chỉ đối chiếu phần phía mình), mỗi lần một thay đổi.
-- **Ràng buộc:** các điều cấm của bảng Xử lý lỗi; không sửa ngoài danh sách file (cần mở rộng → agent trả `blocked`, session chính hỏi người dùng rồi gọi lại). Bug FE giao `frontend-fixer`, BE giao `backend-fixer`, kể cả bản sửa một dòng; không có công cụ giao agent → session chính tự sửa theo skill `frontend-fix`/`backend-fix`, ghi lý do vào Evidence.
+- **Ràng buộc:** các điều cấm của bảng Xử lý lỗi; không sửa ngoài danh sách file (cần mở rộng → agent trả `blocked`, session chính hỏi người dùng rồi gọi lại). Bug FE giao `frontend-fixer`, BE giao `backend-fixer`, kể cả bản sửa một dòng (trừ cỡ nhỏ: session chính tự sửa theo skill đó); không có công cụ giao agent → session chính tự sửa theo skill `frontend-fix`/`backend-fix`, ghi lý do vào Evidence.
 - **Đầu ra:** code fix đạt Gate (các loại oracle: `references/fix.md`, mục Đầu ra).
 - **Gate:** oracle xanh; build/lint xanh; file đổi so với mốc đầu bước ⊆ danh sách file Bước 5, không chứa file test/fixture/snapshot/mock, file test đã bẩn không đổi; session chính tự chạy lại oracle Bước 3 và ghi exit code, không chỉ tin report fixer (`references/fix.md`, mục Gate).
 - **Khi fail:** agent trả `blocked` → hỏi người dùng mở rộng danh sách; test vẫn đỏ → quay lại Bước 5; diff lệch danh sách → revert phần lệch (`references/fix.md`, mục Khi fail). Tổng 3 lần sửa thất bại (6→5, 7→6, 8→6) → dừng `ask_user`, hỏi câu hỏi kiến trúc.
@@ -101,7 +101,7 @@ Mỗi bước có đủ 8 trường. Bước kết thúc bằng checkpoint ngư�
 
 ### Bước 7 — Regression
 
-- **Thực hiện:** agent `backend-test-writer` ∥ agent `frontend-test-writer` (phía đã fix)
+- **Thực hiện:** agent `backend-test-writer` ∥ agent `frontend-test-writer` (phía đã fix; cỡ nhỏ: chạy suite trực tiếp, không giao agent)
 - **Đầu vào:** code fix từ Bước 6
 - **Hành động:** chạy toàn bộ test suite phía đã fix, không chỉ test mới; đối chiếu số test trước/sau.
 - **Ràng buộc:** không xoá/nới test nào để toàn bộ pass.
@@ -112,7 +112,7 @@ Mỗi bước có đủ 8 trường. Bước kết thúc bằng checkpoint ngư�
 
 ### Bước 8 — Review
 
-- **Thực hiện:** agent `backend-reviewer` ∥ agent `frontend-reviewer` ∥ agent `engineering-quality-auditor`
+- **Thực hiện:** agent `backend-reviewer` ∥ agent `frontend-reviewer` ∥ agent `engineering-quality-auditor` (cỡ nhỏ: một reviewer phía có lỗi, không auditor)
 - **Đầu vào:** diff fix hoàn chỉnh từ Bước 6–7
 - **Hành động:** review correctness/kiến trúc của phần fix; chạy quality/security gate; validate lại từng finding.
 - **Ràng buộc:** chỉ đọc, không tự sửa code; chạy cả khi diff chỉ một dòng, session chính không tự đọc diff thay reviewer.

@@ -77,8 +77,8 @@
       "title": "Fix tối thiểu",
       "run": {
         "agents": [
-          { "id": "backend-fixer", "when": "chỉ phía có lỗi theo Bước 2" },
-          { "id": "frontend-fixer", "when": "chỉ phía có lỗi theo Bước 2" }
+          { "id": "backend-fixer", "when": "chỉ phía có lỗi theo Bước 2; không dùng ở cỡ nhỏ (session chính tự sửa)" },
+          { "id": "frontend-fixer", "when": "chỉ phía có lỗi theo Bước 2; không dùng ở cỡ nhỏ (session chính tự sửa)" }
         ],
         "parallel": true
       },
@@ -96,8 +96,8 @@
       "title": "Regression",
       "run": {
         "agents": [
-          { "id": "backend-test-writer", "when": "phía đã fix" },
-          { "id": "frontend-test-writer", "when": "phía đã fix" }
+          { "id": "backend-test-writer", "when": "phía đã fix; cỡ nhỏ: chạy suite trực tiếp, không giao agent" },
+          { "id": "frontend-test-writer", "when": "phía đã fix; cỡ nhỏ: chạy suite trực tiếp, không giao agent" }
         ],
         "parallel": true
       },
@@ -112,7 +112,7 @@
       "n": 8,
       "title": "Review",
       "run": {
-        "agents": ["backend-reviewer", "frontend-reviewer", "engineering-quality-auditor"],
+        "agents": ["backend-reviewer", "frontend-reviewer", { "id": "engineering-quality-auditor", "when": "không chạy ở cỡ nhỏ" }],
         "parallel": true
       },
       "next": "commit",
