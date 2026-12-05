@@ -52,7 +52,7 @@ slice bám theo nó.
 
 ## Quy trình (trung tính stack)
 
-### 0. Nạp context + chốt scope — BẮT BUỘC trước khi làm
+### 0. Nạp context + chốt scope — trước khi làm
 
 - Đọc `project-knowledge/` (`architecture.md` = **kiến trúc đã chọn**, `source-structure.md`,
   `code-convention.md`, `tech-stack`). Xác định **kiến trúc có module/tầng `api-contract` không** (đối chiếu

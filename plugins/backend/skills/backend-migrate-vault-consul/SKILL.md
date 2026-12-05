@@ -120,7 +120,7 @@ template stack; KHÔNG hardcode `config/`, `secret/` khi tổ chức dùng giá 
   (PowerShell: `Copy-Item .env .env.bak`) để NGƯỜI DÙNG chạy (hoặc agent chạy sau khi người dùng xác nhận) — không
   dùng Read/Write/Edit trên `.env*`; agent tự thêm `.env.bak` vào `.gitignore`. Đây là nguồn gốc để bước 6 sinh config;
   KHÔNG rút gọn `.env` ở bước này (việc rút gọn để cuối bước 6, sau khi đã sinh xong 2 file).
-- **Lọc `.env` — CHECK TRỰC TIẾP từng biến (BẮT BUỘC, KHÔNG tự định nghĩa):** áp cho các biến config/secret
+- **Lọc `.env` — CHECK TRỰC TIẾP từng biến (KHÔNG tự định nghĩa):** áp cho các biến config/secret
   của app (KHÔNG áp cho nhóm bootstrap kết nối ở bước 2 — nhóm đó luôn giữ). Với MỖI biến trong `.env`, TÌM
   THẬT trên toàn project mọi tham chiếu — mã nguồn + file cấu hình + Dockerfile/compose/k8s/CI/script — theo
   tên env var, placeholder `${VAR}`, `@Value` / `Environment.getProperty` / `System.getenv`,
@@ -131,7 +131,7 @@ template stack; KHÔNG hardcode `config/`, `secret/` khi tổ chức dùng giá 
   - Báo cáo danh sách TÊN biến đã bỏ; người dùng tự xoá các dòng đó khỏi `.env` (hoặc chạy lệnh agent đề xuất) và duyệt.
     Chỉ biến ĐANG DÙNG mới sang bước 6.
 - Thêm dependency client Consul/Vault theo stack; cấu hình app đọc từ Consul + Vault theo cơ chế đã chốt.
-- **BẮT BUỘC: chuyển `.properties` → `.yaml` — KHÔNG được bỏ qua.** Nếu project còn BẤT KỲ file cấu hình
+- **Chuyển `.properties` → `.yaml`.** Nếu project còn BẤT KỲ file cấu hình
   `.properties` nào giữ config của app (vd `application.properties`, `application-<profile>.properties`,
   `*.properties` trong `src/main/resources`), phải chuyển HẾT sang `.yaml` tương đương, GIỮ NGUYÊN ngữ nghĩa
   key (không đổi tên key khi chưa duyệt), rồi XOÁ file `.properties` cũ đã chuyển.
@@ -212,7 +212,7 @@ CHỈ SAU khi 2 file + bảng ánh xạ được duyệt:
   - Bước nào fail → DỪNG, báo log lỗi, đề xuất sửa. Không tuyên bố hoàn tất khi chưa có bằng chứng.
 
 ### 8. Testing lại TOÀN BỘ project (sau khi thực thi)
-- **CỔNG BẮT BUỘC — định dạng cấu hình:** trước khi kết luận xong, kiểm lại KHÔNG còn file cấu hình app dạng
+- **CỔNG — định dạng cấu hình:** trước khi kết luận xong, kiểm lại KHÔNG còn file cấu hình app dạng
   `.properties` nào (đã chuyển hết sang `.yaml` ở bước 5). Còn sót = migration CHƯA XONG, quay lại bước 5.
 - Sau khi hoàn tất wiring + migrate, chạy FULL bộ test + lint/build của project đích (không chỉ verify
   boot ở bước 7): unit + integration + lint + build (vd Maven `mvn verify`, Gradle `./gradlew build`).

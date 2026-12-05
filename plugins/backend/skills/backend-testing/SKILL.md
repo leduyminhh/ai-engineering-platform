@@ -38,7 +38,7 @@ framework/DB** (nhanh, nhiều), còn adapter mới cần dependency thật (ít
 
 ## Quy trình (trung tính stack)
 
-### 0. Nạp context + dò stack, test runner, lệnh test — BẮT BUỘC trước khi viết
+### 0. Nạp context + dò stack, test runner, lệnh test — trước khi viết
 - Đọc CLAUDE.md + `project-knowledge/` (`architecture.md`, `source-structure.md`,
   `stack-profile.md`, `code-convention.md`) để biết **kiến trúc đã chọn**, ranh giới an toàn,
   quy ước đặt tên và idiom test hiện có.
