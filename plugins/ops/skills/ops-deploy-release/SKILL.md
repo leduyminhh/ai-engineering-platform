@@ -18,7 +18,6 @@ Nguyên tắc trung tâm: **an toàn production là trên hết**. Agent **ĐỌ
 release của project làm ràng buộc, rồi **trình bày kế hoạch + lệnh cụ thể**; **KHÔNG tự deploy/rollback
 production khi chưa có xác nhận** — con người giữ chốt và duyệt trước mọi tác động lên môi trường chạy thật.
 
-Skill này KHÔNG thuộc chuỗi pipeline bắt buộc của plugin nào; gọi khi cần triển khai/phát hành.
 
 ## Ranh giới an toàn
 

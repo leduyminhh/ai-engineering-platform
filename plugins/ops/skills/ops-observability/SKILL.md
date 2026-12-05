@@ -19,7 +19,6 @@ Nguyên tắc trung tâm: **docs-only + đề xuất là mặc định**. Agent 
 observability của project làm ràng buộc, rồi **trình bày đánh giá + đề xuất đo được**; **KHÔNG tự đổi cấu
 hình monitoring/hạ tầng production** — con người giữ chốt và áp dụng đề xuất vào hạ tầng thật.
 
-Skill này KHÔNG thuộc chuỗi pipeline bắt buộc của plugin nào; gọi khi cần thiết lập/đánh giá observability.
 
 ## Ranh giới an toàn
 

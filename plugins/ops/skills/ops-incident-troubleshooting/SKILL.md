@@ -18,7 +18,6 @@ Nguyên tắc trung tâm: **read-only + đề xuất là mặc định**. Agent 
 **trình bày giả thuyết + bằng chứng + phương án**; **KHÔNG tự sửa / khởi động lại / rollback / đụng
 production khi chưa có xác nhận** — con người giữ chốt và quyết mọi hành động lên môi trường chạy thật.
 
-Skill này KHÔNG thuộc chuỗi pipeline bắt buộc của plugin nào; gọi khi cần điều tra sự cố.
 
 ## Ranh giới an toàn
 
