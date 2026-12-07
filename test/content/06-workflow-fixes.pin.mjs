@@ -90,7 +90,7 @@ export default async function run({ ok, ctx }) {
     }
     ok(matched >= 4, 'A3: có ít nhất 4 bước test-writer được kiểm gate');
 
-    // Workflow security-review có 8 vùng; reference của quality-gate phải có key check cho 3 vùng mới và bảng ánh xạ.
+    // Workflow security-review có 9 vùng (vùng LLM do pin 58 kiểm); reference của quality-gate phải có key check cho 3 vùng mới và bảng ánh xạ.
     const areas17 = fs.readFileSync(path.join(PLUGINS_DIR, 'engineering', 'skills', 'engineering-quality-gate', 'references', 'security-review-areas.md'), 'utf8');
     ok(/authorization|phân quyền|kiểm quyền/i.test(areas17) && /SSRF/.test(areas17) && /misconfiguration|cấu hình (sai|không an toàn)/i.test(areas17),
       'quality-gate security-review-areas: có key check authorization, SSRF, security misconfiguration');
