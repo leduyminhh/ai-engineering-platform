@@ -117,7 +117,7 @@ Trong `check-request.mjs`, cạnh khối W15/W16 đã dùng `requestStatusToken`
 ## Bảng part
 | Part | Phụ thuộc | Song song | Trạng thái |
 |---|---|---|---|
-| 01-self-review | — | — | chưa làm |
+| 01-self-review | — | — | đang làm |
 | 02-aip-evolve | 01-self-review | — | chưa làm |
 
 Part 02 nên chạy sau khi đã có vài `evol.jsonl` thật từ part 01 (brief); thứ tự tuần tự vì cả hai part ghi `plugins/_versions.lock.json` và part 02 đọc schema của part 01.
