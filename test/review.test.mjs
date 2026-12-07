@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { buildReview } from '../cli/lib/review.mjs';
+import { buildReview, renderReviewHtml, renderReviewText } from '../cli/lib/review.mjs';
 
 let pass = 0;
 const fails = [];
@@ -224,6 +224,47 @@ try {
     const dd = bad.done.find((x) => x.name === '2026-12-01-done')?.detail;
     ok(dd?.delivered === 'unreadable' && dd.specLines.length === 3 && dd.problem !== undefined, 'AC5.7: git lỗi thì delivered là unreadable, phần đọc từ file vẫn đủ');
   } finally { fs.rmSync(r, { recursive: true, force: true }); }
+}
+
+// AC5.5: chữ từ docs không bao giờ thoát escape vào HTML; chỉ code và b được dựng lại; liên kết bỏ href
+{
+  const r = tmp();
+  try {
+    req(r, '2026-12-07-evil', { 'design.md': '# Thiết kế: <img src=x onerror=alert(2)>\n- Trạng thái: approved — nhánh "a" x\n## Vấn đề cần giải quyết\n- Có <script>alert(1)</script>, **đậm**, `mã` và [liên kết](https://example.com/x)\n' });
+    const model = build(r);
+    const html = renderReviewHtml(model);
+    ok(html.includes('&lt;script&gt;alert(1)&lt;/script&gt;') && !html.includes('<script>alert'), 'AC5.5: <script> trong docs bị escape');
+    ok(html.includes('<b>đậm</b>') && html.includes('<code>mã</code>'), 'AC5.5: ** thành b và backtick thành code');
+    ok(!html.includes('<img') && html.includes('&lt;img'), 'AC5.5: thẻ trong tiêu đề bị escape');
+    ok(!/src="http|href="http|@import/.test(html) && !html.includes('example.com'), 'AC5.5: không tài nguyên ngoài, liên kết markdown chỉ giữ chữ');
+    ok(html.includes('title="approved — nhánh &quot;a&quot; x"') && !html.includes('nhánh "a"'), 'AC5.5: dấu " trong thuộc tính title được escape');
+    ok(!/[A-Za-z]:[\\/]Users/.test(html) && !html.includes(r), 'AC5.5: HTML không chứa đường dẫn tuyệt đối của máy');
+  } finally { fs.rmSync(r, { recursive: true, force: true }); }
+}
+
+// AC5.6: bốn tab, thẻ số, phân trang 15 dòng render sẵn, cột phụ co lại, sáng/tối
+{
+  const done = (i) => ({ date: '2026-12-01', name: `2026-12-01-r${i}`, title: `R ${i}`, hash: 'abc1234', detail: { problem: [], decided: [], risks: [], docs: ['design.md'], adrs: [], specLines: ['Request không ghi thay đổi spec sống'], delivered: 'unreadable' } });
+  const model = { head: 'master', action: [], open: [], specChanges: [], done: Array.from({ length: 16 }, (_, i) => done(i)) };
+  const html = renderReviewHtml(model);
+  ok((html.match(/role="tab"/g) ?? []).length === 4, 'AC5.6: đúng 4 phần tử role="tab"');
+  ok(['Cần bạn xử lý', 'Đang dở', 'Thay đổi spec 30 ngày', 'Đã xong'].every((t) => html.includes(t)), 'AC5.6: đủ tên bốn tab nguyên văn');
+  ok(/role="tab"[^>]*aria-selected="true"[^>]*>\s*<b>0<\/b>Cần bạn xử lý/.test(html) && (html.match(/aria-selected="true"/g) ?? []).length === 1, 'AC5.6: tab 1 là tab mặc định');
+  ok(html.includes('Trang 1/2 · 16 dòng') && html.includes('data-page-size="15"'), 'AC5.6: nhãn Trang 1/2 · 16 dòng (ceil(16 / 15) = 2) và data-page-size render sẵn');
+  ok((html.match(/<tr class="r" hidden>/g) ?? []).length === 1, 'AC5.6: chỉ dòng thứ 16 bị ẩn ở trang 1');
+  ok(html.includes('width:1%; white-space:nowrap') && html.includes('<th>Request</th>') && html.includes('<th class="nw">Merge</th>'),'AC5.6: cột Request giãn, cột phụ có width:1% và nowrap');
+  ok(html.includes('prefers-color-scheme:dark') && html.includes('history.replaceState'), 'AC5.6: có khối sáng/tối và ghi tab vào #hash');
+  const small = renderReviewHtml({ ...model, done: model.done.slice(0, 15) });
+  ok(!small.includes('class="pager"'), 'AC5.6: 15 dòng thì không có thanh phân trang');
+  const bad = renderReviewHtml({ ...model, head: null });
+  ok(bad.includes('Không đọc được git'), 'AC5.7: head null thì trang ghi không đọc được git cho Chưa đóng và Việc đã giao');
+}
+
+// Text gọn: số đếm từng tab và dòng action, bỏ ký tự điều khiển
+{
+  const text = renderReviewText({ head: 'master', action: [{ kind: 'Plan sót', item: 'a', request: 'a', todo: 'còn plan.md\x1b[31m' }], open: [], specChanges: [], done: [{}, {}] });
+  ok(/Cần bạn xử lý: 1/.test(text) && /Đang dở: 0/.test(text) && /Thay đổi spec 30 ngày: 0/.test(text) && /Đã xong: 2/.test(text), 'text: số đếm từng tab');
+  ok(text.includes('[Plan sót] a — còn plan.md') && !text.includes('\x1b'), 'text: dòng action và bỏ ký tự điều khiển');
 }
 
 if (fails.length) { console.error(`FAIL ${fails.length}:\n- ${fails.join('\n- ')}`); process.exit(1); }
