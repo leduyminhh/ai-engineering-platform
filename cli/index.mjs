@@ -243,6 +243,8 @@ LỆNH
                             --json, --html (ghi .aip/runs/<request>/status.html), --watch (ghi lại mỗi 10 giây), --part <nn>;
                             --requests [--json]: liệt kê request trong docs/requests/ chưa merged/abandoned, đánh dấu
                             "nghi đã merge" khi nhánh feature/<slug> đã nằm trong HEAD
+                            --review [--json|--html]: tổng quan bốn tab (cần bạn xử lý, đang dở, thay đổi spec 30 ngày, đã xong), chỉ đọc;
+                            --html ghi .aip/review.html; không đi cùng <request>, --part, --watch
   mode <guarded|confined|open|status>  chế độ quyền của project (chỉ project, không nhận -g; tên cũ ask = guarded, full = confined vẫn nhận):
                             guarded: ${MODE_DEFS.guarded}
                             confined: ${MODE_DEFS.confined}
