@@ -85,7 +85,7 @@ export function appendEvol({ requestDir, lines, confirmed }, taxonomy = loadTaxo
   if (confirmed !== true) throw new UsageError('thiếu --confirmed: chỉ ghi sau khi người dùng xác nhận sự cố');
   const dir = path.resolve(requestDir);
   const norm = dir.replace(/\\/g, '/');
-  if (!/\/docs\/requests\/[^/]+$/.test(norm) || norm.split('/').includes('.aip')) {
+  if (!/\/docs\/requests\/[^/]+$/.test(norm) || norm.toLowerCase().split('/').includes('.aip')) {
     throw new UsageError(`đường dẫn phải là docs/requests/<request>, không dưới .aip: ${requestDir}`);
   }
   const { errors } = validateLines(lines, taxonomy);

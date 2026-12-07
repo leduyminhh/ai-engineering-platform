@@ -75,7 +75,9 @@ const throws = (fn) => { try { fn(); return false; } catch { return true; } };
 
 ok(throws(() => appendEvol({ requestDir: reqDir, lines, confirmed: false })), 'thiếu confirmed phải ném lỗi');
 ok(!fs.existsSync(target) && !fs.existsSync(reqDir), 'thiếu confirmed không được tạo file hay thư mục');
-ok(throws(() => appendEvol({ requestDir: path.join(tmp, '.aip', 'runs', 'x'), lines, confirmed: true })), 'đường dẫn dưới .aip phải bị từ chối');
+for (const aip of ['.aip', '.AIP']) {
+  ok(throws(() => appendEvol({ requestDir: path.join(tmp, aip, 'docs', 'requests', 'x'), lines, confirmed: true })), `đường dẫn dưới ${aip} phải bị từ chối dù khớp docs/requests/<request>`);
+}
 ok(throws(() => appendEvol({ requestDir: path.join(tmp, 'docs', 'x'), lines, confirmed: true })), 'đường dẫn ngoài docs/requests/<request> phải bị từ chối');
 ok(throws(() => appendEvol({ requestDir: path.join(tmp, 'docs', 'requests', 'a', 'b'), lines, confirmed: true })), 'thư mục lồng sâu hơn <request> phải bị từ chối');
 ok(throws(() => appendEvol({ requestDir: reqDir, lines: [J(incident)], confirmed: true })), 'nội dung không qua validate phải bị từ chối');
