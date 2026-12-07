@@ -342,7 +342,7 @@ try {
     const j = cliIn(reqRoot, '--requests', '--json');
     let parsed = null;
     try { parsed = JSON.parse(j.stdout); } catch { /* parsed giữ null */ }
-    ok(j.status === 0 && Array.isArray(parsed?.requests) && parsed.requests.length === 6
+    ok(j.status === 0 && Array.isArray(parsed?.requests) && parsed.requests.length === 7
       && parsed.requests.every((r) => 'name' in r && 'status' in r && typeof r.suspectMerged === 'boolean')
       && fs.readdirSync(reqRoot, { recursive: true }).length === before, 'AC6.4: --requests --json parse được, đủ khoá, không ghi file');
     for (const extra of [['--html'], ['--watch'], ['--part', '01'], ['2026-11-01-a-draft']]) {
