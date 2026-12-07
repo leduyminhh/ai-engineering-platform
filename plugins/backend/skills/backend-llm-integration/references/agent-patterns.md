@@ -32,7 +32,7 @@ thì gắn `[Unverified]`.
 
 - Mọi vòng agent có **trần số vòng** và **điều kiện dừng tường minh** (đạt mục tiêu, hết ngân sách, hết thời gian). Model có thể gọi lại tool
   nhiều lần khi tool trả lỗi, nên không có trần thì vòng chạy tới khi cạn ngân sách.
-- Lỗi cộng dồn qua các bước: xác suất cả chuỗi đúng là tích xác suất đúng của từng bước, nên giảm dần theo số bước. Kiểm bằng sandbox, guardrail và cổng kiểm giữa bước, không chỉ ở bước cuối.
+- Lỗi cộng dồn qua các bước: nếu lỗi của các bước độc lập nhau thì xác suất cả chuỗi đúng là tích xác suất đúng của từng bước, nên giảm dần theo số bước. Kiểm bằng sandbox, guardrail và cổng kiểm giữa bước, không chỉ ở bước cuối.
 - Cách kiểm: ép tool luôn trả lỗi trong test và xác nhận vòng dừng đúng ở trần, kèm kết quả `degraded` theo mục 3 của `llm-call-checklist.md`.
 
 ## 5. Multi-agent

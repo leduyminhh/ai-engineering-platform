@@ -87,8 +87,8 @@ nạp mục tương ứng dưới đây:
 Nguồn: OWASP Top 10 for LLM Applications bản 2025, dẫn theo tên rủi ro. [Unverified] Bản 2026 đổi thứ tự và thêm "Hidden Context Exposure"
 (chưa đọc chi tiết); nếu bản 2026 đổi nội dung điểm kiểm thì rà lại mục này.
 
-Ghi mã cho finding LLM: ghi tên rủi ro OWASP LLM; có A0x/CWE tương ứng thì ghi (vd Improper Output Handling → A03 Injection,
-CWE-79/CWE-89), không có thì ghi "n/a" kèm tên rủi ro, không bịa mã.
+Ghi mã cho finding LLM: ghi tên rủi ro OWASP LLM; finding cũng thuộc một vùng 1–5 thì ghi thêm mã của vùng đó (vd output model đưa vào HTML hay SQL gây XSS hay SQL
+injection thì ghi như vùng 2), không có thì ghi "n/a" kèm tên rủi ro, không bịa mã.
 
 - **Prompt Injection:** không có cách chặn tuyệt đối. Kiểm output bằng code tất định theo định dạng; hàm đặc quyền chạy
   trong code, không thành tool model gọi tự do; hành động rủi ro cao cần người duyệt; gắn nhãn nội dung ngoài là không tin cậy.

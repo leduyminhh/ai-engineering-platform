@@ -1,9 +1,9 @@
 // Pin: docs/requests/2026-12-07-llm-app-guidance — hướng dẫn làm app gọi LLM (backend-llm-integration, code review, quality gate, spec, debugging).
-// AC kiểm ở nơi khác: AC3.3 (56-routing-score.contract), AC4.1 (lệnh grep một lần trên design.md), AC5.1 (81-references.contract),
+// AC kiểm ở nơi khác: AC3.3 phần tỉ lệ so với khoá (56-routing-score.contract), AC4.1 (lệnh grep một lần trên design.md), AC5.1 (81-references.contract),
 // AC5.2, AC5.3 (60-versions.contract), AC5.4 (npm test), AC5.5 (50-enrich-backend.pin), AC6.1, AC6.2 (git diff master, chạy một lần).
 
 export default async function run({ ok, ctx }) {
-  const { fs, path, REPO_ROOT } = ctx;
+  const { fs, path, pathToFileURL, REPO_ROOT } = ctx;
   const read = (...p) => fs.readFileSync(path.join(REPO_ROOT, ...p), 'utf8');
   const h2 = (t) => [...t.matchAll(/^## (.+)$/gm)].map((m) => m[1]);
   const section = (t, start, end) => {
@@ -45,10 +45,10 @@ export default async function run({ ok, ctx }) {
   const boxes = checklist.split('\n').filter((l) => l.startsWith('- [ ]'));
   ok(boxes.length > 0 && boxes.every((l) => l.includes('Cách kiểm:')), 'AC1.3: mọi dòng - [ ] của checklist có "Cách kiểm:"');
 
-  // AC1.4: số H2 của ba reference mới (Ruling: file < 100 dòng không cần Mục lục) và mcp-llm trỏ tool-design
+  // AC1.4: số H2 của ba reference mới (kể cả ## Mục lục) và mcp-llm trỏ tool-design
   ok(h2(agentPatterns).length >= 9, 'AC1.4: agent-patterns.md có ≥ 9 H2');
-  ok(h2(toolDesign).length >= 6, 'AC1.4: tool-design.md có ≥ 6 H2');
-  ok(h2(llmEvals).length >= 6, 'AC1.4: llm-evals.md có ≥ 6 H2');
+  ok(h2(toolDesign).length >= 7, 'AC1.4: tool-design.md có ≥ 7 H2');
+  ok(h2(llmEvals).length >= 7, 'AC1.4: llm-evals.md có ≥ 7 H2');
   ok(ref('mcp-llm.md').includes('tool-design.md'), 'AC1.4: mcp-llm.md trỏ tool-design.md');
 
   // AC1.5: Trục 7 có 8 dấu hiệu, Mục lục có dòng Trục 7
@@ -109,8 +109,8 @@ export default async function run({ ok, ctx }) {
   // AC2.2: mọi đoạn nhắc claude-api có "nếu có"/"không có"; không đường dẫn sâu vào docs
   const blocks = (t) => t.split(/\n(?=\s*\n|#|- |\|)/);
   for (const [name, t] of Object.entries({ 'SKILL.md': skill, 'agent-patterns.md': agentPatterns, 'tool-design.md': toolDesign, 'llm-evals.md': llmEvals })) {
-    const bad = blocks(t).filter((b) => b.includes('claude-api') && !/nếu có|không có/i.test(b));
-    ok(bad.length === 0, `AC2.2: ${name} mọi đoạn nhắc claude-api có "nếu có" hoặc "không có"`);
+    const bad = blocks(t).filter((b) => (b.includes('claude-api') && !/nếu có|không có/i.test(b)) || (b.includes('platform.claude.com') && !b.includes('claude-api')));
+    ok(bad.length === 0, `AC2.2: ${name} mọi đoạn trỏ docs có claude-api kèm "nếu có" hoặc "không có"`);
     ok(!/docs\.claude\.com|platform\.claude\.com\/docs\//.test(t), `AC2.2: ${name} không có đường dẫn sâu vào docs`);
   }
 
@@ -118,7 +118,14 @@ export default async function run({ ok, ctx }) {
   const desc = JSON.parse(skill.match(/^description: (".*")$/m)[1]);
   ok(desc.length <= 500, `AC3.1: description ≤ 500 ký tự (${desc.length})`);
   ok(desc.includes('Không dùng khi code slice không gọi LLM → backend-implement; review diff chung → backend-code-review.'), 'AC3.1: description giữ đoạn "Không dùng khi" trỏ backend-implement và backend-code-review');
-  ok(desc.includes('tool_use') && desc.includes('prompt injection') && /agent/.test(desc), 'AC3.1: description có tín hiệu tool_use, prompt injection, agent');
+  const useWhen = section(desc, 'Dùng khi', 'Không dùng khi');
+  ok(useWhen.includes('tool_use') && useWhen.includes('prompt injection') && /agent|context/.test(useWhen), 'AC3.1: phần "Dùng khi" có tín hiệu tool_use, prompt injection, agent hoặc context');
   const routing = JSON.parse(read('test', 'routing', 'backend-llm-integration.json'));
   ok(routing.positive.length === 6 && routing.negative.length === 3, 'AC3.2: routing có 6 positive, 3 negative');
+
+  // AC3.3: ít nhất một trong hai prompt mới (hai prompt cuối) xếp hạng 1 cho skill
+  const S = await import(pathToFileURL(path.join(REPO_ROOT, 'scripts', 'routing-score.mjs')).href);
+  const index = S.buildIndex(S.loadRoutingDocs());
+  const top1 = routing.positive.slice(4).filter((p) => S.rank(index, p)[0].id === 'backend-llm-integration').length;
+  ok(top1 >= 1, `AC3.3: ít nhất một prompt mới xếp hạng 1 (${top1}/2)`);
 }

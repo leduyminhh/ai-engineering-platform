@@ -3,6 +3,15 @@
 Tham chiếu cho `backend-llm-integration`, dùng khi định nghĩa tool cho model gọi hoặc dựng server MCP. Tool là hợp đồng giữa phần mềm tất
 định và agent không tất định, nên thiết kế cho agent, không bọc nguyên endpoint. Không nêu tên tham số API của nhà cung cấp.
 
+## Mục lục
+
+- Mô tả tool
+- Gộp tool và đặt tên
+- Schema và tham số
+- Kết quả và lỗi trả về
+- MCP
+- Chọn Skill, MCP, tool tự viết hay mở rộng built-in
+
 ## Mô tả tool
 
 - Mô tả là yếu tố ảnh hưởng nhiều nhất tới việc model dùng đúng. Viết như giải thích cho người mới vào nghề.

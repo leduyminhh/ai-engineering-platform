@@ -22,7 +22,7 @@ một nhà cung cấp chưa đọc tài liệu đúng phiên bản thì gắn `[
 - **Bịa thông tin:** output nêu dữ kiện không có trong nguồn đưa vào. Kiểm nguồn có thực sự nằm trong context không; thiếu nguồn thì lỗi ở khâu lấy dữ liệu, không ở model.
 - **Mất context:** model bỏ qua hoặc quên chỉ dẫn, dữ kiện nằm trong đoạn dài hoặc đã bị cắt, tóm tắt. Kiểm đoạn đó có còn trong messages gửi đi không và nằm ở đâu.
 - **Injection:** hành vi đổi sau khi có nội dung bên thứ ba (trang web, file, kết quả tool). Tìm chỉ dẫn lạ trong input; kiểm input đó có bị đặt cùng cấp với chỉ dẫn của mình không.
-- **Lệch định dạng:** output không parse hoặc không qua validate. Đọc output nguyên văn: sai cú pháp, thiếu trường hay hay sai miền giá trị.
+- **Lệch định dạng:** output không parse hoặc không qua validate. Đọc output nguyên văn: sai cú pháp, thiếu trường hay sai miền giá trị.
 - **Từ chối:** model từ chối hoặc trả lời né. Đọc lý do dừng và lời từ chối; so với nội dung đầu vào để biết chỉ dẫn nào đã kích hoạt.
 - **Cắt do giới hạn token:** output dừng giữa câu hoặc giữa JSON. Kiểm lý do dừng và so số token ra với giới hạn đã đặt.
 

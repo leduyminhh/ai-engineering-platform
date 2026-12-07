@@ -4,6 +4,15 @@ Tham chiếu cho `backend-llm-integration`, dùng khi đổi prompt, đổi mode
 ứng dụng của mình; không kèm số liệu hay ngưỡng cụ thể của nhà cung cấp. Khẳng định về hành vi của một nhà cung cấp cụ thể chưa đọc tài
 liệu đúng phiên bản thì gắn `[Unverified]`.
 
+## Mục lục
+
+- 1. Tiêu chí thành công
+- 2. Tập test
+- 3. Chấm điểm
+- 4. LLM-judge
+- 5. Khi nào chạy lại
+- 6. Cổng cho mục 10
+
 ## 1. Tiêu chí thành công
 
 - Viết tiêu chí **đo được** trước khi viết prompt: chất lượng (đúng định dạng, đúng nội dung, đúng luật nghiệp vụ), độ trễ và chi phí

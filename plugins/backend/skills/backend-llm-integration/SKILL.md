@@ -1,6 +1,6 @@
 ---
 name: backend-llm-integration
-description: "Thêm hoặc rà backend gọi LLM (mô hình): ngân sách theo ngày, backoff khi giới hạn tốc độ, fail-soft có đánh dấu, usage token, redact output, JSON/tool_use, agent và context, đổi prompt qua eval. Dùng khi người dùng muốn \"tích hợp LLM vào backend\", \"fail-soft khi LLM lỗi\", \"ngân sách cho lời gọi LLM\", \"validate tool_use\", \"chống prompt injection\". Không dùng khi code slice không gọi LLM → backend-implement; review diff chung → backend-code-review."
+description: "Thêm hoặc rà backend gọi LLM (mô hình): ngân sách ngày, backoff khi giới hạn tốc độ, fail-soft có đánh dấu, usage token, che log và redact output. Dùng khi người dùng muốn \"tích hợp LLM vào backend\", \"fail-soft khi LLM lỗi\", \"mô hình trả JSON đúng khuôn, tool_use\", \"vòng agent và context\", \"chống prompt injection, tách dữ liệu khỏi chỉ dẫn\". Không dùng khi code slice không gọi LLM → backend-implement; review diff chung → backend-code-review."
 order: 11
 title: "Backend LLM Integration — Gọi LLM từ backend có ngân sách, fail-soft có đánh dấu (recipe on-demand)"
 runsIn: execute
@@ -51,7 +51,7 @@ lớp riêng của lời gọi LLM. Chi tiết từng mục và cách kiểm: [r
 - **Chặn trên bằng ngân sách thời gian của job:** tổng thời gian chờ cộng thời gian gọi không vượt hạn của job; hết hạn thì
   dừng retry và rơi vào mục 3.
 - **Lỗi 4xx (trừ giới hạn tốc độ) không retry:** request sai thì gọi lại vẫn sai, chỉ tốn thêm ngân sách. Lỗi do trần chi tiêu hoặc
-  hạn mức tài khoản cũng không retry: chờ bao lâu cũng vẫn lỗi, nên hạ cấp ngay (mục 3). Theo docs Anthropic (trang "Errors", "Rate limits" tại domain gốc `platform.claude.com`), SDK chính thức mặc định retry 429 vài lần trước khi trả lỗi, và 429 do trần chi tiêu không có retry-after; tầng ngoài không retry thêm. Muốn tránh cả lượt đó thì tắt retry của SDK và tự phân loại lỗi. Nhà cung cấp khác: [Unverified] cho tới khi đọc docs của họ.
+  hạn mức tài khoản cũng không retry: chờ bao lâu cũng vẫn lỗi, nên hạ cấp ngay (mục 3). Theo docs Anthropic (gọi skill `claude-api` nếu có; không có thì đọc trang "Errors", "Rate limits" tại domain gốc `platform.claude.com`), SDK chính thức mặc định retry 429 vài lần trước khi trả lỗi, và 429 do trần chi tiêu không có retry-after; tầng ngoài không retry thêm. Muốn tránh cả lượt đó thì tắt retry của SDK và tự phân loại lỗi. Nhà cung cấp khác: [Unverified] cho tới khi đọc docs của họ.
 - **Lỗi giữa stream xử lý riêng:** SDK chính thức của Anthropic không retry giữa stream [Unverified với nhà cung cấp khác]; code phải quyết định bỏ phần
   đã nhận hay gọi lại từ đầu, và không để phần nhận dở đi tiếp như kết quả hoàn chỉnh.
 - Code async dùng client async của SDK, không gọi client đồng bộ trong vòng lặp sự kiện.
