@@ -150,5 +150,75 @@ try {
   } finally { fs.rmSync(r, { recursive: true, force: true }); }
 }
 
+// AC5.4: mục Vấn đề tối đa 6 ý, mỗi ý ≤ 240 ký tự; đoạn văn tách câu, danh sách thì mỗi mục một ý; thiếu thì lấy requirement rồi brief
+{
+  const r = tmp();
+  try {
+    const sec = (body) => `# Thiết kế: x\n- Trạng thái: approved\n## Vấn đề cần giải quyết\n${body}\n## Khác\n`;
+    const bullet = (n) => Array.from({ length: n }, (_, i) => `- Ý số ${i + 1}`).join('\n');
+    req(r, '2026-12-01-para', { 'design.md': sec('Câu một. Câu hai. Câu ba.') + '## Quyết định đã chốt\n' + bullet(7) + '\n## Rủi ro và câu hỏi mở\n' + bullet(6) + '\n' });
+    req(r, '2026-12-02-list', { 'design.md': sec(bullet(2)) });
+    req(r, '2026-12-03-eight', { 'design.md': sec(bullet(8)) });
+    req(r, '2026-12-04-long', { 'design.md': sec(`- ${'từ '.repeat(100)}\n- ${'x'.repeat(300)}`) });
+    req(r, '2026-12-05-from-requirement', { 'design.md': '# Thiết kế: y\n- Trạng thái: approved\n', 'requirement.md': '# Requirement: y\n## Yêu cầu gốc\nTừ yêu cầu.\n' });
+    req(r, '2026-12-06-from-brief', { 'brief.md': '# Brief: z\n- Trạng thái: draft\n## Vấn đề\nTừ brief.\n' });
+    const m = build(r);
+    const d = (name) => m.open.find((o) => o.name === name)?.detail;
+    ok(JSON.stringify(d('2026-12-01-para')?.problem) === JSON.stringify(['Câu một.', 'Câu hai.', 'Câu ba.']), `AC5.4: đoạn 3 câu thành 3 ý (nhận ${JSON.stringify(d('2026-12-01-para')?.problem)})`);
+    ok(d('2026-12-02-list')?.problem.length === 2, 'AC5.4: danh sách 2 mục thành 2 ý');
+    ok(d('2026-12-03-eight')?.problem.length === 6, 'AC5.4: 8 ý chỉ giữ 6');
+    ok(d('2026-12-04-long')?.problem.length === 2 && d('2026-12-04-long').problem.every((s) => s.length <= 240), 'AC5.4: ý dài, kể cả không có khoảng trắng, bị cắt còn ≤ 240 ký tự');
+    ok(JSON.stringify(d('2026-12-05-from-requirement')?.problem) === JSON.stringify(['Từ yêu cầu.']), 'AC5.4: thiếu mục Vấn đề của design thì lấy Yêu cầu gốc của requirement');
+    ok(JSON.stringify(d('2026-12-06-from-brief')?.problem) === JSON.stringify(['Từ brief.']), 'AC5.4: không có design và requirement thì lấy Vấn đề của brief');
+    ok(d('2026-12-01-para')?.decided.length === 5 && d('2026-12-01-para').risks.length === 4, 'AC5.4: Hướng đã chốt tối đa 5 ý, Rủi ro tối đa 4 ý');
+    ok(d('2026-12-01-para')?.decided[0] === 'Ý số 1' && m.open.find((o) => o.name === '2026-12-01-para').risks === 6, 'AC5.4: ý bỏ dấu "- " đầu dòng; cột Rủi ro vẫn đếm đủ 6');
+    ok(d('2026-12-02-list')?.delivered === null && Array.isArray(d('2026-12-02-list').specLines) && Array.isArray(d('2026-12-02-list').docs) && Array.isArray(d('2026-12-02-list').adrs), 'AC5.4: mục đang dở có delivered null và đủ khoá detail');
+    ok(JSON.stringify(d('2026-12-01-para')?.docs) === JSON.stringify(['design.md']), 'AC5.4: docs liệt kê tài liệu được giữ');
+  } finally { fs.rmSync(r, { recursive: true, force: true }); }
+}
+
+// AC5.3 + AC5.2 + AC5.7: R từ spec sống theo bảng Lịch sử, việc đã giao từ git, git lỗi thì chỉ phần git là không đọc được
+{
+  const r = tmp();
+  const SEP = '\x1f';
+  const END = '\x1e';
+  const longR = `Câu dài ${'chữ '.repeat(100)}`;
+  try {
+    write(r, 'docs/specs/x/spec.md', `# Spec: x\n## Yêu cầu\n- **x/R1** — Câu một. Nguồn: [a](b)\n- **x/R2** — Câu hai.\n- **x/R3** — ${longR}\n## Lịch sử\n\n| Ngày | Request | ID | Thêm/đổi/bỏ |\n|---|---|---|---|\n| 2026-12-01 | [2026-12-01-done](../../requests/2026-12-01-done/design.md) | x/R1 đến x/R3 | thêm |\n`);
+    req(r, '2026-12-01-done', { 'design.md': design('merged abc1234'), 'requirement.md': '# R\n**AC1.1** a\n**AC1.2** b\n' });
+    req(r, '2026-12-02-nospec', { 'design.md': design('merged def5678') });
+    req(r, '2026-12-03-nohash', { 'design.md': design('merged') });
+    const gitLog = (range) => `feat(x): add thing${SEP}Một dòng mô tả dài hơn mười lăm ký tự${END}fix(y): repair${SEP}${END}docs: update${SEP}${END}`;
+    const git = (args) => {
+      const s = args.join(' ');
+      if (s === 'rev-parse --abbrev-ref HEAD') return 'master';
+      if (s === 'rev-list --parents -n1 abc1234') return 'abc1234 p1 p2';
+      if (s === 'rev-list --parents -n1 def5678') return 'def5678 p1';
+      if (s === 'log --no-merges --format=%s%x1f%b%x1e abc1234^1..abc1234^2') return gitLog();
+      if (s === 'log --no-merges --format=%s%x1f%b%x1e -1 def5678') return `refactor: one commit${SEP}- Gom hai hàm trùng lặp thành một${END}`;
+      if (s === 'diff --name-only abc1234^1 abc1234') return 'core/a.mjs\ncore/b.mjs\ntest/c.mjs';
+      if (s === 'diff --name-only def5678^1 def5678') return 'cli/z.mjs';
+      throw new Error(`không hỗ trợ: ${s}`);
+    };
+    const m = build(r, { git });
+    const done = (name) => m.done.find((x) => x.name === name)?.detail;
+    const spec = done('2026-12-01-done')?.specLines ?? [];
+    ok(spec.length === 3 && spec[0] === 'x/R1 (thêm): Câu một.' && spec[1] === 'x/R2 (thêm): Câu hai.' && spec[2].startsWith('x/R3 (thêm): Câu dài'), `AC5.3: dải x/R1 đến x/R3 mở thành 3 dòng (nhận ${JSON.stringify(spec)})`);
+    ok(spec.every((l) => l.length <= 260), 'AC5.3: mỗi dòng spec ≤ 260 ký tự');
+    ok(JSON.stringify(done('2026-12-02-nospec')?.specLines) === JSON.stringify(['Request không ghi thay đổi spec sống']), 'AC5.3: không có hàng Lịch sử thì ghi Request không ghi thay đổi spec sống');
+    const g = done('2026-12-01-done')?.delivered;
+    ok(g && typeof g === 'object' && g.commits === 3 && g.files === 3, `AC5.2: 3 commit và 3 file từ khoảng parent 2 (nhận ${JSON.stringify(g)})`);
+    ok(g && Object.keys(g.groups).join() === 'Tính năng,Sửa lỗi,Tài liệu' && Object.values(g.groups).every((v) => v.length === 1), `AC5.2: ba nhóm, mỗi nhóm 1 mục (nhận ${g && Object.keys(g.groups)})`);
+    ok(g && g.groups['Tính năng'][0] === 'Một dòng mô tả dài hơn mười lăm ký tự' && g.groups['Sửa lỗi'][0] === 'repair' && g.groups['Tài liệu'][0] === 'update', 'AC5.2: commit có body hiện dòng đầu body, không body hiện header bỏ type(scope):');
+    ok(g && g.scale.includes('3 commit') && g.scale.includes('core 2') && g.scale.includes('2 AC'), `AC5.2: dòng quy mô có commit, thư mục và AC (nhận ${g?.scale})`);
+    const one = done('2026-12-02-nospec')?.delivered;
+    ok(one && one.commits === 1 && one.groups.Refactor?.[0] === 'Gom hai hàm trùng lặp thành một', 'AC5.2: commit không phải merge (1 parent) chỉ cho đúng commit đó');
+    ok(done('2026-12-03-nohash')?.delivered === 'unreadable', 'AC5.2: không có hash trong dòng Trạng thái thì delivered là unreadable');
+    const bad = build(r, { git: brokenGit });
+    const dd = bad.done.find((x) => x.name === '2026-12-01-done')?.detail;
+    ok(dd?.delivered === 'unreadable' && dd.specLines.length === 3 && dd.problem !== undefined, 'AC5.7: git lỗi thì delivered là unreadable, phần đọc từ file vẫn đủ');
+  } finally { fs.rmSync(r, { recursive: true, force: true }); }
+}
+
 if (fails.length) { console.error(`FAIL ${fails.length}:\n- ${fails.join('\n- ')}`); process.exit(1); }
 console.log(`review: ${pass} OK`);
