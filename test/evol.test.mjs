@@ -105,6 +105,117 @@ ok(!fs.existsSync(reqDir2), 'append thiếu --confirmed không được tạo th
 ok(run(['append', reqDir2, good, '--confirmed']) === 0 && fs.existsSync(path.join(reqDir2, 'evol.jsonl')), 'append --confirmed phải thoát 0 và ghi file');
 
 fs.rmSync(tmp, { recursive: true, force: true });
+
+// ---- Task 2: measure (AC2.2, AC2.3, AC2.4) ----
+const { measure: measureFn } = mod;
+const LM = await import(pathToFileURL(path.join(ROOT, 'scripts', 'ledger-metrics.mjs')).href);
+const git = (cwd, ...args) => execFileSync('git', ['-C', cwd, ...args], { stdio: 'pipe', encoding: 'utf8' });
+const mkRepo = () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'evol-measure-'));
+  git(dir, 'init', '-q', '-b', 'master');
+  git(dir, 'config', 'user.email', 't@t.t');
+  git(dir, 'config', 'user.name', 't');
+  git(dir, 'config', 'commit.gpgsign', 'false');
+  return dir;
+};
+const putFile = (dir, rel, text) => {
+  const f = path.join(dir, rel);
+  fs.mkdirSync(path.dirname(f), { recursive: true });
+  fs.writeFileSync(f, text);
+};
+const NONE = path.join(os.tmpdir(), 'evol-khong-co-file.json');
+
+const LEDGER = [
+  '# Ledger',
+  'Ruling: ngoài Files: sửa thêm helper',
+  'Ruling: ngoài AC, đổi hành vi',
+  'Task 1: complete (commits a..b)',
+  'Task 1: review 1 compliant 0/0/0',
+  'Task 2: complete (commits c..d)',
+  'Task 2: review 1 issues 0/1/0',
+  'Task 2: review 2 compliant 0/0/0',
+  'Task 3: complete (commits e..f)',
+  'Task 3: review 1 issues 0/1/0',
+  'Task 3: review 2 issues 0/1/0',
+  'Task 3: review 3 compliant 0/0/0',
+  'Task 4: complete (commits g..h)',
+  'minor (deferred): đặt tên',
+  '',
+].join('\n');
+
+const repoA = mkRepo();
+const REQ = '2026-12-08-x';
+const reqA = path.join(repoA, 'docs', 'requests', REQ);
+fs.mkdirSync(reqA, { recursive: true });
+putFile(repoA, `.aip/runs/${REQ}/root/progress.md`, LEDGER);
+const none = { pluginJson: NONE, installedPlugins: NONE };
+
+// (a) AC2.2: số đo bằng parseLedger thật của scripts/ledger-metrics.mjs trên cùng nội dung
+const one = measureFn({ requestDir: reqA, ...none });
+ok(one.length === 1 && one[0].type === 'measure' && one[0].part === undefined, 'một ledger root phải ra đúng một dòng measure không có part');
+const p = LM.parseLedger(LEDGER);
+const ref = {
+  tasks: p.complete.length,
+  review2plus: p.complete.filter((n) => (p.maxRound[n] || 0) >= 2).length,
+  rulings: p.rulings,
+  outsideFiles: p.outsideFiles,
+  minorDeferred: p.minor,
+};
+for (const k of Object.keys(ref)) ok(one[0][k] === ref[k], `measure.${k} = ${one[0][k]}, parseLedger thật = ${ref[k]}`);
+ok(one[0].tasks === 4 && one[0].review2plus === 2 && one[0].rulings === 2 && one[0].outsideFiles === 1 && one[0].minorDeferred === 1, 'số đo của ledger mẫu phải là 4/2/2/1/1');
+ok(one[0].schema === 1 && one[0].taxonomy === tax.version && one[0].request === REQ && one[0].workflow === 'feature' && one[0].source === 'ledger' && one[0].skipped === false && /^\d{4}-\d{2}-\d{2}$/.test(one[0].date), 'các trường định danh của measure');
+ok(Array.isArray(one[0].checkWarnings) && one[0].checkWarnings.length === 0, 'thư mục không có design.md/requirement.md thì checkWarnings là []');
+ok(validateLines(one.map(J), tax).errors.length === 0, 'dòng measure phải qua validate');
+
+// (b) request chia part: một dòng cho mỗi ledger, các dòng part có trường part
+putFile(repoA, `.aip/runs/${REQ}/01-x/progress.md`, 'Task 1: complete (commits a..b)\n');
+putFile(repoA, `.aip/runs/${REQ}/02-y/progress.md`, 'Task 1: complete (commits a..b)\nTask 2: complete (commits c..d)\n');
+const three = measureFn({ requestDir: reqA, ...none });
+ok(three.length === 3 && three[0].part === undefined && three[1].part === '01-x' && three[2].part === '02-y', 'root rồi các part theo tên, part có trường part');
+ok(three[1].tasks === 1 && three[2].tasks === 2, 'mỗi part đếm riêng ledger của mình');
+
+// (c) AC2.3: bugfix không ledger, số đo lấy từ diff kể từ merge-base
+const repoB = mkRepo();
+putFile(repoB, 'a.txt', '1\n2\n3\n');
+git(repoB, 'add', '-A');
+git(repoB, 'commit', '-q', '-m', 'base');
+git(repoB, 'checkout', '-q', '-b', 'fix');
+putFile(repoB, 'a.txt', '1\nX\n3\n4\n');
+putFile(repoB, 'b.txt', 'p\nq\nr\n');
+git(repoB, 'add', '-A');
+git(repoB, 'commit', '-q', '-m', 'fix');
+git(repoB, 'branch', 'mid');
+putFile(repoB, 'c.txt', 'z\n');
+git(repoB, 'add', '-A');
+git(repoB, 'commit', '-q', '-m', 'more');
+const reqB = path.join(repoB, 'docs', 'requests', '2026-12-08-fix-y'); // chưa tồn tại: bugfix tạo thư mục lúc append
+const d = measureFn({ requestDir: reqB, workflow: 'bugfix', ...none });
+ok(d.length === 1 && d[0].source === 'diff' && d[0].workflow === 'bugfix' && d[0].tasks === 0, 'bugfix không ledger: source diff, tasks 0');
+ok(d[0].filesChanged === 3 && d[0].linesChanged === 7, `diff từ master: 3 file, 7 dòng; thấy ${d[0].filesChanged}/${d[0].linesChanged}`);
+ok(Array.isArray(d[0].checkWarnings) && d[0].checkWarnings.length === 0, 'thư mục không có design.md thì checkWarnings là []');
+const dMid = measureFn({ requestDir: reqB, workflow: 'bugfix', base: 'mid', ...none });
+ok(dMid[0].filesChanged === 1 && dMid[0].linesChanged === 1, '--base đổi mốc merge-base');
+ok(validateLines(d.map(J), tax).errors.length === 0, 'measure diff phải qua validate');
+
+// (d) AC2.4: không đọc được version
+ok(one[0].core === null && JSON.stringify(one[0].plugins) === '{}' && one[0].versionSource === 'none', 'không có nguồn version: core null, plugins {}, versionSource none');
+const pj = path.join(repoA, 'plugin.json');
+const ip = path.join(repoA, 'installed_plugins.json');
+fs.writeFileSync(pj, J({ version: '9.9.9' }));
+fs.writeFileSync(ip, J({ version: 2, plugins: { 'core@ai-engineering-platform': [{ version: '1.0.0' }], 'backend@ai-engineering-platform': [{ version: '2.0.0' }], 'khac@marketplace-khac': [{ version: '3.0.0' }] } }));
+const viaInstalled = measureFn({ requestDir: reqA, pluginJson: NONE, installedPlugins: ip })[0];
+ok(viaInstalled.core === '1.0.0' && J(viaInstalled.plugins) === J({ backend: '2.0.0' }) && viaInstalled.versionSource === 'installed', 'installed_plugins.json: core và plugin khác, bỏ plugin của marketplace khác');
+const viaJson = measureFn({ requestDir: reqA, pluginJson: pj, installedPlugins: ip })[0];
+ok(viaJson.core === '9.9.9' && viaJson.versionSource === 'plugin-json' && J(viaJson.plugins) === J({ backend: '2.0.0' }), 'plugin.json thắng installed_plugins.json cho core');
+fs.writeFileSync(ip, '{hỏng');
+ok(measureFn({ requestDir: reqA, pluginJson: NONE, installedPlugins: ip })[0].versionSource === 'none', 'installed_plugins.json hỏng phải thành none, không ném lỗi');
+
+// CLI: mỗi dòng stdout là JSON, thoát 0
+const cli = execFileSync(process.execPath, [SCRIPT, 'measure', reqB, '--workflow', 'bugfix', '--base', 'mid'], { cwd: repoB, encoding: 'utf8' });
+const cliLines = cli.split('\n').filter(Boolean);
+ok(cliLines.length === 1 && JSON.parse(cliLines[0]).filesChanged === 1, 'CLI measure in mỗi dòng một JSON');
+
+for (const r of [repoA, repoB]) fs.rmSync(r, { recursive: true, force: true });
 if (fails.length) {
   for (const f of fails) console.error(`FAIL: ${f}`);
   console.error(`${pass} pass, ${fails.length} fail`);
