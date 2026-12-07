@@ -128,7 +128,7 @@ Mỗi hành vi một test ở tầng thấp nhất bắt được lỗi: W25 c�
 | Part | Phụ thuộc | Song song | Trạng thái |
 |---|---|---|---|
 | 01-dong-request | — | — | merged ea1106a80864d2884d28ae66987daca7679bc6c7 |
-| 02-trang-review | 01-dong-request | — | chưa làm |
+| 02-trang-review | 01-dong-request | — | merged c3900ede59a137187a0b5b88a4fc22cde7ab9738 |
 
 Part 01: R1–R4, R6 (W25, W26, W27, `ledger --minors`, chỉ dẫn, `backend-testing`). Part 02: R5. Part 02 cần hàm `inProgressMergedInto`, bộ đọc ADR và danh sách file cho phép của part 01 nên chạy sau. AC chỉ khai ở `requirement.md`.
 ## Ảnh hưởng spec
