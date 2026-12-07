@@ -26,7 +26,8 @@ lớp riêng của lời gọi LLM. Chi tiết từng mục và cách kiểm: [r
   phiên bản thì gắn nhãn `[Unverified]`, theo mục "Kiểm nguồn" của skill `principles` (bản cài plugin: `core:principles`).
 - Khi backend là server MCP: đọc [references/mcp-llm.md](references/mcp-llm.md) trước khi chọn ai gọi LLM (server hay client qua sampling).
 - Tính năng có vòng agent, nhiều bước hoặc context dài: đọc [references/agent-patterns.md](references/agent-patterns.md). Định nghĩa tool
-  hoặc server MCP: đọc [references/tool-design.md](references/tool-design.md).
+  hoặc server MCP: đọc [references/tool-design.md](references/tool-design.md). Đổi prompt, model hoặc SDK: đọc
+  [references/llm-evals.md](references/llm-evals.md).
 - Nhà cung cấp là Anthropic và môi trường có skill `claude-api` (đi kèm Claude Code): gọi skill đó trước khi viết code SDK
   (model ID, thinking/effort, refusal fallback, caching). Không có skill đó thì đọc tài liệu chính thức của nhà cung cấp.
 
@@ -50,7 +51,7 @@ lớp riêng của lời gọi LLM. Chi tiết từng mục và cách kiểm: [r
 - **Chặn trên bằng ngân sách thời gian của job:** tổng thời gian chờ cộng thời gian gọi không vượt hạn của job; hết hạn thì
   dừng retry và rơi vào mục 3.
 - **Lỗi 4xx (trừ giới hạn tốc độ) không retry:** request sai thì gọi lại vẫn sai, chỉ tốn thêm ngân sách. Lỗi do trần chi tiêu hoặc
-  hạn mức tài khoản cũng không retry: chờ bao lâu cũng vẫn lỗi, nên hạ cấp ngay (mục 3). Cách nhà cung cấp phân biệt hai loại này: đọc docs, trang "Rate limits" và "Errors" tại `platform.claude.com`.
+  hạn mức tài khoản cũng không retry: chờ bao lâu cũng vẫn lỗi, nên hạ cấp ngay (mục 3). SDK mặc định có thể đã retry 429 vài lần trước khi trả lỗi này; tầng ngoài không retry thêm. Muốn tránh cả lượt đó thì tắt retry của SDK và tự phân loại lỗi (dấu hiệu quan sát được: 429 không có retry-after). Cách nhà cung cấp phân biệt hai loại này: đọc docs, trang "Rate limits" và "Errors" tại `platform.claude.com`.
 - **Lỗi giữa stream xử lý riêng:** SDK không tự retry khi lỗi xảy ra sau khi đã bắt đầu nhận dữ liệu; code phải quyết định bỏ phần
   đã nhận hay gọi lại từ đầu, và không để phần nhận dở đi tiếp như kết quả hoàn chỉnh.
 - Code async dùng client async của SDK, không gọi client đồng bộ trong vòng lặp sự kiện.
