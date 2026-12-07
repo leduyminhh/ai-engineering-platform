@@ -57,7 +57,7 @@ export function evolRemind(input, deps) {
       }
       if (has) continue;
       deps.marker.set(mark);
-      return { systemMessage: `Request ${request} đã xong nhưng chưa có evol.jsonl: chạy bước tự rà soát (plan-execution/references/self-review.md) hoặc chọn bỏ qua ở G3.` };
+      return { systemMessage: `Request ${request} đã xong nhưng chưa có evol.jsonl: chạy bước tự rà soát (plan-execution/references/self-review.md) hoặc chọn bỏ qua ở G3. Request chia part: chạy tự rà soát ở finish của cả request, không ở finish một part.` };
     }
     return null;
   } catch { return null; }
