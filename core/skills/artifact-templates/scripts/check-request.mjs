@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Kiểm thư mục docs/requests/<ngày>-<slug>/: nguồn AC, ID AC, header plan.md, độ phủ AC bởi plan.md/tasks.md, AC nào chưa có test nhắc tới, mục "Ảnh hưởng spec" của design.md (W10–W14, W23 khi repo chưa có spec sống nào) và thư mục parts/ (Bảng part W19, AC trong design của part W20), khối `calc:` của AC tính lại bằng evalCalc (W22), dòng **UI dùng:** của task FE-UI (W24).
+// Kiểm thư mục docs/requests/<ngày>-<slug>/: nguồn AC, ID AC, header plan.md, độ phủ AC bởi plan.md/tasks.md, AC nào chưa có test nhắc tới, mục "Ảnh hưởng spec" của design.md (W10–W14, W23 khi repo chưa có spec sống nào) và thư mục parts/ (Bảng part W19, AC trong design của part W20), khối `calc:` của AC tính lại bằng evalCalc (W22), dòng **UI dùng:** của task FE-UI (W24), request còn in-progress dù nhánh đã có trong HEAD (W25).
 // Cách dùng: <thư-mục> [--tests <path>…] [--base <ref>] [--strict]. --base <ref> bật W13 (spec bị ảnh hưởng chưa đổi kể từ ref) và giới hạn W7 vào dòng test thêm từ ref. Chỉ cảnh báo; exit 1 chỉ khi --strict mà có cảnh báo, exit 2 khi sai đối số.
 // Chỉ dùng built-in của Node để chạy được ở project đích mà không cài thêm gì.
 import fs from 'node:fs';
@@ -106,6 +106,26 @@ const STATUS_LINE_RE = /^-\s+Trạng thái\s*:/;
 export function requestStatusToken(line) {
   if (!STATUS_LINE_RE.test(line)) return null;
   return line.replace(/^-\s+Trạng thái\s*:\s*/, '').split(/[\s—–]/)[0].toLowerCase();
+}
+
+const defaultGit = (args, cwd) => execFileSync('git', ['-C', cwd, ...args], { encoding: 'utf8', timeout: 3000, stdio: ['ignore', 'pipe', 'ignore'] });
+
+// Request còn `in-progress — nhánh <b>` mà HEAD là nhánh khác và design.md ở HEAD đã mang đúng dòng Trạng thái này → {branch, head}, ngược lại null.
+// So với blob HEAD thay vì `merge-base`: squash hay fast-forward vẫn để nguyên dòng, còn file chưa commit thì không phải bằng chứng đã merge.
+export function inProgressMergedInto({ designPath, git = defaultGit }) {
+  try {
+    const dir = path.dirname(designPath);
+    const statusOf = (text) => linesOf(text).find((l) => STATUS_LINE_RE.test(l));
+    const line = statusOf(fs.readFileSync(designPath, 'utf8'));
+    if (line === undefined || requestStatusToken(line) !== 'in-progress') return null;
+    const branch = line.match(/—\s*(?:PR\s+)?nhánh\s+(\S+)/)?.[1];
+    if (!branch) return null;
+    const head = git(['rev-parse', '--abbrev-ref', 'HEAD'], dir).trim();
+    if (!head || head === 'HEAD' || head === branch) return null;
+    const committed = statusOf(git(['show', 'HEAD:./design.md'], dir));
+    if (committed === undefined || committed.trim() !== line.trim()) return null;
+    return { branch, head };
+  } catch { return null; }
 }
 
 // Loại task của plan.md; workflow vòng task dùng kind để chọn agent/skill (xem **Kind:** trong plan template).
@@ -241,7 +261,7 @@ export function parseSpec(text, folder) {
   return { reqs, problems, links };
 }
 
-export function checkRequest(texts, { readTest, override, readSpec, linkExists, changedSpecs, legacy, partDirs, hasSpecs } = {}) {
+export function checkRequest(texts, { readTest, override, readSpec, linkExists, changedSpecs, legacy, partDirs, hasSpecs, mergedInto } = {}) {
   const warnings = [];
   const warn = (file, line, code, msg) => warnings.push({ file, line, code, msg });
   const lines = {};
@@ -395,6 +415,7 @@ export function checkRequest(texts, { readTest, override, readSpec, linkExists, 
       else if (status === 'merged' || status === 'abandoned') {
         for (const pf of planFiles) warn(pf, 1, 'W16', `Request đã ${status}: xoá ${pf} (checklist thực thi, không còn giá trị)`);
       }
+      if (mergedInto) warn('design.md', at + 1, 'W25', `nội dung nhánh ${mergedInto.branch} đã có trong ${mergedInto.head}: nếu đã merge vào nhánh gốc, đặt "merged <hash>" và xoá plan.md`);
     }
   }
 
@@ -611,7 +632,8 @@ export function main(argv) {
   // Chỉ README.md hay thư mục rỗng chưa phải spec: bootstrap cần ít nhất một <năng-lực>/spec.md.
   let hasSpecs = false;
   try { hasSpecs = fs.readdirSync(specsDir, { withFileTypes: true }).some((e) => e.isDirectory() && fs.existsSync(path.join(specsDir, e.name, 'spec.md'))); } catch { /* chưa có docs/specs/ */ }
-  const warnings = checkRequest(texts, { legacy, partDirs, readTest, override, readSpec, linkExists, hasSpecs, changedSpecs: base === undefined ? null : changedSpecsSince(dir, base, specsDir) });
+  const mergedInto = inProgressMergedInto({ designPath: path.join(dir, 'design.md') });
+  const warnings = checkRequest(texts, { legacy, partDirs, readTest, override, readSpec, linkExists, hasSpecs, mergedInto, changedSpecs: base === undefined ? null : changedSpecsSince(dir, base, specsDir) });
   for (const w of warnings) console.log(`WARN ${w.file}:${w.line} [${w.code}] ${w.msg}`);
   console.log(`${warnings.length} cảnh báo`);
   return strict && warnings.length ? 1 : 0;
