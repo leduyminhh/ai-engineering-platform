@@ -167,3 +167,103 @@ export function buildReview({ docsRoot, runsRoot, git, buildStatus, now = Date.n
   const specChanges = specs.rows.filter((c) => c.date >= since).sort((a, b) => b.date.localeCompare(a.date));
   return { head, action, open, specChanges, done };
 }
+
+const TAB_LABELS = ['Cần bạn xử lý', 'Đang dở', 'Thay đổi spec 30 ngày', 'Đã xong'];
+const PAGE_SIZE = 15;
+const GROUP_ORDER = [...Object.values(COMMIT_GROUPS), 'Khác'];
+
+export function renderReviewText(model) {
+  const out = [`aip status --review (${model.head ?? '?'})`];
+  out.push(`${TAB_LABELS[0]}: ${model.action.length}`, ...model.action.map((a) => `  - [${a.kind}] ${a.item} — ${a.todo}`));
+  out.push(`${TAB_LABELS[1]}: ${model.open.length}`, `${TAB_LABELS[2]}: ${model.specChanges.length}`, `${TAB_LABELS[3]}: ${model.done.length}`);
+  // Nội dung docs là dữ liệu không tin cậy: bỏ ký tự điều khiển để không chèn escape sequence vào terminal.
+  return out.join('\n').replace(/\t/g, ' ').replace(/[\x00-\x08\x0b-\x1f\x7f-\x9f]/g, '');
+}
+
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// Escape trước, rồi mới dựng lại code và b; liên kết markdown chỉ giữ chữ nên không có href nào đi vào trang.
+const md = (s) => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1');
+
+const CSS = `:root{--bg:#fff;--fg:#1d1d1f;--mut:#6b6b70;--line:#e5e5ea;--card:#f6f6f8;--warn:#b45309;--ok:#15803d;--acc:#2563eb}
+@media(prefers-color-scheme:dark){:root{--bg:#141416;--fg:#ececf0;--mut:#9a9aa3;--line:#2c2c31;--card:#1c1c20;--warn:#f59e0b;--ok:#4ade80;--acc:#60a5fa}}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:980px;margin:0 auto;padding:28px 20px 60px}
+h1{font-size:22px;margin:0}h2{font-size:16px;margin:32px 0 10px}h2 small,.sub,.s{color:var(--mut)}.s{font-size:12px}
+.kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:18px}
+.kpi button{all:unset;cursor:pointer;background:var(--card);border-radius:10px;padding:12px 14px;border:2px solid transparent;color:var(--fg)}
+.kpi button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.kpi button[aria-selected=true]{border-color:var(--acc)}.kpi b{display:block;font-size:24px}.kpi .w b{color:var(--warn)}
+.tab[hidden],tr[hidden]{display:none}
+table{width:100%;border-collapse:collapse}td,th{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top;text-align:left}
+th{font-weight:500;color:var(--mut);font-size:12px}.d{white-space:nowrap;color:var(--mut)}
+.nw{width:1%; white-space:nowrap}
+.tag{display:inline-block;font-size:11px;padding:1px 8px;border-radius:99px;border:1px solid var(--line);white-space:nowrap}.tag.w{color:var(--warn);border-color:var(--warn)}
+code{font-size:12px}.note{background:var(--card);border-radius:8px;padding:10px 12px;color:var(--mut);font-size:13px}
+details summary{cursor:pointer;color:var(--acc);font-size:12px;margin:4px 0 0}.det p,.det ul{margin:4px 0 8px}.det ul{padding-left:18px}.k{font-size:12px;font-weight:600;color:var(--mut);margin-top:6px}
+.pager{display:flex;gap:10px;align-items:center;justify-content:flex-end;margin:10px 0;color:var(--mut);font-size:13px}
+.pager button{border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:6px;padding:3px 10px;cursor:pointer}.pager button:disabled{opacity:.4;cursor:default}
+.bar{height:6px;background:var(--line);border-radius:3px;width:80px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ok)}`;
+
+// Khối script cố định, không nội suy chuỗi từ docs hay git.
+const SCRIPT = `const tabs=[...document.querySelectorAll('[role=tab]')];
+function show(id){if(!document.getElementById(id))id=tabs[0].dataset.t;
+for(const b of tabs){const on=b.dataset.t===id;b.setAttribute('aria-selected',on);document.getElementById(b.dataset.t).hidden=!on;}
+history.replaceState(null,'','#'+id);}
+tabs.forEach((b)=>b.addEventListener('click',()=>show(b.dataset.t)));
+show(location.hash.slice(1));
+for(const t of document.querySelectorAll('table.pg')){const size=Number(t.dataset.pageSize),rows=[...t.querySelectorAll('tr.r')],nav=t.nextElementSibling;
+if(!nav||!nav.classList.contains('pager'))continue;
+const pages=Math.ceil(rows.length/size),lbl=nav.querySelector('span'),prev=nav.querySelector('.prev'),next=nav.querySelector('.next');let p=0;
+const render=()=>{rows.forEach((r,i)=>{r.hidden=Math.floor(i/size)!==p;});lbl.textContent='Trang '+(p+1)+'/'+pages+' · '+rows.length+' dòng';prev.disabled=p===0;next.disabled=p===pages-1;};
+prev.onclick=()=>{p--;render();};next.onclick=()=>{p++;render();};render();}`;
+
+const list = (label, items) => (items.length ? `<div class="k">${label}</div><ul>${items.map((i) => `<li>${md(i)}</li>`).join('')}</ul>` : '');
+
+function deliveredBlock(d) {
+  if (!d || d === 'unreadable') return '<p class="s">Không đọc được commit merge của request này.</p>';
+  const groups = GROUP_ORDER.filter((k) => d.groups[k]).map((k) => {
+    const v = d.groups[k];
+    return `<div class="s"><b>${k}</b> (${v.length})</div><ul>${v.slice(0, 6).map((s) => `<li>${md(s)}</li>`).join('')}${v.length > 6 ? `<li class="s">… ${v.length - 6} commit khác</li>` : ''}</ul>`;
+  });
+  return `<p class="s">${esc(d.scale)}</p>${groups.join('')}`;
+}
+
+function detailBlock(it, isOpen) {
+  const d = it.detail;
+  const body = isOpen
+    ? `<div class="k">Trạng thái</div><p>${md(it.statusLine ?? 'không rõ')}</p>${list('Hướng đã chốt', d.decided)}${list('Rủi ro và câu hỏi mở', d.risks)}`
+    : `${list('Hệ thống làm được gì mới (spec sống)', d.specLines)}<div class="k">Việc đã giao (từ git)</div>${deliveredBlock(d.delivered)}`;
+  return `<details class="det"><summary>Chi tiết</summary>${d.problem.length ? list('Vấn đề cần giải quyết', d.problem) : '<p class="s">Không tìm thấy mục "Vấn đề" trong design, requirement hay brief.</p>'}${body}${list('ADR', d.adrs)}<div class="s">Tài liệu giữ lại: ${d.docs.map((f) => `<code>docs/requests/${esc(it.name)}/${esc(f)}</code>`).join(' ') || 'không có'}</div></details>`;
+}
+
+// Bảng phân trang: dòng ngoài trang 1 ẩn sẵn, nhãn trang render ở server để trang đúng cả khi chưa chạy script.
+function pagedTable(head, rows) {
+  const pages = Math.ceil(rows.length / PAGE_SIZE);
+  const table = `<table class="pg" data-page-size="${PAGE_SIZE}"><tr>${head}</tr>${rows.map((r, i) => `<tr class="r"${i >= PAGE_SIZE ? ' hidden' : ''}>${r}</tr>`).join('')}</table>`;
+  const pager = rows.length > PAGE_SIZE ? `<div class="pager"><span>Trang 1/${pages} · ${rows.length} dòng</span><button type="button" class="prev" disabled>‹ Trước</button><button type="button" class="next">Sau ›</button></div>` : '';
+  return table + pager;
+}
+
+export function renderReviewHtml(model, { project = '' } = {}) {
+  const requestCell = (it, isOpen) => `<td><b>${esc(it.title)}</b><div class="s">${esc(it.name)}</div>${detailBlock(it, isOpen)}</td>`;
+  const actionRows = model.action.map((a) => `<td><span class="tag w">${esc(a.kind)}</span></td><td><b>${esc(a.item)}</b>${a.request && a.request !== a.item ? `<div class="s">${esc(a.request)}</div>` : ''}</td><td>${esc(a.todo)}</td>`);
+  const openRows = model.open.map((o) => `<td class="d">${esc(o.date)}</td>${requestCell(o, true)}<td class="nw"><span class="tag" title="${esc(o.statusLine ?? '')}">${esc(o.status)}</span></td><td class="nw">${o.tasks.total ? `<div class="bar"><i style="width:${Math.min(100, Math.round((100 * o.tasks.done) / o.tasks.total))}%"></i></div><span class="s">${o.tasks.done}/${o.tasks.total}</span>` : '<span class="s">chưa có plan</span>'}</td><td class="nw">${o.risks}</td>`);
+  const specRows = model.specChanges.map((c) => `<td class="d">${esc(c.date)}</td><td>${esc(c.cap)}</td><td><span class="tag">${esc(c.act)}</span> ${esc(c.ids)}</td><td class="s">${esc(c.request)}</td>`);
+  const doneRows = model.done.map((x) => `<td class="d">${esc(x.date)}</td>${requestCell(x, false)}<td class="nw"><code>${esc(x.hash ?? 'không rõ')}</code></td>`);
+  const kinds = [...new Set(model.action.map((a) => a.kind))].map((k) => `${esc(k)}: ${model.action.filter((a) => a.kind === k).length}`).join(' · ');
+  const section = (i, id, title, sub, content) => `<section class="tab" role="tabpanel" id="${id}"${i === 0 ? '' : ' hidden'}><h2>${title} <small>${sub}</small></h2>${content}</section>`;
+  const none = '<p>Không có.</p>';
+  const counts = [model.action.length, model.open.length, model.specChanges.length, model.done.length];
+  const ids = ['can-xu-ly', 'dang-do', 'he-thong', 'da-xong'];
+  return `<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Review${project ? ` — ${esc(project)}` : ''}</title><style>${CSS}</style></head><body><main>
+<h1>Review${project ? ` — ${esc(project)}` : ''}</h1>
+<div class="sub">Sinh từ docs/requests, docs/decisions, docs/specs và .aip/runs · nhánh hiện tại <code>${esc(model.head ?? '?')}</code></div>
+<div class="kpi" role="tablist">${ids.map((id, i) => `<button role="tab" data-t="${id}" aria-selected="${i === 0}" class="${i === 0 && counts[0] ? 'w' : ''}"><b>${counts[i]}</b>${TAB_LABELS[i]}</button>`).join('')}</div>
+${model.head === null ? '<p class="note">Không đọc được git: mục Chưa đóng và Việc đã giao không có dữ liệu.</p>' : ''}
+${section(0, ids[0], TAB_LABELS[0], kinds || 'không có', actionRows.length ? pagedTable('<th>Loại</th><th>Mục</th><th>Việc cần làm</th>', actionRows) : none)}
+${section(1, ids[1], TAB_LABELS[1], 'draft, approved, in-progress', openRows.length ? pagedTable('<th>Ngày</th><th>Request</th><th class="nw">Trạng thái</th><th class="nw">Task</th><th class="nw" title="Rủi ro và câu hỏi mở">Rủi ro</th>', openRows) : none)}
+${section(2, ids[2], TAB_LABELS[2], 'spec sống', specRows.length ? pagedTable('<th>Ngày</th><th>Năng lực</th><th>Yêu cầu</th><th>Request</th>', specRows) : '<p>Không có thay đổi spec trong 30 ngày.</p>')}
+${section(3, ids[3], TAB_LABELS[3], `${model.done.length} request merged`, doneRows.length ? pagedTable('<th>Ngày</th><th>Request</th><th class="nw">Merge</th>', doneRows) : none)}
+</main><script>${SCRIPT}</script></body></html>
+`;
+}
