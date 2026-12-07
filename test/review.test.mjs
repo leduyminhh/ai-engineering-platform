@@ -5,6 +5,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { buildReview, renderReviewHtml, renderReviewText } from '../cli/lib/review.mjs';
+import { runStatus } from '../cli/lib/status.mjs';
+import { parse } from '../cli/lib/args.mjs';
 
 let pass = 0;
 const fails = [];
@@ -265,6 +267,40 @@ try {
   const text = renderReviewText({ head: 'master', action: [{ kind: 'Plan sót', item: 'a', request: 'a', todo: 'còn plan.md\x1b[31m' }], open: [], specChanges: [], done: [{}, {}] });
   ok(/Cần bạn xử lý: 1/.test(text) && /Đang dở: 0/.test(text) && /Thay đổi spec 30 ngày: 0/.test(text) && /Đã xong: 2/.test(text), 'text: số đếm từng tab');
   ok(text.includes('[Plan sót] a — còn plan.md') && !text.includes('\x1b'), 'text: dòng action và bỏ ký tự điều khiển');
+}
+
+// AC5.8: aip status --review qua runStatus; chỉ --html ghi file; kèm <request>, --part, --watch thì exit 2
+{
+  const r = tmp();
+  const listing = (dir) => fs.readdirSync(dir, { recursive: true }).map(String).sort().join('|');
+  const run = (argv, git = fakeGit) => {
+    const out = [];
+    const err = [];
+    const code = runStatus(parse(argv), { cwd: r, out: (s) => out.push(s), err: (s) => err.push(s), git });
+    return { code, out: out.join('\n'), err: err.join('\n') };
+  };
+  try {
+    req(r, '2026-12-02-plan-left', { 'design.md': design('merged abc1234'), 'plan.md': '# Plan\n' });
+    const before = listing(r);
+    const json = run(['status', '--review', '--json']);
+    ok(json.code === 0 && ['head', 'action', 'open', 'specChanges', 'done'].every((k) => k in JSON.parse(json.out)), 'AC5.8: --review --json in JSON đủ bốn nhóm');
+    const text = run(['status', '--review']);
+    ok(text.code === 0 && /Cần bạn xử lý: 1/.test(text.out) && /Đã xong: 1/.test(text.out), `AC5.8: --review in text có số đếm từng tab (nhận ${text.out})`);
+    ok(listing(r) === before && !fs.existsSync(path.join(r, '.aip')), 'Focus 3: --json và text không ghi file, không tạo .aip');
+
+    const html = run(['status', '--review', '--html']);
+    const page = path.join(r, '.aip', 'review.html');
+    ok(html.code === 0 && html.out.trim() === page && fs.existsSync(page) && fs.readFileSync(page, 'utf8').includes('role="tab"'), 'AC5.8: --html ghi .aip/review.html và in đường dẫn');
+    ok(fs.readFileSync(path.join(r, '.aip', '.gitignore'), 'utf8') === '*\n', 'AC5.8: thiếu .aip/.gitignore thì --html tạo nó chứa *');
+    ok(fs.readdirSync(path.join(r, '.aip')).sort().join() === '.gitignore,review.html', 'AC5.8: --html không ghi file nào khác (không để lại file tạm)');
+
+    for (const argv of [['status', '--review', '2026-12-02-plan-left'], ['status', '--review', '--part', '02'], ['status', '--review', '--watch']]) {
+      const bad = run(argv);
+      ok(bad.code === 2 && bad.err.length > 0 && bad.out === '', `AC5.8: ${argv.slice(1).join(' ')} → stderr và exit 2 (nhận ${bad.code})`);
+    }
+    const old = run(['status', '--requests', '--json']);
+    ok(old.code === 0 && Array.isArray(JSON.parse(old.out).requests), 'AC5.8: --requests không đổi');
+  } finally { fs.rmSync(r, { recursive: true, force: true }); }
 }
 
 if (fails.length) { console.error(`FAIL ${fails.length}:\n- ${fails.join('\n- ')}`); process.exit(1); }

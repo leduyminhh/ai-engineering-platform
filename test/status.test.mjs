@@ -347,6 +347,7 @@ try {
       ok(r.status === 2 && r.stderr.trim().length > 0, `AC6.4: --requests kèm ${extra.join(' ')} → exit 2`);
     }
     ok(parse(['status', '--requests']).requests === true, 'AC6.4: parse() nhận --requests');
+    ok(parse(['status', '--review']).review === true && parse(['status']).review === undefined, 'AC5.8: parse() nhận --review');
 
     const none = fs.mkdtempSync(path.join(os.tmpdir(), 'aip-status-norequests-'));
     const n = cliIn(none, '--requests');
