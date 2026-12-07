@@ -120,6 +120,13 @@ test("pack-guard: chặn workflows/ trong gói", () => {
   assert.ok(errs.some((e) => e.includes("workflows/orchestrator/WORKFLOW.md")), "workflows/ phải bị chặn");
 });
 
+test("pack-guard: chặn evolution/ trong gói và policy khai deny rõ ràng", () => {
+  const errs = classifyFiles(baseline().concat(["evolution/clusters.md"]), DEFAULT_POLICY_FOR_TEST);
+  assert.ok(errs.some((e) => e.includes("evolution/clusters.md")), "evolution/ phải bị chặn");
+  assert.ok(loadPolicy(REPO_ROOT).deny.includes("^evolution/"), "pack.config.json phải có ^evolution/ trong deny");
+  assert.ok(loadPolicy(resolve(tmpdir(), "aip-no-pack-config-dir")).deny.includes("^evolution/"), "DEFAULT_POLICY (không có pack.config.json) phải có ^evolution/ trong deny");
+});
+
 test("pack-guard: file cấp plugins/ (_published.json, _marketplace.json) không bị coi là plugin", () => {
   const files = baseline().concat(["plugins/_published.json", "plugins/_marketplace.json"]);
   assert.deepEqual(classifyFiles(files, DEFAULT_POLICY_FOR_TEST), []);
