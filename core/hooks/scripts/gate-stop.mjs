@@ -179,7 +179,7 @@ function remind(input) {
     const gate = resolveGate(cwd);
     const cfg = gate?.config ?? {};
     return evolRemind(input, {
-      main: gate?.main ?? cwd,
+      main: gate?.main ?? gate?.top ?? cwd,
       roots: [...new Set([cwd, ...(gate?.roots ?? [])])],
       maxAgeHours: Number.isFinite(cfg.handoffMaxAgeHours) ? cfg.handoffMaxAgeHours : 24,
       readdir: (p) => readdirSync(p),
@@ -189,7 +189,8 @@ function remind(input) {
       tmpdir: () => os.tmpdir(),
       marker: {
         has: (m) => existsSync(m),
-        set: (m) => writeFileSync(m, ''),
+        // flag wx: không đi theo symlink đặt sẵn ở tmpdir; đã tồn tại thì ném lỗi và hook im lặng.
+        set: (m) => writeFileSync(m, '', { flag: 'wx' }),
       },
       now: () => Date.now(),
       env: process.env,
