@@ -618,6 +618,43 @@ export default async function run({ ok, ctx }) {
     ok(cr.checkRequest(texts).every((w) => w.code !== 'W25'), 'AC1.1: checkRequest không có mergedInto → không W25');
   }
 
+  // 8d. check-request.mjs: W26 (ADR còn Proposed khi request đã merged), một hành vi nhiều đầu vào.
+  {
+    const cr = await import(pathToFileURL(path.join(CORE_DIR, 'skills', 'artifact-templates', 'scripts', 'check-request.mjs')).href);
+    const design = (status) => ['# T', `- Trạng thái: ${status}`, '## 3. Tiêu chí chấp nhận', '- [ ] **AC1.1** — Given a When b Then c', ''].join('\n');
+    const requirement = (href) => ['# R', `Xem [ADR](${href}) để biết quyết định.`, ''].join('\n');
+    const adr = (line) => ['# ADR 1', '', line, ''].join('\n');
+    // readDecision giả: ghi lại href đã được hỏi để kiểm link ngoài docs/decisions không bao giờ tới hàm đọc.
+    const run = ({ status, href, adrText, mergedInto, noReader = false }) => {
+      const asked = [];
+      const opts = noReader ? {} : { readDecision: (h) => { asked.push(h); return adrText; } };
+      if (mergedInto) opts.mergedInto = mergedInto;
+      const w26 = cr.checkRequest({ 'design.md': design(status), 'requirement.md': requirement(href) }, opts).filter((w) => w.code === 'W26');
+      return { w26, asked };
+    };
+    const ADR_HREF = '../../decisions/0001-x.md';
+    const cases = [
+      { name: 'merged + ADR "- Trạng thái: Proposed" → W26', args: { status: 'merged — master `abc1234`', href: ADR_HREF, adrText: adr('- Trạng thái: Proposed (2026-12-07)') }, want: 1 },
+      { name: 'merged + ADR "Status: Proposed" → W26', args: { status: 'merged', href: ADR_HREF, adrText: adr('Status: Proposed') }, want: 1 },
+      { name: 'merged + ADR Accepted → sạch', args: { status: 'merged', href: ADR_HREF, adrText: adr('- Trạng thái: Accepted (2026-12-07)') }, want: 0 },
+      { name: 'draft không có mergedInto → sạch', args: { status: 'draft', href: ADR_HREF, adrText: adr('- Trạng thái: Proposed') }, want: 0 },
+      { name: 'in-progress + mergedInto → W26', args: { status: 'in-progress — nhánh feature/x', href: ADR_HREF, adrText: adr('- Trạng thái: Proposed'), mergedInto: { branch: 'feature/x', head: 'master' } }, want: 1 },
+      { name: 'không có readDecision → sạch', args: { status: 'merged', href: ADR_HREF, adrText: adr('- Trạng thái: Proposed'), noReader: true }, want: 0 },
+      { name: 'link có #fragment vẫn đọc ADR', args: { status: 'merged', href: `${ADR_HREF}#quyet-dinh`, adrText: adr('- Trạng thái: Proposed') }, want: 1 },
+      { name: 'dòng mẫu <Proposed | Accepted | …> → sạch', args: { status: 'merged', href: ADR_HREF, adrText: adr('- Trạng thái: <Proposed | Accepted | Superseded by ADR-xxxx>') }, want: 0 },
+    ];
+    for (const c of cases) {
+      const { w26 } = run(c.args);
+      ok(w26.length === c.want && (c.want === 0 || (w26[0].file === 'requirement.md' && w26[0].line === 2 && w26[0].msg === 'ADR 0001-x.md còn Proposed khi request đã merged: người chốt Status (engineering-adr)')),
+        `AC1.5: W26: ${c.name}`);
+    }
+    // Link ra ngoài docs/decisions: không bao giờ tới readDecision, không W26.
+    for (const href of ['../../../README.md', '../decisions-x/0001-x.md', 'https://example.com/decisions/0001-x.md']) {
+      const { w26, asked } = run({ status: 'merged', href, adrText: adr('- Trạng thái: Proposed') });
+      ok(w26.length === 0 && asked.length === 0, `AC1.5: W26: link ngoài docs/decisions không đọc, không cảnh báo (${href})`);
+    }
+  }
+
   // 9. check-request.mjs: thư mục parts/ (W19, W20, W6/W7/W16 trên hợp plan), một hành vi nhiều đầu vào.
   {
     const cr = await import(pathToFileURL(path.join(CORE_DIR, 'skills', 'artifact-templates', 'scripts', 'check-request.mjs')).href);
