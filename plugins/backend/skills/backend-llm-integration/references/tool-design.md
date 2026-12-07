@@ -47,4 +47,4 @@ Chọn theo phạm vi dùng lại:
 | Chỉ một tính năng của một ứng dụng, logic gắn chặt với code đó | Tool tự viết trong ứng dụng |
 | Công cụ built-in đã gần đủ | Mở rộng built-in thay vì viết mới |
 
-Chi tiết từng cơ chế: gọi skill `claude-api` nếu có; không có thì đọc docs nhà cung cấp tại domain gốc `platform.claude.com`.
+Chi tiết từng cơ chế: gọi skill `claude-api` nếu có; không có thì đọc docs nhà cung cấp tại domain gốc `platform.claude.com`, trang "Define tools".

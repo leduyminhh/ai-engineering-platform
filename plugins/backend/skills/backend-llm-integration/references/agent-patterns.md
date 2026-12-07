@@ -72,6 +72,6 @@ thì gắn `[Unverified]`.
 
 ## 9. Dùng Agent SDK
 
-- Để SDK lo vòng lặp agent (gọi tool, nối kết quả, dừng) thay vì tự viết lại. Tuỳ biến từng phần chỉ khi có lý do ghi được (cần cổng
+- Để SDK lo vòng lặp agent thay vì tự viết lại [Unverified: SDK đảm nhận việc gọi tool, nối kết quả và dừng; chưa đọc tài liệu SDK]. Tuỳ biến từng phần chỉ khi có lý do ghi được (cần cổng
   duyệt riêng, ngân sách theo tính năng, hạn thời gian của job).
-- Chi tiết API: gọi skill `claude-api` nếu có; không có thì đọc docs nhà cung cấp tại domain gốc `platform.claude.com`, tìm theo tên trang.
+- Chi tiết API: gọi skill `claude-api` nếu có; không có thì đọc docs nhà cung cấp tại domain gốc `platform.claude.com`, trang "Handle tool calls" (vòng gọi tool) và "Context editing" (quản lý context).
