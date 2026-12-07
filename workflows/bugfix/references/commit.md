@@ -11,8 +11,8 @@ Chi tiết Bước 9. Ràng buộc đầy đủ của bước; trường tương
 
 Chạy đầu Bước 9, trước khi trình diff, theo `core:plan-execution` `references/self-review.md` (năm bước; mục "Biến thể bugfix"):
 
-- Thư mục ghi là `docs/requests/<yyyy-mm-dd>-fix-<slug>/`, chỉ chứa `evol.jsonl`; đã có thư mục request thì dùng thư mục đó.
+- Thư mục ghi là `docs/requests/<yyyy-mm-dd>-fix-<slug>/`, chỉ chứa `evol.jsonl`. Chỉ dùng lại thư mục request có sẵn (ca chỉ có brief từ orchestrator) khi nó không có ledger `.aip/runs/<request>/` và chưa có `evol.jsonl`; mọi ca khác (kể cả feature đã chạy `plan-execution`) tạo thư mục `-fix-` mới.
 - Thẻ hỏi có hai câu: câu 1 là duyệt diff như Bước 9; câu 2 là tự rà soát (Đồng ý mọi sự cố, mặc định / Sửa hoặc bác / Bỏ qua), theo mục "Thẻ G3" của `self-review.md`. Bỏ qua thì chỉ có dòng `measure` với `skipped: true`.
 - Sau duyệt có hai commit: commit sửa như cũ qua `git-workflow`, rồi commit `docs(evolution)` sau khi `evol.mjs append <requestDir> <file tạm> --confirmed` ghi `evol.jsonl`. Không có commit merge hay commit trạng thái.
 - `measure` dùng `--base <ref>` khi không có `master`/`main`/`develop` (`self-review.md`, mục "Ghi sau xác nhận").
-- Không có ledger nên hook Stop không nhắc; `measure` trả `source: diff`, `workflow: bugfix`.
+- Luôn gọi `measure --workflow bugfix`. Thư mục `-fix-` không có ledger nên hook Stop không nhắc và `measure` trả `source: diff`, `workflow: bugfix`; nếu `measure` đọc được ledger `.aip/runs/<request>/` (thư mục dùng lại sai) thì trả `source: ledger`, nên tạo thư mục `-fix-` mới thay vì dùng lại.

@@ -55,8 +55,8 @@ Mỗi bước có giới hạn riêng, không mở rộng sang bước khác. M�
 - Eval tất định không gọi model. `eval-baseline compare` chỉ đọc report và mốc có sẵn (`evals/baseline/<plugin>.json`, report
   `latest.json`): thoát 0 là đạt; thoát 3 (thiếu mốc hoặc report, hoặc sai cú pháp lệnh) là không áp dụng, không phải sự cố;
   thoát 2 là cần chạy lại, chỉ nêu vào thẻ G3, chưa phải sự cố.
-- Eval có model chỉ chạy khi người dùng chọn ở thẻ hỏi của bước này (theo `ask-user.md`), và luôn kèm `--max-cost-usd`:
-  `eval-run.mjs --plugin <id> --max-cost-usd <usd>` (script của repo aip). Mặc định không chạy. Khi người dùng chọn chạy,
+- Eval có model chỉ chạy khi người dùng yêu cầu rõ trong chat (không có thẻ hỏi riêng cho việc này), và luôn kèm `--max-cost-usd`:
+  `eval-run.mjs --plugin <id> --max-cost-usd <usd>` (script của repo aip). Mặc định không chạy. Khi người dùng yêu cầu chạy,
   chạy lại rồi `eval-baseline compare --plugin <id> --rerun <report của lượt chạy lại>.json` (`--rerun` cần đường dẫn report, thiếu thì
   lệnh thoát 3).
 - Eval tụt (`eval-baseline compare --rerun <report>` thoát 1, tức trượt sau chạy lại) thành sự cố `eval-tut` (xem "Sự cố tự động").
@@ -136,8 +136,8 @@ Subagent lỗi, hết thời gian, hoặc trả không đúng định dạng:
 
 `workflow-bugfix` chạy cùng năm bước ở đầu Bước 9, trước khi trình diff (`workflows/bugfix/references/commit.md`). Khác biệt:
 
-- Không có ledger: `measure` trả `source: diff` với `workflow: bugfix`, `filesChanged` và `linesChanged` lấy từ
-  `git diff --numstat <merge-base>`. Hook Stop không nhắc vì hook chỉ đọc ledger.
-- Thư mục ghi là `docs/requests/<yyyy-mm-dd>-fix-<slug>/`, chỉ chứa `evol.jsonl`; nếu đã có thư mục request thì dùng thư mục đó.
+- Luôn gọi `measure --workflow bugfix`. Thư mục `-fix-` không có ledger: `measure` trả `source: diff` với `workflow: bugfix`, `filesChanged` và `linesChanged` lấy từ
+  `git diff --numstat <merge-base>`. Hook Stop không nhắc vì hook chỉ đọc ledger. Nếu tồn tại ledger `.aip/runs/<request>/` của thư mục đó thì `measure` trả `source: ledger` (số đo của feature cũ), nên không dùng thư mục như vậy.
+- Thư mục ghi là `docs/requests/<yyyy-mm-dd>-fix-<slug>/`, chỉ chứa `evol.jsonl`. Chỉ dùng lại thư mục request có sẵn (ca chỉ có brief từ orchestrator) khi nó không có ledger `.aip/runs/<request>/` và chưa có `evol.jsonl` (`append` thoát 2 khi file đã có); mọi ca khác tạo thư mục `-fix-` mới.
 - `check-request.mjs` chỉ chạy khi thư mục có `design.md` hoặc `requirement.md`; không có thì `checkWarnings: []`.
 - Sau duyệt có hai commit: commit sửa (như cũ) và commit `docs(evolution)`. Không có commit merge hay commit trạng thái.
