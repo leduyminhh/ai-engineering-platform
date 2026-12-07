@@ -11,9 +11,11 @@ kèm lý do. Mọi khẳng định về một nhà cung cấp cụ thể chưa �
 
 ## 2. Backoff
 
-- [ ] Backoff luỹ thừa có jitter, có trần số lần và trần mỗi lần chờ. Cách kiểm: đọc công thức chờ; test với bộ sinh số ngẫu nhiên cố định và đồng hồ giả, không dùng `sleep` thật.
+- [ ] Retry dựa trên SDK chính thức; tầng retry ngoài (nếu có) chỉ để chặn theo hạn job hoặc khi SDK không retry, dùng backoff luỹ thừa có jitter, có trần số lần và trần mỗi lần chờ. Cách kiểm: đọc cấu hình client và tầng gọi; test với bộ sinh số ngẫu nhiên cố định và đồng hồ giả, không dùng `sleep` thật.
+- [ ] Không có hai tầng retry chồng nhau (tầng ngoài retry thì retry của SDK đã tắt hoặc hạ). Cách kiểm: fake transport trả lỗi tạm thời liên tục và đếm số request thực tế bằng đúng số lần cấu hình.
 - [ ] Tổng thời gian retry bị chặn bởi ngân sách thời gian của job (nhỏ hơn hạn job). Cách kiểm: đặt hạn job ngắn và xác nhận dừng retry đúng hạn rồi rơi vào nhánh `degraded`.
-- [ ] Lỗi 4xx (trừ giới hạn tốc độ) không retry. Cách kiểm: fake port trả 400 và đếm số lần gọi bằng 1.
+- [ ] Lỗi 4xx (trừ giới hạn tốc độ) và lỗi do trần chi tiêu hoặc hạn mức tài khoản không retry. Cách kiểm: fake port trả 400, rồi trả lỗi hạn mức, và đếm số lần gọi bằng 1 mỗi lần.
+- [ ] Lỗi giữa stream có nhánh xử lý riêng, phần nhận dở không đi tiếp như kết quả hoàn chỉnh. Cách kiểm: fake stream ngắt giữa chừng và xác nhận kết quả mang cờ `degraded` hoặc được gọi lại từ đầu có kiểm soát.
 
 ## 3. Fail-soft có đánh dấu
 
@@ -24,7 +26,7 @@ kèm lý do. Mọi khẳng định về một nhà cung cấp cụ thể chưa �
 
 ## 4. Ghi usage
 
-- [ ] Mỗi lời gọi (kể cả lỗi và hạ cấp) có đúng một bản ghi usage, chỉ chứa số token và siêu dữ liệu, không chứa nội dung prompt hay output. Cách kiểm: chạy ba kết quả (thành công, lỗi, hạ cấp) và đếm bản ghi; đọc các cột được ghi.
+- [ ] Mỗi lời gọi (kể cả lỗi và hạ cấp) có đúng một bản ghi usage, chỉ chứa số token và siêu dữ liệu (gồm nhãn `feature`), không chứa nội dung prompt hay output. Cách kiểm: chạy ba kết quả (thành công, lỗi, hạ cấp) và đếm bản ghi; đọc các cột được ghi và xác nhận cột `feature` có giá trị.
 - [ ] Lỗi khi ghi usage không làm hỏng luồng chính (hoặc ngược lại, có quyết định rõ). Cách kiểm: ép lỗi kho usage và xác nhận hành vi đúng như thiết kế.
 
 ## 5. Redact output và hash input
@@ -42,3 +44,25 @@ kèm lý do. Mọi khẳng định về một nhà cung cấp cụ thể chưa �
 
 - [ ] Khoá được lấy tại lúc dùng từ nơi lưu secret, không nằm trong biến cấu hình chung, log, thông báo lỗi hay prompt. Cách kiểm: tìm tham chiếu tới khoá; chạy một luồng lỗi xác thực rồi đọc log và body phản hồi.
 - [ ] Trace hoặc log lỗi của SDK không ghi nguyên header xác thực. Cách kiểm: bật mức log chi tiết trong test và tìm giá trị khoá mẫu trong đầu ra.
+
+## 8. Output có cấu trúc và tool_use
+
+- [ ] Có dùng structured output hoặc strict tool khi nhà cung cấp hỗ trợ, và vẫn kiểm lý do dừng (từ chối, bị cắt do giới hạn token) cùng luật nghiệp vụ. Cách kiểm: fake port trả output bị cắt và output từ chối; xác nhận đi vào nhánh `degraded` chứ không bị parse như kết quả đủ.
+- [ ] Tham số tool được validate bằng schema chặt trước khi dispatch. Cách kiểm: fake port trả tool_use sai schema và xác nhận tool không bị gọi.
+- [ ] Lỗi validate trả thông báo lỗi có cấu trúc cho model, rồi repair hoặc fallback, có trần số vòng. Cách kiểm: fake port luôn trả tool_use sai và xác nhận số vòng dừng đúng trần.
+- [ ] Bên tiêu thụ parse phòng thủ và có đo tỉ lệ parse lỗi. Cách kiểm: đưa JSON thiếu trường, sai kiểu, kèm chuỗi thừa vào bộ parse và xác nhận không ném lỗi chưa bắt; tìm chỗ ghi tỉ lệ lỗi.
+
+## 9. Ranh giới input và guardrail
+
+- [ ] Nội dung bên thứ ba (web, file, RAG, output tool) nằm ở vị trí kết quả tool và được mã hoá, không nằm trong system prompt. Cách kiểm: đặt chuỗi giống lệnh vào kết quả tool giả và xác nhận chuỗi đó không nằm ngoài vị trí kết quả tool trong request đã dựng.
+- [ ] Dữ liệu nhạy cảm bị lọc hoặc redact trước khi gửi model. Cách kiểm: cho input chứa email và số định danh mẫu, rồi đọc request đã dựng và xác nhận không còn chuỗi đó.
+- [ ] Kiểm soát quan trọng (quyền, hạn mức, điều kiện hành động) nằm trong code, không chỉ trong prompt; hành động rủi ro cao có người duyệt. Cách kiểm: tìm nơi kiểm quyền cho từng tool; gọi tool với tham số vượt quyền và xác nhận code từ chối.
+- [ ] Output model được encode theo ngữ cảnh và dùng truy vấn tham số hoá tại sink; system prompt không chứa bí mật hay cấu trúc quyền. Cách kiểm: cho fake port trả chuỗi chứa thẻ HTML và dấu nháy SQL, đọc đầu ra tại sink; `grep` system prompt tìm khoá, chuỗi kết nối.
+- [ ] Có giới hạn kích thước input, timeout và quota theo người dùng. Cách kiểm: gửi input vượt giới hạn và xác nhận bị từ chối trước khi gọi fake port.
+
+## 10. Prompt, model và thay đổi
+
+- [ ] Model và prompt không hard-code inline; model pin theo môi trường, prompt có một nguồn và có version. Cách kiểm: `grep` chuỗi model và đoạn prompt trong code ứng dụng, chỉ thấy ở cấu hình hoặc file prompt.
+- [ ] Đổi prompt hoặc model có kết quả eval trên tập đại diện trước rollout (xem `llm-evals.md`). Cách kiểm: tìm trong PR hoặc hồ sơ thay đổi tập test, số lần chạy và ngưỡng; thiếu thì ghi "chưa kiểm".
+- [ ] Có cờ rollout dần và đường quay lại bản cũ. Cách kiểm: tắt cờ trong test và xác nhận luồng dùng lại prompt hoặc model cũ.
+- [ ] Phần tĩnh lặp lại của prompt được cache theo cơ chế của nhà cung cấp; model hoặc tham số deprecated có lịch migrate. Cách kiểm: đọc bản ghi usage tìm tỉ lệ token đọc từ cache; tìm model sắp hết hạn trong cấu hình và so với trang "Model deprecations" ở docs nhà cung cấp.
