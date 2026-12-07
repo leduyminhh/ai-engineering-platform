@@ -39,3 +39,5 @@ Không ảnh hưởng: <lý do>
 <...>
 ## Rủi ro và câu hỏi mở
 <...>
+## Minor còn mở
+<tuỳ chọn, bỏ mục này khi không có minor; mỗi dòng là một `minor (deferred)` của ledger (`ledger.mjs <plan.md> --minors`), giữ `— task <n>`, thêm `(đã sửa <hash>)` nếu đã sửa ở vòng review cuối>

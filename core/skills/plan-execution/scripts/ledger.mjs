@@ -3,6 +3,7 @@
 // Cách dùng: <plan.md | requestDir> "<dòng>" — thêm một dòng vào ledger, in đường dẫn file. Exit 2 khi thiếu đối số hoặc dòng bị từ chối.
 // Dòng có `chạy lại: `lệnh`` truyền trong nháy đơn: nháy kép làm bash thay backtick bằng kết quả lệnh, ledger mất lệnh.
 // <plan.md | requestDir> --rulings — chỉ đọc: in mọi dòng Ruling: của request (root và part) kèm cờ và lệnh chạy lại; exit 0 kể cả khi có cờ.
+// <plan.md | requestDir> --minors — chỉ đọc: in mọi dòng 'minor (deferred):' của request (root trước, part theo tên); không có thì in (không có minor hoãn).
 // Chỉ dùng built-in của Node để chạy được ở project đích mà không cài thêm gì.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -122,10 +123,10 @@ export function rulingFlags(line) {
 }
 
 // Đọc mọi ledger của request (root trước, part theo tên) ở gốc repo chính và gốc worktree khi khác; chỉ đọc, không tạo .aip.
-function listRulings(planArg, deps) {
+function ledgerLines(planArg, deps) {
   const fsx = { ...fs, ...deps?.fs };
   const { main, top, request } = workspaceDirs(planArg, deps);
-  const out = [];
+  const lines = [];
   for (const base of new Set([path.resolve(main), path.resolve(top)])) {
     const runs = path.join(base, '.aip', 'runs', request);
     let parts = [];
@@ -134,15 +135,27 @@ function listRulings(planArg, deps) {
     for (const part of parts) {
       let text;
       try { text = fsx.readFileSync(path.join(runs, part, 'progress.md'), 'utf8'); } catch { continue; }
-      for (const l of text.split(LINE_SPLIT).filter((x) => x.startsWith('Ruling:'))) {
-        const { flags, rerun } = rulingFlags(l);
-        out.push(`- [${part}] ${l}`);
-        if (rerun) out.push(`  chạy lại: ${rerun}`);
-        if (flags.length) out.push(`  cờ: ${flags.join(', ')}`);
-      }
+      for (const l of text.split(LINE_SPLIT)) lines.push([part, l]);
     }
   }
+  return lines;
+}
+
+function listRulings(planArg, deps) {
+  const out = [];
+  for (const [part, l] of ledgerLines(planArg, deps)) {
+    if (!l.startsWith('Ruling:')) continue;
+    const { flags, rerun } = rulingFlags(l);
+    out.push(`- [${part}] ${l}`);
+    if (rerun) out.push(`  chạy lại: ${rerun}`);
+    if (flags.length) out.push(`  cờ: ${flags.join(', ')}`);
+  }
   return out.length ? out.join('\n') : '(không có Ruling)';
+}
+
+function listMinors(planArg, deps) {
+  const out = ledgerLines(planArg, deps).filter(([, l]) => l.startsWith('minor (deferred):')).map(([part, l]) => `- [${part}] ${l}`);
+  return out.length ? out.join('\n') : '(không có minor hoãn)';
 }
 
 // Đọc plan trực tiếp, không qua resolveWorkspace, để dòng bị từ chối không tạo thư mục .aip; plan không đọc được hay không có task thì không có ctx.
@@ -158,14 +171,14 @@ function taskCtx(planArg, line) {
 
 export function main(argv, deps) {
   const [planArg, line] = argv;
-  const usage = 'Cách dùng: ledger.mjs <plan.md|requestDir> "<dòng>" | ledger.mjs <plan.md|requestDir> --rulings';
-  // Rẽ trước mọi kiểm dòng và trước ledgerFile: "--rulings" không bao giờ được ghi thành dòng ledger.
-  if (planArg === '--rulings') {
+  const usage = 'Cách dùng: ledger.mjs <plan.md|requestDir> "<dòng>" | ledger.mjs <plan.md|requestDir> --rulings | ledger.mjs <plan.md|requestDir> --minors';
+  // Rẽ trước mọi kiểm dòng và trước ledgerFile: "--rulings" và "--minors" không bao giờ được ghi thành dòng ledger.
+  if (planArg === '--rulings' || planArg === '--minors') {
     console.error(usage);
     return 2;
   }
-  if (line === '--rulings') {
-    console.log(listRulings(planArg, deps));
+  if (line === '--rulings' || line === '--minors') {
+    console.log((line === '--rulings' ? listRulings : listMinors)(planArg, deps));
     return 0;
   }
   if (!planArg || line === undefined) {

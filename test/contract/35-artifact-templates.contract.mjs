@@ -596,6 +596,160 @@ export default async function run({ ok, ctx }) {
     }
   }
 
+  // 8c. check-request.mjs: W25 (request còn in-progress dù nhánh nêu tên đã có trong nhánh hiện tại).
+  {
+    const cr = await import(pathToFileURL(path.join(CORE_DIR, 'skills', 'artifact-templates', 'scripts', 'check-request.mjs')).href);
+    const { execFileSync } = await import('node:child_process');
+    const quiet = (fn) => {
+      const log = console.log; const err = console.error; const out = [];
+      console.log = (...a) => out.push(a.join(' ')); console.error = () => {};
+      try { return { code: fn(), out }; } finally { console.log = log; console.error = err; }
+    };
+    const STATUS = '- Trạng thái: in-progress — nhánh feature/x';
+    const design = (status) => ['# T', status, '## 3. Tiêu chí chấp nhận', '- [ ] **AC1.1** — Given a When b Then c', ''].join('\n');
+
+    // AC1.1: repo git thật, design đã commit trên master, nhánh feature/x không còn là HEAD.
+    const gtmp = fs.mkdtempSync(path.join(ctx.os.tmpdir(), 'check-request-w25-'));
+    try {
+      const git = (...a) => execFileSync('git', a, { cwd: gtmp, stdio: 'pipe' });
+      git('init', '-q');
+      git('symbolic-ref', 'HEAD', 'refs/heads/master');
+      git('config', 'user.name', 'T');
+      git('config', 'user.email', 't@example.com');
+      git('config', 'commit.gpgsign', 'false');
+      const dir = path.join(gtmp, 'docs', 'requests', 'r1');
+      fs.mkdirSync(dir, { recursive: true });
+      fs.writeFileSync(path.join(dir, 'design.md'), design(STATUS));
+      git('add', '-A');
+      git('commit', '-q', '-m', 'init');
+      const w25 = quiet(() => cr.main([dir])).out.filter((l) => l.includes('[W25]'));
+      ok(w25.length === 1 && w25[0].includes('feature/x') && w25[0].includes('master'), 'AC1.1: repo git thật, in-progress nêu nhánh đã có trong HEAD → đúng một W25 nêu nhánh và HEAD');
+    } finally {
+      fs.rmSync(gtmp, { recursive: true, force: true });
+    }
+
+    // AC1.2, AC1.3, AC1.4: git giả, một hành vi nhiều đầu vào.
+    const tmp = fs.mkdtempSync(path.join(ctx.os.tmpdir(), 'check-request-w25-fake-'));
+    try {
+      const designPath = path.join(tmp, 'design.md');
+      const fake = ({ head = 'master', show, headThrows = false, showThrows = false }) => (args) => {
+        if (args[0] === 'rev-parse') { if (headThrows) throw new Error('git'); return `${head}\n`; }
+        if (args[0] === 'show') { if (showThrows) throw new Error('git'); return show; }
+        throw new Error('lệnh git lạ');
+      };
+      const cases = [
+        { name: 'HEAD trùng nhánh nêu tên → null', status: STATUS, git: fake({ head: 'feature/x', show: design(STATUS) }), want: null },
+        { name: 'PR nhánh + HEAD khác, blob HEAD cùng dòng → trả nhánh và head', status: '- Trạng thái: in-progress — PR nhánh feature/x', git: fake({ show: design('- Trạng thái: in-progress — PR nhánh feature/x') }), want: { branch: 'feature/x', head: 'master' } },
+        { name: 'blob HEAD có dòng Trạng thái khác → null', status: STATUS, git: fake({ show: design('- Trạng thái: draft') }), want: null },
+        { name: 'git show lỗi (file chưa commit) → null', status: STATUS, git: fake({ showThrows: true }), want: null },
+        { name: 'working tree CRLF, blob LF cùng dòng → vẫn trả nhánh', status: STATUS, crlf: true, git: fake({ show: design(STATUS) }), want: { branch: 'feature/x', head: 'master' } },
+        { name: 'HEAD detached → null', status: STATUS, git: fake({ head: 'HEAD', show: design(STATUS) }), want: null },
+        { name: 'git lỗi ở mọi lệnh → null', status: STATUS, git: fake({ headThrows: true, showThrows: true }), want: null },
+        ...['draft', 'approved', 'merged — master `abc1234`', 'abandoned', 'in-progress'].map((s) => ({
+          name: `Trạng thái ${s} → null`, status: `- Trạng thái: ${s}`, git: fake({ show: design(`- Trạng thái: ${s}`) }), want: null,
+        })),
+      ];
+      for (const c of cases) {
+        const text = design(c.status);
+        fs.writeFileSync(designPath, c.crlf ? text.replace(/\n/g, '\r\n') : text);
+        ok(JSON.stringify(cr.inProgressMergedInto({ designPath, git: c.git })) === JSON.stringify(c.want), `AC1.2, AC1.3, AC1.4: inProgressMergedInto: ${c.name}`);
+      }
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+
+    const texts = { 'design.md': design(STATUS) };
+    const w25 = cr.checkRequest(texts, { mergedInto: { branch: 'feature/x', head: 'master' } }).filter((w) => w.code === 'W25');
+    ok(w25.length === 1 && w25[0].file === 'design.md' && w25[0].line === 2 && w25[0].msg === 'nội dung nhánh feature/x đã có trong master: nếu đã merge vào nhánh gốc, đặt "merged <hash>" và xoá plan.md',
+      'AC1.1: checkRequest có mergedInto → đúng một W25 tại dòng Trạng thái với chuỗi nguyên văn');
+    ok(cr.checkRequest(texts).every((w) => w.code !== 'W25'), 'AC1.1: checkRequest không có mergedInto → không W25');
+  }
+
+  // 8d. check-request.mjs: W26 (ADR còn Proposed khi request đã merged), một hành vi nhiều đầu vào.
+  {
+    const cr = await import(pathToFileURL(path.join(CORE_DIR, 'skills', 'artifact-templates', 'scripts', 'check-request.mjs')).href);
+    const design = (status) => ['# T', `- Trạng thái: ${status}`, '## 3. Tiêu chí chấp nhận', '- [ ] **AC1.1** — Given a When b Then c', ''].join('\n');
+    const requirement = (href) => ['# R', `Xem [ADR](${href}) để biết quyết định.`, ''].join('\n');
+    const adr = (line) => ['# ADR 1', '', line, ''].join('\n');
+    // readDecision giả: ghi lại href đã được hỏi để kiểm link ngoài docs/decisions không bao giờ tới hàm đọc.
+    const run = ({ status, href, adrText, mergedInto, noReader = false }) => {
+      const asked = [];
+      const opts = noReader ? {} : { readDecision: (h) => { asked.push(h); return adrText; } };
+      if (mergedInto) opts.mergedInto = mergedInto;
+      const w26 = cr.checkRequest({ 'design.md': design(status), 'requirement.md': requirement(href) }, opts).filter((w) => w.code === 'W26');
+      return { w26, asked };
+    };
+    const ADR_HREF = '../../decisions/0001-x.md';
+    const cases = [
+      { name: 'merged + ADR "- Trạng thái: Proposed" → W26', args: { status: 'merged — master `abc1234`', href: ADR_HREF, adrText: adr('- Trạng thái: Proposed (2026-12-07)') }, want: 1 },
+      { name: 'merged + ADR "Status: Proposed" → W26', args: { status: 'merged', href: ADR_HREF, adrText: adr('Status: Proposed') }, want: 1 },
+      { name: 'merged + ADR Accepted → sạch', args: { status: 'merged', href: ADR_HREF, adrText: adr('- Trạng thái: Accepted (2026-12-07)') }, want: 0 },
+      { name: 'draft không có mergedInto → sạch', args: { status: 'draft', href: ADR_HREF, adrText: adr('- Trạng thái: Proposed') }, want: 0 },
+      { name: 'in-progress + mergedInto → W26', args: { status: 'in-progress — nhánh feature/x', href: ADR_HREF, adrText: adr('- Trạng thái: Proposed'), mergedInto: { branch: 'feature/x', head: 'master' } }, want: 1 },
+      { name: 'không có readDecision → sạch', args: { status: 'merged', href: ADR_HREF, adrText: adr('- Trạng thái: Proposed'), noReader: true }, want: 0 },
+      { name: 'link có #fragment vẫn đọc ADR', args: { status: 'merged', href: `${ADR_HREF}#quyet-dinh`, adrText: adr('- Trạng thái: Proposed') }, want: 1 },
+      { name: 'dòng mẫu <Proposed | Accepted | …> → sạch', args: { status: 'merged', href: ADR_HREF, adrText: adr('- Trạng thái: <Proposed | Accepted | Superseded by ADR-xxxx>') }, want: 0 },
+    ];
+    for (const c of cases) {
+      const { w26 } = run(c.args);
+      ok(w26.length === c.want && (c.want === 0 || (w26[0].file === 'requirement.md' && w26[0].line === 2 && w26[0].msg === 'ADR 0001-x.md còn Proposed khi request đã merged: người chốt Status (engineering-adr)')),
+        `AC1.5: W26: ${c.name}`);
+    }
+    // Link ra ngoài docs/decisions: không bao giờ tới readDecision, không W26.
+    for (const href of ['../../../README.md', '../decisions-x/0001-x.md', 'https://example.com/decisions/0001-x.md']) {
+      const { w26, asked } = run({ status: 'merged', href, adrText: adr('- Trạng thái: Proposed') });
+      ok(w26.length === 0 && asked.length === 0, `AC1.5: W26: link ngoài docs/decisions không đọc, không cảnh báo (${href})`);
+    }
+  }
+
+  // 8e. check-request.mjs: W27 (file làm việc nằm trong thư mục request), một hành vi nhiều đầu vào.
+  {
+    const cr = await import(pathToFileURL(path.join(CORE_DIR, 'skills', 'artifact-templates', 'scripts', 'check-request.mjs')).href);
+    const quiet = (fn) => {
+      const log = console.log; const err = console.error; const out = [];
+      console.log = (...a) => out.push(a.join(' ')); console.error = () => {};
+      try { return { code: fn(), out }; } finally { console.log = log; console.error = err; }
+    };
+    const tmp = fs.mkdtempSync(path.join(ctx.os.tmpdir(), 'check-request-w27-'));
+    try {
+      // Tên có đuôi "/" là thư mục.
+      const mk = (name, entries) => {
+        const dir = path.join(tmp, 'docs', 'requests', name);
+        fs.mkdirSync(dir, { recursive: true });
+        for (const e of entries) {
+          if (e.endsWith('/')) fs.mkdirSync(path.join(dir, e), { recursive: true });
+          else fs.writeFileSync(path.join(dir, e), '# x\n');
+        }
+        return dir;
+      };
+      const KEPT = ['brief.md', 'requirement.md', 'design.md', 'plan.md', 'report.md', 'evol.jsonl', 'tasks.md', 'parts/', 'research/'];
+      const w27 = (dir) => quiet(() => cr.main([dir])).out.filter((l) => l.includes('[W27]'));
+      const cases = [
+        { name: '2026-12-08-x có trial-1.md → một W27 nêu tên và .aip/runs/', dir: mk('2026-12-08-x', ['trial-1.md']), want: ['trial-1.md'] },
+        { name: '2026-12-01-x (trước mốc) có trial-1.md → sạch', dir: mk('2026-12-01-x', ['trial-1.md']), want: [] },
+        { name: 'thư mục tên thường không tiền tố ngày → sạch', dir: mk('thu-muc-thuong', ['trial-1.md']), want: [] },
+        { name: 'chỉ file được giữ (gồm tasks.md, parts/, research/) → sạch', dir: mk('2026-12-08-y', KEPT), want: [] },
+        { name: 'thư mục logs/ → một W27', dir: mk('2026-12-08-z', ['design.md', 'logs/']), want: ['logs'] },
+        { name: 'tệp dấu chấm .gitkeep → sạch', dir: mk('2026-12-08-k', ['.gitkeep']), want: [] },
+      ];
+      for (const c of cases) {
+        const got = w27(c.dir);
+        ok(got.length === c.want.length && c.want.every((n, i) => got[i].includes(`${n}: file làm việc nằm ngoài tài liệu quyết định; chuyển sang .aip/runs/`)),
+          `AC6.1: W27: ${c.name}`);
+      }
+      // Không có since: không gác mốc ngày, cả request cũ cũng trả mục lạ.
+      ok(JSON.stringify(cr.strayRequestFiles(path.join(tmp, 'docs', 'requests', '2026-12-01-x'))) === JSON.stringify(['trial-1.md'])
+        && JSON.stringify(cr.strayRequestFiles(path.join(tmp, 'docs', 'requests', '2026-12-08-x'))) === JSON.stringify(['trial-1.md']),
+        'AC6.1: strayRequestFiles không since → trả mục lạ cho cả request cũ lẫn mới');
+      ok(cr.strayRequestFiles(path.join(tmp, 'docs', 'requests', '2026-12-01-x'), { since: cr.STRAY_SINCE }).length === 0
+        && cr.STRAY_SINCE === '2026-12-07', 'AC6.1: strayRequestFiles có since gác mốc 2026-12-07');
+      ok(cr.checkRequest({ 'design.md': '# T\n' }, { strays: ['a.md'] }).filter((w) => w.code === 'W27').length === 1
+        && cr.checkRequest({ 'design.md': '# T\n' }).every((w) => w.code !== 'W27'), 'AC6.1: checkRequest strays bật W27, thiếu strays thì tắt');
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  }
+
   // 9. check-request.mjs: thư mục parts/ (W19, W20, W6/W7/W16 trên hợp plan), một hành vi nhiều đầu vào.
   {
     const cr = await import(pathToFileURL(path.join(CORE_DIR, 'skills', 'artifact-templates', 'scripts', 'check-request.mjs')).href);

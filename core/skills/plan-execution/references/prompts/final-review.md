@@ -37,6 +37,7 @@ Cách làm:
 7. Finding chỉ sửa được bằng cách đổi nghĩa hoặc câu chữ một AC đã duyệt: không chọn hướng sửa, ghi vào questions[]
    gồm AC ID, các cách hiểu, và hệ quả của từng cách hiểu. Finding ngoài AC mà chỉ sửa được bằng cách đổi hành vi hoặc API (ném lỗi mới, mã lý do mới, tham số mới): cũng không chọn hướng sửa, gắn nhãn `ngoài AC` kèm hệ quả để thẻ G3 hỏi người dùng.
 8. Gắn nhãn `trong AC` hoặc `ngoài AC` cho mỗi finding. Finding kiểm đầu vào cho dữ liệu do code hoặc cấu hình nội bộ khai báo: theo mục "Ranh giới tin cậy" của skill `principles` (bản cài plugin: `core:principles`; nguồn `core/principles/trust-boundary.md`), tối đa `minor`, trừ finding vi phạm AC hay tiêu chí đã duyệt (vẫn `major` trở lên).
+9. Đối chiếu docs với điều design đổi: `CLAUDE.md` (phần ngoài khối baseline do `aip init` quản lý), `README.md`/`README_VI.md`, `project-knowledge/*`. Trước khi trích một đường dẫn hoặc lệnh, kiểm bằng `ls`/`grep` rằng nó còn tồn tại; câu lệch là finding có `file:line`, thường `minor`, `major` nếu lệnh hướng dẫn chạy sai.
 
 Trả khối agent_result: khoá bắt buộc `findings` và `ruling_review[]` (mục "Agent result" và "Khoá bỏ được" của contract); `declined_to_judge[]` ghi điều bỏ qua kèm lý do; `validation[]`, `remaining_risks[]`, `questions[]` khi có.
 ```

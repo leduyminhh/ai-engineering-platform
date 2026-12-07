@@ -3,7 +3,9 @@
     "Cho mình xem tiến độ request đang chạy, part nào xong rồi, part nào chưa.",
     "Cho mình xem trang trạng thái với, có part nào bị kẹt cần mình ra tay xử lý không?",
     "Xử lý vướng part 02 giúp mình.",
-    "Mở trang status ở panel bên cho mình xem tổng quan các part."
+    "Mở trang status ở panel bên cho mình xem tổng quan các part.",
+    "Cả tuần nay nhiều request chạy song song, bạn liệt kê giúp mình các việc đã xong gần đây, kèm những chỗ đã đổi spec sống.",
+    "Mình vừa rời máy một lúc, có việc nào đang chờ mình quyết hay duyệt không? Liệt kê giúp để mình xử lý luôn."
   ],
   "negative": [
     "Làm tiếp plan từ task chưa hoàn thành, chạy vòng review từng task.",

@@ -350,11 +350,47 @@ try {
       ok(r.status === 2 && r.stderr.trim().length > 0, `AC6.4: --requests kèm ${extra.join(' ')} → exit 2`);
     }
     ok(parse(['status', '--requests']).requests === true, 'AC6.4: parse() nhận --requests');
+    ok(parse(['status', '--review']).review === true && parse(['status']).review === undefined, 'AC5.8: parse() nhận --review');
 
     const none = fs.mkdtempSync(path.join(os.tmpdir(), 'aip-status-norequests-'));
     const n = cliIn(none, '--requests');
     ok(n.status === 0 && n.stdout.trim().split('\n').length === 1, 'AC6.5: không có docs/requests/ → một dòng, exit 0');
     fs.rmSync(none, { recursive: true, force: true });
+  } finally {
+    fs.rmSync(reqRoot, { recursive: true, force: true });
+  }
+}
+
+// aip status --requests, nguồn nghi đã merge thứ hai: nhánh đã xoá hay squash nhưng design.md ở HEAD đã mang đúng dòng Trạng thái in-progress.
+{
+  const reqRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'aip-status-requests2-'));
+  try {
+    const name = '2026-11-01-i-hoan-thien';
+    const STATUS = '- Trạng thái: in-progress — nhánh feature/hoan-thien';
+    const designText = (status) => `# D\n${status}\n`;
+    fs.mkdirSync(path.join(reqRoot, 'docs', 'requests', name), { recursive: true });
+    fs.writeFileSync(path.join(reqRoot, 'docs', 'requests', name, 'design.md'), designText(STATUS));
+    // show-ref luôn ném lỗi: nhánh đã bị xoá nên nguồn cũ không đánh dấu được.
+    const gitOf = ({ head = 'master', show = designText(STATUS), showThrows = false, ancestor = false }) => (args) => {
+      const s = args.join(' ');
+      if (s.startsWith('show-ref --verify')) { if (ancestor) return 'f'.repeat(40); throw Object.assign(new Error('exit 1'), { status: 1 }); }
+      if (s === 'rev-parse HEAD') return 'a'.repeat(40);
+      if (s.startsWith('merge-base --is-ancestor')) return '';
+      if (s === 'rev-parse --abbrev-ref HEAD') return head;
+      if (s === 'show HEAD:./design.md') { if (showThrows) throw new Error('exit 128'); return show; }
+      throw new Error('lệnh lạ');
+    };
+    const cases = [
+      { name: 'HEAD master, blob HEAD cùng dòng Trạng thái → đánh dấu', git: gitOf({}), want: true },
+      { name: 'HEAD là nhánh nêu tên → không', git: gitOf({ head: 'feature/hoan-thien' }), want: false },
+      { name: 'blob HEAD có dòng Trạng thái khác → không', git: gitOf({ show: designText('- Trạng thái: draft') }), want: false },
+      { name: 'git show lỗi → không', git: gitOf({ showThrows: true }), want: false },
+      { name: 'nhánh feature/<slug> là tổ tiên (nguồn cũ) → vẫn đánh dấu', git: gitOf({ head: 'feature/hoan-thien', show: designText('- Trạng thái: draft'), ancestor: true }), want: true },
+    ];
+    for (const c of cases) {
+      const r = listOpenRequests({ docsRoot: reqRoot, git: c.git }).find((x) => x.name === name);
+      ok(r?.suspectMerged === c.want, `AC1.6: nghi đã merge nguồn hai — ${c.name}`);
+    }
   } finally {
     fs.rmSync(reqRoot, { recursive: true, force: true });
   }
