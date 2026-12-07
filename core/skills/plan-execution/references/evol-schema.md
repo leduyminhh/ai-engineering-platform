@@ -24,7 +24,7 @@ ghi file nằm ở `self-review.md`; file này chỉ mô tả dạng dòng, ràn
 
 ## Thứ tự dòng
 
-1. Dòng đầu là `measure`. `validate` báo lỗi nếu dòng đầu không phải `measure`.
+1. Dòng đầu là `measure`. `validate` báo lỗi nếu dòng đầu không phải `measure`, và cũng báo lỗi với file không có dòng nào; `append` từ chối file như vậy.
 2. Mọi dòng `measure` đứng trước mọi dòng `incident`. Một dòng `measure` đặt sau một `incident` là lỗi.
 3. Mỗi dòng là một đối tượng JSON trên một dòng. Dòng trống bị bỏ qua khi đọc file; số dòng trong thông báo lỗi đếm sau khi bỏ dòng trống.
 4. File không có sự cố thì chỉ có dòng `measure`; đây là dạng ghi khi người dùng bỏ qua tự rà soát (`skipped: true`).
@@ -96,9 +96,9 @@ Ví dụ một dòng incident (loại và nhóm lấy từ `evol-taxonomy.json`)
 `evol.mjs validate <file>` kiểm từng dòng và in mỗi lỗi kèm số dòng; mỗi sự cố sai chỉ báo một lỗi.
 
 - Dòng không phải JSON, hoặc không phải đối tượng JSON.
-- Dòng đầu không phải `measure`; `measure` đứng sau `incident`.
+- Dòng đầu không phải `measure`, kể cả file không có dòng nào (rỗng hoặc chỉ dòng trống: lỗi "file rỗng"); `measure` đứng sau `incident`.
 - `type` ngoài `measure` và `incident`.
-- `measure`: `schema` khác `1`; `taxonomy` khác `version` của bảng; `workflow` ngoài `feature|bugfix`; `source` ngoài `ledger|diff`; `versionSource` sai; `skipped` không phải boolean.
+- `measure`: `schema` khác `1`; `taxonomy` khác `version` của bảng; `workflow` ngoài `feature|bugfix`; `source` ngoài `ledger|diff`; `versionSource` sai; `skipped` không phải boolean; `request` không phải chuỗi không rỗng; `date` không phải ngày `YYYY-MM-DD` có thật; `core` không phải chuỗi hay `null`; `plugins` không phải đối tượng; một trong `tasks`, `review2plus`, `rulings`, `outsideFiles`, `minorDeferred` không phải số nguyên không âm (bỏ qua năm khoá đếm này khi `skipped: true`).
 - `incident`: `category` không có trong bảng; `group` không khớp; `id` rỗng; `severity`, `confirm` hay `origin` ngoài tập cho phép; `safety` không phải boolean; cặp `origin`/`category` sai; `cause.kind` hay `cause.id` sai; `evidence` rỗng, dài quá 200 ký tự, có backtick hay xuống dòng; `proposal` rỗng.
 
 Thoát 0 khi không có lỗi, thoát 1 khi có lỗi.

@@ -26,6 +26,12 @@ export function loadTaxonomy(file = TAXONOMY_FILE) {
 }
 
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+const MEASURE_COUNTS = ['tasks', 'review2plus', 'rulings', 'outsideFiles', 'minorDeferred'];
+// Chuỗi YYYY-MM-DD phải quay vòng đúng qua Date: loại 2026-13-40.
+const isIsoDate = (s) => {
+  const t = /^\d{4}-\d{2}-\d{2}$/.test(s) ? Date.parse(`${s}T00:00:00Z`) : NaN;
+  return !Number.isNaN(t) && new Date(t).toISOString().slice(0, 10) === s;
+};
 
 function checkMeasure(o, taxonomy) {
   if (o.schema !== 1) return 'measure: schema phải là 1';
@@ -34,6 +40,15 @@ function checkMeasure(o, taxonomy) {
   if (!['ledger', 'diff'].includes(o.source)) return 'measure: source phải là ledger hoặc diff';
   if (!['plugin-json', 'installed', 'none'].includes(o.versionSource)) return 'measure: versionSource sai';
   if (typeof o.skipped !== 'boolean') return 'measure: skipped phải là boolean';
+  if (typeof o.request !== 'string' || !o.request) return 'measure: request phải là chuỗi không rỗng';
+  if (typeof o.date !== 'string' || !isIsoDate(o.date)) return 'measure: date phải là ngày YYYY-MM-DD có thật';
+  // Dòng đã đổi skipped: true là dạng người dùng bỏ qua tự rà soát; số đếm không bắt buộc ở dạng đó.
+  if (!o.skipped) {
+    const bad = MEASURE_COUNTS.find((k) => !Number.isInteger(o[k]) || o[k] < 0);
+    if (bad) return `measure: ${bad} phải là số nguyên không âm`;
+  }
+  if (o.core !== null && typeof o.core !== 'string') return 'measure: core phải là chuỗi hoặc null';
+  if (!isObj(o.plugins)) return 'measure: plugins phải là đối tượng';
   return null;
 }
 
@@ -60,6 +75,7 @@ function checkIncident(o, taxonomy) {
 export function validateLines(lines, taxonomy) {
   const errors = [];
   let seenIncident = false;
+  if (!lines.length) errors.push({ line: 1, msg: 'file rỗng: thiếu dòng measure' });
   lines.forEach((text, i) => {
     const line = i + 1;
     const err = (msg) => errors.push({ line, msg });
