@@ -40,7 +40,7 @@ Thành công (đo được):
 - `workflows/bugfix/WORKFLOW.md`: có bước kết thúc riêng (Bước 8 Review, Bước 9 Commit ⏸), không dùng `finish.md`; chỉ gọi `plan-execution` để lấy `ask-user.md`.
 - `.claude/skills/aip-add-content` là skill dự án duy nhất hiện có (không ship).
 - Request `2026-12-07-request-closure-hygiene` (design, chưa duyệt): R6 giữ `brief/requirement/design/plan/research.md` trong thư mục request, W27 cảnh báo file làm việc còn sót.
-- [research.md](research.md): chuẩn và project tham khảo (MAST, ACE, GEPA, skill-creator, LangSmith/Braintrust, SRE postmortem, OTel GenAI, telemetry VS Code). Không có chuẩn chung cho bản ghi sự cố của agent; mọi số liệu trong đó lấy từ trích đoạn tìm kiếm.
+- [research/standards.md](research/standards.md): chuẩn và project tham khảo (MAST, ACE, GEPA, skill-creator, LangSmith/Braintrust, SRE postmortem, OTel GenAI, telemetry VS Code). Không có chuẩn chung cho bản ghi sự cố của agent; mọi số liệu trong đó lấy từ trích đoạn tìm kiếm.
 - Hội thoại 2026-12-07: chấm project backend, bốn lỗ hổng, demo trang review 4 tab.
 
 Chưa xem: prompt review cuối chi tiết; cách `gate-stop.mjs` đọc trạng thái phiên (để hook nhắc dùng lại); cấu trúc `evals/` sâu hơn README.

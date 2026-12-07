@@ -1,6 +1,6 @@
 # Thiết kế: đóng request sạch sau merge
 - Ngày: 2026-12-07
-- Trạng thái: in-progress — nhánh feature/request-closure-hygiene
+- Trạng thái: merged df1a4b74
 - Requirement: [requirement.md](requirement.md)
 ## Vấn đề và lý do
 Chấm một project backend Java đã dùng aip thấy bốn lỗ hổng (mục 1–4). Mỗi lỗ hổng là một việc aip biết nhắc nhưng không kiểm sau đó. Mục 5 là nhu cầu người dùng nêu thêm sau khi xem repo aip.

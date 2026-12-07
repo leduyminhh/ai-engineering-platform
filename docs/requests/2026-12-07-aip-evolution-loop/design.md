@@ -1,10 +1,10 @@
 # Thiết kế: Vòng tiến hoá aip từ lỗi thật của các project
 - Ngày: 2026-12-07
-- Trạng thái: in-progress — nhánh claude/aip-evolution-loop-edc556
+- Trạng thái: in-progress — part 01 đã merge 07ac162d, part 02 có plan duyệt, chưa chạy
 - Requirement: [requirement.md](requirement.md)
 
 ## Vấn đề và lý do
-aip chạy trên nhiều project và nhiều máy nhưng không ghi lại chính nó sai ở đâu: bỏ cổng, gọi sai skill, review bỏ sót bug, hook chặn nhầm, docs lệch, request không được đóng. Lỗi chỉ lộ khi người dùng tình cờ chấm một project (lần chấm backend Java ngày 2026-12-07 thành request `2026-12-07-request-closure-hygiene`). Không có dữ liệu để biết lỗi nào lặp lại, ở skill nào, và bản sửa có làm lỗi giảm không. Request `2026-11-11-skill-enrichment-from-usage` đã làm đúng vòng này một lần bằng tay (23 ledger, 229 `Ruling:`); `scripts/ledger-metrics.mjs` ra đời từ đó. Thành quy trình thì mỗi request tự đóng góp dữ liệu. Chi tiết: [brief.md](brief.md), [research.md](research.md).
+aip chạy trên nhiều project và nhiều máy nhưng không ghi lại chính nó sai ở đâu: bỏ cổng, gọi sai skill, review bỏ sót bug, hook chặn nhầm, docs lệch, request không được đóng. Lỗi chỉ lộ khi người dùng tình cờ chấm một project (lần chấm backend Java ngày 2026-12-07 thành request `2026-12-07-request-closure-hygiene`). Không có dữ liệu để biết lỗi nào lặp lại, ở skill nào, và bản sửa có làm lỗi giảm không. Request `2026-11-11-skill-enrichment-from-usage` đã làm đúng vòng này một lần bằng tay (23 ledger, 229 `Ruling:`); `scripts/ledger-metrics.mjs` ra đời từ đó. Thành quy trình thì mỗi request tự đóng góp dữ liệu. Chi tiết: [brief.md](brief.md), [research/standards.md](research/standards.md).
 
 ## Quyết định đã chốt
 Từ brief đã duyệt, không mở lại:
@@ -117,7 +117,7 @@ Trong `check-request.mjs`, cạnh khối W15/W16 đã dùng `requestStatusToken`
 ## Bảng part
 | Part | Phụ thuộc | Song song | Trạng thái |
 |---|---|---|---|
-| 01-self-review | — | — | đang làm |
+| 01-self-review | — | — | merged 07ac162d |
 | 02-aip-evolve | 01-self-review | — | chưa làm |
 
 Part 02 nên chạy sau khi đã có vài `evol.jsonl` thật từ part 01 (brief); thứ tự tuần tự vì cả hai part ghi `plugins/_versions.lock.json` và part 02 đọc schema của part 01.

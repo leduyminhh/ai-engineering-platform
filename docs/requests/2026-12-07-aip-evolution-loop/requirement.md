@@ -4,7 +4,7 @@
 Cuối mỗi request đi hết `plan-execution` hoặc `workflow-bugfix`, aip PHẢI chạy một bước tự rà soát gồm năm bước, để người dùng xác nhận các lỗi của chính aip, và ghi kết quả vào `docs/requests/<request>/evol.jsonl` (đã commit cùng nhánh). Một skill dự án `aip-evolve` PHẢI đọc các `evol.jsonl` từ nhiều project, gom cụm lỗi, xếp hạng và đề xuất brief nâng cấp, mà không đưa dữ liệu thô của project vào repo aip.
 
 ## Bối cảnh
-- Brief đã duyệt: [brief.md](brief.md); nguồn tham khảo: [research.md](research.md). Mọi quyết định trong brief (hướng A, năm bước, bảng phân loại ba nhóm MAST, vị trí `evol.jsonl`, hook chỉ nhắc, hai part) được giữ nguyên.
+- Brief đã duyệt: [brief.md](brief.md); nguồn tham khảo: [research/standards.md](research/standards.md). Mọi quyết định trong brief (hướng A, năm bước, bảng phân loại ba nhóm MAST, vị trí `evol.jsonl`, hook chỉ nhắc, hai part) được giữ nguyên.
 - Request chia hai part tuần tự: part 01 (R1, R2, R3, R6) là MVP có dữ liệu thật; part 02 (R4, R5) làm sau khi đã có vài `evol.jsonl` thật. Tab "Lỗi của aip" (R5) chỉ làm khi part 02 của `2026-12-07-request-closure-hygiene` đã merge.
 - Phối hợp với `2026-12-07-request-closure-hygiene` (checkout chính, nhánh `feature/request-closure-hygiene`): phiên đó sở hữu W25–W27 và danh sách file được giữ (R6/W27) của nó; request này dùng cảnh báo từ W28. Cả hai bump `core/.manifest.json` và `plugins/_versions.lock.json`.
 - `.aip/` bị git-ignore và aip cài trên nhiều máy, nên bản ghi nằm trong thư mục request; repo aip chỉ giữ số liệu tổng hợp.
@@ -12,7 +12,7 @@ Cuối mỗi request đi hết `plan-execution` hoặc `workflow-bugfix`, aip PH
 ## Ràng buộc
 - Zero dependency, Node thuần, UTF-8 không BOM, LF; văn bản cho người đọc bằng tiếng Việt có dấu.
 - Không ghi `evol.jsonl` khi người dùng chưa xác nhận; bước tự rà soát không chặn merge khi người dùng chọn bỏ qua.
-- Không có chuẩn chung cho bản ghi sự cố của agent; số liệu trong `research.md` lấy từ trích đoạn tìm kiếm, chưa kiểm.
+- Không có chuẩn chung cho bản ghi sự cố của agent; số liệu trong `research/standards.md` lấy từ trích đoạn tìm kiếm, chưa kiểm.
 - Hook mới không chặn phiên: lỗi nội bộ thì im lặng (fail-open).
 - Giữ nguyên: nhánh chặn của `gate-stop.mjs` (sửa code mà chưa chạy test), nội dung `SessionStart`, cảnh báo W1–W24 của `check-request.mjs`, 9 bước của `workflow-bugfix` và `graph.json`, cách merge local của `finish.md` khi người dùng bỏ qua tự rà soát.
 
