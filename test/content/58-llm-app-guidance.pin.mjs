@@ -134,4 +134,10 @@ export default async function run({ ok, ctx }) {
   const index = S.buildIndex(S.loadRoutingDocs());
   const top1 = routing.positive.slice(4).filter((p) => S.rank(index, p)[0].id === 'backend-llm-integration').length;
   ok(top1 >= 1, `AC3.3: ít nhất một prompt mới xếp hạng 1 (${top1}/2)`);
+
+  // Request 2026-12-07-security-review-llm-area: workflow chọn được vùng LLM ở Bước 2 và bảng ánh xạ nối tới mục 6.
+  const secStep2 = section(read('workflows', 'security-review', 'WORKFLOW.md'), '### Bước 2', '### Bước 3');
+  ok(secStep2.includes('security misconfiguration, logging, LLM}'), 'security-review-llm-area AC1.1: Bước 2 có vùng LLM');
+  ok(areas.includes('Workflow chia 9 vùng') && areas.includes('| LLM | 6. Ứng dụng gọi LLM (nạp khi code gọi model) |')
+    && !areas.includes('không có vùng tương ứng ở workflow'), 'security-review-llm-area AC1.2: bảng ánh xạ nối vùng LLM với mục 6');
 }
