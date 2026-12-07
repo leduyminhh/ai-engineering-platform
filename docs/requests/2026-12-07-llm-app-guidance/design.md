@@ -136,3 +136,12 @@ Không có test mới vì đây là thay đổi nội dung tài liệu; hai cont
 - **Nội dung pattern agent dưới plugin backend** dù không riêng backend (đánh đổi của hướng A, đã nhận).
 - **Test đỏ sẵn:** `P4e AC1.3` ở thư mục repo chính do `.claude/aip-gate.json` cục bộ; AC5.4 chấp nhận riêng ca này.
 - **[giả định]** Bản nháp `description` chỉ là điểm khởi đầu; kết quả routing thật chỉ biết khi chạy `routing-score.mjs`.
+
+## Quyết định lúc thực thi
+- **`description` 450 ký tự, câu đầu 193.** Contract `40-conventions` đòi ≤ 450 và câu đầu ≤ 200, chặt hơn mốc ≤ 500 của AC3.1. Bản nháp ở mục A làm hai prompt cũ trượt (172/229); bản chốt giữ "thử lại có backoff khi giới hạn tốc độ", "usage token", bỏ "retry dựa SDK". Đo: `node scripts/routing-score.mjs` → positive 175/229 (76%), negative 159/167 (95%), khoá không đổi, không còn biên.
+- **AC3.3.** Cả hai prompt positive mới trượt hạng 1 (JSON lệch khuôn → `aip-status`, nội dung web khách dán → `engineering-writing-style`), kể cả bản viết lại dùng chữ LLM/JSON/schema. Vế Then (exit 0, không tụt khoá) đạt nhờ một prompt cũ lên hạng 1; câu "ít nhất một prompt mới phải ở hạng 1" được đọc là suy ra từ baseline. Không viết prompt cho trúng để giữ nguyên tắc viết mù.
+- **AC3.1.** Tín hiệu agent/context nằm ở phần liệt kê trước "Dùng khi" như bản nháp mục A; tool_use và prompt injection nằm trong cụm trích dẫn.
+- **AC1.4.** Ngưỡng ≥ 7 H2 của `tool-design.md`, `llm-evals.md` gồm `## Mục lục`; hai file dưới 100 dòng nên 6 H2 đúng 6 chủ đề là đủ (pin 58 kiểm ≥ 6).
+- **Retry của SDK.** Hành vi retry 429, không retry giữa stream và 429 trần chi tiêu không có retry-after ghi theo SDK và docs của Anthropic (trang "Errors", "Rate limits"); nhà cung cấp khác gắn `[Unverified]`.
+- **Mục 9 của `agent-patterns.md`** trỏ trang "Handle tool calls" và "Context editing" vì chưa đọc trang Agent SDK; câu "để SDK lo vòng lặp" gắn `[Unverified]`.
+- **Test đỏ sẵn thứ hai:** `hook-copy-alias-brace AC3.4` (ngưỡng 1 giây) đỏ theo tải máy ở vài lần chạy; nhánh không đổi `core/`.
