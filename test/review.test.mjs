@@ -44,7 +44,7 @@ try {
   req(root, '2026-12-07-approved', { 'design.md': design('approved') });
   req(root, '2026-12-08-clean-a', { 'design.md': design('merged aaaaaaa') });
   req(root, '2026-12-09-clean-b', { 'design.md': design('merged bbbbbbb') });
-  req(root, '_TEMPLATE', { 'design.md': design('draft') });
+  req(root, '_TEMPLATE', { 'design.md': design(null) });
   write(root, 'docs/requests/README.md', 'không phải thư mục');
   write(root, 'docs/decisions/0001-x.md', '# ADR\n- Trạng thái: Proposed\n');
   write(root, 'docs/decisions/0002-y.md', '# ADR\n- Trạng thái: Accepted\n');
@@ -68,12 +68,15 @@ try {
   try {
     req(r, '2026-12-01-has-ledger', { 'design.md': design('in-progress — nhánh feature/has-ledger') });
     req(r, '2026-12-02-no-ledger', { 'design.md': design('approved') });
+    req(r, '2026-12-04-done-ledger', { 'design.md': design('approved') });
     req(r, '2026-12-03-minors', { 'design.md': design('merged abc1234', '## Minor còn mở\n- một\n- hai (đã sửa abc1234)\n## Khác\n- không tính\n') });
     write(r, '.aip/runs/2026-12-01-has-ledger/02-x/progress.md', 'Blocked: thiếu quyền\n');
+    write(r, '.aip/runs/2026-12-04-done-ledger/root/progress.md', 'Plan: complete\n');
     const asked = [];
     const m = build(r, { buildStatus: ({ request }) => { asked.push(request); return { needs: [{ part: '02-x', state: 'blocked', reason: 'thiếu quyền' }, { part: '03-y', state: 'stale', reason: 'im lặng' }] }; } });
-    ok(JSON.stringify(asked) === JSON.stringify(['2026-12-01-has-ledger']), `AC5.1: chỉ hỏi buildStatus cho request có ledger (nhận ${asked})`);
-    ok(m.action.filter((a) => a.kind === 'Part vướng').length === 1 && m.action.find((a) => a.kind === 'Part vướng').todo.includes('thiếu quyền'), 'AC5.1: đúng một mục Part vướng (state blocked)');
+    ok(JSON.stringify(asked) === JSON.stringify(['2026-12-01-has-ledger']), `AC5.1: chỉ hỏi buildStatus cho request có ledger dở, không hỏi request có Plan: complete (nhận ${asked})`);
+    const stuck = m.action.filter((a) => a.kind === 'Part vướng');
+    ok(stuck.length === 2 && stuck.some((a) => a.todo.includes('thiếu quyền')) && stuck.some((a) => a.item === 'part 03-y'), `AC5.1: mỗi phần tử needs (blocked và stale) là một mục Part vướng (nhận ${stuck.length})`);
     const minors = m.action.filter((a) => a.kind === 'Minor còn mở');
     ok(minors.length === 1 && minors[0].request === '2026-12-03-minors' && /1 /.test(minors[0].todo), 'AC5.1: một mục Minor còn mở, bỏ dòng đã sửa và dòng ngoài mục');
   } finally { fs.rmSync(r, { recursive: true, force: true }); }

@@ -10,14 +10,13 @@ const tryGit = (git, args, cwd) => { try { return git(args, cwd); } catch { retu
 const STATUS_PREFIX_RE = /^-\s+Trạng thái\s*:\s*/;
 const ADR_LINK_RE = /decisions\/(\d{4}-[^)#\s]+\.md)/g;
 
-// Dòng Trạng thái lấy từ design.md; không có design thì requirement.md rồi brief.md.
 function readRequest(docsRoot, name) {
   const dir = path.join(docsRoot, 'docs', 'requests', name);
   const texts = ['design.md', 'requirement.md', 'brief.md'].map((f) => readText(path.join(dir, f)));
   const [design] = texts;
   const line = texts.flatMap((t) => linesOf(t ?? '')).find((l) => requestStatusToken(l) !== null);
   let strays = [];
-  try { strays = strayRequestFiles(dir); } catch { /* thư mục đọc không được: coi như không có file sót */ }
+  try { strays = strayRequestFiles(dir); } catch { /* thư mục không đọc được thì không có gì để báo sót */ }
   const minorSection = (design?.split(/^## Minor còn mở\s*$/m)[1] ?? '').split(/^## /m)[0];
   return {
     name, dir, token: line ? requestStatusToken(line) : null, statusLine: line ? line.replace(STATUS_PREFIX_RE, '').trim() : null,
@@ -42,8 +41,8 @@ export function buildReview({ docsRoot, runsRoot, git, buildStatus, now = Date.n
     const ledgerDir = path.join(runsRoot, '.aip', 'runs', r.name);
     if (!fs.existsSync(ledgerDir) || /^Plan: complete\s*$/m.test(readText(path.join(ledgerDir, 'root', 'progress.md')) ?? '')) return [];
     let needs = [];
-    try { needs = buildStatus({ docsRoot, runsRoot, request: r.name, now, git }).needs; } catch { /* không dựng được trạng thái: bỏ qua request này */ }
-    return needs.filter((n) => n.state === 'blocked').map((n) => item('Part vướng', `part ${n.part}`, r.name, n.reason));
+    try { needs = buildStatus({ docsRoot, runsRoot, request: r.name, now, git }).needs; } catch { /* buildStatus hỏng thì bỏ request này, không làm sập cả trang */ }
+    return needs.map((n) => item('Part vướng', `part ${n.part}`, r.name, n.reason));
   });
 
   const action = [
