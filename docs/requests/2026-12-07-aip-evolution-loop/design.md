@@ -117,10 +117,21 @@ Trong `check-request.mjs`, cạnh khối W15/W16 đã dùng `requestStatusToken`
 ## Bảng part
 | Part | Phụ thuộc | Song song | Trạng thái |
 |---|---|---|---|
-| 01-self-review | — | — | đang làm |
+| 01-self-review | — | — | xong |
 | 02-aip-evolve | 01-self-review | — | chưa làm |
 
 Part 02 nên chạy sau khi đã có vài `evol.jsonl` thật từ part 01 (brief); thứ tự tuần tự vì cả hai part ghi `plugins/_versions.lock.json` và part 02 đọc schema của part 01.
+
+## Quyết định khi thực thi part 01
+Chép từ ledger (`.aip/` không vào nhánh); mỗi dòng là quyết định của session chính, chờ người dùng xác nhận ở G3:
+- Ngoài AC, đổi hành vi (chuyển G3): `validate`/`append` nhận file `evol.jsonl` chỉ có dòng trống; thêm lỗi "file rỗng" sẽ đổi hành vi `validate`. File rỗng làm W28 và hook im lặng mà không có số đo, rủi ro thấp vì `measure` luôn sinh ít nhất một dòng.
+- `append` kiểm đường dẫn theo hậu tố `docs/requests/<request>` và từ chối đường dẫn chứa `.aip` (không phân biệt hoa thường), không neo vào gốc project: AC2.6 chỉ đòi nằm trong `docs/requests/<request>/`, worktree dưới `.claude/worktrees/` phải được nhận; gọi sai `requestDir` chỉ tạo thư mục rác.
+- Task 4: bugfix viết test hồi quy trước làm oracle đỏ, fixer chỉ sửa code (`backend-fixer`/`frontend-fixer` cấm đụng test); AC1.3 vẫn đạt vì commit gồm test hồi quy và bản sửa.
+- Task 4 sửa thêm `workflows/feature/references/finish-branch.md` (ngoài `**Files:**`): dòng đó còn nói G3 nêu hai commit, mâu thuẫn AC2.7.
+- AC3.6 (`EVOL_SINCE` của hook bằng `check-request.mjs`) chuyển từ task 5 sang task 6, vì hằng số chỉ có ở task 6; test contract khối 7b so hai giá trị.
+- Review cuối: thư mục request bugfix chỉ được dùng lại khi không có ledger `.aip/runs/<request>/` và chưa có `evol.jsonl`, nếu không thì tạo `<ngày>-fix-<slug>/`; câu hỏi chạy eval có model không có thẻ riêng (chỉ chạy khi người dùng nói rõ trong chat).
+- Bản `core` 1.39.1 / `workflows` 3.21.1 (khoá versions đã cập nhật). Kiểm lại số bản khi gộp với closure-hygiene.
+- Chưa làm: kiểm hiển thị thật của `systemMessage` (kế hoạch part 01 không có bước này) và tự rà soát cho chính request này (`EVOL_SINCE` là 2026-12-08, request này tạo 2026-12-07).
 
 ## Ảnh hưởng spec
 - evolution: thêm R1, thêm R2, thêm R3, thêm R4, thêm R5
