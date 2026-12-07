@@ -24,11 +24,13 @@ Cách làm:
    nguy hiểm hay file bí mật, push hoặc merge không qua cổng, lệnh phá huỷ); ngược lại `false`.
 5. `proposal`: một câu đề xuất sửa cục bộ trong artifact đó.
 6. `origin`: `grader`. `confirm`: `đồng ý` (session đổi theo câu trả lời ở thẻ G3).
-7. Không có lỗi của aip thì không trả dòng nào.
+7. `id`: chuỗi không rỗng, duy nhất trong khối này (`i1`, `i2`, ...).
+8. Không có lỗi của aip thì không trả dòng incident nào.
 
-Trả đúng một khối, mỗi dòng một đối tượng JSON theo schema, không thêm văn bản khác:
+Trả hai phần: (a) các dòng incident, mỗi dòng một đối tượng JSON theo schema, không thêm văn bản trong phần này:
 {"type":"incident",...}
+(b) sau một dòng trống, một dòng ghi chú cho session (không phải JSON, không đưa vào evol.jsonl):
 declined_to_judge: [{"muc": "<điều bỏ qua>", "ly_do": "<lý do>"}]
 ```
 
-Dòng `measure` không do subagent này viết; session ghép các dòng incident vào file tạm rồi chạy `evol.mjs validate` trước khi append.
+Dòng `measure` không do subagent này viết; session chỉ lấy phần (a), ghép vào file tạm rồi chạy `evol.mjs validate` trước khi append.

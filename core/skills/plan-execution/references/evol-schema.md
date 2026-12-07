@@ -26,7 +26,7 @@ ghi file nằm ở `self-review.md`; file này chỉ mô tả dạng dòng, ràn
 
 1. Dòng đầu là `measure`. `validate` báo lỗi nếu dòng đầu không phải `measure`.
 2. Mọi dòng `measure` đứng trước mọi dòng `incident`. Một dòng `measure` đặt sau một `incident` là lỗi.
-3. Mỗi dòng là một đối tượng JSON trên một dòng. Dòng trống bị bỏ qua khi đọc file.
+3. Mỗi dòng là một đối tượng JSON trên một dòng. Dòng trống bị bỏ qua khi đọc file; số dòng trong thông báo lỗi đếm sau khi bỏ dòng trống.
 4. File không có sự cố thì chỉ có dòng `measure`; đây là dạng ghi khi người dùng bỏ qua tự rà soát (`skipped: true`).
 
 ## Dòng measure
@@ -53,8 +53,8 @@ Sinh bởi `evol.mjs measure`; session chỉ đổi `skipped` khi người dùng
 | `checkWarnings` | mảng chuỗi `W<n>` | Mã cảnh báo của `check-request.mjs`, không trùng, tăng dần; `[]` khi thư mục không có `design.md` hoặc `requirement.md` |
 | `core` | chuỗi hoặc `null` | Version của core; `null` khi không đọc được |
 | `plugins` | object `{id: version}` | Version các plugin khác (không gồm core); `{}` khi không đọc được |
-| `versionSource` | `plugin-json`, `installed` hoặc `none` | Nguồn của `core` và `plugins`; xem "Nguồn số version" |
-| `skipped` | boolean | `measure` trả `false`; `true` khi người dùng chọn bỏ qua tự rà soát hoặc subagent lỗi |
+| `versionSource` | `plugin-json`, `installed` hoặc `none` | Nguồn của `core`; `plugins` luôn lấy từ `installed_plugins.json`; xem "Nguồn số version" |
+| `skipped` | boolean | `measure` trả `false`; session tự đổi thành `true` trong file tạm khi người dùng bỏ qua tự rà soát hoặc bước chấm lỗi (bước 5) lỗi |
 
 Ví dụ một dòng ledger (một part):
 

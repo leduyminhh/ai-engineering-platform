@@ -7,7 +7,7 @@ Quét độc lập nhánh <nhánh feature> để tìm bug mà review trước đ
 
 Đầu vào, chỉ có ba mục này:
 - diff cả nhánh: <đường dẫn file chứa output của git diff <MERGE_BASE>..HEAD>.
-- AC: các AC trong <docs/requests/<request>/design.md>.
+- AC: các AC trong <docs/requests/<request>/requirement.md nếu có, ngược lại design.md>.
 - Danh sách file đã đổi: <đường dẫn file danh sách, mỗi file một dòng>.
 
 Không đọc kết luận của review cuối, finding của review từng task, ledger hay báo cáo của implementer. Nếu những thứ đó xuất hiện trong đầu vào, bỏ qua chúng.

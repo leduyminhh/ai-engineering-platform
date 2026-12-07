@@ -37,8 +37,9 @@ Mỗi bước có giới hạn riêng, không mở rộng sang bước khác. M�
 ### 2. Sửa bug thật
 
 - Chỉ sửa bug tái hiện được. Với mỗi bug, session chính chạy một lệnh hoặc một test để tái hiện.
-- Tái hiện được: giao `backend-fixer` (phần backend) hoặc `frontend-fixer` (phần frontend) sửa, kèm một test hồi quy cho đúng bug đó.
-  Session chính commit qua `git-workflow`.
+- Tái hiện được: viết trước một test hồi quy cho đúng bug đó làm oracle đỏ (session chính, hoặc `backend-test-writer` /
+  `frontend-test-writer`), rồi giao `backend-fixer` (phần backend) hoặc `frontend-fixer` (phần frontend) sửa code trong file đã
+  khoanh; fixer không đụng test. Session chính commit test và bản sửa qua `git-workflow`.
 - Không tái hiện được: không sửa. Ghi bug đó là `nghi ngờ` và đưa vào thẻ G3.
 
 ### 3. Review diff sửa
@@ -51,10 +52,13 @@ Mỗi bước có giới hạn riêng, không mở rộng sang bước khác. M�
 
 - Chỉ chạy: test của project (full suite của component bị chạm, như `finish.md` bước 4), `check-request.mjs` trên thư mục request,
   và `eval-baseline compare --plugin <id>` (script của repo aip, chạy khi repo có `evals/`).
-- Eval tất định không gọi model.
+- Eval tất định không gọi model. `eval-baseline compare` chỉ đọc report và mốc có sẵn (`evals/baseline/<plugin>.json`, report
+  `latest.json`): thoát 0 là đạt; thoát 3 (thiếu mốc hoặc report) là không áp dụng, không phải sự cố; thoát 2 là cần chạy lại,
+  chỉ nêu vào thẻ G3, chưa phải sự cố.
 - Eval có model chỉ chạy khi người dùng chọn ở thẻ hỏi của bước này (theo `ask-user.md`), và luôn kèm `--max-cost-usd`:
-  `eval-run.mjs --plugin <id> --max-cost-usd <usd>` (script của repo aip). Mặc định không chạy.
-- Eval tụt (`eval-baseline compare` trả 2 rồi chạy lại mà trả 1, tức trượt) thành sự cố `eval-tut` (xem "Sự cố tự động").
+  `eval-run.mjs --plugin <id> --max-cost-usd <usd>` (script của repo aip). Mặc định không chạy. Khi người dùng chọn chạy,
+  chạy lại rồi `eval-baseline compare --rerun`.
+- Eval tụt (`eval-baseline compare --rerun` thoát 1, tức trượt sau chạy lại) thành sự cố `eval-tut` (xem "Sự cố tự động").
 
 ### 5. Chấm lỗi của aip
 
@@ -93,8 +97,8 @@ Câu trả lời tự viết theo `ask-user.md` (quy tắc 5) được áp dụn
 
 Chỉ ghi sau khi người dùng xác nhận. Quy trình chung:
 
-1. `node <thư mục skill plan-execution>/scripts/evol.mjs measure <requestDir>` (một dòng cho mỗi part có ledger; `--base <ref>` khi
-   không có `master`/`main`/`develop`) cộng các dòng `incident` đã có `confirm`. Gom mọi dòng vào một file tạm đặt ngoài cây
+1. `node <thư mục skill plan-execution>/scripts/evol.mjs measure <requestDir>` (một dòng cho mỗi part có ledger; `--base <ref>` chỉ dùng khi
+   nguồn là diff và không có `master`/`main`/`develop`) cộng các dòng `incident` đã có `confirm`. Gom mọi dòng vào một file tạm đặt ngoài cây
    làm việc, không commit file tạm.
 2. `node <thư mục skill plan-execution>/scripts/evol.mjs validate <file tạm>`; lỗi thì sửa file tạm và validate lại.
 3. `node <thư mục skill plan-execution>/scripts/evol.mjs append <requestDir> <file tạm> --confirmed`, một lần duy nhất.
@@ -120,9 +124,12 @@ Sự cố tự động vẫn đi qua thẻ G3 và chịu cùng câu trả lời 
 
 ## Lỗi subagent
 
-Subagent ở bước 1, 3 hoặc 5 lỗi, hết thời gian, hoặc trả không đúng định dạng: dừng phần tự rà soát đó và ghi
-`skipped: true`. Evol.jsonl chỉ có dòng `measure` với `skipped: true`, không có `incident`. Nêu lỗi bằng một dòng trong thẻ G3.
-Lỗi subagent không chặn merge.
+Subagent lỗi, hết thời gian, hoặc trả không đúng định dạng:
+
+- Bước 5 (chấm lỗi): dừng, đặt `skipped` thành `true` trong dòng `measure` ở file tạm (`evol.mjs` không có cờ `--skipped`).
+  Evol.jsonl chỉ có dòng `measure` với `skipped: true`, không có `incident`.
+- Bước 1 hoặc 3: bỏ phần đó, giữ kết quả các bước đã xong (sự cố `review-bo-sot` của bug đã sửa không mất), vẫn chạy bước 4 và 5.
+- Mọi trường hợp nêu lỗi bằng một dòng trong thẻ G3. Lỗi subagent không chặn merge.
 
 ## Biến thể bugfix
 
