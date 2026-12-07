@@ -71,13 +71,33 @@ function specLinesOf({ rows, rText }, request) {
 }
 
 // Việc đã giao đọc từ commit merge (commit của nhánh = parent 2); không đọc được thì 'unreadable', không ném.
-function deliveredOf({ hash, acs, git, cwd }) {
+// Mỗi lệnh git là một tiến trình (~55 ms trên Windows): gom cha và danh sách file của mọi commit merge vào hai lệnh,
+// còn thiếu/lỗi thì deliveredOf tự chạy lại từng lệnh riêng cho commit đó.
+function batchGit(git, hashes, cwd) {
+  const parents = new Map();
+  const names = new Map();
+  if (!hashes.length) return { parents, names };
+  const byPrefix = (h) => (full) => full.startsWith(h);
+  const revs = tryGit(git, ['rev-list', '--parents', '--no-walk=unsorted', ...hashes], cwd);
+  const log = tryGit(git, ['log', '--no-walk=unsorted', '--first-parent', '-m', '--name-only', '--format=%x1e%H', ...hashes], cwd);
+  const revRows = (revs ?? '').split('\n').map((l) => l.split(' ').filter(Boolean)).filter((p) => p.length);
+  const logRows = (log ?? '').split('\x1e').map((b) => b.split('\n').filter(Boolean)).filter((p) => p.length);
+  for (const h of hashes) {
+    const rev = revRows.find((p) => byPrefix(h)(p[0]));
+    if (rev) parents.set(h, rev);
+    const row = logRows.find((p) => byPrefix(h)(p[0]));
+    if (row) names.set(h, row.slice(1).join('\n'));
+  }
+  return { parents, names };
+}
+
+function deliveredOf({ hash, acs, git, cwd, pre }) {
   if (!hash) return 'unreadable';
   const run = (...args) => tryGit(git, args, cwd);
-  const parents = run('rev-list', '--parents', '-n1', hash)?.split(' ').filter(Boolean);
+  const parents = (pre?.parents.get(hash) ?? run('rev-list', '--parents', '-n1', hash)?.split(' ').filter(Boolean));
   if (!parents?.length) return 'unreadable';
   const log = run('log', '--no-merges', '--format=%s%x1f%b%x1e', ...(parents.length >= 3 ? [`${hash}^1..${hash}^2`] : ['-1', hash]));
-  const names = run('diff', '--name-only', `${hash}^1`, hash);
+  const names = pre?.names.get(hash) ?? run('diff', '--name-only', `${hash}^1`, hash);
   if (log === null || names === null) return 'unreadable';
   const entries = log.split('\x1e').map((e) => e.trim()).filter(Boolean).map((e) => e.split('\x1f'));
   const groups = {};
@@ -159,9 +179,11 @@ export function buildReview({ docsRoot, runsRoot, git, buildStatus, now = Date.n
   const open = requests.filter((r) => ['draft', 'approved', 'in-progress'].includes(r.token) && !unclosed.some((u) => u.r === r)).sort(newestFirst)
     .map((r) => ({ date: r.date, name: r.name, title: r.title, status: r.token, statusLine: r.statusLine, tasks: r.tasks, risks: r.risks, detail: { ...r.detail, specLines: [], delivered: null } }));
   const specs = readSpecs(docsRoot);
-  const done = requests.filter((r) => r.token === 'merged').sort(newestFirst).map((r) => ({
+  const mergedReqs = requests.filter((r) => r.token === 'merged').sort(newestFirst);
+  const pre = batchGit(git, [...new Set(mergedReqs.map((r) => r.hash).filter(Boolean))], docsRoot);
+  const done = mergedReqs.map((r) => ({
     date: r.date, name: r.name, title: r.title, hash: r.hash,
-    detail: { ...r.detail, specLines: specLinesOf(specs, r.name), delivered: deliveredOf({ hash: r.hash, acs: r.acs, git, cwd: docsRoot }) },
+    detail: { ...r.detail, specLines: specLinesOf(specs, r.name), delivered: deliveredOf({ hash: r.hash, acs: r.acs, git, cwd: docsRoot, pre }) },
   }));
   const since = new Date(now - SPEC_WINDOW_DAYS * DAY_MS).toISOString().slice(0, 10);
   const specChanges = specs.rows.filter((c) => c.date >= since).sort((a, b) => b.date.localeCompare(a.date));

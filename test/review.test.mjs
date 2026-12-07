@@ -222,6 +222,19 @@ try {
     const one = done('2026-12-02-nospec')?.delivered;
     ok(one && one.commits === 1 && one.groups.Refactor?.[0] === 'Gom hai hàm trùng lặp thành một', 'AC5.2: commit không phải merge (1 parent) chỉ cho đúng commit đó');
     ok(done('2026-12-03-nohash')?.delivered === 'unreadable', 'AC5.2: không có hash trong dòng Trạng thái thì delivered là unreadable');
+    // Gom lô: rev-list và log --name-only một lần cho mọi hash; chỉ còn log theo khoảng chạy riêng từng commit (~55 ms mỗi lệnh trên Windows).
+    const calls = [];
+    const batched = (args) => {
+      const s = args.join(' ');
+      calls.push(s);
+      if (s === 'rev-list --parents --no-walk=unsorted abc1234 def5678' || s === 'rev-list --parents --no-walk=unsorted def5678 abc1234') return 'abc1234000 p1 p2\ndef5678000 p1';
+      if (s.startsWith('log --no-walk=unsorted --first-parent -m --name-only --format=%x1e%H')) return '\x1eabc1234000\n\ncore/a.mjs\ncore/b.mjs\ntest/c.mjs\n\x1edef5678000\n\ncli/z.mjs\n';
+      if (s.startsWith('diff ') || s.startsWith('rev-list --parents -n1')) throw new Error(`lệnh lẻ thay vì gom lô: ${s}`);
+      return git(args);
+    };
+    const gb = build(r, { git: batched }).done.find((x) => x.name === '2026-12-01-done')?.detail.delivered;
+    ok(gb && gb.commits === 3 && gb.files === 3 && gb.areas[0][0] === 'core', `AC5.2: gom lô cho cùng kết quả (nhận ${JSON.stringify(gb)})`);
+    ok(!calls.some((c) => c.startsWith('diff ') || c.startsWith('rev-list --parents -n1')), 'AC5.2: không chạy diff hay rev-list lẻ cho từng commit khi lô đã trả đủ');
     const bad = build(r, { git: brokenGit });
     const dd = bad.done.find((x) => x.name === '2026-12-01-done')?.detail;
     ok(dd?.delivered === 'unreadable' && dd.specLines.length === 3 && dd.problem !== undefined, 'AC5.7: git lỗi thì delivered là unreadable, phần đọc từ file vẫn đủ');
