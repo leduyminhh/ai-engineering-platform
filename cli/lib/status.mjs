@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { parsePartTable, requestStatusToken, STATUSES } from '../../core/skills/artifact-templates/scripts/check-request.mjs';
+import { parsePartTable, requestStatusToken, inProgressMergedInto, STATUSES } from '../../core/skills/artifact-templates/scripts/check-request.mjs';
 import { parsePartition, normPath } from '../../core/skills/artifact-templates/scripts/check-partition.mjs';
 import { readGateConfig } from '../../core/hooks/scripts/gate-config.mjs';
 import { locateGate, trustedValue, gateTracked, lsFiles } from '../../core/hooks/scripts/gate-file.mjs';
@@ -306,8 +306,10 @@ export function listOpenRequests({ docsRoot, git = defaultGit }) {
     // show-ref (không --quiet vì --quiet nuốt luôn sha) lấy sha tại đúng refs/heads/, không để tên nhánh bị đọc thành revision khác.
     const ref = `refs/heads/${branch}`;
     const tip = tryGit(git, ['show-ref', '--verify', '--hash', ref], docsRoot);
-    const suspectMerged = !!tip && tip !== tryGit(git, ['rev-parse', 'HEAD'], docsRoot)
+    const byBranch = !!tip && tip !== tryGit(git, ['rev-parse', 'HEAD'], docsRoot)
       && tryGit(git, ['merge-base', '--is-ancestor', ref, 'HEAD'], docsRoot) !== null;
+    // Nguồn hai bắt nhánh đã xoá hoặc squash: design.md ở HEAD đã mang dòng Trạng thái in-progress của working tree.
+    const suspectMerged = byBranch || inProgressMergedInto({ designPath: path.join(dir, e.name, 'design.md'), git }) !== null;
     out.push({ name: e.name, status: STATUSES.includes(token) ? token : null, suspectMerged });
   }
   return out;
