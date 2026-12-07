@@ -179,6 +179,7 @@
 **Files:**
 - Modify: `plugins/backend/skills/backend-testing/SKILL.md`
 - Modify: `plugins/backend/skills/backend-code-review/references/review-dimensions.md`
+- Modify: `plugins/backend/skills/backend-testing/references/java-python-testing.md` (đang dùng marker `slow`, trái quy tắc marker `integration`)
 - Test: `test/content/59-request-closure-hygiene.pin.mjs` (viết ở Task 9)
 
 **Interfaces:**

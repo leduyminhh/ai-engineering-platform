@@ -52,8 +52,8 @@ framework/DB** (nhanh, nhiều), còn adapter mới cần dependency thật (ít
 - **Lệnh test mặc định phải chạy xanh không cần Docker:** `mvn test`, `./gradlew test`,
   `pytest -m "not integration"`. Test cần container (Testcontainers, DB/broker thật) tách khỏi lệnh
   này bằng hậu tố `*IT` + failsafe (Maven), task `integrationTest` (Gradle) hoặc marker
-  `@pytest.mark.integration` (Python). Nếu config của project đặt `addopts` loại marker, `pytest`
-  đơn thuần cũng đủ; ghi đúng lệnh đã dò được, không đoán.
+  `@pytest.mark.integration` (Python). Project đã đặt `addopts` loại marker thì dùng lệnh
+  của project; ghi đúng lệnh đã dò được, không đoán.
 - Đọc **test đã có** để tái dùng fixture/factory/helper/base class thay vì dựng mới trùng lặp.
 - Thiếu test runner/lệnh test → BÁO (fail-loud), đề nghị người xác nhận thay vì tự chế khung.
 
@@ -78,10 +78,10 @@ tầng:
 - **Integration adapter:** dùng **Testcontainers** (DB/broker/cache thật) hoặc DB in-memory khi
   đủ đại diện, để test hành vi persistence, mapping entity↔aggregate, transaction/rollback,
   query. Mỗi test tự dựng + dọn dữ liệu của nó (deterministic), KHÔNG dựa DB thật.
-- **Tách test cần container khỏi lệnh mặc định:** mọi test cần Testcontainers hoặc DB/broker thật
-  nằm ngoài `mvn test` / `./gradlew test` / `pytest -m "not integration"` theo một trong ba cách ở
-  bước 0. Test Java dùng Testcontainers đặt tên `*IT`, không `*Test`; test đặt sai tên sẽ chạy ở
-  pha unit và bị báo ở `backend-code-review`.
+- **Tách test cần container khỏi lệnh mặc định:** test dùng Testcontainers hoặc DB/broker thật theo cách
+  của build tool dò được ở bước 0: Maven đặt tên `*IT` (failsafe), Gradle đặt trong source set của task
+  `integrationTest` (đổi tên không đủ vì `test` chạy mọi class của source set), Python gắn marker. Test để
+  sai chỗ chạy ở pha unit và bị báo ở `backend-code-review`.
 - **Web slice controller:** test riêng tầng vào (serialize/deserialize, validation, mã lỗi HTTP,
   ánh xạ exception) với use-case bên dưới được mock — Java `@WebMvcTest`/MockMvc, Python test
   client của FastAPI/Flask. Không kéo cả stack chỉ để test một controller.
