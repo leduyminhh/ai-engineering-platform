@@ -655,6 +655,54 @@ export default async function run({ ok, ctx }) {
     }
   }
 
+  // 8e. check-request.mjs: W27 (file làm việc nằm trong thư mục request), một hành vi nhiều đầu vào.
+  {
+    const cr = await import(pathToFileURL(path.join(CORE_DIR, 'skills', 'artifact-templates', 'scripts', 'check-request.mjs')).href);
+    const quiet = (fn) => {
+      const log = console.log; const err = console.error; const out = [];
+      console.log = (...a) => out.push(a.join(' ')); console.error = () => {};
+      try { return { code: fn(), out }; } finally { console.log = log; console.error = err; }
+    };
+    const tmp = fs.mkdtempSync(path.join(ctx.os.tmpdir(), 'check-request-w27-'));
+    try {
+      // Tên có đuôi "/" là thư mục.
+      const mk = (name, entries) => {
+        const dir = path.join(tmp, 'docs', 'requests', name);
+        fs.mkdirSync(dir, { recursive: true });
+        for (const e of entries) {
+          if (e.endsWith('/')) fs.mkdirSync(path.join(dir, e), { recursive: true });
+          else fs.writeFileSync(path.join(dir, e), '# x\n');
+        }
+        return dir;
+      };
+      const KEPT = ['brief.md', 'requirement.md', 'design.md', 'plan.md', 'report.md', 'evol.jsonl', 'tasks.md', 'parts/', 'research/'];
+      const w27 = (dir) => quiet(() => cr.main([dir])).out.filter((l) => l.includes('[W27]'));
+      const cases = [
+        { name: '2026-12-08-x có trial-1.md → một W27 nêu tên và .aip/runs/', dir: mk('2026-12-08-x', ['trial-1.md']), want: ['trial-1.md'] },
+        { name: '2026-12-01-x (trước mốc) có trial-1.md → sạch', dir: mk('2026-12-01-x', ['trial-1.md']), want: [] },
+        { name: 'thư mục tên thường không tiền tố ngày → sạch', dir: mk('thu-muc-thuong', ['trial-1.md']), want: [] },
+        { name: 'chỉ file được giữ (gồm tasks.md, parts/, research/) → sạch', dir: mk('2026-12-08-y', KEPT), want: [] },
+        { name: 'thư mục logs/ → một W27', dir: mk('2026-12-08-z', ['design.md', 'logs/']), want: ['logs'] },
+        { name: 'tệp dấu chấm .gitkeep → sạch', dir: mk('2026-12-08-k', ['.gitkeep']), want: [] },
+      ];
+      for (const c of cases) {
+        const got = w27(c.dir);
+        ok(got.length === c.want.length && c.want.every((n, i) => got[i].includes(`${n}: file làm việc nằm ngoài tài liệu quyết định; chuyển sang .aip/runs/`)),
+          `AC6.1: W27: ${c.name}`);
+      }
+      // Không có since: không gác mốc ngày, cả request cũ cũng trả mục lạ.
+      ok(JSON.stringify(cr.strayRequestFiles(path.join(tmp, 'docs', 'requests', '2026-12-01-x'))) === JSON.stringify(['trial-1.md'])
+        && JSON.stringify(cr.strayRequestFiles(path.join(tmp, 'docs', 'requests', '2026-12-08-x'))) === JSON.stringify(['trial-1.md']),
+        'AC6.1: strayRequestFiles không since → trả mục lạ cho cả request cũ lẫn mới');
+      ok(cr.strayRequestFiles(path.join(tmp, 'docs', 'requests', '2026-12-01-x'), { since: cr.STRAY_SINCE }).length === 0
+        && cr.STRAY_SINCE === '2026-12-07', 'AC6.1: strayRequestFiles có since gác mốc 2026-12-07');
+      ok(cr.checkRequest({ 'design.md': '# T\n' }, { strays: ['a.md'] }).filter((w) => w.code === 'W27').length === 1
+        && cr.checkRequest({ 'design.md': '# T\n' }).every((w) => w.code !== 'W27'), 'AC6.1: checkRequest strays bật W27, thiếu strays thì tắt');
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  }
+
   // 9. check-request.mjs: thư mục parts/ (W19, W20, W6/W7/W16 trên hợp plan), một hành vi nhiều đầu vào.
   {
     const cr = await import(pathToFileURL(path.join(CORE_DIR, 'skills', 'artifact-templates', 'scripts', 'check-request.mjs')).href);
