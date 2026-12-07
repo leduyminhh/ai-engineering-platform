@@ -1,6 +1,6 @@
 # Thiết kế: Vòng tiến hoá aip từ lỗi thật của các project
 - Ngày: 2026-12-07
-- Trạng thái: approved — G1 duyệt 2026-12-07, giữ đúng brief (hook nhắc cả sau Part: complete)
+- Trạng thái: in-progress — nhánh claude/aip-evolution-loop-edc556
 - Requirement: [requirement.md](requirement.md)
 
 ## Vấn đề và lý do
