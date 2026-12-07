@@ -45,8 +45,15 @@ framework/DB** (nhanh, nhiều), còn adapter mới cần dependency thật (ít
 - Dò **stack + test runner + lệnh chạy** từ chính project, không đoán:
   - Java Maven → `pom.xml` (surefire/failsafe, `spring-boot-starter-test`, testcontainers,
     archunit); lệnh `mvn test` (unit) / `mvn verify` (gồm integration `*IT`).
-  - Java Gradle → `build.gradle(.kts)`; lệnh `./gradlew test` / `./gradlew integrationTest`.
-  - Python → `pyproject.toml` / `pytest.ini` / `tox.ini`; lệnh `pytest`, `pytest -m "not slow"`.
+  - Java Gradle → `build.gradle(.kts)`; lệnh `./gradlew test` (unit) / `./gradlew integrationTest`
+    (task riêng của project, chứa test cần container; không nằm trong `test`).
+  - Python → `pyproject.toml` / `pytest.ini` / `tox.ini`; lệnh `pytest -m "not integration"` (unit,
+    không Docker) / `pytest -m integration` (test cần container).
+- **Lệnh test mặc định phải chạy xanh không cần Docker:** `mvn test`, `./gradlew test`,
+  `pytest -m "not integration"`. Test cần container (Testcontainers, DB/broker thật) tách khỏi lệnh
+  này bằng hậu tố `*IT` + failsafe (Maven), task `integrationTest` (Gradle) hoặc marker
+  `@pytest.mark.integration` (Python). Nếu config của project đặt `addopts` loại marker, `pytest`
+  đơn thuần cũng đủ; ghi đúng lệnh đã dò được, không đoán.
 - Đọc **test đã có** để tái dùng fixture/factory/helper/base class thay vì dựng mới trùng lặp.
 - Thiếu test runner/lệnh test → BÁO (fail-loud), đề nghị người xác nhận thay vì tự chế khung.
 
@@ -71,6 +78,10 @@ tầng:
 - **Integration adapter:** dùng **Testcontainers** (DB/broker/cache thật) hoặc DB in-memory khi
   đủ đại diện, để test hành vi persistence, mapping entity↔aggregate, transaction/rollback,
   query. Mỗi test tự dựng + dọn dữ liệu của nó (deterministic), KHÔNG dựa DB thật.
+- **Tách test cần container khỏi lệnh mặc định:** mọi test cần Testcontainers hoặc DB/broker thật
+  nằm ngoài `mvn test` / `./gradlew test` / `pytest -m "not integration"` theo một trong ba cách ở
+  bước 0. Test Java dùng Testcontainers đặt tên `*IT`, không `*Test`; test đặt sai tên sẽ chạy ở
+  pha unit và bị báo ở `backend-code-review`.
 - **Web slice controller:** test riêng tầng vào (serialize/deserialize, validation, mã lỗi HTTP,
   ánh xạ exception) với use-case bên dưới được mock — Java `@WebMvcTest`/MockMvc, Python test
   client của FastAPI/Flask. Không kéo cả stack chỉ để test một controller.
@@ -105,6 +116,7 @@ con số phần trăm tổng.
 | T3 | Characterization khóa hành vi cũ XANH TRƯỚC khi sửa code ít test | 3 | Chưa dám refactor sâu vùng đó |
 | T4 | Suite chạy được, ghi lệnh + kết quả thật, không phụ thuộc thứ tự | 4 | Sửa test giòn / báo trước khi kết luận |
 | T5 | 1 task = 1 commit, DỪNG duyệt diff, không push main | Xuyên suốt | — |
+| T6 | Test cần container tách khỏi lệnh test mặc định (`*IT`/`integrationTest`/marker) | 2 | Đổi tên hoặc gắn marker trước khi báo xong |
 
 ## Sau khi xong
 Tóm tắt: test đã thêm (số + tầng), lệnh chạy + kết quả THẬT, nhánh/case đã phủ, **khoảng trống
