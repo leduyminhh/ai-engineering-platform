@@ -139,6 +139,9 @@ const LEDGER = [
   'Task 3: review 2 issues 0/1/0',
   'Task 3: review 3 compliant 0/0/0',
   'Task 4: complete (commits g..h)',
+  'Task 4: complete (commits i..j, sửa lại)',
+  'Task 5: complete? chờ re-review',
+  'task 6: COMPLETE (commits k..l)',
   'minor (deferred): đặt tên',
   '',
 ].join('\n');
@@ -162,7 +165,7 @@ const ref = {
   minorDeferred: p.minor,
 };
 for (const k of Object.keys(ref)) ok(one[0][k] === ref[k], `measure.${k} = ${one[0][k]}, parseLedger thật = ${ref[k]}`);
-ok(one[0].tasks === 4 && one[0].review2plus === 2 && one[0].rulings === 2 && one[0].outsideFiles === 1 && one[0].minorDeferred === 1, 'số đo của ledger mẫu phải là 4/2/2/1/1');
+ok(one[0].tasks === 5 && one[0].review2plus === 2 && one[0].rulings === 2 && one[0].outsideFiles === 1 && one[0].minorDeferred === 1, 'số đo của ledger mẫu phải là 4/2/2/1/1');
 ok(one[0].schema === 1 && one[0].taxonomy === tax.version && one[0].request === REQ && one[0].workflow === 'feature' && one[0].source === 'ledger' && one[0].skipped === false && /^\d{4}-\d{2}-\d{2}$/.test(one[0].date), 'các trường định danh của measure');
 ok(Array.isArray(one[0].checkWarnings) && one[0].checkWarnings.length === 0, 'thư mục không có design.md/requirement.md thì checkWarnings là []');
 ok(validateLines(one.map(J), tax).errors.length === 0, 'dòng measure phải qua validate');
@@ -196,6 +199,19 @@ ok(Array.isArray(d[0].checkWarnings) && d[0].checkWarnings.length === 0, 'thư m
 const dMid = measureFn({ requestDir: reqB, workflow: 'bugfix', base: 'mid', ...none });
 ok(dMid[0].filesChanged === 1 && dMid[0].linesChanged === 1, '--base đổi mốc merge-base');
 ok(validateLines(d.map(J), tax).errors.length === 0, 'measure diff phải qua validate');
+// Thiếu mốc so sánh phải ném lỗi chứ không ra 0/0 im lặng
+const throwsUsage = (fn) => { try { fn(); return false; } catch (e) { return e instanceof mod.UsageError; } };
+ok(throwsUsage(() => measureFn({ requestDir: reqB, workflow: 'bugfix', base: 'khong-co-ref', ...none })), '--base không resolve được phải ném UsageError');
+ok(throwsUsage(() => measureFn({ requestDir: reqB, workflow: 'bugfix', base: '--output=x', ...none })), '--base bắt đầu bằng "-" phải bị từ chối');
+git(repoB, 'branch', '-m', 'master', 'trunk');
+ok(throwsUsage(() => measureFn({ requestDir: reqB, workflow: 'bugfix', ...none })), 'không có master/main/develop thì phải ném UsageError');
+ok(measureFn({ requestDir: reqB, workflow: 'bugfix', base: 'trunk', ...none })[0].filesChanged === 3, 'đặt --base thì dùng được khi không có nhánh mặc định');
+// Mã cảnh báo chỉ lấy trong ngoặc vuông: chữ W<số> trong tên file của thông điệp không được tính
+const reqW = path.join(repoA, 'docs', 'requests', '2026-12-08-w');
+putFile(repoA, '.aip/runs/2026-12-08-w/root/progress.md', 'Task 1: complete (commits a..b)\n');
+putFile(repoA, 'docs/requests/2026-12-08-w/requirement.md', '# R\n\n## Tiêu chí chấp nhận\n- [ ] **AC1.1** — Given a When b Then c\n');
+putFile(repoA, 'docs/requests/2026-12-08-w/plan.md', '# Plan\n\n### Task 1: x\n**Phủ AC:** AC1.1\n**Files:**\n- Test: `test/W77.test.mjs`\n\n- [ ] **Step 1:** viết test\n');
+ok(J(measureFn({ requestDir: reqW, ...none })[0].checkWarnings) === J(['W5', 'W9', 'W17']), 'mã cảnh báo lấy từ [W<n>] của check-request, không lấy W77 trong tên file');
 
 // (d) AC2.4: không đọc được version
 ok(one[0].core === null && JSON.stringify(one[0].plugins) === '{}' && one[0].versionSource === 'none', 'không có nguồn version: core null, plugins {}, versionSource none');

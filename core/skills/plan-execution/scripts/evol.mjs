@@ -133,7 +133,7 @@ const MARKETPLACE = 'ai-engineering-platform';
 const BASE_CANDIDATES = ['master', 'main', 'develop'];
 
 const readJson = (file) => { try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return null; } };
-const sh = (cmd, args, cwd) => execFileSync(cmd, args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 10000 });
+const sh = (cmd, args, cwd) => execFileSync(cmd, args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 10000, maxBuffer: 64 * 1024 * 1024 });
 
 function existingAncestor(p) {
   let d = path.resolve(p);
@@ -145,7 +145,7 @@ function existingAncestor(p) {
 function coreVersionFromPlugin(pluginJson) {
   if (pluginJson !== undefined) return readJson(pluginJson)?.version ?? null;
   let dir = HERE;
-  for (let i = 0; i < 5; i++, dir = path.dirname(dir)) {
+  for (let i = 0; i < 4; i++, dir = path.dirname(dir)) {
     const v = readJson(path.join(dir, '.claude-plugin', 'plugin.json'))?.version ?? readJson(path.join(dir, '.manifest.json'))?.version;
     if (typeof v === 'string') return v;
   }
@@ -180,22 +180,26 @@ function checkWarnings(requestDir) {
   if (!fs.existsSync(script)) return [];
   let out = '';
   try { out = sh(process.execPath, [script, requestDir], existingAncestor(requestDir)); } catch (e) { out = String(e.stdout ?? ''); }
-  return [...new Set(out.match(/\bW\d+\b/g) ?? [])].sort((a, b) => Number(a.slice(1)) - Number(b.slice(1)));
+  // Chỉ lấy mã trong ngoặc vuông của dòng cảnh báo; tên file hay chữ trong thông điệp có thể chứa token W<số>.
+  return [...new Set([...out.matchAll(/\[(W\d+)\]/g)].map((m) => m[1]))].sort((a, b) => Number(a.slice(1)) - Number(b.slice(1)));
 }
 
+const refExists = (cwd, ref) => { try { sh('git', ['rev-parse', '--verify', '--quiet', `${ref}^{commit}`], cwd); return true; } catch { return false; } };
+
+// Thiếu mốc so sánh thì ném lỗi: 0/0 im lặng trông giống một bugfix không đổi gì và sẽ đi vào evol.jsonl.
 function diffStats(cwd, base) {
-  const ref = base ?? BASE_CANDIDATES.find((b) => { try { sh('git', ['rev-parse', '--verify', '--quiet', b], cwd); return true; } catch { return false; } });
-  if (!ref) return { filesChanged: 0, linesChanged: 0 };
+  if (base !== undefined && (base.startsWith('-') || !refExists(cwd, base))) throw new UsageError(`--base ${base} không phải ref có thật trong repo`);
+  const ref = base ?? BASE_CANDIDATES.find((b) => refExists(cwd, b));
+  if (!ref) throw new UsageError(`không thấy nhánh ${BASE_CANDIDATES.join('/')} (hoặc không ở trong repo git): truyền --base <ref>`);
+  let mb;
+  try { mb = sh('git', ['merge-base', 'HEAD', ref], cwd).trim(); } catch { throw new UsageError(`HEAD và ${ref} không có tổ tiên chung`); }
   let files = 0, lines = 0;
-  try {
-    const mb = sh('git', ['merge-base', 'HEAD', ref], cwd).trim();
-    for (const row of sh('git', ['diff', '--numstat', mb], cwd).split('\n').filter(Boolean)) {
-      const [a, d] = row.split('\t');
-      files++;
-      // Tệp nhị phân báo "-": đếm file, không đếm dòng.
-      lines += (Number(a) || 0) + (Number(d) || 0);
-    }
-  } catch { /* không có merge-base: giữ 0 */ }
+  for (const row of sh('git', ['diff', '--numstat', mb], cwd).split('\n').filter(Boolean)) {
+    const [a, d] = row.split('\t');
+    files++;
+    // Tệp nhị phân báo "-": đếm file, không đếm dòng.
+    lines += (Number(a) || 0) + (Number(d) || 0);
+  }
   return { filesChanged: files, linesChanged: lines };
 }
 
