@@ -19,7 +19,8 @@ const HISTORY_ROW_RE = /^\| (\d{4}-\d{2}-\d{2}) \| \[([^\]]+)\][^|]*\| ([^|]+) \
 
 const R_LINE_RE = /^- (?:~~)?\*\*([\w-]+\/R\d+)\*\* — (.+)$/gm;
 const ITEM_RE = /^\s*(?:\d+\.|-) /;
-const KEPT_DOCS = new Set(['brief.md', 'requirement.md', 'design.md', 'plan.md', 'research.md']);
+// Phải khớp KEPT_REQUEST_ENTRIES của check-request.mjs (phần là file): một file không vừa là "sót" vừa là "giữ lại".
+const KEPT_DOCS = new Set(['brief.md', 'requirement.md', 'design.md', 'plan.md', 'report.md', 'evol.jsonl', 'tasks.md']);
 const COMMIT_GROUPS = { feat: 'Tính năng', fix: 'Sửa lỗi', refactor: 'Refactor', test: 'Test', docs: 'Tài liệu' };
 
 // Cắt ở ranh giới từ; kết quả luôn ≤ n ký tự kể cả khi không có khoảng trắng.
@@ -129,7 +130,8 @@ function readRequest(docsRoot, runsRoot, name) {
     name, dir, date: name.slice(0, 10), token: line ? requestStatusToken(line) : null, statusLine,
     title: (anyDoc.match(/^# (.+)$/m)?.[1] ?? name).replace(/^(Thiết kế|Requirement|Brief|Yêu cầu)\s*:\s*/i, ''),
     hash: statusLine?.match(/^merged\b.*?\b([0-9a-f]{7,40})\b/)?.[1] ?? null,
-    hasPlan: listDir(dir).includes('plan.md'), strays,
+    // Như W16: plan.md ở gốc và parts/<nn>/plan.md đều là checklist thực thi.
+    planFiles: [...(listDir(dir).includes('plan.md') ? ['plan.md'] : []), ...listDir(path.join(dir, 'parts')).filter((p) => fs.existsSync(path.join(dir, 'parts', p, 'plan.md'))).sort().map((p) => `parts/${p}/plan.md`)], strays,
     tasks: { done: new Set([...ledger.matchAll(/^Task (\d+): complete/gm)].map((m) => m[1])).size, total: (readText(path.join(dir, 'plan.md')) ?? '').match(/^### Task \d+/gm)?.length ?? 0 },
     risks: listItems(sectionOf(design, /^## Rủi ro[^\n]*$/m)).length,
     minors: listItems(sectionOf(design, /^## Minor còn mở\s*$/m)).filter((l) => !/đã sửa/.test(l)),
@@ -156,10 +158,12 @@ export function buildReview({ docsRoot, runsRoot, git, buildStatus, now = Date.n
   const unclosed = requests.map((r) => ({ r, hit: r.token === 'in-progress' ? inProgressMergedInto({ designPath: path.join(r.dir, 'design.md'), git }) : null })).filter((x) => x.hit);
   const proposed = listDir(path.join(docsRoot, 'docs', 'decisions')).filter((f) => /^\d{4}-.+\.md$/.test(f) && isProposedAdr(readText(path.join(docsRoot, 'docs', 'decisions', f)) ?? ''));
   const blocked = requests.flatMap((r) => {
+    // Request đã đóng thì ledger cũ không còn là việc cần xử lý.
+    if (r.token === 'merged' || r.token === 'abandoned') return [];
     const ledgerDir = path.join(runsRoot, '.aip', 'runs', r.name);
     if (!fs.existsSync(ledgerDir) || /^Plan: complete\s*$/m.test(readText(path.join(ledgerDir, 'root', 'progress.md')) ?? '')) return [];
-    let needs = [];
-    try { needs = buildStatus({ docsRoot, runsRoot, request: r.name, now, git }).needs; } catch { /* buildStatus hỏng thì bỏ request này, không làm sập cả trang */ }
+    let needs;
+    try { needs = buildStatus({ docsRoot, runsRoot, request: r.name, now, git }).needs; } catch { return [item('Part vướng', r.name, r.name, 'không đọc được trạng thái part')]; }
     return needs.map((n) => item('Part vướng', `part ${n.part}`, r.name, n.reason));
   });
 
@@ -171,7 +175,7 @@ export function buildReview({ docsRoot, runsRoot, git, buildStatus, now = Date.n
     }),
     ...requests.filter((r) => r.minors.length).map((r) => item('Minor còn mở', r.name, r.name, `${r.minors.length} minor chưa xử lý`)),
     ...blocked,
-    ...requests.filter((r) => r.token === 'merged' && r.hasPlan).map((r) => item('Plan sót', r.name, r.name, 'Request đã merged nhưng còn plan.md (W16)')),
+    ...requests.filter((r) => r.token === 'merged' && r.planFiles.length).map((r) => item('Plan sót', r.name, r.name, `Request đã merged nhưng còn ${r.planFiles.join(', ')} (W16)`)),
     ...requests.filter((r) => r.strays.length).map((r) => item('File làm việc sót', r.name, r.name, r.strays.slice(0, 6).join(', ') + (r.strays.length > 6 ? ` +${r.strays.length - 6}` : ''))),
     ...requests.filter((r) => !STATUSES.includes(r.token)).map((r) => item('Thiếu trạng thái', r.name, r.name, r.token ? `Token lạ "${r.token}"` : 'Không có dòng "- Trạng thái:" trong design.md, requirement.md hay brief.md')),
   ];
@@ -192,7 +196,7 @@ export function buildReview({ docsRoot, runsRoot, git, buildStatus, now = Date.n
 
 // CLI: --json và text chỉ đọc; --html ghi duy nhất <gốc repo chính>/.aip/review.html. Trả exit code.
 export function runReview(args, { runsRoot, docsRoot, out, err, git, buildStatus, rename = fs.renameSync }) {
-  const extra = [args._[1] !== undefined && '<request>', args.watch && '--watch', 'part' in args && '--part'].filter(Boolean);
+  const extra = [args._[1] !== undefined && '<request>', args.watch && '--watch', args.requests && '--requests', 'part' in args && '--part'].filter(Boolean);
   if (extra.length) { err(`--review không đi cùng ${extra.join(', ')}.`); return 2; }
   const model = buildReview({ docsRoot, runsRoot, git, buildStatus });
   if (args.html) {
@@ -223,7 +227,7 @@ const GROUP_ORDER = [...Object.values(COMMIT_GROUPS), 'Khác'];
 
 export function renderReviewText(model) {
   const out = [`aip status --review (${model.head ?? '?'})`];
-  out.push(`${TAB_LABELS[0]}: ${model.action.length}`, ...model.action.map((a) => `  - [${a.kind}] ${a.item} — ${a.todo}`));
+  out.push(`${TAB_LABELS[0]}: ${model.action.length}`, ...model.action.map((a) => `  - [${a.kind}] ${a.item}${a.request && a.request !== a.item ? ` (${a.request})` : ''} — ${a.todo}`));
   out.push(`${TAB_LABELS[1]}: ${model.open.length}`, `${TAB_LABELS[2]}: ${model.specChanges.length}`, `${TAB_LABELS[3]}: ${model.done.length}`);
   // Nội dung docs là dữ liệu không tin cậy: bỏ ký tự điều khiển để không chèn escape sequence vào terminal.
   return out.join('\n').replace(/\t/g, ' ').replace(/[\x00-\x08\x0b-\x1f\x7f-\x9f]/g, '');

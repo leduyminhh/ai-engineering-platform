@@ -303,7 +303,7 @@ export function listOpenRequests({ docsRoot, git = defaultGit }) {
     const token = line ? requestStatusToken(line) : null;
     if (CLOSED.has(token)) continue;
     const branch = `feature/${e.name.replace(/^\d{4}-\d{2}-\d{2}-/, '')}`;
-    // Gợi ý thôi: squash/rebase hay nhánh đã xoá không nhận ra. Nhánh vừa tạo chưa có commit riêng trùng HEAD nên cũng là tổ tiên: loại để không báo merge giả.
+    // Gợi ý thôi: nguồn một (tổ tiên của HEAD) không nhận ra squash/rebase hay nhánh đã xoá, nguồn hai (inProgressMergedInto) có bắt. Nhánh vừa tạo chưa có commit riêng trùng HEAD nên cũng là tổ tiên: loại để không báo merge giả.
     // show-ref (không --quiet vì --quiet nuốt luôn sha) lấy sha tại đúng refs/heads/, không để tên nhánh bị đọc thành revision khác.
     const ref = `refs/heads/${branch}`;
     const tip = tryGit(git, ['show-ref', '--verify', '--hash', ref], docsRoot);

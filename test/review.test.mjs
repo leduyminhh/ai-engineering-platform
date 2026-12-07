@@ -316,5 +316,52 @@ try {
   } finally { fs.rmSync(r, { recursive: true, force: true }); }
 }
 
+// Review cuối nhánh: Part vướng bỏ qua request đã đóng; Plan sót tính plan của part; buildStatus lỗi vẫn thành mục; text nêu request
+{
+  const r = tmp();
+  try {
+    req(r, '2026-12-01-merged-old', { 'design.md': design('merged abc1234') });
+    req(r, '2026-12-02-abandoned', { 'design.md': design('abandoned — bỏ') });
+    req(r, '2026-12-03-part-plan', { 'design.md': design('merged abc1234'), 'parts/01-a/plan.md': '# Plan\n' });
+    req(r, '2026-12-04-boom', { 'design.md': design('in-progress — nhánh feature/boom') });
+    for (const n of ['2026-12-01-merged-old', '2026-12-02-abandoned', '2026-12-04-boom']) write(r, `.aip/runs/${n}/root/progress.md`, 'Task 1: complete\n');
+    const asked = [];
+    const m = build(r, { buildStatus: ({ request }) => {
+      asked.push(request);
+      if (request === '2026-12-04-boom') throw new Error('hỏng');
+      return { needs: [{ part: '02-x', state: 'blocked', reason: 'cũ' }] };
+    } });
+    ok(JSON.stringify(asked) === JSON.stringify(['2026-12-04-boom']), `Part vướng: request merged/abandoned không được hỏi buildStatus (nhận ${asked})`);
+    ok(m.action.some((a) => a.kind === 'Plan sót' && a.request === '2026-12-03-part-plan' && a.todo.includes('parts/01-a/plan.md')), 'Plan sót: plan.md nằm trong parts/<nn>/ của request merged cũng được báo');
+    const boom = m.action.filter((a) => a.kind === 'Part vướng' && a.request === '2026-12-04-boom');
+    ok(boom.length === 1 && /không đọc được trạng thái part/.test(boom[0].todo), `Part vướng: buildStatus ném lỗi thì có một mục báo không đọc được (nhận ${JSON.stringify(boom)})`);
+    ok(renderReviewText(m).includes('[Part vướng] 2026-12-04-boom'), 'text: mục Part vướng có tên request');
+    ok(renderReviewText({ head: 'master', action: [{ kind: 'Part vướng', item: 'part 02-x', request: '2026-12-01-a', todo: 'kẹt' }], open: [], specChanges: [], done: [] }).includes('part 02-x (2026-12-01-a)'), 'text: item khác request thì in kèm tên request');
+  } finally { fs.rmSync(r, { recursive: true, force: true }); }
+}
+
+// KEPT_DOCS khớp danh sách giữ của check-request: report.md, evol.jsonl, tasks.md được giữ, research.md là file sót
+{
+  const r = tmp();
+  try {
+    req(r, '2026-12-01-docs', { 'design.md': design('merged abc1234'), 'report.md': 'x', 'evol.jsonl': 'x', 'tasks.md': 'x', 'research.md': 'x' });
+    const m = build(r);
+    const strays = m.action.filter((a) => a.kind === 'File làm việc sót');
+    ok(strays.length === 1 && strays[0].todo === 'research.md', `KEPT_DOCS: chỉ research.md là file sót (nhận ${JSON.stringify(strays.map((s) => s.todo))})`);
+    const docs = m.done[0].detail.docs;
+    ok(['report.md', 'evol.jsonl', 'tasks.md'].every((f) => docs.includes(f)) && !docs.includes('research.md'), `KEPT_DOCS: docs giữ lại có report.md, evol.jsonl, tasks.md, không có research.md (nhận ${docs})`);
+  } finally { fs.rmSync(r, { recursive: true, force: true }); }
+}
+
+// --review kèm --requests bị từ chối như <request>, --part, --watch
+{
+  const r = tmp();
+  try {
+    const err = [];
+    const code = runStatus(parse(['status', '--review', '--requests']), { cwd: r, out: () => {}, err: (s) => err.push(s), git: fakeGit });
+    ok(code === 2 && err.some((s) => s.includes('--requests')), `--review --requests → stderr và exit 2 (nhận ${code})`);
+  } finally { fs.rmSync(r, { recursive: true, force: true }); }
+}
+
 if (fails.length) { console.error(`FAIL ${fails.length}:\n- ${fails.join('\n- ')}`); process.exit(1); }
 console.log(`review: ${pass} OK`);
