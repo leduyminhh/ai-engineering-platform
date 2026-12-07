@@ -34,7 +34,7 @@ Người dùng chọn hướng A cho R1–R4 và chốt thêm R5, R6: (1) trang 
 - **Severity review cho R4:** `major` khi test cần container được **thêm trong diff** mà chạy ở pha unit; test cũ ngoài diff không báo.
 - **W25 dựa vào dòng Trạng thái có tên nhánh**, định dạng do `finish.md` mục "Chi tiết từng lựa chọn" ghi. Không dò reflog hay tên nhánh đã xoá.
 - **Minor "còn mở" = mọi `minor (deferred)` trong ledger.** Ledger không có dấu "đã sửa" nên session chính đánh dấu tay ở bước docs.
-- **Version, mỗi part một lần bump.** Part 01: core `1.38.5` → `1.39.0`, backend `1.17.0` → `1.18.0`. Part 02: core `1.39.0` → `1.40.0`. Lý do: `versions.mjs --lock` từ chối khi nội dung đổi mà version không đổi, và `npm test` đòi khoá khớp build ở cuối mỗi part; bump một lần ở part cuối làm `npm test` đỏ giữa hai part. Đọc số thật từ manifest lúc làm. `plugins/engineering` không đổi.
+- **Version, mỗi part một lần bump.** Part 01: core `1.38.5` → `1.39.0`, backend `1.17.0` → `1.18.0`, frontend `1.18.8` → `1.18.9` (build chép `design.template.md` vào `frontend-init`, nên hash frontend đổi). Part 02: core `1.39.0` → `1.40.0`. Lý do: `versions.mjs --lock` từ chối khi nội dung đổi mà version không đổi, và `npm test` đòi khoá khớp build ở cuối mỗi part; bump một lần ở part cuối làm `npm test` đỏ giữa hai part. Đọc số thật từ manifest lúc làm. `plugins/engineering` không đổi.
 - **HEAD detached thì không cảnh báo W25.** `git rev-parse --abbrev-ref HEAD` trả `HEAD`; câu "nhánh đã vào HEAD" vô nghĩa.
 - **Hàm dùng chung đặt ở `check-request.mjs`**, không tạo module mới (lý do ở mục Thiết kế).
 - **Tên pin test mới `test/content/59-request-closure-hygiene.pin.mjs`.** 58 đã dùng; plan có thể đổi số nếu trùng khi viết.

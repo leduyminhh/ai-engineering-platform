@@ -27,7 +27,7 @@
 | `plugins/backend/skills/backend-testing/SKILL.md` | Quy tắc tách test cần container, hàng `T6` | Task 8 |
 | `plugins/backend/skills/backend-code-review/references/review-dimensions.md` | Dòng `major` ở trục 5 | Task 8 |
 | `test/content/59-request-closure-hygiene.pin.mjs` | Pin nội dung các AC dạng grep | Task 9 |
-| `core/.manifest.json`, `plugins/backend/.manifest.json`, `plugins/_versions.lock.json` | Bump `1.39.0`/`1.18.0` và khoá | Task 10 |
+| `core/.manifest.json`, `plugins/backend/.manifest.json`, `plugins/frontend/.manifest.json`, `plugins/_versions.lock.json` | Bump `1.39.0`/`1.18.0`/`1.18.9` và khoá | Task 10 |
 
 ## Global Constraints
 - Cảnh báo W25, W26, W27 chỉ là gợi ý (exit 0); không script nào ghi `design.md` hay ADR. Không dùng "đảm bảo", "loại bỏ" trong chữ của cảnh báo hay chỉ dẫn.
@@ -214,13 +214,14 @@
 **Files:**
 - Modify: `core/.manifest.json`
 - Modify: `plugins/backend/.manifest.json`
+- Modify: `plugins/frontend/.manifest.json` (build chép `design.template.md` vào `frontend-init`, hash frontend đổi)
 - Modify: `plugins/_versions.lock.json`
 - Test: `test/content/59-request-closure-hygiene.pin.mjs`
 
 **Interfaces:**
 - Consumes: mọi thay đổi của Task 1–9.
-- Produces: core `1.39.0`, backend `1.18.0` (part 02 bump core `1.40.0`).
+- Produces: core `1.39.0`, backend `1.18.0`, frontend `1.18.9` (part 02 bump core `1.40.0`).
 
-- [ ] **Step 1:** Đọc số thật từ `core/.manifest.json` (`1.38.5`) và `plugins/backend/.manifest.json` (`1.17.0`); bump `core` lên `1.39.0`, `backend` lên `1.18.0`; `plugins/engineering` không đổi.
+- [ ] **Step 1:** Đọc số thật từ `core/.manifest.json` (`1.38.5`), `plugins/backend/.manifest.json` (`1.17.0`) và `plugins/frontend/.manifest.json` (`1.18.8`); bump `core` lên `1.39.0`, `backend` lên `1.18.0`, `frontend` lên `1.18.9`; `plugins/engineering` không đổi.
 - [ ] **Step 2:** Chạy tuần tự (mỗi lệnh một lần gọi): `npm run build`; `node cli/lib/versions.mjs --lock`; `node test/validate.mjs --build --only versions`; thấy cả ba exit 0.
-- [ ] **Step 3:** Chạy `npm test` một lần, ghi số ca và exit code vào ledger; ca đỏ có sẵn (vd `hook-copy-alias-brace AC3.4`, ngưỡng 1 giây đỏ theo tải máy) thì ghi tên và lý do, không có ca đỏ nào khác. Chạy `git diff master --name-only` và xác nhận mọi đường dẫn nằm trong danh sách AC7.4 và không có đường dẫn dưới `core/hooks/`, `adapters/`, `workflows/`, `evals/`, `plugins/engineering/`, `plugins/frontend/`; chạy `git diff master --name-status -- docs/requests | grep -v "2026-12-07-request-closure-hygiene"` thấy rỗng (AC6.4). Commit qua `git-workflow`.
+- [ ] **Step 3:** Chạy `npm test` một lần, ghi số ca và exit code vào ledger; ca đỏ có sẵn (vd `hook-copy-alias-brace AC3.4`, ngưỡng 1 giây đỏ theo tải máy) thì ghi tên và lý do, không có ca đỏ nào khác. Chạy `git diff master --name-only` và xác nhận mọi đường dẫn nằm trong danh sách AC7.4 và không có đường dẫn dưới `core/hooks/`, `adapters/`, `workflows/`, `evals/`, `plugins/engineering/`, và không có đường dẫn dưới `plugins/frontend/` ngoài `plugins/frontend/.manifest.json`; chạy `git diff master --name-status -- docs/requests | grep -v "2026-12-07-request-closure-hygiene"` thấy rỗng (AC6.4). Commit qua `git-workflow`.
