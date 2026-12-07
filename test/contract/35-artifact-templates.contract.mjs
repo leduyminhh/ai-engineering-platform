@@ -581,7 +581,7 @@ export default async function run({ ok, ctx }) {
       fs.rmSync(gtmp, { recursive: true, force: true });
     }
 
-    // AC1.2–AC1.4: git giả, một hành vi nhiều đầu vào.
+    // AC1.2, AC1.3, AC1.4: git giả, một hành vi nhiều đầu vào.
     const tmp = fs.mkdtempSync(path.join(ctx.os.tmpdir(), 'check-request-w25-fake-'));
     try {
       const designPath = path.join(tmp, 'design.md');
@@ -605,7 +605,7 @@ export default async function run({ ok, ctx }) {
       for (const c of cases) {
         const text = design(c.status);
         fs.writeFileSync(designPath, c.crlf ? text.replace(/\n/g, '\r\n') : text);
-        ok(JSON.stringify(cr.inProgressMergedInto({ designPath, git: c.git })) === JSON.stringify(c.want), `AC1.2–AC1.4: inProgressMergedInto: ${c.name}`);
+        ok(JSON.stringify(cr.inProgressMergedInto({ designPath, git: c.git })) === JSON.stringify(c.want), `AC1.2, AC1.3, AC1.4: inProgressMergedInto: ${c.name}`);
       }
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
