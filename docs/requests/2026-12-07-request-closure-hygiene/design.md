@@ -209,3 +209,5 @@ Chép từ ledger (`ledger.mjs <plan.md> --rulings`); ledger git-ignore nên m�
 - lý do "Part vướng" lấy thẳng từ ledger nên trang sinh ra có thể chứa đường dẫn máy (dữ liệu runtime, `.aip/review.html` git-ignore) — review cuối
 - test ghim chi tiết cài đặt hoặc văn xuôi (chuỗi CSS, `history.replaceState`, `!status.includes('HEAD:')`) và `inProgressMergedInto` kiểm ở ba tầng (contract 35, `status.test`, `review.test`) — review cuối
 - comment dài hơn 2 dòng hoặc chỉ nói "cái gì" trong `review.mjs` — review cuối
+- `core/skills/aip-status/SKILL.md:37` nói `--review` không đi cùng `<request>`, `--part`, `--watch`, thiếu `--requests` (spec `cli-wizard/R11` đã ghi đủ; sửa dòng này phải bump core và `--lock`) — re-review
+- "Plan sót" chỉ báo request `merged`, còn W16 báo cả `abandoned`, nên nhãn "(W16)" lệch với request `abandoned` còn plan — re-review
