@@ -37,13 +37,11 @@ export default async function run({ ok, ctx }) {
     .filter((f) => /docs\/requests\/<[^>]*>\/(trial|turn|task-)/.test(fs.readFileSync(f, 'utf8')));
   ok(stray.length === 0, `AC6.3: core/skills/plan-execution không dẫn file làm việc trong docs/requests (${stray.map((f) => path.relative(REPO_ROOT, f)).join(', ')})`);
 
-  // Part 02: aip status --review.
+  // Part 02: aip status --review. Bốn trigger trong description bỏ theo Ruling của part (routing tụt dưới khoá), nên AC5.9 chỉ giữ giới hạn độ dài và dẫn plan-execution.
   const skill = read('core', 'skills', 'aip-status', 'SKILL.md');
   const descLine = skill.split(/\r?\n/).find((l) => l.startsWith('description:')) || 'description: ""';
   const desc = JSON.parse(descLine.slice('description:'.length).trim());
-  const triggers = ['AI đã làm gì', 'tổng quan request', 'review việc đã xong', 'cần tôi xử lý gì'];
-  ok(desc.length <= 450 && triggers.every((t) => desc.includes(t)) && desc.includes('Không dùng khi cần làm tiếp plan → plan-execution') && skill.includes('status --review'),
-    'AC5.9: description aip-status ≤ 450 ký tự, đủ bốn trigger, dẫn plan-execution; thân nêu status --review');
+  ok(desc.length <= 450 && desc.includes('plan-execution') && skill.includes('status --review'), 'AC5.9: description aip-status ≤ 450 ký tự, dẫn plan-execution; thân nêu status --review');
 
   const routing = JSON.parse(read('test', 'routing', 'aip-status.json'));
   ok(routing.positive.length >= 4 + 2 && routing.negative.length >= 3, 'AC5.10: routing aip-status có ≥ 2 prompt positive thêm, negative không giảm');

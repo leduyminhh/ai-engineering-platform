@@ -1,6 +1,6 @@
 ---
 name: aip-status
-description: "Xem tiến độ request đang chạy bằng lệnh aip status: trang HTML ở panel, widget chỉ gồm phần vướng, hoặc text khi không có công cụ hiển thị. Dùng khi người dùng muốn \"xem tiến độ\", \"trạng thái request\", \"tiến độ các part\", \"part nào đang vướng\", \"xử lý vướng part\", \"AI đã làm gì\", \"tổng quan request\", \"review việc đã xong\", \"cần tôi xử lý gì\". Không dùng khi cần làm tiếp plan → plan-execution."
+description: "Xem tiến độ request đang chạy bằng lệnh aip status: trang HTML ở panel, widget chỉ gồm phần cần người dùng xử lý khi có vướng, hoặc text khi không có công cụ hiển thị. Dùng khi người dùng muốn \"xem tiến độ\", \"trạng thái request\", \"tiến độ các part\", \"part nào đang vướng\", \"xử lý vướng part\". Không dùng khi cần làm tiếp plan → plan-execution."
 order: 8
 title: "AIP Status — xem tiến độ request và phần vướng (dùng chung)"
 runsIn: execute
