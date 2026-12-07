@@ -215,6 +215,9 @@
 - Modify: `core/.manifest.json`
 - Modify: `plugins/backend/.manifest.json`
 - Modify: `plugins/frontend/.manifest.json` (build chép `design.template.md` vào `frontend-init`, hash frontend đổi)
+- Modify: `docs/requests/2026-12-07-request-closure-hygiene/requirement.md` (nới AC7.4, thêm bump frontend theo lựa chọn của người dùng)
+- Modify: `docs/requests/2026-12-07-request-closure-hygiene/design.md`
+- Modify: `docs/requests/2026-12-07-request-closure-hygiene/parts/01-dong-request/plan.md`
 - Modify: `plugins/_versions.lock.json`
 - Test: `test/content/59-request-closure-hygiene.pin.mjs`
 
