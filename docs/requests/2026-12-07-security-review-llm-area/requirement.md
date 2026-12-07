@@ -1,5 +1,5 @@
 # Requirement: vùng LLM trong workflow-security-review
-- Trạng thái: approved
+- Trạng thái: merged 07188e55
 ## Yêu cầu gốc
 Bước 2 của `workflow-security-review` PHẢI có vùng rủi ro LLM trong tập vùng để xác định phạm vi, và bảng ánh xạ của `security-review-areas.md` PHẢI nối vùng đó với mục `6. Ứng dụng gọi LLM`, để review bảo mật của service gọi model kiểm theo OWASP Top 10 for LLM Applications thay vì chỉ có checklist web.
 ## Bối cảnh
