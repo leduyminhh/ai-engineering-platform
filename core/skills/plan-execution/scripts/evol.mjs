@@ -1,10 +1,13 @@
 #!/usr/bin/env node
-// Bản ghi tiến hoá của aip: kiểm (validate) và ghi (append) docs/requests/<request>/evol.jsonl; measure thêm ở Task 2.
-// Cách dùng: evol.mjs validate <file> | evol.mjs append <requestDir> <file> --confirmed. Thoát: validate 0/1, append 0/2 (thiếu --confirmed, đường dẫn sai), 1 khi nội dung lỗi.
+// Bản ghi tiến hoá của aip: đo (measure), kiểm (validate) và ghi (append) docs/requests/<request>/evol.jsonl.
+// Cách dùng: evol.mjs measure <requestDir> [--workflow feature|bugfix] [--base <ref>] | evol.mjs validate <file> | evol.mjs append <requestDir> <file> --confirmed. Thoát: validate 0/1, append 0/2 (thiếu --confirmed, đường dẫn sai), 1 khi nội dung lỗi.
 // Chỉ dùng built-in của Node để chạy được ở project đích mà không cài thêm gì.
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
+import { execFileSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { workspaceDirs } from './workspace.mjs';
 
 export class UsageError extends Error {}
 
@@ -102,13 +105,153 @@ export function appendEvol({ requestDir, lines, confirmed }, taxonomy = loadTaxo
   return { path: target };
 }
 
+// Bản chép nhỏ của parseLedger trong scripts/ledger-metrics.mjs: script cấp repo không ship trong core nên không import được;
+// test/evol.test.mjs so từng số với parseLedger thật để hai bản không lệch.
+const COMPLETE_RE = /^Task (\d+): complete\b(?!\?)/i;
+const REVIEW_RE = /^Task (\d+): review (\d+) (compliant|issues|cannot_verify) \d+\/\d+\/\d+/;
+const OUTSIDE_RE = /ngoài\s+\**Files/i;
+
+function parseLedger(text) {
+  const complete = new Set();
+  const maxRound = {};
+  let rulings = 0, outsideFiles = 0, minorDeferred = 0;
+  for (const line of text.split(/\r\n|\r|\n/)) {
+    let m;
+    if ((m = COMPLETE_RE.exec(line))) complete.add(Number(m[1]));
+    else if ((m = REVIEW_RE.exec(line))) maxRound[m[1]] = Math.max(maxRound[m[1]] || 0, Number(m[2]));
+    else if (line.startsWith('Ruling:')) {
+      rulings++;
+      if (OUTSIDE_RE.test(line)) outsideFiles++;
+    } else if (line.startsWith('minor (deferred)')) minorDeferred++;
+  }
+  const tasks = [...complete];
+  return { tasks: tasks.length, review2plus: tasks.filter((n) => (maxRound[n] || 0) >= 2).length, rulings, outsideFiles, minorDeferred };
+}
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const MARKETPLACE = 'ai-engineering-platform';
+const BASE_CANDIDATES = ['master', 'main', 'develop'];
+
+const readJson = (file) => { try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return null; } };
+const sh = (cmd, args, cwd) => execFileSync(cmd, args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 10000 });
+
+function existingAncestor(p) {
+  let d = path.resolve(p);
+  while (!fs.existsSync(d)) { const up = path.dirname(d); if (up === d) break; d = up; }
+  return d;
+}
+
+// Core: .claude-plugin/plugin.json của bản cài (đi ngược từ script), rồi .manifest.json của core khi chạy từ source.
+function coreVersionFromPlugin(pluginJson) {
+  if (pluginJson !== undefined) return readJson(pluginJson)?.version ?? null;
+  let dir = HERE;
+  for (let i = 0; i < 5; i++, dir = path.dirname(dir)) {
+    const v = readJson(path.join(dir, '.claude-plugin', 'plugin.json'))?.version ?? readJson(path.join(dir, '.manifest.json'))?.version;
+    if (typeof v === 'string') return v;
+  }
+  return null;
+}
+
+function installedVersions(installedPlugins) {
+  const file = installedPlugins ?? path.join(process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude'), 'plugins', 'installed_plugins.json');
+  const map = readJson(file)?.plugins;
+  const out = {};
+  if (!isObj(map)) return out;
+  for (const [key, entries] of Object.entries(map)) {
+    const [id, market] = key.split('@');
+    const v = Array.isArray(entries) ? entries[0]?.version : null;
+    if (market === MARKETPLACE && typeof v === 'string') out[id] = v;
+  }
+  return out;
+}
+
+function versions({ installedPlugins, pluginJson }) {
+  const installed = installedVersions(installedPlugins);
+  const { core: installedCore, ...plugins } = installed;
+  const fromPlugin = coreVersionFromPlugin(pluginJson);
+  const core = fromPlugin ?? installedCore ?? null;
+  const versionSource = fromPlugin ? 'plugin-json' : (core || Object.keys(plugins).length ? 'installed' : 'none');
+  return { core, plugins, versionSource };
+}
+
+function checkWarnings(requestDir) {
+  if (!fs.existsSync(path.join(requestDir, 'design.md')) && !fs.existsSync(path.join(requestDir, 'requirement.md'))) return [];
+  const script = path.join(HERE, '..', '..', 'artifact-templates', 'scripts', 'check-request.mjs');
+  if (!fs.existsSync(script)) return [];
+  let out = '';
+  try { out = sh(process.execPath, [script, requestDir], existingAncestor(requestDir)); } catch (e) { out = String(e.stdout ?? ''); }
+  return [...new Set(out.match(/\bW\d+\b/g) ?? [])].sort((a, b) => Number(a.slice(1)) - Number(b.slice(1)));
+}
+
+function diffStats(cwd, base) {
+  const ref = base ?? BASE_CANDIDATES.find((b) => { try { sh('git', ['rev-parse', '--verify', '--quiet', b], cwd); return true; } catch { return false; } });
+  if (!ref) return { filesChanged: 0, linesChanged: 0 };
+  let files = 0, lines = 0;
+  try {
+    const mb = sh('git', ['merge-base', 'HEAD', ref], cwd).trim();
+    for (const row of sh('git', ['diff', '--numstat', mb], cwd).split('\n').filter(Boolean)) {
+      const [a, d] = row.split('\t');
+      files++;
+      // Tệp nhị phân báo "-": đếm file, không đếm dòng.
+      lines += (Number(a) || 0) + (Number(d) || 0);
+    }
+  } catch { /* không có merge-base: giữ 0 */ }
+  return { filesChanged: files, linesChanged: lines };
+}
+
+// Một dòng measure cho mỗi ledger (root rồi các part); không có ledger thì một dòng lấy số đo từ diff.
+export function measure({ requestDir, workflow, base, installedPlugins, pluginJson }) {
+  const dir = path.resolve(requestDir);
+  const cwd = existingAncestor(dir);
+  // Luôn thêm plan.md: thư mục bugfix chưa tồn tại nên workspaceDirs không tự nhận ra là thư mục request.
+  const { request, main } = workspaceDirs(path.join(dir, 'plan.md'), { cwd });
+  const runs = path.join(main, '.aip', 'runs', request);
+  const ledgers = [];
+  try {
+    const names = fs.readdirSync(runs, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name).sort();
+    // root đứng đầu, các part theo tên.
+    for (const n of [...names.filter((x) => x === 'root'), ...names.filter((x) => x !== 'root')]) {
+      const f = path.join(runs, n, 'progress.md');
+      if (fs.existsSync(f)) ledgers.push({ part: n === 'root' ? undefined : n, text: fs.readFileSync(f, 'utf8') });
+    }
+  } catch { /* chưa có .aip/runs của request */ }
+
+  const common = {
+    type: 'measure', schema: 1, taxonomy: loadTaxonomy().version, date: new Date().toISOString().slice(0, 10),
+    request,
+  };
+  const tail = { checkWarnings: checkWarnings(dir), ...versions({ installedPlugins, pluginJson }), skipped: false };
+  if (!ledgers.length) {
+    return [{ ...common, workflow: workflow ?? 'bugfix', source: 'diff', tasks: 0, review2plus: 0, rulings: 0, outsideFiles: 0, minorDeferred: 0, ...diffStats(cwd, base), ...tail }];
+  }
+  return ledgers.map(({ part, text }) => ({
+    ...common, workflow: workflow ?? 'feature', ...(part ? { part } : {}), source: 'ledger', ...parseLedger(text), ...tail,
+  }));
+}
+
 const readLines = (file) => fs.readFileSync(file, 'utf8').split(/\r\n|\r|\n/).filter((l) => l.trim() !== '');
 
 function main(argv) {
   const [cmd, ...rest] = argv;
-  const flags = rest.filter((a) => a.startsWith('--'));
-  const args = rest.filter((a) => !a.startsWith('--'));
   try {
+    if (cmd === 'measure') {
+      const opts = {};
+      const pos = [];
+      for (let i = 0; i < rest.length; i++) {
+        if (rest[i] === '--workflow' || rest[i] === '--base') {
+          const v = rest[++i];
+          if (v === undefined || v.startsWith('-')) throw new UsageError(`${rest[i - 1]} thiếu giá trị`);
+          opts[rest[i - 1].slice(2)] = v;
+        } else if (rest[i].startsWith('--')) throw new UsageError(`cờ lạ: ${rest[i]}`);
+        else pos.push(rest[i]);
+      }
+      if (pos.length !== 1) throw new UsageError('cách dùng: evol.mjs measure <requestDir> [--workflow feature|bugfix] [--base <ref>]');
+      if (opts.workflow && !['feature', 'bugfix'].includes(opts.workflow)) throw new UsageError('--workflow phải là feature hoặc bugfix');
+      for (const m of measure({ requestDir: pos[0], ...opts })) console.log(JSON.stringify(m));
+      return 0;
+    }
+    const flags = rest.filter((a) => a.startsWith('--'));
+    const args = rest.filter((a) => !a.startsWith('--'));
     if (cmd === 'validate' && args.length === 1) {
       const { errors } = validateLines(readLines(args[0]), loadTaxonomy());
       for (const e of errors) console.error(`dòng ${e.line}: ${e.msg}`);
@@ -119,7 +262,7 @@ function main(argv) {
       console.log(res.path);
       return 0;
     }
-    throw new UsageError('cách dùng: evol.mjs validate <file> | evol.mjs append <requestDir> <file> --confirmed');
+    throw new UsageError('cách dùng: evol.mjs measure <requestDir> | validate <file> | append <requestDir> <file> --confirmed');
   } catch (e) {
     console.error(`evol: ${e.message}`);
     return e instanceof UsageError ? 2 : 1;
