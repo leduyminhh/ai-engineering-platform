@@ -165,7 +165,7 @@ const ref = {
   minorDeferred: p.minor,
 };
 for (const k of Object.keys(ref)) ok(one[0][k] === ref[k], `measure.${k} = ${one[0][k]}, parseLedger thật = ${ref[k]}`);
-ok(one[0].tasks === 5 && one[0].review2plus === 2 && one[0].rulings === 2 && one[0].outsideFiles === 1 && one[0].minorDeferred === 1, 'số đo của ledger mẫu phải là 4/2/2/1/1');
+ok(one[0].tasks === 5 && one[0].review2plus === 2 && one[0].rulings === 2 && one[0].outsideFiles === 1 && one[0].minorDeferred === 1, 'số đo của ledger mẫu phải là 5/2/2/1/1');
 ok(one[0].schema === 1 && one[0].taxonomy === tax.version && one[0].request === REQ && one[0].workflow === 'feature' && one[0].source === 'ledger' && one[0].skipped === false && /^\d{4}-\d{2}-\d{2}$/.test(one[0].date), 'các trường định danh của measure');
 ok(Array.isArray(one[0].checkWarnings) && one[0].checkWarnings.length === 0, 'thư mục không có design.md/requirement.md thì checkWarnings là []');
 ok(validateLines(one.map(J), tax).errors.length === 0, 'dòng measure phải qua validate');
