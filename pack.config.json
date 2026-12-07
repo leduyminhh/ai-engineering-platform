@@ -8,7 +8,8 @@
     "^completions/",
     "^SHELL_SETUP\\.md$",
     "^plugins/_cowork\\.json$",
-    "^workflows/"
+    "^workflows/",
+    "^evolution/"
   ],
   "shipPlugins": [],
   "required": ["cli/index.mjs", "cli/build.mjs", "cli/lib/install.mjs", "cli/lib/plugins.mjs"]
