@@ -21,7 +21,7 @@ trực tiếp với người dùng), không chạy trong subagent. Chỉ hỏi p
 
 Tám nhóm dưới đây dùng để **kiểm không bỏ sót**: trước khi sang bước đề xuất, tự đối chiếu xem nhóm nào còn
 trống thì mới đặt câu hỏi cho nhóm đó. **Không đọc ra** thành danh sách câu hay hỏi lần lượt từ nhóm 1 đến 8; các câu
-gợi ý bên dưới chỉ để tự chọn và diễn đạt lại theo tình huống người dùng đã kể. Nhóm đã được trả lời gián tiếp thì bỏ qua.
+gợi ý bên dưới chỉ để tự chọn và diễn đạt lại theo tình huống người dùng đã kể. Nhóm đã được trả lời gián tiếp thì bỏ qua. Tính năng gọi LLM có thêm khối "Khi tính năng gọi LLM" ngay sau nhóm 8.
 
 ## Nhóm 1 — Mục tiêu / why
 
@@ -71,6 +71,19 @@ gợi ý bên dưới chỉ để tự chọn và diễn đạt lại theo tình
 - Làm sao biết tính năng "xong đúng"? Điều kiện nghiệm thu đo được là gì?
 - Diễn đạt được theo **Given/When/Then** cho các luồng chính + ngoại lệ không?
 - Ai là người duyệt/nghiệm thu, theo tiêu chí nào?
+
+## Khi tính năng gọi LLM
+
+Khối bổ sung cho tính năng có gọi model: hỏi thêm sau tám nhóm trên, cũng chỉ để tự chọn, không đọc ra. Phần kỹ thuật
+(workflow hay agent, eval) xem skill `backend-llm-integration` (nếu đã cài plugin backend).
+
+- Chất lượng, độ trễ và chi phí mong muốn là con số nào (tỷ lệ đúng, p95, token hoặc tiền mỗi lời gọi)?
+- Dữ liệu nào được rời ranh giới để tới model, dữ liệu nào cấm (cá nhân, bí mật, nội bộ)?
+- Khi hai tính chất xung đột (đúng hơn so với nhanh hơn, rẻ hơn) thì ưu tiên tính chất nào?
+- LLM đặt ở đâu cạnh hệ thống tất định hiện có: bước nào do code quyết định, bước nào do model?
+- Cần workflow cố định hay agent tự chọn bước? Chưa rõ thì bắt đầu từ workflow; xem `references/agent-patterns.md` của
+  `backend-llm-integration`.
+- Tập eval nghiệm thu gồm những ca nào, ai chấm, ngưỡng đạt bao nhiêu; xem `references/llm-evals.md` của skill đó.
 
 ## Sau khi làm rõ
 

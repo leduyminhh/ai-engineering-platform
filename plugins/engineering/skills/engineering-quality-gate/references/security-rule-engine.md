@@ -39,7 +39,7 @@ mở cổng nhạy cảm · filesystem ghi được.
 validation · luồng dữ liệu nhạy cảm · logging nhạy cảm · vòng đời token/session · ranh giới dependency ·
 độ lộ API công khai.
 
-Chi tiết key check theo 5 vùng review: [security-review-areas.md](security-review-areas.md).
+Chi tiết key check theo 6 vùng review: [security-review-areas.md](security-review-areas.md).
 
 ## Quy tắc mask secret
 
