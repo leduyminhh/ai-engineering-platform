@@ -55,8 +55,8 @@ THẬT của project (bước 0), không áp mặc định của tài liệu nà
 
 ### Integration adapter — DB/broker thật
 - `testcontainers-python` (hoặc fixture dựng DB dùng-một-lần) cho repository/persistence; test
-  mapping, query, transaction. Đánh dấu chậm bằng marker (ví dụ `@pytest.mark.slow`) để tách khỏi
-  vòng unit nhanh.
+  mapping, query, transaction. Gắn marker `@pytest.mark.integration` để tách khỏi
+  vòng unit nhanh (`pytest -m "not integration"`).
 - Mỗi test tự dựng dữ liệu qua fixture và dọn sau (transaction rollback / truncate); dùng
   factory/fixture để dữ liệu rõ ràng, khóa/`id` duy nhất tránh trùng giữa lần chạy.
 

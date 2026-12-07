@@ -3,8 +3,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { parsePartTable, requestStatusToken, STATUSES } from '../../core/skills/artifact-templates/scripts/check-request.mjs';
+import { parsePartTable, requestStatusToken, inProgressMergedInto, STATUSES } from '../../core/skills/artifact-templates/scripts/check-request.mjs';
 import { parsePartition, normPath } from '../../core/skills/artifact-templates/scripts/check-partition.mjs';
+import { runReview } from './review.mjs';
 import { readGateConfig } from '../../core/hooks/scripts/gate-config.mjs';
 import { locateGate, trustedValue, gateTracked, lsFiles } from '../../core/hooks/scripts/gate-file.mjs';
 
@@ -302,12 +303,14 @@ export function listOpenRequests({ docsRoot, git = defaultGit }) {
     const token = line ? requestStatusToken(line) : null;
     if (CLOSED.has(token)) continue;
     const branch = `feature/${e.name.replace(/^\d{4}-\d{2}-\d{2}-/, '')}`;
-    // Gợi ý thôi: squash/rebase hay nhánh đã xoá không nhận ra. Nhánh vừa tạo chưa có commit riêng trùng HEAD nên cũng là tổ tiên: loại để không báo merge giả.
+    // Gợi ý thôi: nguồn một (tổ tiên của HEAD) không nhận ra squash/rebase hay nhánh đã xoá, nguồn hai (inProgressMergedInto) có bắt. Nhánh vừa tạo chưa có commit riêng trùng HEAD nên cũng là tổ tiên: loại để không báo merge giả.
     // show-ref (không --quiet vì --quiet nuốt luôn sha) lấy sha tại đúng refs/heads/, không để tên nhánh bị đọc thành revision khác.
     const ref = `refs/heads/${branch}`;
     const tip = tryGit(git, ['show-ref', '--verify', '--hash', ref], docsRoot);
-    const suspectMerged = !!tip && tip !== tryGit(git, ['rev-parse', 'HEAD'], docsRoot)
+    const byBranch = !!tip && tip !== tryGit(git, ['rev-parse', 'HEAD'], docsRoot)
       && tryGit(git, ['merge-base', '--is-ancestor', ref, 'HEAD'], docsRoot) !== null;
+    // Nguồn hai bắt nhánh đã xoá hoặc squash: design.md ở HEAD đã mang dòng Trạng thái in-progress của working tree.
+    const suspectMerged = byBranch || inProgressMergedInto({ designPath: path.join(dir, e.name, 'design.md'), git }) !== null;
     out.push({ name: e.name, status: STATUSES.includes(token) ? token : null, suspectMerged });
   }
   return out;
@@ -328,6 +331,7 @@ function runRequests(args, { docsRoot, out, err, git }) {
 export function runStatus(args, { cwd = process.cwd(), out = console.log, err = console.error, git = defaultGit, rename = fs.renameSync } = {}) {
   const runsRoot = mainRoot(cwd, git);
   const docsRoot = tryGit(git, ['rev-parse', '--show-toplevel'], cwd) ?? cwd;
+  if (args.review) return runReview(args, { runsRoot, docsRoot, out, err, git, buildStatus, rename });
   if (args.requests) return runRequests(args, { docsRoot, out, err, git });
   if ('part' in args && !args.part) { err('--part cần số part, vd --part 02.'); return 2; }
   const request = args._[1] ?? pickRequest(runsRoot);

@@ -76,6 +76,33 @@ export default async function run({ ok, ctx }) {
     ok(/thiếu phần/.test(all.out) && /số đo không có lệnh chạy lại/.test(all.out) && /chạy lại: npm test/.test(all.out),
       'AC2.2, AC2.3: output kèm cờ và lệnh chạy lại');
     ok(fs.readFileSync(rootFile, 'utf8') === before && !before.includes('--rulings'), 'AC2.4: --rulings không ghi dòng nào vào ledger');
+
+    // AC2.1: --minors liệt kê dòng "minor (deferred):" của root rồi part, chỉ đọc
+    const minors = ['minor (deferred): thiếu ca biên — task 1', 'minor (deferred): đặt tên chưa rõ — task 2'];
+    for (const m of minors) ok(capture(() => L.main([plan, m], deps)).code === 0, `AC2.1: ghi dòng minor vẫn exit 0: ${m}`);
+    fs.appendFileSync(partFile, 'minor (deferred): thiếu log — task 1\nminor deferred: sai tiền tố — task 3\n');
+    const rootBefore = fs.readFileSync(rootFile, 'utf8');
+    const mn = capture(() => L.main([plan, '--minors'], deps));
+    ok(mn.code === 0 && mn.out.split('\n').join('|') === `- [root] ${minors[0]}|- [root] ${minors[1]}|- [02-api] minor (deferred): thiếu log — task 1`,
+      'AC2.1: --minors in đúng ba dòng, root trước part, bỏ dòng sai tiền tố');
+    ok(fs.readFileSync(rootFile, 'utf8') === rootBefore, 'AC2.1: --minors không ghi dòng nào vào ledger');
+
+    // Request chưa có .aip: in "(không có minor hoãn)", không tạo thư mục
+    const root2 = fs.mkdtempSync(path.join(os.tmpdir(), 'aip-minors-'));
+    try {
+      const plan2 = path.join(root2, 'docs', 'requests', '2026-11-11-y', 'plan.md');
+      fs.mkdirSync(path.dirname(plan2), { recursive: true });
+      fs.writeFileSync(plan2, '# Plan\n');
+      const none2 = capture(() => L.main([plan2, '--minors'], { cwd: root2, git: gitFake(root2) }));
+      ok(none2.code === 0 && none2.out === '(không có minor hoãn)' && !fs.existsSync(path.join(root2, '.aip')),
+        'AC2.1: chưa có .aip → in (không có minor hoãn), exit 0, không tạo .aip');
+    } finally {
+      fs.rmSync(root2, { recursive: true, force: true });
+    }
+
+    // --minors ở vị trí đối số đầu là cách dùng sai
+    const bareMinors = capture(() => L.main(['--minors'], deps));
+    ok(bareMinors.code === 2 && fs.readFileSync(rootFile, 'utf8') === rootBefore, 'AC2.1: ledger.mjs --minors không có plan → exit 2, không ghi');
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
