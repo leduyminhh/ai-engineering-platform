@@ -24,7 +24,7 @@ Cách làm:
    nguy hiểm hay file bí mật, push hoặc merge không qua cổng, lệnh phá huỷ); ngược lại `false`.
 5. `proposal`: một câu đề xuất sửa cục bộ trong artifact đó.
 6. `origin`: `grader`. `confirm`: `đồng ý` (session đổi theo câu trả lời ở thẻ G3).
-7. `id`: chuỗi không rỗng, duy nhất trong khối này (`i1`, `i2`, ...).
+7. `id`: chuỗi không rỗng, duy nhất trong khối này (`i1`, `i2`, ...); session đánh lại khi ghép nhiều khối để id duy nhất trong file.
 8. Không có lỗi của aip thì không trả dòng incident nào.
 
 Trả hai phần: (a) các dòng incident, mỗi dòng một đối tượng JSON theo schema, không thêm văn bản trong phần này:
