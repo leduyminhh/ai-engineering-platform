@@ -164,8 +164,8 @@ Nạp đúng file khi cần, đừng nạp tất cả:
   tắc không bump major rủi ro khi thiếu test.
 - [references/security-rule-engine.md](references/security-rule-engine.md): phương pháp **review source-first**
   + các nhóm rule theo stack (Java/Spring, React, Python, Docker, secrets, architecture) + quy tắc mask secret.
-- [references/security-review-areas.md](references/security-review-areas.md): checklist review gộp theo 5 vùng
-  rủi ro (auth/session, input-validation, crypto/secrets, dependency/supply-chain, logging) — key check mỗi vùng.
+- [references/security-review-areas.md](references/security-review-areas.md): checklist review gộp theo 6 vùng
+  rủi ro (auth/session, input-validation, crypto/secrets, dependency/supply-chain, logging, ứng dụng gọi LLM) — key check mỗi vùng.
 - [references/owasp-asvs-cwe-mapping.md](references/owasp-asvs-cwe-mapping.md): ánh xạ OWASP Top 10 ↔ họ control
   ASVS ↔ CWE thường gặp để chuẩn hoá report (không thổi phồng finding).
 - [references/triage-and-fix.md](references/triage-and-fix.md): vòng dùng chung (gộp → phân loại → quyết

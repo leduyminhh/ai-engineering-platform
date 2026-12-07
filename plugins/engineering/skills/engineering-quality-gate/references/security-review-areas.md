@@ -1,11 +1,21 @@
-# Review bảo mật theo 5 vùng rủi ro
+# Review bảo mật theo 6 vùng rủi ro
 
-Gộp checklist review source-first thành 5 vùng. Nạp vùng liên quan tới code đang review; mỗi finding gắn
+Gộp checklist review source-first thành 6 vùng. Nạp vùng liên quan tới code đang review; mỗi finding gắn
 OWASP/ASVS/CWE qua [owasp-asvs-cwe-mapping.md](owasp-asvs-cwe-mapping.md) và trích evidence cụ thể.
+
+## Mục lục
+
+- Ánh xạ với vùng rủi ro của `workflow-security-review`
+- 1. Auth / Session (A01, A07)
+- 2. Input validation / Injection (A03, A10)
+- 3. Crypto / Secrets (A02, A05)
+- 4. Dependency / Supply-chain (A06, A08)
+- 5. Logging / Error handling (A09)
+- 6. Ứng dụng gọi LLM
 
 ## Ánh xạ với vùng rủi ro của `workflow-security-review`
 
-Workflow chia 8 vùng để xác định phạm vi; file này gom checklist thành 5 vùng. Khi review theo vùng của workflow,
+Workflow chia 8 vùng để xác định phạm vi; file này gom checklist thành 6 vùng. Khi review theo vùng của workflow,
 nạp mục tương ứng dưới đây:
 
 | Vùng của workflow | Mục trong file này |
@@ -18,6 +28,7 @@ nạp mục tương ứng dưới đây:
 | security misconfiguration | 3. Crypto / Secrets (key check cấu hình) |
 | dependency | 4. Dependency / Supply-chain |
 | logging | 5. Logging / Error handling |
+| không có vùng tương ứng ở workflow | 6. Ứng dụng gọi LLM (nạp khi code gọi model) |
 
 ## 1. Auth / Session (A01, A07)
 
@@ -70,3 +81,28 @@ nạp mục tương ứng dưới đây:
 - Audit log cho: login success/failure · đổi quyền · hành động admin · đổi config nhạy cảm bảo mật.
 - Chống **log injection**: field do người dùng kiểm soát chưa sanitize khi ghi log.
 - Cân bằng bảo mật + điều tra: đủ context để forensics mà không rò payload nhạy cảm.
+
+## 6. Ứng dụng gọi LLM
+
+Nguồn: OWASP Top 10 for LLM Applications bản 2025, dẫn theo tên rủi ro. Bản 2026 đổi thứ tự và thêm "Hidden Context Exposure"
+[Unverified: chưa đọc chi tiết]; nếu bản 2026 đổi nội dung điểm kiểm thì rà lại mục này.
+
+- **Prompt Injection:** không có cách chặn tuyệt đối. Kiểm output bằng code tất định theo định dạng; hàm đặc quyền chạy
+  trong code, không thành tool model gọi tự do; hành động rủi ro cao cần người duyệt; gắn nhãn nội dung ngoài là không tin cậy.
+- **Sensitive Information Disclosure:** dữ liệu nhạy cảm được che/token hoá trước khi xử lý và trước khi log; nguồn dữ
+  liệu cấp quyền tối thiểu; lỗi không lộ nội bộ; giới hạn chỉ bằng prompt có thể bị vượt.
+- **Supply Chain:** model/dataset đến từ nguồn kiểm được, có hash/chữ ký; có SBOM, chính sách vá và xét license.
+- **Data and Model Poisoning:** truy được nguồn và version dữ liệu; nguồn chưa kiểm chạy trong sandbox; lọc dữ liệu bất thường.
+- **Improper Output Handling:** coi output model là input không tin cậy; validate trước khi tới hàm backend; encode theo ngữ
+  cảnh (HTML/JS/SQL); truy vấn tham số hoá; CSP chặt; log và theo dõi output.
+- **Excessive Agency:** chỉ cấp tool cần thiết, tránh tool mở (shell, fetch URL tự do); credential tối thiểu (role DB chỉ
+  đọc, scope nhỏ, danh tính theo người dùng); kiểm quyền ở code phía sau, không hỏi model; hành động tác động lớn cần
+  người duyệt; log và giới hạn tần suất tool.
+- **System Prompt Leakage:** không để credential, chuỗi kết nối, cấu trúc quyền hay luật nội bộ trong system prompt (coi
+  prompt không phải bí mật); không dùng prompt làm kiểm soát bảo mật; guardrail output độc lập.
+- **Vector and Embedding Weaknesses:** vector store phân quyền theo tenant/nhóm, lọc lúc truy xuất; kiểm nguồn trước khi
+  nạp, phát hiện nội dung ẩn; gắn nhãn mức truy cập; log truy xuất.
+- **Misinformation:** grounding từ nguồn tin cậy; output rủi ro cao được kiểm tự động và có người duyệt; với code sinh
+  ra, kiểm package gợi ý có thật và đã xét trước khi cài; gắn nhãn nội dung AI.
+- **Unbounded Consumption:** giới hạn kích thước input và context; timeout; rate limit và quota theo người dùng/nguồn;
+  trần hàng đợi; theo dõi usage bất thường.
