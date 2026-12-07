@@ -162,7 +162,13 @@ try {
     req(r, '2026-12-04-long', { 'design.md': sec(`- ${'từ '.repeat(100)}\n- ${'x'.repeat(300)}`) });
     req(r, '2026-12-05-from-requirement', { 'design.md': '# Thiết kế: y\n- Trạng thái: approved\n', 'requirement.md': '# Requirement: y\n## Yêu cầu gốc\nTừ yêu cầu.\n' });
     req(r, '2026-12-06-from-brief', { 'brief.md': '# Brief: z\n- Trạng thái: draft\n## Vấn đề\nTừ brief.\n' });
+    // Regression review vòng 1 của Task 3: design thật gập dòng bullet ở ~100 cột, ý không được cụt giữa câu
+    req(r, '2026-12-07-wrapped', { 'design.md': '# Thiết kế: w\n- Trạng thái: approved\n## Vấn đề cần giải quyết\n1. Mục một dòng một\n   dòng hai.\n2. Mục hai\n\n## Quyết định đã chốt\n- **Hướng A.** Giữ hai tầng\n  tiếp tục dòng hai.\n- B\n\n## Rủi ro\n- Rủi ro một\n  còn tiếp.\n' });
     const m = build(r);
+    const w = m.open.find((o) => o.name === '2026-12-07-wrapped')?.detail;
+    ok(JSON.stringify(w?.problem) === JSON.stringify(['Mục một dòng một dòng hai.', 'Mục hai']), `AC5.4: mục danh sách Vấn đề gập dòng thành một ý nguyên câu (nhận ${JSON.stringify(w?.problem)})`);
+    ok(JSON.stringify(w?.decided) === JSON.stringify(['**Hướng A.** Giữ hai tầng tiếp tục dòng hai.', 'B']), `AC5.4: Hướng đã chốt gập dòng thành một ý nguyên câu (nhận ${JSON.stringify(w?.decided)})`);
+    ok(JSON.stringify(w?.risks) === JSON.stringify(['Rủi ro một còn tiếp.']), 'AC5.4: Rủi ro gập dòng thành một ý nguyên câu');
     const d = (name) => m.open.find((o) => o.name === name)?.detail;
     ok(JSON.stringify(d('2026-12-01-para')?.problem) === JSON.stringify(['Câu một.', 'Câu hai.', 'Câu ba.']), `AC5.4: đoạn 3 câu thành 3 ý (nhận ${JSON.stringify(d('2026-12-01-para')?.problem)})`);
     ok(d('2026-12-02-list')?.problem.length === 2, 'AC5.4: danh sách 2 mục thành 2 ý');
