@@ -44,6 +44,8 @@ nhánh về trạng thái người dùng có thể quyết định, không tự 
 4. **Full suite** của mọi component bị chạm và component phụ thuộc vào chúng, chạy một lần, chọn theo component chứ không
    theo từng test. Nếu thay đổi cần bước phát hành theo quy ước dự án (bump version, cập nhật lock), làm trước lần chạy
    này. Đỏ → dừng: sửa trong phạm vi plan rồi chạy lại, hoặc báo `blocked`. Không đưa menu khi suite còn đỏ.
+4b. **Tự rà soát.** Làm theo `references/self-review.md` (năm bước; không chặn merge). Nếu bước sửa có commit thì chạy lại full suite
+   của bước 4 trước khi sang bước 5; đỏ thì dừng và báo như bước 4. Kết quả trình ở thẻ G3 (bước 7).
 5. **Gom `Ruling:`.** Đọc ledger (request chia part: ledger `root/` và mọi ledger part), liệt kê mọi dòng `Ruling:` (cùng `minor (deferred)` còn mở) và đưa vào trường `rulings`
    của `workflow_result` (định dạng theo contract đầu ra, `core:principles`); `Ruling:` lấy bằng `ledger.mjs <plan.md gốc> --rulings`. Trình các dòng này cho người dùng cùng
    diff cả nhánh ở G3 (bước 7); dòng nào thuộc loại dừng hỏi của `task-loop.md` thì nêu riêng để người dùng quyết. Ruling mà review cuối gắn nhãn cần người dùng quyết (`ruling_review[]`: `matches: false`, cờ số đo không có lệnh chạy lại, lý do sai với code) cũng nêu riêng trong thẻ G3, kèm nhãn và lý do, không gộp vào danh sách Ruling thường.
@@ -55,20 +57,22 @@ nhánh về trạng thái người dùng có thể quyết định, không tự 
    không gợi ý lệnh `git push`.
 7. **G3.** Theo `ask-user.md`: mở diff cả nhánh ở pane diff trước, rồi hỏi bằng lựa chọn bấm được (`mergeLocal: true`: Duyệt / Sửa thêm / Giữ nguyên; thiếu khoá: 3 lựa chọn bên dưới), không chỉ viết câu hỏi bằng chữ. Một tin nhắn: diff cả nhánh + `rulings` + finding còn lại (`remaining_risks`) + tên nhánh feature và nhánh gốc
    (bước 6), dòng nhắc merge tay (cho lựa chọn 2 hoặc 3, xem "Ghi nhận"), hai khối: ADR `Proposed` mà `requirement.md`/`design.md` link tới (người dùng chốt Status theo `engineering-adr`) và các mục `## Minor còn mở` (hỏi mục nào thành follow-up), rồi rẽ theo khoá `mergeLocal` của `autonomy.mjs` (đã đọc ở bước Chuẩn bị của skill):
-   - `mergeLocal: true`: bản trình G3 nêu tên nhánh gốc và hai commit sẽ tạo trên đó: commit merge `--no-ff` của nhánh
-     feature, rồi một commit docs (Trạng thái `merged <hash>`, xoá `plan.md` và `parts/*/plan.md`); và xin một câu duyệt
+   - `mergeLocal: true`: bản trình G3 nêu tên nhánh gốc và ba commit sẽ tạo, theo thứ tự: `docs(evolution)` trên nhánh feature (evol.jsonl, ghi sau khi người dùng trả lời thẻ G3, theo `references/self-review.md`), rồi trên nhánh gốc commit merge `--no-ff` của nhánh
+     feature và một commit docs (Trạng thái `merged <hash>`, xoá `plan.md` và `parts/*/plan.md`); và xin một câu duyệt
      rõ (vd "duyệt" hoặc "merge"). Câu trả lời mơ hồ thì hỏi lại đúng một lần; vẫn không rõ thì không merge, áp lựa chọn
-     mặc định giữ nguyên và nói như vậy. Duyệt rõ là đồng ý cả hai commit, kể cả khi nhánh gốc là protected (ngoại lệ có
-     chủ đích của "dừng trước mỗi commit" trên nhánh protected, chỉ cho đúng hai commit này). Làm theo mục "Merge local
+     mặc định giữ nguyên và nói như vậy. Duyệt rõ là đồng ý cả ba commit, kể cả khi nhánh gốc là protected (ngoại lệ có
+     chủ đích của "dừng trước mỗi commit" trên nhánh protected, chỉ cho đúng ba commit này). Làm theo mục "Merge local
      theo khoá" bên dưới, không hỏi thêm; push/PR hỏi riêng một lần sau khi merge local xong (bước 5 của mục đó).
    - Thiếu khoá (hoặc `mergeLocal: false`): đưa đúng 3 lựa chọn dưới đây ngay trong câu hỏi G3, lựa chọn mặc định là giữ
-     nguyên. Lựa chọn 1 gồm hai commit (merge `--no-ff` và commit docs `merged <hash>`): chọn nó là đồng ý cả hai, như đường `mergeLocal: true`. Push + PR là lựa chọn 2 của chính câu hỏi này: chọn nó là đồng ý push nhánh feature đã nêu tên, không hỏi lại.
+     nguyên. Lựa chọn 1 gồm ba commit (`docs(evolution)`, merge `--no-ff`, commit docs `merged <hash>`): chọn nó là đồng ý cả ba, như đường `mergeLocal: true`. Push + PR là lựa chọn 2 của chính câu hỏi này: chọn nó là đồng ý push nhánh feature đã nêu tên, không hỏi lại.
 
    Không khoá nào bật push.
 
+Khi có bước 4b, G3 có hai câu hỏi (`references/self-review.md`, mục "Thẻ G3"): câu 1 là duyệt diff như trên; câu 2 là tự rà soát (Đồng ý mọi sự cố, mặc định / Sửa hoặc bác / Bỏ qua), không chặn merge. Lựa chọn 2 (push + PR) và 3 (giữ nguyên) chỉ có hai commit: `docs(evolution)` rồi commit docs ghi `Trạng thái`.
+
 | # | Lựa chọn | Việc làm |
 |---|---|---|
-| 1 | merge local | Làm theo "Merge local theo khoá" (cây sạch, `git merge --no-ff --no-commit`, full suite trên cây đã merge, đỏ hoặc conflict thì `git merge --abort`, xanh mới commit merge, rồi commit docs đặt `Trạng thái: merged <hash>`); chọn lựa chọn này là đồng ý cả hai commit. |
+| 1 | merge local | Làm theo "Merge local theo khoá" (cây sạch, `git merge --no-ff --no-commit`, full suite trên cây đã merge, đỏ hoặc conflict thì `git merge --abort`, xanh mới commit merge, rồi commit docs đặt `Trạng thái: merged <hash>`); chọn lựa chọn này là đồng ý cả ba commit. |
 | 2 | push + PR | Push nhánh feature (tên đã nêu ở G3) và mở PR qua `git-workflow`. |
 | 3 | giữ nguyên | Commit docs ghi `Trạng thái` (xem "Chi tiết từng lựa chọn"); báo tên nhánh và commit đầu/cuối. |
 
@@ -87,8 +91,8 @@ Không merge nhánh `feature/<slug>` vào nhánh gốc, không push khi người
      - Git từ chối bắt đầu (thoát khác 0 và `git rev-parse -q --verify MERGE_HEAD` không in gì; vd file chưa theo dõi bị ghi đè) → lỗi chặn: dừng, báo, không `git merge --abort` (không có merge để abort), không dọn.
      - Có `MERGE_HEAD`: chạy full suite trên cây đã merge (chưa commit). Conflict hoặc suite đỏ → `git merge --abort` (nhánh gốc giữ nguyên như trước merge), dừng, báo là lỗi chặn, không dọn gì. Xanh mới commit merge (`git commit --no-edit`, message merge mặc định của git).
 3. Đặt `Trạng thái` trong `design.md` thành `merged <hash merge>`, và xoá `plan.md` cùng `parts/*/plan.md` (nếu có):
-   `check-request.mjs` W16 đòi xoá plan khi request đã `merged`. Commit thay đổi docs này qua `git-workflow` (commit thứ hai
-   đã được G3 đồng ý), rồi chạy lại `check-request.mjs` trên thư mục request; cảnh báo còn lại ghi vào `remaining_risks`.
+   `check-request.mjs` W16 đòi xoá plan khi request đã `merged`. Commit thay đổi docs này qua `git-workflow` (commit docs
+   thứ ba của merge local, đã được G3 đồng ý), rồi chạy lại `check-request.mjs` trên thư mục request; cảnh báo còn lại ghi vào `remaining_risks`.
 4. `cleanup: true` → dọn như mục "Dọn theo khoá" bên dưới, rồi đóng phiên con như mục "Đóng phiên con". `cleanup` không phải `true` (thiếu hoặc `false`) → hỏi một câu gộp xoá nhánh feature và đóng phiên con (xem "Đóng phiên con").
 5. Chỉ với `mergeLocal: true`: push/PR hỏi riêng một lần sau bước này; không trả lời rõ → không push. Đường tay không hỏi push: push là lựa chọn 2 của chính câu hỏi G3.
 
@@ -110,7 +114,7 @@ Với hai trạng thái `in-progress`, dòng nhắc merge tay (xem mục "Ghi nh
   tên nhánh). Mô tả PR bằng tiếng Việt, tóm
   tắt thay đổi, kết quả test, các `Ruling:`; không thêm dòng `Co-Authored-By` hay attribution. Push và tạo PR theo
   `git-workflow`.
-- **giữ nguyên**: đây là lựa chọn mặc định; chỉ thêm commit docs ghi `Trạng thái` (bảng trên), nhánh và (nếu có) worktree để nguyên.
+- **giữ nguyên**: đây là lựa chọn mặc định; chỉ thêm hai commit: `docs(evolution)` rồi commit docs ghi `Trạng thái` (bảng trên), nhánh và (nếu có) worktree để nguyên.
 
 ## Xoá và huỷ
 
@@ -149,3 +153,5 @@ Khi người dùng đã chọn (hoặc duyệt G3 với `mergeLocal: true`) và 
 `Plan: complete` làm hook `session-start` ngừng nạp ledger.
 
 Với push + PR hoặc giữ nguyên, tin nhắn G3 và `workflow_result` (`next_actions`) nhắc: khi nhánh được merge tay hoặc qua PR, đặt `Trạng thái: merged <hash>` và xoá `plan.md`/`parts/*/plan.md` (W16 chỉ đòi xoá plan khi `merged`/`abandoned`).
+
+Tự rà soát bỏ qua (câu 2 của G3 là "Bỏ qua", hoặc subagent bước 5 của `references/self-review.md` lỗi): `evol.jsonl` chỉ có dòng `measure` với `skipped: true`, không có `incident`; không chặn merge, không đổi lựa chọn ở G3.

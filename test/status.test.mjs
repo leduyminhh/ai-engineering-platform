@@ -292,6 +292,9 @@ try {
     put('2026-11-01-f-noline', 'design.md', design(undefined));
     put('2026-11-01-g-odd', 'design.md', design('Đã duyệt (người dùng)'));
     put('2026-11-01-h-req', 'requirement.md', '# R\n');
+    put('2026-12-08-i-evolonly', 'evol.jsonl', '{}\n');
+    put('2026-12-08-j-evolbrief', 'evol.jsonl', '{}\n');
+    put('2026-12-08-j-evolbrief', 'brief.md', '# B\n');
     put('_TEMPLATE', 'design.md', design('draft'));
     fs.writeFileSync(path.join(reqs, 'note.md'), '# không phải thư mục\n');
 
@@ -300,8 +303,8 @@ try {
     const got = Object.fromEntries(list.map((r) => [r.name, r.status]));
     ok(JSON.stringify(got) === JSON.stringify({
       '2026-11-01-a-draft': 'draft', '2026-11-01-b-approved': 'approved', '2026-11-01-c-progress': 'in-progress',
-      '2026-11-01-f-noline': null, '2026-11-01-g-odd': null, '2026-11-01-h-req': null,
-    }), 'AC6.1: --requests liệt kê draft/approved/in-progress và ba ca "không rõ"; bỏ merged, abandoned, _TEMPLATE, file thường');
+      '2026-11-01-f-noline': null, '2026-11-01-g-odd': null, '2026-11-01-h-req': null, '2026-12-08-j-evolbrief': null,
+    }), 'AC6.1/AC3.5: --requests liệt kê draft/approved/in-progress, các ca "không rõ" (kể cả thư mục có evol.jsonl cùng brief.md); bỏ merged, abandoned, _TEMPLATE, file thường và thư mục chỉ có evol.jsonl');
 
     // Mã thoát 1 của merge-base --is-ancestor (không là tổ tiên) và lỗi git đều phải ra "không đánh dấu".
     // Nhánh vừa tạo chưa có commit riêng có sha trùng HEAD: không được tính là đã merge dù merge-base trả 0.
@@ -339,7 +342,7 @@ try {
     const j = cliIn(reqRoot, '--requests', '--json');
     let parsed = null;
     try { parsed = JSON.parse(j.stdout); } catch { /* parsed giữ null */ }
-    ok(j.status === 0 && Array.isArray(parsed?.requests) && parsed.requests.length === 6
+    ok(j.status === 0 && Array.isArray(parsed?.requests) && parsed.requests.length === 7
       && parsed.requests.every((r) => 'name' in r && 'status' in r && typeof r.suspectMerged === 'boolean')
       && fs.readdirSync(reqRoot, { recursive: true }).length === before, 'AC6.4: --requests --json parse được, đủ khoá, không ghi file');
     for (const extra of [['--html'], ['--watch'], ['--part', '01'], ['2026-11-01-a-draft']]) {

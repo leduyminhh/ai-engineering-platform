@@ -125,7 +125,7 @@ Mỗi bước có đủ 8 trường. Bước kết thúc bằng checkpoint ngư�
 
 - **Thực hiện:** skill `git-workflow`
 - **Đầu vào:** diff fix hoàn chỉnh (code + test) đã qua Bước 1–8
-- **Hành động:** tóm tắt bug + root cause + fix, đề xuất commit message Conventional Commits (header EN, body VI), trình diff để duyệt.
+- **Hành động:** chạy tự rà soát (`references/commit.md`), rồi tóm tắt bug + root cause + fix, đề xuất commit message Conventional Commits (header EN, body VI), trình diff để duyệt.
 - **Ràng buộc:** không tự commit khi chưa duyệt diff; không push trừ khi được yêu cầu; áp cả trên feature branch. Không có công cụ hỏi có lựa chọn → như Bước 5: kết thúc lượt bằng `workflow_result` có `status: blocked`, câu hỏi ở `next_actions`, không commit; chỉ câu trả lời của người dùng ở lượt sau cho commit (`references/commit.md`).
 - **Đầu ra:** commit đã tạo sau khi người dùng duyệt.
 - **Gate:** người dùng duyệt diff.

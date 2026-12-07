@@ -471,6 +471,133 @@ export default async function run({ ok, ctx }) {
       ok(fs.existsSync(path.join(claudeDir, 'plugins', 'core', 'hooks', 'scripts', 'gate-stop.mjs')), 'AC1.9: build claude ship gate-stop.mjs');
     }
   }
+  // evol-remind: nhắc thiếu evol.jsonl sau Plan: complete / Part: complete (AC3.1–AC3.4); AC3.6 kiểm ở contract của check-request.
+  {
+    const { pathToFileURL, execFileSync, CORE_DIR } = ctx;
+    const hookScripts = path.join(CORE_DIR, 'hooks', 'scripts');
+    const { evolRemind, EVOL_SINCE } = await import(pathToFileURL(path.join(hookScripts, 'evol-remind.mjs')).href);
+    const NOW = 1_800_000_000_000;
+    const MAIN = path.resolve('evol-main');
+    const TOP = path.resolve('evol-worktree');
+    const RUNS = path.join(MAIN, '.aip', 'runs');
+    const stopInput = (o = {}) => ({ hook_event_name: 'Stop', stop_hook_active: false, session_id: 's-' + Math.random().toString(36).slice(2), ...o });
+    // reqs: { <request>: { <part>: <nội dung progress.md> } }; evol: tên request đã có evol.jsonl ở gốc cho trước
+    const mk = ({ reqs, evol = [], ageMs = 1000, evolAt = TOP, boom = null } = {}) => {
+      const c = { readdir: 0, stat: 0, readFile: 0, exists: 0 };
+      const marks = new Set();
+      const guard = (name, fn) => (...a) => { if (boom === name) throw new Error('boom ' + name); return fn(...a); };
+      const deps = {
+        main: MAIN,
+        roots: [TOP, MAIN],
+        maxAgeHours: 24,
+        readdir: guard('readdir', (p) => {
+          c.readdir++;
+          if (p === RUNS) return Object.keys(reqs);
+          return Object.keys(reqs[path.basename(p)] ?? {});
+        }),
+        stat: guard('stat', () => { c.stat++; return { mtimeMs: NOW - ageMs }; }),
+        readFile: guard('readFile', (f) => { c.readFile++; return reqs[path.basename(path.dirname(path.dirname(f)))][path.basename(path.dirname(f))]; }),
+        exists: guard('exists', (f) => { c.exists++; return evol.some((r) => f === path.join(evolAt, 'docs', 'requests', r, 'evol.jsonl')); }),
+        tmpdir: guard('tmpdir', () => 'T'),
+        marker: { has: guard('has', (m) => marks.has(m)), set: guard('set', (m) => { marks.add(m); }) },
+        now: guard('now', () => NOW),
+        env: {},
+      };
+      return { deps, c };
+    };
+    const done = { root: 'Task 1: complete\nPlan: complete\n' };
+
+    // AC3.1: Plan: complete hoặc Part: complete mà chưa có evol.jsonl → systemMessage, không decision; lần hai cùng phiên im lặng
+    const a = mk({ reqs: { '2026-12-08-x': done } });
+    const inp = stopInput();
+    const r1 = evolRemind(inp, a.deps);
+    ok(r1 && r1.systemMessage.includes('2026-12-08-x') && !('decision' in r1), 'AC3.1: Plan: complete thiếu evol.jsonl → systemMessage nêu tên request, không decision');
+    ok(evolRemind(inp, a.deps) === null, 'AC3.1: lần Stop thứ hai của cùng phiên → không in gì');
+    ok(evolRemind(stopInput(), mk({ reqs: { '2026-12-08-x': { '01-a': 'Part: complete abc\n' } } }).deps)?.systemMessage.includes('2026-12-08-x'), 'AC3.1: Part: complete ở ledger part cũng nhắc');
+
+    // AC3.2: các trường hợp không nhắc
+    const quiet = [
+      ['evol.jsonl đã có ở worktree', mk({ reqs: { '2026-12-08-x': done }, evol: ['2026-12-08-x'] }).deps, stopInput()],
+      ['evol.jsonl đã có ở gốc repo chính', mk({ reqs: { '2026-12-08-x': done }, evol: ['2026-12-08-x'], evolAt: MAIN }).deps, stopInput()],
+      ['ledger chưa xong', mk({ reqs: { '2026-12-08-x': { root: 'Task 1: start (base abc)\n' } } }).deps, stopInput()],
+      ['Part <nn>: merged ở root không phải mốc xong', mk({ reqs: { '2026-12-08-x': { root: 'Part 01: merged abc\n' } } }).deps, stopInput()],
+      ['request cũ hơn EVOL_SINCE', mk({ reqs: { '2026-12-07-x': done } }).deps, stopInput()],
+      ['ledger quá tuổi', mk({ reqs: { '2026-12-08-x': done }, ageMs: 25 * 3600000 }).deps, stopInput()],
+      ['SubagentStop', mk({ reqs: { '2026-12-08-x': done } }).deps, stopInput({ hook_event_name: 'SubagentStop' })],
+      ['stop_hook_active', mk({ reqs: { '2026-12-08-x': done } }).deps, stopInput({ stop_hook_active: true })],
+      ['AIP_STOP_GATE=off', { ...mk({ reqs: { '2026-12-08-x': done } }).deps, env: { AIP_STOP_GATE: 'off' } }, stopInput()],
+      ['thiếu session_id', mk({ reqs: { '2026-12-08-x': done } }).deps, stopInput({ session_id: undefined })],
+    ];
+    for (const [name, deps, input] of quiet) ok(evolRemind(input, deps) === null, `AC3.2: ${name} → không nhắc`);
+
+    // AC3.3: 200 request đều xong và thiếu evol.jsonl → chỉ xét 5 request mới nhất, số thao tác bị chặn
+    const many = {};
+    for (let i = 0; i < 200; i++) many[`2026-12-08-r${String(i).padStart(3, '0')}`] = done;
+    const big = mk({ reqs: many });
+    const rb = evolRemind(stopInput(), big.deps);
+    ok(rb?.systemMessage.includes('2026-12-08-r199'), 'AC3.3: nhắc request có tên mới nhất');
+    ok(big.c.readdir <= 6 && big.c.stat <= 10 && big.c.readFile <= 10 && big.c.exists <= 5,
+      `AC3.3: thao tác bị chặn (readdir ${big.c.readdir}/6, stat ${big.c.stat}/10, đọc ${big.c.readFile}/10, exists ${big.c.exists}/5)`);
+    // Cả 5 request mới nhất đã có evol.jsonl ở gốc chính (kiểm hai gốc mỗi request): vẫn không vượt 5 lần kiểm
+    const worst = mk({ reqs: many, evol: Object.keys(many).slice(-5), evolAt: MAIN });
+    evolRemind(stopInput(), worst.deps);
+    ok(worst.c.exists <= 5, `AC3.3: tối đa 5 lần kiểm evol.jsonl khi mọi request đều đã có ở gốc chính (${worst.c.exists})`);
+    // 200 request đều đã có evol.jsonl: hook phải duyệt hết 5 request mới nhất rồi dừng (1 readdir runs + 5 readdir part, 5 stat, 5 đọc, 5 kiểm), không hơn
+    const all = mk({ reqs: many, evol: Object.keys(many) });
+    ok(evolRemind(stopInput(), all.deps) === null && all.c.readdir === 6 && all.c.stat === 5 && all.c.readFile === 5 && all.c.exists === 5,
+      `AC3.3: 200 request đều đã có evol.jsonl → đúng 6 readdir, 5 stat, 5 đọc, 5 kiểm (${JSON.stringify(all.c)})`);
+    // Request mới nhất có 12 part chưa xong: tổng ledger đọc bị chặn ở 10 và không duyệt sang request cũ hơn
+    const parts = {};
+    for (let i = 1; i <= 12; i++) parts[`p${String(i).padStart(2, '0')}`] = 'Task 1: start (base abc)\n';
+    const wide = mk({ reqs: { '2026-12-08-a': done, '2026-12-09-b': parts } });
+    ok(evolRemind(stopInput(), wide.deps) === null && wide.c.stat === 10 && wide.c.readFile === 10 && wide.c.exists === 0,
+      `AC3.3: 12 part chưa xong → đúng 10 stat, 10 đọc, không kiểm evol.jsonl, không sang request cũ hơn (${JSON.stringify(wide.c)})`);
+
+    // AC3.4: mọi thao tác của deps ném lỗi → không in gì
+    for (const boom of ['readdir', 'stat', 'readFile', 'exists', 'tmpdir', 'has', 'set', 'now']) {
+      let res;
+      let threw = false;
+      try { res = evolRemind(stopInput(), mk({ reqs: { '2026-12-08-x': done }, boom }).deps); } catch { threw = true; }
+      ok(!threw && res === null, `AC3.4: ${boom} ném lỗi → không in gì, không ném`);
+    }
+
+    // Tiến trình thật: 200 request trong .aip/runs, đo thời gian; kiểm khói AC3.3, AC3.1, AC3.4
+    const script = path.join(hookScripts, 'gate-stop.mjs');
+    const proj = fs.mkdtempSync(path.join(ctx.os.tmpdir(), 'aip-evol-'));
+    const sid = 'contract-' + Math.random().toString(36).slice(2);
+    const marker = path.join(ctx.os.tmpdir(), `aip-evol-remind-${sid}`);
+    try {
+      for (let i = 0; i < 200; i++) {
+        const dir = path.join(proj, '.aip', 'runs', `2026-12-08-r${String(i).padStart(3, '0')}`, 'root');
+        fs.mkdirSync(dir, { recursive: true });
+        fs.writeFileSync(path.join(dir, 'progress.md'), 'Task 1: complete\nPlan: complete\n');
+      }
+      const stdin = JSON.stringify({ hook_event_name: 'Stop', stop_hook_active: false, session_id: sid, cwd: proj });
+      const t0 = Date.now();
+      const out = execFileSync(process.execPath, [script], { input: stdin, encoding: 'utf8', stdio: ['pipe', 'pipe', 'ignore'] });
+      const ms = Date.now() - t0;
+      let parsed = null;
+      try { parsed = JSON.parse(out); } catch { /* để ok báo */ }
+      ok(parsed?.systemMessage?.includes('2026-12-08-r199') && !('decision' in parsed), 'AC3.1: tiến trình thật in JSON có systemMessage, không decision');
+      ok(ms < 5000, `AC3.3: tiến trình thật với 200 request kết thúc dưới 5000 ms (${ms} ms)`);
+      const again = execFileSync(process.execPath, [script], { input: stdin, encoding: 'utf8', stdio: ['pipe', 'pipe', 'ignore'] });
+      ok(again === '', 'AC3.1: lần chạy thứ hai cùng session_id → stdout rỗng');
+      // AC3.4: progress.md là thư mục nên đọc lỗi; tiến trình thật vẫn thoát 0 và không in gì
+      fs.rmSync(marker, { force: true });
+      const bad = path.join(proj, '.aip', 'runs', '2026-12-09-z', 'root', 'progress.md');
+      fs.mkdirSync(bad, { recursive: true });
+      fs.rmSync(path.join(proj, '.aip', 'runs', '2026-12-08-r199'), { recursive: true });
+      for (let i = 0; i < 199; i++) fs.rmSync(path.join(proj, '.aip', 'runs', `2026-12-08-r${String(i).padStart(3, '0')}`), { recursive: true });
+      let code = 0;
+      let out2 = '';
+      try { out2 = execFileSync(process.execPath, [script], { input: stdin, encoding: 'utf8', stdio: ['pipe', 'pipe', 'ignore'] }); } catch (e) { code = e.status; out2 = String(e.stdout || ''); }
+      ok(code === 0 && out2 === '', 'AC3.4: tiến trình thật gặp lỗi đọc ledger → thoát 0, stdout rỗng');
+    } finally {
+      fs.rmSync(marker, { force: true });
+      fs.rmSync(proj, { recursive: true, force: true });
+    }
+    ok(/^\d{4}-\d{2}-\d{2}$/.test(EVOL_SINCE), 'EVOL_SINCE là ngày ISO');
+  }
   // SessionStart: nạp handoff khi mở phiên mới, cảnh báo khi resume phiên nguội cache
   {
     ok(HOOK_EVENTS.includes('SessionStart'), 'AC3.1: HOOK_EVENTS có SessionStart');

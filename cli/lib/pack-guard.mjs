@@ -27,7 +27,8 @@ const DEFAULT_POLICY = {
   // file nhất định cấp root trong package (luôn có).
   allowFile: ["package.json", "package-lock.json", "LICENSE", "README.md", "AGENTS.md"],
   // denylist: pattern regex (string) chặn file dù nằm trong allowlist. Config Cowork (_cowork.json,
-  // tham chiếu skill mọi plugin) và workflows/ luôn chặn vì gói không ship plugin/workflow.
+  // tham chiếu skill mọi plugin) và workflows/ luôn chặn vì gói không ship plugin/workflow;
+  // evolution/ (cụm sự cố của repo aip) là dữ liệu nội bộ, không phải nội dung gói.
   deny: [
     "\\.test\\.mjs$",
     "^test/",
@@ -36,6 +37,7 @@ const DEFAULT_POLICY = {
     "^SHELL_SETUP\\.md$",
     "^plugins/_cowork\\.json$",
     "^workflows/",
+    "^evolution/",
   ],
   // plugin id được ship dưới plugins/<id>/. Rỗng = gói chỉ có core; plugin còn lại cài từ source.
   shipPlugins: [],

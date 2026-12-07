@@ -1,0 +1,88 @@
+{
+  "version": 1,
+  "groups": [
+    { "id": "quy-trinh-dac-ta", "name": "Quy trình và đặc tả" },
+    { "id": "phoi-hop-agent", "name": "Phối hợp agent" },
+    { "id": "kiem-chung-ket-thuc", "name": "Kiểm chứng và kết thúc" }
+  ],
+  "categories": [
+    {
+      "id": "bo-cong",
+      "group": "quy-trinh-dac-ta",
+      "definition": "Agent bỏ qua một cổng người duyệt (design, plan, diff) hoặc làm tiếp khi quy trình đòi dừng hỏi.",
+      "example": "Plan-execution chạy Task 1 mà chưa có xác nhận G2 của người dùng."
+    },
+    {
+      "id": "sai-route-skill",
+      "group": "quy-trinh-dac-ta",
+      "definition": "Việc được giao cho skill hoặc workflow không đúng loại việc, trong khi một skill khác áp dụng rõ ràng hơn.",
+      "example": "Một lỗi hành vi được làm bằng workflow-feature thay vì workflow-bugfix."
+    },
+    {
+      "id": "ac-phai-noi",
+      "group": "quy-trinh-dac-ta",
+      "definition": "Tiêu chí chấp nhận mơ hồ hoặc không đo được khiến agent phải đoán và phải nới nghĩa giữa chừng.",
+      "example": "AC nói \"hiển thị nhanh\" mà không có ngưỡng, nên hai reviewer chấm ngược nhau."
+    },
+    {
+      "id": "tran-pham-vi",
+      "group": "quy-trinh-dac-ta",
+      "definition": "Agent sửa file hoặc đổi hành vi ngoài danh sách Files và AC đã duyệt.",
+      "example": "Implementer đổi chữ ký một hàm dùng chung ngoài **Files:** của task."
+    },
+    {
+      "id": "request-chua-dong",
+      "group": "quy-trinh-dac-ta",
+      "definition": "Request đã merge nhưng trạng thái, ledger hoặc spec sống không được đóng lại theo quy trình.",
+      "example": "design.md vẫn ghi in-progress sau khi nhánh đã merge."
+    },
+    {
+      "id": "docs-lech-code",
+      "group": "quy-trinh-dac-ta",
+      "definition": "Tài liệu do aip sinh hoặc hướng dẫn khẳng định điều code thật không còn đúng.",
+      "example": "Một reference nêu cờ dòng lệnh mà script không nhận."
+    },
+    {
+      "id": "skill-day-sai-lenh",
+      "group": "quy-trinh-dac-ta",
+      "definition": "Skill chỉ ra lệnh, đường dẫn hoặc thứ tự bước mà khi làm theo thì lỗi hoặc cho kết quả sai.",
+      "example": "Skill bảo chạy script ở đường dẫn không tồn tại trong bản cài plugin."
+    },
+    {
+      "id": "vong-sua-nhieu",
+      "group": "phoi-hop-agent",
+      "definition": "Một task cần từ 3 vòng sửa trở lên mới qua review, cho thấy brief hoặc prompt giao việc thiếu.",
+      "example": "Task qua vòng review thứ ba vì brief không nêu Interfaces của task trước."
+    },
+    {
+      "id": "review-bo-sot",
+      "group": "phoi-hop-agent",
+      "definition": "Một bug thật tồn tại ở cuối review mà review từng task và review cuối đều không bắt được.",
+      "example": "Lượt quét độc lập tìm ra lỗi chặn biên mà review cuối kết luận sạch."
+    },
+    {
+      "id": "test-do-sau-merge",
+      "group": "kiem-chung-ket-thuc",
+      "definition": "Full suite đỏ sau khi merge một part hoặc nhánh dù từng task báo xanh.",
+      "example": "Hai part cùng sửa một fixture và suite chỉ đỏ khi gộp."
+    },
+    {
+      "id": "eval-tut",
+      "group": "kiem-chung-ket-thuc",
+      "definition": "Một eval hoặc check tất định từng đạt nay tụt điểm hoặc đỏ sau thay đổi của request.",
+      "example": "eval-baseline compare báo ca routing rank-1 tụt dưới ngưỡng đã khoá."
+    },
+    {
+      "id": "hook-chan-nham",
+      "group": "kiem-chung-ket-thuc",
+      "definition": "Hook của aip chặn hoặc hỏi một thao tác hợp lệ, làm người dùng phải nới cấu hình.",
+      "example": "guard-bash hỏi xác nhận cho lệnh đọc thuần như git log."
+    },
+    {
+      "id": "hook-de-lot",
+      "group": "kiem-chung-ket-thuc",
+      "definition": "Hook của aip để lọt một thao tác mà quy tắc an toàn đòi chặn hoặc hỏi.",
+      "example": "guard-files không chặn đường dẫn secret viết bằng ký tự phân cách lạ."
+    }
+  ]
+}

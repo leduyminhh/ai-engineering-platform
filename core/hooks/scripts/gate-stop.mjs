@@ -1,10 +1,12 @@
 #!/usr/bin/env node
 // Stop/SubagentStop: chặn một lần khi lượt hiện tại đã sửa file code mà chưa chạy test/lint/build nào sau lần sửa cuối.
-import { readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { resolveGate, classifyPath } from './gate-config.mjs';
 import { trustedValue, gateTracked } from './gate-file.mjs';
+import { evolRemind } from './evol-remind.mjs';
 
 const EDIT_TOOLS = new Set(['Edit', 'Write', 'MultiEdit', 'NotebookEdit']);
 const SHELL_TOOLS = new Set(['Bash', 'PowerShell']);
@@ -162,8 +164,38 @@ function main() {
   // Pipe từ PowerShell 5.1 chèn BOM vào đầu stdin; JSON.parse lỗi sẽ làm hook im lặng cho qua.
   try { input = JSON.parse(readFileSync(0, 'utf8').replace(/^﻿/, '')); } catch { return; }
   const d = decide(input);
-  if (!d) return;
+  if (!d) {
+    const msg = remind(input);
+    if (msg) process.stdout.write(JSON.stringify({ systemMessage: msg.systemMessage }));
+    return;
+  }
   process.stdout.write(JSON.stringify({ decision: d.decision, reason: d.reason }));
+}
+
+// Chỉ nhắc, không chặn: lỗi bất kỳ của việc dò ledger không được làm hỏng nhánh chặn ở trên.
+function remind(input) {
+  try {
+    const cwd = path.resolve(input?.cwd || '.');
+    const gate = resolveGate(cwd);
+    const cfg = gate?.config ?? {};
+    return evolRemind(input, {
+      main: gate?.main ?? gate?.top ?? cwd,
+      roots: [...new Set([cwd, ...(gate?.roots ?? [])])],
+      maxAgeHours: Number.isFinite(cfg.handoffMaxAgeHours) ? cfg.handoffMaxAgeHours : 24,
+      readdir: (p) => readdirSync(p),
+      stat: (p) => statSync(p),
+      readFile: (p) => readFileSync(p, 'utf8'),
+      exists: (p) => existsSync(p),
+      tmpdir: () => os.tmpdir(),
+      marker: {
+        has: (m) => existsSync(m),
+        // flag wx: không đi theo symlink đặt sẵn ở tmpdir; đã tồn tại thì ném lỗi và hook im lặng.
+        set: (m) => writeFileSync(m, '', { flag: 'wx' }),
+      },
+      now: () => Date.now(),
+      env: process.env,
+    });
+  } catch { return null; }
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

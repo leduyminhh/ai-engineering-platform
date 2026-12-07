@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Kiểm thư mục docs/requests/<ngày>-<slug>/: nguồn AC, ID AC, header plan.md, độ phủ AC bởi plan.md/tasks.md, AC nào chưa có test nhắc tới, mục "Ảnh hưởng spec" của design.md (W10–W14, W23 khi repo chưa có spec sống nào) và thư mục parts/ (Bảng part W19, AC trong design của part W20), khối `calc:` của AC tính lại bằng evalCalc (W22), dòng **UI dùng:** của task FE-UI (W24), request còn in-progress dù nhánh đã có trong HEAD (W25), ADR còn Proposed khi request đã merged (W26), file làm việc nằm trong thư mục request (W27).
+// Kiểm thư mục docs/requests/<ngày>-<slug>/: nguồn AC, ID AC, header plan.md, độ phủ AC bởi plan.md/tasks.md, AC nào chưa có test nhắc tới, mục "Ảnh hưởng spec" của design.md (W10–W14, W23 khi repo chưa có spec sống nào) và thư mục parts/ (Bảng part W19, AC trong design của part W20), khối `calc:` của AC tính lại bằng evalCalc (W22), dòng **UI dùng:** của task FE-UI (W24), request còn in-progress dù nhánh đã có trong HEAD (W25), ADR còn Proposed khi request đã merged (W26), file làm việc nằm trong thư mục request (W27), request merged thiếu evol.jsonl (W28).
 // Cách dùng: <thư-mục> [--tests <path>…] [--base <ref>] [--strict]. --base <ref> bật W13 (spec bị ảnh hưởng chưa đổi kể từ ref) và giới hạn W7 vào dòng test thêm từ ref. Chỉ cảnh báo; exit 1 chỉ khi --strict mà có cảnh báo, exit 2 khi sai đối số.
 // Chỉ dùng built-in của Node để chạy được ở project đích mà không cài thêm gì.
 import fs from 'node:fs';
@@ -98,6 +98,14 @@ export function parseImpact(lines) {
 
 // Ngày P7 (spec sống) thêm mục "Ảnh hưởng spec"; thư mục request dated trước ngày này không có mục đó nên không bị W10.
 export const SPEC_SINCE = '2026-10-21';
+
+// Ngày tự rà soát cuối workflow bắt đầu ghi evol.jsonl; request dated trước ngày này không bị W28. Hook evol-remind.mjs giữ bản chép (hook không import skill), test hợp đồng giữ hai giá trị bằng nhau.
+export const EVOL_SINCE = '2026-12-08';
+
+// Thư mục request chỉ có evol.jsonl (bugfix không có design) không phải request cần kiểm AC.
+export function onlyEvolJsonl(names) {
+  return names.length === 1 && names[0] === 'evol.jsonl';
+}
 
 // Từ ngày này thư mục request chỉ giữ tài liệu quyết định (W27); request trước đó đã có file làm việc nên không bị cảnh báo.
 export const STRAY_SINCE = '2026-12-07';
@@ -278,7 +286,7 @@ export function parseSpec(text, folder) {
   return { reqs, problems, links };
 }
 
-export function checkRequest(texts, { readTest, override, readSpec, linkExists, changedSpecs, legacy, partDirs, hasSpecs, mergedInto, readDecision, strays } = {}) {
+export function checkRequest(texts, { readTest, override, readSpec, linkExists, changedSpecs, legacy, partDirs, hasSpecs, mergedInto, readDecision, strays, requestName, hasEvol } = {}) {
   const warnings = [];
   const warn = (file, line, code, msg) => warnings.push({ file, line, code, msg });
   const lines = {};
@@ -446,6 +454,11 @@ export function checkRequest(texts, { readTest, override, readSpec, linkExists, 
             }
           });
         }
+      }
+      // Chỉ cảnh báo khi lời gọi khai rõ hasEvol === false: lời gọi cũ (không truyền tuỳ chọn) giữ nguyên đầu ra.
+      const day = /^(\d{4}-\d{2}-\d{2})-/.exec(requestName ?? '')?.[1];
+      if (status === 'merged' && hasEvol === false && day && day >= EVOL_SINCE) {
+        warn('design.md', at + 1, 'W28', 'Request đã merged nhưng chưa có evol.jsonl: chạy tự rà soát (plan-execution/references/self-review.md) hoặc ghi dòng measure với skipped: true');
       }
     }
   }
@@ -630,6 +643,9 @@ export function main(argv) {
     console.error(`Không đọc được thư mục ${dir}: ${e.message}`);
     return usage();
   }
+  let names = [];
+  try { names = fs.readdirSync(dir); } catch { /* lỗi đọc thư mục bị bắt ở các bước sau */ }
+  if (onlyEvolJsonl(names)) { console.log('0 cảnh báo'); return 0; }
   const texts = {};
   for (const f of FILES) {
     const p = path.join(dir, f);
@@ -664,6 +680,7 @@ export function main(argv) {
   // Chỉ README.md hay thư mục rỗng chưa phải spec: bootstrap cần ít nhất một <năng-lực>/spec.md.
   let hasSpecs = false;
   try { hasSpecs = fs.readdirSync(specsDir, { withFileTypes: true }).some((e) => e.isDirectory() && fs.existsSync(path.join(specsDir, e.name, 'spec.md'))); } catch { /* chưa có docs/specs/ */ }
+  const hasEvol = fs.existsSync(path.join(dir, 'evol.jsonl'));
   let strays = [];
   try { strays = strayRequestFiles(dir, { since: STRAY_SINCE }); } catch { /* không đọc được thư mục thì bỏ W27 */ }
   const decisionsDir = path.resolve(dir, '..', '..', 'decisions');
@@ -673,7 +690,7 @@ export function main(argv) {
     try { return fs.readFileSync(p, 'utf8'); } catch { return null; }
   };
   const mergedInto = inProgressMergedInto({ designPath: path.join(dir, 'design.md') });
-  const warnings = checkRequest(texts, { legacy, partDirs, readTest, override, readSpec, linkExists, hasSpecs, mergedInto, readDecision, strays, changedSpecs: base === undefined ? null : changedSpecsSince(dir, base, specsDir) });
+  const warnings = checkRequest(texts, { legacy, partDirs, readTest, override, readSpec, linkExists, hasSpecs, requestName: path.basename(path.resolve(dir)), hasEvol, mergedInto, readDecision, strays, changedSpecs: base === undefined ? null : changedSpecsSince(dir, base, specsDir) });
   for (const w of warnings) console.log(`WARN ${w.file}:${w.line} [${w.code}] ${w.msg}`);
   console.log(`${warnings.length} cảnh báo`);
   return strict && warnings.length ? 1 : 0;

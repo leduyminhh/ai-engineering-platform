@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { parsePartTable, requestStatusToken, inProgressMergedInto, STATUSES } from '../../core/skills/artifact-templates/scripts/check-request.mjs';
+import { parsePartTable, requestStatusToken, inProgressMergedInto, STATUSES, onlyEvolJsonl } from '../../core/skills/artifact-templates/scripts/check-request.mjs';
 import { parsePartition, normPath } from '../../core/skills/artifact-templates/scripts/check-partition.mjs';
 import { runReview } from './review.mjs';
 import { readGateConfig } from '../../core/hooks/scripts/gate-config.mjs';
@@ -299,6 +299,8 @@ export function listOpenRequests({ docsRoot, git = defaultGit }) {
   try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch { return []; }
   const out = [];
   for (const e of entries.filter((d) => d.isDirectory() && d.name !== '_TEMPLATE').sort((a, b) => a.name.localeCompare(b.name))) {
+    // Thư mục bugfix chỉ có evol.jsonl không phải request đang mở.
+    try { if (onlyEvolJsonl(fs.readdirSync(path.join(dir, e.name)))) continue; } catch { /* không đọc được thì để các bước sau xử lý như cũ */ }
     const line = linesOf(readText(path.join(dir, e.name, 'design.md'))).find((l) => requestStatusToken(l) !== null);
     const token = line ? requestStatusToken(line) : null;
     if (CLOSED.has(token)) continue;
