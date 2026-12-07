@@ -85,6 +85,8 @@ export default async function run({ ok, ctx }) {
   ok(fl.some((l) => l.includes('giữ nguyên') && l.includes('push') && l.includes('hai commit') && l.includes('docs(evolution)') && l.includes('Trạng thái')), 'AC2.7: G3 nêu giữ nguyên/push + PR chỉ có hai commit: docs(evolution) và Trạng thái');
   ok(fl.filter((l) => l.includes('hai commit')).every((l) => /giữ nguyên|push/.test(l)), 'AC2.7: finish.md không còn "hai commit" ở đường merge local');
   ok(fl.some((l) => l.includes('skipped: true') && l.includes('không chặn merge')), 'AC1.6: mục Ghi nhận nêu skipped: true và không chặn merge');
+  const fb = read('workflows', 'feature', 'references', 'finish-branch.md');
+  ok(fb.includes('ba commit') && fb.includes('docs(evolution)') && !fb.includes('hai commit sẽ tạo'), 'AC2.7: finish-branch.md của workflow-feature nêu ba commit ở G3 mergeLocal');
 
   // AC1.1 (bugfix): Bước 9 nhắc tự rà soát; số bước vẫn 9 ở WORKFLOW.md và graph.json
   const wf = read('workflows', 'bugfix', 'WORKFLOW.md');

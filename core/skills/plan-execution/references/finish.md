@@ -46,7 +46,7 @@ nhánh về trạng thái người dùng có thể quyết định, không tự 
    không gợi ý lệnh `git push`.
 7. **G3.** Theo `ask-user.md`: mở diff cả nhánh ở pane diff trước, rồi hỏi bằng lựa chọn bấm được (`mergeLocal: true`: Duyệt / Sửa thêm / Giữ nguyên; thiếu khoá: 3 lựa chọn bên dưới), không chỉ viết câu hỏi bằng chữ. Một tin nhắn: diff cả nhánh + `rulings` + finding còn lại (`remaining_risks`) + tên nhánh feature và nhánh gốc
    (bước 6), dòng nhắc merge tay (cho lựa chọn 2 hoặc 3, xem "Ghi nhận"), rồi rẽ theo khoá `mergeLocal` của `autonomy.mjs` (đã đọc ở bước Chuẩn bị của skill):
-   - `mergeLocal: true`: bản trình G3 nêu tên nhánh gốc và ba commit sẽ tạo trên đó, theo thứ tự: `docs(evolution)` (evol.jsonl, đã ghi sau xác nhận ở `references/self-review.md`), commit merge `--no-ff` của nhánh
+   - `mergeLocal: true`: bản trình G3 nêu tên nhánh gốc và ba commit sẽ tạo trên đó, theo thứ tự: `docs(evolution)` (evol.jsonl, ghi sau khi người dùng trả lời thẻ G3, theo `references/self-review.md`), commit merge `--no-ff` của nhánh
      feature, rồi một commit docs (Trạng thái `merged <hash>`, xoá `plan.md` và `parts/*/plan.md`); và xin một câu duyệt
      rõ (vd "duyệt" hoặc "merge"). Câu trả lời mơ hồ thì hỏi lại đúng một lần; vẫn không rõ thì không merge, áp lựa chọn
      mặc định giữ nguyên và nói như vậy. Duyệt rõ là đồng ý cả ba commit, kể cả khi nhánh gốc là protected (ngoại lệ có
