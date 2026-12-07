@@ -123,6 +123,7 @@ export function requestStatusToken(line) {
 
 // Dòng Trạng thái/Status của ADR là Proposed (`- Trạng thái: Proposed`, `**Status:** Proposed`); dòng mẫu `<Proposed | …>` không khớp.
 const PROPOSED_RE = /^\s*(?:[-*]\s+)?\**(?:Trạng thái|Status)(?::\**|\**:)\s*\**\s*Proposed\b/im;
+export const isProposedAdr = (text) => PROPOSED_RE.test(text);
 
 const defaultGit = (args, cwd) => execFileSync('git', ['-C', cwd, ...args], { encoding: 'utf8', timeout: 3000, stdio: ['ignore', 'pipe', 'ignore'] });
 
