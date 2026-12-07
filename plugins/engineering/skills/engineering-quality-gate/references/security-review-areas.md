@@ -95,9 +95,8 @@ Nguồn: OWASP Top 10 for LLM Applications bản 2025, dẫn theo tên rủi ro.
 - **Data and Model Poisoning:** truy được nguồn và version dữ liệu; nguồn chưa kiểm chạy trong sandbox; lọc dữ liệu bất thường.
 - **Improper Output Handling:** coi output model là input không tin cậy; validate trước khi tới hàm backend; encode theo ngữ
   cảnh (HTML/JS/SQL); truy vấn tham số hoá; CSP chặt; log và theo dõi output.
-- **Excessive Agency:** chỉ cấp tool cần thiết, tránh tool mở (shell, fetch URL tự do); credential tối thiểu (role DB chỉ
-  đọc, scope nhỏ, danh tính theo người dùng); kiểm quyền ở code phía sau, không hỏi model; hành động tác động lớn cần
-  người duyệt; log và giới hạn tần suất tool.
+- **Excessive Agency:** chỉ cấp tool cần thiết, tránh tool mở (shell, fetch URL tự do); credential tối thiểu (DB chỉ đọc,
+  scope nhỏ, danh tính người dùng); kiểm quyền ở code, không hỏi model; hành động lớn cần người duyệt; log và giới hạn tần suất tool.
 - **System Prompt Leakage:** không để credential, chuỗi kết nối, cấu trúc quyền hay luật nội bộ trong system prompt (coi
   prompt không phải bí mật); không dùng prompt làm kiểm soát bảo mật; guardrail output độc lập.
 - **Vector and Embedding Weaknesses:** vector store phân quyền theo tenant/nhóm, lọc lúc truy xuất; kiểm nguồn trước khi

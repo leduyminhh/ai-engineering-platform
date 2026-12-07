@@ -14,7 +14,7 @@ invoke: per-request
 1. **Tool gate** — thu thập findings **chất lượng** (SonarQube) và **lỗ hổng phụ thuộc** (Black Duck SCA
    mặc định; **Trivy** là lựa chọn thay thế cho SCA/filesystem scan).
 2. **Security review source-first** — **review thủ công là chính**, đi theo **vùng rủi ro** (auth/session,
-   input-validation/injection, crypto/secrets, dependency/supply-chain, logging), **ánh xạ mỗi finding về
+   input-validation/injection, crypto/secrets, dependency/supply-chain, logging, ứng dụng gọi LLM), **ánh xạ mỗi finding về
    OWASP Top 10 / ASVS / CWE**. Scanner (Sonar/Black Duck/Trivy) chỉ **enrichment** — im lặng của scanner
    KHÔNG phải bằng chứng an toàn.
 
