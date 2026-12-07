@@ -18,20 +18,28 @@ const listItems = (section) => section.split('\n').filter((l) => /^\s*- /.test(l
 const HISTORY_ROW_RE = /^\| (\d{4}-\d{2}-\d{2}) \| \[([^\]]+)\][^|]*\| ([^|]+) \| ([^|]+) \|$/gm;
 
 const R_LINE_RE = /^- (?:~~)?\*\*([\w-]+\/R\d+)\*\* — (.+)$/gm;
-const LIST_RE = /^(\d+\.|-) /;
+const ITEM_RE = /^\s*(?:\d+\.|-) /;
 const KEPT_DOCS = new Set(['brief.md', 'requirement.md', 'design.md', 'plan.md', 'research.md']);
 const COMMIT_GROUPS = { feat: 'Tính năng', fix: 'Sửa lỗi', refactor: 'Refactor', test: 'Test', docs: 'Tài liệu' };
 
 // Cắt ở ranh giới từ; kết quả luôn ≤ n ký tự kể cả khi không có khoảng trắng.
 const cut = (s, n) => (s.length > n ? `${s.slice(0, n - 1).replace(/\s+\S*$/, '')}…` : s);
-const bullets = (section, n) => listItems(section).slice(0, n).map((l) => cut(l.replace(/^\s*- /, '').trim(), 240));
+// Design gập dòng ở ~100 cột: dòng không phải mục mới nối vào mục trước tới dòng trống.
+function itemsOf(text) {
+  const out = [];
+  let open = false;
+  for (const l of text.split('\n')) {
+    if (ITEM_RE.test(l)) { out.push(l.replace(ITEM_RE, '').trim()); open = true; }
+    else if (!l.trim() || /^#/.test(l)) open = false;
+    else if (open) out[out.length - 1] += ` ${l.trim()}`;
+  }
+  return out;
+}
+const bullets = (section, n) => itemsOf(section).slice(0, n).map((s) => cut(s, 240));
 // Danh sách thì mỗi mục một ý; đoạn văn thì tách câu ở dấu chấm trước chữ hoa.
-const points = (raw) => raw.split(/\n\s*\n/).flatMap((block) => {
-  const lines = block.split('\n');
-  return lines.some((l) => LIST_RE.test(l))
-    ? lines.filter((l) => LIST_RE.test(l)).map((l) => l.replace(LIST_RE, ''))
-    : block.replace(/\n/g, ' ').split(/(?<=\.)\s+(?=[\p{Lu}`*])/u);
-}).map((s) => s.trim()).filter(Boolean).slice(0, 6).map((s) => cut(s, 240));
+const points = (raw) => raw.split(/\n\s*\n/).flatMap((block) => (
+  block.split('\n').some((l) => ITEM_RE.test(l)) ? itemsOf(block) : block.replace(/\n/g, ' ').split(/(?<=\.)\s+(?=[\p{Lu}`*])/u)
+)).map((s) => s.trim()).filter(Boolean).slice(0, 6).map((s) => cut(s, 240));
 
 function readSpecs(docsRoot) {
   const specs = path.join(docsRoot, 'docs', 'specs');
