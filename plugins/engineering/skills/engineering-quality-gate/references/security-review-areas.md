@@ -15,7 +15,7 @@ OWASP/ASVS/CWE qua [owasp-asvs-cwe-mapping.md](owasp-asvs-cwe-mapping.md) và tr
 
 ## Ánh xạ với vùng rủi ro của `workflow-security-review`
 
-Workflow chia 8 vùng để xác định phạm vi; file này gom checklist thành 6 vùng. Khi review theo vùng của workflow,
+Workflow chia 9 vùng để xác định phạm vi; file này gom checklist thành 6 vùng. Khi review theo vùng của workflow,
 nạp mục tương ứng dưới đây:
 
 | Vùng của workflow | Mục trong file này |
@@ -28,7 +28,7 @@ nạp mục tương ứng dưới đây:
 | security misconfiguration | 3. Crypto / Secrets (key check cấu hình) |
 | dependency | 4. Dependency / Supply-chain |
 | logging | 5. Logging / Error handling |
-| không có vùng tương ứng ở workflow | 6. Ứng dụng gọi LLM (nạp khi code gọi model) |
+| LLM | 6. Ứng dụng gọi LLM (nạp khi code gọi model) |
 
 ## 1. Auth / Session (A01, A07)
 

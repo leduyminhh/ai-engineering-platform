@@ -49,6 +49,12 @@ export default async function run({ ok, ctx }) {
   ok(h2(agentPatterns).length >= 9, 'AC1.4: agent-patterns.md có ≥ 9 H2');
   ok(h2(toolDesign).length >= 7, 'AC1.4: tool-design.md có ≥ 7 H2');
   ok(h2(llmEvals).length >= 7, 'AC1.4: llm-evals.md có ≥ 7 H2');
+  // Contract 81 chỉ soát Mục lục của file > 100 dòng; hai file này ngắn hơn nên kiểm thứ tự ở đây.
+  for (const [name, t] of [['tool-design.md', toolDesign], ['llm-evals.md', llmEvals]]) {
+    const [first, ...rest] = h2(t);
+    const toc = [...section(t, '## Mục lục', '\n## ').matchAll(/^- (.+)$/gm)].map((m) => m[1]);
+    ok(first === 'Mục lục' && JSON.stringify(toc) === JSON.stringify(rest), `AC1.4: ${name} Mục lục đứng đầu và liệt kê đúng thứ tự H2`);
+  }
   ok(ref('mcp-llm.md').includes('tool-design.md'), 'AC1.4: mcp-llm.md trỏ tool-design.md');
 
   // AC1.5: Trục 7 có 8 dấu hiệu, Mục lục có dòng Trục 7
@@ -128,4 +134,10 @@ export default async function run({ ok, ctx }) {
   const index = S.buildIndex(S.loadRoutingDocs());
   const top1 = routing.positive.slice(4).filter((p) => S.rank(index, p)[0].id === 'backend-llm-integration').length;
   ok(top1 >= 1, `AC3.3: ít nhất một prompt mới xếp hạng 1 (${top1}/2)`);
+
+  // Request 2026-12-07-security-review-llm-area: workflow chọn được vùng LLM ở Bước 2 và bảng ánh xạ nối tới mục 6.
+  const secStep2 = section(read('workflows', 'security-review', 'WORKFLOW.md'), '### Bước 2', '### Bước 3');
+  ok(secStep2.includes('security misconfiguration, logging, LLM}'), 'security-review-llm-area AC1.1: Bước 2 có vùng LLM');
+  ok(areas.includes('Workflow chia 9 vùng') && areas.includes('| LLM | 6. Ứng dụng gọi LLM (nạp khi code gọi model) |')
+    && !areas.includes('không có vùng tương ứng ở workflow'), 'security-review-llm-area AC1.2: bảng ánh xạ nối vùng LLM với mục 6');
 }

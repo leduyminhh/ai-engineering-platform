@@ -48,7 +48,7 @@ Mỗi bước có đủ 8 trường. Bước kết thúc bằng checkpoint ngư�
 
 - **Thực hiện:** session chính
 - **Đầu vào:** phạm vi cần review
-- **Hành động:** xác định vùng rủi ro áp dụng trong {auth/session, authorization/access control, input validation, SSRF, crypto/secrets, dependency, security misconfiguration, logging}; loại vùng không áp dụng.
+- **Hành động:** xác định vùng rủi ro áp dụng trong {auth/session, authorization/access control, input validation, SSRF, crypto/secrets, dependency, security misconfiguration, logging, LLM}; loại vùng không áp dụng.
 - **Ràng buộc:** không mở rộng phạm vi ngoài module/service được nêu; không bỏ qua vùng rủi ro mà không ghi lý do.
 - **Đầu ra:** vùng rủi ro áp dụng + lý do loại vùng không áp dụng.
 - **Gate:** như Đầu ra.
