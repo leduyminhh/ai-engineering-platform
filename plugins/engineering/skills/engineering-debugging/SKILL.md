@@ -43,6 +43,8 @@ Kỹ thuật theo loại lỗi:
 - Test flaky, lỗi phụ thuộc thời gian: [references/condition-based-waiting.md](references/condition-based-waiting.md).
 - Test chạy riêng thì qua, chạy chung thì đỏ, hoặc lỗi xuất hiện từ một commit nào đó:
   [references/polluter-bisect.md](references/polluter-bisect.md).
+- Lỗi từ ứng dụng gọi LLM (output sai, lệch định dạng, từ chối, bị cắt):
+  [references/llm-failures.md](references/llm-failures.md).
 
 ## Dấu hiệu đang đoán thay vì điều tra
 
