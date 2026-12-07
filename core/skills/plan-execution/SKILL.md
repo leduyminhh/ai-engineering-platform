@@ -48,7 +48,7 @@ Skill chỉ **điều phối**. `kind` của task và chuỗi agent tương ứn
    Focus + các dòng `Ruling:` (output của `ledger.mjs <plan.md> --rulings`: cờ và lệnh chạy lại, reviewer chạy lại lệnh chỉ đọc) + finding minor đã hoãn; `engineering-quality-auditor` chỉ chạy ở bước này.
 4. **Kết thúc nhánh** theo `references/finish.md` (đọc file trước khi làm bước này): docs + spec sống + `check-request.mjs` + full suite, rồi trình G3
    (diff cả nhánh); `mergeLocal: true` thì duyệt G3 là đồng ý merge local, không thì đưa đúng 3 lựa chọn; ghi
-   `Plan: complete` vào ledger khi plan xong.
+   `Plan: complete` vào ledger khi plan xong. Giữa full suite và G3 có bước `4b` tự rà soát (`references/self-review.md`; không chặn merge).
 
 Request chia part (`## Bảng part` trong `design.md`): thứ tự part, song song và merge theo mục "Chế độ part" của
 `references/task-loop.md` (hỏi trước mỗi nhóm Song song, `partRunner` chỉ là gợi ý); `Plan: complete` chỉ ghi ở ledger `root/`.

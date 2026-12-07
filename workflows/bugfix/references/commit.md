@@ -6,3 +6,13 @@ Chi tiết Bước 9. Ràng buộc đầy đủ của bước; trường tương
 
 - **Ràng buộc:** câu hỏi duyệt ở bước này hỏi theo tài liệu `ask-user.md` của skill `plan-execution` (mục Tham chiếu của skill đó; bản cài plugin: `core:plan-execution`): mở file hoặc diff cần duyệt ở pane rồi hỏi bằng lựa chọn bấm được (hướng khuyến nghị đứng đầu), không hỏi suông; không tự commit khi người dùng chưa duyệt diff; không push trừ khi được yêu cầu.
   Đây là chốt riêng của workflow, áp cả trên feature branch. Không có công cụ hỏi có lựa chọn (điều kiện như Bước 5): in danh sách đánh số kèm lựa chọn khuyến nghị, kết thúc lượt bằng `workflow_result` có `status: blocked` và câu hỏi ở `next_actions`; không commit; chỉ câu trả lời của người dùng ở lượt sau mới cho commit.
+
+## Tự rà soát
+
+Chạy đầu Bước 9, trước khi trình diff, theo `core:plan-execution` `references/self-review.md` (năm bước; mục "Biến thể bugfix"):
+
+- Thư mục ghi là `docs/requests/<yyyy-mm-dd>-fix-<slug>/`, chỉ chứa `evol.jsonl`; đã có thư mục request thì dùng thư mục đó.
+- Thẻ hỏi có hai câu: câu 1 là duyệt diff như Bước 9; câu 2 là tự rà soát (Đồng ý mọi sự cố, mặc định / Sửa hoặc bác / Bỏ qua), theo mục "Thẻ G3" của `self-review.md`. Bỏ qua thì chỉ có dòng `measure` với `skipped: true`.
+- Sau duyệt có hai commit: commit sửa như cũ qua `git-workflow`, rồi commit `docs(evolution)` sau khi `evol.mjs append <requestDir> <file tạm> --confirmed` ghi `evol.jsonl`. Không có commit merge hay commit trạng thái.
+- `measure` dùng `--base <ref>` khi không có `master`/`main`/`develop` (`self-review.md`, mục "Ghi sau xác nhận").
+- Không có ledger nên hook Stop không nhắc; `measure` trả `source: diff`, `workflow: bugfix`.

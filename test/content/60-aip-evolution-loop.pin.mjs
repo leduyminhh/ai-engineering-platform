@@ -60,4 +60,54 @@ export default async function run({ ok, ctx }) {
   // Tham chiếu: SKILL.md nêu trực tiếp hai reference mới
   ok(skill.includes('references/self-review.md'), 'SKILL.md nêu references/self-review.md');
   ok(skill.includes('references/evol-schema.md'), 'SKILL.md nêu references/evol-schema.md');
+
+  // AC1.1 (finish.md): bước 4b tự rà soát đứng giữa bước 4 và 5 của "Thứ tự"; G3 giữ số 5, 6, 7
+  const finish = read(...pe, 'references', 'finish.md');
+  const fl = finish.split('\n');
+  const lineNo = (re) => fl.findIndex((l) => re.test(l));
+  const f4 = lineNo(/^4\. \*\*Full suite/);
+  const f4b = lineNo(/^4b\. \*\*Tự rà soát/);
+  const f5 = lineNo(/^5\. \*\*Gom/);
+  const f6 = lineNo(/^6\. \*\*Chọn nhánh gốc/);
+  const f7 = lineNo(/^7\. \*\*G3\.\*\*/);
+  ok(f4 >= 0 && f4b > f4 && f5 > f4b, 'AC1.1: finish.md có bước 4b đứng giữa bước 4 và 5 của "Thứ tự"');
+  const block4b = f4b >= 0 ? fl.slice(f4b, f5).join('\n') : '';
+  ok(block4b.includes('references/self-review.md') && block4b.includes('chạy lại full suite'), 'AC1.1: bước 4b trỏ self-review.md và nêu chạy lại full suite khi có commit');
+  ok(f5 >= 0 && f6 > f5 && f7 > f6, 'AC1.1: finish.md giữ bước 5 (Gom), 6 (Chọn nhánh gốc), 7 (G3) theo thứ tự');
+
+  // AC2.7 (finish.md G3): ba commit khi merge local, docs(evolution) trước merge, merged <hash> sau cùng
+  const i3 = finish.indexOf('ba commit');
+  const seg3 = i3 >= 0 ? finish.slice(i3, i3 + 600) : '';
+  const iDoc = seg3.indexOf('`docs(evolution)`');
+  const iMerge = seg3.indexOf('--no-ff');
+  const iMerged = seg3.indexOf('merged <hash>');
+  ok(i3 >= 0 && iDoc >= 0 && iDoc < iMerge && iMerge < iMerged, 'AC2.7: G3 nêu ba commit theo thứ tự docs(evolution) → merge --no-ff → docs merged <hash>');
+  ok(fl.some((l) => l.includes('giữ nguyên') && l.includes('push') && l.includes('hai commit') && l.includes('docs(evolution)') && l.includes('Trạng thái')), 'AC2.7: G3 nêu giữ nguyên/push + PR chỉ có hai commit: docs(evolution) và Trạng thái');
+  ok(fl.filter((l) => l.includes('hai commit')).every((l) => /giữ nguyên|push/.test(l)), 'AC2.7: finish.md không còn "hai commit" ở đường merge local');
+  ok(fl.some((l) => l.includes('skipped: true') && l.includes('không chặn merge')), 'AC1.6: mục Ghi nhận nêu skipped: true và không chặn merge');
+
+  // AC1.1 (bugfix): Bước 9 nhắc tự rà soát; số bước vẫn 9 ở WORKFLOW.md và graph.json
+  const wf = read('workflows', 'bugfix', 'WORKFLOW.md');
+  const nSteps = (wf.match(/^### Bước \d+/gm) || []).length;
+  ok(nSteps === 9, 'AC1.1: workflows/bugfix/WORKFLOW.md có 9 mục "### Bước"');
+  const graphSteps = (() => { try { return JSON.parse(read('workflows', 'bugfix', 'graph.json')).steps.length; } catch { return -1; } })();
+  ok(graphSteps === 9, 'AC1.1: workflows/bugfix/graph.json có 9 bước');
+  const b9 = wf.slice(wf.indexOf('### Bước 9'), wf.indexOf('## Checkpoint'));
+  const act9 = b9.split('\n').find((l) => l.startsWith('- **Hành động:**')) || '';
+  ok(act9.includes('tự rà soát') && act9.includes('references/commit.md'), 'AC1.1: Bước 9 Hành động nhắc tự rà soát và trỏ references/commit.md');
+
+  // AC2.7 (bugfix commit.md): thư mục request, hai commit, lệnh append --confirmed
+  const commitMd = read('workflows', 'bugfix', 'references', 'commit.md');
+  for (const s of ['docs/requests/<yyyy-mm-dd>-fix-<slug>/', 'hai commit', 'evol.mjs append', '--confirmed', '`docs(evolution)`', '`measure`', '--base']) {
+    ok(commitMd.includes(s), `AC2.7: workflows/bugfix/references/commit.md nêu "${s}"`);
+  }
+  ok(commitMd.includes('## Tự rà soát'), 'AC2.7: commit.md có mục "## Tự rà soát"');
+
+  // AC1.1 (SKILL.md): bước 4 của Quy trình nêu bước 4b tự rà soát
+  const qStart = skill.indexOf('## Quy trình');
+  const qEnd = skill.indexOf('## Ai làm gì');
+  const quy = qStart >= 0 && qEnd > qStart ? skill.slice(qStart, qEnd) : '';
+  const q4 = quy.indexOf('\n4. **Kết thúc nhánh**');
+  const q4b = q4 >= 0 ? quy.indexOf('4b', q4) : -1;
+  ok(q4b > q4 && quy.slice(q4b, q4b + 250).includes('self-review.md'), 'AC1.1: SKILL.md bước 4 của Quy trình nêu 4b và self-review.md');
 }
