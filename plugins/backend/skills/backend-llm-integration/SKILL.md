@@ -51,8 +51,8 @@ lớp riêng của lời gọi LLM. Chi tiết từng mục và cách kiểm: [r
 - **Chặn trên bằng ngân sách thời gian của job:** tổng thời gian chờ cộng thời gian gọi không vượt hạn của job; hết hạn thì
   dừng retry và rơi vào mục 3.
 - **Lỗi 4xx (trừ giới hạn tốc độ) không retry:** request sai thì gọi lại vẫn sai, chỉ tốn thêm ngân sách. Lỗi do trần chi tiêu hoặc
-  hạn mức tài khoản cũng không retry: chờ bao lâu cũng vẫn lỗi, nên hạ cấp ngay (mục 3). SDK mặc định có thể đã retry 429 vài lần trước khi trả lỗi này; tầng ngoài không retry thêm. Muốn tránh cả lượt đó thì tắt retry của SDK và tự phân loại lỗi (dấu hiệu quan sát được: 429 không có retry-after). Cách nhà cung cấp phân biệt hai loại này: đọc docs, trang "Rate limits" và "Errors" tại `platform.claude.com`.
-- **Lỗi giữa stream xử lý riêng:** SDK không tự retry khi lỗi xảy ra sau khi đã bắt đầu nhận dữ liệu; code phải quyết định bỏ phần
+  hạn mức tài khoản cũng không retry: chờ bao lâu cũng vẫn lỗi, nên hạ cấp ngay (mục 3). Theo docs Anthropic (trang "Errors", "Rate limits" tại domain gốc `platform.claude.com`), SDK chính thức mặc định retry 429 vài lần trước khi trả lỗi, và 429 do trần chi tiêu không có retry-after; tầng ngoài không retry thêm. Muốn tránh cả lượt đó thì tắt retry của SDK và tự phân loại lỗi. Nhà cung cấp khác: [Unverified] cho tới khi đọc docs của họ.
+- **Lỗi giữa stream xử lý riêng:** SDK chính thức của Anthropic không retry giữa stream [Unverified với nhà cung cấp khác]; code phải quyết định bỏ phần
   đã nhận hay gọi lại từ đầu, và không để phần nhận dở đi tiếp như kết quả hoàn chỉnh.
 - Code async dùng client async của SDK, không gọi client đồng bộ trong vòng lặp sự kiện.
 
@@ -96,7 +96,7 @@ lớp riêng của lời gọi LLM. Chi tiết từng mục và cách kiểm: [r
 
 ### 9. Ranh giới input và guardrail
 - **Nội dung bên thứ ba là dữ liệu, không phải chỉ dẫn** (web, file, kết quả RAG, output của tool): đặt ở vị trí dành cho kết quả tool,
-  mã hoá chuỗi không tin cậy (JSON-encode), và system prompt nói rõ đó là dữ liệu. Chi tiết: trang "Mitigate jailbreaks" ở docs nhà cung cấp.
+  mã hoá chuỗi không tin cậy (JSON-encode), và system prompt nói rõ đó là dữ liệu. Chi tiết: gọi skill `claude-api` nếu có; không có thì đọc trang "Mitigate jailbreaks" tại domain gốc `platform.claude.com`.
 - **Lọc hoặc redact dữ liệu nhạy cảm trước khi gửi model.** Khác mục 5: mục 5 che output trước khi log, mục này che input trước khi rời ranh giới.
 - **Guardrail nhiều lớp:** sàng lọc input; kiểm soát tất định trong code thay cho lời dặn trong prompt (quyền, hạn mức, điều kiện
   hành động); bộ lọc output tất định cho chính sách nội dung; người duyệt hành động rủi ro cao.
@@ -112,10 +112,9 @@ lớp riêng của lời gọi LLM. Chi tiết từng mục và cách kiểm: [r
 - **Nâng model hoặc đổi prompt thì chạy eval** trên tập đại diện ([references/llm-evals.md](references/llm-evals.md)) và đánh giá tác
   động lên từng hệ thống tiêu thụ output. Rollout dần có cờ, quay lại được theo luồng.
 - Model hoặc tham số bị deprecated: chạy test hồi quy trước, migrate theo lô; kiểm usage theo model để biết còn chỗ nào dùng bản cũ.
-  Trang "Model deprecations" ở docs nhà cung cấp cho lịch từng giai đoạn.
-- **Chi phí:** cache phần tĩnh lặp lại của prompt (không cache output). Dự báo = khối lượng × token vào/ra × giá × lợi ích cache; giá
-  token ra khác giá token vào. Chọn cơ chế (suy luận mở rộng, model nhỏ hơn, batch, streaming) theo yêu cầu độ trễ và khối lượng; chi
-  tiết: gọi skill `claude-api` nếu có; không có thì đọc trang "Prompt caching" và "Batch" ở docs nhà cung cấp, domain gốc `platform.claude.com`.
+  Lịch từng giai đoạn: gọi skill `claude-api` nếu có; không có thì đọc trang "Model deprecations" tại domain gốc `platform.claude.com`.
+- **Chi phí:** prompt caching áp cho phần input tĩnh lặp lại, không phải cache output. Dự báo = khối lượng × token vào/ra × giá × lợi ích cache. Chọn cơ chế (suy luận mở rộng, model nhỏ hơn, batch, streaming) theo yêu cầu độ trễ và khối lượng; chi
+  tiết: gọi skill `claude-api` nếu có; không có thì đọc trang "Prompt caching" và "Batch" tại domain gốc `platform.claude.com`.
 - **Cách viết prompt:** bắt đầu tối thiểu rồi thêm chỉ dẫn theo lỗi quan sát được; vài ví dụ đa dạng, tiêu biểu thay vì liệt kê luật cho từng ca biên.
 
 ### 11. Verify

@@ -1,6 +1,6 @@
 // Pin: docs/requests/2026-12-07-llm-app-guidance — hướng dẫn làm app gọi LLM (backend-llm-integration, code review, quality gate, spec, debugging).
-// AC kiểm ở nơi khác: AC3.3 (56-routing-score.contract), AC4.1 (lệnh grep một lần trên requirement.md), AC5.1 (81-references.contract),
-// AC5.2, AC5.3 (60-versions.contract), AC5.4 (npm test), AC5.5 (50-enrich-backend.pin), AC6.1, AC6.2 (git diff master, chạy một lần ở Task 7).
+// AC kiểm ở nơi khác: AC3.3 (56-routing-score.contract), AC4.1 (lệnh grep một lần trên design.md), AC5.1 (81-references.contract),
+// AC5.2, AC5.3 (60-versions.contract), AC5.4 (npm test), AC5.5 (50-enrich-backend.pin), AC6.1, AC6.2 (git diff master, chạy một lần).
 
 export default async function run({ ok, ctx }) {
   const { fs, path, REPO_ROOT } = ctx;
@@ -40,6 +40,8 @@ export default async function run({ ok, ctx }) {
   for (const t of ['8. Output có cấu trúc và tool_use', '9. Ranh giới input và guardrail', '10. Prompt, model và thay đổi']) {
     ok(h2c.includes(t), `AC1.3: checklist có ## ${t}`);
   }
+  ok(section(checklist, '\n## 2.', '\n## 3.').includes('hai tầng'), 'AC1.3: checklist mục 2 có "hai tầng"');
+  ok(section(checklist, '\n## 4.', '\n## 5.').includes('feature'), 'AC1.3: checklist mục 4 có "feature"');
   const boxes = checklist.split('\n').filter((l) => l.startsWith('- [ ]'));
   ok(boxes.length > 0 && boxes.every((l) => l.includes('Cách kiểm:')), 'AC1.3: mọi dòng - [ ] của checklist có "Cách kiểm:"');
 
@@ -91,6 +93,14 @@ export default async function run({ ok, ctx }) {
   // AC2.1: file đích không có model id hay tên tham số API cụ thể
   const targets = { 'SKILL.md': skill, 'llm-call-checklist.md': checklist, 'agent-patterns.md': agentPatterns, 'tool-design.md': toolDesign,
     'llm-evals.md': llmEvals, 'review-dimensions.md': dims, 'security-review-areas.md': areas, 'elicitation.md': elic, 'llm-failures.md': fail };
+  const bk = (...p) => read('plugins', ...p);
+  Object.assign(targets, {
+    'mcp-llm.md': ref('mcp-llm.md'),
+    'backend-code-review/SKILL.md': bk('backend', 'skills', 'backend-code-review', 'SKILL.md'),
+    'engineering-quality-gate/SKILL.md': read(...qgDir, 'SKILL.md'),
+    'security-rule-engine.md': read(...qgDir, 'references', 'security-rule-engine.md'),
+    'engineering-debugging/SKILL.md': read(...dbgDir, 'SKILL.md'),
+  });
   for (const [name, t] of Object.entries(targets)) {
     ok(!/claude-(opus|sonnet|haiku|fable|mythos)-[0-9]/.test(t), `AC2.1: ${name} không có model id`);
     ok(!/output_config|cache_control|max_retries|anthropic-beta|disable_parallel_tool_use/.test(t), `AC2.1: ${name} không có tên tham số API`);
@@ -107,6 +117,7 @@ export default async function run({ ok, ctx }) {
   // AC3.1, AC3.2: description ≤ 500 ký tự; routing 6 positive, 3 negative
   const desc = JSON.parse(skill.match(/^description: (".*")$/m)[1]);
   ok(desc.length <= 500, `AC3.1: description ≤ 500 ký tự (${desc.length})`);
+  ok(desc.includes('Không dùng khi code slice không gọi LLM → backend-implement; review diff chung → backend-code-review.'), 'AC3.1: description giữ đoạn "Không dùng khi" trỏ backend-implement và backend-code-review');
   ok(desc.includes('tool_use') && desc.includes('prompt injection') && /agent/.test(desc), 'AC3.1: description có tín hiệu tool_use, prompt injection, agent');
   const routing = JSON.parse(read('test', 'routing', 'backend-llm-integration.json'));
   ok(routing.positive.length === 6 && routing.negative.length === 3, 'AC3.2: routing có 6 positive, 3 negative');

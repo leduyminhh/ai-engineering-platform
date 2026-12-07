@@ -6,7 +6,7 @@ Thiết kế tool và định nghĩa server MCP: xem [tool-design.md](tool-desig
 
 ## 1. Gọi thẳng nhà cung cấp (mặc định cho server mới)
 
-Server cần LLM thì tự gọi nhà cung cấp. Server giữ khoá và chịu chi phí, nên bảy mục đầu của `llm-call-checklist.md` áp dụng trọn:
+Server cần LLM thì tự gọi nhà cung cấp. Server giữ khoá và chịu chi phí, nên bảy mục đầu của `llm-call-checklist.md` áp dụng trọn; mục 8–10 áp như mọi lời gọi:
 
 | Mục | Tên trong checklist | Áp dụng |
 |---|---|---|

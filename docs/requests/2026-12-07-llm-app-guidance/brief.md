@@ -52,7 +52,7 @@ nhồi toàn bộ lịch sử vào mọi bước, nâng model không qua eval. T
   chép nguyên văn nội dung `claude-api`, docs Anthropic hay OWASP.
 
 ## Hiện trạng và tham khảo đã thấy
-- Đề: `C:\Users\ldmle\Downloads\Luyện thi CCDV-F.html` (ngoài repo), 104 câu + bảng 15 nhóm. File tự đánh dấu đáp án câu 25
+- Đề: file đề ngoài repo (không ghi đường dẫn máy), 104 câu + bảng 15 nhóm. File tự đánh dấu đáp án câu 25
   đáng nghi; 8 câu bị cắt chữ ở phương án.
 - `plugins/backend/skills/backend-llm-integration/SKILL.md` (mục 0–8), `references/llm-call-checklist.md` (7 mục),
   `references/mcp-llm.md` (chỉ chuyện server MCP gọi LLM hay dùng sampling). Backend 1.16.7, engineering 2.17.5.

@@ -32,7 +32,7 @@ thì gắn `[Unverified]`.
 
 - Mọi vòng agent có **trần số vòng** và **điều kiện dừng tường minh** (đạt mục tiêu, hết ngân sách, hết thời gian). Model có thể gọi lại tool
   nhiều lần khi tool trả lỗi, nên không có trần thì vòng chạy tới khi cạn ngân sách.
-- Lỗi cộng dồn qua các bước: xác suất sai của mỗi bước nhân lên. Kiểm bằng sandbox, guardrail và cổng kiểm giữa bước, không chỉ ở bước cuối.
+- Lỗi cộng dồn qua các bước: xác suất cả chuỗi đúng là tích xác suất đúng của từng bước, nên giảm dần theo số bước. Kiểm bằng sandbox, guardrail và cổng kiểm giữa bước, không chỉ ở bước cuối.
 - Cách kiểm: ép tool luôn trả lỗi trong test và xác nhận vòng dừng đúng ở trần, kèm kết quả `degraded` theo mục 3 của `llm-call-checklist.md`.
 
 ## 5. Multi-agent
@@ -72,6 +72,6 @@ thì gắn `[Unverified]`.
 
 ## 9. Dùng Agent SDK
 
-- Để SDK lo vòng lặp agent thay vì tự viết lại [Unverified: SDK đảm nhận việc gọi tool, nối kết quả và dừng; chưa đọc tài liệu SDK]. Tuỳ biến từng phần chỉ khi có lý do ghi được (cần cổng
+- Khi đã cần vòng agent (mục 1) và đã hiểu vòng bên dưới, để SDK lo vòng lặp agent thay vì tự viết lại [Unverified: SDK đảm nhận việc gọi tool, nối kết quả và dừng; chưa đọc tài liệu SDK]. Tuỳ biến từng phần chỉ khi có lý do ghi được (cần cổng
   duyệt riêng, ngân sách theo tính năng, hạn thời gian của job).
 - Chi tiết API: gọi skill `claude-api` nếu có; không có thì đọc docs nhà cung cấp tại domain gốc `platform.claude.com`, trang "Handle tool calls" (vòng gọi tool) và "Context editing" (quản lý context).

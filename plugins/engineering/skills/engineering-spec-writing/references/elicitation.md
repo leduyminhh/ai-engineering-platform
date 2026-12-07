@@ -75,7 +75,7 @@ gợi ý bên dưới chỉ để tự chọn và diễn đạt lại theo tình
 ## Khi tính năng gọi LLM
 
 Khối bổ sung cho tính năng có gọi model: hỏi thêm sau tám nhóm trên, cũng chỉ để tự chọn, không đọc ra. Phần kỹ thuật
-(workflow hay agent, eval) xem skill `backend-llm-integration`.
+(workflow hay agent, eval) xem skill `backend-llm-integration` (nếu đã cài plugin backend).
 
 - Chất lượng, độ trễ và chi phí mong muốn là con số nào (tỷ lệ đúng, p95, token hoặc tiền mỗi lời gọi)?
 - Dữ liệu nào được rời ranh giới để tới model, dữ liệu nào cấm (cá nhân, bí mật, nội bộ)?

@@ -132,7 +132,7 @@ Diff có lời gọi tới model: đối chiếu thêm `references/llm-call-chec
 - **Tham số tool chưa validate trước dispatch:** tham số model trả về cho tool_use được đưa thẳng vào hàm, truy vấn hoặc lệnh mà không kiểm schema, kiểu, phạm vi.
 - **Output model vào sink chưa encode:** văn bản model sinh ra chèn vào HTML, SQL, shell, đường dẫn hay URL mà không encode hoặc tham số hoá theo sink.
 - **Nội dung ngoài trộn vào system prompt:** dữ liệu từ người dùng, trang web, tài liệu hay kết quả tool nối thẳng vào system prompt thay vì tách thành nội dung dữ liệu, mở đường cho prompt injection.
-- **Retry chồng retry SDK:** vòng retry tự viết bọc ngoài SDK vốn đã tự retry, nhân số lần gọi khi gặp lỗi 429/5xx và không có trần tổng.
+- **Retry chồng retry SDK:** vòng retry tự viết bọc ngoài SDK đang bật retry, nhân số lần gọi khi gặp lỗi 429/5xx và không có trần tổng.
 - **Vòng agent không trần:** vòng lặp gọi model và tool không giới hạn số bước, thời gian hay ngân sách token, không có điều kiện dừng khi model lặp.
 - **Thiếu test cho nhánh lỗi hoặc fallback:** không có test cho timeout, 429, output sai schema hay nhánh fail-soft; chỉ test đường thành công.
 - **Bí mật trong prompt:** khoá API, token, dữ liệu cá nhân hay nội dung nội bộ nhạy cảm nằm trong prompt hoặc bị ghi vào log cùng prompt.
