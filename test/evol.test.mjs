@@ -59,6 +59,39 @@ for (const [name, lines] of cases) {
   ok(errors.length === 1, `${name}: cần đúng 1 lỗi, thấy ${errors.length} (${errors.map((e) => e.msg).join(' | ')})`);
 }
 
+// Khoá measure schema v1: thiếu, sai kiểu hay sai giá trị đều phải đúng 1 lỗi
+const withMeas = (patch) => [J({ ...measure, ...patch })];
+const dropKey = (k) => { const { [k]: _, ...rest } = measure; return [J(rest)]; };
+const COUNTS = ['tasks', 'review2plus', 'rulings', 'outsideFiles', 'minorDeferred'];
+const measCases = [
+  ['request thiếu', dropKey('request')],
+  ['request rỗng', withMeas({ request: '' })],
+  ['request không phải chuỗi', withMeas({ request: 7 })],
+  ['date thiếu', dropKey('date')],
+  ['date không phải ngày', withMeas({ date: 'hôm qua' })],
+  ['date ngày không có thật', withMeas({ date: '2026-13-40' })],
+  ['core thiếu', dropKey('core')],
+  ['core không phải chuỗi hay null', withMeas({ core: 1 })],
+  ['plugins thiếu', dropKey('plugins')],
+  ['plugins là null', withMeas({ plugins: null })],
+  ['plugins là mảng', withMeas({ plugins: [] })],
+  ...COUNTS.flatMap((k) => [
+    [`${k} thiếu`, dropKey(k)],
+    [`${k} âm`, withMeas({ [k]: -1 })],
+    [`${k} không nguyên`, withMeas({ [k]: 1.5 })],
+    [`${k} là chuỗi`, withMeas({ [k]: '3' })],
+  ]),
+];
+for (const [name, lines] of measCases) {
+  const { errors } = validateLines(lines, tax);
+  ok(errors.length === 1, `measure ${name}: cần đúng 1 lỗi, thấy ${errors.length} (${errors.map((e) => e.msg).join(' | ')})`);
+}
+// skipped: true và core null là dạng hợp lệ: số đếm không bị bắt buộc, core được phép null
+ok(validateLines(withMeas({ skipped: true, ...Object.fromEntries(COUNTS.map((k) => [k, null])) }), tax).errors.length === 0, 'skipped: true không bắt buộc số đếm');
+ok(validateLines(withMeas({ core: null, versionSource: 'none' }), tax).errors.length === 0, 'core null phải được nhận');
+// File không có dòng nào: dòng đầu không phải measure
+ok(validateLines([], tax).errors.length === 1, 'file rỗng phải có đúng 1 lỗi');
+
 // (c) AC1.7: cặp origin / loại
 const pairOk = (origin, category, group) => validateLines(withInc({ origin, category, group }), tax).errors.length === 0;
 ok(!pairOk('sweep', 'bo-cong', 'quy-trinh-dac-ta'), 'sweep + bo-cong phải bị từ chối');
@@ -86,8 +119,12 @@ const res = appendEvol({ requestDir: reqDir, lines, confirmed: true });
 ok(path.resolve(res.path) === path.resolve(target) && fs.readFileSync(target, 'utf8') === `${lines.join('\n')}\n`, 'confirmed phải ghi đúng một lần vào evol.jsonl');
 ok(throws(() => appendEvol({ requestDir: reqDir, lines, confirmed: true })), 'ghi lần hai phải bị từ chối, không nhân đôi dòng measure');
 
+const reqDirE = path.join(tmp, 'docs', 'requests', '2026-12-08-e');
+ok(throws(() => appendEvol({ requestDir: reqDirE, lines: [], confirmed: true })), 'append không có dòng nào phải bị từ chối');
+ok(!fs.existsSync(reqDirE), 'append file rỗng bị từ chối thì không tạo thư mục hay file');
+
 // (e) CLI
-const run = (args, cwd = tmp) => {
+const run =(args, cwd = tmp) => {
   try {
     execFileSync(process.execPath, [SCRIPT, ...args], { cwd, stdio: 'pipe' });
     return 0;
@@ -99,6 +136,11 @@ fs.writeFileSync(bad, `${J(incident)}\n`);
 fs.writeFileSync(good, `${lines.join('\n')}\n`);
 ok(run(['validate', bad]) === 1, 'validate file lỗi phải thoát 1');
 ok(run(['validate', good]) === 0, 'validate file đúng phải thoát 0');
+const empty = path.join(tmp, 'empty.jsonl');
+fs.writeFileSync(empty, '\n  \n');
+ok(run(['validate', empty]) === 1, 'validate file chỉ có dòng trống phải thoát 1');
+const reqDirE2 = path.join(tmp, 'docs', 'requests', '2026-12-08-e2');
+ok(run(['append', reqDirE2, empty, '--confirmed']) === 1 && !fs.existsSync(reqDirE2), 'append file rỗng phải thoát 1 và không tạo thư mục đích');
 const reqDir2 = path.join(tmp, 'docs', 'requests', '2026-12-08-y');
 ok(run(['append', reqDir2, good]) === 2, 'append thiếu --confirmed phải thoát 2');
 ok(!fs.existsSync(reqDir2), 'append thiếu --confirmed không được tạo thư mục');
@@ -169,6 +211,7 @@ ok(one[0].tasks === 5 && one[0].review2plus === 2 && one[0].rulings === 2 && one
 ok(one[0].schema === 1 && one[0].taxonomy === tax.version && one[0].request === REQ && one[0].workflow === 'feature' && one[0].source === 'ledger' && one[0].skipped === false && /^\d{4}-\d{2}-\d{2}$/.test(one[0].date), 'các trường định danh của measure');
 ok(Array.isArray(one[0].checkWarnings) && one[0].checkWarnings.length === 0, 'thư mục không có design.md/requirement.md thì checkWarnings là []');
 ok(validateLines(one.map(J), tax).errors.length === 0, 'dòng measure phải qua validate');
+ok(validateLines(one.map((m) => J({ ...m, skipped: true })), tax).errors.length === 0, 'dòng measure đã đổi skipped: true phải qua validate');
 
 // (b) request chia part: một dòng cho mỗi ledger, các dòng part có trường part
 putFile(repoA, `.aip/runs/${REQ}/01-x/progress.md`, 'Task 1: complete (commits a..b)\n');
