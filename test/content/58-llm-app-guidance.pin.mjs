@@ -49,6 +49,12 @@ export default async function run({ ok, ctx }) {
   ok(h2(agentPatterns).length >= 9, 'AC1.4: agent-patterns.md có ≥ 9 H2');
   ok(h2(toolDesign).length >= 7, 'AC1.4: tool-design.md có ≥ 7 H2');
   ok(h2(llmEvals).length >= 7, 'AC1.4: llm-evals.md có ≥ 7 H2');
+  // Contract 81 chỉ soát Mục lục của file > 100 dòng; hai file này ngắn hơn nên kiểm thứ tự ở đây.
+  for (const [name, t] of [['tool-design.md', toolDesign], ['llm-evals.md', llmEvals]]) {
+    const [first, ...rest] = h2(t);
+    const toc = [...section(t, '## Mục lục', '\n## ').matchAll(/^- (.+)$/gm)].map((m) => m[1]);
+    ok(first === 'Mục lục' && JSON.stringify(toc) === JSON.stringify(rest), `AC1.4: ${name} Mục lục đứng đầu và liệt kê đúng thứ tự H2`);
+  }
   ok(ref('mcp-llm.md').includes('tool-design.md'), 'AC1.4: mcp-llm.md trỏ tool-design.md');
 
   // AC1.5: Trục 7 có 8 dấu hiệu, Mục lục có dòng Trục 7
