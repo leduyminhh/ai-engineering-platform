@@ -1,6 +1,6 @@
 # Requirement: aip dẫn đúng việc xây ứng dụng gọi LLM
 - Ngày: 2026-12-07
-- Trạng thái: approved
+- Trạng thái: merged 74d1ef88
 ## Yêu cầu gốc
 Khi dev dùng aip để thêm hoặc rà một tính năng có gọi LLM, các skill sau PHẢI dẫn tới đúng nội dung về lỗi thiết kế hay gặp, ngoài phần vận hành đã có: `backend-llm-integration` (output có cấu trúc và tool_use, ranh giới input và guardrail, đổi prompt/model an toàn, pattern agent và context, thiết kế tool và MCP, eval, retry dựa SDK, nhãn `feature` cho usage), `backend-code-review` (trục review lời gọi LLM), `engineering-quality-gate` (vùng review theo 10 rủi ro OWASP Top 10 for LLM Applications), `engineering-spec-writing` (câu hỏi cho tính năng gọi LLM) và `engineering-debugging` (nhánh lỗi LLM). Nội dung PHẢI trung lập nhà cung cấp: chỉ nêu cơ chế và cách kiểm, không ghi model ID, giá, tên tham số hay beta header của API.
 ## Bối cảnh

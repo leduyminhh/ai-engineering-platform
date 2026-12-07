@@ -1,6 +1,6 @@
 # Thiết kế: aip dẫn đúng việc xây ứng dụng gọi LLM
 - Ngày: 2026-12-07
-- Trạng thái: approved
+- Trạng thái: merged 74d1ef88
 - Requirement: [requirement.md](requirement.md)
 ## Vấn đề và lý do
 Bộ đề luyện thi CCDV-F chỉ là bản đồ chủ đề; nội dung lấy từ nguồn chính thức (ghi chú ở `.aip/runs/2026-12-07-llm-app-guidance/research.md`, brief mục "Hiện trạng"). Đối chiếu với aip: `backend-llm-integration` có 7 mục kiểm, toàn phần vận hành (ngân sách, backoff, fail-soft, usage, redact output, prompt dự phòng, khoá). Các lỗi thiết kế dev hay gặp không được nhắc: dispatch tool khi tham số sai schema, đưa nội dung bên thứ ba vào prompt như lệnh, retry hai tầng chồng retry của SDK, nhồi toàn bộ lịch sử vào mọi bước, nâng model không qua eval.
