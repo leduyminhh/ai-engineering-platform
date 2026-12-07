@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Kiểm thư mục docs/requests/<ngày>-<slug>/: nguồn AC, ID AC, header plan.md, độ phủ AC bởi plan.md/tasks.md, AC nào chưa có test nhắc tới, mục "Ảnh hưởng spec" của design.md (W10–W14, W23 khi repo chưa có spec sống nào) và thư mục parts/ (Bảng part W19, AC trong design của part W20), khối `calc:` của AC tính lại bằng evalCalc (W22), dòng **UI dùng:** của task FE-UI (W24), request còn in-progress dù nhánh đã có trong HEAD (W25), ADR còn Proposed khi request đã merged (W26).
+// Kiểm thư mục docs/requests/<ngày>-<slug>/: nguồn AC, ID AC, header plan.md, độ phủ AC bởi plan.md/tasks.md, AC nào chưa có test nhắc tới, mục "Ảnh hưởng spec" của design.md (W10–W14, W23 khi repo chưa có spec sống nào) và thư mục parts/ (Bảng part W19, AC trong design của part W20), khối `calc:` của AC tính lại bằng evalCalc (W22), dòng **UI dùng:** của task FE-UI (W24), request còn in-progress dù nhánh đã có trong HEAD (W25), ADR còn Proposed khi request đã merged (W26), file làm việc nằm trong thư mục request (W27).
 // Cách dùng: <thư-mục> [--tests <path>…] [--base <ref>] [--strict]. --base <ref> bật W13 (spec bị ảnh hưởng chưa đổi kể từ ref) và giới hạn W7 vào dòng test thêm từ ref. Chỉ cảnh báo; exit 1 chỉ khi --strict mà có cảnh báo, exit 2 khi sai đối số.
 // Chỉ dùng built-in của Node để chạy được ở project đích mà không cài thêm gì.
 import fs from 'node:fs';
@@ -99,6 +99,19 @@ export function parseImpact(lines) {
 // Ngày P7 (spec sống) thêm mục "Ảnh hưởng spec"; thư mục request dated trước ngày này không có mục đó nên không bị W10.
 export const SPEC_SINCE = '2026-10-21';
 
+// Từ ngày này thư mục request chỉ giữ tài liệu quyết định (W27); request trước đó đã có file làm việc nên không bị cảnh báo.
+export const STRAY_SINCE = '2026-12-07';
+const KEPT_REQUEST_ENTRIES = new Set(['brief.md', 'requirement.md', 'design.md', 'plan.md', 'report.md', 'evol.jsonl', 'tasks.md', 'parts', 'research']);
+
+// Mục trong thư mục request không thuộc danh sách giữ (tệp dấu chấm bỏ qua); có since thì chỉ request tên <yyyy-mm-dd>-<slug> từ since trở đi.
+export function strayRequestFiles(dir, { since } = {}) {
+  if (since) {
+    const m = path.basename(path.resolve(dir)).match(/^(\d{4}-\d{2}-\d{2})-/);
+    if (!m || m[1] < since) return [];
+  }
+  return fs.readdirSync(dir).filter((n) => !n.startsWith('.') && !KEPT_REQUEST_ENTRIES.has(n)).sort();
+}
+
 // Vòng đời một request: token đầu của dòng "- Trạng thái:" trong design.md.
 export const STATUSES = ['draft', 'approved', 'in-progress', 'merged', 'abandoned'];
 const STATUS_LINE_RE = /^-\s+Trạng thái\s*:/;
@@ -111,7 +124,7 @@ export function requestStatusToken(line) {
 // Dòng Trạng thái/Status của ADR là Proposed (`- Trạng thái: Proposed`, `**Status:** Proposed`); dòng mẫu `<Proposed | …>` không khớp.
 const PROPOSED_RE = /^\s*(?:[-*]\s+)?\**(?:Trạng thái|Status)(?::\**|\**:)\s*\**\s*Proposed\b/im;
 
-const defaultGit =(args, cwd) => execFileSync('git', ['-C', cwd, ...args], { encoding: 'utf8', timeout: 3000, stdio: ['ignore', 'pipe', 'ignore'] });
+const defaultGit = (args, cwd) => execFileSync('git', ['-C', cwd, ...args], { encoding: 'utf8', timeout: 3000, stdio: ['ignore', 'pipe', 'ignore'] });
 
 // Request còn `in-progress — nhánh <b>` mà HEAD là nhánh khác và design.md ở HEAD đã mang đúng dòng Trạng thái này → {branch, head}, ngược lại null.
 // So với blob HEAD thay vì `merge-base`: squash hay fast-forward vẫn để nguyên dòng, còn file chưa commit thì không phải bằng chứng đã merge.
@@ -264,7 +277,7 @@ export function parseSpec(text, folder) {
   return { reqs, problems, links };
 }
 
-export function checkRequest(texts, { readTest, override, readSpec, linkExists, changedSpecs, legacy, partDirs, hasSpecs, mergedInto, readDecision } = {}) {
+export function checkRequest(texts, { readTest, override, readSpec, linkExists, changedSpecs, legacy, partDirs, hasSpecs, mergedInto, readDecision, strays } = {}) {
   const warnings = [];
   const warn = (file, line, code, msg) => warnings.push({ file, line, code, msg });
   const lines = {};
@@ -436,6 +449,7 @@ export function checkRequest(texts, { readTest, override, readSpec, linkExists, 
     }
   }
 
+  for (const name of strays ?? []) warn(name, 1, 'W27', `${name}: file làm việc nằm ngoài tài liệu quyết định; chuyển sang .aip/runs/<request>/`);
   // Request không có parts/ và không có Bảng part thì không có gì để kiểm: output phải y hệt trước khi có tính năng part.
   const dirs = [...new Set(partDirs ?? Object.keys(texts).map((k) => k.match(/^parts\/([^/]+)\//)?.[1]).filter(Boolean))].sort();
   const table = typeof texts['design.md'] === 'string' ? parsePartTable(texts['design.md']) : null;
@@ -649,6 +663,8 @@ export function main(argv) {
   // Chỉ README.md hay thư mục rỗng chưa phải spec: bootstrap cần ít nhất một <năng-lực>/spec.md.
   let hasSpecs = false;
   try { hasSpecs = fs.readdirSync(specsDir, { withFileTypes: true }).some((e) => e.isDirectory() && fs.existsSync(path.join(specsDir, e.name, 'spec.md'))); } catch { /* chưa có docs/specs/ */ }
+  let strays = [];
+  try { strays = strayRequestFiles(dir, { since: STRAY_SINCE }); } catch { /* không đọc được thư mục thì bỏ W27 */ }
   const decisionsDir = path.resolve(dir, '..', '..', 'decisions');
   const readDecision = (href) => {
     const p = path.resolve(dir, href);
@@ -656,7 +672,7 @@ export function main(argv) {
     try { return fs.readFileSync(p, 'utf8'); } catch { return null; }
   };
   const mergedInto = inProgressMergedInto({ designPath: path.join(dir, 'design.md') });
-  const warnings = checkRequest(texts, { legacy, partDirs, readTest, override, readSpec, linkExists, hasSpecs, mergedInto, readDecision, changedSpecs: base === undefined ? null : changedSpecsSince(dir, base, specsDir) });
+  const warnings = checkRequest(texts, { legacy, partDirs, readTest, override, readSpec, linkExists, hasSpecs, mergedInto, readDecision, strays, changedSpecs: base === undefined ? null : changedSpecsSince(dir, base, specsDir) });
   for (const w of warnings) console.log(`WARN ${w.file}:${w.line} [${w.code}] ${w.msg}`);
   console.log(`${warnings.length} cảnh báo`);
   return strict && warnings.length ? 1 : 0;
