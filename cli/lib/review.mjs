@@ -168,7 +168,34 @@ export function buildReview({ docsRoot, runsRoot, git, buildStatus, now = Date.n
   return { head, action, open, specChanges, done };
 }
 
-const TAB_LABELS = ['Cần bạn xử lý', 'Đang dở', 'Thay đổi spec 30 ngày', 'Đã xong'];
+// CLI: --json và text chỉ đọc; --html ghi duy nhất <gốc repo chính>/.aip/review.html. Trả exit code.
+export function runReview(args, { runsRoot, docsRoot, out, err, git, buildStatus, rename = fs.renameSync }) {
+  const extra = [args._[1] !== undefined && '<request>', args.watch && '--watch', 'part' in args && '--part'].filter(Boolean);
+  if (extra.length) { err(`--review không đi cùng ${extra.join(', ')}.`); return 2; }
+  const model = buildReview({ docsRoot, runsRoot, git, buildStatus });
+  if (args.html) {
+    const dir = path.join(runsRoot, '.aip');
+    const html = path.join(dir, 'review.html');
+    fs.mkdirSync(dir, { recursive: true });
+    // Trang chứa nội dung docs và git: bảo đảm git bỏ qua .aip như status.html.
+    if (!fs.existsSync(path.join(dir, '.gitignore'))) fs.writeFileSync(path.join(dir, '.gitignore'), '*\n');
+    const page = renderReviewHtml(model, { project: path.basename(docsRoot) });
+    fs.writeFileSync(`${html}.tmp`, page);
+    try {
+      rename(`${html}.tmp`, html);
+    } catch {
+      // Windows: đích đang bị trình duyệt hay antivirus giữ thì rename lỗi EPERM; ghi trực tiếp thay vì thất bại.
+      fs.writeFileSync(html, page);
+      fs.rmSync(`${html}.tmp`, { force: true });
+    }
+    out(html);
+    return 0;
+  }
+  out(args.json ? JSON.stringify(model, null, 2) : renderReviewText(model));
+  return 0;
+}
+
+const TAB_LABELS =['Cần bạn xử lý', 'Đang dở', 'Thay đổi spec 30 ngày', 'Đã xong'];
 const PAGE_SIZE = 15;
 const GROUP_ORDER = [...Object.values(COMMIT_GROUPS), 'Khác'];
 

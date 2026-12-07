@@ -5,6 +5,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { parsePartTable, requestStatusToken, inProgressMergedInto, STATUSES } from '../../core/skills/artifact-templates/scripts/check-request.mjs';
 import { parsePartition, normPath } from '../../core/skills/artifact-templates/scripts/check-partition.mjs';
+import { runReview } from './review.mjs';
 import { readGateConfig } from '../../core/hooks/scripts/gate-config.mjs';
 import { locateGate, trustedValue, gateTracked, lsFiles } from '../../core/hooks/scripts/gate-file.mjs';
 
@@ -330,6 +331,7 @@ function runRequests(args, { docsRoot, out, err, git }) {
 export function runStatus(args, { cwd = process.cwd(), out = console.log, err = console.error, git = defaultGit, rename = fs.renameSync } = {}) {
   const runsRoot = mainRoot(cwd, git);
   const docsRoot = tryGit(git, ['rev-parse', '--show-toplevel'], cwd) ?? cwd;
+  if (args.review) return runReview(args, { runsRoot, docsRoot, out, err, git, buildStatus, rename });
   if (args.requests) return runRequests(args, { docsRoot, out, err, git });
   if ('part' in args && !args.part) { err('--part cần số part, vd --part 02.'); return 2; }
   const request = args._[1] ?? pickRequest(runsRoot);
