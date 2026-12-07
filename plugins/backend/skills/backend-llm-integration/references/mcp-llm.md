@@ -2,10 +2,11 @@
 
 Tham chiếu cho `backend-llm-integration`, dùng khi backend là server MCP. Nội dung theo spec MCP 2026-07-28, đọc ngày 2026-11-16.
 Spec và SDK còn đổi, nên cần đọc lại khi có bản mới. Khẳng định chưa đối chiếu nguồn gắn `[Unverified]`.
+Thiết kế tool và định nghĩa server MCP: xem [tool-design.md](tool-design.md).
 
 ## 1. Gọi thẳng nhà cung cấp (mặc định cho server mới)
 
-Server cần LLM thì tự gọi nhà cung cấp. Server giữ khoá và chịu chi phí, nên cả bảy mục của `llm-call-checklist.md` áp dụng trọn:
+Server cần LLM thì tự gọi nhà cung cấp. Server giữ khoá và chịu chi phí, nên bảy mục đầu của `llm-call-checklist.md` áp dụng trọn:
 
 | Mục | Tên trong checklist | Áp dụng |
 |---|---|---|

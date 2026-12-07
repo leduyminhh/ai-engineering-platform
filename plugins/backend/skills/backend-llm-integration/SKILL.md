@@ -24,6 +24,8 @@ lớp riêng của lời gọi LLM. Chi tiết từng mục và cách kiểm: [r
 - Mọi khẳng định về hành vi của nhà cung cấp cụ thể (mã lỗi, header giới hạn tốc độ, cách tính token) chưa đọc tài liệu đúng
   phiên bản thì gắn nhãn `[Unverified]`, theo mục "Kiểm nguồn" của skill `principles` (bản cài plugin: `core:principles`).
 - Khi backend là server MCP: đọc [references/mcp-llm.md](references/mcp-llm.md) trước khi chọn ai gọi LLM (server hay client qua sampling).
+- Tính năng có vòng agent, nhiều bước hoặc context dài: đọc [references/agent-patterns.md](references/agent-patterns.md). Định nghĩa tool
+  hoặc server MCP: đọc [references/tool-design.md](references/tool-design.md).
 - Nhà cung cấp là Anthropic và môi trường có skill `claude-api` (đi kèm Claude Code): gọi skill đó trước khi viết code SDK
   (model ID, thinking/effort, refusal fallback, caching). Không có skill đó thì đọc tài liệu chính thức của nhà cung cấp.
 
