@@ -36,4 +36,16 @@ export default async function run({ ok, ctx }) {
   const stray = walk(path.join(REPO_ROOT, ...peDir))
     .filter((f) => /docs\/requests\/<[^>]*>\/(trial|turn|task-)/.test(fs.readFileSync(f, 'utf8')));
   ok(stray.length === 0, `AC6.3: core/skills/plan-execution không dẫn file làm việc trong docs/requests (${stray.map((f) => path.relative(REPO_ROOT, f)).join(', ')})`);
+
+  // Part 02: aip status --review. Bốn trigger trong description bỏ theo Ruling của part (routing tụt dưới khoá), nên AC5.9 chỉ giữ giới hạn độ dài và dẫn plan-execution.
+  const skill = read('core', 'skills', 'aip-status', 'SKILL.md');
+  const descLine = skill.split(/\r?\n/).find((l) => l.startsWith('description:')) || 'description: ""';
+  const desc = JSON.parse(descLine.slice('description:'.length).trim());
+  ok(desc.length <= 450 && desc.includes('plan-execution') && skill.includes('status --review'), 'AC5.9: description aip-status ≤ 450 ký tự, dẫn plan-execution; thân nêu status --review');
+
+  const routing = JSON.parse(read('test', 'routing', 'aip-status.json'));
+  ok(routing.positive.length >= 4 + 2 && routing.negative.length >= 3, 'AC5.10: routing aip-status có ≥ 2 prompt positive thêm, negative không giảm');
+
+  const help = (await import('node:child_process')).spawnSync(process.execPath, [path.join(REPO_ROOT, 'cli', 'index.mjs'), '--help'], { encoding: 'utf8' });
+  ok(help.status === 0 && help.stdout.includes('--review') && read('README.md').includes('--review') && read('README_VI.md').includes('--review'), 'AC5.11: aip --help và hai README nêu --review');
 }
