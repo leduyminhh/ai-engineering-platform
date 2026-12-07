@@ -17,18 +17,80 @@ const listItems = (section) => section.split('\n').filter((l) => /^\s*- /.test(l
 // Hàng bảng Lịch sử của spec sống: | <ngày> | [<request>](…) | <ids> | <hành động> |; dòng không khớp bị bỏ.
 const HISTORY_ROW_RE = /^\| (\d{4}-\d{2}-\d{2}) \| \[([^\]]+)\][^|]*\| ([^|]+) \| ([^|]+) \|$/gm;
 
-function specChangesOf(docsRoot, now) {
-  const since = new Date(now - SPEC_WINDOW_DAYS * DAY_MS).toISOString().slice(0, 10);
+const R_LINE_RE = /^- (?:~~)?\*\*([\w-]+\/R\d+)\*\* — (.+)$/gm;
+const LIST_RE = /^(\d+\.|-) /;
+const KEPT_DOCS = new Set(['brief.md', 'requirement.md', 'design.md', 'plan.md', 'research.md']);
+const COMMIT_GROUPS = { feat: 'Tính năng', fix: 'Sửa lỗi', refactor: 'Refactor', test: 'Test', docs: 'Tài liệu' };
+
+// Cắt ở ranh giới từ; kết quả luôn ≤ n ký tự kể cả khi không có khoảng trắng.
+const cut = (s, n) => (s.length > n ? `${s.slice(0, n - 1).replace(/\s+\S*$/, '')}…` : s);
+const bullets = (section, n) => listItems(section).slice(0, n).map((l) => cut(l.replace(/^\s*- /, '').trim(), 240));
+// Danh sách thì mỗi mục một ý; đoạn văn thì tách câu ở dấu chấm trước chữ hoa.
+const points = (raw) => raw.split(/\n\s*\n/).flatMap((block) => {
+  const lines = block.split('\n');
+  return lines.some((l) => LIST_RE.test(l))
+    ? lines.filter((l) => LIST_RE.test(l)).map((l) => l.replace(LIST_RE, ''))
+    : block.replace(/\n/g, ' ').split(/(?<=\.)\s+(?=[\p{Lu}`*])/u);
+}).map((s) => s.trim()).filter(Boolean).slice(0, 6).map((s) => cut(s, 240));
+
+function readSpecs(docsRoot) {
   const specs = path.join(docsRoot, 'docs', 'specs');
-  return listDir(specs).flatMap((cap) => [...(readText(path.join(specs, cap, 'spec.md')) ?? '').matchAll(HISTORY_ROW_RE)]
-    .map((m) => ({ date: m[1], cap, ids: m[3].trim(), act: m[4].trim(), request: m[2] })))
-    .filter((c) => c.date >= since).sort((a, b) => b.date.localeCompare(a.date));
+  const rows = [];
+  const rText = new Map();
+  for (const cap of listDir(specs)) {
+    const text = readText(path.join(specs, cap, 'spec.md')) ?? '';
+    for (const m of text.matchAll(HISTORY_ROW_RE)) rows.push({ date: m[1], cap, ids: m[3].trim(), act: m[4].trim(), request: m[2] });
+    for (const m of text.matchAll(R_LINE_RE)) rText.set(m[1], m[2].split(/ Nguồn:/)[0]);
+  }
+  return { rows, rText };
+}
+
+// "x/R1 đến x/R6" là một dải; còn lại liệt kê từng ID.
+function expandIds(s) {
+  const ids = s.match(/[\w-]+\/R\d+/g) ?? [];
+  if (ids.length === 2 && /đến/.test(s)) {
+    const [cap, from] = ids[0].split('/R');
+    const to = Number(ids[1].split('/R')[1]);
+    return Array.from({ length: Math.max(0, to - Number(from) + 1) }, (_, i) => `${cap}/R${Number(from) + i}`);
+  }
+  return ids;
+}
+
+function specLinesOf({ rows, rText }, request) {
+  const lines = rows.filter((r) => r.request === request && /^(thêm|đổi)/.test(r.act))
+    .flatMap((r) => expandIds(r.ids).map((id) => cut(`${id} (${r.act}): ${rText.get(id) ?? '(không tìm thấy câu R trong spec)'}`, 260)));
+  return lines.length ? lines : ['Request không ghi thay đổi spec sống'];
+}
+
+// Việc đã giao đọc từ commit merge (commit của nhánh = parent 2); không đọc được thì 'unreadable', không ném.
+function deliveredOf({ hash, acs, git, cwd }) {
+  if (!hash) return 'unreadable';
+  const run = (...args) => tryGit(git, args, cwd);
+  const parents = run('rev-list', '--parents', '-n1', hash)?.split(' ').filter(Boolean);
+  if (!parents?.length) return 'unreadable';
+  const log = run('log', '--no-merges', '--format=%s%x1f%b%x1e', ...(parents.length >= 3 ? [`${hash}^1..${hash}^2`] : ['-1', hash]));
+  const names = run('diff', '--name-only', `${hash}^1`, hash);
+  if (log === null || names === null) return 'unreadable';
+  const entries = log.split('\x1e').map((e) => e.trim()).filter(Boolean).map((e) => e.split('\x1f'));
+  const groups = {};
+  for (const [subject, body = ''] of entries) {
+    const type = subject.match(/^(\w+)(\(|:|!)/)?.[1];
+    // Header commit là tiếng Anh; dòng đầu body (tiếng Việt theo git-workflow) dễ đọc hơn khi có.
+    const line = body.split('\n').map((l) => l.trim().replace(/^[-*] /, '')).find((l) => l.length > 15 && !/:$/.test(l) && !/^(Co-Authored-By|Signed-off-by)/i.test(l));
+    (groups[COMMIT_GROUPS[type] ?? 'Khác'] ??= []).push(line ? cut(line, 200) : subject.replace(/^\w+(\([^)]*\))?!?:\s*/, ''));
+  }
+  const files = names.split('\n').filter(Boolean);
+  const byDir = {};
+  for (const f of files) byDir[f.split('/')[0]] = (byDir[f.split('/')[0]] ?? 0) + 1;
+  const areas = Object.entries(byDir).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  return { commits: entries.length, files: files.length, areas, groups, scale: `${entries.length} commit · ${files.length} file (${areas.map(([a, n]) => `${a} ${n}`).join(', ')})${acs ? ` · ${acs} AC` : ''}` };
 }
 
 function readRequest(docsRoot, runsRoot, name) {
   const dir = path.join(docsRoot, 'docs', 'requests', name);
   const texts = ['design.md', 'requirement.md', 'brief.md'].map((f) => readText(path.join(dir, f)));
   const [design] = texts;
+  const adrs = [...new Set(texts.flatMap((t) => [...(t ?? '').matchAll(ADR_LINK_RE)].map((m) => m[1])))];
   const line = texts.flatMap((t) => linesOf(t ?? '')).find((l) => requestStatusToken(l) !== null);
   let strays = [];
   try { strays = strayRequestFiles(dir); } catch { /* thư mục không đọc được thì không có gì để báo sót */ }
@@ -43,7 +105,14 @@ function readRequest(docsRoot, runsRoot, name) {
     tasks: { done: new Set([...ledger.matchAll(/^Task (\d+): complete/gm)].map((m) => m[1])).size, total: (readText(path.join(dir, 'plan.md')) ?? '').match(/^### Task \d+/gm)?.length ?? 0 },
     risks: listItems(sectionOf(design, /^## Rủi ro[^\n]*$/m)).length,
     minors: listItems(sectionOf(design, /^## Minor còn mở\s*$/m)).filter((l) => !/đã sửa/.test(l)),
-    adrs: [...new Set(texts.flatMap((t) => [...(t ?? '').matchAll(ADR_LINK_RE)].map((m) => m[1])))],
+    adrs,
+    acs: ((texts[1] ?? design ?? '').match(/\*\*AC\d+\.\d+\*\*/g) ?? []).length,
+    detail: {
+      problem: points((sectionOf(design, /^## Vấn đề[^\n]*$/m).trim() || sectionOf(texts[1], /^## Yêu cầu gốc[^\n]*$/m).trim() || sectionOf(texts[2], /^## Vấn đề[^\n]*$/m).trim())),
+      decided: bullets(sectionOf(design, /^## Quyết định đã chốt[^\n]*$/m) || sectionOf(texts[2], /^## Quyết định[^\n]*$/m), 5),
+      risks: bullets(sectionOf(design, /^## Rủi ro[^\n]*$/m), 4),
+      docs: listDir(dir).filter((f) => KEPT_DOCS.has(f)), adrs,
+    },
   };
 }
 
@@ -80,7 +149,13 @@ export function buildReview({ docsRoot, runsRoot, git, buildStatus, now = Date.n
   ];
   const newestFirst = (a, b) => b.name.localeCompare(a.name);
   const open = requests.filter((r) => ['draft', 'approved', 'in-progress'].includes(r.token) && !unclosed.some((u) => u.r === r)).sort(newestFirst)
-    .map((r) => ({ date: r.date, name: r.name, title: r.title, status: r.token, statusLine: r.statusLine, tasks: r.tasks, risks: r.risks }));
-  const done = requests.filter((r) => r.token === 'merged').sort(newestFirst).map((r) => ({ date: r.date, name: r.name, title: r.title, hash: r.hash }));
-  return { head, action, open, specChanges: specChangesOf(docsRoot, now), done };
+    .map((r) => ({ date: r.date, name: r.name, title: r.title, status: r.token, statusLine: r.statusLine, tasks: r.tasks, risks: r.risks, detail: { ...r.detail, specLines: [], delivered: null } }));
+  const specs = readSpecs(docsRoot);
+  const done = requests.filter((r) => r.token === 'merged').sort(newestFirst).map((r) => ({
+    date: r.date, name: r.name, title: r.title, hash: r.hash,
+    detail: { ...r.detail, specLines: specLinesOf(specs, r.name), delivered: deliveredOf({ hash: r.hash, acs: r.acs, git, cwd: docsRoot }) },
+  }));
+  const since = new Date(now - SPEC_WINDOW_DAYS * DAY_MS).toISOString().slice(0, 10);
+  const specChanges = specs.rows.filter((c) => c.date >= since).sort((a, b) => b.date.localeCompare(a.date));
+  return { head, action, open, specChanges, done };
 }
