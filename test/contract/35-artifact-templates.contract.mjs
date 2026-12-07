@@ -549,6 +549,53 @@ export default async function run({ ok, ctx }) {
     ok(pw.length === 1 && pw[0].file === 'parts/01-a/plan.md', 'AC3.2: check-request UI dùng: plan part có FE-UI thiếu dòng → đúng 1 W24 mang file parts/01-a/plan.md');
   }
 
+  // 7b. check-request.mjs: W28 (request merged thiếu evol.jsonl) và thư mục chỉ có evol.jsonl, AC2.8, AC3.5.
+  {
+    const { os } = ctx;
+    const { spawnSync } = await import('node:child_process');
+    const script = path.join(CORE_DIR, 'skills', 'artifact-templates', 'scripts', 'check-request.mjs');
+    const cr = await import(pathToFileURL(script).href);
+    const design = (status) => ['# T', `- Trạng thái: ${status}`, '## 3. Tiêu chí chấp nhận', '- [ ] **AC1.1** — Given a When b Then c', ''].join('\n');
+    const w28 = (texts, opts) => cr.checkRequest(texts, opts).filter((w) => w.code === 'W28');
+    const hit = w28({ 'design.md': design('merged abc1234') }, { requestName: '2026-12-08-x', hasEvol: false });
+    ok(hit.length === 1 && hit[0].file === 'design.md' && hit[0].line === 2, 'AC3.5: merged + request từ EVOL_SINCE + thiếu evol.jsonl → đúng một W28 tại dòng Trạng thái');
+    const quiet = [
+      ['có evol.jsonl', { 'design.md': design('merged abc1234') }, { requestName: '2026-12-08-x', hasEvol: true }],
+      ['request cũ hơn EVOL_SINCE', { 'design.md': design('merged abc1234') }, { requestName: '2026-12-07-x', hasEvol: false }],
+      ['Trạng thái in-progress', { 'design.md': design('in-progress — nhánh feature/x') }, { requestName: '2026-12-08-x', hasEvol: false }],
+      ['không có design.md', { 'requirement.md': '# R\n' }, { requestName: '2026-12-08-x', hasEvol: false }],
+      ['thiếu tuỳ chọn requestName/hasEvol', { 'design.md': design('merged abc1234') }, {}],
+      ['tên request không có tiền tố ngày', { 'design.md': design('merged abc1234') }, { requestName: 'x', hasEvol: false }],
+    ];
+    for (const [name, texts, opts] of quiet) ok(w28(texts, opts).length === 0, `AC3.5: ${name} → không W28`);
+    ok(cr.onlyEvolJsonl(['evol.jsonl']) === true && cr.onlyEvolJsonl([]) === false && cr.onlyEvolJsonl(['evol.jsonl', 'design.md']) === false
+      && cr.onlyEvolJsonl(['design.md']) === false, 'AC2.8: onlyEvolJsonl đúng khi mảng tên đúng một phần tử evol.jsonl');
+    ok(/^\d{4}-\d{2}-\d{2}$/.test(cr.EVOL_SINCE), 'AC3.6: EVOL_SINCE là ngày ISO');
+    const hookSince = fs.readFileSync(path.join(CORE_DIR, 'hooks', 'scripts', 'evol-remind.mjs'), 'utf8').match(/EVOL_SINCE\s*=\s*'(\d{4}-\d{2}-\d{2})'/)?.[1];
+    const checkSince = fs.readFileSync(script, 'utf8').match(/EVOL_SINCE\s*=\s*'(\d{4}-\d{2}-\d{2})'/)?.[1];
+    ok(!!hookSince && hookSince === checkSince, `AC3.6: EVOL_SINCE của evol-remind.mjs (${hookSince}) bằng của check-request.mjs (${checkSince})`);
+
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'aip-w28-'));
+    try {
+      const only = path.join(tmp, '2026-12-08-only');
+      fs.mkdirSync(only);
+      fs.writeFileSync(path.join(only, 'evol.jsonl'), '{}\n');
+      const run = (dir) => spawnSync(process.execPath, [script, dir], { encoding: 'utf8' });
+      const r1 = run(only);
+      ok(r1.status === 0 && r1.stdout.trim() === '0 cảnh báo' && !r1.stdout.includes('W1'), 'AC2.8: thư mục chỉ có evol.jsonl → thoát 0, in "0 cảnh báo", không W1');
+      fs.writeFileSync(path.join(only, 'requirement.md'), '');
+      ok(run(only).stdout.includes('[W1]'), 'AC2.8: thêm requirement.md rỗng → W1 quay lại');
+      const merged = path.join(tmp, '2026-12-08-m');
+      fs.mkdirSync(merged);
+      fs.writeFileSync(path.join(merged, 'design.md'), design('merged abc1234'));
+      ok(run(merged).stdout.includes('[W28]'), 'AC3.5: CLI trên thư mục request merged thiếu evol.jsonl → W28');
+      fs.writeFileSync(path.join(merged, 'evol.jsonl'), '{}\n');
+      ok(!run(merged).stdout.includes('[W28]'), 'AC3.5: CLI sau khi có evol.jsonl → không W28');
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  }
+
   // 9. check-request.mjs: thư mục parts/ (W19, W20, W6/W7/W16 trên hợp plan), một hành vi nhiều đầu vào.
   {
     const cr = await import(pathToFileURL(path.join(CORE_DIR, 'skills', 'artifact-templates', 'scripts', 'check-request.mjs')).href);
