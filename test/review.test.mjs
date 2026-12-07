@@ -40,7 +40,8 @@ try {
   req(root, '2026-12-03-stray', { 'design.md': design('merged abc1234'), 'trial-1.md': 'x' });
   req(root, '2026-12-04-adr', { 'design.md': design('merged abc1234', '## Quyết định\n[ADR](../../decisions/0001-x.md)\n') });
   req(root, '2026-12-05-nostatus', { 'design.md': design(null) });
-  req(root, '2026-12-06-draft', { 'design.md': design('draft') });
+  req(root, '2026-12-06-draft', { 'design.md': '# Thiết kế: Bản nháp\n- Trạng thái: draft — đang soạn\n## Rủi ro và câu hỏi mở\n- a\n- b\n', 'plan.md': '### Task 1: a\n### Task 2: b\n### Task 3: c\n' });
+  write(root, '.aip/runs/2026-12-06-draft/root/progress.md', 'Task 1: complete (commits a..b, review clean)\nTask 1: complete (commits a..c, review clean)\nTask 2: complete (commits c..d, review clean)\n');
   req(root, '2026-12-07-approved', { 'design.md': design('approved') });
   req(root, '2026-12-08-clean-a', { 'design.md': design('merged aaaaaaa') });
   req(root, '2026-12-09-clean-b', { 'design.md': design('merged bbbbbbb') });
@@ -60,7 +61,33 @@ try {
   ok(by('Plan sót').request === '2026-12-02-plan-left', 'AC5.1: Plan sót đúng request');
   ok(by('Thiếu trạng thái').request === '2026-12-05-nostatus', 'AC5.1: Thiếu trạng thái đúng request');
   ok(m.action.every((a) => ['kind', 'item', 'request', 'todo'].every((k) => k in a)), 'AC5.1: mục action có đủ khoá kind, item, request, todo');
+  // Request dính Chưa đóng không phải đang dở; 2 đang dở (draft, approved), 5 đã xong (3 có vấn đề cộng 2 sạch): calc: 3 + 2 = 5
+  ok(m.open.map((o) => o.name).join() === '2026-12-07-approved,2026-12-06-draft', `AC5.1: open đúng 2 mục, mới nhất trước (nhận ${m.open.map((o) => o.name)})`);
+  ok(m.done.length === 5 && m.done[0].name === '2026-12-09-clean-b' && m.done.at(-1).name === '2026-12-02-plan-left', `AC5.1: done đúng 5 mục, mới nhất trước (nhận ${m.done.map((d) => d.name)})`);
+  const draft = m.open.find((o) => o.name === '2026-12-06-draft');
+  ok(draft.date === '2026-12-06' && draft.title === 'Bản nháp' && draft.status === 'draft' && draft.statusLine === 'draft — đang soạn', 'AC5.1: open có ngày, tiêu đề bỏ tiền tố, status chỉ token, statusLine đầy đủ');
+  ok(draft.tasks.done === 2 && draft.tasks.total === 3, `AC5.1: tasks là số Task complete khác nhau trên số ### Task của plan (nhận ${JSON.stringify(draft.tasks)})`);
+  ok(draft.risks === 2, 'AC5.1: risks là số ý của mục Rủi ro');
+  const approved = m.open.find((o) => o.name === '2026-12-07-approved');
+  ok(approved.tasks.total === 0 && approved.risks === 0 && approved.date === '2026-12-07', 'AC5.1: request không plan, không rủi ro có tasks.total 0 và risks 0');
+  ok(m.done.find((d) => d.name === '2026-12-08-clean-a').hash === 'aaaaaaa' && m.done.find((d) => d.name === '2026-12-02-plan-left').hash === 'abc1234', 'AC5.1: hash là token hex 7–40 đầu tiên sau merged');
+  ok(m.specChanges.length === 0, 'AC5.1: không có docs/specs thì specChanges rỗng');
 } finally { fs.rmSync(root, { recursive: true, force: true }); }
+
+// AC5.1: specChanges lấy hàng bảng Lịch sử trong 30 ngày, hàng cũ hơn và dòng lạ bị bỏ không ném
+{
+  const r = tmp();
+  try {
+    const row = (d, id) => `| ${d} | [${d}-x](../../requests/${d}-x/design.md) | ${id} | thêm |`;
+    write(r, 'docs/specs/cap/spec.md', `# Spec: cap\n## Lịch sử\n\n| Ngày | Request | ID | Thêm/đổi/bỏ |\n|---|---|---|---|\n${row('2026-12-10', 'cap/R1')}\n${row('2026-11-05', 'cap/R2')}\n| không phải hàng |\n`);
+    write(r, 'docs/specs/README.md', 'không phải thư mục năng lực');
+    fs.mkdirSync(path.join(r, 'docs', 'specs', 'empty'), { recursive: true });
+    const m = build(r);
+    ok(m.specChanges.length === 1, `AC5.1: 10 ngày trước có, 45 ngày trước không (nhận ${m.specChanges.length})`);
+    const [c] = m.specChanges;
+    ok(c.date === '2026-12-10' && c.cap === 'cap' && c.ids === 'cap/R1' && c.act === 'thêm' && c.request === '2026-12-10-x', `AC5.1: specChanges mang date, cap, ids, act, request (nhận ${JSON.stringify(c)})`);
+  } finally { fs.rmSync(r, { recursive: true, force: true }); }
+}
 
 // AC5.1: Part vướng lấy từ needs của buildStatus (chỉ request có ledger dở); Minor còn mở bỏ dòng "đã sửa"
 {
