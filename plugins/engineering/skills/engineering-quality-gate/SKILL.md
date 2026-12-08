@@ -1,8 +1,8 @@
 ---
 name: engineering-quality-gate
 description: "Chạy quality gate (SonarQube, Black Duck) và security review source-first theo OWASP/ASVS/CWE; đếm ngưỡng go-live từ report Gitleaks, Trivy, Coverity, ZAP, Nessus. Dùng khi người dùng muốn \"quét sonar\", \"kiểm tra lỗ hổng dependency\", \"security review\", \"ngưỡng go-live\", \"quét Gitleaks\". Không dùng khi cần quy trình bảo mật đầy đủ → workflow-security-review; review correctness/thiết kế → backend-code-review; review frontend → frontend-code-review."
-order: 1
-title: "Quality Gate — SonarQube + Black Duck + review bảo mật source-first, triage, fix, report"
+order: 9
+title: "[Chất lượng] Quality Gate — SonarQube + Black Duck + review bảo mật source-first, triage, fix, report"
 runsIn: execute
 invoke: per-request
 ---

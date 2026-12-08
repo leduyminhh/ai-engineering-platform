@@ -1,8 +1,8 @@
 ---
 name: engineering-adr
 description: "Điều phối một quyết định kiến trúc/thiết kế rồi ghi thành ADR theo MADR 4.0 vào docs/decisions/, kèm phương án và đánh đổi; con người chốt Status. Dùng khi người dùng muốn \"viết ADR\", \"ghi quyết định kiến trúc\", \"architecture decision record\", \"chọn phương án\", \"lưu lý do quyết định\". Không dùng khi cần đặc tả yêu cầu tính năng → engineering-spec-writing."
-order: 5
-title: "ADR — điều phối quyết định kiến trúc + ghi architecture decision record"
+order: 3
+title: "[Đặc tả] ADR — điều phối quyết định kiến trúc + ghi architecture decision record"
 runsIn: plan
 invoke: per-request
 argument-hint: "[quyết định cần chốt]"

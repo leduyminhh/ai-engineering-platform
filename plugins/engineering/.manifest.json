@@ -1,7 +1,7 @@
 {
   "id": "engineering",
   "name": "Engineering Practices",
-  "description": "Capability xuyên suốt (opt-in, không thuộc core), 15 skill, con người duyệt diff/spec/diagram. Skill: engineering-quality-gate, engineering-spec-writing, engineering-spec-backfill, engineering-task-breakdown (check-tasks.mjs), engineering-plan-writing, engineering-diagram, engineering-adr, engineering-convention-enforce, engineering-release-notes, engineering-repo-audit, engineering-tdd, engineering-debugging, engineering-writing-style, engineering-api-research, engineering-codebase-onboarding.",
+  "description": "15 skill opt-in, 6 nhóm. [Đặc tả] engineering-spec-writing, engineering-api-research, engineering-adr, engineering-diagram; [Kế hoạch] engineering-plan-writing, engineering-task-breakdown (check-tasks.mjs); [Khi code] engineering-tdd, engineering-debugging; [Chất lượng] engineering-quality-gate, engineering-convention-enforce; [Project có sẵn] engineering-codebase-onboarding, engineering-spec-backfill, engineering-repo-audit; [Viết] engineering-writing-style, engineering-release-notes.",
   "keywords": [
     "engineering",
     "spec",

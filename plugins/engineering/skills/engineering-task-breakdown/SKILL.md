@@ -1,8 +1,8 @@
 ---
 name: engineering-task-breakdown
 description: "Phân rã yêu cầu/use case/ARD thành task BE/FE theo lát dọc, qua 2 checkpoint teamlead và check-tasks.mjs, xuất tasks.md vào docs/requests/ (tuỳ chọn Excel). Dùng khi người dùng muốn \"tách task\", \"chia task\", \"phân rã yêu cầu\", \"breakdown task\", \"task từ use case\". Không dùng khi yêu cầu còn mơ hồ cần khảo sát → engineering-spec-writing; làm feature end-to-end → workflow-feature."
-order: 7
-title: "Task Breakdown — phân rã yêu cầu thành task BE/FE giao được"
+order: 6
+title: "[Kế hoạch] Task Breakdown — phân rã yêu cầu thành task BE/FE giao được"
 runsIn: plan
 invoke: per-request
 argument-hint: "[đường dẫn requirement/use case/ARD]"

@@ -2,7 +2,7 @@
 name: engineering-spec-backfill
 description: "Dựng spec sống ban đầu cho project đã có code từ docs, request đã merge và code, theo năng lực nghiệp vụ, mỗi R có Nguồn. Dùng khi người dùng muốn \"backfill spec\", \"dựng docs/specs từ code\", \"tạo spec cho project cũ\", \"kiểm spec lệch code\". Không dùng khi cần đặc tả tính năng mới → engineering-spec-writing; chỉ ghi quyết định kiến trúc → engineering-adr."
 order: 12
-title: "Spec Backfill — dựng spec sống ban đầu từ code và docs có sẵn"
+title: "[Project có sẵn] Spec Backfill — dựng spec sống ban đầu từ code và docs có sẵn"
 runsIn: execute
 invoke: per-request
 argument-hint: "[phạm vi: cả repo | thư mục con]"

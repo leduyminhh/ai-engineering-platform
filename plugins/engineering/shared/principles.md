@@ -5,12 +5,30 @@
 
 ## Bản chất plugin
 Đây là các capability **opt-in, xuyên suốt (cross-cutting)** — KHÔNG thuộc pipeline bắt buộc của
-plugin nào, KHÔNG có thứ tự chạy ép buộc. Gọi từng skill khi cần: `quality-gate` (chất lượng +
-bảo mật), `spec-writing` (khảo sát + đặc tả), `task-breakdown` (phân rã yêu cầu thành task BE/FE),
-`diagram` (sinh PlantUML), `adr` (ghi quyết định kiến trúc), `convention-enforce` (kiểm quy ước),
-`release-notes` (changelog + release notes).
-Mỗi skill là **recipe docs-only** — hướng dẫn cách agent hành động, KHÔNG sinh mã nguồn cho project và KHÔNG
-đụng CLI/adapter/engine. Skill được kèm **script kiểm tra/xuất tất định** (vd `task-breakdown/scripts/check-tasks.mjs`)
+plugin nào, KHÔNG có thứ tự chạy ép buộc. Gọi từng skill khi cần. 15 skill xếp theo 6 nhóm của vòng đời một
+thay đổi; nhãn nhóm đứng đầu `title` và `order` đi theo thứ tự bảng:
+
+| Nhóm | Skill | Dùng khi |
+|---|---|---|
+| [Đặc tả] | `engineering-spec-writing`, `engineering-api-research`, `engineering-adr`, `engineering-diagram` | làm rõ yêu cầu, tra dịch vụ ngoài, ghi quyết định kiến trúc, vẽ sơ đồ |
+| [Kế hoạch] | `engineering-plan-writing`, `engineering-task-breakdown` | chia việc: `plan.md` cho agent, `tasks.md` cho người |
+| [Khi code] | `engineering-tdd`, `engineering-debugging` | viết test đỏ trước, điều tra nguyên nhân gốc trước khi sửa |
+| [Chất lượng] | `engineering-quality-gate`, `engineering-convention-enforce` | quét chất lượng, bảo mật và quy ước |
+| [Project có sẵn] | `engineering-codebase-onboarding`, `engineering-spec-backfill`, `engineering-repo-audit` | tiếp nhận repo đã có code |
+| [Viết] | `engineering-writing-style`, `engineering-release-notes` | văn bản cho người đọc, changelog và release notes |
+
+Tiếp nhận project có sẵn: muốn gì thì dùng skill nào
+
+| Muốn có | Skill |
+|---|---|
+| README từng module + `project-knowledge/` | `engineering-codebase-onboarding` |
+| Spec sống ban đầu trong `docs/specs/` | `engineering-spec-backfill` |
+| Xếp hạng rủi ro của repo, có evidence | `engineering-repo-audit` |
+
+Nhóm Đặc tả, Kế hoạch, Project có sẵn và Viết chỉ ghi tài liệu, không sinh mã nguồn cho project.
+`engineering-tdd` và `engineering-debugging` dẫn việc viết test và sửa code; `engineering-quality-gate` áp fix cho lỗi
+rõ ràng khi người duyệt diff; `engineering-convention-enforce` chỉ đọc mặc định. Không skill nào đụng CLI/adapter/engine.
+Skill được kèm **script kiểm tra/xuất tất định** (vd `task-breakdown/scripts/check-tasks.mjs`)
 chỉ khi thoả cả 3 điều kiện: (1) chỉ dùng built-in của runtime, không phụ thuộc ngoài; (2) chỉ đọc input và ghi
 file đầu ra được chỉ định, không sửa mã nguồn project; (3) skill vẫn chạy được bằng hướng dẫn thủ công khi không có
 runtime. Tiền lệ: `core:git-workflow` kèm `scripts/test-commit-message-encoding.ps1`.

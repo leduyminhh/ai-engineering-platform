@@ -1,8 +1,8 @@
 ---
 name: engineering-api-research
 description: "Nghiên cứu API ngoài từ tài liệu gốc, thử script chỉ đọc, rồi ghi file facts có nhãn nguồn và ngày đọc. Dùng khi người dùng muốn \"tra docs API ngoài\", \"tài liệu hạn mức, xác thực, mã lỗi của dịch vụ\", \"thử API chỉ đọc\". Không dùng khi cần viết spec yêu cầu → engineering-spec-writing; chọn phương án → engineering-adr."
-order: 14
-title: "API Research — nghiên cứu dịch vụ ngoài + ghi file facts có nhãn nguồn"
+order: 2
+title: "[Đặc tả] API Research — nghiên cứu dịch vụ ngoài + ghi file facts có nhãn nguồn"
 runsIn: plan
 invoke: per-request
 argument-hint: "[API hoặc dịch vụ cần tìm hiểu]"

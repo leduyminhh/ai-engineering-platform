@@ -1,8 +1,8 @@
 ---
 name: engineering-codebase-onboarding
 description: "Quét code project cũ để viết README từng module và project-knowledge/; bảo mật ghi riêng, không in giá trị. Đây là quét code để viết tài liệu, không phải cài AIP cho người mới clone. Dùng khi người dùng muốn \"quét project cũ viết README\", \"README từng module\", \"mô tả codebase cho người mới\". Không dùng khi cần spec nghiệp vụ → engineering-spec-backfill; xếp hạng rủi ro repo → engineering-repo-audit; quality gate → engineering-quality-gate."
-order: 15
-title: "Codebase Onboarding — quét project có sẵn, viết README từng module"
+order: 11
+title: "[Project có sẵn] Codebase Onboarding — quét project có sẵn, viết README từng module"
 runsIn: execute
 invoke: per-request
 argument-hint: "[phạm vi: cả repo | thư mục con]"

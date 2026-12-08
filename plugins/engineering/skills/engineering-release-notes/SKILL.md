@@ -1,8 +1,8 @@
 ---
 name: engineering-release-notes
 description: "Viết changelog và release notes hướng người dùng từ lịch sử git, nhóm New/Improvements/Fixes/Breaking; chỉ ghi docs/ và CHANGELOG.md, không tag/push. Dùng khi người dùng muốn \"release notes\", \"changelog\", \"ghi chú phát hành\", \"tóm tắt thay đổi từ tag\", \"what's new\". Không dùng khi chỉ cần gom lịch sử git → git-workflow; tạo version, tag, merge release theo Gitflow → git-release."
-order: 4
-title: "Release Notes — từ lịch sử git viết changelog + release notes hướng người dùng"
+order: 15
+title: "[Viết] Release Notes — từ lịch sử git viết changelog + release notes hướng người dùng"
 runsIn: plan
 invoke: per-request
 ---
