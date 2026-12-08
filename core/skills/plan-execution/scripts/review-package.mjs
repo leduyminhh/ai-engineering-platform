@@ -111,7 +111,48 @@ export function qualityBarLoosening(oldText, newText) {
     else if (ISO_DATE.test(oldExc.get(name)) && !ISO_DATE.test(due)) say('đổi hạn, cần xét ' + name + ': ' + oldExc.get(name) + ' → ' + due);
     else if (ISO_DATE.test(due) && ISO_DATE.test(oldExc.get(name)) && due > oldExc.get(name)) say('gia hạn ngoại lệ ' + name + ': ' + oldExc.get(name) + ' → ' + due);
   }
+  // Thu hẹp phạm vi làm task bỏ qua lệnh đó, tức là nới; đổi về toàn project thì không.
+  const scopeOf = (r) => norm(r[3] ?? '') || ALL_SCOPE;
+  const oldScopes = new Map(tableRows(oldText, 'Lệnh kiểm').map((r) => [r[0], r[3]?.trim() || ALL_SCOPE]));
+  for (const r of tableRows(newText, 'Lệnh kiểm')) {
+    if (!oldScopes.has(r[0])) continue;
+    const before = oldScopes.get(r[0]);
+    if (norm(before) !== scopeOf(r) && scopeOf(r) !== ALL_SCOPE) say('đổi phạm vi, cần xét ' + r[0] + ': ' + before + ' → ' + r[3].trim());
+  }
+  const oldRv = reviewValues(oldText);
+  const newRv = reviewValues(newText);
+  for (const [key, spec] of REVIEW) {
+    const a = oldRv.get(norm(key)) ?? spec.dflt;
+    const b = newRv.get(norm(key)) ?? spec.dflt;
+    if (norm(a) === norm(b)) continue;
+    if (spec.reviewers) {
+      const has = (v) => norm(v).split(',').map((s) => s.trim()).includes(USER);
+      if (has(a) && !has(b)) say('bỏ người dùng khỏi ' + key + ', cần xét: ' + a + ' → ' + b);
+      continue;
+    }
+    const lb = spec.level(norm(b));
+    if (lb < 0) { say('giá trị Review không hợp lệ, cần xét ' + key + ': ' + b); continue; }
+    const la = spec.level(norm(a));
+    if (la >= 0 && lb < la) say('hạ mục Review ' + key + ': ' + a + ' → ' + b);
+  }
   return out;
+}
+
+const ALL_SCOPE = 'toàn project';
+const USER = 'người dùng';
+const norm = (s) => s.trim().toLowerCase().replace(/\s+/g, ' ').replace(/\s*,\s*/g, ', ');
+const ladder = (...vals) => (v) => vals.indexOf(v);
+// Mức thấp → cao; -1 là giá trị ngoài tập đóng. Công cụ quét: mọi tên không rỗng khác "tắt" cùng một mức.
+const REVIEW = new Map([
+  ['Review từng task', { dflt: 'theo cỡ', level: ladder('chỉ cuối', 'theo cỡ', 'mọi task') }],
+  ['Auditor ở review cuối', { dflt: 'bật', level: ladder('tắt', 'bật') }],
+  ['Công cụ quét ở review cuối', { dflt: 'tắt', level: (v) => (v === 'tắt' ? 0 : v ? 1 : -1) }],
+  ['Người duyệt diff G3', { dflt: USER, reviewers: true }],
+]);
+
+// Khoá Review (đã chuẩn hoá) → giá trị gốc đã trim; thiếu mục hay thiếu khoá thì caller lấy mặc định.
+function reviewValues(text) {
+  return new Map(tableRows(text, 'Review').map(([k, v = '']) => [norm(k), v.trim()]));
 }
 
 // Chỉ đọc hai bản khi khoảng đổi đúng file này; chưa có ở base thì không có gì để so, bị xoá ở head thì mọi lệnh cũ là bỏ.
