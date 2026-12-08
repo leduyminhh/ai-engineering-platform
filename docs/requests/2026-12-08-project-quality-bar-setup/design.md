@@ -1,6 +1,6 @@
 # Thiết kế: hỏi cấu hình test và review của project khi workflow cần
 - Ngày: 2026-12-08
-- Trạng thái: in-progress — nhánh feature/project-quality-bar-setup
+- Trạng thái: merged 3fb27585
 - Requirement: [requirement.md](requirement.md)
 
 ## Vấn đề và lý do
@@ -48,7 +48,7 @@ Chép từ các dòng `Ruling:` của ledger (ledger nằm trong `.aip/`, không
 21. **`chỉ cuối` không có ngoại lệ file ngoài `**Files:**`:** đối chiếu sau commit vẫn nâng task có file ngoài `**Files:**`, khớp `task-size.md`.
 22. **Dạng trỏ trong thân `WORKFLOW.md`:** viết `` `quality-bar-setup.md` (`plan-execution`) `` thay cho `references/quality-bar-setup.md`, vì `test/contract/50-workflows.contract.mjs` bắt mọi `references/<x>.md` trong thân workflow là file cục bộ của workflow đó. `small.md` và `plan-structure.md` giữ dạng đầy đủ. Bước 7 của feature trỏ `references/error-matrix.md` thay cho pointer cũ sai nguồn.
 23. **Thời điểm commit `docs(quality-bar)`:** commit ngay khi đã ở `feature/<slug>` (feature: đầu Bước 3, như `ui-inventory`), trước mọi commit khác của nhánh. `plan-execution` chỉ hỏi thẻ khi chạy độc lập ngoài workflow; phiên part và subagent part không hỏi.
-24. **Version thực tế:** người dùng chọn merge master vào nhánh trước khi bump; `core` 1.43.2, `engineering` 2.19.0, `workflows` 3.22.0. Chữ `1.41.0` của AC8.1 được hỏi lại ở G3.
+24. **Version thực tế:** người dùng chọn merge master vào nhánh trước khi bump; `core` 1.43.2, `engineering` 2.19.0, `workflows` 3.22.0. Ở G3 người dùng chọn sửa AC8.1 thành `1.43.2`.
 25. **Header `sources` của template:** bỏ nguồn request này để khớp mục lục của `artifact-templates/SKILL.md` (contract 35); sửa `SKILL.md` đó sẽ ra ngoài danh sách file của AC8.6.
 26. **So `## Lệnh kiểm` theo cặp (lệnh, Phạm vi):** một lệnh được khai ở nhiều `Phạm vi`; so theo tên lệnh thôi sẽ báo sai khi hai dòng cùng tên.
 27. **Giá trị Review cũ không hợp lệ:** so với mức của giá trị mặc định, như khoá thiếu (lượt quét của tự rà soát tìm thấy ca chuyển sang `chỉ cuối` không bị báo; sửa ở 1eb8539f, test 459121b9).
@@ -253,4 +253,5 @@ S4 (đề xuất thêm vào trial): task đụng đường dẫn nhạy cảm d�
 - `task-loop.md` bullet `chỉ cuối` "chỉ sàn là Lớn" đọc lệch với đối chiếu sau commit vẫn nâng task Nhỏ có file ngoài `**Files:**` — task 3
 - Bước 1 của hai `WORKFLOW.md` chỉ ghi "không hỏi", chưa ghi "không ghi" (bugfix còn 7 ký tự dưới trần) (T4-F4); pin AC1.2 đếm trên toàn `small.md` (T4-F5) — task 4
 - `qualityBarLoosening` chỉ so ngưỡng với dòng đầu khi một lệnh tách thành nhiều `Phạm vi` (`review-package.mjs:116-118`); vẫn có dòng "đổi phạm vi, cần xét" — review cuối
+- Nghi ngờ của tự rà soát (chưa tái hiện): không dò được lệnh nào thì không ghi file nên câu trả lời Q2/Q3 bị mất (theo quyết định 14); reviewer cuối chạy lệnh quét lấy từ cột `Lệnh` của file trong repo mà không có kiểm duyệt riêng — review cuối
 - Review cuối hoãn: FR-4 (chuẩn hoá thiếu NFC, khoá Review lạ), FR-6, FR-7, auditor A-F2, A-F3, A-F5..A-F7 (chi tiết ở `final-review-1.md` của workspace) — review cuối

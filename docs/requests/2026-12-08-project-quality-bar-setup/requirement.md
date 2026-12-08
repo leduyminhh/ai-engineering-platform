@@ -1,6 +1,6 @@
 # Yêu cầu: hỏi cấu hình test và review của project khi workflow cần
 - Ngày: 2026-12-08
-- Trạng thái: in-progress — nhánh feature/project-quality-bar-setup
+- Trạng thái: merged 3fb27585
 - Brief: [brief.md](brief.md) (approved)
 - Thiết kế: [design.md](design.md)
 
@@ -91,7 +91,7 @@ Mỗi AC có kiểm được bằng lệnh cụ thể. Lệnh grep dùng chuỗi
 - [ ] **AC7.2** — Given các đổi Review sau When chạy `qualityBarLoosening` Then: `Auditor ở review cuối` từ `bật` sang `tắt` được báo; `Công cụ quét ở review cuối` từ tên công cụ sang `tắt` được báo; `Người duyệt diff G3` bỏ `người dùng` được báo; giá trị ngoài tập hợp lệ được báo `cần xét`; đổi ngược chiều (`theo cỡ` → `mọi task`, `tắt` → `bật`) và thêm dòng mới không được báo; bản cũ không có mục Review, mặc định `theo cỡ` không báo, `chỉ cuối` được báo (pin test 46).
 - [ ] **AC7.3** — Given lệnh kiểm có `Phạm vi` là `toàn project` ở bản cũ When bản mới đổi sang `be` Then được báo `đổi phạm vi, cần xét`; đổi từ `be` về `toàn project` không được báo (pin test 46).
 - [ ] **AC7.4** — Given các ca hiện có của `test/content/46-quality-bar.pin.mjs` When chạy lại sau thay đổi Then mọi ca cũ vẫn đúng; kiểm: `node test/validate.mjs --only quality-bar` exit 0 (hoặc `node test/content/46-quality-bar.pin.mjs` qua harness, theo cách `test/validate.mjs` gọi).
-- [ ] **AC8.1** — Given thay đổi hoàn tất When đọc manifest Then `core/.manifest.json` là `1.41.0`, `plugins/engineering/.manifest.json` là `2.19.0`, `workflows/.manifest.json` là `3.22.0`; kiểm: `grep '"version"' core/.manifest.json plugins/engineering/.manifest.json workflows/.manifest.json`.
+- [ ] **AC8.1** — Given thay đổi hoàn tất When đọc manifest Then `core/.manifest.json` là `1.43.2`, `plugins/engineering/.manifest.json` là `2.19.0`, `workflows/.manifest.json` là `3.22.0`; kiểm: `grep '"version"' core/.manifest.json plugins/engineering/.manifest.json workflows/.manifest.json`.
 - [ ] **AC8.2** — Given version đã bump When chạy `npm run build`, `node cli/lib/versions.mjs --lock`, `node test/validate.mjs --build --only versions` Then cả ba exit 0 và `plugins/_versions.lock.json` khớp build.
 - [ ] **AC8.3** — Given build mới When đo `SKILL.md` của `workflow-feature` và `workflow-bugfix` Then độ dài ≤ 14.999 ký tự; kiểm: `node -e` đọc từng file trong `build/claude/plugins/workflows/skills/workflow-feature/SKILL.md` và `workflow-bugfix/SKILL.md` và `process.exit(s.length <= 14999 ? 0 : 1)`.
 - [ ] **AC8.4** — Given thay đổi hoàn tất When chạy routing Then `node scripts/routing-score.mjs` exit 0, `git diff master --name-only -- test/routing/rank1.lock.json` rỗng, và `git diff master -U0 -- core plugins workflows | grep "^[-+]description:"` rỗng.
