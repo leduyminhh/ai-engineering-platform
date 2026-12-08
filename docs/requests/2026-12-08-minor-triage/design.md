@@ -1,6 +1,6 @@
 # Thiết kế: phân loại minor lúc kết thúc nhánh
 - Ngày: 2026-12-08
-- Trạng thái: in-progress — nhánh feature/minor-triage
+- Trạng thái: merged af9c74f5
 - Requirement: [requirement.md](requirement.md)
 ## Vấn đề và lý do
 Sau merge, request vẫn để lại nhiều minor không ai quyết. Phiên dọn backlog 2026-12-08 đo 78 minor chưa xử lý trên 6 request đã merged:
