@@ -68,15 +68,6 @@ buộc; gọi khi cần ở bất kỳ giai đoạn nào cần kiểm/áp quy ư
    `engineering-adr`); ngôn ngữ đo được; nêu **residual risk**. Mục mơ hồ (`code-convention.md` không quy định
    rõ) → **hỏi**, không tự phán.
 
-## Verification (trước khi báo hoàn thành)
-
-- Đã đọc `project-knowledge/code-convention.md` (+ source-structure/architecture/lint config nếu có) làm nguồn
-  chuẩn và **chốt scope**; thiếu nguồn chuẩn → đã fail-loud, không tự bịa.
-- Mỗi điểm lệch có **evidence** (`file:line`/path) + **rule nguồn** đã vi phạm; suy đoán đánh dấu **[giả định]**.
-- Bảng lệch có **severity** + **đề xuất sửa** (hiện tại → đề xuất); mặc định read-only.
-- Nếu có sửa: **con người duyệt diff**, đúng scope, không đổi hành vi nghiệp vụ; đổi convention thì trỏ ADR.
-- Ngôn ngữ **đo được** (không tuyệt đối); nêu **residual risk** (phần chưa quét / mục mơ hồ đã hỏi).
-
 ## Quan hệ với các skill khác
 
 - **`engineering-adr`** (cùng plugin): khi cần **đổi/định nghĩa lại một convention** (thay vì chỉ kiểm tuân thủ),
@@ -86,6 +77,15 @@ buộc; gọi khi cần ở bất kỳ giai đoạn nào cần kiểm/áp quy ư
   lo **quy ước đặt tên + cấu trúc + convention**. Hai skill bổ trợ, không trùng phạm vi.
 - **`backend-init`** (plugin backend): là nơi **dựng** `project-knowledge/` + `code-convention.md`. Thiếu nguồn
   chuẩn → đề nghị chạy init/bổ sung trước, skill NÀY không tự dựng.
+
+## Verification (trước khi báo hoàn thành)
+
+- Đã đọc `project-knowledge/code-convention.md` (+ source-structure/architecture/lint config nếu có) làm nguồn
+  chuẩn và **chốt scope**; thiếu nguồn chuẩn → đã fail-loud, không tự bịa.
+- Mỗi điểm lệch có **evidence** (`file:line`/path) + **rule nguồn** đã vi phạm; suy đoán đánh dấu **[giả định]**.
+- Bảng lệch có **severity** + **đề xuất sửa** (hiện tại → đề xuất); mặc định read-only.
+- Nếu có sửa: **con người duyệt diff**, đúng scope, không đổi hành vi nghiệp vụ; đổi convention thì trỏ ADR.
+- Ngôn ngữ **đo được** (không tuyệt đối); nêu **residual risk** (phần chưa quét / mục mơ hồ đã hỏi).
 
 ## Bản đồ tài liệu
 
