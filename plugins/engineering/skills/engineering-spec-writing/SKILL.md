@@ -144,6 +144,13 @@ Phân rã story/task chi tiết → `engineering-task-breakdown`; viết `plan.m
 | "AC này khó đo, viết chung chung cũng được" | AC phải đo được theo Given/When/Then; có kết quả số thì kèm `calc:`. |
 | "Hỏi thêm vài lượt cho chắc" | Gom một thẻ mỗi lượt; builder check chỉ chạy một lần. |
 
+## Quan hệ với các skill khác
+
+- **`engineering-adr`**: quyết định thiết kế/nghiệp vụ đáng lưu → dùng skill đó để ghi ADR; spec chỉ link tới ADR.
+- **`workflow-feature`**: làm feature end-to-end → dùng workflow đó.
+- **`engineering-task-breakdown`**: phân rã story/task chi tiết → dùng skill đó.
+- **`engineering-plan-writing`**: viết `plan.md` sau khi design được duyệt → dùng skill đó.
+
 ## Verification (trước khi báo hoàn thành)
 
 - Đã nạp context và xác định feature + đối tượng đọc; phần suy đoán đánh dấu **[giả định]**.

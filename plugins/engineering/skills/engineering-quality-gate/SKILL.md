@@ -142,6 +142,13 @@ Kiểm quy ước đặt tên và cấu trúc thư mục/file (không phải ch�
 | "Ghi giá trị secret vào report cho rõ" | Ranh giới an toàn: mask mọi giá trị secret, chỉ nêu tên khoá và `file:line`. |
 | "Quét sạch nghĩa là đã loại bỏ lỗ hổng" | Bước 5 và ranh giới an toàn: report nêu residual risk, kết quả chỉ phản ánh thời điểm quét. |
 
+## Quan hệ với các skill khác
+
+- **`workflow-security-review`**: cần quy trình bảo mật đầy đủ → dùng workflow đó.
+- **`backend-code-review`**: review correctness/thiết kế phần backend → dùng skill đó.
+- **`frontend-code-review`**: review phần frontend → dùng skill đó.
+- **`engineering-convention-enforce`**: kiểm quy ước đặt tên và cấu trúc thư mục/file, không phải chất lượng hay bảo mật → dùng skill đó.
+
 ## Verification (trước khi báo hoàn thành)
 
 - Đã dò cấu hình, **chốt scope + stack**, và **nêu rõ chế độ** đang dùng (chạy scanner / đọc report /

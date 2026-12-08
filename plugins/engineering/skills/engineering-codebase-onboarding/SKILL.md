@@ -53,6 +53,12 @@ Sao checklist này vào phản hồi và đánh dấu từng bước khi làm:
 - [ ] 7. **Cổng 2 ⏸.** Trình `git diff -- <danh sách file đã duyệt> project-knowledge/` và `git diff --stat` cho phần còn lại; không in diff của file ngoài danh sách. Kèm danh sách file mới (`git status --porcelain --untracked-files=all`); file chưa theo dõi không nằm trong `git diff`, người dùng xem bằng `Read`. Nêu số trích dẫn hỏng hoặc `not_run`, và số `[Unverified]`. `security-findings.md` không nằm trong diff vì `.aip/` bị bỏ qua. Người dùng duyệt thì commit qua `core:git-workflow`, header `docs(onboarding): <tóm tắt>`, body tiếng Việt có dấu, không thêm dòng `Co-Authored-By`. Không push.
 - [ ] 8. **Báo cáo cuối.** Điền [references/final-report.md](references/final-report.md) và trả trong chat. Không ghi báo cáo thành file trong repo.
 
+## Quan hệ với các skill khác
+
+- **`engineering-spec-backfill`**: cần spec hành vi nghiệp vụ trong `docs/specs/` thay vì README module → dùng skill đó. Skill này chỉ dùng `check-citations.mjs` của nó để kiểm trích dẫn.
+- **`engineering-repo-audit`**: cần xếp hạng rủi ro repo, chỉ đọc, không viết tài liệu → dùng skill đó.
+- **`engineering-quality-gate`**: cần quality gate (quét chất lượng/bảo mật) → dùng skill đó.
+
 ## Verification (trước khi báo hoàn thành)
 
 - Ở lần chạy cuối (sau vòng sửa cuối, nếu có): bước 6(a) exit 0 và `0 trích dẫn hỏng`, hoặc `not_run` có lý do trong báo cáo.

@@ -132,6 +132,11 @@ Mỗi dòng yêu cầu là một câu hành vi đo được, có đúng một lo
 - Khi ghi spec cho năng lực chưa có, spec ghi mục `Lịch sử` mỗi R một dòng `| <ngày> | backfill <ngày> | <năng-lực>/R<n> | thêm |`, thay cho link request khi không có request gốc.
 - Không tạo năng lực mới ngoài danh sách đã duyệt; gộp, tách hay đổi tên chỉ theo lựa chọn ở bước 2.
 
+## Quan hệ với các skill khác
+
+- **`engineering-spec-writing`**: cần đặc tả tính năng mới trong `docs/requests/` → dùng skill đó; skill này chỉ mô tả hành vi đã có.
+- **`engineering-adr`**: chỉ cần ghi quyết định kiến trúc → dùng skill đó.
+
 ## Verification (trước khi báo hoàn thành)
 
 - Bước 5(a) exit 0 (in `0 trích dẫn hỏng`) cho từng năng lực vừa ghi.
