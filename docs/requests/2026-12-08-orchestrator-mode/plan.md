@@ -5,6 +5,7 @@
 **Tech Stack:** Node.js ESM, zero dependency, test kiểu pin trong `test/content/`.
 **Spec:** design.md
 **Requirement:** không có
+**Trạng thái:** approved — người dùng duyệt plan ngày 2026-12-08; chưa thực thi
 
 Plan này chia thành năm part trong `parts/`. Mỗi part có plan riêng với task, `**Kind:**`, `**TDD:**`, `**Phủ AC:**`, `**Files:**`. Thứ tự và nhóm song song nằm ở `## Bảng part` của design.md.
 

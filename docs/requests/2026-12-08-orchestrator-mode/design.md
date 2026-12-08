@@ -1,7 +1,7 @@
 # Thiết kế: Chế độ điều phối part (orchestrator) từ phiên brainstorming
 
 - Ngày: 2026-12-08
-- Trạng thái: approved — design đã duyệt ngày 2026-12-08, kèm các quyết định ở mục "Quyết định đã chốt" (đánh dấu **[người dùng chốt]**); plan chờ duyệt (cổng 2)
+- Trạng thái: approved — design và plan đã duyệt ngày 2026-12-08, kèm các quyết định ở mục "Quyết định đã chốt" (đánh dấu **[người dùng chốt]**); chưa thực thi
 - Requirement: không có
 
 ## Vấn đề và lý do
