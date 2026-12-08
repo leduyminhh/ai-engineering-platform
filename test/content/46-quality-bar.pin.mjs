@@ -76,6 +76,8 @@ export default async function run({ ok, ctx }) {
     ['AC7.2: bỏ người dùng khỏi người duyệt', rv({ 'Người duyệt diff G3': 'người dùng, tester' }), rv({ 'Người duyệt diff G3': 'tester' }),
       [L('bỏ người dùng khỏi Người duyệt diff G3, cần xét: người dùng, tester → tester')]],
     ['AC7.2: bỏ người phụ không báo', rv({ 'Người duyệt diff G3': 'người dùng, tester' }), rv(), []],
+    ['AC7.2: người duyệt không bắt đầu bằng người dùng → cần xét', rv(), rv({ 'Người duyệt diff G3': 'tester, người dùng' }),
+      [L('giá trị Review không hợp lệ, cần xét Người duyệt diff G3: tester, người dùng')]],
     ['AC7.2: giá trị ngoài tập → cần xét', rv(), rv({ 'Review từng task': 'thỉnh thoảng' }), [L('giá trị Review không hợp lệ, cần xét Review từng task: thỉnh thoảng')]],
     ['AC7.2: theo cỡ → mọi task không báo', rv(), rv({ 'Review từng task': 'mọi task' }), []],
     ['AC7.2: auditor tắt → bật không báo', rv({ 'Auditor ở review cuối': 'tắt' }), rv(), []],

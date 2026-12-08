@@ -126,8 +126,9 @@ export function qualityBarLoosening(oldText, newText) {
     const b = newRv.get(norm(key)) ?? spec.dflt;
     if (norm(a) === norm(b)) continue;
     if (spec.reviewers) {
-      const has = (v) => norm(v).split(',').map((s) => s.trim()).includes(USER);
-      if (has(a) && !has(b)) say('bỏ người dùng khỏi ' + key + ', cần xét: ' + a + ' → ' + b);
+      const names = (v) => norm(v).split(',').map((s) => s.trim());
+      if (names(a).includes(USER) && !names(b).includes(USER)) say('bỏ người dùng khỏi ' + key + ', cần xét: ' + a + ' → ' + b);
+      else if (names(b)[0] !== USER) say('giá trị Review không hợp lệ, cần xét ' + key + ': ' + b);
       continue;
     }
     const lb = spec.level(norm(b));
