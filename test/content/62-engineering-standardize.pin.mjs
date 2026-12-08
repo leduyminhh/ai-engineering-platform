@@ -65,4 +65,8 @@ export default async function run({ ok, ctx }) {
   const adrStep = between(read(...PE, 'references', 'finish.md'), '3. **Chạy `check-request.mjs`**', '4. **').replace(/\s+/g, ' ');
   ok(/khi đã cài[^.]*`engineering-adr`|`engineering-adr`[^.]*khi đã cài/.test(adrStep),
     'AC4.4: finish.md bước 3 (W25/W26) nhắc engineering-adr kèm "khi đã cài"');
+
+  const addContent = read('.claude', 'skills', 'aip-add-content', 'SKILL.md');
+  ok(addContent.includes('82-engineering-skill-frame') && addContent.includes('## Quan hệ với các skill khác'),
+    'AC2.5: aip-add-content nêu khung H2 của engineering kèm contract 82-engineering-skill-frame');
 }
