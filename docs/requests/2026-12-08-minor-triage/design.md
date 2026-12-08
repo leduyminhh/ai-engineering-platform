@@ -1,6 +1,6 @@
 # Thiết kế: phân loại minor lúc kết thúc nhánh
 - Ngày: 2026-12-08
-- Trạng thái: approved — G1 duyệt 2026-12-08
+- Trạng thái: in-progress — nhánh feature/minor-triage
 - Requirement: [requirement.md](requirement.md)
 ## Vấn đề và lý do
 Sau merge, request vẫn để lại nhiều minor không ai quyết. Phiên dọn backlog 2026-12-08 đo 78 minor chưa xử lý trên 6 request đã merged:
@@ -29,6 +29,12 @@ Người dùng duyệt toàn bộ năm quyết định bên dưới ở G1 (2026
    - **Gộp follow-up** (25/78 thành 6 nhóm) cho phần còn lại: lỗi thật cần đổi hành vi mã, cần test cho đầu vào cụ thể, chạm file ngoài nhánh, hoặc cần người dùng quyết. Gộp theo vùng file hoặc chủ đề thành nhóm `F<n>` kèm tên; mỗi nhóm đủ để làm một request nhỏ.
    - Không chắc giữa hai kết quả thì chọn kết quả nhẹ hơn là `gộp follow-up`, vì nó không mất thông tin; ghi chú trong dòng.
 5. **Thẻ G3 (bước 7).** Thay câu "hỏi mục nào thành follow-up" bằng bảng kết quả phân loại: số từng loại, tên các nhóm `F<n>`, danh sách mục bỏ kèm lý do, hash commit sửa ngay. Người dùng đồng ý cả bảng hoặc đổi loại một mục; không thêm câu hỏi riêng cho từng minor (hỏi gom một lần). Mục người dùng chọn "làm" ghi thành follow-up như bước 5 hiện tại.
+### Quyết định lúc thực thi
+Chép từ các dòng `Ruling:` của ledger (`ledger.mjs <plan.md> --rulings`); ledger git-ignore nên không chép thì mất.
+6. **Cách chạy:** subagent, review từng task (người dùng chọn ở thẻ Cách thực thi).
+7. **Ví dụ "sửa ngay" của `minor-triage.md`** lấy từ dòng `(đã sửa ffe64dbb)` của `## Minor còn mở`, không từ `## Minor đã phân loại` (6 design cũ không có dòng `sửa ngay` nào, `grep ' — sửa ngay'` ra 0); reference ghi rõ nguồn này.
+8. **Task 4 bỏ re-review lần hai:** diff một dòng (`includes` thành regex neo heading, `9ea4e940`) và pin 62 xanh. **Task 6 bỏ review riêng:** chỉ đổi số version và lock do `versions.mjs` ghi; review cuối đọc lại.
+9. **Nhánh conflict với `master` (finding major ngoài AC của review cuối):** `master` đã đi tiếp (`51df12aa`, gồm `claude/review-backlog-aced0e` và `feature/ac-input-normalization`); `git merge-tree --write-tree --name-only master HEAD` báo conflict ở `core/.manifest.json`, `docs/specs/workflows/spec.md`, `plugins/_versions.lock.json`, và `frontend 1.18.12`, `backend 1.18.4` trùng số `master` đã dùng cho nội dung khác. Không sửa trong nhánh (gỡ conflict cần merge hoặc rebase, ngoài quyền); trình thẻ G3. Khi merge: gỡ conflict, bump `frontend` 1.18.13 và `backend` 1.18.5 (core 1.44.x vẫn lớn hơn 1.43.5), `npm run build`, `node cli/lib/versions.mjs --lock`, `npm test`.
 ## Tiêu chí chấp nhận
 Xem [requirement.md](requirement.md).
 ## Thiết kế
@@ -67,3 +73,24 @@ Xem [requirement.md](requirement.md).
 - **Hai dòng cũ bị đếm là mở sau khi sửa bộ lọc** (AC4.1) nên đổi dữ liệu của hai request đã merged; chỉ thêm hậu tố hoặc chuyển mục, không đổi nội dung quyết định.
 - **Merge với `claude/review-backlog-aced0e`.** Nhánh này cắt từ đó, cùng sửa `finish.md` và `review.mjs`, cùng bump core; chỉ merge sau nhánh đó, và `_versions.lock.json` có thể conflict.
 - **Câu hỏi cho người duyệt:** (1) đồng ý thêm W29 hay chỉ sửa trang review (phương án loại ở quyết định 3)? (2) ngưỡng 10 mục sửa ngay có hợp lý (6 request đo được tối đa 19 mục cho cả 6, tức khoảng 3 mục mỗi request)? (3) `MINOR_SINCE` đặt 2026-12-08 như W28 có chấp nhận được?
+
+## Minor đã phân loại (2026-12-08)
+Phân loại bằng chính quy trình mới (`minor-triage.md`): 11 minor hoãn của task 1–5 cộng minor của review cuối và auditor. Hash sửa ngay là `a0636562` (một commit `fix(...)`, 9 mục, dưới trần 10).
+- workflows R34 nói `finish.md` bước 1 và bước 7 trỏ tới `minor-triage.md`, chỉ bước 1 trỏ tới — task 5 — sửa ngay (đã sửa a0636562)
+- artifact-templates R23 bỏ sót dấu chấm hoặc khoảng trắng được phép sau hậu tố đã sửa — task 5 — sửa ngay (đã sửa a0636562)
+- artifact-templates R21 còn ghi `docs-conventions.md` nêu W25–W27 và `docs-conventions.md` dòng 3 ghi W25–W28 — task 5 — sửa ngay (đã sửa a0636562)
+- Nguồn của artifact-templates R23 thiếu `test/review.test.mjs` — task 5 — sửa ngay (đã sửa a0636562)
+- `minor-triage.md` mục Số liệu gốc chưa ghi cách cộng 25 và 34 và mốc đo của 19 (đếm lại sau request này ra 20) — task 2 — sửa ngay (đã sửa a0636562)
+- `artifact-templates/SKILL.md` dòng 39 lặp chữ "cảnh báo" trong câu W1–W29 — task 3 — sửa ngay (đã sửa a0636562)
+- Ca contract "minor chỉ ở Minor đã phân loại" chỉ lọc W29, pin 62 chưa kiểm `review.mjs` không còn chuỗi "đã sửa" (AC1.4 vế hai, AC2.2) — review cuối — sửa ngay (đã sửa a0636562)
+- `finish.md` bước 1 chưa nói hậu tố đã sửa luôn đứng cuối dòng, sau `— task <n>` — review cuối — sửa ngay (đã sửa a0636562)
+- Comment đầu pin 62 kể quy trình theo task và đã cũ — kiểm toán — sửa ngay (đã sửa a0636562)
+- Ca W29 ở contract 35 chỉ gọi `checkRequest`, chưa có ca CLI đếm đúng hai dòng `[W29]` như chữ AC3.1 — task 1 — gộp follow-up F1 (tăng độ chắc test W29 và pin 62)
+- Pin 62 khối AC4.1 chạy `spawnSync` cho mỗi request (chậm dần) và chưa kiểm `status` của tiến trình con — task 4 — gộp follow-up F1 (tăng độ chắc test W29 và pin 62)
+- `review.test.mjs` ca AC2.2 chép lại sáu ca `openMinors` vốn có ở contract 35 — kiểm toán — gộp follow-up F1 (tăng độ chắc test W29 và pin 62)
+- `openMinors` chỉ đọc mục `Minor còn mở` đầu tiên, bullet con, dòng gập sau hash, hậu tố sau hash và bullet `*` chưa xử lý đúng, thông điệp W29 luôn nối dấu ba chấm — task 1 — gộp follow-up F2 (mở rộng `openMinors` và thông điệp W29)
+- Ca `openMinors` chưa có CRLF, khối code rào, mục ở cuối file và hai mục `Minor còn mở` — task 1 — bỏ: review cuối chạy tay cả bốn dạng cho kết quả đúng và hành vi dựa trên `linesOf` đã có test riêng
+- Pin 62 ca AC1.1 thứ hai lặp vế `minor-triage.md` của ca đầu — task 2 — bỏ: nit, một assert rẻ, không làm test đỏ sai
+- `minor-triage.md` chép ví dụ diễn đạt lại, không nguyên văn — task 2 — bỏ: nghĩa giữ nguyên và tài liệu nêu rõ đây là ví dụ minh hoạ
+- `finish.md` không nêu mục nhận trước khi phân loại và hai nơi nói thời điểm commit hơi khác — review cuối — bỏ: nit, W29 bắt được khi request đã `merged`
+- Pin 62 AC4.1 đọc dữ liệu repo thật nên request merged cũ còn minor mở làm `npm test` đỏ — kiểm toán — bỏ: đó là chủ ý của AC4.1
