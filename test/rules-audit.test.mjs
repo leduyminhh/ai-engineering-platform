@@ -85,6 +85,9 @@ test('rules-audit AC2.5: worktree gom về project gốc, subagent tách cờ, p
   session(claudeDir, 'a', path.join('s1', 'subagents', 'g1.jsonl'), A);
   session(claudeDir, 'b', 's3.jsonl', B);
   session(claudeDir, 'gone', 's4.jsonl', path.join(root, 'khong-con'), { aip: true });
+  // Danh sách skill của plugin cài toàn cục nhắc using-aip ở mọi project, không phải dấu project dùng aip.
+  const C = mk(`d${seq}`, 'projC');
+  put(path.join(claudeDir, 'projects', 'c', 's5.jsonl'), `${JSON.stringify({ type: 'user', cwd: C, message: { content: 'hi' } })}\n${JSON.stringify({ type: 'attachment', attachment: { type: 'skill_listing', content: '- core:using-aip, core:git-workflow' } })}\n`);
 
   const found = discoverProjects({ claudeDir, skipTemp: false });
   assert.deepEqual(found.map((p) => p.path), [A]);
@@ -146,9 +149,10 @@ test('rules-audit AC2.3: chỉ trailer Co-Authored-By thật của đúng tác g
   commit('feat: b\n\nthân\n\nco-authored-by: Y <y@y.z>', '2026-12-01T10:00:00+00:00');
   commit('docs: c\n\nKhông thêm dòng Co-Authored-By vào commit.', '2026-12-02T10:00:00+00:00');
   commit('fix: d', '2026-12-03T10:00:00+00:00');
+  commit('docs: f\n\n  Co-Authored-By: dòng thụt lề không phải trailer', '2026-12-03T11:00:00+00:00');
   commit('feat: e\n\nCo-Authored-By: Z <z@y.z>', '2026-12-04T10:00:00+00:00', 'Other');
 
-  assert.deepEqual(trailerCounts([repo, path.join(TMP, 'khong-phai-repo')], { sinceDate: new Date('2026-11-04'), author: 'Tester' }), { before: 1, after: 1, commits: 4 });
+  assert.deepEqual(trailerCounts([repo, path.join(TMP, 'khong-phai-repo')], { sinceDate: new Date('2026-11-04'), author: 'Tester' }), { before: 1, after: 1, commits: 5 });
 });
 
 test('rules-audit AC2.3: repoPaths lấy project có .git, ngược lại thư mục con cấp 1-2, bỏ node_modules và thư mục ẩn', () => {
