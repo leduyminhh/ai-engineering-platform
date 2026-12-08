@@ -120,7 +120,8 @@ export function discoverProjects({ claudeDir, sinceMs, only, skipTemp = true }) 
   const groups = new Map();
   for (const f of listTranscripts(claudeDir, sinceMs)) {
     const lines = headLines(f.file);
-    const cwd = cwdOf(lines);
+    // Subagent chạy ở thư mục con thuộc project của phiên cha: <slug>/<phiên>/subagents/x.jsonl → <slug>/<phiên>.jsonl.
+    const cwd = (f.sidechain && cwdOf(headLines(`${path.dirname(path.dirname(f.file))}.jsonl`))) || cwdOf(lines);
     if (!cwd) continue;
     const root = WORKTREE_RE.exec(cwd)?.[1] ?? cwd;
     const key = norm(root);
@@ -237,7 +238,16 @@ const readLines = (file) => { try { return fs.readFileSync(file, 'utf8').split('
 /** Đo các project đã gom; báo cáo không chứa đường dẫn, chỉ tên thư mục cuối của project. */
 export function audit({ claudeDir, sinceMs, only, author, templateBlock, skipTemp = true }) {
   const all = [];
-  const projects = discoverProjects({ claudeDir, sinceMs, only, skipTemp }).map((p) => {
+  const found = discoverProjects({ claudeDir, sinceMs, only, skipTemp });
+  // Repo lồng nhau (project cha không có .git, repo con cũng là project): project sâu nhất nhận repo, đếm trailer một lần.
+  const claimed = new Set();
+  const repos = new Map();
+  for (const p of [...found].sort((a, b) => b.path.length - a.path.length)) {
+    const own = repoPaths(p.path).filter((r) => !claimed.has(r));
+    own.forEach((r) => claimed.add(r));
+    repos.set(p, own);
+  }
+  const projects = found.map((p) => {
     const sessions = p.sessionFiles.map((f) => analyzeSession(readLines(f.file), { sidechain: f.sidechain }));
     all.push(...sessions);
     const main = sessions.filter((s) => !s.sidechain);
@@ -248,7 +258,7 @@ export function audit({ claudeDir, sinceMs, only, author, templateBlock, skipTem
       rule8Main: { loaded: main.filter((s) => s.rule8Loaded).length, total: main.length },
       chain,
       skillFirst,
-      trailers: trailerCounts(repoPaths(p.path), { sinceDate: sinceMs, author }),
+      trailers: trailerCounts(repos.get(p), { sinceDate: sinceMs, author }),
       baseline: baselineOf(p.path, templateBlock),
     };
   });
