@@ -123,11 +123,11 @@ Bỏ qua: `toolDenialKind` khác `user-rejected`; content chỉ là `tool_result
 Hàm `scrub(text)` trả chuỗi đã thay mẫu bằng `[đã lọc]`; hàm `findSecret(text)` trả tên mẫu đầu tiên khớp hoặc `null`.
 | Mẫu | Ví dụ |
 |---|---|
-| Khối khoá riêng | `-----BEGIN [A-Z ]*PRIVATE KEY-----` |
-| JWT | `eyJ[\w-]{5,}\.[\w-]{5,}\.[\w-]{5,}` |
+| Khối khoá riêng | `-----BEGIN [A-Z ]*PRIVATE KEY-----` khớp cả khối tới `-----END … PRIVATE KEY-----`, hoặc tới hết chuỗi khi bị cắt |
+| JWT | `(?<![\w-])eyJ[\w-]{5,}\.[\w-]{5,}\.[\w-]{5,}` |
 | Bearer | `Bearer\s+[\w.~+/=-]{8,}` |
-| Gán khoá | `(password\|passwd\|pwd\|secret\|token\|api[_-]?key)\s*[:=]\s*\S+` (không phân biệt hoa thường) |
-| Tiền tố token | `\b(sk\|pk\|ghp\|gho\|ghs\|github_pat\|xox[abprs]\|AKIA\|AIza)[\w-]{8,}` |
+| Gán khoá | `(password\|passwd\|pwd\|secret\|token\|api[_-]?key)["']?\s*[:=]\s*\S+` (không phân biệt hoa thường; bắt cả dạng JSON `"password": "…"`) |
+| Tiền tố token | `\b((sk\|pk\|ghp\|gho\|ghs\|github_pat\|xox[abprs])[_-]\|AKIA\|AIza)[\w-]{8,}` |
 | URL có thông tin đăng nhập | `://[^/\s:@]+:[^/\s@]+@` |
 | IPv4 | `\b(\d{1,3}\.){3}\d{1,3}\b` |
 | Chuỗi dài lẫn chữ và số | `\b(?=[\w-]*\d)(?=[\w-]*[A-Za-z])[\w-]{32,}\b` |
@@ -211,11 +211,33 @@ Chạy: `node test/runtime-signals.test.mjs`, `node test/evol.test.mjs`, rồi `
 - **Heuristic câu sửa nhiễu (chưa đo).** [Unverified] tỉ lệ đúng của heuristic trên transcript thật chưa biết: AC1.3 chỉ đo trên fixture. Brief đã ghi chưa xem tỉ lệ này. Giảm bằng: grader lọc lại, G3 xác nhận; đo sau bằng `aip-evolve` (tỉ lệ bác theo loại).
 - **Cấu trúc transcript đổi giữa các bản Claude Code.** [giả định] các khoá đã kiểm là ổn định trên máy này; chưa kiểm bản khác. Nếu đổi, `scan` trả 0 tín hiệu và `note` ghi lý do; không chặn.
 - **Cấu trúc ngắt và từ chối đã kiểm bằng khoá, chưa kiểm qua nhiều bản Claude Code.** Session chính đã in khoá (không nội dung) của dòng thật: ngắt là `type: user` với `message.content[]` gồm khối `{type: "text", text: "[Request interrupted by user…"}`; có ở phiên chính và subagent. Đếm theo cấu trúc trên 731 file: 44 dòng ngắt (34 ngắt thật, 10 đi kèm từ chối), 13 `user-rejected`. Grep chuỗi thô của brief đếm thừa vì gồm dòng `api-request-*`.
-- **Lọt bí mật.** Bộ mẫu không đầy đủ (mục Lọc bí mật). Residual risk: một bí mật không khớp mẫu có thể vào `excerpt` rồi tới grader, và nếu grader chép vào `evidence` thì `validate` có thể không bắt. Giảm: `evidence` ≤ 200 ký tự, không backtick, grader đọc bản đã lọc; G3 người duyệt đọc `evidence`.
+- **Lọt bí mật.** Bộ mẫu không đầy đủ (mục Lọc bí mật). Residual risk: một bí mật không khớp mẫu có thể vào `excerpt` rồi tới grader, và nếu grader chép vào `evidence` thì `validate` có thể không bắt. Giảm: `evidence` ≤ 200 ký tự, không backtick, grader đọc bản đã lọc; G3 người duyệt đọc `evidence`. Review cuối tái hiện được các dạng còn lọt: tên khoá ghép (`AWS_SECRET_ACCESS_KEY=`, `SECRET_KEY=`), `Authorization: Basic …`, cờ CLI `--password …`, `curl -u user:…`, URL `redis://:…@host` (user rỗng), token `glpat-` ngắn. Ngược lại, `key-assignment` của `STRICT` chặn cả câu thường như "file secret: .env", "token: 8100 mỗi lượt", nên `validate` có thể từ chối một `evidence` vô hại sau G3 (sửa tay được theo `self-review.md`). Nới hay siết bộ mẫu là đổi hành vi ngoài AC: để người dùng quyết ở G3.
 - **Đưa trích đoạn tới grader.** [giả định] không làm dữ liệu đi xa hơn phiên đang chạy (cùng một model, cùng máy). Chưa đo chi phí token; brief ghi là có thêm.
 - **Ghép nhầm phiên.** Phiên trên nhánh `feature/<slug>` của request khác cùng slug (hai request cùng slug khác ngày) sẽ bị ghép chung. Giảm: lọc ngày từ ngày request; chưa có giải pháp khác.
 - **Dòng `Sự cố:` phụ thuộc agent tuân thủ.** Văn bản skill, không có code kiểm.
 - **Số đo thành công chưa đặt ngưỡng.** Theo brief: tỉ lệ bác ở G3 của `origin: runtime`, không đặt ngưỡng lần này.
+
+## Quyết định khi thực thi
+Chép từ `Ruling:` của ledger (ledger nằm trong `.aip/`, không vào nhánh).
+- **Bộ mẫu bí mật.** So với bảng ban đầu: tiền tố `sk`/`pk`/`gh*`/`xox*` phải có `_` hoặc `-` ngay sau, nếu không sẽ khớp từ thường như `skill-creator`; khối khoá riêng khớp tới dòng END để thân khoá không lọt. `long-alnum` giữ đúng mẫu ban đầu, kể cả khi nó lọc thừa tên request dài. Sau review cuối, gán khoá bắt thêm dạng có nháy và JWT neo điểm bắt đầu (bảng ở mục Lọc bí mật đã cập nhật). `STRICT` gồm sáu mẫu chắc chắn (dùng cho `validate`), `BROAD` = `STRICT` + `ipv4` + `long-alnum` (chỉ dùng để lọc). Chạy lại: `node test/runtime-signals.test.mjs`.
+- **Guard của `--out`.** Từ chối symlink (kể cả symlink treo), thư mục, hard link (`nlink > 1`) và, trên Windows, đích UNC (`\\host\…`, `\\?\…`), vì `realpath` của cha UNC không so được với gốc repo dạng `C:\…`. Lỗi ghi thoát 2. File ghi với mode `0600`. Chạy lại: `node test/runtime-signals.test.mjs`.
+- **Cách hiểu AC6.3.** "Không có dòng `incident` từ runtime" khi `sessions: 0` được hiểu là không có incident từ tín hiệu transcript; dòng `Sự cố:` do agent tự ghi trong ledger vẫn được grader chấm và mang `origin: runtime` (`self-review.md` bước 5, `aip-grader.md`). Cần người dùng xác nhận ở G3; nếu bác thì đổi `origin` của dòng `Sự cố:` hoặc sửa câu chữ AC6.3. Chạy lại: `node test/validate.mjs --only 60-aip`.
+- **Số đo trên máy thật (chỉ đếm).** Ở Task 3, `scan` trên request này ra 1 phiên, 0 tín hiệu; trên `2026-12-07-aip-evolution-loop` ra 6 phiên (3 `user-rejected`, 1 `interrupt`, 2 `correction`); trên `2026-12-08-project-quality-bar-setup` ra 3 phiên (1 `user-rejected`, 2 `correction`). Chạy lại: `node core/skills/plan-execution/scripts/runtime-signals.mjs scan docs/requests/<request> --out <file ngoài repo>` rồi đếm theo `kind`.
+
+## Minor còn mở
+- scrub có độ phức tạp bậc hai với chuỗi gạch nối rất dài do lookahead của `long-alnum`; `clip` đã cắt 4000 ký tự trước khi scrub nên `scan` không bị ảnh hưởng (`secret-scrub.mjs`) — task 1
+- `nextPrompt` bỏ dòng user text bắt đầu bằng `<` (design chỉ nêu điều kiện này cho `correction`), chưa có test (`runtime-signals.mjs`) — task 2
+- `byUuid` gom dòng thiếu `uuid` vào khoá `undefined`; dòng từ chối thiếu `sourceToolAssistantUUID` có thể lấy nhầm tên tool thay vì `null` (`runtime-signals.mjs`) — task 2
+- `sessionFiles` so tên thư mục project phân biệt hoa thường; chữ ổ đĩa Windows khác hoa thường giữa git và Claude Code sẽ ra `sessions: 0` (`runtime-signals.mjs`) — task 3
+- Ca `..` của AC3.4 dùng `path.join` nên đã chuẩn hoá trước khi vào code; chưa có ca đổi hoa thường cho `isInside` (`test/runtime-signals.test.mjs`) — task 3
+- Interfaces của plan ghi `scan({ …, cwdRoot })` nhưng `scan` không dùng `cwdRoot`; kiểm `--out` nằm ở `main()` (`runtime-signals.mjs`) — task 3
+- Pin AC5.3 "`origin: runtime` không ép loại" khớp cả file chứ không riêng hàng `origin` của bảng (`test/content/60-aip-evolution-loop.pin.mjs`) — task 4
+- `main()` có thể thoát 1 kèm stack khi đọc workspace lỗi thay vì thoát 2 có thông báo; review cuối thấy tiền đề không khớp code (`workspaceDirs` đã bắt lỗi git), giữ lại để kiểm (`runtime-signals.mjs`) — task 6
+- `self-review.md` bước 5 ghi "số tín hiệu (`signals`)" nhưng `scan` trả `signals` là mảng; nên ghi rõ là độ dài mảng (`self-review.md`) — task 7
+- File tạm của bước 5 đặt thẳng trong `os.tmpdir()` có thể nằm ngoài gốc được phép ở mode `confined`, làm grader không đọc được; nên đặt trong scratchpad của phiên hoặc dán nội dung JSON (`self-review.md`, `aip-grader.md`) — review cuối
+- Dòng `Sự cố:` của ledger không qua kiểm bí mật khi ghi (`ledger.mjs`) — review cuối
+- `timestamp`, `sessionId`, `tool` xuất nguyên giá trị, không kiểm kiểu (`runtime-signals.mjs`) — review cuối
+- Thông báo lỗi `--out` vẫn ghi "đích là thư mục hay symlink" dù giờ còn từ chối hard link và đích UNC (`runtime-signals.mjs`) — re-review sau review cuối
 
 ## Follow-up
 - Bộ lọc bí mật ở `aip-evolve` khi gom cụm (brief đã nêu là follow-up riêng).
