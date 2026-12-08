@@ -19,7 +19,7 @@ Baseline chung ở `AGENTS.md` (`aip init` làm mới khối giữa marker). Fil
 - `project-knowledge/` (gồm `code-convention.md`), `docs/requests/<…>/plan.md`, `docs/decisions/`.
 
 ## Skill
-- Nguyên tắc nền: skill `principles` (`core:principles`). Commit, push, branch, PR: skill `git-workflow` (`core:git-workflow`).
+- Khi commit, push, tạo/chuyển branch, chuẩn bị PR, merge, release, hotfix: gọi skill `git-workflow` (`core:git-workflow`).
 - Skill aip chưa có trong phiên → hỏi người dùng có muốn cài bằng `aip install` không; chưa đồng ý thì không cài.
 
 ## Đặt chỉ dẫn ở đâu
