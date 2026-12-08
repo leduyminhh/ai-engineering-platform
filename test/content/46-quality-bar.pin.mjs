@@ -49,6 +49,49 @@ export default async function run({ ok, ctx }) {
     fs.readFileSync(path.join(REPO_ROOT, TPL), 'utf8'), fs.readFileSync(path.join(REPO_ROOT, TPL), 'utf8')).length === 0,
   'AC3.2: template so với chính nó → 0 dòng');
 
+  // Request 2026-12-08-project-quality-bar-setup: cột Phạm vi và mục Review.
+  const tpl = fs.readFileSync(path.join(REPO_ROOT, TPL), 'utf8').replace(/\r\n/g, '\n');
+  const tplLines = tpl.split('\n');
+  ok(tplLines.filter((l) => l === '| Lệnh | Ngưỡng | Owner | Phạm vi |').length === 1, 'AC4.1: header Lệnh kiểm có cột Phạm vi đứng cuối');
+  const REVIEW_KEYS = ['Review từng task', 'Auditor ở review cuối', 'Công cụ quét ở review cuối', 'Người duyệt diff G3'];
+  ok(REVIEW_KEYS.every((k) => tplLines.filter((l) => l.startsWith('| ' + k + ' |')).length === 1), 'AC4.2: template có đủ bốn khoá Review, mỗi khoá một dòng');
+  const reviewBody = tpl.split(/^## Review\s*$/m)[1] ?? '';
+  ok(tpl.indexOf('## Review') > tpl.indexOf('## Ngoại lệ') && tpl.indexOf('## Ngoại lệ') > -1, 'AC4.2: mục Review đặt sau mục Ngoại lệ');
+  ok(['| Review từng task | theo cỡ |', '| Auditor ở review cuối | bật |', '| Công cụ quét ở review cuối | tắt |', '| Người duyệt diff G3 | người dùng |']
+    .every((row) => reviewBody.includes(row)), 'AC4.3: mặc định Review là theo cỡ, bật, tắt, người dùng');
+
+  const bar2 = (cmds, review) => [
+    '# Quality bar', '', '## Lệnh kiểm', '', '| Lệnh | Ngưỡng | Owner | Phạm vi |', '|---|---|---|---|',
+    ...cmds.map(([c, th, sc]) => '| ' + c + ' | ' + th + ' | qa |' + (sc === undefined ? '' : ' ' + sc + ' |')),
+    '', '## Ngoại lệ', '', '| Ngoại lệ | Lý do | Owner | Hạn |', '|---|---|---|---|', '',
+    ...(review ? ['## Review', '', '| Khoá | Giá trị |', '|---|---|', ...Object.entries(review).map(([k, v]) => '| ' + k + ' | ' + v + ' |'), ''] : []),
+  ].join('\n');
+  const cmds = [['npm test', 'exit 0', 'toàn project']];
+  const rv = (o = {}) => bar2(cmds, { 'Review từng task': 'theo cỡ', 'Auditor ở review cuối': 'bật', 'Công cụ quét ở review cuối': 'tắt', 'Người duyệt diff G3': 'người dùng', ...o });
+  const reviewCases = [
+    ['AC7.1: mọi task → theo cỡ', rv({ 'Review từng task': 'mọi task' }), rv(), [L('hạ mục Review Review từng task: mọi task → theo cỡ')]],
+    ['AC7.2: theo cỡ → chỉ cuối', rv(), rv({ 'Review từng task': 'chỉ cuối' }), [L('hạ mục Review Review từng task: theo cỡ → chỉ cuối')]],
+    ['AC7.2: auditor bật → tắt', rv(), rv({ 'Auditor ở review cuối': 'tắt' }), [L('hạ mục Review Auditor ở review cuối: bật → tắt')]],
+    ['AC7.2: công cụ quét sonar → tắt', rv({ 'Công cụ quét ở review cuối': 'sonar' }), rv(), [L('hạ mục Review Công cụ quét ở review cuối: sonar → tắt')]],
+    ['AC7.2: bỏ người dùng khỏi người duyệt', rv({ 'Người duyệt diff G3': 'người dùng, tester' }), rv({ 'Người duyệt diff G3': 'tester' }),
+      [L('bỏ người dùng khỏi Người duyệt diff G3, cần xét: người dùng, tester → tester')]],
+    ['AC7.2: bỏ người phụ không báo', rv({ 'Người duyệt diff G3': 'người dùng, tester' }), rv(), []],
+    ['AC7.2: giá trị ngoài tập → cần xét', rv(), rv({ 'Review từng task': 'thỉnh thoảng' }), [L('giá trị Review không hợp lệ, cần xét Review từng task: thỉnh thoảng')]],
+    ['AC7.2: theo cỡ → mọi task không báo', rv(), rv({ 'Review từng task': 'mọi task' }), []],
+    ['AC7.2: auditor tắt → bật không báo', rv({ 'Auditor ở review cuối': 'tắt' }), rv(), []],
+    ['AC7.2: thêm lệnh mới không báo', rv(), bar2([...cmds, ['npm run lint', 'exit 0', 'be']], { 'Review từng task': 'theo cỡ' }), []],
+    ['AC7.2: bản cũ không có Review, mới theo cỡ', bar2(cmds), rv(), []],
+    ['AC7.2: bản cũ không có Review, mới chỉ cuối', bar2(cmds), rv({ 'Review từng task': 'chỉ cuối' }), [L('hạ mục Review Review từng task: theo cỡ → chỉ cuối')]],
+    ['AC7.2: viết hoa và thừa khoảng trắng không báo', rv(), rv({ 'Review từng task': '  Theo  cỡ ', 'Người duyệt diff G3': 'Người dùng ,tester' }), []],
+    ['AC7.3: toàn project → be', bar2([['npm test', 'exit 0', 'toàn project']]), bar2([['npm test', 'exit 0', 'be']]), [L('đổi phạm vi, cần xét npm test: toàn project → be')]],
+    ['AC7.3: be → toàn project không báo', bar2([['npm test', 'exit 0', 'be']]), bar2([['npm test', 'exit 0', 'toàn project']]), []],
+    ['AC7.3: header 3 cột → toàn project không báo', bar([['npm test', 'exit 0']]), bar2([['npm test', 'exit 0', 'toàn project']]), []],
+  ];
+  for (const [name, prev, next, want] of reviewCases) {
+    const got = rp.qualityBarLoosening(prev, next);
+    ok(JSON.stringify(got) === JSON.stringify(want), name + ' → ' + JSON.stringify(want) + ' (nhận ' + JSON.stringify(got) + ')');
+  }
+
   // AC3.3: buildPackage với run giả.
   const mk = (files, show) => (args) => {
     if (args[0] === 'diff' && args.includes('--name-status')) return files;
