@@ -255,6 +255,13 @@ ok(Array.isArray(one[0].checkWarnings) && one[0].checkWarnings.length === 0, 'th
 ok(validateLines(one.map(J), tax).errors.length === 0, 'dòng measure phải qua validate');
 ok(validateLines(one.map((m) => J({ ...m, skipped: true })), tax).errors.length === 0, 'dòng measure đã đổi skipped: true phải qua validate');
 
+// AC4.2: dòng Sự cố: xen giữa Task/Ruling/minor không đổi số đo
+const withIncidents = LEDGER.split('\n').flatMap((l) => (l ? ['Sự cố: Ruling sai vì review 2 đọc nhầm plan — task-loop.md — Task 2: complete', l] : [l])).join('\n');
+putFile(repoA, `.aip/runs/${REQ}/root/progress.md`, withIncidents);
+const incMeasure = measureFn({ requestDir: reqA, ...none });
+ok(COUNTS.every((k) => incMeasure[0][k] === one[0][k]), `AC4.2: dòng Sự cố: không đổi số đo (có ${COUNTS.map((k) => `${k}=${incMeasure[0][k]}`).join(', ')})`);
+putFile(repoA, `.aip/runs/${REQ}/root/progress.md`, LEDGER);
+
 // (b) request chia part: một dòng cho mỗi ledger, các dòng part có trường part
 putFile(repoA, `.aip/runs/${REQ}/01-x/progress.md`, 'Task 1: complete (commits a..b)\n');
 putFile(repoA, `.aip/runs/${REQ}/02-y/progress.md`, 'Task 1: complete (commits a..b)\nTask 2: complete (commits c..d)\n');

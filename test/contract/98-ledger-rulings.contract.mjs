@@ -103,6 +103,26 @@ export default async function run({ ok, ctx }) {
     // --minors ở vị trí đối số đầu là cách dùng sai
     const bareMinors = capture(() => L.main(['--minors'], deps));
     ok(bareMinors.code === 2 && fs.readFileSync(rootFile, 'utf8') === rootBefore, 'AC2.1: ledger.mjs --minors không có plan → exit 2, không ghi');
+
+    // AC4.1 (request 2026-12-08-runtime-signal-capture): --incidents in dòng Sự cố: của root rồi part, cờ thiếu phần, so tiền tố sau NFC, chỉ đọc
+    const noInc = capture(() => L.main([plan, '--incidents'], deps));
+    ok(noInc.code === 0 && noInc.out === '(không có Sự cố)', 'AC4.1: chưa có dòng Sự cố: → in (không có Sự cố), exit 0');
+    const incidents = ['Sự cố: chạy nhầm lệnh build — task-loop.md — Task 2', 'Sự cố: thiếu phần'];
+    for (const l of incidents) ok(capture(() => L.main([plan, l], deps)).code === 0, `AC4.1: ghi dòng Sự cố: vẫn exit 0: ${l}`);
+    const nfd = 'Sự cố: đọc sai brief — implementer.md — Task 1'.normalize('NFD');
+    fs.appendFileSync(partFile, `${nfd}\n`);
+    const incBefore = fs.readFileSync(rootFile, 'utf8');
+    const inc = capture(() => L.main([plan, '--incidents'], deps));
+    const entries = inc.out.split('\n').filter((l) => l.startsWith('- ['));
+    ok(inc.code === 0 && entries.length === 3, `AC4.1: in đủ 2 dòng root + 1 dòng part (có ${entries.length})`);
+    ok(entries[0] === `- [root] ${incidents[0]}` && entries[1] === `- [root] ${incidents[1]}` && entries[2].startsWith('- [02-api] Sự cố: đọc sai brief'),
+      'AC4.1: root trước part, dòng NFD vẫn được in');
+    const flagLines = inc.out.split('\n').map((l, i) => [l, i]).filter(([l]) => l.includes('thiếu phần') && !l.startsWith('- ['));
+    const second = inc.out.split('\n').indexOf(entries[1]);
+    ok(flagLines.length === 1 && flagLines[0][1] === second + 1, 'AC4.1: chỉ dòng thiếu phần có cờ thiếu phần, ngay sau dòng đó');
+    ok(fs.readFileSync(rootFile, 'utf8') === incBefore && !incBefore.includes('--incidents'), 'AC4.1: --incidents không ghi dòng nào vào ledger');
+    const bareInc = capture(() => L.main(['--incidents'], deps));
+    ok(bareInc.code === 2 && fs.readFileSync(rootFile, 'utf8') === incBefore, 'AC4.1: ledger.mjs --incidents không có plan → exit 2, không ghi');
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }

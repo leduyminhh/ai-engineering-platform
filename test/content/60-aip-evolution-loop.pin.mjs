@@ -63,6 +63,15 @@ export default async function run({ ok, ctx }) {
   ok(schema.includes('`origin: runtime` không ép loại'), 'AC5.3: evol-schema.md nêu origin runtime không ép loại');
   ok(schema.includes('chứa mẫu bí mật') && schema.includes('secret-scrub.mjs'), 'AC5.3: evol-schema.md nêu ràng buộc mẫu bí mật của validate');
 
+  // AC4.3: task-loop.md và inline.md dặn ghi Sự cố: khi agent tự nhận sai, lệnh ghi và lệnh đọc --incidents
+  const taskLoop = read(...pe, 'references', 'task-loop.md');
+  const inline = read(...pe, 'references', 'inline.md');
+  for (const [name, text] of [['task-loop.md', taskLoop], ['inline.md', inline]]) {
+    for (const s of ['tự nhận sai', 'Sự cố: <mô tả ngắn> — <artifact> — <bước>', 'ledger.mjs <plan.md> "Sự cố: …"', '--incidents']) {
+      ok(text.includes(s), `AC4.3: ${name} nêu "${s}"`);
+    }
+  }
+
   // Tham chiếu: SKILL.md nêu trực tiếp hai reference mới
   ok(skill.includes('references/self-review.md'), 'SKILL.md nêu references/self-review.md');
   ok(skill.includes('references/evol-schema.md'), 'SKILL.md nêu references/evol-schema.md');
