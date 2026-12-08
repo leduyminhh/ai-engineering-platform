@@ -29,6 +29,7 @@ Skill chỉ **điều phối**. `kind` của task và chuỗi agent tương ứn
    rà trước các cặp task chung file hoặc nối interface (xem `references/task-loop.md`, mục "Rà plan trước khi chạy") và
    chạy `node <thư mục skill plan-execution>/scripts/autonomy.mjs` một lần để lấy `mergeLocal`, `cleanup`, `partRunner`, `planRunner`
    (thiếu khoá hoặc sai giá trị = mặc định an toàn: hỏi merge local, hỏi dọn; `partRunner` và `planRunner` chỉ là gợi ý nên không làm bỏ qua câu hỏi cách chạy).
+   Đọc `project-knowledge/quality-bar.md` (lệnh kiểm, mục `## Review`); thiếu file thì dò và hỏi một thẻ theo [references/quality-bar-setup.md](references/quality-bar-setup.md) trước thẻ Cách thực thi.
    Rồi hỏi thẻ Cách thực thi, trước `Task 1: start`, mỗi lần thực thi một plan (chia part hay không). Phiên part và subagent part không hỏi cách chạy, cũng không `--set` (khối bàn giao và `references/inline.md` đã định sẵn); session giữ cả request làm theo thứ tự:
    (a) grep cả ledger `root/` tìm `^Ruling: cách chạy` (hoặc dòng cũ `^Ruling: thực thi inline`, tính là `inline`; hook chỉ chèn phần cuối): có thì dùng giá trị đó, không hỏi, vì cùng một lần thực thi;
    (b) không có tool subagent, hoặc yêu cầu của người dùng đã nói rõ chạy inline hay không dùng subagent: `inline`, không hỏi;
@@ -111,6 +112,7 @@ không cần khai báo model riêng cho từng task.
 
 - [references/task-loop.md](references/task-loop.md): giao thức từng task, vòng sửa, breaker, ledger.
 - [references/task-size.md](references/task-size.md): cách đọc bốn điều kiện cỡ Nhỏ và cách đối chiếu diff sau commit của task cỡ Nhỏ.
+- [references/quality-bar-setup.md](references/quality-bar-setup.md): dò lệnh kiểm và ngưỡng, hỏi một thẻ, ghi `project-knowledge/quality-bar.md`; mục `## Review` điều khiển review từng task và review cuối.
 - [references/prompts/implementer.md](references/prompts/implementer.md), [task-review.md](references/prompts/task-review.md),
   [re-review.md](references/prompts/re-review.md), [final-review.md](references/prompts/final-review.md): mẫu prompt giao việc.
 - [references/inline.md](references/inline.md): chế độ inline, session chính tự thực thi plan; dòng ledger inline cần `tests: <lệnh> exit 0`.
