@@ -1,6 +1,6 @@
 # Thiết kế: Bắt tín hiệu lỗi lúc agent đang chạy làm nguồn cho evol
 - Ngày: 2026-12-08
-- Trạng thái: approved
+- Trạng thái: merged 2931a4b6
 - Requirement: [requirement.md](requirement.md)
 
 ## Vấn đề và lý do
