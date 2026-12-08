@@ -7,9 +7,9 @@ Chi tiết Bước 2. Gate, Ràng buộc và Khi fail đầy đủ của bước
 - **Hành động:** có `brief.md` của request (`docs/requests/<ngày>-<slug>/brief.md`) thì đọc trước: bỏ qua phần brief đã chốt (mục tiêu, phạm vi, hướng đã cân nhắc, quyết định của agent); chỉ hỏi phần brief còn thiếu, vẫn gom vào một tin nhắn. Chạy quy trình làm rõ của skill: cổng "đủ thông tin" (đủ thì không hỏi), lối thoát cho người dùng
   bỏ qua phần hỏi, gom mọi câu còn lại vào một tin nhắn (mỗi câu kèm phương án khuyến nghị; không hỏi từng câu qua nhiều lượt; ca biên theo mục "Rà ca biên" của `clarify-core.md` đi vào tin nhắn gom đó) rồi tóm tắt lại những gì đã hiểu, đề xuất 2–3 hướng kèm 1 khuyến nghị và đánh đổi, xếp
   cỡ việc (việc rõ và nhỏ → không chạy workflow, làm thẳng; thay đổi nhỏ; dự án), tách các request độc lập.
-  Xác định phạm vi ảnh hưởng thuộc `backend`, `frontend`, hay `fullstack`; có `brief.md` thì `phạm-vi` của brief ánh xạ `code-be` → backend, `code-fe` → frontend, `fullstack` → fullstack; `phạm-vi` `data` (kể cả khi `route-đã-duyệt` là workflow này) → dừng, đề xuất `data-db-migration`. Phạm vi cần đổi schema DB
-  (bảng/cột/index/migration) → dừng, đề xuất chạy skill `data-db-migration` (chế độ `change`, plugin `data`)
-  trước rồi quay lại feature. Với phạm vi có FE: đánh dấu AC nào là luồng UI đầu-cuối cần e2e, kèm lý do không
+  Xác định phạm vi ảnh hưởng thuộc `backend`, `frontend`, hay `fullstack`; có `brief.md` thì `phạm-vi` của brief ánh xạ `code-be` → backend, `code-fe` → frontend, `fullstack` → fullstack; `phạm-vi` `data` (kể cả khi `route-đã-duyệt` là workflow này) → xử lý như đổi schema ở dòng dưới. Phạm vi cần đổi schema DB
+  (bảng/cột/index/migration) → chạy skill `data-db-migration` (chế độ `change`, plugin `data`): kế hoạch C2 ⏸ duyệt cùng G1, migration verify ở C4 trước khi task dùng schema; chưa verify thì dừng
+  rồi quay lại feature. Với phạm vi có FE: đánh dấu AC nào là luồng UI đầu-cuối cần e2e, kèm lý do không
   chứng minh được ở tầng unit/integration (bảng luồng → AC → lý do). Phạm vi `frontend`/`fullstack` mà project đích chưa có `project-knowledge/ui-inventory.md`: Bước 2 chỉ đưa đề nghị chạy `frontend-ui-inventory` vào tin nhắn gom, kèm hệ quả khi từ chối (task `FE-UI`/`FE-INT` sẽ dừng ở implementer cho tới khi có inventory) và lưu ý cổng ⏸ của skill vẫn áp dụng (trình bảng tóm tắt, chờ đồng ý rồi mới ghi); đồng ý thì skill chạy ở đầu Bước 3, trên nhánh `feature/<slug>` (không ghi lên nhánh được bảo vệ), xong trước Bước 4. Trong chính tin nhắn gom, hỏi người dùng có tách task
   không (gợi ý có khi phạm vi `fullstack` hoặc ≥ 2 use case); khi người dùng chọn tách task → đọc
   `references/task-breakdown.md`, mục Bước 2 (`tasks.md` được ghi ở Bước 3). Chưa có câu trả lời cho tin nhắn gom →
@@ -37,7 +37,7 @@ Chi tiết Bước 2. Gate, Ràng buộc và Khi fail đầy đủ của bước
 ## Khi fail
 
 - **Khi fail:** thông tin còn mơ hồ/không đo được sau khi hỏi → hỏi lại người dùng bằng một tin nhắn gom, không hỏi từng câu, không tự suy diễn tiếp; phạm vi
-  có đổi schema → dừng, đề xuất skill `data-db-migration`.
+  có đổi schema và migration chưa verify → dừng; chạy `data-db-migration` rồi quay lại.
 
 ## Evidence
 

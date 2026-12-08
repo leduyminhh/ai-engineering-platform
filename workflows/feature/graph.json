@@ -22,7 +22,7 @@
       "next": "documents",
       "on_fail": [
         { "to": "ask_user", "when": "thông tin còn mơ hồ/không đo được sau khi hỏi → hỏi lại người dùng, không tự suy diễn tiếp" },
-        { "to": "blocked", "when": "phạm vi có đổi schema → dừng, đề xuất skill data-db-migration" }
+        { "to": "blocked", "when": "phạm vi có đổi schema, migration chưa verify → dừng; chạy skill data-db-migration (chế độ change) rồi quay lại" }
       ],
       "gate": {
         "type": "human",
