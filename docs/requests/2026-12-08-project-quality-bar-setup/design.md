@@ -32,7 +32,7 @@ Mỗi dòng: lựa chọn và lý do ngắn. Người duyệt G1 chốt lại c�
 9. **Công cụ quét:** lệnh chạy công cụ nằm ở `## Lệnh kiểm` với `Phạm vi` `toàn project`. Review cuối chạy lệnh đó. Nếu mục Review khai tên công cụ mà không có lệnh tương ứng, reviewer ghi vào `remaining_risks` và không tự đoán lệnh.
 10. **Sàn không nằm trong bảng:** bảng chỉ chọn cấu hình; sàn viết trong `quality-bar-setup.md` và `task-loop.md`. `qualityBarLoosening` không kiểm sàn.
 11. **Pin test:** file mới `test/content/61-quality-bar-setup.pin.mjs` (kiểm nội dung reference và template), và mở rộng `test/content/46-quality-bar.pin.mjs` (kiểm `qualityBarLoosening`). Số 61 còn trống [giả định].
-12. **Version:** `core` 1.40.1 → 1.41.0; `engineering` 2.18.1 → 2.19.0; `workflows` 3.21.1 → 3.22.0. Bump minor vì thêm nội dung, không đổi hành vi có sẵn khi file chưa có. Thực tế: master tiến lên `core` 1.42.0 trước Task 5, nên nhánh merge master rồi bump `core` thành 1.43.0, sau lần sửa của review cuối là 1.43.1 (dòng 24).
+12. **Version:** `core` 1.40.1 → 1.41.0; `engineering` 2.18.1 → 2.19.0; `workflows` 3.21.1 → 3.22.0. Bump minor vì thêm nội dung, không đổi hành vi có sẵn khi file chưa có. Thực tế: master tiến lên `core` 1.42.0 trước Task 5, nên nhánh merge master rồi bump `core` thành 1.43.0, sau lần sửa của review cuối là 1.43.1, sau bản sửa của tự rà soát là 1.43.2 (dòng 24).
 13. **Không ADR, không W rule mới trong `check-request.mjs`:** thay đổi nằm trong một reference và một template; không thêm cảnh báo mới để tránh mở rộng phạm vi.
 14. **Không dò được lệnh nào (builder check):** không ghi file. Nếu chỉ ghi mục Review, các lần sau sẽ coi là "đã có file" và không bao giờ dò hay hỏi lại lệnh. Lần sau vẫn dò và hỏi.
 15. **Ngân sách ký tự `WORKFLOW.md` (builder check):** plan đo bằng build trước và sau, và chỉ cắt câu mà không pin hay contract nào kiểm. Grep `test/` trước khi cắt, rồi ghi câu bị cắt vào plan. Vượt trần thì chuyển chữ sang reference của workflow, không cắt nghĩa.
@@ -48,9 +48,10 @@ Chép từ các dòng `Ruling:` của ledger (ledger nằm trong `.aip/`, không
 21. **`chỉ cuối` không có ngoại lệ file ngoài `**Files:**`:** đối chiếu sau commit vẫn nâng task có file ngoài `**Files:**`, khớp `task-size.md`.
 22. **Dạng trỏ trong thân `WORKFLOW.md`:** viết `` `quality-bar-setup.md` (`plan-execution`) `` thay cho `references/quality-bar-setup.md`, vì `test/contract/50-workflows.contract.mjs` bắt mọi `references/<x>.md` trong thân workflow là file cục bộ của workflow đó. `small.md` và `plan-structure.md` giữ dạng đầy đủ. Bước 7 của feature trỏ `references/error-matrix.md` thay cho pointer cũ sai nguồn.
 23. **Thời điểm commit `docs(quality-bar)`:** commit ngay khi đã ở `feature/<slug>` (feature: đầu Bước 3, như `ui-inventory`), trước mọi commit khác của nhánh. `plan-execution` chỉ hỏi thẻ khi chạy độc lập ngoài workflow; phiên part và subagent part không hỏi.
-24. **Version thực tế:** người dùng chọn merge master vào nhánh trước khi bump; `core` 1.43.1, `engineering` 2.19.0, `workflows` 3.22.0. Chữ `1.41.0` của AC8.1 được hỏi lại ở G3.
+24. **Version thực tế:** người dùng chọn merge master vào nhánh trước khi bump; `core` 1.43.2, `engineering` 2.19.0, `workflows` 3.22.0. Chữ `1.41.0` của AC8.1 được hỏi lại ở G3.
 25. **Header `sources` của template:** bỏ nguồn request này để khớp mục lục của `artifact-templates/SKILL.md` (contract 35); sửa `SKILL.md` đó sẽ ra ngoài danh sách file của AC8.6.
 26. **So `## Lệnh kiểm` theo cặp (lệnh, Phạm vi):** một lệnh được khai ở nhiều `Phạm vi`; so theo tên lệnh thôi sẽ báo sai khi hai dòng cùng tên.
+27. **Giá trị Review cũ không hợp lệ:** so với mức của giá trị mặc định, như khoá thiếu (lượt quét của tự rà soát tìm thấy ca chuyển sang `chỉ cuối` không bị báo; sửa ở 1eb8539f, test 459121b9).
 
 ## Hướng đã cân nhắc
 Từ brief (đã duyệt):
