@@ -63,7 +63,6 @@ const fmValue = (text, key) => {
   return m ? m[1].trim().replace(/^"(.*)"$/, '$1') : undefined;
 };
 
-// Bảng đầu tiên (khối dòng bắt đầu bằng '|') kể từ dòng chứa `from`.
 function tableAfter(lines, from) {
   const start = lines.findIndex((l) => l.includes(from));
   if (start < 0) return [];

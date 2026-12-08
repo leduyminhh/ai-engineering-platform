@@ -34,7 +34,7 @@ Chọn phương án A, vì core là bên thực thi chuỗi agent theo `**Kind:*
 - Tốt, vì `plan-execution` đọc đúng bảng Kind khi chỉ cài core; ranh giới core / engineering khớp với chữ "tuỳ chọn".
 - Tốt, vì `plan-writing` chỉ trỏ sang core, không có hai bản bảng để lệch nhau.
 - Xấu, vì `plan-writing` (engineering) giờ phụ thuộc core cho bảng Kind; chấp nhận được vì mọi plugin đã phụ thuộc core.
-- Xấu, vì vài chỗ core vẫn nhắc tên skill engineering (`AGENTS.template.md:112`, `brainstorming`, `using-aip`); chỗ sửa được thêm "khi đã cài", riêng `AGENTS.template.md` giữ nguyên theo ràng buộc hash.
+- Xấu, vì vài chỗ core vẫn nhắc tên skill engineering (`AGENTS.template.md` (mục "Docs location and format"), `brainstorming`, `using-aip`); chỗ sửa được thêm "khi đã cài", riêng `AGENTS.template.md` giữ nguyên theo ràng buộc hash.
 - Xấu, vì người đã cài cần `aip update` để nhận bản mới (cache theo version).
 
 ### Xác nhận
@@ -68,4 +68,4 @@ Pin test so 8 dòng Kind của `kinds.md` với bản trước; `grep` `plan-exe
 
 ## Thông tin thêm
 
-Xem lại khi engineering được ship trong npm hoặc khi bảng Kind đổi (thêm kind mới). Spec liên quan: `workflows/R34` (sẽ thêm ở bước gộp).
+Xem lại khi engineering được ship trong npm hoặc khi bảng Kind đổi (thêm kind mới). Spec liên quan: `workflows/R35`.
