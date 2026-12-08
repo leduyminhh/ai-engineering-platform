@@ -243,8 +243,8 @@ export function audit({ claudeDir, sinceMs, only, author, templateBlock, skipTem
   const claimed = new Set();
   const repos = new Map();
   for (const p of [...found].sort((a, b) => b.path.length - a.path.length)) {
-    const own = repoPaths(p.path).filter((r) => !claimed.has(r));
-    own.forEach((r) => claimed.add(r));
+    const own = repoPaths(p.path).filter((r) => !claimed.has(norm(r)));
+    own.forEach((r) => claimed.add(norm(r)));
     repos.set(p, own);
   }
   const projects = found.map((p) => {

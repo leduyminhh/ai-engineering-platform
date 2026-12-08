@@ -276,7 +276,7 @@ test('rules-audit AC2.6: package.json chạy test này trong npm test', () => {
   assert.ok(pkg.scripts.test.includes('node test/rules-audit.test.mjs'));
 });
 
-test('rules-audit AC2.8: subagent về project của phiên cha, repo lồng nhau chỉ đếm trailer một lần', () => {
+test('rules-audit AC2.5: subagent về project của phiên cha, repo lồng nhau chỉ đếm trailer một lần', () => {
   const claudeDir = mk(`d${++seq}c`);
   const P = mk(`d${seq}`, 'parentproj');
   const C = mk(`d${seq}`, 'parentproj', 'childrepo');
