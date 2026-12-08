@@ -178,13 +178,15 @@ Node thuần, không phụ thuộc, chỉ đọc; theo mẫu `scripts/ledger-met
 
 ## Minor còn mở
 
-- `--since` lọc theo mtime file, không theo timestamp sự kiện, nên hàng `&&` chưa nạp và skill-first lệch mục 7; có đổi sang timestamp sự kiện hay không là quyết định của người duyệt — review cuối.
-- Thiếu `git config user.name` thì trailer và commit đếm mọi tác giả mà báo cáo không ghi tác giả đã dùng — task 6, review cuối.
-- `git log` chưa có timeout; lỗi đọc file hoặc repo bị nuốt, báo cáo không đếm số file hay repo bị bỏ — review cuối.
-- cwd đọc từ transcript chưa kiểm là đường dẫn tuyệt đối cục bộ (UNC trên Windows); `--help` chưa ghi giả định transcript tin cậy — review cuối.
-- `install.mjs` `baselineWarnings` tính template trước khi cần, `aip check` ném nếu template hỏng — task 1.
-- Hook `session-start` tìm `AGENTS.md` ở gốc git thay vì thử `cwd` trước, và chưa giới hạn kích thước file — task 3, review cuối.
-- Thiếu test: thứ tự `modeNote` rồi dòng nhắc baseline rồi bootstrap, chạy process hook đã build, `--author` có ký tự đặc biệt, `--since` quá lớn, heredoc cụt hoặc CRLF — task 3, 4, 5, 6.
-- `adapters/claude/adapter.mjs` suy đường dẫn template từ `hooksDir/../agents` — task 2.
-- Tên project có `|` làm vỡ bảng `--md`; `HEREDOC_RE` có thể chậm với lệnh rất dài — task 6.
 - Guard CLI không qua realpath, ký tự U+FEFF thô trong `session-start.mjs` (đã sửa d110df1e).
+
+## Minor đã phân loại (2026-12-08)
+- `--since` lọc theo mtime file, không theo timestamp sự kiện, nên hàng `&&` chưa nạp và skill-first lệch mục 7; có đổi sang timestamp sự kiện hay không là quyết định của người duyệt — review cuối — gộp follow-up F6 (rules-audit: `--since` theo timestamp sự kiện, tác giả, timeout, UNC, session-start, bảng `--md`)
+- Thiếu `git config user.name` thì trailer và commit đếm mọi tác giả mà báo cáo không ghi tác giả đã dùng — task 6, review cuối — gộp follow-up F6 (rules-audit: `--since` theo timestamp sự kiện, tác giả, timeout, UNC, session-start, bảng `--md`)
+- `git log` chưa có timeout; lỗi đọc file hoặc repo bị nuốt, báo cáo không đếm số file hay repo bị bỏ — review cuối — gộp follow-up F6 (rules-audit: `--since` theo timestamp sự kiện, tác giả, timeout, UNC, session-start, bảng `--md`)
+- cwd đọc từ transcript chưa kiểm là đường dẫn tuyệt đối cục bộ (UNC trên Windows); `--help` chưa ghi giả định transcript tin cậy — review cuối — gộp follow-up F6 (rules-audit: `--since` theo timestamp sự kiện, tác giả, timeout, UNC, session-start, bảng `--md`)
+- `install.mjs` `baselineWarnings` tính template trước khi cần, `aip check` ném nếu template hỏng — task 1 — gộp follow-up F6 (rules-audit: `--since` theo timestamp sự kiện, tác giả, timeout, UNC, session-start, bảng `--md`)
+- Hook `session-start` tìm `AGENTS.md` ở gốc git thay vì thử `cwd` trước, và chưa giới hạn kích thước file — task 3, review cuối — gộp follow-up F6 (rules-audit: `--since` theo timestamp sự kiện, tác giả, timeout, UNC, session-start, bảng `--md`)
+- Thiếu test: thứ tự `modeNote` rồi dòng nhắc baseline rồi bootstrap, chạy process hook đã build, `--author` có ký tự đặc biệt, `--since` quá lớn, heredoc cụt hoặc CRLF — task 3, 4, 5, 6 — bỏ: bổ sung độ phủ
+- `adapters/claude/adapter.mjs` suy đường dẫn template từ `hooksDir/../agents` — task 2 — bỏ: nit
+- Tên project có `|` làm vỡ bảng `--md`; `HEREDOC_RE` có thể chậm với lệnh rất dài — task 6 — gộp follow-up F6 (rules-audit: `--since` theo timestamp sự kiện, tác giả, timeout, UNC, session-start, bảng `--md`)

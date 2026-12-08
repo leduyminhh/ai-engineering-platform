@@ -156,29 +156,31 @@ Chép từ ledger; chờ người dùng xác nhận ở G3:
 
 ## Minor còn mở
 Part 01:
-- `append` chỉ kiểm hậu tố `docs/requests/<request>`, không neo gốc project (task 1).
-- Dò version core đi ngược 4 cấp có thể lấy nhầm `.manifest.json` của project đích ở skills-mode; chưa có ca kiểm (task 2).
-- `measure` ngoài repo git báo thiếu nhánh gốc thay vì thiếu ledger (task 2).
-- Bugfix khi HEAD đã nằm trên nhánh gốc chỉ đếm thay đổi chưa commit, có thể ra 0/0 hợp lệ (task 2).
-- `sweep.md`/`aip-grader.md` trả khối findings riêng, không phải `agent_result`; pin 60 AC1.5/AC1.6 kiểm chuỗi ngắn; `self-review.md` ép `cause.kind` là skill cho `review-bo-sot` và nhắc `workflows/` không ship (task 3).
-- `self-review.md` mục Sự cố tự động viết rút gọn `compare --rerun <report>` thiếu `--plugin <id>`; chưa nêu `latest.json` là report gốc khi không có `--from` (task 3).
-- `commit.md:18` và `self-review.md:139` mô tả sai `source`/`workflow` khi thư mục request đã có ledger; hàng G3 của `ask-user.md` chưa nhắc `docs(evolution)` và câu hỏi thứ hai (task 4).
-- Pin `finish-branch.md` chưa kiểm thứ tự `docs(evolution)` → merge → merged (task 4).
+- `measure` ngoài repo git báo thiếu nhánh gốc thay vì thiếu ledger (task 2) (đã sửa ffe64dbb)
+- `self-review.md` mục Sự cố tự động viết rút gọn `compare --rerun <report>` thiếu `--plugin <id>`; chưa nêu `latest.json` là report gốc khi không có `--from` (task 3) (đã sửa ffe64dbb)
 - `remind()` gọi `resolveGate` trước khi loại ca Stop không liên quan; chưa có test tiến trình thật trong worktree phụ; remind không im theo `stopGate:false` (task 5). Câu "no file writes" trong `CLAUDE.md` (đã sửa af726459).
-- Comment ca 12 part trong `90-hooks.contract.mjs` lệch code (task 5).
+- Comment ca 12 part trong `90-hooks.contract.mjs` lệch code (task 5) (đã sửa ffe64dbb)
 - Ca CLI W28 ở contract 35 chưa kiểm mã thoát 0 và nhánh evol-only với `--strict`; `check-request.mjs` mất dấu cách sau `changedSpecs:`; AC3.6 đọc `EVOL_SINCE` bằng regex (task 6). W28 trong SKILL.md, `docs-conventions.md`, README (đã sửa 0a565285).
-- `pack-guard.test.mjs` ca chặn `evolution/clusters.md` xanh sẵn vì `evolution` ngoài `allowTop`; hai khẳng định `deny.includes` chung một test (task 7).
-- Dòng hook trong `CLAUDE.md` chưa nêu điều kiện ngày `EVOL_SINCE` và tuổi ledger; dòng `npm test` chưa liệt kê `evol.test` (task 8).
+- Dòng hook trong `CLAUDE.md` chưa nêu điều kiện ngày `EVOL_SINCE` và tuổi ledger; dòng `npm test` chưa liệt kê `evol.test` (task 8) (đã sửa ffe64dbb)
 
 Part 02:
-- Test chưa kiểm vế "không chép file vào repo aip" khi `report`; `clusterIncidents` có hai nguồn core (`i.core`, `measures[0].core`) (task 1).
 - `sanitizeText` bỏ sót phần sau khoảng trắng trong đường dẫn và đường dẫn sau `~`; giữ tên file trùng tiền tố basename (task 2). Đường dẫn sau nháy (đã sửa bb8b58cd).
-- `scrubClusters` giữ `cause.id` trùng tên artifact aip kể cả khi trùng tên project; `renderClusters` mặc định `repoFiles` rỗng nên gom mọi id vào `ngoai-aip` mà không báo (task 2).
-- `closeCluster` trả `closed: true` mà không kiểm phép thay có khớp; ref, plugin và cụm không ràng nhau; chưa có ca ref tuyệt đối (task 3).
 - `report` in `cause.id` thô, nhãn `ngoai-aip` chỉ có ở `clusters.md`; pin AC4.7 chỉ kiểm có mặt bốn chuỗi; ca AC4.1 xanh giả khi thiếu `build/`; chú thích pin còn ghi part 01; văn phong description (task 4). `CLOSE_REF_RE` nhận `test/../cli/x.mjs` (đã sửa bb8b58cd).
-- `readClusters` trả `[]` không báo khi tiêu đề bảng bị sửa tay; thẻ cụm mở dùng class `w` ngoài brief (task 5).
-- `sanitizeText` lọc thừa cụm chữ nối bằng một dấu `/` (và/hoặc); project có `docs/requests` nhưng chưa có `evol.jsonl` vẫn được tính; dedupe `--project` không chuẩn hoá hoa/thường ổ đĩa (review cuối).
-- Auditor: `byCore` nên dùng `Object.create(null)`; hằng `MIN_HASH` và comment trong `sanitize.mjs` (nit).
+- Auditor: `byCore` nên dùng `Object.create(null)`; hằng `MIN_HASH` và comment trong `sanitize.mjs` (nit) (đã sửa ffe64dbb)
+
+## Minor đã phân loại (2026-12-08)
+- `append` chỉ kiểm hậu tố `docs/requests/<request>`, không neo gốc project (task 1) [Part 01] — gộp follow-up F1 (evol và aip-evolve: neo gốc, dò version core, scrub/close/readClusters)
+- Dò version core đi ngược 4 cấp có thể lấy nhầm `.manifest.json` của project đích ở skills-mode; chưa có ca kiểm (task 2) [Part 01] — gộp follow-up F1 (evol và aip-evolve: neo gốc, dò version core, scrub/close/readClusters)
+- Bugfix khi HEAD đã nằm trên nhánh gốc chỉ đếm thay đổi chưa commit, có thể ra 0/0 hợp lệ (task 2) [Part 01] — bỏ: 0/0 là kết quả hợp lệ, brief đã ghi
+- `sweep.md`/`aip-grader.md` trả khối findings riêng, không phải `agent_result`; pin 60 AC1.5/AC1.6 kiểm chuỗi ngắn; `self-review.md` ép `cause.kind` là skill cho `review-bo-sot` và nhắc `workflows/` không ship (task 3) [Part 01] — bỏ: lựa chọn thiết kế, không có lỗi cụ thể
+- `commit.md:18` và `self-review.md:139` mô tả sai `source`/`workflow` khi thư mục request đã có ledger; hàng G3 của `ask-user.md` chưa nhắc `docs(evolution)` và câu hỏi thứ hai (task 4) [Part 01] — bỏ: đã khớp với `measure()` ở bản hiện tại, kiểm lại 2026-12-08
+- Pin `finish-branch.md` chưa kiểm thứ tự `docs(evolution)` → merge → merged (task 4) [Part 01] — bỏ: bổ sung độ phủ, không có lỗi cụ thể
+- `pack-guard.test.mjs` ca chặn `evolution/clusters.md` xanh sẵn vì `evolution` ngoài `allowTop`; hai khẳng định `deny.includes` chung một test (task 7) [Part 01] — bỏ: `evolution` đã bị chặn bởi `allowTop`, ca chỉ thừa
+- Test chưa kiểm vế "không chép file vào repo aip" khi `report`; `clusterIncidents` có hai nguồn core (`i.core`, `measures[0].core`) (task 1) [Part 02] — bỏ: bổ sung độ phủ
+- `scrubClusters` giữ `cause.id` trùng tên artifact aip kể cả khi trùng tên project; `renderClusters` mặc định `repoFiles` rỗng nên gom mọi id vào `ngoai-aip` mà không báo (task 2) [Part 02] — gộp follow-up F1 (evol và aip-evolve: neo gốc, dò version core, scrub/close/readClusters)
+- `closeCluster` trả `closed: true` mà không kiểm phép thay có khớp; ref, plugin và cụm không ràng nhau; chưa có ca ref tuyệt đối (task 3) [Part 02] — gộp follow-up F1 (evol và aip-evolve: neo gốc, dò version core, scrub/close/readClusters)
+- `readClusters` trả `[]` không báo khi tiêu đề bảng bị sửa tay; thẻ cụm mở dùng class `w` ngoài brief (task 5) [Part 02] — gộp follow-up F1 (evol và aip-evolve: neo gốc, dò version core, scrub/close/readClusters)
+- `sanitizeText` lọc thừa cụm chữ nối bằng một dấu `/` (và/hoặc); project có `docs/requests` nhưng chưa có `evol.jsonl` vẫn được tính; dedupe `--project` không chuẩn hoá hoa/thường ổ đĩa (review cuối) [Part 02] — bỏ: nit, tác động thấp
 
 ## Ảnh hưởng spec
 - evolution: thêm R1, thêm R2, thêm R3, thêm R4, thêm R5
