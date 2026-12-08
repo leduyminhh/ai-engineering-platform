@@ -1976,9 +1976,10 @@ export function chainWarning(input, { config, reader = readGate } = {}) {
     let n = 0;
     for (const s of scanWords(text).segs) {
       if (s.top && !inTest) n++;
-      // scanWords tách `&&` trong `[[ a && b ]]` thành đoạn: theo dõi `[[` … `]]` để không đếm chúng.
+      // scanWords tách `&&` trong `[[ a && b ]]` thành đoạn: theo dõi `[[` … `]]` (kể cả sau `!`/`time`) để không đếm chúng.
       const t = s.words.map(bareText);
-      if (!inTest && t[0] === '[[' && !t.includes(']]')) inTest = true;
+      const head = t.find((w) => w !== '!' && w !== 'time');
+      if (!inTest && head === '[[' && !t.includes(']]')) inTest = true;
       else if (inTest && t.includes(']]')) inTest = false;
     }
     if (n === 0) return null;
