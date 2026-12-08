@@ -181,11 +181,11 @@ for (const [action, one, confirm, full] of [
 {
   const FULL = { plugins: [
     ...CATALOG.plugins,
-    { id: 'data', skillIds: ['data/data-oltp-init'] },
+    { id: 'data', skillIds: ['data/data-init'] },
     { id: 'workflows', skillIds: ['workflows/workflow-feature'] },
   ] };
   const deps = { ...makeDeps({ one: ['project', 'skills'], many: [['claude']],
-    tree: [['core/git-workflow', 'data/data-oltp-init']], confirm: [true] }), skillCatalog: () => FULL };
+    tree: [['core/git-workflow', 'data/data-init']], confirm: [true] }), skillCatalog: () => FULL };
   const r = await runWizard('install', deps, { all: true });
   const groups = deps._treeCalls[0].groups;
   ok(JSON.stringify(groups.map((g) => g.plugin)) === '["core","backend","data","workflows"]',
@@ -196,7 +196,7 @@ for (const [action, one, confirm, full] of [
   ok(!backendSkill.label.includes('(draft)'), 'install --all: skill đã offered KHÔNG gắn nhãn (draft)');
   const principles = groups.find((g) => g.plugin === 'core').skills.find((x) => x.value === 'core/principles');
   ok(principles && principles.locked === true, 'install --all: core/principles vẫn KHOÁ');
-  ok(r && JSON.stringify(r.skills) === '["core/git-workflow","data/data-oltp-init"]',
+  ok(r && JSON.stringify(r.skills) === '["core/git-workflow","data/data-init"]',
     'install --all: action object lấy skill (kể cả draft) từ cây');
 }
 

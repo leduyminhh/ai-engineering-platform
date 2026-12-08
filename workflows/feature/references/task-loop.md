@@ -19,7 +19,7 @@ Chi tiết Bước 5. Gate, Ràng buộc và Khi fail đầy đủ của bước
   `frontend-data-integrator` (sau `FE-UI`; type sinh từ contract, data hook đúng tầng, đủ 4 trạng thái); `E2E` →
   `frontend-e2e-test-writer` cho AC luồng UI đầu-cuối trong bảng ứng viên e2e (3–5 luồng, mỗi test map 1 AC, chạy
   `--repeat-each=3`); `DOCS` → `general-purpose` (`model: haiku`); `TOOLING` → session chính tự làm. Plan không chứa task `CT`/`DB` (đã xử lý ở Bước 2–3: contract chốt ở
-  Bước 3, đổi schema đã dừng ở Bước 2 sang `data-db-migration`). Session chính kiểm `agent_result`, tự chạy test hẹp, rồi commit theo task qua `git-workflow` không dừng (agent
+  Bước 3, đổi schema đã chạy `data-db-migration` ở Bước 2). Session chính kiểm `agent_result`, tự chạy test hẹp, rồi commit theo task qua `git-workflow` không dừng (agent
   không commit). Task cỡ Nhỏ (mục "Cỡ task và review từng task" của `task-loop.md`: `FE-UI`/`TOOLING`, không TDD, tối đa 5 file production, không đường dẫn nhạy cảm) bỏ task review và vòng sửa, chỉ chịu review cuối; mọi task khác review như sau. Task review: reviewer chế độ `task-review` (`model: sonnet`; task `DOCS`: `haiku`) trả `spec_verdict` + finding, không chạy lại suite. Finding
   `blocker`/`major` trong phạm vi hoặc `spec_verdict` khác `compliant` vào vòng sửa (finding ngoài AC xếp theo mục "Nhận review" của `task-loop.md` trong `plan-execution`), tối đa 3 vòng mỗi task (vòng 3 agent mới chạy
   opus; mỗi vòng một re-review có phạm vi); hết vòng còn finding thì session chính phán và ghi `Ruling:`, thuộc loại dừng

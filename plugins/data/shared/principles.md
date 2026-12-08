@@ -11,7 +11,7 @@ backend (mô hình dữ liệu của riêng service đó, phục vụ repository
 
 Ngoại lệ về đối tượng: skill `data-db-migration` phục vụ **project backend có DB riêng của app** — áp
 Flyway/Liquibase (Alembic: chỉ hướng dẫn quy trình) và viết thay đổi schema theo expand/contract — chứ không thuộc nhánh OLTP hay OLAP. Khi schema là
-contract cho nhiều consumer hoặc project sở hữu DB như một sản phẩm (hoặc project đã chạy `data-oltp-init`), dùng nhánh OLTP (`data-oltp-implement`) thay vì skill này.
+contract cho nhiều consumer hoặc project sở hữu DB như một sản phẩm (hoặc project đã chạy `data-init` nhánh OLTP), dùng nhánh OLTP (`data-oltp-implement`) thay vì skill này.
 
 ---
 

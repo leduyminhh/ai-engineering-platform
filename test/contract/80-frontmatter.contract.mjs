@@ -173,7 +173,7 @@ export default async function run({ ok, ctx }) {
   {
     const { allAgents } = ctx;
     const ro = allAgents.filter((a) => a.mode === 'read-only');
-    ok(ro.length === 4 && ro.every((a) => a.tools.length > 0), 'mọi agent read-only khai báo tools allowlist (W1)');
+    ok(ro.length === 5 && ro.every((a) => a.tools.length > 0), 'mọi agent read-only khai báo tools allowlist (W1)');
     // Không có allowlist thì subagent nạp schema mọi tool MCP (~33K token đo 2026-10-30) và nhận quyền thừa (OWASP ASI02/ASI03).
     const noTools = allAgents.filter((a) => !a.tools.length).map((a) => a.id);
     ok(noTools.length === 0, `mọi agent khai tools allowlist — thiếu: ${noTools.join(', ')}`);

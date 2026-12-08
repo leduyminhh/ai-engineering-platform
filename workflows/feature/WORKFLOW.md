@@ -48,11 +48,11 @@ Mỗi bước có đủ 8 trường. Bước kết thúc bằng checkpoint ngư�
 
 - **Thực hiện:** session chính, theo skill `engineering-spec-writing` (không giao agent hỏi người dùng)
 - **Đầu vào:** yêu cầu + baseline
-- **Hành động:** đọc `brief.md` (nếu có), làm rõ gom một tin nhắn (luồng đầy đủ thiếu file: thẻ quality-bar cùng tin nhắn gom); đề xuất hướng, xếp cỡ việc (rõ và nhỏ → làm thẳng), chọn phạm vi (`phạm-vi` brief `code-be`/`code-fe`/`fullstack`; `data` → dừng, đề xuất `data-db-migration`); FE thì lập bảng e2e, thiếu `project-knowledge/ui-inventory.md` thì đề nghị `frontend-ui-inventory`; hỏi có tách task không. Có brief, FE hoặc tách task → đọc `references/clarify.md`, mục Hành động (`references/task-breakdown.md`).
+- **Hành động:** đọc `brief.md` (nếu có), làm rõ gom một tin nhắn (luồng đầy đủ thiếu file: thẻ quality-bar cùng tin nhắn gom); đề xuất hướng, xếp cỡ việc (rõ và nhỏ → làm thẳng), chọn phạm vi (`phạm-vi` brief `code-be`/`code-fe`/`fullstack`; `data` → chạy `data-db-migration`, chưa verify thì dừng); FE thì lập bảng e2e, thiếu `project-knowledge/ui-inventory.md` thì đề nghị `frontend-ui-inventory`; hỏi có tách task không. Có brief, FE hoặc tách task → đọc `references/clarify.md`, mục Hành động (`references/task-breakdown.md`).
 - **Ràng buộc:** hỏi theo `ask-user.md`; không bịa yêu cầu (`[giả định]`); chưa ghi tài liệu.
 - **Đầu ra:** tóm tắt trong chat (duyệt ở G1).
 - **Gate:** câu làm rõ đã trả lời; phạm vi ∈ {backend, frontend, fullstack}; không đổi schema; có FE thì có bảng e2e hoặc ghi không có.
-- **Khi fail:** còn mơ hồ → hỏi lại bằng một tin nhắn gom; đổi schema → dừng, đề xuất `data-db-migration`.
+- **Khi fail:** còn mơ hồ → hỏi lại bằng một tin nhắn gom; đổi schema chưa verify migration → dừng; chạy `data-db-migration`.
 - **Evidence:** tóm tắt + câu trả lời.
 
 ### Bước 3 — Tài liệu ⏸

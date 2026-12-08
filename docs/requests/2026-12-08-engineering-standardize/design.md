@@ -130,6 +130,7 @@ Chép từ ledger `.aip/runs/2026-12-08-engineering-standardize/root/progress.md
 - Task 9: sửa nhãn ADR-0007 trong `design.md` thành Accepted dù file ngoài **Files:** của task (AC4.8).
 - Spec sống ghi `workflows/R35` thay cho R34 vì master đã dùng R34 cho request minor triage.
 - Vòng sửa sau review cuối do session chính làm (mọi task là `TOOLING`) và gồm gộp master vào nhánh (b94a4504): core lên 1.45.0 vì master đã dùng 1.44.0 và 1.44.1, engineering 2.20.0, workflows 3.23.0. Chạy lại: `node test/validate.mjs --only versions`.
+- Sau G3, master có thêm request plugin data (3df75c0f) và đã dùng workflows 3.23.0; gộp master lần hai vào nhánh và nâng workflows lên 3.24.0. Chạy lại: `node test/validate.mjs --only versions`.
 
 Số đo routing (`node scripts/routing-score.mjs`, cộng đếm theo 15 id engineering như contract 82): trước Task 8 positive engineering 50/63, negative 44/46, giành hạng 1 của skill khác 16, toàn repo 180/231 (77%) và 159/167 (95%); sau Task 8 và sau khi gộp master: 62/63, 44/46, 15, toàn repo 193/231 (83%) và 159/167 (95%). `rank1.lock.json` positive 76 → 83, negative giữ 95.
 
