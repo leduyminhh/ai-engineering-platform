@@ -23,17 +23,19 @@ const { STRICT, BROAD, scrub, findSecret } = scrubMod;
 // AC3.3: mỗi mẫu bí mật bị thay bằng [đã lọc] và không còn khớp mẫu nào của BROAD sau khi lọc
 const REDACTED = '[đã lọc]';
 const strictSamples = [
-  ['khoá riêng', '-----BEGIN RSA PRIVATE KEY-----\nMIIBOgIBAAJBAKj34GkxFhD90vcNLYLInFEX6Ppy1tPf9Cnzj4p4WGeKLs1Pt8Qu\n-----END RSA PRIVATE KEY-----'],
-  ['JWT', 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.dozjgNryP4J3jVmNHl0w5N_XgL0n3I9PlFUP0THsR8U'],
-  ['Bearer', 'Authorization: Bearer abcdef0123456789xyz'],
-  ['password=', 'login với password=hunter2 rồi chạy'],
-  ['api_key:', 'cấu hình api_key: abc123def456'],
-  ['ghp_', `token ghp_${'a1B2c3D4e5'.repeat(3)}a1B2c3 trong log`],
-  ['URL có mật khẩu', 'clone https://user:pass@host.example/repo.git'],
+  ['khoá riêng', '-----BEGIN RSA PRIVATE KEY-----\nMIIBOgIBAAJBAKj34GkxFhD90vcNLYLInFEX6Ppy1tPf9Cnzj4p4WGeKLs1Pt8Qu\n-----END RSA PRIVATE KEY-----', 'private-key'],
+  ['khoá riêng bị cắt mất dòng END', 'dán -----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBgkqhkiG9w0BAQ', 'private-key'],
+  ['JWT', 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.dozjgNryP4J3jVmNHl0w5N_XgL0n3I9PlFUP0THsR8U', 'jwt'],
+  ['Bearer', 'Authorization: Bearer abcdef0123456789xyz', 'bearer'],
+  ['password=', 'login với password=hunter2 rồi chạy', 'key-assignment'],
+  ['api_key:', 'cấu hình api_key: abc123def456', 'key-assignment'],
+  ['ghp_', `token ghp_${'a1B2c3D4e5'.repeat(3)}a1B2c3 trong log`, 'token-prefix'],
+  ['URL có mật khẩu', 'clone https://user:pass@host.example/repo.git', 'url-credentials'],
 ];
 const broadOnlySamples = [
   ['IPv4', 'máy chủ 10.0.0.12 trả lỗi'],
   ['chuỗi dài lẫn chữ số', 'mã a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0 ở cuối'],
+  ['UUID chữ thường', 'khoá 1a854ced-e4cd-4644-bd4a-0407c2e16442 trong cấu hình'],
 ];
 const stillMatches = (text) => BROAD.some(({ re }) => new RegExp(re.source, re.flags.replace('g', '')).test(text));
 for (const [name, sample] of [...strictSamples, ...broadOnlySamples]) {
@@ -41,8 +43,8 @@ for (const [name, sample] of [...strictSamples, ...broadOnlySamples]) {
   ok(out.includes(REDACTED), `AC3.3: scrub thay mẫu ${name} bằng ${REDACTED}`);
   ok(!stillMatches(out), `AC3.3: sau scrub không còn chuỗi khớp mẫu bí mật (${name})`);
 }
-for (const [name, sample] of strictSamples) {
-  ok(typeof findSecret(sample) === 'string', `AC3.3: findSecret (STRICT) nhận ra ${name}`);
+for (const [name, sample, pattern] of strictSamples) {
+  ok(findSecret(sample) === pattern, `AC3.3: findSecret (STRICT) trả ${pattern} cho ${name}`);
   ok(findSecret(sample) === findSecret(sample), `AC3.3: findSecret ổn định khi gọi lại (${name}, không dính lastIndex)`);
 }
 // Nhóm rộng chỉ dùng để lọc trích đoạn; validate (STRICT) không được chặn mã commit, UUID, số phiên bản, từ thường.
@@ -56,7 +58,6 @@ const harmless = [
 ];
 for (const [name, sample] of harmless) ok(findSecret(sample) === null, `AC5.2: findSecret (STRICT) không chặn ${name}`);
 ok(findSecret('10.0.0.12', BROAD) === 'ipv4', 'findSecret nhận bộ mẫu truyền vào (BROAD bắt IPv4)');
-ok(!scrub('docs/requests/2026-12-08-runtime-signal-capture').includes(REDACTED), 'scrub không lọc tên request dài có gạch nối');
 ok(STRICT.every((p) => BROAD.includes(p)), 'BROAD gồm mọi mẫu của STRICT');
 ok(scrub('') === '' && scrub(null) === '', 'scrub chuỗi rỗng hoặc null trả chuỗi rỗng');
 

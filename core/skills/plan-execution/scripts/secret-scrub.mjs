@@ -16,8 +16,8 @@ export const STRICT = [
 export const BROAD = [
   ...STRICT,
   { name: 'ipv4', re: /\b(?:\d{1,3}\.){3}\d{1,3}\b/g },
-  // Chuỗi có gạch nối chỉ tính khi có chữ hoa, để tên request/slug chữ thường không bị lọc.
-  { name: 'long-alnum', re: /\b(?=[\w-]*\d)(?=[\w-]*[A-Za-z])(?:\w{32,}|(?=[\w-]*[A-Z])[\w-]{32,})\b/g },
+  // Khớp cả UUID và slug dài có số; lọc thừa được chấp nhận (design, Quyết định 17).
+  { name: 'long-alnum', re: /\b(?=[\w-]*\d)(?=[\w-]*[A-Za-z])[\w-]{32,}\b/g },
 ];
 
 const REDACTED = '[đã lọc]';
