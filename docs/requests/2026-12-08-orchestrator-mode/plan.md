@@ -6,7 +6,7 @@
 **Spec:** design.md
 **Requirement:** không có
 
-Plan này chia thành bốn part trong `parts/`. Mỗi part có plan riêng với task, `**Kind:**`, `**TDD:**`, `**Phủ AC:**`, `**Files:**`. Thứ tự và nhóm song song nằm ở `## Bảng part` của design.md.
+Plan này chia thành năm part trong `parts/`. Mỗi part có plan riêng với task, `**Kind:**`, `**TDD:**`, `**Phủ AC:**`, `**Files:**`. Thứ tự và nhóm song song nằm ở `## Bảng part` của design.md.
 
 ## Bản đồ file
 
@@ -20,12 +20,16 @@ Plan này chia thành bốn part trong `parts/`. Mỗi part có plan riêng vớ
 | `core/skills/plan-execution/SKILL.md` | Mục "Chế độ điều phối part" trỏ tới giao thức | 04 |
 | `core/skills/plan-execution/references/task-loop.md` | Trỏ từ "Chế độ part" sang giao thức | 04 |
 | `test/content/orchestrator-wiring.pin.mjs` | Pin chuỗi văn bản của giao thức và điểm nối | 04 |
+| `core/principles/workflow-output-contract.md` (mục aip-report) | Đổi `status=complete` thành `status=completed` | 05 |
+| `core/skills/plan-execution/scripts/result-check.mjs` | Bộ `status` của dòng aip-report: `completed \| blocked \| failed` | 05 |
+| `core/skills/plan-execution/references/inline.md` (dòng nói về aip-report) | Đồng bộ chữ `completed` | 05 |
+| `test/content/aip-report-status.pin.mjs` | Pin bộ `status` của aip-report và fixture cũ | 05 |
 
 ## Global Constraints
 
 - Mỗi lệnh Bash một lần gọi, không dùng `&&`.
 - Văn bản tiếng Việt có dấu; code và tên định danh giữ tiếng Anh.
-- Không sửa `core/principles/workflow-output-contract.md`, `workflows/orchestrator/WORKFLOW.md`, `docs/specs/` trong các part này; các file đó thuộc bước gộp của phiên chính.
+- Chỉ part 05 sửa `core/principles/workflow-output-contract.md` và `result-check.mjs`. Các part còn lại không sửa `workflows/orchestrator/WORKFLOW.md`, `docs/specs/`; các file đó thuộc bước gộp của phiên chính.
 - Không push. Commit theo part qua skill `core:git-workflow`, không có dòng Co-Authored-By.
 - Phần đụng `plan-execution/SKILL.md` và `references/task-loop.md` (part 04) chỉ bắt đầu sau khi phiên `engineering-standardize` merge (xem design, "Vùng chạm với phiên khác").
 

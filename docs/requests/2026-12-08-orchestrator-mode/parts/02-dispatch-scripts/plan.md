@@ -6,6 +6,8 @@
 **Spec:** ../../design.md
 **Requirement:** không có
 
+Part này chạy sau part 05 (bộ `status` đã chuẩn hoá) và part 01 (giao thức).
+
 ## Bản đồ file
 
 | File | Trách nhiệm | Task |
@@ -34,7 +36,7 @@
 - Test: `test/content/orchestrator-dispatch.pin.mjs`
 
 **Interfaces:**
-- Consumes: `orchestrator.md` mục "Vòng giao và thu" (part 01): thứ tự bước và định dạng brief năm mục
+- Consumes: `orchestrator.md` mục "Vòng giao và thu" (part 01): thứ tự bước và định dạng brief năm mục; bộ `status` `completed | blocked | failed` của dòng aip-report do `result-check.mjs` kiểm (part 05)
 - Produces: `dispatch.mjs` với lệnh `plan <dir>`, `brief <dir> <part>`, `consume <dir> <part> <report.md>`, `next <dir>`, và cờ `brief --ci`
 
 - [ ] **Step 1 (đỏ):** Viết `orchestrator-dispatch.pin.mjs` với ca cho từng AC; chạy, thấy đỏ vì script chưa có.
