@@ -113,8 +113,8 @@ Ngắn hơn dòng cũ 4 ký tự; tổ hợp với baseline mới (+1) còn 12.4
 
 ## Minor còn mở
 - assertion rule 8 không ghim vế `No &&` của AC1.1; chuỗi `cd X && …` đã buộc rule chứa `&&` nên chỉ là nit — task 1
-- assertion AC2.1 không bắt `core:principles` trong backtick — task 2
-- assertion AC2.1 tìm dòng `git-workflow` trên cả file thay vì trong mục `## Skill`; review cuối đề xuất gom với dòng trên bằng `sectionOf` trong khối 5e — task 2
+- assertion AC2.1 không bắt `core:principles` trong backtick — task 2 (đã sửa 2ddc39bc)
+- assertion AC2.1 tìm dòng `git-workflow` trên cả file thay vì trong mục `## Skill`; review cuối đề xuất gom với dòng trên bằng `sectionOf` trong khối 5e — task 2 (đã sửa 2ddc39bc)
 - báo cáo Task 3 thiếu lệnh chạy trên master cho vế đỏ có sẵn, đã bù bằng Ruling kèm lệnh chạy lại — task 3
 - `validation` của báo cáo Task 3 không có dòng `npm test` failed, sự thật nằm ở summary, remaining_risks và Ruling — task 3
-- comment ở `30-templates.contract.mjs` (assertion rule 8) nói "Bash tool đặt lại cwd mỗi lệnh" như sự thật trong khi báo cáo audit chỉ [Inference] và chỉ subagent mới bị đặt lại cwd (review cuối, nit)
+- comment ở `30-templates.contract.mjs` (assertion rule 8) nói "Bash tool đặt lại cwd mỗi lệnh" như sự thật trong khi báo cáo audit chỉ [Inference] và chỉ subagent mới bị đặt lại cwd (review cuối, nit; đã sửa 2ddc39bc)
