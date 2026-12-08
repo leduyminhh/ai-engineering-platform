@@ -27,6 +27,9 @@ export default async function run({ ok, ctx }) {
   ok(/trường chuỗi do bên ngoài nhập/.test(RB), 'AC1.2: điều kiện kích hoạt bao trùm trường chuỗi do bên ngoài nhập');
   ok(/thêm nhóm chỉ khi có bằng chứng xuyên nhiều domain/.test(RB) && !/không mở rộng theo domain/.test(RB), 'AC1.2: danh sách cố định, thêm nhóm chỉ khi có bằng chứng xuyên domain');
   ok(/chuẩn hoá chuỗi đầu vào[^\n]*không thêm câu thứ 5/.test(RB), 'AC1.3: bốn ca con hỏi chung một câu, không thêm câu thứ 5');
+  ok(/chuẩn hoá chuỗi đầu vào[\s\S]{0,400}clarify-core\.md/.test(read(`${SS}/references/elicitation.md`)), 'AC2.1: elicitation nêu nhóm chuẩn hoá chuỗi đầu vào và trỏ clarify-core.md');
+  ok(/\*\*Chuẩn hoá chuỗi đầu vào:\*\*[\s\S]{0,700}`N\/A`[\s\S]{0,60}lý do/.test(read(`${SS}/references/checklist.md`)), 'AC2.2: checklist có mục chặn chuẩn hoá chuỗi đầu vào, ca không áp dụng ghi N/A kèm lý do');
+  ok(/chuỗi do bên ngoài nhập[\s\S]{0,200}N\/A kèm lý do/.test(read('core/skills/artifact-templates/references/requirement.template.md')), 'AC2.3: template requirement có dòng hướng dẫn AC cho trường chuỗi ở biên');
   ok(/mặc định khuyến nghị[^\n]{0,120}`file:line`/.test(RB), 'AC1.1: mỗi ca một mặc định khuyến nghị dẫn file:line của code đã đọc');
   ok(/[Cc]ode đã trả lời[^\n]{0,80}không hỏi/.test(RB), 'AC1.1: ca code đã trả lời thì ghi thẳng vào brief, không hỏi');
   ok(/\[giả định\]\*\* kèm cơ sở/.test(RB), 'AC1.1: ca không có code vẫn có mặc định đánh dấu [giả định] kèm cơ sở');
