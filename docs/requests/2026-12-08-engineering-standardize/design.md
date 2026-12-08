@@ -1,6 +1,6 @@
 # Thiết kế: chuẩn hoá plugin engineering (nhóm, khung H2, routing, hợp đồng Kind)
 - Ngày: 2026-12-08
-- Trạng thái: approved
+- Trạng thái: in-progress
 - Requirement: [requirement.md](requirement.md)
 - ADR: [0007-core-owns-kind-contract.md](../../decisions/0007-core-owns-kind-contract.md) (Proposed)
 ## Vấn đề và lý do
