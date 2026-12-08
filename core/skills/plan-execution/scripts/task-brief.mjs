@@ -65,6 +65,15 @@ function withTddLine(taskText) {
   return [heading, `**TDD:** ${eff.value} (mặc định theo kind)`, ...rest].join('\n');
 }
 
+// Tóm tắt rule 8 và git-workflow cho worker: brief là thứ duy nhất subagent đọc chắc chắn, nên rule phải nằm trong đó.
+const WORKER_RULES = [
+  '**Quy tắc chạy lệnh (rule 8 của AGENTS.md):**',
+  '- Một lệnh Bash mỗi call, không `&&`; đổi thư mục bằng `git -C <dir> …` hoặc đường dẫn tuyệt đối, không `cd X && …`.',
+  '- Commit qua công cụ Skill `core:git-workflow` (gọi Skill trước commit đầu tiên); header tiếng Anh, `commit -F`.',
+  '- Không dòng `Co-Authored-By` trong commit hay PR.',
+  '',
+].join('\n');
+
 export function main(argv, deps) {
   const args = [...argv];
   const oi = args.indexOf('--out');
@@ -86,7 +95,7 @@ export function main(argv, deps) {
   const dir = outDir ?? resolveWorkspace(planFile, deps).dir;
   fs.mkdirSync(dir, { recursive: true });
   const out = path.join(dir, `task-${n}-brief.md`);
-  fs.writeFileSync(out, withTddLine(task));
+  fs.writeFileSync(out, `${withTddLine(task)}\n${WORKER_RULES}`);
   console.log(out);
   return 0;
 }
