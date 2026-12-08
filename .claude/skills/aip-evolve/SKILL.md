@@ -1,0 +1,61 @@
+---
+name: aip-evolve
+description: Gom evol.jsonl của từ hai project trở lên thành cụm lỗi của aip, tìm nguyên nhân từng cụm đầu bảng và đề xuất sửa cục bộ. Dùng khi người dùng muốn "gom lỗi của aip", "xem cụm lỗi", "tiến hoá aip từ dữ liệu project", "đề xuất sửa skill theo sự cố". Không dùng khi chỉ xem tiến độ request → core:aip-status; chấm lỗi của một lần chạy → core:plan-execution.
+---
+
+# aip-evolve
+
+Skill dự án, không ship: chỉ dùng trong repo aip, không nằm trong `build/` hay gói npm. Đầu vào là `docs/requests/*/evol.jsonl` của các project mẫu trên máy người dùng; schema xem `core/skills/plan-execution/references/evol-schema.md`.
+
+## Ranh giới
+
+- Chỉ đọc `<project>/docs/requests/*/evol.jsonl`; không đọc file khác của project và không chép file project vào repo.
+- Chỉ ghi `evolution/clusters.md`. Không sửa skill, hook, workflow hay eval khi chưa có người duyệt.
+- Không gửi dữ liệu project ra ngoài; project mẫu nằm trên máy người dùng.
+
+## Ba bước
+
+### 1. Gom cụm
+
+```bash
+node .claude/skills/aip-evolve/scripts/cluster.mjs report --project <dir> --project <dir>
+```
+
+Báo cáo liệt kê cụm xếp theo điểm (số sự cố × trọng số: critical 9, major 3, minor 1) và tỉ lệ bác theo loại. Loại có từ 4 sự cố trở lên và tỉ lệ bác trên 50% được đánh dấu "sửa định nghĩa trước khi tin cụm". Dòng sai schema bị bỏ và được đếm, không làm hỏng cả báo cáo. Dưới hai `--project` lệnh thoát 1.
+
+### 2. Tìm nguyên nhân
+
+Với mỗi cụm đầu bảng, mở skill, hook hoặc workflow mà `cause.id` trỏ tới và ghi `file:line` kèm bằng chứng từ sự cố. Cụm `<loại>:ngoai-aip` là `cause.id` không khớp tên artifact thật của repo aip: ghi nhận, không đề xuất sửa aip.
+
+### 3. Đề xuất sửa cục bộ
+
+- Ưu tiên gộp hoặc bỏ nội dung trùng, thừa trong đúng file đã tìm thấy. Không viết lại cả skill.
+- Kiểm chồng chéo sau khi sửa bằng `npm run overlap` (báo cáo tư vấn, không chặn).
+- Trình bày đề xuất dưới dạng thay đổi nhỏ để người duyệt đọc được từng dòng.
+
+## Ghi cụm
+
+Xem trước trước, ghi sau khi người dùng duyệt:
+
+```bash
+node .claude/skills/aip-evolve/scripts/cluster.mjs write --project <dir> --project <dir>
+node .claude/skills/aip-evolve/scripts/cluster.mjs write --project <dir> --project <dir> --yes
+```
+
+Không có `--yes` lệnh chỉ in bản xem trước. `--yes` ghi duy nhất `evolution/clusters.md`; mọi chuỗi từ project qua bộ lọc (bỏ tên project và băm của nó, đường dẫn, đoạn trong backtick, tên file lạ). Trạng thái `đóng` đã có được giữ khi ghi lại. Không sửa tay file này.
+
+## Đóng cụm
+
+```bash
+node .claude/skills/aip-evolve/scripts/cluster.mjs close <cụm> --ref <đường dẫn trong repo> --plugin <id>
+```
+
+Lệnh chỉ đóng khi đủ cả ba điều kiện; thiếu một điều thì thoát 1 và file giữ nguyên:
+
+- `<cụm>` có trong `evolution/clusters.md`.
+- `--ref` có thật và là một trong: `evals/<plugin>/<case>/prompt.md`, `test/*.mjs`, `core/hooks/scripts/*.mjs`, `*/scripts/check-request.mjs`.
+- `node scripts/eval-baseline.mjs compare --plugin <id>` thoát 0. Thoát 1 hoặc 2 đều coi là chưa đạt.
+
+## Mở brief nháp cho cụm được chọn
+
+Mỗi cụm người dùng chọn làm thì mở một brief nháp qua skill `core:brainstorming`. Người dùng quyết định cụm có đi tiếp thành request hay không; skill này không tự mở request.

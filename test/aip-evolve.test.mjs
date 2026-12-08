@@ -208,6 +208,17 @@ const { closeCluster } = mod;
   }
 }
 
+// AC4.1: skill dự án không vào danh sách build và không có trong build/ khi thư mục đó tồn tại.
+{
+  const list = spawnSync(process.execPath, [path.join(ROOT, 'cli', 'build.mjs'), '--list'], { cwd: ROOT, encoding: 'utf8' });
+  ok(list.status === 0 && !list.stdout.includes('aip-evolve'), 'AC4.1: node cli/build.mjs --list không in aip-evolve');
+  const BUILD = path.join(ROOT, 'build');
+  const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true })
+    .flatMap((e) => (e.isDirectory() ? [path.join(dir, e.name), ...walk(path.join(dir, e.name))] : [path.join(dir, e.name)]));
+  const hits = fs.existsSync(BUILD) ? walk(BUILD).map((p) => path.relative(BUILD, p)).filter((r) => r.includes('aip-evolve')) : [];
+  ok(hits.length === 0, `AC4.1: build/ không có đường dẫn chứa aip-evolve: ${hits.slice(0, 3).join(', ')}`);
+}
+
 if (fails.length) {
   for (const f of fails) console.error(`FAIL: ${f}`);
   console.error(`${pass} pass, ${fails.length} fail`);
