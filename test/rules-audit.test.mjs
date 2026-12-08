@@ -274,3 +274,21 @@ test('rules-audit AC2.6: package.json chạy test này trong npm test', () => {
   const pkg = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
   assert.ok(pkg.scripts.test.includes('node test/rules-audit.test.mjs'));
 });
+
+test('rules-audit AC2.8: subagent về project của phiên cha, repo lồng nhau chỉ đếm trailer một lần', () => {
+  const claudeDir = mk(`d${++seq}c`);
+  const P = mk(`d${seq}`, 'parentproj');
+  const C = mk(`d${seq}`, 'parentproj', 'childrepo');
+  mk(`d${seq}`, 'parentproj', 'pkg');
+  git(C, ['init', '-q']);
+  git(C, ['commit', '-q', '--allow-empty', '-F', '-'], 'feat: a\n\nCo-Authored-By: X <x@y.z>', '2026-11-10T10:00:00+00:00');
+  const tr = (slug, name, cwd, lines = []) => put(path.join(claudeDir, 'projects', slug, name), `${[JSON.stringify({ type: 'user', cwd, message: { content: 'hi' } }), ...lines].join('\n')}\n`);
+  tr('p', 's1.jsonl', P, [AIP_LINE]);
+  tr('p', path.join('s1', 'subagents', 'g1.jsonl'), path.join(P, 'pkg'));
+  tr('c', 's2.jsonl', C, [AIP_LINE]);
+
+  const report = JSON.parse(cli(['--claude-dir', claudeDir, '--author', 'Tester', '--since', '2026-11-04']).stdout);
+  assert.deepEqual(report.projects.map((p) => [p.name, p.sessions.main, p.sessions.sub]), [['parentproj', 1, 1], ['childrepo', 1, 0]]);
+  assert.deepEqual(report.projects.map((p) => p.trailers.before), [0, 1]);
+  assert.deepEqual(report.totals.trailers, { before: 1, after: 0, commits: 1 });
+});
