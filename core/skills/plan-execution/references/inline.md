@@ -24,7 +24,7 @@ trước `Task 1: start` (subagent part ghi `Ruling: cách chạy inline — sub
    làm theo step của brief. Chỉ task `DOCS`/`TOOLING` thuộc diện `không` (không có test sản phẩm) mới dùng lệnh kiểm
    chứng ghi trong task thay cho test.
 3. Chạy lệnh test hẹp của task, đọc đủ output và exit code. Không chạy full suite ở từng task.
-4. Commit qua `git-workflow`, một task ít nhất một commit. Task TDD `có`: commit test đỏ riêng trước
+4. Commit qua Skill `core:git-workflow` (gọi công cụ Skill trước commit đầu, gọi lại sau compact), một task ít nhất một commit. Task TDD `có`: commit test đỏ riêng trước
    (`test(<scope>): …`, chỉ stage file test), rồi commit code xanh. Hook pre-commit của repo chặn commit đỏ thì ghi `Ruling:` (nêu hook chặn) và gộp thành một commit; bằng chứng đỏ vẫn ghi vào dòng ledger ở bước 6.
 5. Vì không có review từng task, sau commit tự đối chiếu `git diff --name-only <BASE>..HEAD` với `**Files:**` của task: file
    ngoài danh sách là lệch plan, sửa bằng một commit mới (không amend) hoặc ghi `Ruling:`.
@@ -65,7 +65,7 @@ Khi nhóm Song song chọn Subagent (`task-loop.md`, "Chế độ part" bước 
 - Không hỏi cách chạy và không gọi `autonomy.mjs --set`: ghi `Ruling: cách chạy inline — subagent part — <chi phí nếu sai>` làm dòng `Ruling:` đầu tiên của ledger part.
 - Trước dòng `Ruling:` đầu tiên, tạo tiêu đề ledger part:
   `node <thư mục skill plan-execution>/scripts/ledger.mjs <plan part> "# Ledger — plan: <đường dẫn plan part>"`.
-- Tự commit từng task trên nhánh part qua `git-workflow`: đây là ngoại lệ của luật "agent không commit". Không push, không merge.
+- Tự commit từng task trên nhánh part qua Skill `core:git-workflow` (gọi công cụ Skill trước commit đầu): đây là ngoại lệ của luật "agent không commit". Không push, không merge.
   File message cho `git commit -F` đặt trong scratchpad hoặc thư mục tạm của phiên, không đặt trong worktree (file lạ
   trong worktree làm cây bẩn và cản dọn worktree).
 - Không cần `task-<n>-report.md`: dòng ledger inline (bước 6, có `tests:` và `red:` khi TDD `có`) là bằng chứng của task.
