@@ -21,7 +21,12 @@ export default async function run({ ok, ctx }) {
   const CC = read('core/skills/brainstorming/references/clarify-core.md');
   const RB = (CC.match(/^## Rà ca biên[^\n]*\n([\s\S]*?)(?=^## |(?![\s\S]))/m) || [, ''])[1];
   ok(RB !== '', 'AC1.1: clarify-core có mục "Rà ca biên"');
-  for (const g of ['làm tròn', 'biên dưới/trên', 'đầu vào rỗng', 'mốc thời gian', 'đếm đồng thời']) ok(RB.includes(g), `AC1.1: Rà ca biên nêu nhóm ${g}`);
+  for (const g of ['làm tròn', 'biên dưới/trên', 'đầu vào rỗng', 'mốc thời gian', 'đếm đồng thời', 'chuẩn hoá chuỗi đầu vào']) ok(RB.includes(g), `AC1.1: Rà ca biên nêu nhóm ${g}`);
+  for (const g of ['cắt khoảng trắng', 'thiếu khoá', 'đơn vị đếm độ dài', 'hoa/thường']) ok(RB.toLowerCase().includes(g), `AC1.1: nhóm chuẩn hoá chuỗi nêu ca con ${g}`);
+  ok(/rà đủ 6 nhóm/.test(RB), 'AC1.1: Rà ca biên có đúng 6 nhóm');
+  ok(/trường chuỗi do bên ngoài nhập/.test(RB), 'AC1.2: điều kiện kích hoạt bao trùm trường chuỗi do bên ngoài nhập');
+  ok(/thêm nhóm chỉ khi có bằng chứng xuyên nhiều domain/.test(RB) && !/không mở rộng theo domain/.test(RB), 'AC1.2: danh sách cố định, thêm nhóm chỉ khi có bằng chứng xuyên domain');
+  ok(/chuẩn hoá chuỗi đầu vào[^\n]*không thêm câu thứ 5/.test(RB), 'AC1.3: bốn ca con hỏi chung một câu, không thêm câu thứ 5');
   ok(/mặc định khuyến nghị[^\n]{0,120}`file:line`/.test(RB), 'AC1.1: mỗi ca một mặc định khuyến nghị dẫn file:line của code đã đọc');
   ok(/[Cc]ode đã trả lời[^\n]{0,80}không hỏi/.test(RB), 'AC1.1: ca code đã trả lời thì ghi thẳng vào brief, không hỏi');
   ok(/\[giả định\]\*\* kèm cơ sở/.test(RB), 'AC1.1: ca không có code vẫn có mặc định đánh dấu [giả định] kèm cơ sở');
