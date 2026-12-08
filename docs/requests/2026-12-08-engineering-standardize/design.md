@@ -145,3 +145,4 @@ Số đo routing (`node scripts/routing-score.mjs`, cộng đếm theo 15 id eng
 - Ngưỡng 56/20/44 của contract 82 có thể đỏ khi description plugin khác đổi — task review cuối — bỏ: hành vi chủ ý, là AC3.1/AC3.4/AC3.6
 - Comment thừa ở `tableAfter` của contract 82, ADR-0007 trích số dòng `AGENTS.template.md:112` và `workflows/R34` — task review cuối — sửa ngay (đã sửa 4fd28089)
 - Tên mục "Quan hệ với các skill khác" ở `workflows/feature/references/task-breakdown.md:22` vẫn ngắt dòng — task review cuối — bỏ: chỉ định dạng; đổi nội dung chiếu ra cần bump workflows thêm lần nữa
+- `core/skills/plan-execution/references/kinds.md:7` nhắc `engineering-task-breakdown` không kèm "khi đã cài" — tự rà soát bước 1 — bỏ: câu chỉ nêu nguồn thứ tự lát dọc, không phải chỗ core trả lời bằng skill engineering mà workflows/R35 đòi "khi đã cài"
