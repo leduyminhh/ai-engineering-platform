@@ -1,8 +1,10 @@
 #!/usr/bin/env node
 // Gom evol.jsonl của nhiều project thành cụm lỗi của aip. Chỉ đọc <project>/docs/requests/*/evol.jsonl, không chép file nào vào repo aip.
-// Cách dùng: cluster.mjs report --project <dir> --project <dir>. Thoát 0; 1 khi dưới hai project hoặc lỗi.
+// Cách dùng: cluster.mjs report|write --project <dir> --project <dir> [--yes] | close <cụm> --ref <đường dẫn> --plugin <id>.
+// Thoát 0; 1 khi dưới hai project, lỗi, hoặc close không đủ điều kiện.
 import fs from 'node:fs';
 import path from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { buildRepoFiles, sanitizeText } from './sanitize.mjs';
@@ -168,11 +170,37 @@ export function writeClusters({ root, report, yes, target = CLUSTERS_FILE }) {
   return { path: file, preview, written: true };
 }
 
+// Bằng chứng đóng cụm: một ca eval, hoặc một check tất định (file test, hook, check-request.mjs).
+const CLOSE_REF_RE = [/^evals\/[^/]+\/[^/]+\/prompt\.md$/, /^test\/.+\.mjs$/, /^core\/hooks\/scripts\/[^/]+\.mjs$/, /(^|\/)scripts\/check-request\.mjs$/];
+
+const defaultRun = (cmd) => spawnSync(cmd[0] === 'node' ? process.execPath : cmd[0], cmd.slice(1), { cwd: ROOT, stdio: 'inherit' });
+
+export function closeCluster({ root, clusterId, ref, plugin, run = defaultRun }) {
+  const rel = String(ref ?? '').split('\\').join('/');
+  const abs = path.resolve(root, rel);
+  if (path.relative(root, abs).startsWith('..') || path.isAbsolute(rel)) return { closed: false, reason: `ref nằm ngoài repo: ${ref}` };
+  if (!CLOSE_REF_RE.some((re) => re.test(rel))) return { closed: false, reason: `ref phải là evals/<plugin>/<case>/prompt.md, file test, hook hoặc check-request.mjs: ${ref}` };
+  if (!fs.existsSync(abs)) return { closed: false, reason: `ref không tồn tại: ${ref}` };
+  const file = path.join(root, ...CLUSTERS_FILE.split('/'));
+  const text = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '';
+  const row = parseClusterRows(text).find((r) => r.id === clusterId);
+  if (!row) return { closed: false, reason: `không có cụm ${clusterId} trong ${CLUSTERS_FILE}` };
+  if (!plugin) return { closed: false, reason: 'thiếu --plugin cho eval-baseline compare' };
+  const { status } = run(['node', 'scripts/eval-baseline.mjs', 'compare', '--plugin', plugin]);
+  if (status !== 0) return { closed: false, reason: `eval-baseline compare thoát ${status}, cần thoát 0` };
+  const esc = clusterId.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  fs.writeFileSync(file, text.replace(new RegExp(`^(\\| ${esc} \\|.*\\| )(?:mở|đóng)( \\|)$`, 'm'), '$1đóng$2'));
+  return { closed: true };
+}
+
 function parseArgs(argv) {
-  const args = { cmd: argv[0], projects: [], yes: false };
+  const args = { cmd: argv[0], projects: [], yes: false, positional: [] };
   for (let i = 1; i < argv.length; i++) {
     if (argv[i] === '--project') args.projects.push(argv[++i]);
     else if (argv[i] === '--yes') args.yes = true;
+    else if (argv[i] === '--ref') args.ref = argv[++i];
+    else if (argv[i] === '--plugin') args.plugin = argv[++i];
+    else if (!argv[i].startsWith('--')) args.positional.push(argv[i]);
     else throw new Error(`đối số lạ: ${argv[i]}`);
   }
   return args;
@@ -181,7 +209,13 @@ function parseArgs(argv) {
 export function main(argv, { out = console.log, err = console.error } = {}) {
   let args;
   try { args = parseArgs(argv); } catch (e) { err(e.message); return 1; }
-  if (!['report', 'write'].includes(args.cmd)) { err('Cách dùng: cluster.mjs report|write --project <dir> --project <dir> [--yes]'); return 1; }
+  if (args.cmd === 'close') {
+    const res = closeCluster({ root: ROOT, clusterId: args.positional[0], ref: args.ref, plugin: args.plugin });
+    if (!res.closed) { err(`Không đóng: ${res.reason}`); return 1; }
+    out(`Đã đóng ${args.positional[0]} trong ${CLUSTERS_FILE}.`);
+    return 0;
+  }
+  if (!['report', 'write'].includes(args.cmd)) { err('Cách dùng: cluster.mjs report|write --project <dir> --project <dir> [--yes] | close <cụm> --ref <đường dẫn> --plugin <id>'); return 1; }
   if (args.projects.length < 2 || args.projects.some((p) => !p)) { err('Cần ít nhất hai --project.'); return 1; }
   const data = readProjects(args.projects);
   const report = { ...data, ...clusterIncidents(data.projects) };
