@@ -40,4 +40,6 @@ Không ảnh hưởng: <lý do>
 ## Rủi ro và câu hỏi mở
 <...>
 ## Minor còn mở
-<tuỳ chọn, bỏ mục này khi không có minor; mỗi dòng là một `minor (deferred)` của ledger (`ledger.mjs <plan.md> --minors`), giữ `— task <n>`, thêm `(đã sửa <hash>)` nếu đã sửa ở vòng review cuối>
+<tuỳ chọn, bỏ mục này khi đã phân loại hết; chỉ chứa minor chưa phân loại, mỗi dòng là một `minor (deferred)` của ledger (`ledger.mjs <plan.md> --minors`), giữ `— task <n>`, thêm `(đã sửa <hash>)` nếu đã sửa ở vòng review cuối>
+## Minor đã phân loại (<yyyy-mm-dd>)
+<tuỳ chọn, cùng ngày với lúc phân loại; mỗi dòng `- <mô tả> — task <n> — <kết quả>`, kết quả ∈ `sửa ngay (đã sửa <hash>)` | `gộp follow-up F<n> (<tên nhóm>)` | `bỏ: <lý do>` (quy trình ở `plan-execution/references/minor-triage.md`)>
