@@ -67,7 +67,7 @@ export default async function run({ ok, ctx }) {
 
   // AC1.3: khoá bashChainWarn qua seam config; chỉ `false` thật mới tắt
   const bash = (command) => ({ tool_name: 'Bash', cwd: '.', tool_input: { command } });
-  const w = (config) => mod.chainWarning?.(bash('cd x && ls'), { config });
+  const w = (config) => mod.chainWarning?.(bash('cd x && ls'), { config, reader: () => null });
   ok(typeof mod.chainWarning === 'function', 'AC1.3: guard-bash xuất chainWarning');
   ok(w({ bashChainWarn: false }) === null, 'AC1.3: bashChainWarn false → tắt');
   ok(typeof w({ bashChainWarn: true }) === 'string' && typeof w({}) === 'string' && typeof w({ bashChainWarn: 'false' }) === 'string',
