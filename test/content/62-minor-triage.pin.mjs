@@ -22,4 +22,18 @@ export default async function run({ ok, ctx }) {
     'AC1.3: minor-triage.md có Mục lục, ba kết quả (bỏ:, sửa ngay, gộp follow-up) và số liệu gốc 78/34/25/19');
   ok(template.includes('## Minor còn mở') && template.includes('## Minor đã phân loại'),
     'AC1.4: design.template.md có hai mục Minor còn mở và Minor đã phân loại');
+
+  const scopeFiles = [
+    ['CLAUDE.md'],
+    ['README.md'],
+    ['README_VI.md'],
+    ['docs', 'specs', 'README.md'],
+    ['core', 'skills', 'artifact-templates', 'references', 'docs-conventions.md'],
+    ['core', 'skills', 'artifact-templates', 'SKILL.md'],
+  ];
+  const stale = scopeFiles.filter((p) => count(read(...p), 'W1–W28') > 0).map((p) => p.join('/'));
+  ok(stale.length === 0, `AC3.2: không còn "W1–W28" ở các file phạm vi (lệch: ${stale.join(', ') || 'không'})`);
+  ok(read('core', 'skills', 'artifact-templates', 'references', 'docs-conventions.md').includes('W29')
+    && read('core', 'skills', 'artifact-templates', 'SKILL.md').includes('W29'),
+    'AC3.2: docs-conventions.md và artifact-templates/SKILL.md mô tả W29');
 }
