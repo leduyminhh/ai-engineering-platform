@@ -74,14 +74,14 @@ Thêm một câu vào mục chọn model (gần dòng 15–48; builder chọn ch
 ### E. Tài liệu
 - `docs/aip-gate.md` và `docs/aip-gate_VI.md`: thêm hàng `bashChainWarn` vào bảng khoá và một đoạn ngắn "Bash `&&` warning" nêu hành vi (chỉ cảnh báo, kênh `additionalContext`, chỉ tool Bash, bỏ qua nháy/heredoc/`$()`/cấu trúc), cách tắt, ví dụ `{"bashChainWarn": false}`.
 - `CLAUDE.md` (dòng mô tả `Hooks`): thêm `bashChainWarn` vào danh sách khoá của `guard-bash` nếu builder thấy dòng đó liệt kê khoá theo hook; không viết lại đoạn.
-- `docs/specs/hooks-gates/spec.md`: thêm R26, sửa R20 (20 khoá, thêm hàng bảng), thêm một dòng vào "Phạm vi" (làm ở bước kết thúc nhánh).
+- `docs/specs/hooks-gates/spec.md`: thêm R27, sửa R20 (20 khoá, thêm hàng bảng), thêm một dòng vào "Phạm vi" (làm ở bước kết thúc nhánh).
 
 ### F. Test
 `test/contract/99-bash-chain-warn.contract.mjs` (tệp mới, cùng khuôn các `99-*`), AC1.1–AC1.5 theo bảng dưới. Test chạy tiến trình `node guard-bash.mjs` thật với `cwd` là thư mục tạm ngoài git (không có cấu hình) cho ca đầu-cuối; ca khoá tắt dùng seam `config`. Sửa số khoá 19 → 20 ở `test/contract/98-gate-file.contract.mjs`.
 ### Phiên bản
 `core/.manifest.json` 1.40.2 → 1.41.0 (khoá mới, hook đổi hành vi); `node cli/lib/versions.mjs --lock` sau build.
 ## Ảnh hưởng spec
-- hooks-gates: thêm R26, đổi R20
+- hooks-gates: thêm R27, đổi R20
 ## Ngoài phạm vi và anti-goal
 - Chuyển `ask`/`deny`, ngưỡng theo số lệnh, danh sách ngoại lệ (`git add && git commit`): sau, dựa trên số đo của chế độ cảnh báo.
 - Cảnh báo cho PowerShell; cảnh báo `;`, `||` hay `|`; cảnh báo `&&` trong chuỗi con của `bash -c`/`eval`.

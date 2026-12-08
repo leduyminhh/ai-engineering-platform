@@ -161,6 +161,10 @@ export default async function run({ ok, ctx }) {
     const out = byPath(claudeAdapter.build([{ ...fxPlugin, agents: [ag] }], { marketplace: fxMk, core: { ...fxCore, hooksDir: path.join(CORE_DIR, 'hooks') } }));
     const lock = JSON.parse((out.get('plugins/core/hooks/scope-lock.json') || { content: '{}' }).content);
     ok(JSON.stringify(lock['fx-writer']) === '["docs/**"]', 'adapter: sinh scope-lock.json từ writeScope');
+    const { baselineDigest, extractBaselineBlock } = await import(pathToFileURL(path.join(ctx.REPO_ROOT, 'cli', 'lib', 'managed-block.mjs')).href);
+    const baselineJson = JSON.parse((out.get('plugins/core/hooks/baseline.json') || { content: '{}' }).content);
+    const tplBlock = extractBaselineBlock(fs.readFileSync(path.join(CORE_DIR, 'agents', 'AGENTS.template.md'), 'utf8'));
+    ok(baselineJson.sha256 === baselineDigest(tplBlock), 'rules-audit-tool AC1.3: adapter sinh hooks/baseline.json = băm khối template');
     ok(!(out.get('plugins/fx/agents/fx-writer.md') || { content: '' }).content.includes('writeScope'), 'adapter: không ghi writeScope vào agent .md');
     const { checkAgentTools } = ctx;
     ok(checkAgentTools({ mode: 'read-only', skills: [], tools: [], writeScope: ['docs/**'] }).length === 1
@@ -937,6 +941,68 @@ export default async function run({ ok, ctx }) {
       'AC1.2: resume/fork không có bootstrap, cảnh báo nguội vẫn như cũ');
     ok(!start(handoff, { cfg: { bootstrapInject: false } }).includes('using-aip') && start(handoff, { cfg: { bootstrapInject: false } }).length === 9000,
       'AC1.2: tắt bootstrap thì handoff giữ nguyên ngân sách 9000');
+  }
+  // Request 2026-12-08-rules-audit-tool: SessionStart nhắc khi khối baseline trong AGENTS.md khác băm do build sinh
+  {
+    const { pathToFileURL, CORE_DIR, REPO_ROOT, claudeDir } = ctx;
+    const ss = await import(pathToFileURL(path.join(CORE_DIR, 'hooks', 'scripts', 'session-start.mjs')).href);
+    const { baselineDigest, extractBaselineBlock } = await import(pathToFileURL(path.join(REPO_ROOT, 'cli', 'lib', 'managed-block.mjs')).href);
+    const T0 = Date.UTC(2026, 0, 10);
+    const abs = (p) => path.resolve('/repo', p);
+    const BEGIN = '<!-- AI-ENGINEERING:BEGIN AGENTS_BASELINE -->';
+    const END = '<!-- AI-ENGINEERING:END AGENTS_BASELINE -->';
+    const NOTE = 'aip: khối baseline trong AGENTS.md khác bản của plugin core; chạy "aip init" (nếu plugin cũ hơn, "aip update" trước).';
+    const fresh = `${BEGIN}\nrule mới\n${END}`;
+    const stale = `# P\n${BEGIN}\nrule cũ\n${END}\n`;
+    const fake = (files, cfg, over = {}) => {
+      const m = new Map(Object.entries(files).map(([k, v]) => [abs(k), v]));
+      return {
+        readFile: (p) => { const f = m.get(p); if (!f) throw new Error('ENOENT'); return f.text; },
+        existsSync: (p) => m.has(p) || [...m.keys()].some((k) => k.startsWith(p + path.sep)),
+        statSync: (p) => ({ mtimeMs: m.get(p).mtime }),
+        readdirSync: (p) => [...new Set([...m.keys()].filter((k) => k.startsWith(p + path.sep)).map((k) => k.slice(p.length + 1).split(path.sep)[0]))],
+        now: () => T0 + 3600000,
+        loadConfig: () => cfg, loadGate: () => null, gitRoots: () => null,
+        baselineFile: abs('hooks/baseline.json'), isLink: () => false, ...over,
+      };
+    };
+    const start = (files, { source = 'startup', cfg = null, over } = {}) =>
+      ss.decide({ hook_event_name: 'SessionStart', source, cwd: '/repo' }, fake(files, cfg, over))?.additionalContext ?? null;
+    const base = { 'hooks/baseline.json': { text: JSON.stringify({ sha256: baselineDigest(fresh) }) } };
+    const withAgents = (text) => ({ ...base, 'AGENTS.md': { text } });
+    const plain = start({});
+
+    for (const source of ['startup', 'clear', 'compact']) {
+      ok(start(withAgents(stale), { source }) === `${NOTE}\n\n${plain}`,
+        `rules-audit-tool AC1.4: ${source} với khối lệch → đúng một dòng nhắc aip init, đứng trước bootstrap`);
+    }
+    ok(NOTE.length <= 220 && (start(withAgents(stale)).match(/aip init/g) || []).length === 1, 'rules-audit-tool AC1.4: dòng nhắc ≤ 220 ký tự, chỉ nhắc một lần');
+    const longHandoff = { 'docs/requests/2026-01-01-a/handoff.md': { text: '# Bàn giao\n' + 'x'.repeat(20000), mtime: T0 } };
+    const withNote = start({ ...withAgents(stale), ...longHandoff });
+    ok(withNote.length <= 9000 && withNote.startsWith(NOTE), 'rules-audit-tool AC1.4: dòng nhắc trừ vào ngân sách, tổng vẫn ≤ 9000');
+
+    const silent = [
+      ['khối khớp', withAgents(`# P\n${fresh}\n`)],
+      ['khối khớp, file CRLF', withAgents(`# P\r\n${fresh.replace(/\n/g, '\r\n')}\r\n`)],
+      ['AGENTS.md không có khối', withAgents('# P\n')],
+      ['marker hỏng', withAgents(`${BEGIN}\nrule\n`)],
+      ['không có AGENTS.md', base],
+      ['thiếu baseline.json', { 'AGENTS.md': { text: stale } }],
+      ['baseline.json hỏng', { 'hooks/baseline.json': { text: '{bad' }, 'AGENTS.md': { text: stale } }],
+    ];
+    for (const [name, files] of silent) ok(start(files) === plain, `rules-audit-tool AC1.5: ${name} → đầu ra y hệt không có kiểm baseline`);
+    ok(start(withAgents(stale), { over: { isLink: () => true } }) === plain, 'rules-audit-tool AC1.5: AGENTS.md là symlink → im lặng');
+    ok(start(withAgents(stale), { cfg: { bootstrapInject: false } }) === null, 'rules-audit-tool AC1.5: bootstrapInject false → không có dòng nhắc');
+    ok(start(withAgents(stale), { source: 'resume' }) === null, 'rules-audit-tool AC1.5: source resume → không có dòng nhắc');
+
+    const tplText = fs.readFileSync(path.join(CORE_DIR, 'agents', 'AGENTS.template.md'), 'utf8');
+    const want = baselineDigest(extractBaselineBlock(tplText));
+    ok(ss.baselineDigestOf?.(tplText) === want && ss.baselineDigestOf?.(tplText.replace(/\r?\n/g, '\r\n')) === want && ss.baselineDigestOf?.('không có marker') === null,
+      'rules-audit-tool AC1.4: băm của hook trên template thật (LF và CRLF) bằng baselineDigest của managed-block');
+    if (fs.existsSync(claudeDir)) {
+      const built = JSON.parse(fs.readFileSync(path.join(claudeDir, 'plugins', 'core', 'hooks', 'baseline.json'), 'utf8'));
+      ok(built.sha256 === want, 'rules-audit-tool AC1.3: build/claude/plugins/core/hooks/baseline.json = băm khối template hiện tại');
+    }
   }
   // Công tắc allowEnvFiles: mở .env theo project, khoá/credentials vẫn bị chặn
   {

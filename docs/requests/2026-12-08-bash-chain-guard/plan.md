@@ -21,7 +21,7 @@
 | `core/skills/plan-execution/references/model-routing.md` | một câu về `haiku` kèm số đo | Task 3 |
 | `docs/aip-gate.md`, `docs/aip-gate_VI.md` | hàng bảng khoá và đoạn cách dùng, cách tắt | Task 3 |
 | `README.md`, `README_VI.md`, `CLAUDE.md` | một câu về cảnh báo ở mục Hooks (nếu mục đó liệt kê hành vi `guard-bash`) | Task 3 |
-| `docs/specs/hooks-gates/spec.md` | R26 mới, R20 đổi (20 khoá), dòng Phạm vi | Task 4 |
+| `docs/specs/hooks-gates/spec.md` | R27 mới, R20 đổi (20 khoá), dòng Phạm vi | Task 4 |
 | `core/.manifest.json`, `plugins/_versions.lock.json` | bump 1.41.0 và khoá phiên bản | Task 5 |
 
 ## Global Constraints
@@ -108,10 +108,10 @@
 
 **Interfaces:**
 - Consumes: hành vi đã chốt ở Task 1.
-- Produces: `hooks-gates/R26` mới; R20 đổi.
+- Produces: `hooks-gates/R27` mới; R20 đổi.
 
-- [ ] **Step 1:** thêm dòng "Gồm: cảnh báo `&&` ở mức cao nhất của `guard-bash` và khoá `bashChainWarn` (R20, R26) — do request `2026-12-08-bash-chain-guard` thêm." vào mục Phạm vi (trước dòng "Không gồm"); thêm `**hooks-gates/R26**` mô tả: điều kiện cảnh báo (tool Bash, `&&` ở mức cao nhất, bỏ qua nháy/heredoc/`$( )`/`[[ ]]`/thân `if`/`for`/`while`/`case`), đầu ra `additionalContext` không kèm `permissionDecision`, không in khi `decide` đã có quyết định, khoá `bashChainWarn` tắt, fail-open, `[Unverified]` việc `additionalContext` tới model; Nguồn: link design của request (thêm) và test `99-bash-chain-warn.contract.mjs`. Sửa R20: "19 khoá" → "20 khoá", thêm hàng `bashChainWarn | boolean | any | bật` vào bảng, thêm `(đổi)` link request vào Nguồn.
-- [ ] **Step 2:** chạy `node core/skills/artifact-templates/scripts/check-request.mjs docs/requests/2026-12-08-bash-chain-guard/` (mục `## Ảnh hưởng spec` khớp: thêm R26, đổi R20) và `node test/validate.mjs --only living-spec`.
+- [ ] **Step 1:** thêm dòng "Gồm: cảnh báo `&&` ở mức cao nhất của `guard-bash` và khoá `bashChainWarn` (R20, R27) — do request `2026-12-08-bash-chain-guard` thêm." vào mục Phạm vi (trước dòng "Không gồm"); thêm `**hooks-gates/R27**` mô tả: điều kiện cảnh báo (tool Bash, `&&` ở mức cao nhất, bỏ qua nháy/heredoc/`$( )`/`[[ ]]`/thân `if`/`for`/`while`/`case`), đầu ra `additionalContext` không kèm `permissionDecision`, không in khi `decide` đã có quyết định, khoá `bashChainWarn` tắt, fail-open, `[Unverified]` việc `additionalContext` tới model; Nguồn: link design của request (thêm) và test `99-bash-chain-warn.contract.mjs`. Sửa R20: "19 khoá" → "20 khoá", thêm hàng `bashChainWarn | boolean | any | bật` vào bảng, thêm `(đổi)` link request vào Nguồn.
+- [ ] **Step 2:** chạy `node core/skills/artifact-templates/scripts/check-request.mjs docs/requests/2026-12-08-bash-chain-guard/` (mục `## Ảnh hưởng spec` khớp: thêm R27, đổi R20) và `node test/validate.mjs --only living-spec`.
 
 ### Task 5: Phiên bản, khoá và kiểm toàn bộ
 **Kind:** TOOLING

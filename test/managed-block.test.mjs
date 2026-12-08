@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
-import { mergeManagedBlock, removeManagedBlock, hasOnlyWhitespace, importsAgentsMd, extractBaselineBlock } from "../cli/lib/managed-block.mjs";
+import { mergeManagedBlock, removeManagedBlock, hasOnlyWhitespace, importsAgentsMd, extractBaselineBlock, baselineStatus, baselineDigest } from "../cli/lib/managed-block.mjs";
 
 const BEGIN = "<!-- AI-ENGINEERING:BEGIN AGENTS_BASELINE -->";
 const END = "<!-- AI-ENGINEERING:END AGENTS_BASELINE -->";
@@ -79,3 +79,21 @@ test("baseline-init AC1.1: extractBaselineBlock trả vùng BEGIN..END của tem
   assert.equal(tpl.indexOf(block), tpl.indexOf(BEGIN));
   assert.throws(() => extractBaselineBlock("# không có marker\n"), /marker/);
 });
+
+test("rules-audit-tool AC1.1: baselineStatus trả current/stale/none/broken, chênh CRLF không tính", () => {
+  const block = `${BEGIN}\nMỚI\nDòng hai\n${END}`;
+  assert.equal(baselineStatus(`TOP\n${block}\nBOTTOM\n`, block), "current");
+  assert.equal(baselineStatus(`TOP\r\n${block.replace(/\n/g, "\r\n")}\r\n`, block), "current");
+  assert.equal(baselineStatus(`${BEGIN}\nMỚI\n${END}\n`, block), "stale");
+  assert.equal(baselineStatus("# AGENTS.md không có khối\n", block), "none");
+  assert.equal(baselineStatus(`${BEGIN}\nMỚI\n`, block), "broken");
+  assert.equal(baselineStatus(`${END}\n${BEGIN}`, block), "broken");
+});
+
+test("rules-audit-tool AC1.1: baselineDigest giống nhau cho LF và CRLF, đổi một ký tự thì khác", () => {
+  const block = `${BEGIN}\nMỚI\n${END}`;
+  assert.match(baselineDigest(block), /^[0-9a-f]{64}$/);
+  assert.equal(baselineDigest(block), baselineDigest(block.replace(/\n/g, "\r\n")));
+  assert.notEqual(baselineDigest(block), baselineDigest(block.replace("MỚI", "MỚi")));
+});
+

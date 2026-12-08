@@ -30,8 +30,8 @@ and state the assumption.
    and residual risk. Never present unverified output as fact.
 7. **Comments are documentation, not narration.** Follow **Comments** below. Never narrate what the
    code already expresses; explain *why* only when the gate passes.
-8. **One Bash command per call.** No `&&` chains: the permission prompt shows the whole chain, so the
-   user cannot review each step.
+8. **One Bash command per call.** No `&&` (the user reviews each step); use `git -C <dir> …`
+   or an absolute path, never `cd X && …`.
 
 > **Long / ambiguous tasks:** state the success condition (command + expected result) up front; checkpoint after
 > plan/edit/verify/publish; read narrowly (`grep`, line ranges).

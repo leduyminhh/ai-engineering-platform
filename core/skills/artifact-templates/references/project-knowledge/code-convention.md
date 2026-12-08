@@ -33,7 +33,7 @@ Bỏ khối này khi chép template ra dùng.
 - Linter: <vd ESLint / golangci-lint / Ruff / Checkstyle> — config: `<đường dẫn>`.
 - Lệnh chạy: `<lệnh format>` và `<lệnh lint>`.
 - Quy ước cơ bản: indent <space/tab + size>, max line <n>, trailing comma <...>, quote <...>.
-- Bắt buộc chạy format + lint TRƯỚC commit; CI chặn nếu fail (xem CONTRIBUTING.md).
+- Bắt buộc chạy format + lint TRƯỚC commit; CI chặn nếu fail.
 
 ## 3. Cấu trúc file & module
 - Tuân theo phân tầng kiến trúc của dự án (xem architecture.md / source-structure.md). KHÔNG gọi ngược tầng.
