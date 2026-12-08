@@ -16,7 +16,7 @@ export const STRICT = [
 export const BROAD = [
   ...STRICT,
   { name: 'ipv4', re: /\b(?:\d{1,3}\.){3}\d{1,3}\b/g },
-  // Khớp cả UUID và slug dài có số; lọc thừa được chấp nhận (design, Quyết định 17).
+  // Khớp cả UUID và slug dài có số; lọc thừa được chấp nhận (design, mục Lọc bí mật).
   { name: 'long-alnum', re: /\b(?=[\w-]*\d)(?=[\w-]*[A-Za-z])[\w-]{32,}\b/g },
 ];
 
