@@ -21,7 +21,10 @@ Kiểm `project-knowledge/quality-bar.md` ở gốc repo trước mọi bước 
 - **Có file nhưng thiếu `## Lệnh kiểm`:** ghi vào evidence rằng file thiếu mục, dò lệnh theo mục dưới để dùng ngay.
   Không ghi đè file.
 - **Không có file:** dò theo mục dưới. Điểm đọc hỏi được (cột "Hỏi thẻ" của bảng "Ai đọc file" là "Có"): hỏi một thẻ rồi ghi file.
-  Điểm đọc không hỏi (Bước 1 baseline, `engineering-plan-writing`, subagent): không ghi file, chỉ ghi lệnh dò vào evidence.
+  Điểm đọc không hỏi:
+  - Bước 1 baseline (feature và bugfix): dò, không ghi file, ghi lệnh dò vào evidence.
+  - `engineering-plan-writing`: dò, không ghi file, ghi `[giả định]` vào step.
+  - Subagent: không dò, không ghi file, dùng lệnh đã có trong plan và brief.
 
 ## Dò lệnh và ngưỡng
 
