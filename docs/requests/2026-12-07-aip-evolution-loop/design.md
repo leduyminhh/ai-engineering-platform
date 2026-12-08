@@ -147,6 +147,12 @@ Chép từ ledger; chờ người dùng xác nhận ở G3:
 - Review cuối, sửa ở `300b4a3a`: R11 của spec `cli-wizard` và README nêu tab thứ năm; trả lại dòng trống trước mục Hooks của `CLAUDE.md`.
 - Review cuối, bác có bằng chứng: `readClusters` đọc qua `readText`, hàm này đã bỏ `\r`, nên file CRLF vẫn đọc đúng.
 - Chuyển G3, ngoài design: lọc thêm bí mật (token, JWT, `password=`, IP) và giới hạn độ dài `proposal`/`evidence`; biến thể tên project (`alpha_shop`, tên khác); cách hiểu AC4.5 (ref không lưu và không gắn với cụm hay `--plugin`).
+- Người dùng chốt ở G3 (2026-12-08): giữ cách hiểu hiện tại, ba mục trên là follow-up cho request sau. Tự rà soát: 0 sự cố của aip; bốn nghi vấn của lượt quét không tái hiện thành bug (CRLF thử bằng test, xanh trên code cũ vì `$` cờ `m` khớp trước `\r`).
+
+## Follow-up
+- Lọc bí mật trong `evidence`/`proposal` (token, JWT, `password=`, IP) và giới hạn độ dài trước khi lọc.
+- Biến thể tên project (`alpha_shop`, chữ hoa/thường) và băm của các biến thể đó.
+- AC4.5: lưu ref theo từng cụm và gắn `--plugin` với ref (đổi định dạng bảng `clusters.md` và giao diện `cluster.mjs`↔`review.mjs`).
 
 ## Minor còn mở
 Part 01:
