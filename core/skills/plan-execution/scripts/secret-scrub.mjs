@@ -5,9 +5,9 @@
 export const STRICT = [
   // Khớp cả khối tới dòng END (hoặc hết chuỗi khi bị cắt) để thân khoá không lọt ra ngoài.
   { name: 'private-key', re: /-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z ]*PRIVATE KEY-----|$)/g },
-  { name: 'jwt', re: /eyJ[\w-]{5,}\.[\w-]{5,}\.[\w-]{5,}/g },
+  { name: 'jwt', re: /(?<![\w-])eyJ[\w-]{5,}\.[\w-]{5,}\.[\w-]{5,}/g },
   { name: 'bearer', re: /Bearer\s+[\w.~+/=-]{8,}/g },
-  { name: 'key-assignment', re: /(?:password|passwd|pwd|secret|token|api[_-]?key)\s*[:=]\s*\S+/gi },
+  { name: 'key-assignment', re: /(?:password|passwd|pwd|secret|token|api[_-]?key)["']?\s*[:=]\s*\S+/gi },
   // sk/pk/gh*/xox* phải có dấu nối ngay sau tiền tố, nếu không sẽ khớp từ thường như "skill-creator".
   { name: 'token-prefix', re: /\b(?:(?:sk|pk|ghp|gho|ghs|github_pat|xox[abprs])[_-]|AKIA|AIza)[\w-]{8,}/g },
   { name: 'url-credentials', re: /:\/\/[^/\s:@]+:[^/\s@]+@/g },

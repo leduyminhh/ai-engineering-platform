@@ -207,8 +207,11 @@ function resolveOut(out) {
   let st = null;
   try { st = fs.lstatSync(abs); } catch { /* chưa có file: hợp lệ */ }
   // Symlink treo không giải được bằng realpath mà writeFileSync vẫn đi theo, có thể vào repo: từ chối mọi symlink.
-  if (st && (st.isSymbolicLink() || !st.isFile())) return null;
-  try { return path.join(fs.realpathSync.native(path.dirname(abs)), path.basename(abs)); } catch { return null; }
+  if (st && (st.isSymbolicLink() || !st.isFile() || st.nlink > 1)) return null;
+  let resolved;
+  try { resolved = path.join(fs.realpathSync.native(path.dirname(abs)), path.basename(abs)); } catch { return null; }
+  // realpath của cha UNC trả dạng \\host\C$\… không so được với gốc repo dạng C:\…: từ chối mọi đích UNC.
+  return process.platform === 'win32' && resolved.startsWith('\\\\') ? null : resolved;
 }
 const cmpKey = (p) => (process.platform === 'win32' ? p.toLowerCase() : p);
 const isInside = (child, root) => {
@@ -252,7 +255,7 @@ export function main(argv, deps = {}) {
   const res = scan({ requestDir, claudeDir: claudeDir || process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude'), mainRoot });
   const json = `${JSON.stringify(res, null, 2)}\n`;
   if (!target) stdout(json);
-  else try { fs.writeFileSync(target, json); } catch (e) { return fail(`--out không ghi được: ${e.code ?? e.message}`); }
+  else try { fs.writeFileSync(target, json, { mode: 0o600 }); } catch (e) { return fail(`--out không ghi được: ${e.code ?? e.message}`); }
   return 0;
 }
 
