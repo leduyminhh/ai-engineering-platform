@@ -1,6 +1,6 @@
 # Thiết kế: phát hiện khối baseline cũ và công cụ đo tuân thủ rule
 - Ngày: 2026-12-08
-- Trạng thái: draft — chờ duyệt G1
+- Trạng thái: merged 679cee08
 - Requirement: không có (AC nằm trong file này)
 
 ## Vấn đề và lý do
@@ -175,3 +175,16 @@ Node thuần, không phụ thuộc, chỉ đọc; theo mẫu `scripts/ledger-met
 - Bảng baseline là số tại thời điểm chạy: sau đó nhiều project được `aip init` hàng loạt (reviewer thấy `stale` lên 23 lúc chạy lại), không phải do công cụ, [Inference] do phiên hoặc người dùng khác.
 - Không so được các chỉ số R2, R4, R6 vì công cụ không đo (đã ghi trong `--help`).
 - Chưa chạy trên Linux hoặc macOS.
+
+## Minor còn mở
+
+- `--since` lọc theo mtime file, không theo timestamp sự kiện, nên hàng `&&` chưa nạp và skill-first lệch mục 7; có đổi sang timestamp sự kiện hay không là quyết định của người duyệt — review cuối.
+- Thiếu `git config user.name` thì trailer và commit đếm mọi tác giả mà báo cáo không ghi tác giả đã dùng — task 6, review cuối.
+- `git log` chưa có timeout; lỗi đọc file hoặc repo bị nuốt, báo cáo không đếm số file hay repo bị bỏ — review cuối.
+- cwd đọc từ transcript chưa kiểm là đường dẫn tuyệt đối cục bộ (UNC trên Windows); `--help` chưa ghi giả định transcript tin cậy — review cuối.
+- `install.mjs` `baselineWarnings` tính template trước khi cần, `aip check` ném nếu template hỏng — task 1.
+- Hook `session-start` tìm `AGENTS.md` ở gốc git thay vì thử `cwd` trước, và chưa giới hạn kích thước file — task 3, review cuối.
+- Thiếu test: thứ tự `modeNote` rồi dòng nhắc baseline rồi bootstrap, chạy process hook đã build, `--author` có ký tự đặc biệt, `--since` quá lớn, heredoc cụt hoặc CRLF — task 3, 4, 5, 6.
+- `adapters/claude/adapter.mjs` suy đường dẫn template từ `hooksDir/../agents` — task 2.
+- Tên project có `|` làm vỡ bảng `--md`; `HEREDOC_RE` có thể chậm với lệnh rất dài — task 6.
+- Đã sửa `d110df1e`: guard CLI không qua realpath, ký tự U+FEFF thô trong `session-start.mjs`.
