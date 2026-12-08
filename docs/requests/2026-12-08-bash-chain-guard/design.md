@@ -1,6 +1,6 @@
 # Thiết kế: Cảnh báo `&&` trong lệnh Bash và rule ngắn trong brief worker
 - Ngày: 2026-12-08
-- Trạng thái: draft — chờ người dùng duyệt (G1)
+- Trạng thái: in-progress — nhánh feature/bash-chain-guard
 - Requirement: [requirement.md](requirement.md)
 ## Vấn đề và lý do
 Rule 8 của `AGENTS.md` ("One Bash command per call. No `&&` chains") bị vi phạm nhiều nhất trong các rule đã đo: 29% lệnh phiên chính ở aip khi rule đã nạp, 55% ở subagent, `haiku` 69% (số liệu và mức chắc ở [requirement.md](requirement.md), "Bối cảnh"). Văn bản rule làm giảm khoảng 15 điểm phần trăm nhưng không về 0; có hook thì trailer `Co-Authored-By` về 0 [Inference]. Rule cũng không nói cách thay `cd X && …`, mà đó là 62–91% ca.
