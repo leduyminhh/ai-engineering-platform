@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Chế độ điều phối part (`docs/requests/2026-12-08-orchestrator-mode`; core 1.44.1): `plan-execution/references/orchestrator.md` mô tả phiên gốc chia part, giao worker, thu kết quả và chọn bước kế; `scripts/dispatch.mjs` có `plan`, `next`, `brief` (`--ci` thêm lệnh `claude -p` có `--max-turns`, `--max-budget-usd`, `--allowedTools`), `consume` (kiểm `agent_result`, dòng `aip-report` và diff so với `**Files:**`). `brainstorming` trỏ tới điều kiện và khối bàn giao (`references/orchestrator-handoff.md`) mà không thêm cổng duyệt. Phần nối vào `plan-execution/SKILL.md` chờ nhánh `engineering-standardize` merge.
+- Chế độ điều phối part (`docs/requests/2026-12-08-orchestrator-mode`; core 1.44.1): `plan-execution/references/orchestrator.md` mô tả phiên gốc chia part, giao worker, thu kết quả và chọn bước kế; `scripts/dispatch.mjs` có `plan`, `next`, `brief` (`--ci` thêm lệnh `claude -p` có `--max-turns`, `--max-budget-usd`, `--allowedTools`), `consume` (kiểm `agent_result`, dòng `aip-report` và diff so với `**Files:**`). `brainstorming` trỏ tới điều kiện và khối bàn giao (`references/orchestrator-handoff.md`) mà không thêm cổng duyệt. `plan-execution/SKILL.md` có mục "Chế độ điều phối part" trỏ tới giao thức, `task-loop.md` trỏ sang đó; pin `orchestrator-wiring` khoá các câu này (core 1.44.2).
 
 - Đổi bộ `status` của dòng `aip-report` (core 1.44.1): `status=complete` thành `status=completed`, cùng bộ với `agent_result`. `result-check.mjs --line` từ chối `status=complete`; worker còn gửi giá trị cũ cần được giao lại. Ledger giữ `Part: complete`.
 
