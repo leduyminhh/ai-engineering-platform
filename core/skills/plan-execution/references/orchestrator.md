@@ -36,12 +36,13 @@ Root lặp theo thứ tự `node <thư mục skill plan-execution>/scripts/dispa
    - đường dẫn ledger và plan của part.
    Brief không chứa hội thoại của root; worker không đọc được hội thoại đó.
 5. **Giao.** Theo `partRunner` đã chọn: `subagent` (công cụ Agent, nền), `session` (phiên riêng theo ADR-0006), `sequential` (root làm trong chính nó). Worker `subagent` không gọi được agent khác và không review từng task trong part.
-6. **Thu.** Worker ghi `agent_result` vào file report và trả đúng một dòng `aip-report v1`. Root chạy `dispatch.mjs consume <dir> <part> <report.md>`; lệnh này kiểm:
+6. **Thu.** Worker ghi `agent_result` vào file report và trả đúng một dòng `aip-report v1`. Root chạy `dispatch.mjs consume <dir> <part> <report.md> --base <ref> [--line "<aip-report …>"]` (`--base` bắt buộc; `--line` là tuỳ chọn); lệnh này kiểm:
    - `result-check.mjs --role worker` đạt trên report;
-   - `result-check.mjs --line` đạt trên dòng `aip-report`;
+   - `result-check.mjs --line` đạt trên dòng `aip-report`, khi root truyền `--line`;
+   - `status` trong `agent_result` là `completed` (worker `blocked` hay `failed` không đi nhánh merge);
    - `git diff --name-only <base>..HEAD` là tập con của `**Files:**` của part.
-   Kết quả là JSON `{ok, violations[], next}`. Script chỉ in ra, không ghi file.
-7. **Đạt.** Root chạy lệnh kiểm của task và tự lấy `hash` bằng `git rev-parse`; không dùng `hash` hay `tests` do worker ghi. Commit (nếu worker chưa commit, theo `inline.md`), rồi `merge --no-ff` vào `feature/<slug>`, ghi `Part: complete` vào ledger của part và `merged <hash>` vào Bảng part, commit.
+   Kết quả là JSON `{ok, worker_status, result_check, line_check, out_of_scope, next}`, với `next` là `merge`, `retry` hoặc `blocked`. Script chỉ in ra, không ghi file.
+7. **Đạt.** Root chạy lệnh kiểm của task và tự lấy `hash` bằng `git rev-parse`; không dùng `hash` hay `tests` do worker ghi. Commit (nếu worker chưa commit, theo `inline.md`), rồi `merge --no-ff` vào `feature/<slug>`, ghi `Part <nn>: merged <hash>` vào ledger `root/` và `merged <hash>` vào Bảng part, commit (dòng `Part: complete <hash>` là của worker, theo `inline.md`).
 8. **Không đạt.** Đầu ra hỏng (vi phạm mục 6) giao lại cho chính worker, tối đa 2 lần. Hết 2 lần thì ghi `Blocked:` (mục "Vòng sửa và Blocked").
 
 Định dạng báo cáo: dùng `agent_result` (`status: completed | failed | blocked`) và dòng `aip-report v1 from=part-<nn> status=<completed|blocked|failed> ...` như `workflow-output-contract.md`, mục "Báo cáo giữa phiên (aip-report)". Không định dạng nào khác. Khi root ghi dòng `aip-report` cho ledger, giá trị `status` lấy đúng từ `agent_result`.
