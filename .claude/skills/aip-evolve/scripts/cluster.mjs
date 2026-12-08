@@ -5,8 +5,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
+import { buildRepoFiles, sanitizeText } from './sanitize.mjs';
+
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..');
 const { loadTaxonomy, validateLines } = await import(pathToFileURL(path.join(ROOT, 'core', 'skills', 'plan-execution', 'scripts', 'evol.mjs')).href);
+
+export const CLUSTERS_FILE = 'evolution/clusters.md';
+export const TABLE_HEADER = '| Cụm | Điểm | Sự cố | Theo core | Trạng thái |';
+const SAMPLES = 3;
 
 export const SEVERITY_WEIGHT = { critical: 9, major: 3, minor: 1 };
 // Loại bị bác nhiều thì định nghĩa loại có vấn đề, chưa nên tin cụm của loại đó.
@@ -51,8 +57,9 @@ export function clusterIncidents(projects, taxonomy = loadTaxonomy()) {
       byCategory.set(i.category, cat);
       if (i.confirm === REJECTED) continue;
       const id = `${i.category}:${i.cause.id}`;
-      const c = byId.get(id) ?? { id, category: i.category, causeId: i.cause.id, count: 0, score: 0, safety: false, byCore: {} };
+      const c = byId.get(id) ?? { id, category: i.category, causeId: i.cause.id, count: 0, score: 0, safety: false, byCore: {}, samples: [] };
       c.count++;
+      if (c.samples.length < SAMPLES) c.samples.push({ evidence: i.evidence, proposal: i.proposal });
       c.score += SEVERITY_WEIGHT[i.severity] ?? 0;
       c.safety ||= i.safety === true;
       const core = (i.core !== undefined ? i.core : p.measures[0]?.core) ?? UNKNOWN_CORE;
@@ -81,10 +88,59 @@ export function renderReport(data, report) {
   return out.join('\n');
 }
 
+const ROW_RE = /^\| ([a-z0-9][a-z0-9._:-]*) \| (\d+) \| (\d+) \| (.*) \| (mở|đóng) \|$/gm;
+
+// Đọc trạng thái các cụm từ bảng cụm của clusters.md; dùng chung cho ghi lại, lệnh close và trang review.
+export function parseClusterRows(text) {
+  return [...String(text ?? '').matchAll(ROW_RE)].map((m) => ({ id: m[1], score: Number(m[2]), count: Number(m[3]), byCore: m[4], status: m[5] }));
+}
+
+// Mọi chuỗi đến từ project (evidence, proposal) đi qua sanitizeText; id cụm đã khớp mẫu của schema nên giữ nguyên.
+export function renderClusters(report, { repoFiles = new Set(), closed = new Set(), date = new Date().toISOString().slice(0, 10) } = {}) {
+  const clean = (s) => sanitizeText(s, { projectNames: (report.projects ?? []).map((p) => p.name), repoFiles }).replace(/\s+/g, ' ').trim();
+  const out = [
+    '# Cụm lỗi của aip',
+    '',
+    'Sinh bởi lệnh write của skill aip-evolve từ evol.jsonl của các project; trạng thái chỉ đổi bằng lệnh close. Không sửa tay.',
+    '',
+    `Cập nhật: ${date} · ${(report.projects ?? []).length} project · bỏ ${report.skippedLines ?? 0} dòng sai schema ở ${report.skippedFiles ?? 0} file`,
+    '',
+    TABLE_HEADER,
+    '|---|---|---|---|---|',
+    ...report.clusters.map((c) => `| ${c.id} | ${c.score} | ${c.count} | ${fmtCore(c.byCore)} | ${closed.has(c.id) ? 'đóng' : 'mở'} |`),
+    '',
+    '## Tỉ lệ bác theo loại',
+    '',
+    '| Loại | Bác | Tổng | Tỉ lệ | Ghi chú |',
+    '|---|---|---|---|---|',
+    ...report.rejectByCategory.map((r) => `| ${r.category} | ${r.rejected} | ${r.total} | ${Math.round(r.rate * 100)}% | ${r.suspect ? 'sửa định nghĩa trước khi tin cụm' : ''} |`),
+    '',
+    '## Chi tiết',
+  ];
+  for (const c of report.clusters) {
+    out.push('', `### ${c.id}`, '', `- An toàn: ${c.safety ? 'có' : 'không'}`);
+    for (const s of c.samples ?? []) out.push(`- Bằng chứng: ${clean(s.evidence)}`, `  Đề xuất: ${clean(s.proposal)}`);
+  }
+  return `${out.join('\n')}\n`;
+}
+
+export function writeClusters({ root, report, yes, target = CLUSTERS_FILE }) {
+  if (target.split(/[\\/]/).join('/') !== CLUSTERS_FILE) throw new Error(`Chỉ ghi được ${CLUSTERS_FILE}, không ghi ${target}.`);
+  const file = path.join(root, ...CLUSTERS_FILE.split('/'));
+  const existing = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '';
+  const closed = new Set(parseClusterRows(existing).filter((r) => r.status === 'đóng').map((r) => r.id));
+  const preview = renderClusters(report, { repoFiles: buildRepoFiles(root), closed });
+  if (!yes) return { path: file, preview, written: false };
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, preview);
+  return { path: file, preview, written: true };
+}
+
 function parseArgs(argv) {
-  const args = { cmd: argv[0], projects: [] };
+  const args = { cmd: argv[0], projects: [], yes: false };
   for (let i = 1; i < argv.length; i++) {
     if (argv[i] === '--project') args.projects.push(argv[++i]);
+    else if (argv[i] === '--yes') args.yes = true;
     else throw new Error(`đối số lạ: ${argv[i]}`);
   }
   return args;
@@ -93,10 +149,14 @@ function parseArgs(argv) {
 export function main(argv, { out = console.log, err = console.error } = {}) {
   let args;
   try { args = parseArgs(argv); } catch (e) { err(e.message); return 1; }
-  if (args.cmd !== 'report') { err('Cách dùng: cluster.mjs report --project <dir> --project <dir>'); return 1; }
+  if (!['report', 'write'].includes(args.cmd)) { err('Cách dùng: cluster.mjs report|write --project <dir> --project <dir> [--yes]'); return 1; }
   if (args.projects.length < 2 || args.projects.some((p) => !p)) { err('Cần ít nhất hai --project.'); return 1; }
   const data = readProjects(args.projects);
-  out(renderReport(data, clusterIncidents(data.projects)));
+  const report = { ...data, ...clusterIncidents(data.projects) };
+  if (args.cmd === 'report') { out(renderReport(data, report)); return 0; }
+  const res = writeClusters({ root: ROOT, report, yes: args.yes });
+  out(res.preview);
+  out(res.written ? `Đã ghi ${res.path}` : `Bản xem trước. Thêm --yes để ghi ${CLUSTERS_FILE}.`);
   return 0;
 }
 

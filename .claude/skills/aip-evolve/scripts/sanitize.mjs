@@ -1,0 +1,46 @@
+// Bộ lọc trước khi ghi evolution/clusters.md: dữ liệu đến từ project của người dùng, file ghi nằm trong repo aip.
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+
+export const REPO_DIRS = ['core', 'plugins', 'workflows', 'templates', path.join('.claude', 'skills')];
+export const REDACTED = '[đã lọc]';
+// Băm ngắn nhất được coi là băm tên project; ngắn hơn thì dễ trùng chữ thường.
+const MIN_HASH = 7;
+
+export function buildRepoFiles(root) {
+  const files = new Set();
+  const walk = (dir) => {
+    for (const d of fs.readdirSync(dir, { withFileTypes: true })) {
+      const p = path.join(dir, d.name);
+      if (d.isDirectory()) walk(p);
+      else files.add(path.relative(root, p).split(path.sep).join('/'));
+    }
+  };
+  for (const d of REPO_DIRS) if (fs.existsSync(path.join(root, d))) walk(path.join(root, d));
+  return files;
+}
+
+const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+function hashesOf(name) {
+  return ['sha256', 'sha1', 'md5'].map((a) => crypto.createHash(a).update(name).digest('hex'));
+}
+
+export function sanitizeText(text, { projectNames = [], repoFiles = new Set() } = {}) {
+  let s = String(text ?? '');
+  s = s.replace(/`[^`]*`?/g, REDACTED);
+  // Đường dẫn: ổ đĩa Windows, UNC, POSIX tuyệt đối, rồi tương đối có dấu / hoặc \.
+  s = s.replace(/[A-Za-z]:[\\/][^\s,;:()"'<>]*/g, REDACTED);
+  s = s.replace(/\\\\[^\s,;:()"'<>]+/g, REDACTED);
+  s = s.replace(/(^|[\s(])\/[^\s,;:()"'<>]+/g, `$1${REDACTED}`);
+  s = s.replace(/[\w.-]+(?:[\\/][\w.-]+)+[\\/]?/g, REDACTED);
+  for (const name of projectNames.filter(Boolean)) {
+    s = s.replace(new RegExp(escRe(name), 'gi'), REDACTED);
+    for (const h of hashesOf(name)) s = s.replace(/[0-9a-f]{7,}/gi, (m) => (m.length >= MIN_HASH && h.startsWith(m.toLowerCase()) ? REDACTED : m));
+  }
+  const basenames = [...repoFiles].map((f) => f.slice(f.lastIndexOf('/') + 1));
+  // Tên file có đuôi chỉ giữ khi trỏ tới một file có thật của aip (vd finish.md, design.template.md).
+  s = s.replace(/(?<![\w.-])[\w-]+(?:\.[\w-]+)*\.[A-Za-z][A-Za-z0-9]{0,9}(?![\w-])/g, (m) => (basenames.some((b) => b === m || b.startsWith(`${m}.`)) ? m : REDACTED));
+  return s;
+}
