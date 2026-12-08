@@ -57,6 +57,12 @@ export default async function run({ ok, ctx }) {
   const pairIds = ['review-bo-sot', 'eval-tut'];
   ok(ids.length === 13 && ids.every((id) => pairIds.includes(id) || !schema.includes(id)), 'schema: evol-schema.md chỉ nêu hai loại của cặp bắt buộc, không chép danh sách 13 loại');
 
+  // AC5.3 (request 2026-12-08-runtime-signal-capture): bảng origin có runtime, runtime không ép loại, validate chặn mẫu bí mật
+  const originRow = schema.split('\n').find((l) => l.startsWith('| `origin` |')) ?? '';
+  ok(['`grader`', '`sweep`', '`eval`', '`runtime`'].every((v) => originRow.includes(v)), 'AC5.3: hàng origin của evol-schema.md liệt kê grader, sweep, eval, runtime');
+  ok(schema.includes('`origin: runtime` không ép loại'), 'AC5.3: evol-schema.md nêu origin runtime không ép loại');
+  ok(schema.includes('chứa mẫu bí mật') && schema.includes('secret-scrub.mjs'), 'AC5.3: evol-schema.md nêu ràng buộc mẫu bí mật của validate');
+
   // Tham chiếu: SKILL.md nêu trực tiếp hai reference mới
   ok(skill.includes('references/self-review.md'), 'SKILL.md nêu references/self-review.md');
   ok(skill.includes('references/evol-schema.md'), 'SKILL.md nêu references/evol-schema.md');
