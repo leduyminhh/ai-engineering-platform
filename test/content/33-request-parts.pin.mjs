@@ -23,12 +23,14 @@ export default async function run({ ok, ctx }) {
       ].join('\n');
       const planFile = path.join(dir, 'plan.md');
       fs.writeFileSync(planFile, plan);
-      const brief = (n) => {
+      const rawBrief = (n) => {
         const log = console.log;
         console.log = () => {};
         try { tb.main([planFile, String(n), '--out', dir]); } finally { console.log = log; }
         return fs.readFileSync(path.join(dir, `task-${n}-brief.md`), 'utf8');
       };
+      // Phần task của brief, không kèm khối quy tắc chạy lệnh ở cuối (AC3.1).
+      const brief = (n) => rawBrief(n).split('\n**Quy tắc chạy lệnh')[0];
       const count = (s) => (s.match(/^\*\*TDD:\*\*/gm) || []).length;
 
       const b1 = brief(1);
@@ -59,8 +61,19 @@ export default async function run({ ok, ctx }) {
       console.log = () => {};
       let code;
       try { code = tb.main([dir, '1', '--out', path.join(dir, 'via-dir')]); } catch { code = 'throw'; } finally { console.log = log; }
-      ok(code === 0 && fs.readFileSync(path.join(dir, 'via-dir', 'task-1-brief.md'), 'utf8') === brief(1),
+      ok(code === 0 && fs.readFileSync(path.join(dir, 'via-dir', 'task-1-brief.md'), 'utf8') === rawBrief(1),
         'AC3.2: task-brief.mjs nhận thư mục request, kết quả giống truyền <dir>/plan.md');
+
+      // AC3.1: brief kết thúc bằng khối quy tắc chạy lệnh đúng ba dòng gạch đầu
+      for (const n of [1, 2]) {
+        const raw = rawBrief(n);
+        const at = raw.indexOf('**Quy tắc chạy lệnh');
+        const block = at < 0 ? [] : raw.slice(at).trimEnd().split('\n');
+        ok(at > 0 && raw.endsWith('\n') && block.length === 4 && block.slice(1).every((l) => l.startsWith('- ')),
+          `AC3.1: brief task ${n} kết thúc bằng tiêu đề quy tắc chạy lệnh và đúng ba dòng gạch đầu`);
+        ok(block[1]?.includes('git -C') && block[1].includes('&&') && block[2]?.includes('core:git-workflow') && block[3]?.includes('Co-Authored-By'),
+          `AC3.1: brief task ${n} nêu git -C thay cd X &&, Skill core:git-workflow, cấm Co-Authored-By`);
+      }
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }
