@@ -1,6 +1,6 @@
 ---
 name: data-db-migration
-description: "Quản lý schema DB backend (Spring Boot + PostgreSQL; Python/Alembic chỉ hướng dẫn): ADOPT so Flyway/Liquibase để người dùng chọn; CHANGE viết expand/contract, verify DB test, không chạy production. Dùng khi người dùng muốn \"migrate db\", \"flyway\", \"bỏ ddl-auto\", \"đổi schema\", \"thêm cột\". Không dùng khi project đã chạy data-oltp-init → data-oltp-implement; làm cả tính năng dùng schema mới → workflow-feature."
+description: "Quản lý schema DB backend (Spring Boot + PostgreSQL; Python/Alembic chỉ hướng dẫn): ADOPT so Flyway/Liquibase để người dùng chọn; CHANGE viết expand/contract, verify DB test, không chạy production. Dùng khi người dùng muốn \"migrate db\", \"flyway\", \"bỏ ddl-auto\", \"đổi schema\", \"thêm cột\". Không dùng khi project đã chạy data-init (nhánh OLTP) → data-oltp-implement; làm cả tính năng dùng schema mới → workflow-feature."
 order: 5
 title: "Data DB Migration — Áp công cụ migration & viết thay đổi schema an toàn (recipe on-demand)"
 runsIn: execute
@@ -23,7 +23,7 @@ hướng dẫn agent, KHÔNG phải công cụ tự chạy migration lên DB.
 ## Tiền đề
 - Project có mã nguồn backend. Đọc CLAUDE.md / AGENTS.md, `project-knowledge/` (`stack-profile.md`,
   `data-model.md`, `architecture.md`), ADR trong `docs/decisions/` để biết ranh giới an toàn và quyết định đã chốt.
-- Project đã chạy `data-oltp-init` hoặc sở hữu DB như sản phẩm (schema contract cho nhiều consumer) → KHÔNG dùng
+- Project đã chạy `data-init` (nhánh OLTP) hoặc sở hữu DB như sản phẩm (schema contract cho nhiều consumer) → KHÔNG dùng
   skill này; dùng `data-oltp-implement` (cùng plugin `data`).
 
 ## Ranh giới an toàn (CLAUDE.md)
@@ -49,8 +49,8 @@ exit code, số migration áp); không dùng "đảm bảo / an toàn tuyệt đ
 |---|---|
 | Chưa có công cụ migration (`ddl-auto=update`, DDL chạy tay) | `adopt` |
 | Đã có Flyway / Liquibase / Alembic + yêu cầu đổi schema | `change` |
-| Có `data-oltp-init`, hoặc schema là contract cho nhiều consumer | DỪNG → `data-oltp-implement` |
-| Có cả hai dấu hiệu: đã có công cụ migration trong app **và** dấu hiệu schema là contract (có `data-oltp-init` / nhiều consumer) | DỪNG, hỏi người dùng |
+| Có `data-init` (nhánh OLTP), hoặc schema là contract cho nhiều consumer | DỪNG → `data-oltp-implement` |
+| Có cả hai dấu hiệu: đã có công cụ migration trong app **và** dấu hiệu schema là contract (có `data-init` (nhánh OLTP) / nhiều consumer) | DỪNG, hỏi người dùng |
 
 ### Chế độ ADOPT — áp công cụ migration
 

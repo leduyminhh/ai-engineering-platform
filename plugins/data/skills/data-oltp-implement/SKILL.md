@@ -10,14 +10,14 @@ invoke: per-request
 # OLTP Database Implement — Hiện thực schema vật lý + migration
 
 Recipe hiện thực SCHEMA VẬT LÝ của một database OLTP dùng chung: từ **data-model** +
-**schema-conventions** (nguồn trong `project-knowledge/`, do `data-oltp-init` tạo) sinh DDL
+**schema-conventions** (nguồn trong `project-knowledge/`, do `data-init` (nhánh OLTP) tạo) sinh DDL
 thật, **migration versioned expand-contract reversible**, DB object tối thiểu + seed, rồi test
 toàn vẹn. Gọi khi cần trên project đã chạy
-`data-oltp-init`. Đây là skill DOCS/hướng dẫn — sản phẩm là DDL + migration của project đích,
+`data-init` (nhánh OLTP). Đây là skill DOCS/hướng dẫn — sản phẩm là DDL + migration của project đích,
 KHÔNG sinh code ứng dụng.
 
 ## Tiền đề
-- Project đã có cấu trúc workflow database (đã chạy `data-oltp-init`). Nếu chưa, gợi ý khởi
+- Project đã có cấu trúc workflow database (đã chạy `data-init` (nhánh OLTP)). Nếu chưa, gợi ý khởi
   tạo trước; KHÔNG tự bịa layout.
 - Mọi bối cảnh nằm trong FILE. Con người giữ 2 chốt: duyệt hình dạng schema + duyệt diff/áp prod.
 
