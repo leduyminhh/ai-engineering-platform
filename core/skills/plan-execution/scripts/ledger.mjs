@@ -10,6 +10,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { resolveWorkspace, workspaceDirs } from './workspace.mjs';
+import { scrub } from './secret-scrub.mjs';
 import { extractTask, effectiveTdd, taskField } from './task-brief.mjs';
 
 const DONE_RE = /^Plan: complete\s*$/m;
@@ -167,7 +168,7 @@ function listIncidents(planArg, deps) {
   for (const [part, raw] of ledgerLines(planArg, deps)) {
     const l = raw.normalize('NFC');
     if (!l.startsWith(INCIDENT_PREFIX)) continue;
-    out.push(`- [${part}] ${l}`);
+    out.push(`- [${part}] ${scrub(l)}`);
     if (l.slice(INCIDENT_PREFIX.length).split(' — ').length < 3) out.push('  cờ: thiếu phần');
   }
   return out.length ? out.join('\n') : '(không có Sự cố)';

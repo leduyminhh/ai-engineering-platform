@@ -71,7 +71,7 @@ export function extractSignals(entries, { sidechain = false, keep = () => true }
   const used = new Set();
   const nextPrompt = (i) => {
     for (let j = i + 1; j < rows.length; j++) {
-      if (isPrompt(rows[j])) { used.add(j); return clip(userText(rows[j])); }
+      if (isPrompt(rows[j]) && keep(rows[j])) { used.add(j); return clip(userText(rows[j])); }
     }
     return null;
   };
