@@ -112,10 +112,10 @@ Thêm một câu vào mục chọn model (gần dòng 15–48; builder chọn ch
 - Baseline `npm test` ở worktree: 11723 đạt, 1 đỏ `P4e AC1.3` do `.claude/aip-gate.json` cục bộ của repo chính (chế độ `confined`, không theo dõi bởi git) bị hook đọc qua worktree. Lỗi môi trường đã biết; AC6.1 chạy trong clone sạch.
 
 ## Minor còn mở
-- `! [[ a && b ]]` và `time [[ a && b ]]` báo nhầm vì vùng `[[` chỉ mở khi từ đầu đoạn là `[[`; sửa gọn trong `chainWarning` (bỏ qua `!`/`time` đầu đoạn). — task 1
+- `! [[ a && b ]]` và `time [[ a && b ]]` báo nhầm vì vùng `[[` chỉ mở khi từ đầu đoạn là `[[`; sửa gọn trong `chainWarning` (bỏ qua `!`/`time` đầu đoạn). — task 1 (đã sửa 3ffb45f5)
 - `select x in a; do a && b; done` báo nhầm vì `select` thiếu trong `SH_OPEN` của `scanWords`; thêm vào sẽ đổi hành vi `decide` nên cần request riêng. — task 1
-- Chưa có ca tiến trình thật đọc `aip-gate.json` đã commit cho `bashChainWarn`; test 99 chỉ có seam `config`, `reader` ném lỗi và bảng trust của test 98. Nên thêm ca `reader: () => ({ config: { bashChainWarn: false } })`, ca heredoc `$(cat <<'EOF'` và ca trên 20000 ký tự. — task 1
-- Pin AC3.1 chỉ kiểm `git -C` và `&&` ở dòng đầu của khối quy tắc, chưa kiểm cụm "Một lệnh Bash mỗi call" và "đường dẫn tuyệt đối". — task 2
+- Chưa có ca tiến trình thật đọc `aip-gate.json` đã commit cho `bashChainWarn`; test 99 có seam `config`, `reader` trả `{ config }`, `reader` ném lỗi và ca trên 20000 ký tự (đã thêm aac5c87d), bảng trust ở test 98. Còn thiếu ca đọc file thật và ca heredoc `$(cat <<'EOF'`. — task 1
+- Pin AC3.1 chỉ kiểm `git -C` và `&&` ở dòng đầu của khối quy tắc, chưa kiểm cụm "Một lệnh Bash mỗi call" và "đường dẫn tuyệt đối". — task 2 (đã sửa aac5c87d)
 - Khối quy tắc trong brief nằm sát dòng cuối của task, không có dòng trống xen giữa; đổi sang hai dòng xuống thì phải đổi phép tách trong `test/content/33-request-parts.pin.mjs`. — task 2
 - `CHAIN_MAX_CMD` trùng giá trị `MAX_VAR_CMD` (20000) trong `guard-bash.mjs`; có thể dùng chung một hằng.
 - Cảnh báo tốn thêm khoảng 250 ms mỗi lệnh có `&&` trên Windows vì đọc cấu hình qua git (số đo của auditor, [Inference] do hai lần spawn git).
