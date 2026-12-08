@@ -72,6 +72,21 @@ export default async function run({ ok, ctx }) {
     }
   }
 
+  // AC6.1: grader nhận hai đầu vào runtime; origin runtime cần cause.id và chỗ trong artifact, không nêu được thì declined_to_judge
+  for (const s of ['Tín hiệu runtime', 'Sự cố trong ledger', '`origin: runtime`', '`cause.id`', '`declined_to_judge`', 'Từ chối của người dùng tự nó không phải sự cố']) {
+    ok(grader.includes(s), `AC6.1: aip-grader.md nêu "${s}"`);
+  }
+
+  // AC6.2: bước 5 ghi file tạm ngoài repo, chạy --incidents trước grader, xoá file tạm kể cả khi lỗi, ghi G3 không chặn merge
+  for (const s of ['scan <requestDir> --out', 'os.tmpdir()', 'Xoá file tạm sau khi grader trả kết quả, kể cả khi lỗi', '--incidents', 'không chặn merge', '`skipped` không đổi']) {
+    ok(selfReview.includes(s), `AC6.2: self-review.md nêu "${s}"`);
+  }
+
+  // AC6.3: 0 phiên ghi không tìm thấy transcript; bugfix ghép theo slug bỏ tiền tố fix-
+  for (const s of ['`sessions: 0`', 'ghi `không tìm thấy transcript`', 'slug bỏ tiền tố `fix-`']) {
+    ok(selfReview.includes(s), `AC6.3: self-review.md nêu "${s}"`);
+  }
+
   // Tham chiếu: SKILL.md nêu trực tiếp hai reference mới
   ok(skill.includes('references/self-review.md'), 'SKILL.md nêu references/self-review.md');
   ok(skill.includes('references/evol-schema.md'), 'SKILL.md nêu references/evol-schema.md');
