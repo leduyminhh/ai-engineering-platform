@@ -134,3 +134,44 @@ Node thuần, không phụ thuộc, chỉ đọc; theo mẫu `scripts/ledger-met
 - **Báo sai "lệch":** project init bằng aip mới hơn plugin sẽ bị báo lệch; thông điệp đã nêu "nếu plugin cũ hơn thì `aip update`". Chấp nhận.
 - **Tốc độ `rules-audit`:** đọc toàn bộ transcript (hàng trăm MB) bằng stream; `--since` mặc định 30 ngày giữ thời gian chạy hợp lý. Chưa đo trên máy thật; AC2.8 sẽ ghi thời gian.
 - **Câu hỏi cho người duyệt (G1):** có đồng ý bỏ ý tưởng "ghi băm vào marker" và giữ so nội dung như trên không? Nếu muốn phiên bản trong marker để biết khối cũ hơn hay mới hơn, Phần 1 tăng cỡ (đổi marker ở 4 nơi, test drift).
+
+## Kết quả kiểm tay AC2.8
+
+- Ngày chạy: 2026-12-08, máy của người dùng (Windows), nhánh `feature/rules-audit-tool`.
+- Lệnh: `node scripts/rules-audit.mjs --md --since 2026-11-04 --anon` (và bản JSON cùng tham số). Thời gian chạy khoảng 24–27 giây mỗi lần, exit 0.
+- Nguồn so: mục 7 của báo cáo `.aip/runs/project-rules-audit/report.md` (cửa sổ 2026-11-04 → 12-08, 24 project).
+- Không đưa tên hay đường dẫn project vào file này. Số của công cụ lấy từ lần chạy sau khi sửa hai lỗi bên dưới; số của phiên đang chạy (phiên này) tăng nhẹ giữa các lần chạy, nên con số thứ ba trở đi có thể lệch vài đơn vị so với lần chạy khác.
+
+### Hai lỗi lộ ra ở lần chạy thật đầu tiên (đã sửa, commit `e6796d65` test đỏ rồi `1ce7e488`)
+
+| Triệu chứng lần 1 | Nguyên nhân | Sửa |
+|---|---|---|
+| 42 project thay vì khoảng 24 | Subagent chạy ở thư mục con hoặc repo con có `cwd` khác phiên cha, nên mỗi thư mục thành một project 0 phiên chính | `discoverProjects` lấy `cwd` của file subagent từ phiên cha |
+| Tổng trailer trước 11-24 là 44 thay vì 31 | Project cha không có `.git` quét repo con, repo con lại là project riêng nên bị đếm hai lần (báo cáo gốc đã ghi tay "không cộng dồn") | `audit` gán repo cho project sâu nhất, đếm một lần |
+
+### So sánh sau khi sửa
+
+| Chỉ số | Mục 7 báo cáo | Công cụ | Chênh lệch và lý do |
+|---|---|---|---|
+| Số project dùng aip | 24 | 26 | +2: hai thư mục scratch mỗi thư mục 1 phiên chính, báo cáo gốc không có. [Inference] báo cáo lọc tay thư mục scratch; công cụ chỉ loại thư mục tạm của hệ điều hành và đường dẫn có `scratchpad`. 24 project còn lại khớp theo tên với danh sách ở 7.1 |
+| Phiên chính | 212 | 220 | +8: 2 từ hai thư mục scratch; 3 ở project của repo này (79 so với 76); +1 ở mỗi trong ba project khác (đối chiếu theo từng project với mục 7.2). Phần phiên phát sinh sau lúc đo báo cáo [Inference], chưa quy đủ từng phiên |
+| Rule 8 đã nạp, phiên chính | 81/212 (38%) | 86/220 (39,1%) | Cùng mức; chênh theo số phiên thêm |
+| `&&`, rule nạp, phiên chính | 3238/10546 (31%) | 3482/11557 (30,1%) | Cùng mức |
+| `&&`, rule chưa nạp, phiên chính | 3497/6277 (56%) | 5483/8873 (61,8%) | **Chênh lớn** (+1986 lệnh chứa `&&`, +2596 tổng lệnh, +6 điểm). Nguyên nhân do reviewer Task 7 tìm ra và đối chiếu trên ba project, tôi chưa tự kiểm lại: `--since` lọc file transcript theo mtime, còn báo cáo gốc đếm theo timestamp của từng sự kiện; file có mtime sau 2026-11-04 nhưng nội dung từ trước đó vẫn bị công cụ đếm. Ba project đối chiếu: lệnh Bash có timestamp từ 2026-11-04 khớp đúng mẫu số của mục 7.2 (189, 179, 58), không lọc timestamp thì khớp công cụ (1318, 723, 90). Hai thư mục scratch đóng góp 0 lệnh nên không phải nguyên nhân |
+| `&&`, rule nạp, subagent | 3939/7494 (53%) | 3995/7722 (51,7%) | Cùng mức |
+| `&&`, rule chưa nạp, subagent | 5942/8317 (71%) | 6471/9031 (71,7%) | Cùng mức |
+| Skill-first, đạt/áp dụng | 92/152 (61%) | 108/188 (57,4%) | Số phiên áp dụng 188 so với 152. Cùng nguyên nhân cửa sổ mtime của hàng `&&` (reviewer đối chiếu: số phiên chính bằng nhau nhưng số phiên có hành động trong cửa sổ khác, ví dụ 8 so với 3 ở một project). Khác biệt định nghĩa hành động (`MultiEdit`, `NotebookEdit`, Bash `git commit`) [Inference] không phải nguyên nhân chính |
+| Trailer `Co-Authored-By` trước 11-24 | 31 | 31 | Khớp (sau khi sửa đếm đôi) |
+| Trailer từ 11-24 | 0 | 0 | Khớp |
+| Commit của tác giả trong cửa sổ | 1439 ("commit của phiên chính") | 2213 | Khác định nghĩa: công cụ đếm mọi commit không-merge của tác giả trên nhánh đang checkout của các repo thuộc project, báo cáo gốc đếm commit của phiên chính. Không so được |
+| Baseline `current` | 2 (repo này và một project khác) | 1 | Repo này chuyển từ `current` sang `stale` giữa hai lần chạy của tôi: `AGENTS.md` ở master đổi lúc 10:09 hôm nay (commit `1a830b8e`, [Unverified] do phiên khác), còn công cụ so với template của checkout đang chạy script (nhánh này cắt trước commit đó). Công cụ đúng với định nghĩa; số của báo cáo là trước thay đổi |
+| Baseline `stale` | 9 (4 có rule 8 + 5 chưa có) | 10 | +1 là repo này (xem trên); 9 còn lại khớp |
+| Baseline `no-block` | 2 | 2 | Khớp |
+| Baseline `no-agents` | 11 | 13 | +2 là hai thư mục scratch |
+
+### Điều chưa kiểm
+
+- Các hàng `&&` chưa nạp và skill-first của công cụ không so trực tiếp được với mục 7 vì cửa sổ `--since` theo mtime file so với timestamp sự kiện; có nên lọc theo timestamp sự kiện là quyết định của người duyệt (design nêu mtime là thiết kế, `--help` đã ghi).
+- Bảng baseline là số tại thời điểm chạy: sau đó nhiều project được `aip init` hàng loạt (reviewer thấy `stale` lên 23 lúc chạy lại), không phải do công cụ, [Inference] do phiên hoặc người dùng khác.
+- Không so được các chỉ số R2, R4, R6 vì công cụ không đo (đã ghi trong `--help`).
+- Chưa chạy trên Linux hoặc macOS.

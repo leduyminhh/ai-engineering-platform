@@ -172,7 +172,7 @@ test('rules-audit AC2.3: repoPaths lấy project có .git, ngược lại thư m
   assert.deepEqual(repoPaths(multi).sort(), [l1, l2].sort());
 });
 
-// AC2.8: kiểm tay trên dữ liệu thật, kết quả ở docs/requests/2026-12-08-rules-audit-tool/verify.md
+// AC2.8: kiểm tay trên dữ liệu thật, kết quả ở docs/requests/2026-12-08-rules-audit-tool/design.md (mục Kết quả kiểm tay AC2.8)
 const SCRIPT = fileURLToPath(new URL('../scripts/rules-audit.mjs', import.meta.url));
 const TEMPLATE_BLOCK = extractBaselineBlock(fs.readFileSync(new URL('../core/agents/AGENTS.template.md', import.meta.url), 'utf8'));
 const OPTS = { skipTemp: false };

@@ -22,7 +22,7 @@
 | `scripts/rules-audit.mjs` | công cụ đo: quét transcript, gom project, git trailer, baseline, CLI | Task 4, Task 5, Task 6 |
 | `test/rules-audit.test.mjs` | fixture + ca đếm | Task 4, Task 5, Task 6 |
 | `package.json` | thêm `node test/rules-audit.test.mjs` vào chuỗi `test` | Task 6 |
-| `docs/requests/2026-12-08-rules-audit-tool/verify.md` | kết quả chạy thật so mục 7 báo cáo | Task 7 |
+| `docs/requests/2026-12-08-rules-audit-tool/design.md (mục Kết quả kiểm tay AC2.8)` | kết quả chạy thật so mục 7 báo cáo | Task 7 |
 | `CLAUDE.md` | liệt kê lệnh `rules-audit`, ghi dòng baseline của `session-start` | Task 8 |
 
 Không đổi: `core/agents/AGENTS.template.md`, `AGENTS.md`, `core/hooks/scripts/guard-bash.mjs`, `.claude/skills/aip-evolve/`, `evolution/`, `cli/lib/init.mjs`. Spec sống (`install-lifecycle/R14`, `hooks-gates/R26`) cập nhật ở bước kết thúc nhánh theo `## Ảnh hưởng spec` của design.
@@ -164,7 +164,7 @@ Không đổi: `core/agents/AGENTS.template.md`, `AGENTS.md`, `core/hooks/script
 **Ước lượng:** 15 phút
 **Phủ AC:** AC2.8
 **Files:**
-- Create: `docs/requests/2026-12-08-rules-audit-tool/verify.md`
+- Create: `docs/requests/2026-12-08-rules-audit-tool/design.md (mục Kết quả kiểm tay AC2.8)`
 - Modify: `test/rules-audit.test.mjs` (chỉ thêm một dòng chú thích nêu AC2.8 kiểm tay)
 - Test: `test/rules-audit.test.mjs`
 
@@ -173,8 +173,8 @@ Không đổi: `core/agents/AGENTS.template.md`, `AGENTS.md`, `core/hooks/script
 - Produces: không có
 
 - [ ] **Step 1:** Chạy `node scripts/rules-audit.mjs --md --since 2026-11-04 --anon` (có thể chạy nền, ghi thời gian chạy). Đọc `report.md` mục 7 (`E:\Mine\AI\ai-engineering-platform\.aip\runs\project-rules-audit\report.md`).
-- [ ] **Step 2:** Ghi `verify.md`: bảng `chỉ số | mục 7 | công cụ | chênh lệch và lý do` cho số project dùng aip, `&&` nạp/chưa nạp (phiên chính và subagent), R8 đạt/áp dụng, tổng trailer trước và sau 11-24, số project theo tình trạng baseline. Chênh lệch nêu rõ, nhãn `[Inference]` cho nguyên nhân chưa kiểm; không sửa số để khớp. Không đưa đường dẫn project vào file (dùng `--anon`).
-- [ ] **Step 3:** Thêm vào `test/rules-audit.test.mjs` một dòng chú thích `// AC2.8: kiểm tay trên dữ liệu thật, kết quả ở docs/requests/2026-12-08-rules-audit-tool/verify.md` (không thêm ca test).
+- [ ] **Step 2:** Ghi mục "Kết quả kiểm tay AC2.8" của design.md: bảng `chỉ số | mục 7 | công cụ | chênh lệch và lý do` cho số project dùng aip, `&&` nạp/chưa nạp (phiên chính và subagent), R8 đạt/áp dụng, tổng trailer trước và sau 11-24, số project theo tình trạng baseline. Chênh lệch nêu rõ, nhãn `[Inference]` cho nguyên nhân chưa kiểm; không sửa số để khớp. Không đưa đường dẫn project vào file (dùng `--anon`).
+- [ ] **Step 3:** Thêm vào `test/rules-audit.test.mjs` một dòng chú thích `// AC2.8: kiểm tay trên dữ liệu thật, kết quả ở docs/requests/2026-12-08-rules-audit-tool/design.md (mục Kết quả kiểm tay AC2.8)` (không thêm ca test).
 - [ ] **Step 4:** Commit qua `core:git-workflow` (`docs(requests): record rules-audit comparison with section 7`).
 
 ### Task 8: cập nhật CLAUDE.md
