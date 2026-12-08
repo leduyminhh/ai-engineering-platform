@@ -18,8 +18,8 @@ làm (trừ chế độ inline, xem `references/inline.md`), kết quả trả t
 thật): một task duy nhất, task id `1`; phạm vi fullstack → hai task, `1` là `BE` rồi `2` là phía FE. Ledger vẫn ghi để làm
 tiếp được.
 
-Skill chỉ **điều phối**. `kind` của task và chuỗi agent tương ứng do `engineering-plan-writing` định nghĩa (bảng
-"Kind và chuỗi agent" trong `references/plan-structure.md` của skill đó) — không lặp lại ở đây.
+Skill chỉ **điều phối**. `kind` của task và chuỗi agent tương ứng theo bảng ở [references/kinds.md](references/kinds.md);
+`engineering-plan-writing` (khi đã cài) ghi `**Kind:**` theo cùng bảng.
 
 ## Quy trình
 
