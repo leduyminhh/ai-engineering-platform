@@ -161,6 +161,10 @@ export default async function run({ ok, ctx }) {
     const out = byPath(claudeAdapter.build([{ ...fxPlugin, agents: [ag] }], { marketplace: fxMk, core: { ...fxCore, hooksDir: path.join(CORE_DIR, 'hooks') } }));
     const lock = JSON.parse((out.get('plugins/core/hooks/scope-lock.json') || { content: '{}' }).content);
     ok(JSON.stringify(lock['fx-writer']) === '["docs/**"]', 'adapter: sinh scope-lock.json từ writeScope');
+    const { baselineDigest, extractBaselineBlock } = await import(pathToFileURL(path.join(ctx.REPO_ROOT, 'cli', 'lib', 'managed-block.mjs')).href);
+    const baselineJson = JSON.parse((out.get('plugins/core/hooks/baseline.json') || { content: '{}' }).content);
+    const tplBlock = extractBaselineBlock(fs.readFileSync(path.join(CORE_DIR, 'agents', 'AGENTS.template.md'), 'utf8'));
+    ok(baselineJson.sha256 === baselineDigest(tplBlock), 'rules-audit-tool AC1.3: adapter sinh hooks/baseline.json = băm khối template');
     ok(!(out.get('plugins/fx/agents/fx-writer.md') || { content: '' }).content.includes('writeScope'), 'adapter: không ghi writeScope vào agent .md');
     const { checkAgentTools } = ctx;
     ok(checkAgentTools({ mode: 'read-only', skills: [], tools: [], writeScope: ['docs/**'] }).length === 1
