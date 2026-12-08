@@ -119,7 +119,7 @@ Thêm một câu vào mục chọn model (gần dòng 15–48; builder chọn ch
 - Khối quy tắc trong brief nằm sát dòng cuối của task, không có dòng trống xen giữa; đổi sang hai dòng xuống thì phải đổi phép tách trong `test/content/33-request-parts.pin.mjs`. — task 2
 - `CHAIN_MAX_CMD` trùng giá trị `MAX_VAR_CMD` (20000) trong `guard-bash.mjs`; có thể dùng chung một hằng.
 - Cảnh báo tốn thêm khoảng 250 ms mỗi lệnh có `&&` trên Windows vì đọc cấu hình qua git (số đo của auditor, [Inference] do hai lần spawn git).
-- `model-routing.md` dẫn số đo từ báo cáo `project-rules-audit` nằm ở `.aip/runs/` (git bỏ qua); người đọc ngoài repo không kiểm lại được. Cần người dùng quyết: giữ, hay chuyển số đo sang design.
+- `model-routing.md` dẫn số đo từ báo cáo `project-rules-audit` nằm ở `.aip/runs/` (git bỏ qua); người đọc ngoài repo không kiểm lại được. Người dùng đã quyết giữ nguyên số đo trong `model-routing.md`.
 
 ## Ruling đã ghi
 - Cách chạy: subagent, người dùng chọn.
