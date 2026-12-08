@@ -52,9 +52,10 @@ Tên server MCP là `<server>` hoặc `plugin:<plugin>:<server>`, so khớp phâ
 
 `guard-bash` cảnh báo, không bao giờ chặn, khi lệnh Bash nối các bước bằng `&&` ở mức cao nhất (ví dụ `cd x && ls`).
 Cảnh báo được đưa cho model qua `additionalContext` [Unverified: chưa kiểm trên phiên thật], nên không dừng lệnh và không
-hỏi người dùng. Hook chỉ đếm `&&` nằm ngoài nháy, heredoc, `$( )`, `( )` và khối `if`/`for`/`while`/`case`/`{ }` nhiều
-dòng, và bỏ qua `[[ … ]]`; `a || b && c` vẫn được đếm. Heredoc đơn giản (`cat` hoặc `tee` với delimiter có nháy) thì bỏ
-qua thân; heredoc khác thì quét dừng ở dòng mở heredoc, nên lệnh sau nó không được kiểm. Hook im lặng khi đã trả `ask` hoặc
+hỏi người dùng. Hook chỉ đếm `&&` nằm ngoài nháy, heredoc, `$( )`, `( )` và thân khối `if`/`for`/`while`/`case`/`{ }`
+(kể cả khi nằm trên một dòng), và bỏ qua `[[ … ]]`; `a || b && c` vẫn được đếm. Heredoc đơn giản (`cat` hoặc `tee` với
+delimiter có nháy, và cả lệnh không có `$(`, `${`, `$[`, `$'` hay nháy chưa đóng) thì bỏ qua thân; ngược lại quét dừng ở
+dòng mở heredoc, nên lệnh sau nó không được kiểm (ví dụ `git commit -m "$(cat <<'EOF' … EOF)" && ls` không bị cảnh báo). Hook im lặng khi đã trả `ask` hoặc
 `deny`, với lệnh dài hơn 20.000 ký tự, và khi có lỗi nội bộ. Chỉ áp cho tool `Bash`, không áp cho PowerShell. Tắt bằng:
 
 ```json

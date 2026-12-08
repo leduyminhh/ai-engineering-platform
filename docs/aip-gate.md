@@ -53,10 +53,11 @@ MCP server names are `<server>` or `plugin:<plugin>:<server>`, matched case-sens
 
 `guard-bash` warns, and never blocks, when a Bash command joins steps with a top-level `&&` (for example `cd x && ls`).
 The warning is passed to the model as `additionalContext` [Unverified: not yet checked in a live session], so it does not
-stop the command or ask the user. The hook counts only an `&&` outside quotes, heredocs, `$( )`, `( )` and multi-line
-`if`/`for`/`while`/`case`/`{ }` blocks, and skips `[[ … ]]`; `a || b && c` still counts. A simple heredoc (`cat` or `tee`
-with a quoted delimiter) has its body skipped; for any other heredoc the scan stops at the line that opens it, so commands
-after it are not checked. The hook stays silent when it already returns `ask` or `deny`, for commands over 20,000
+stop the command or ask the user. The hook counts only an `&&` outside quotes, heredocs, `$( )`, `( )` and the body of an
+`if`/`for`/`while`/`case`/`{ }` block (even on one line), and skips `[[ … ]]`; `a || b && c` still counts. A simple heredoc
+(`cat` or `tee` with a quoted delimiter, and no `$(`, `${`, `$[`, `$'` or open quote anywhere in the command) has its body
+skipped; otherwise the scan stops at the line that opens the heredoc, so commands after it are not checked (for example
+`git commit -m "$(cat <<'EOF' … EOF)" && ls` gets no warning). The hook stays silent when it already returns `ask` or `deny`, for commands over 20,000
 characters, and on an internal error. It applies to the `Bash` tool only, not PowerShell. Turn it off with:
 
 ```json
