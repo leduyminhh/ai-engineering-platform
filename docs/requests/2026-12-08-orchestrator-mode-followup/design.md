@@ -18,7 +18,12 @@ Phân loại theo báo cáo: `aip` là việc sửa file trong repo này; `gộp
 
 ## Quyết định đã chốt
 
-Chưa có quyết định nào được chốt. Các điểm cần người dùng quyết nằm ở mục "Câu hỏi mở" bên dưới.
+Người dùng đã trả lời bốn câu hỏi ở mục "Rủi ro và câu hỏi mở" theo đề xuất (design này vẫn chờ duyệt G1):
+
+1. Giữ request `2026-12-08-orchestrator-mode` như đã duyệt; mở sẵn phiên part độc lập và đa repo (đề xuất 1 và 4) làm trong follow-up.
+2. AC5.1 của request hiện tại ghi nhận là giới hạn đã biết với `session`; AC mới nằm ở follow-up (AC1.1).
+3. Đề xuất 7 (đổi vị trí tài liệu request) làm ở follow-up, không sửa request hiện tại.
+4. Follow-up lấy R37–R38 sau R36.
 
 ## Tiêu chí chấp nhận
 
@@ -84,7 +89,7 @@ Chưa chia part. Nếu duyệt, sẽ tách theo nhóm A–E sau khi có câu tr�
 
 ## Rủi ro và câu hỏi mở
 
-Câu hỏi gửi người dùng, gom chung với G3 của request `2026-12-08-orchestrator-mode`:
+Câu hỏi đã gửi người dùng, gom chung với G3 của request `2026-12-08-orchestrator-mode`; cả bốn đã được trả lời (xem "Quyết định đã chốt"):
 
 1. **Đề xuất 1 và 4 đụng thiết kế đang chờ G3.** Mở sẵn phiên part độc lập và đa repo đổi AC5.1 và Bảng part của request hiện tại. Chọn một: (a) giữ request hiện tại như đã duyệt và đưa cả hai vào follow-up; (b) sửa ngay request hiện tại trước G3 (cần duyệt lại).
 2. **AC5.1 của request hiện tại không đạt với `session`** nếu phiên mở muộn hơn lượt người dùng. Chọn: (a) ghi nhận như giới hạn đã biết; (b) thay bằng AC mới trong follow-up (AC1.1 ở trên).
