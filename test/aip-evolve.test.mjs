@@ -2,6 +2,9 @@
 // Test skill dự án aip-evolve: cluster.mjs (report, write, close) và sanitize.mjs.
 // Fixture: hai project mẫu dưới test/fixtures/aip-evolve/; thư mục ghi là thư mục tạm.
 // Chạy: node test/aip-evolve.test.mjs
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -84,6 +87,72 @@ const run = (...args) => spawnSync(process.execPath, [CLUSTER, ...args], { encod
   const inc = { type: 'incident', category: 'bo-cong', group: 'quy-trinh-dac-ta', cause: { kind: 'skill', id: 'x' }, severity: 'minor', safety: false, confirm: 'đồng ý' };
   const c = clusterIncidents([{ name: 'p', measures: [{ core: null }], incidents: [inc] }], tax).clusters[0];
   ok(c.byCore['không rõ'] === 1, `core null phải vào "không rõ": ${JSON.stringify(c.byCore)}`);
+}
+
+// Task 2 — AC4.4: bộ lọc sanitizeText.
+const { sanitizeText, buildRepoFiles, REDACTED } = await import(pathToFileURL(path.join(SCRIPTS, 'sanitize.mjs')).href);
+{
+  const opts = { projectNames: ['alpha-shop'], repoFiles: new Set(['core/skills/plan-execution/references/finish.md']) };
+  const hash = crypto.createHash('sha256').update('alpha-shop').digest('hex');
+  const cases = [
+    ['tên project', 'Lỗi ở alpha-shop khi chạy', 'alpha-shop'],
+    ['tên project khác hoa thường', 'Lỗi ở Alpha-Shop', 'Alpha-Shop'],
+    ['băm tên project (12 ký tự)', `run ${hash.slice(0, 12)} hỏng`, hash.slice(0, 12)],
+    ['băm tên project (đủ)', `id ${hash}`, hash],
+    ['đường dẫn Windows tuyệt đối', 'sửa C:\\Users\\dev\\shop\\x.txt xong', 'C:\\Users'],
+    ['đường dẫn POSIX tuyệt đối', 'ghi /home/dev/shop/notes ở đó', '/home/dev'],
+    ['đường dẫn tương đối có /', 'sửa src/main/Order ngoài Files', 'src/main'],
+    ['đoạn trong backtick', 'chạy `npm run secret` lỗi', 'npm run secret'],
+    ['tên file lạ', 'sửa Foo.java', 'Foo.java'],
+  ];
+  for (const [label, input, gone] of cases) {
+    const out = sanitizeText(input, opts);
+    ok(!out.includes(gone) && out.includes(REDACTED), `sanitizeText ${label}: "${out}"`);
+  }
+  ok(!sanitizeText('chạy `a`', opts).includes('`'), 'sanitizeText bỏ mọi backtick');
+  ok(sanitizeText('nhắc ở finish.md của plan-execution', opts).includes('finish.md'), 'giữ finish.md khi repo có file đó');
+  ok(sanitizeText('core 1.40.0 vẫn giữ', opts).includes('1.40.0'), 'giữ số version');
+  const repoFiles = buildRepoFiles(ROOT);
+  ok(repoFiles.has('core/skills/plan-execution/references/finish.md'), 'buildRepoFiles có finish.md của plan-execution');
+  ok(![...repoFiles].some((f) => f.startsWith('test/') || f.includes('\\')), 'buildRepoFiles chỉ quét thư mục nội dung, đường dẫn dùng /');
+}
+
+// Task 2 — AC4.4: writeClusters chỉ ghi evolution/clusters.md, bản xem trước khi chưa --yes.
+const { writeClusters, renderClusters } = mod;
+{
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'aip-evolve-'));
+  try {
+    spawnSync('git', ['init', '-q'], { cwd: tmp });
+    const data = readProjects([ALPHA, BETA]);
+    const report = { ...data, ...clusterIncidents(data.projects, tax) };
+    const target = path.join(tmp, 'evolution', 'clusters.md');
+
+    const preview = writeClusters({ root: tmp, report, yes: false });
+    ok(!fs.existsSync(target) && typeof preview.preview === 'string' && preview.preview.includes('bo-cong:plan-execution'), 'không yes: chỉ xem trước, không tạo file');
+
+    const res = writeClusters({ root: tmp, report, yes: true });
+    ok(fs.existsSync(target) && path.resolve(res.path) === path.resolve(target), 'yes: tạo evolution/clusters.md');
+    const text = fs.readFileSync(target, 'utf8');
+    const hashA = crypto.createHash('sha256').update('alpha-shop').digest('hex');
+    for (const bad of ['alpha-shop', 'beta-bank', hashA.slice(0, 12), 'C:\\', '/home/', 'OrderService.java', 'Foo.java', '`']) ok(!text.includes(bad), `clusters.md không được chứa "${bad}"`);
+    ok(text.includes('| Cụm | Điểm | Sự cố | Theo core | Trạng thái |'), 'clusters.md có dòng tiêu đề bảng cụm');
+    ok(/^\| bo-cong:plan-execution \| 12 \| 2 \| .+ \| mở \|$/m.test(text), 'cụm đầu có điểm, số sự cố và trạng thái mở');
+    const st = spawnSync('git', ['status', '--porcelain', '-uall'], { cwd: tmp, encoding: 'utf8' }).stdout.trim().split('\n');
+    ok(st.length === 1 && st[0] === '?? evolution/clusters.md', `git status chỉ có clusters.md: ${st}`);
+
+    let refused = false;
+    try { writeClusters({ root: tmp, report, yes: true, target: 'evolution/other.md' }); } catch { refused = true; }
+    ok(refused && !fs.existsSync(path.join(tmp, 'evolution', 'other.md')), 'đích khác evolution/clusters.md bị từ chối');
+
+    fs.writeFileSync(target, text.replace(/^(\| tran-pham-vi:backend-implement \|.*\| )mở( \|)$/m, '$1đóng$2'));
+    writeClusters({ root: tmp, report, yes: true });
+    ok(/^\| tran-pham-vi:backend-implement \|.*\| đóng \|$/m.test(fs.readFileSync(target, 'utf8')), 'ghi lại giữ cụm đã đóng');
+    ok(typeof renderClusters(report, { repoFiles: new Set() }) === 'string', 'renderClusters trả chuỗi');
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+  const r = run('write', '--project', ALPHA, '--project', BETA);
+  ok(r.status === 0 && /bo-cong:plan-execution/.test(r.stdout) && !fs.existsSync(path.join(ROOT, 'evolution', 'clusters.md')), 'CLI write không --yes chỉ in xem trước');
 }
 
 if (fails.length) {
