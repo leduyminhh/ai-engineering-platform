@@ -48,11 +48,12 @@ Số đo 78/34/25/19 của phiên dọn backlog 2026-12-08 trên 6 request đã 
 `2026-12-07-aip-evolution-loop`, `2026-12-08-baseline-wording`, `2026-12-08-bash-chain-guard`,
 `2026-12-08-project-quality-bar-setup`, `2026-12-08-rules-audit-tool`).
 
-Đếm lại trên cả file `design.md` của các request trên:
-- `grep -c ' — gộp follow-up'` ra 25.
-- `grep -c ' — bỏ:'` ra 34.
-- `grep -c ' — sửa ngay'` ra 0: mục `## Minor đã phân loại` không có dòng `sửa ngay` nào.
-- 19 là minor đã sửa TRƯỚC khi có bước phân loại, ghi dạng `(đã sửa <hash>)` trong `## Minor còn mở`: 18 dòng `(đã sửa ffe64dbb)` cộng 1 dòng `(đã sửa d110df1e)`. Các dòng `(đã sửa <hash khác>)` là minor sửa trong lúc review, không tính vào 19.
+Đếm lại bằng `grep -c` trên từng file `design.md` của sáu request trên rồi cộng, theo thứ tự trong danh sách (closure-hygiene, evolution-loop, baseline-wording, bash-chain-guard, quality-bar-setup, rules-audit-tool):
+- `grep -c ' — gộp follow-up'` ra 9 + 5 + 0 + 1 + 3 + 7 = 25.
+- `grep -c ' — bỏ:'` ra 16 + 7 + 3 + 4 + 2 + 2 = 34.
+- `grep -c ' — sửa ngay'` ra 0 ở cả sáu file: mục `## Minor đã phân loại` không có dòng `sửa ngay` nào.
+- 19 là minor đã sửa TRƯỚC khi có bước phân loại, ghi dạng `(đã sửa <hash>)` trong `## Minor còn mở`: 18 dòng `(đã sửa ffe64dbb)` cộng 1 dòng `(đã sửa d110df1e)` (ở rules-audit-tool). Các dòng `(đã sửa <hash khác>)` là minor sửa trong lúc review, không tính vào 19.
+- Mốc của số 19: đo trước khi request `2026-12-08-minor-triage` gắn thêm `(đã sửa ffe64dbb)` vào dòng task 6 của closure-hygiene. Đếm lại sau đó: `grep -c '(đã sửa ffe64dbb)'` ra 10 + 5 + 0 + 1 + 3 + 0 = 19, cộng 1 dòng `d110df1e` thành 20.
 - 78 = 59 + 19, với 59 = 34 + 25 là số kết quả phân loại.
 
 Ví dụ mỗi loại, chép từ các design trên:

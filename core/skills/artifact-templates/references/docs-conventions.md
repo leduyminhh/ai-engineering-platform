@@ -1,6 +1,6 @@
 # Docs conventions
 
-Detail moved out of the `### Workflow defaults` section of the AI Engineering baseline (`AGENTS.md`), which keeps a pointer to this file; this file is now the source of truth and has grown since the move (kept-files list, W25–W28).
+Detail moved out of the `### Workflow defaults` section of the AI Engineering baseline (`AGENTS.md`), which keeps a pointer to this file; this file is now the source of truth and has grown since the move (kept-files list, W25–W29).
 
 #### Docs location and format
 

@@ -1,6 +1,5 @@
-// Pin: docs/requests/2026-12-08-minor-triage — AC1.1–AC1.4 (Task 2): finish.md, reference minor-triage.md, design.template.md.
-// Task 3 thêm AC3.2 và Task 4 thêm AC4.1 vào file này. AC2.1, AC2.2, AC3.1 kiểm ở test/contract/35-artifact-templates.contract.mjs và test/review.test.mjs.
-// Chỉ pin từ khoá và lệnh, không pin câu văn.
+// Pin request 2026-12-08-minor-triage: finish.md, minor-triage.md, design.template.md, nhãn W1–W29 và việc không còn W29 ở design cũ.
+// Chỉ pin từ khoá và lệnh để sửa câu văn không làm test đỏ; AC2.1, AC3.1 kiểm ở contract 35, AC2.2 còn có review.test.mjs.
 
 export default async function run({ ok, ctx }) {
   const { fs, path, REPO_ROOT } = ctx;
@@ -59,4 +58,7 @@ export default async function run({ ok, ctx }) {
     ok(cleared && w29.length === 0,
       `AC4.1: hai design cũ còn heading "## Minor còn mở", đúng hash đã sửa và openMinors rỗng; mọi thư mục request từ 2026-12-07 trở đi không có [W29] (còn: ${w29.join(', ') || 'không'})`);
   }
+
+  ok(!read('cli', 'lib', 'review.mjs').includes('đã sửa'),
+    'AC2.2: cli/lib/review.mjs không còn chuỗi "đã sửa" (grep -c ra 0)');
 }

@@ -608,7 +608,8 @@ export default async function run({ ok, ctx }) {
     ok(cr.openMinors('# T\n- Trạng thái: draft\n').length === 0 && cr.openMinors('').length === 0, 'AC2.1: không có mục `## Minor còn mở` → mảng rỗng');
 
     const design = (status, extra) => ['# T', `- Trạng thái: ${status}`, '## 3. Tiêu chí chấp nhận', '- [ ] **AC1.1** — Given a When b Then c', ...extra, ''].join('\n');
-    const w29 = (extra, status, requestName) => cr.checkRequest({ 'design.md': design(status, extra) }, requestName === undefined ? {} : { requestName }).filter((w) => w.code === 'W29');
+    const warn = (extra, status, requestName) => cr.checkRequest({ 'design.md': design(status, extra) }, requestName === undefined ? {} : { requestName });
+    const w29 = (extra, status, requestName) => warn(extra, status, requestName).filter((w) => w.code === 'W29');
     const mixed = ['## Minor còn mở', '- mở một', '- xong (đã sửa abc1234)', '- mở hai'];
     const hit = w29(mixed, 'merged abc1234', '2026-12-08-x');
     ok(hit.length === 2 && hit[0].file === 'design.md' && hit[0].line === 6 && hit[1].line === 8, `AC3.1: merged + từ MINOR_SINCE + hai mục mở → đúng hai W29 tại dòng của từng mục (nhận ${JSON.stringify(hit.map((w) => w.line))})`);
@@ -617,10 +618,13 @@ export default async function run({ ok, ctx }) {
       ['request cũ hơn MINOR_SINCE', mixed, 'merged abc1234', '2026-12-07-x'],
       ['mọi mục đã sửa', ['## Minor còn mở', '- xong (đã sửa abc1234)'], 'merged abc1234', '2026-12-08-x'],
       ['không có mục Minor còn mở', [], 'merged abc1234', '2026-12-08-x'],
-      ['minor chỉ ở Minor đã phân loại', ['## Minor đã phân loại (2026-12-08)', '- nit — task 1 — bỏ: nit'], 'merged abc1234', '2026-12-08-x'],
+      ['minor chỉ ở Minor đã phân loại', ['## Minor còn mở', '- xong (đã sửa abc1234)', '## Minor đã phân loại (2026-12-08)', '- nit — task 1 — bỏ: nit'], 'merged abc1234', '2026-12-08-x', true],
       ['thiếu requestName', mixed, 'merged abc1234', undefined],
     ];
-    for (const [name, extra, status, requestName] of quiet) ok(w29(extra, status, requestName).length === 0, `AC3.1: ${name} → không W29`);
+    for (const [name, extra, status, requestName, allCodes] of quiet) {
+      const got = (allCodes ? warn : w29)(extra, status, requestName);
+      ok(got.length === 0, `AC3.1: ${name} → không ${allCodes ? 'cảnh báo nào' : 'W29'} (nhận ${JSON.stringify(got.map((w) => w.code))})`);
+    }
     ok(/^\d{4}-\d{2}-\d{2}$/.test(cr.MINOR_SINCE), 'AC3.1: MINOR_SINCE là ngày ISO');
   }
 
