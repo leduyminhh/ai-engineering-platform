@@ -163,6 +163,51 @@ const { writeClusters, renderClusters } = mod;
   ok(r.status === 0 && /bo-cong:plan-execution/.test(r.stdout) && !fs.existsSync(path.join(ROOT, 'evolution', 'clusters.md')), 'CLI write không --yes chỉ in xem trước');
 }
 
+// Task 3 — AC4.5: đóng cụm chỉ khi có ca eval hoặc check tất định có thật và eval-baseline compare thoát 0.
+const { closeCluster } = mod;
+{
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'aip-evolve-close-'));
+  try {
+    const data = readProjects([ALPHA, BETA]);
+    writeClusters({ root: tmp, report: { ...data, ...clusterIncidents(data.projects, tax) }, yes: true });
+    const file = path.join(tmp, 'evolution', 'clusters.md');
+    const put = (rel) => { fs.mkdirSync(path.dirname(path.join(tmp, rel)), { recursive: true }); fs.writeFileSync(path.join(tmp, rel), 'x\n'); };
+    put('evals/core/gate-g2/prompt.md');
+    put('test/gate.test.mjs');
+    const calls = [];
+    const runWith = (status) => (cmd) => { calls.push(cmd); return { status }; };
+    const statusOf = (id) => new RegExp(`^\\| ${id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} \\|.*\\| (mở|đóng) \\|$`, 'm').exec(fs.readFileSync(file, 'utf8'))?.[1];
+
+    // (c) ref không tồn tại; (d) compare thoát 2 hoặc 1; (e) cụm không có: thoát 1 và file không đổi từng byte.
+    const before = fs.readFileSync(file);
+    const unchanged = (label, args) => {
+      const res = closeCluster({ root: tmp, plugin: 'core', ...args });
+      ok(res.closed === false && typeof res.reason === 'string' && fs.readFileSync(file).equals(before), `${label}: không đóng, file giữ nguyên`);
+    };
+    unchanged('ref không tồn tại', { clusterId: 'bo-cong:plan-execution', ref: 'evals/core/khong-co/prompt.md', run: runWith(0) });
+    unchanged('ref ra ngoài repo', { clusterId: 'bo-cong:plan-execution', ref: '../outside/prompt.md', run: runWith(0) });
+    put('docs/note.md');
+    unchanged('ref không phải eval hay check', { clusterId: 'bo-cong:plan-execution', ref: 'docs/note.md', run: runWith(0) });
+    unchanged('compare thoát 2', { clusterId: 'bo-cong:plan-execution', ref: 'evals/core/gate-g2/prompt.md', run: runWith(2) });
+    unchanged('compare thoát 1', { clusterId: 'bo-cong:plan-execution', ref: 'evals/core/gate-g2/prompt.md', run: runWith(1) });
+    unchanged('cụm không có', { clusterId: 'bo-cong:khong-co', ref: 'evals/core/gate-g2/prompt.md', run: runWith(0) });
+
+    // (a) ca eval có thật và compare thoát 0 thì đóng; lệnh gọi đúng eval-baseline compare --plugin.
+    calls.length = 0;
+    const res = closeCluster({ root: tmp, clusterId: 'bo-cong:plan-execution', ref: 'evals/core/gate-g2/prompt.md', plugin: 'core', run: runWith(0) });
+    ok(res.closed === true && statusOf('bo-cong:plan-execution') === 'đóng', 'ca eval có thật + compare 0: cụm đóng');
+    ok(calls.length === 1 && calls[0].join(' ') === 'node scripts/eval-baseline.mjs compare --plugin core', `lệnh compare: ${calls.map((c) => c.join(' '))}`);
+    ok(statusOf('tran-pham-vi:backend-implement') === 'mở', 'cụm khác giữ trạng thái mở');
+
+    // (b) file test có thật cũng là check tất định.
+    ok(closeCluster({ root: tmp, clusterId: 'tran-pham-vi:backend-implement', ref: 'test/gate.test.mjs', plugin: 'core', run: runWith(0) }).closed === true, 'file test có thật + compare 0: cụm đóng');
+
+    ok(run('close', 'bo-cong:plan-execution', '--ref', 'evals/core/khong-co-ca-nay/prompt.md', '--plugin', 'core').status === 1, 'CLI close với ref không có thoát 1');
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+}
+
 if (fails.length) {
   for (const f of fails) console.error(`FAIL: ${f}`);
   console.error(`${pass} pass, ${fails.length} fail`);
