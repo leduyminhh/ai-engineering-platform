@@ -12,6 +12,9 @@
 // Mỗi giai đoạn = 1 skill (auto-discover trong skills/), gọi theo namespace /<plugin-id>:<skill>.
 import { skillFiles, frontmatter, principlesDigest, PROVIDER_SKILL_KEYS } from '../_shared/lib.mjs';
 import { claudeAgentMd, workflowPreamble } from '../_shared/agents.mjs';
+import fs from 'node:fs';
+import path from 'node:path';
+import { baselineDigest, extractBaselineBlock } from '../../cli/lib/managed-block.mjs';
 
 function pluginJson(p, { dependencies, author, meta } = {}) {
   const obj = {
@@ -128,6 +131,12 @@ function scopeLockJson(plugins) {
   return `${JSON.stringify(map, null, 2)}\n`;
 }
 
+// Hook session-start không đọc được template (plugin chỉ có hooks/), nên nhận băm khối baseline do build tính sẵn.
+function baselineJson(hooksDir) {
+  const template = fs.readFileSync(path.join(hooksDir, '..', 'agents', 'AGENTS.template.md'), 'utf8');
+  return `${JSON.stringify({ sha256: baselineDigest(extractBaselineBlock(template)) }, null, 2)}\n`;
+}
+
 export default {
   name: 'claude',
   describe: 'Claude Code marketplace — core (dependency) + plugins/<id>/ (mỗi plugin có skills/)',
@@ -166,7 +175,10 @@ export default {
     }
     if (wfs) files.push(...workflowFiles(wfs, plugins, author, meta, skillKeys));
     // Phải đứng sau entry copyDir của hooks để file sinh ra không bị bản copy ghi đè.
-    if (core.hooksDir) files.push({ path: 'plugins/core/hooks/scope-lock.json', content: scopeLockJson(plugins) });
+    if (core.hooksDir) {
+      files.push({ path: 'plugins/core/hooks/scope-lock.json', content: scopeLockJson(plugins) });
+      files.push({ path: 'plugins/core/hooks/baseline.json', content: baselineJson(core.hooksDir) });
+    }
     return files;
   },
 };

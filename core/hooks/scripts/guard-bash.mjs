@@ -145,6 +145,8 @@ export function scanWords(cmd, dialect = 'bash') {
   let words = [];
   let parts = null;
   let pending = null;
+  // `&&` đang chờ nằm ngoài mọi cấu trúc (từ khoá, `(`): ghi lúc gặp toán tử vì tới endSeg độ sâu đã gồm cả đoạn đứng sau.
+  let pendingTop = false;
   let kwDepth = 0;
   let kwMark = false;
   let paren = 0;
@@ -179,7 +181,7 @@ export function scanWords(cmd, dialect = 'bash') {
     if (words.length) {
       const sep = pending ?? (segs.length ? ';' : 'start');
       // kd/pn/km: độ sâu `{`, độ sâu `(` và cờ khối của riêng đoạn, để psUnsafe phân biệt đoạn phức chỉ vì vòng `foreach` với đoạn phức vì lý do khác.
-      segs.push({ words, sep, pipeIn: sep === '|', pipeOut: false, background: false, compound: paren > 0 || kwDepth > 0 || kwMark, call: callNext, kd: kwDepth, pn: paren, km: kwMark });
+      segs.push({ words, sep, pipeIn: sep === '|', pipeOut: false, background: false, compound: paren > 0 || kwDepth > 0 || kwMark, call: callNext, kd: kwDepth, pn: paren, km: kwMark, top: sep === '&&' && pendingTop });
       callNext = false;
       if (sep === '|' && segs.length > 1) segs[segs.length - 2].pipeOut = true;
       pending = null;
@@ -218,7 +220,7 @@ export function scanWords(cmd, dialect = 'bash') {
     if (c === '|') { endSeg(); if (cmd[i + 1] === '|') { i++; setSep('||'); } else setSep('|'); continue; }
     if (c === '&') {
       if (cmd[i - 1] === '>' || cmd[i - 1] === '<' || (!ps && cmd[i + 1] === '>')) { add(c, 'none'); continue; }
-      if (cmd[i + 1] === '&') { endSeg(); i++; setSep('&&'); continue; }
+      if (cmd[i + 1] === '&') { endSeg(); i++; setSep('&&'); if (pending === '&&') pendingTop = paren === 0 && kwDepth === 0; continue; }
       endSeg();
       // `&` đưa cả danh sách and-or phía trước vào nền, không chỉ đoạn cuối.
       for (let j = segs.length - 1; j >= 0; j--) { segs[j].background = true; if (['start', ';', '&'].includes(segs[j].sep)) break; }
@@ -1954,12 +1956,48 @@ export function decide(input, { currentBranch = defaultBranch, allowEnv = envFil
   }
 }
 
+const CHAIN_MAX_CMD = 20000;
+const CHAIN_TEXT = 'Lệnh này nối bằng `&&`. Rule project: một lệnh Bash mỗi call. Thay `cd X && …` bằng `git -C <dir> …` hoặc đường dẫn tuyệt đối; các lệnh độc lập gọi riêng từng lệnh.';
+
+// Cảnh báo `&&` ở mức cao nhất của lệnh Bash; chỉ nhắc model, không bao giờ quyết định. Lỗi nội bộ → null (hook im lặng).
+export function chainWarning(input, { config, reader = readGate } = {}) {
+  try {
+    const raw = String(input?.tool_input?.command ?? '');
+    if (input?.tool_name !== 'Bash' || !raw || raw.length > CHAIN_MAX_CMD) return null;
+    const cmd = raw.replace(/\\\r?\n/g, ' ');
+    let text = stripSimpleHeredocs(cmd);
+    if (text === null) {
+      // Heredoc không đơn giản: thân có thể chứa `&&`, nên chỉ quét tới hết dòng mở heredoc (bỏ sót chứ không báo nhầm).
+      const lines = cmd.split('\n');
+      const at = lines.findIndex((l) => l.includes('<<'));
+      text = at < 0 ? cmd : lines.slice(0, at + 1).join('\n');
+    }
+    let inTest = false;
+    let n = 0;
+    for (const s of scanWords(text).segs) {
+      if (s.top && !inTest) n++;
+      // scanWords tách `&&` trong `[[ a && b ]]` thành đoạn: theo dõi `[[` … `]]` (kể cả sau `!`/`time`) để không đếm chúng.
+      const t = s.words.map(bareText);
+      const head = t.find((w) => w !== '!' && w !== 'time');
+      if (!inTest && head === '[[' && !t.includes(']]')) inTest = true;
+      else if (inTest && t.includes(']]')) inTest = false;
+    }
+    if (n === 0) return null;
+    const cfg = config !== undefined ? config : reader(input?.cwd || '.')?.config;
+    return cfg?.bashChainWarn === false ? null : CHAIN_TEXT;
+  } catch { return null; }
+}
+
 function main() {
   let input;
   // Pipe từ PowerShell 5.1 chèn BOM vào đầu stdin; JSON.parse lỗi sẽ làm hook im lặng cho qua.
   try { input = JSON.parse(readFileSync(0, 'utf8').replace(/^﻿/, '')); } catch { return; }
   const d = decide(input);
-  if (!d) return;
+  if (!d) {
+    const warn = chainWarning(input);
+    if (warn) process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', additionalContext: warn } }));
+    return;
+  }
   process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: d.decision, permissionDecisionReason: d.reason } }));
 }
 

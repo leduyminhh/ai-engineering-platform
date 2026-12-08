@@ -54,6 +54,18 @@ function readSpecs(docsRoot) {
   return { rows, rText };
 }
 
+// Bảng cụm do skill dự án aip-evolve ghi (không ship nên không import được): tiêu đề và mẫu hàng phải khớp
+// TABLE_HEADER và ROW_RE của .claude/skills/aip-evolve/scripts/cluster.mjs; test/review.test.mjs kiểm hai phía.
+const CLUSTER_HEADER = '| Cụm | Điểm | Sự cố | Theo core | Trạng thái |';
+const CLUSTER_ROW_RE = /^\| ([a-z0-9][a-z0-9._:-]*) \| (\d+) \| (\d+) \| (.*) \| (mở|đóng) \|$/gm;
+
+export function readClusters(docsRoot) {
+  const text = readText(path.join(docsRoot, 'evolution', 'clusters.md'));
+  if (text === null) return null;
+  const table = (text.split(`${CLUSTER_HEADER}\n`)[1] ?? '').split('\n\n')[0];
+  return [...table.matchAll(CLUSTER_ROW_RE)].map((m) => ({ id: m[1], score: Number(m[2]), count: Number(m[3]), byCore: m[4], status: m[5] }));
+}
+
 // "x/R1 đến x/R6" là một dải; còn lại liệt kê từng ID.
 function expandIds(s) {
   const ids = s.match(/[\w-]+\/R\d+/g) ?? [];
@@ -191,7 +203,7 @@ export function buildReview({ docsRoot, runsRoot, git, buildStatus, now = Date.n
   }));
   const since = new Date(now - SPEC_WINDOW_DAYS * DAY_MS).toISOString().slice(0, 10);
   const specChanges = specs.rows.filter((c) => c.date >= since).sort((a, b) => b.date.localeCompare(a.date));
-  return { head, action, open, specChanges, done };
+  return { head, action, open, specChanges, done, aipErrors: readClusters(docsRoot) };
 }
 
 // CLI: --json và text chỉ đọc; --html ghi duy nhất <gốc repo chính>/.aip/review.html. Trả exit code.
@@ -221,7 +233,7 @@ export function runReview(args, { runsRoot, docsRoot, out, err, git, buildStatus
   return 0;
 }
 
-const TAB_LABELS =['Cần bạn xử lý', 'Đang dở', 'Thay đổi spec 30 ngày', 'Đã xong'];
+const TAB_LABELS = ['Cần bạn xử lý', 'Đang dở', 'Thay đổi spec 30 ngày', 'Đã xong', 'Lỗi của aip'];
 const PAGE_SIZE = 15;
 const GROUP_ORDER = [...Object.values(COMMIT_GROUPS), 'Khác'];
 
@@ -229,6 +241,7 @@ export function renderReviewText(model) {
   const out = [`aip status --review (${model.head ?? '?'})`];
   out.push(`${TAB_LABELS[0]}: ${model.action.length}`, ...model.action.map((a) => `  - [${a.kind}] ${a.item}${a.request && a.request !== a.item ? ` (${a.request})` : ''} — ${a.todo}`));
   out.push(`${TAB_LABELS[1]}: ${model.open.length}`, `${TAB_LABELS[2]}: ${model.specChanges.length}`, `${TAB_LABELS[3]}: ${model.done.length}`);
+  if (model.aipErrors) out.push(`${TAB_LABELS[4]}: ${model.aipErrors.length}`);
   // Nội dung docs là dữ liệu không tin cậy: bỏ ký tự điều khiển để không chèn escape sequence vào terminal.
   return out.join('\n').replace(/\t/g, ' ').replace(/[\x00-\x08\x0b-\x1f\x7f-\x9f]/g, '');
 }
@@ -306,9 +319,11 @@ export function renderReviewHtml(model, { project = '' } = {}) {
   const kinds = [...new Set(model.action.map((a) => a.kind))].map((k) => `${esc(k)}: ${model.action.filter((a) => a.kind === k).length}`).join(' · ');
   const section = (i, id, title, sub, content) => `<section class="tab" role="tabpanel" id="${id}"${i === 0 ? '' : ' hidden'}><h2>${title} <small>${sub}</small></h2>${content}</section>`;
   const none = '<p>Không có.</p>';
-  const counts = [model.action.length, model.open.length, model.specChanges.length, model.done.length];
-  const ids = ['can-xu-ly', 'dang-do', 'he-thong', 'da-xong'];
-  return `<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Review${project ? ` — ${esc(project)}` : ''}</title><style>${CSS}</style></head><body><main>
+  const errors = model.aipErrors ?? null;
+  const counts = [model.action.length, model.open.length, model.specChanges.length, model.done.length, ...(errors ? [errors.length] : [])];
+  const ids = ['can-xu-ly', 'dang-do', 'he-thong', 'da-xong', 'loi-aip'].slice(0, counts.length);
+  const errorRows = (errors ?? []).map((c) => `<td><code>${esc(c.id)}</code></td><td class="nw">${esc(c.score)}</td><td class="nw">${esc(c.count)}</td><td class="s">${esc(c.byCore)}</td><td class="nw"><span class="tag${c.status === 'mở' ? ' w' : ''}">${esc(c.status)}</span></td>`);
+  return `<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Review${project ? ` — ${esc(project)}` : ''}</title><style>${CSS.replace('repeat(4,1fr)', `repeat(${counts.length},1fr)`)}</style></head><body><main>
 <h1>Review${project ? ` — ${esc(project)}` : ''}</h1>
 <div class="sub">Sinh từ docs/requests, docs/decisions, docs/specs và .aip/runs · nhánh hiện tại <code>${esc(model.head ?? '?')}</code></div>
 <div class="kpi" role="tablist">${ids.map((id, i) => `<button role="tab" data-t="${id}" aria-selected="${i === 0}" class="${i === 0 && counts[0] ? 'w' : ''}"><b>${counts[i]}</b>${TAB_LABELS[i]}</button>`).join('')}</div>
@@ -317,6 +332,7 @@ ${section(0, ids[0], TAB_LABELS[0], kinds || 'không có', actionRows.length ? p
 ${section(1, ids[1], TAB_LABELS[1], 'draft, approved, in-progress', openRows.length ? pagedTable('<th>Ngày</th><th>Request</th><th class="nw">Trạng thái</th><th class="nw">Task</th><th class="nw" title="Rủi ro và câu hỏi mở">Rủi ro</th>', openRows) : none)}
 ${section(2, ids[2], TAB_LABELS[2], 'spec sống', specRows.length ? pagedTable('<th>Ngày</th><th>Năng lực</th><th>Yêu cầu</th><th>Request</th>', specRows) : '<p>Không có thay đổi spec trong 30 ngày.</p>')}
 ${section(3, ids[3], TAB_LABELS[3], `${model.done.length} request merged`, doneRows.length ? pagedTable('<th>Ngày</th><th>Request</th><th class="nw">Merge</th>', doneRows) : none)}
+${errors ? section(4, ids[4], TAB_LABELS[4], 'evolution/clusters.md', errorRows.length ? pagedTable('<th>Cụm</th><th class="nw">Điểm</th><th class="nw">Sự cố</th><th>Theo core</th><th class="nw">Trạng thái</th>', errorRows) : none) : ''}
 </main><script>${SCRIPT}</script></body></html>
 `;
 }

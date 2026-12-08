@@ -66,7 +66,7 @@ và cập nhật sau mỗi task, kèm một dòng tiến độ không chờ tr�
 | Việc | Người làm |
 |---|---|
 | Điều phối, ghi ledger, trả lời `questions[]` từ spec/plan, phán `Ruling:` | session chính |
-| Commit sau mỗi task (qua `git-workflow`) | session chính — agent không tự commit (ngoại lệ: subagent part của nhóm Song song chọn Subagent, xem `references/inline.md`) |
+| Commit sau mỗi task (gọi Skill `core:git-workflow`, mục "Ranh giới an toàn") | session chính — agent không tự commit (ngoại lệ: subagent part của nhóm Song song chọn Subagent, xem `references/inline.md`) |
 | Implement, viết test | agent domain theo `kind`; task `DOCS`: `general-purpose` |
 | Sửa finding (vòng sửa, lần sửa sau review cuối) | agent domain theo `kind`, kể cả khi bản sửa chỉ vài dòng; session chính không tự sửa code |
 | Task review, re-review, review cuối | `backend-reviewer` / `frontend-reviewer` (chỉ đọc); DOCS/TOOLING dùng `general-purpose` |
@@ -81,7 +81,8 @@ không cần khai báo model riêng cho từng task.
 
 - Chỉ làm việc trên nhánh `feature/<slug>` (phiên part làm trên `worktree-<slug>-p<nn>`); đang ở nhánh protected (`main`/`master`/`dev`/`develop`) thì dừng và
   hỏi trước mỗi commit theo `git-workflow`.
-- Agent không commit, không push, không gọi agent khác. Session chính commit sau mỗi task bằng `git-workflow`
+- Agent không commit, không push, không gọi agent khác. Session chính (và phiên part) gọi công cụ Skill `core:git-workflow` trước commit đầu của phiên,
+  gọi lại khi context đã compact; nhắc tên skill không thay cho lời gọi. Rồi commit sau mỗi task theo skill đó
   (`git commit -F`, header tiếng Anh, body tiếng Việt, không `Co-Authored-By`); mỗi task có ≥ 1 commit; không amend hay
   squash khi người dùng chưa xác nhận. Ngoại lệ duy nhất: subagent part (nhóm Song song chọn Subagent) đóng vai session của
   part và tự commit trên nhánh part theo `references/inline.md`.

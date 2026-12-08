@@ -1,6 +1,6 @@
 # Spec: baseline
 
-Cập nhật: 2026-12-05
+Cập nhật: 2026-12-08
 
 ## Mục đích
 
@@ -10,7 +10,7 @@ Baseline `AGENTS.md` (managed block) đặt quy tắc làm việc chung cho agen
 
 - Gồm: nội dung `core/agents/AGENTS.template.md` và bản sao `AGENTS.md` ở gốc repo.
 - Không gồm: cách khối được ghi vào project đích (`cli-wizard`, lệnh `aip init`), hook thực thi quy tắc (`hooks-gates`), validator của quy ước docs (`artifact-templates`).
-- Các quy tắc chung đầu file (Priority, Rules, Comments, Testing, Language, Definition of Done) không có request trong `docs/requests/` đưa ra riêng; spec này chưa ghi chúng, trừ mục `Safety`: bullet confined/open có R5, bullet luật cứng có hook và ngân sách nhấn mạnh có R12, R13.
+- Các quy tắc chung đầu file (Priority, Rules, Comments, Testing, Language, Definition of Done) không có request trong `docs/requests/` đưa ra riêng; spec này chưa ghi chúng, trừ mục `Safety`: bullet confined/open có R5, bullet luật cứng có hook và ngân sách nhấn mạnh có R12, R13; rule 8 của mục `Rules` có R14.
 
 ## Yêu cầu
 
@@ -27,6 +27,7 @@ Baseline `AGENTS.md` (managed block) đặt quy tắc làm việc chung cho agen
 - **baseline/R11** — Skill `using-aip` có reference `references/mcp-context.md`, link trực tiếp từ `SKILL.md`, hướng dẫn người dùng tự giảm context do MCP server và plugin không liên quan (xem cái đang nạp, tắt theo project, tool search) và nêu rõ `mcpDeny` chỉ chặn lời gọi tool chứ không bớt context; tên lệnh và khoá chưa kiểm gắn [Unverified] hoặc [Inference]. Nguồn: [2026-12-04-aip-standardize](../../requests/2026-12-04-aip-standardize/design.md) (thêm)
 - **baseline/R12** — Mục `Safety` giữ ba luật cứng đã có hook, mỗi luật một bullet ≤ 2 dòng dạng `<việc cấm> → <cách thay> (<cơ chế chặn>)`: push nhánh bảo vệ hoặc force push → làm trên nhánh feature và để diff cho người duyệt (hook H1 hỏi); đọc hoặc sửa file bí mật → hỏi người dùng lấy giá trị hoặc dùng `.env.example` (hook H3 chặn hoặc hỏi); dòng `Co-Authored-By` hoặc attribution của assistant → message thường theo skill `git-workflow` (`guard-bash` từ chối trong commit). Mỗi bullet ghi rõ hook chỉ có khi cài plugin `core` cho Claude Code (chuỗi `` `core` plugin ``); mọi bullet cấm của `Safety` (mở đầu `No `, `Don't`, `Do not` hoặc `Never`) nêu cách thay sau ` → `. Nguồn: [2026-12-04-claude-md-template](../../requests/2026-12-04-claude-md-template/design.md) (thêm); test `test/contract/30-templates.contract.mjs`
 - **baseline/R13** — Mỗi tổ hợp `AGENTS.template.md` cộng một `CLAUDE.md` template có tối đa 3 dòng nhấn mạnh (từ viết hoa nguyên dạng như `NEVER`, `PHẢI`, `KHÔNG`, hoặc cụm in đậm chứa `never`, `do not`, `không`, `phải`…); baseline dùng đúng ba dòng cho ba luật chưa có hook: lệnh phá huỷ hoặc đổi schema (khoá `reset --hard`), duyệt diff trước khi merge hoặc push (khoá `diff review`), không báo xong khi thiếu bằng chứng (khoá `evidence`). Nguồn: [2026-12-04-claude-md-template](../../requests/2026-12-04-claude-md-template/design.md) (thêm); test `test/contract/30-templates.contract.mjs`
+- **baseline/R14** — Rule 8 của mục `Rules` cấm nối lệnh Bash bằng `&&` và nêu cách đổi thư mục thay `cd X && …`: dùng `git -C <dir> …` hoặc đường dẫn tuyệt đối; rule không còn câu lý do về permission prompt và không chứa chữ `long`. `AGENTS.template.md` sau sửa dài 10.999 ký tự, trong trần của R9 (còn dư 1 ký tự). Nguồn: [2026-12-08-baseline-wording](../../requests/2026-12-08-baseline-wording/design.md) (thêm); test `test/contract/30-templates.contract.mjs`
 
 ## Lịch sử
 
@@ -60,3 +61,4 @@ Baseline `AGENTS.md` (managed block) đặt quy tắc làm việc chung cho agen
 | 2026-12-05 | [2026-12-04-claude-md-template](../../requests/2026-12-04-claude-md-template/design.md) | baseline/R9 | đổi |
 | 2026-12-05 | [2026-12-04-claude-md-template](../../requests/2026-12-04-claude-md-template/design.md) | baseline/R12 | thêm |
 | 2026-12-05 | [2026-12-04-claude-md-template](../../requests/2026-12-04-claude-md-template/design.md) | baseline/R13 | thêm |
+| 2026-12-08 | [2026-12-08-baseline-wording](../../requests/2026-12-08-baseline-wording/design.md) | baseline/R14 | thêm |

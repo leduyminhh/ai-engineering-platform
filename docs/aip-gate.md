@@ -42,11 +42,27 @@ template for each mode. The detailed hook rules (H1–H6, path resolution) live 
 | `handoffInject` | boolean | any | on | `false` skips loading `handoff.md`. |
 | `ledgerInject` | boolean | any | on | `false` skips loading the tail of `.aip/runs/*/*/progress.md`. |
 | `resumeWarn` | boolean | any | on | `false` drops the warning on a cold resume or fork. |
+| `bashChainWarn` | boolean | any | on | `false` turns off the `&&` warning that `guard-bash` adds to Bash commands (it never blocks). |
 | `handoffPath` | string | any | auto-discovered | A `.md` file inside the session cwd to use as the handoff. Paths outside cwd or non-`.md` files are ignored. |
 | `handoffMaxAgeHours` | number | any | `24` | Maximum age of the handoff and ledger that get loaded. |
 | `statusStaleMinutes` | number | any | `30` | Minutes of silence before `aip status` marks a part as silent too long. |
 
 MCP server names are `<server>` or `plugin:<plugin>:<server>`, matched case-sensitively.
+
+## Bash `&&` warning
+
+`guard-bash` warns, and never blocks, when a Bash command joins steps with a top-level `&&` (for example `cd x && ls`).
+The warning is passed to the model as `additionalContext` [Unverified: not yet checked in a live session], so it does not
+stop the command or ask the user. The hook counts only an `&&` outside quotes, heredocs, `$( )`, `( )` and the body of an
+`if`/`for`/`while`/`case`/`{ }` block (even on one line), and skips `[[ … ]]`; `a || b && c` still counts. A simple heredoc
+(`cat` or `tee` with a quoted delimiter, and no `$(`, `${`, `$[`, `$'` or open quote anywhere in the command) has its body
+skipped; otherwise the scan stops at the line that opens the heredoc, so commands after it are not checked (for example
+`git commit -m "$(cat <<'EOF' … EOF)" && ls` gets no warning). The hook stays silent when it already returns `ask` or `deny`, for commands over 20,000
+characters, and on an internal error. It applies to the `Bash` tool only, not PowerShell. Turn it off with:
+
+```json
+{"bashChainWarn": false}
+```
 
 ## The three modes
 
