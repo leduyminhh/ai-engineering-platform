@@ -247,7 +247,7 @@ S4 (đề xuất thêm vào trial): task đụng đường dẫn nhạy cảm d�
 
 ## Minor còn mở
 - `quality-bar-setup.md` nêu khoá ngưỡng ngoài repo không nguồn, dòng lint không nêu khoá (F5); nhãn khuyến nghị và câu gộp Review lệch `ask-user.md` (F6) — task 2 (đã sửa ffe64dbb)
-- Quyết định 3 lệch quyết định 16; `requirement.md`/`design.md` còn chữ "cần người duyệt chốt" — task 2 (đã sửa ở bước gộp)
+- Quyết định 3 lệch quyết định 16; `requirement.md`/`design.md` còn chữ "cần người duyệt chốt" — task 2 (đã sửa 28f38734)
 - `finish.md` bước 4 dò khi không dòng nào khớp `Phạm vi` và chưa nêu cách ánh xạ component sang `Phạm vi` (F5); pin 61 không bắt câu phạm vi inline/part (F7) — task 3 (đã sửa ffe64dbb)
 - `task-loop.md` bullet `chỉ cuối` "chỉ sàn là Lớn" đọc lệch với đối chiếu sau commit vẫn nâng task Nhỏ có file ngoài `**Files:**` — task 3 (đã sửa ffe64dbb)
 

@@ -37,4 +37,19 @@ export default async function run({ ok, ctx }) {
   ok(read('core', 'skills', 'artifact-templates', 'references', 'docs-conventions.md').includes('W29')
     && read('core', 'skills', 'artifact-templates', 'SKILL.md').includes('W29'),
     'AC3.2: docs-conventions.md và artifact-templates/SKILL.md mô tả W29');
+
+  // AC4.1: hai request cũ đã dọn minor; mọi request 2026-12-07/08 không còn W29.
+  {
+    const { pathToFileURL } = await import('node:url');
+    const { spawnSync } = await import('node:child_process');
+    const { openMinors } = await import(pathToFileURL(path.join(REPO_ROOT, 'core', 'skills', 'artifact-templates', 'scripts', 'check-request.mjs')).href);
+    const script = path.join(REPO_ROOT, 'core', 'skills', 'artifact-templates', 'scripts', 'check-request.mjs');
+    const reqs = path.join(REPO_ROOT, 'docs', 'requests');
+    const cleared = ['2026-12-07-request-closure-hygiene', '2026-12-08-project-quality-bar-setup']
+      .every((d) => openMinors(read('docs', 'requests', d, 'design.md')).length === 0);
+    const w29 = fs.readdirSync(reqs).filter((d) => /^2026-12-0[78]-/.test(d))
+      .filter((d) => spawnSync(process.execPath, [script, path.join(reqs, d)], { encoding: 'utf8' }).stdout.includes('[W29]'));
+    ok(cleared && w29.length === 0,
+      `AC4.1: openMinors của hai design cũ rỗng và không có [W29] (còn: ${w29.join(', ') || 'không'})`);
+  }
 }
