@@ -1,6 +1,6 @@
 # Thiết kế: Vòng tiến hoá aip từ lỗi thật của các project
 - Ngày: 2026-12-07
-- Trạng thái: in-progress — part 01 đã merge 07ac162d, part 02 có plan duyệt, chưa chạy
+- Trạng thái: in-progress — part 01 đã merge 07ac162d, part 02 đang làm
 - Requirement: [requirement.md](requirement.md)
 
 ## Vấn đề và lý do
@@ -113,12 +113,13 @@ Trong `check-request.mjs`, cạnh khối W15/W16 đã dùng `requestStatusToken`
 - Bước lọc riêng trước khi ghi (quyết định 18): bỏ tên project, đường dẫn (tuyệt đối và tương đối), đoạn backtick, và tên file có đuôi trừ khi trùng một đường dẫn có thật trong repo aip; in bản xem trước; chỉ ghi `evolution/clusters.md`.
 - Lệnh đóng cụm kiểm "có ca `evals/` hoặc check tất định" và `eval-baseline compare` thoát 0.
 - Tab "Lỗi của aip" trong `cli/lib/review.mjs` chỉ khi file đó có mặt (AC5.1, AC5.2).
+- Trạng thái (2026-12-08): tab đã làm ở Task 5 vì `cli/lib/review.mjs` có mặt khi part chạy; AC5.1 đạt, AC5.2 không áp theo quyết định của người dùng ngày 2026-12-08.
 
 ## Bảng part
 | Part | Phụ thuộc | Song song | Trạng thái |
 |---|---|---|---|
 | 01-self-review | — | — | merged 07ac162d |
-| 02-aip-evolve | 01-self-review | — | chưa làm |
+| 02-aip-evolve | 01-self-review | — | merged 7c54bffc |
 
 Part 02 nên chạy sau khi đã có vài `evol.jsonl` thật từ part 01 (brief); thứ tự tuần tự vì cả hai part ghi `plugins/_versions.lock.json` và part 02 đọc schema của part 01.
 
@@ -135,8 +136,53 @@ Chép từ ledger (`.aip/` không vào nhánh); mỗi dòng là quyết định 
 - Bản `core` 1.39.2 / `workflows` 3.21.1 (khoá versions đã cập nhật). Kiểm lại số bản khi gộp với closure-hygiene.
 - Chưa làm: kiểm hiển thị thật của `systemMessage` (kế hoạch part 01 không có bước này) và tự rà soát cho chính request này (`EVOL_SINCE` là 2026-12-08, request này tạo 2026-12-07).
 
+## Quyết định khi thực thi part 02
+Chép từ ledger; chờ người dùng xác nhận ở G3:
+- Part 02 chạy tuần tự trên `feature/aip-evolution-loop`, subagent và review từng task. Người dùng chọn thêm Task 5 (tab "Lỗi của aip") vì `cli/lib/review.mjs` đã có, nên AC5.1 đạt và AC5.2 không áp dụng.
+- Fixture đặt ở `test/fixtures/aip-evolve/alpha-shop/` và `beta-bank/`, không dùng `a/` và `b/`: tên một chữ cái không kiểm được bộ lọc tên project của AC4.4.
+- `readProjects` chỉ bỏ dòng lỗi theo `validateLines` và giữ dòng hợp lệ của cùng file; `skippedFiles` đếm file có ít nhất một dòng bị bỏ, kèm `skippedLines`.
+- Sự cố người dùng đã bác không vào cụm, chỉ vào `rejectByCategory`. Điểm cụm là tổng trọng số từng sự cố, bằng số sự cố × trọng số khi cùng mức.
+- Task 6: câu về `aip-evolve` trong `CLAUDE.md` viết tiếng Anh, đặt cạnh `evol.jsonl`. R4 của spec `evolution` nói lọc trước khi ghi `clusters.md`, còn `report` in thô ra terminal (khớp quyết định 18).
+- Review cuối, sửa ở `bb8b58cd`: bộ lọc dùng lớp chữ Unicode, bắt đường dẫn sau nháy, sau `=` và đường dẫn có dấu (AC4.4). `close` chuẩn hoá ref và từ chối ref thoát khỏi repo (`test/../core/x.mjs`). `main` bỏ `--project` trùng và thoát 1 khi còn dưới hai project. Brief chỉ lấy chữ từ `clusters.md` hoặc bản xem trước khi ghi.
+- Review cuối, sửa ở `300b4a3a`: R11 của spec `cli-wizard` và README nêu tab thứ năm; trả lại dòng trống trước mục Hooks của `CLAUDE.md`.
+- Review cuối, bác có bằng chứng: `readClusters` đọc qua `readText`, hàm này đã bỏ `\r`, nên file CRLF vẫn đọc đúng.
+- Chuyển G3, ngoài design: lọc thêm bí mật (token, JWT, `password=`, IP) và giới hạn độ dài `proposal`/`evidence`; biến thể tên project (`alpha_shop`, tên khác); cách hiểu AC4.5 (ref không lưu và không gắn với cụm hay `--plugin`).
+- Người dùng chốt ở G3 (2026-12-08): giữ cách hiểu hiện tại, ba mục trên là follow-up cho request sau. Tự rà soát: 0 sự cố của aip; bốn nghi vấn của lượt quét không tái hiện thành bug (CRLF thử bằng test, xanh trên code cũ vì `$` cờ `m` khớp trước `\r`).
+
+## Follow-up
+- Lọc bí mật trong `evidence`/`proposal` (token, JWT, `password=`, IP) và giới hạn độ dài trước khi lọc.
+- Biến thể tên project (`alpha_shop`, chữ hoa/thường) và băm của các biến thể đó.
+- AC4.5: lưu ref theo từng cụm và gắn `--plugin` với ref (đổi định dạng bảng `clusters.md` và giao diện `cluster.mjs`↔`review.mjs`).
+
+## Minor còn mở
+Part 01:
+- `append` chỉ kiểm hậu tố `docs/requests/<request>`, không neo gốc project (task 1).
+- Dò version core đi ngược 4 cấp có thể lấy nhầm `.manifest.json` của project đích ở skills-mode; chưa có ca kiểm (task 2).
+- `measure` ngoài repo git báo thiếu nhánh gốc thay vì thiếu ledger (task 2).
+- Bugfix khi HEAD đã nằm trên nhánh gốc chỉ đếm thay đổi chưa commit, có thể ra 0/0 hợp lệ (task 2).
+- `sweep.md`/`aip-grader.md` trả khối findings riêng, không phải `agent_result`; pin 60 AC1.5/AC1.6 kiểm chuỗi ngắn; `self-review.md` ép `cause.kind` là skill cho `review-bo-sot` và nhắc `workflows/` không ship (task 3).
+- `self-review.md` mục Sự cố tự động viết rút gọn `compare --rerun <report>` thiếu `--plugin <id>`; chưa nêu `latest.json` là report gốc khi không có `--from` (task 3).
+- `commit.md:18` và `self-review.md:139` mô tả sai `source`/`workflow` khi thư mục request đã có ledger; hàng G3 của `ask-user.md` chưa nhắc `docs(evolution)` và câu hỏi thứ hai (task 4).
+- Pin `finish-branch.md` chưa kiểm thứ tự `docs(evolution)` → merge → merged (task 4).
+- `remind()` gọi `resolveGate` trước khi loại ca Stop không liên quan; chưa có test tiến trình thật trong worktree phụ; remind không im theo `stopGate:false` (task 5). Câu "no file writes" trong `CLAUDE.md` (đã sửa af726459).
+- Comment ca 12 part trong `90-hooks.contract.mjs` lệch code (task 5).
+- Ca CLI W28 ở contract 35 chưa kiểm mã thoát 0 và nhánh evol-only với `--strict`; `check-request.mjs` mất dấu cách sau `changedSpecs:`; AC3.6 đọc `EVOL_SINCE` bằng regex (task 6). W28 trong SKILL.md, `docs-conventions.md`, README (đã sửa 0a565285).
+- `pack-guard.test.mjs` ca chặn `evolution/clusters.md` xanh sẵn vì `evolution` ngoài `allowTop`; hai khẳng định `deny.includes` chung một test (task 7).
+- Dòng hook trong `CLAUDE.md` chưa nêu điều kiện ngày `EVOL_SINCE` và tuổi ledger; dòng `npm test` chưa liệt kê `evol.test` (task 8).
+
+Part 02:
+- Test chưa kiểm vế "không chép file vào repo aip" khi `report`; `clusterIncidents` có hai nguồn core (`i.core`, `measures[0].core`) (task 1).
+- `sanitizeText` bỏ sót phần sau khoảng trắng trong đường dẫn và đường dẫn sau `~`; giữ tên file trùng tiền tố basename (task 2). Đường dẫn sau nháy (đã sửa bb8b58cd).
+- `scrubClusters` giữ `cause.id` trùng tên artifact aip kể cả khi trùng tên project; `renderClusters` mặc định `repoFiles` rỗng nên gom mọi id vào `ngoai-aip` mà không báo (task 2).
+- `closeCluster` trả `closed: true` mà không kiểm phép thay có khớp; ref, plugin và cụm không ràng nhau; chưa có ca ref tuyệt đối (task 3).
+- `report` in `cause.id` thô, nhãn `ngoai-aip` chỉ có ở `clusters.md`; pin AC4.7 chỉ kiểm có mặt bốn chuỗi; ca AC4.1 xanh giả khi thiếu `build/`; chú thích pin còn ghi part 01; văn phong description (task 4). `CLOSE_REF_RE` nhận `test/../cli/x.mjs` (đã sửa bb8b58cd).
+- `readClusters` trả `[]` không báo khi tiêu đề bảng bị sửa tay; thẻ cụm mở dùng class `w` ngoài brief (task 5).
+- `sanitizeText` lọc thừa cụm chữ nối bằng một dấu `/` (và/hoặc); project có `docs/requests` nhưng chưa có `evol.jsonl` vẫn được tính; dedupe `--project` không chuẩn hoá hoa/thường ổ đĩa (review cuối).
+- Auditor: `byCore` nên dùng `Object.create(null)`; hằng `MIN_HASH` và comment trong `sanitize.mjs` (nit).
+
 ## Ảnh hưởng spec
 - evolution: thêm R1, thêm R2, thêm R3, thêm R4, thêm R5
+- cli-wizard: đổi R11
 
 Capability `evolution` chưa có `docs/specs/evolution/spec.md`; bước gộp của part 01 tạo nó từ `spec.template.md` với R1–R3 và thêm dòng vào `docs/specs/README.md`; part 02 thêm R4–R5. Gợi ý nội dung R: R1 bước tự rà soát cuối workflow (AC1.x); R2 bảng phân loại và `evol.jsonl` (AC2.x); R3 nhắc và W28 (AC3.x); R4 `aip-evolve` (AC4.x); R5 tab (AC5.x). Gói ranh giới (R6 của request: pack-guard, version) ghi vào R3 hoặc spec `projection`, plan chốt khi gộp.
 

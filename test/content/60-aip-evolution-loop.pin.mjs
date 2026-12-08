@@ -112,4 +112,10 @@ export default async function run({ ok, ctx }) {
   const q4 = quy.indexOf('\n4. **Kết thúc nhánh**');
   const q4b = q4 >= 0 ? quy.indexOf('4b', q4) : -1;
   ok(q4b > q4 && quy.slice(q4b, q4b + 250).includes('self-review.md'), 'AC1.1: SKILL.md bước 4 của Quy trình nêu 4b và self-review.md');
+
+  // AC4.7: đề xuất sửa qua brainstorming và npm run overlap; chỉ ghi evolution/clusters.md khi có --yes
+  const evolveSkill = read('.claude', 'skills', 'aip-evolve', 'SKILL.md');
+  for (const s of ['brainstorming', 'npm run overlap', 'evolution/clusters.md', '--yes']) {
+    ok(evolveSkill.includes(s), `AC4.7: aip-evolve SKILL.md nêu "${s}"`);
+  }
 }
