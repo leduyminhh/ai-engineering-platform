@@ -29,6 +29,8 @@ export const GATE_KEYS = Object.freeze({
   handoffPath: { type: 'string', trust: 'any' },
   handoffMaxAgeHours: { type: 'number', trust: 'any' },
   statusStaleMinutes: { type: 'number', trust: 'any' },
+  // File đã commit chỉ tắt được một cảnh báo không chặn, không nới quyền nào.
+  bashChainWarn: { type: 'boolean', trust: 'any' },
 });
 
 const gateFileOf = (root) => path.join(root, '.claude', 'aip-gate.json');
