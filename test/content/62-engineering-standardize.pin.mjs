@@ -33,4 +33,28 @@ export default async function run({ ok, ctx }) {
   for (const f of [['references', 'task-loop.md'], ['references', 'prompts', 'implementer.md']]) {
     ok(read(...PE, ...f).includes('kinds.md'), `AC4.3: ${f.join('/')} trỏ kinds.md cho chuỗi agent theo kind`);
   }
+
+  const PW = ['plugins', 'engineering', 'skills', 'engineering-plan-writing'];
+  const between = (text, from, to) => {
+    const i = text.indexOf(from);
+    if (i < 0) return '';
+    const j = text.indexOf(to, i + from.length);
+    return text.slice(i, j < 0 ? undefined : j);
+  };
+  const structure = read(...PW, 'references', 'plan-structure.md');
+  ok(!structure.split('\n').some((l) => l.startsWith('| Kind | Chuỗi agent |')),
+    'AC4.2: plan-structure.md không còn bảng "| Kind | Chuỗi agent |"');
+  const kindSection = between(structure, '## Kind và chuỗi agent', '\n## ');
+  ok(kindSection.includes('kinds.md') && kindSection.includes('Task trộn hai phía'),
+    'AC4.2: plan-structure.md mục "Kind và chuỗi agent" trỏ kinds.md và giữ câu "Task trộn hai phía"');
+  const pwSkill = read(...PW, 'SKILL.md');
+  ok(between(pwSkill, '4. **Viết header', '5. **').includes('kinds.md')
+    && between(pwSkill, '## Bản đồ tài liệu', '\n## ').includes('kinds.md'),
+    'AC4.2: engineering-plan-writing SKILL.md bước 4 và Bản đồ tài liệu nhắc kinds.md');
+  ok(between(read(...PW, 'references', 'self-review.md'), '3. **', '4. **').includes('kinds.md'),
+    'AC4.2: self-review.md mục 3 nhắc kinds.md');
+  const breakdown = read('workflows', 'feature', 'references', 'task-breakdown.md');
+  ok(breakdown.includes('kinds.md')
+    && !breakdown.replace(/\s+/g, ' ').includes('bảng "Kind và chuỗi agent" của `engineering-plan-writing`'),
+    'AC4.4: workflows/feature/references/task-breakdown.md trỏ kinds.md, không trỏ bảng của engineering-plan-writing');
 }
