@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Test cho `aip status --review`: mô hình bốn nhóm dựng từ fixture docs/requests, docs/decisions, docs/specs và .aip/runs với git giả. Zero-dependency.
+// Test cho `aip status --review`: mô hình bốn nhóm cộng khoá aipErrors (tab thứ năm) dựng từ fixture docs/requests, docs/decisions, docs/specs và .aip/runs với git giả. Zero-dependency.
 // Chạy: node test/review.test.mjs
 import fs from 'node:fs';
 import os from 'node:os';

@@ -138,6 +138,7 @@ Chép từ ledger (`.aip/` không vào nhánh); mỗi dòng là quyết định 
 
 ## Ảnh hưởng spec
 - evolution: thêm R1, thêm R2, thêm R3, thêm R4, thêm R5
+- cli-wizard: đổi R11
 
 Capability `evolution` chưa có `docs/specs/evolution/spec.md`; bước gộp của part 01 tạo nó từ `spec.template.md` với R1–R3 và thêm dòng vào `docs/specs/README.md`; part 02 thêm R4–R5. Gợi ý nội dung R: R1 bước tự rà soát cuối workflow (AC1.x); R2 bảng phân loại và `evol.jsonl` (AC2.x); R3 nhắc và W28 (AC3.x); R4 `aip-evolve` (AC4.x); R5 tab (AC5.x). Gói ranh giới (R6 của request: pack-guard, version) ghi vào R3 hoặc spec `projection`, plan chốt khi gộp.
 
