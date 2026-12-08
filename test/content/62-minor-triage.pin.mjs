@@ -38,18 +38,25 @@ export default async function run({ ok, ctx }) {
     && read('core', 'skills', 'artifact-templates', 'SKILL.md').includes('W29'),
     'AC3.2: docs-conventions.md và artifact-templates/SKILL.md mô tả W29');
 
-  // AC4.1: hai request cũ đã dọn minor; mọi request 2026-12-07/08 không còn W29.
   {
     const { pathToFileURL } = await import('node:url');
     const { spawnSync } = await import('node:child_process');
-    const { openMinors } = await import(pathToFileURL(path.join(REPO_ROOT, 'core', 'skills', 'artifact-templates', 'scripts', 'check-request.mjs')).href);
     const script = path.join(REPO_ROOT, 'core', 'skills', 'artifact-templates', 'scripts', 'check-request.mjs');
+    const { openMinors } = await import(pathToFileURL(script).href);
     const reqs = path.join(REPO_ROOT, 'docs', 'requests');
-    const cleared = ['2026-12-07-request-closure-hygiene', '2026-12-08-project-quality-bar-setup']
-      .every((d) => openMinors(read('docs', 'requests', d, 'design.md')).length === 0);
-    const w29 = fs.readdirSync(reqs).filter((d) => /^2026-12-0[78]-/.test(d))
+    const closed = [
+      ['2026-12-07-request-closure-hygiene', '(đã sửa ffe64dbb)'],
+      ['2026-12-08-project-quality-bar-setup', '(đã sửa 28f38734)'],
+    ];
+    const cleared = closed.every(([d, hash]) => {
+      const design = read('docs', 'requests', d, 'design.md');
+      return openMinors(design).length === 0
+        && design.includes('## Minor còn mở') && design.includes(hash);
+    });
+    const w29 = fs.readdirSync(reqs)
+      .filter((d) => /^\d{4}-\d{2}-\d{2}-/.test(d) && d.slice(0, 10) >= '2026-12-07')
       .filter((d) => spawnSync(process.execPath, [script, path.join(reqs, d)], { encoding: 'utf8' }).stdout.includes('[W29]'));
     ok(cleared && w29.length === 0,
-      `AC4.1: openMinors của hai design cũ rỗng và không có [W29] (còn: ${w29.join(', ') || 'không'})`);
+      `AC4.1: hai design cũ còn heading "## Minor còn mở", đúng hash đã sửa và openMinors rỗng; mọi thư mục request từ 2026-12-07 trở đi không có [W29] (còn: ${w29.join(', ') || 'không'})`);
   }
 }
