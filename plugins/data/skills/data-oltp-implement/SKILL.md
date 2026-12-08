@@ -91,3 +91,8 @@ Chi tiết: [references/integrity-tests.md](references/integrity-tests.md).
 - **Residual risk:** nêu rõ giới hạn — vd backfill trên bảng rất lớn vẫn có thể chậm/khóa tùy tải
   thật; test trên DB tạm KHÔNG phản ánh 100% dữ liệu prod. Ràng buộc mâu thuẫn (engine không hỗ
   trợ thao tác online đã chọn) → DỪNG và báo, không tự đi chệch.
+
+### 6. Tài liệu bổ sung (theo nhu cầu)
+- Tối ưu index và query: [references/tuning-index-query.md](references/tuning-index-query.md).
+- Sao lưu và khôi phục: [references/backup-restore.md](references/backup-restore.md). Thử khôi phục là điều kiện trước khi tuyên bố có sao lưu.
+- Kiểm chất lượng dữ liệu đang sống (sau bàn giao hoặc định kỳ): [references/data-quality-oltp.md](references/data-quality-oltp.md).
