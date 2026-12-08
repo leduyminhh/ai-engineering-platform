@@ -224,26 +224,29 @@ Chép từ `Ruling:` của ledger (ledger nằm trong `.aip/`, không vào nhán
 - **Cách hiểu AC6.3.** "Không có dòng `incident` từ runtime" khi `sessions: 0` được hiểu là không có incident từ tín hiệu transcript; dòng `Sự cố:` do agent tự ghi trong ledger vẫn được grader chấm và mang `origin: runtime` (`self-review.md` bước 5, `aip-grader.md`). Cần người dùng xác nhận ở G3; nếu bác thì đổi `origin` của dòng `Sự cố:` hoặc sửa câu chữ AC6.3. Chạy lại: `node test/validate.mjs --only 60-aip`.
 - **Số đo trên máy thật (chỉ đếm).** Ở Task 3, `scan` trên request này ra 1 phiên, 0 tín hiệu; trên `2026-12-07-aip-evolution-loop` ra 6 phiên (3 `user-rejected`, 1 `interrupt`, 2 `correction`); trên `2026-12-08-project-quality-bar-setup` ra 3 phiên (1 `user-rejected`, 2 `correction`). Chạy lại: `node core/skills/plan-execution/scripts/runtime-signals.mjs scan docs/requests/<request> --out <file ngoài repo>` rồi đếm theo `kind`.
 
-## Minor còn mở
-- scrub có độ phức tạp bậc hai với chuỗi gạch nối rất dài do lookahead của `long-alnum`; `clip` đã cắt 4000 ký tự trước khi scrub nên `scan` không bị ảnh hưởng (`secret-scrub.mjs`) — task 1
-- `nextPrompt` bỏ dòng user text bắt đầu bằng `<` (design chỉ nêu điều kiện này cho `correction`), chưa có test (`runtime-signals.mjs`) — task 2
-- `byUuid` gom dòng thiếu `uuid` vào khoá `undefined`; dòng từ chối thiếu `sourceToolAssistantUUID` có thể lấy nhầm tên tool thay vì `null` (`runtime-signals.mjs`) — task 2
-- `sessionFiles` so tên thư mục project phân biệt hoa thường; chữ ổ đĩa Windows khác hoa thường giữa git và Claude Code sẽ ra `sessions: 0` (`runtime-signals.mjs`) — task 3
-- Ca `..` của AC3.4 dùng `path.join` nên đã chuẩn hoá trước khi vào code; chưa có ca đổi hoa thường cho `isInside` (`test/runtime-signals.test.mjs`) — task 3
-- Interfaces của plan ghi `scan({ …, cwdRoot })` nhưng `scan` không dùng `cwdRoot`; kiểm `--out` nằm ở `main()` (`runtime-signals.mjs`) — task 3
-- Pin AC5.3 "`origin: runtime` không ép loại" khớp cả file chứ không riêng hàng `origin` của bảng (`test/content/60-aip-evolution-loop.pin.mjs`) — task 4
-- `main()` có thể thoát 1 kèm stack khi đọc workspace lỗi thay vì thoát 2 có thông báo; review cuối thấy tiền đề không khớp code (`workspaceDirs` đã bắt lỗi git), giữ lại để kiểm (`runtime-signals.mjs`) — task 6
-- `self-review.md` bước 5 ghi "số tín hiệu (`signals`)" nhưng `scan` trả `signals` là mảng; nên ghi rõ là độ dài mảng (`self-review.md`) — task 7
-- File tạm của bước 5 đặt thẳng trong `os.tmpdir()` có thể nằm ngoài gốc được phép ở mode `confined`, làm grader không đọc được; nên đặt trong scratchpad của phiên hoặc dán nội dung JSON (`self-review.md`, `aip-grader.md`) — review cuối
-- Dòng `Sự cố:` của ledger không qua kiểm bí mật khi ghi (`ledger.mjs`) — review cuối
-- `timestamp`, `sessionId`, `tool` xuất nguyên giá trị, không kiểm kiểu (`runtime-signals.mjs`) — review cuối
-- Thông báo lỗi `--out` vẫn ghi "đích là thư mục hay symlink" dù giờ còn từ chối hard link và đích UNC (`runtime-signals.mjs`) — re-review sau review cuối
-- `key-assignment` bỏ lọt giá trị trong nháy chưa đóng, nháy kép thoát và nháy đơn lồng (vd `secret: "unclosed horse battery`): phần sau khoảng trắng lọt ra (`secret-scrub.mjs`) — tự rà soát bước 3
-- `nextPrompt` sau khi bỏ dòng bị `keep` loại có thể lấy câu kept ở xa, không giới hạn khoảng cách và chưa có test cho ca này; nên dừng ở prompt đầu tiên (`runtime-signals.mjs`) — tự rà soát bước 3
-- Hai bug chưa sửa từ lượt quét độc lập: `since` là `T00:00:00Z` (UTC) còn ngày thư mục là ngày địa phương nên người dùng múi giờ dương mất dòng trong vài giờ đầu của ngày request; heuristic câu sửa và tự nhận sai khớp theo chuỗi con (`không phải`, `dừng lại`, `wrong`) nên sinh `correction` giả (`runtime-signals.mjs`) — tự rà soát bước 1
+## Minor đã phân loại (2026-12-08)
+- scrub có độ phức tạp bậc hai với chuỗi gạch nối rất dài do lookahead của `long-alnum`; `clip` đã cắt 4000 ký tự trước khi scrub nên `scan` không bị ảnh hưởng (`secret-scrub.mjs`) — task 1 — gộp follow-up F1 (bộ lọc bí mật: mẫu và hiệu năng)
+- `nextPrompt` bỏ dòng user text bắt đầu bằng `<` (design chỉ nêu điều kiện này cho `correction`), chưa có test (`runtime-signals.mjs`) — task 2 — gộp follow-up F2 (độ chính xác của `runtime-signals.mjs`)
+- `byUuid` gom dòng thiếu `uuid` vào khoá `undefined`; dòng từ chối thiếu `sourceToolAssistantUUID` có thể lấy nhầm tên tool thay vì `null` (`runtime-signals.mjs`) — task 2 — gộp follow-up F2 (độ chính xác của `runtime-signals.mjs`)
+- `sessionFiles` so tên thư mục project phân biệt hoa thường; chữ ổ đĩa Windows khác hoa thường giữa git và Claude Code sẽ ra `sessions: 0` (`runtime-signals.mjs`) — task 3 — gộp follow-up F2 (độ chính xác của `runtime-signals.mjs`)
+- Ca `..` của AC3.4 dùng `path.join` nên đã chuẩn hoá trước khi vào code; chưa có ca đổi hoa thường cho `isInside` (`test/runtime-signals.test.mjs`) — task 3 — bỏ: chỉ đòi thêm ca test, không nêu đầu vào làm mã sai
+- Interfaces của plan ghi `scan({ …, cwdRoot })` nhưng `scan` không dùng `cwdRoot`; kiểm `--out` nằm ở `main()` (`runtime-signals.mjs`) — task 3 — bỏ: lệch chữ ở plan đã xoá sau merge, mã đúng ý design
+- Pin AC5.3 "`origin: runtime` không ép loại" khớp cả file chứ không riêng hàng `origin` của bảng (`test/content/60-aip-evolution-loop.pin.mjs`) — task 4 — bỏ: chỉ đòi pin chặt hơn, không nêu đầu vào làm mã sai
+- `main()` có thể thoát 1 kèm stack khi đọc workspace lỗi thay vì thoát 2 có thông báo; review cuối thấy tiền đề không khớp code (`workspaceDirs` đã bắt lỗi git), giữ lại để kiểm (`runtime-signals.mjs`) — task 6 — bỏ: tiền đề không khớp code, `workspaceDirs` đã bắt lỗi git
+- `self-review.md` bước 5 ghi "số tín hiệu (`signals`)" nhưng `scan` trả `signals` là mảng; nên ghi rõ là độ dài mảng (`self-review.md`) — task 7 — sửa ngay (đã sửa 906d4de6)
+- File tạm của bước 5 đặt thẳng trong `os.tmpdir()` có thể nằm ngoài gốc được phép ở mode `confined`, làm grader không đọc được; nên đặt trong scratchpad của phiên hoặc dán nội dung JSON (`self-review.md`, `aip-grader.md`) — review cuối — gộp follow-up F3 (vị trí file tạm của bước 5, cần quyết định thiết kế)
+- Dòng `Sự cố:` của ledger không qua kiểm bí mật khi ghi (`ledger.mjs`) — review cuối — bỏ: ledger nằm trong `.aip/` git-ignore và `--incidents` đã scrub khi đọc
+- `timestamp`, `sessionId`, `tool` xuất nguyên giá trị, không kiểm kiểu (`runtime-signals.mjs`) — review cuối — gộp follow-up F2 (độ chính xác của `runtime-signals.mjs`)
+- Thông báo lỗi `--out` vẫn ghi "đích là thư mục hay symlink" dù giờ còn từ chối hard link và đích UNC (`runtime-signals.mjs`) — re-review sau review cuối — sửa ngay (đã sửa 906d4de6)
+- `key-assignment` bỏ lọt giá trị trong nháy chưa đóng, nháy kép thoát và nháy đơn lồng (vd `secret: "unclosed horse battery`): phần sau khoảng trắng lọt ra (`secret-scrub.mjs`) — tự rà soát bước 3 — gộp follow-up F1 (bộ lọc bí mật: mẫu và hiệu năng)
+- `nextPrompt` sau khi bỏ dòng bị `keep` loại có thể lấy câu kept ở xa, không giới hạn khoảng cách và chưa có test cho ca này; nên dừng ở prompt đầu tiên (`runtime-signals.mjs`) — tự rà soát bước 3 — gộp follow-up F2 (độ chính xác của `runtime-signals.mjs`)
+- `since` là `T00:00:00Z` (UTC) còn ngày thư mục là ngày địa phương nên người dùng múi giờ dương mất dòng trong vài giờ đầu của ngày request (`runtime-signals.mjs`) — tự rà soát bước 1 — gộp follow-up F2 (độ chính xác của `runtime-signals.mjs`)
+- heuristic câu sửa và tự nhận sai khớp theo chuỗi con (`không phải`, `dừng lại`, `wrong`) nên sinh `correction` giả (`runtime-signals.mjs`) — tự rà soát bước 1 — gộp follow-up F2 (độ chính xác của `runtime-signals.mjs`)
 
 ## Follow-up
-- Mở rộng bộ mẫu bí mật của `secret-scrub.mjs` (đã được người dùng chọn ở G3): tên khoá ghép (`AWS_SECRET_ACCESS_KEY=`), `Authorization: Basic`, cờ CLI `--password`, `redis://:pass@`, token `glpat-` ngắn, giá trị trong nháy chưa đóng hoặc thoát; thêm mỗi dạng một ca vào test AC3.3. Không gộp với việc bớt báo nhầm của `STRICT` (đổi hành vi riêng).
+- F1 — Mở rộng bộ mẫu bí mật của `secret-scrub.mjs` (đã được người dùng chọn ở G3); gồm cả hiệu năng bậc hai của `long-alnum` và giá trị trong nháy chưa đóng: tên khoá ghép (`AWS_SECRET_ACCESS_KEY=`), `Authorization: Basic`, cờ CLI `--password`, `redis://:pass@`, token `glpat-` ngắn, giá trị trong nháy chưa đóng hoặc thoát; thêm mỗi dạng một ca vào test AC3.3. Không gộp với việc bớt báo nhầm của `STRICT` (đổi hành vi riêng).
+- F2 — độ chính xác của `runtime-signals.mjs`: `nextPrompt` (dòng `<`, khoảng cách tới prompt), khoá `undefined` của `byUuid` và tên tool nhầm, so hoa thường tên thư mục project, `since` UTC với ngày địa phương, heuristic khớp chuỗi con sinh `correction` giả, kiểm kiểu `timestamp`/`sessionId`/`tool`.
+- F3 — vị trí file tạm của bước 5 ở mode `confined` (`self-review.md`, `aip-grader.md`): scratchpad của phiên hoặc dán JSON.
 - Sửa chữ AC6.3 cho khớp cách hiểu đã chốt ở G3: không có incident từ tín hiệu transcript khi `sessions: 0`; dòng `Sự cố:` của ledger vẫn được chấm (`origin: runtime`).
 - Bộ lọc bí mật ở `aip-evolve` khi gom cụm (brief đã nêu là follow-up riêng).
 - Đo độ chính xác của heuristic câu sửa trên transcript thật: một mẫu có người đọc, chỉ ghi số đếm và phân loại, không chép nội dung.
