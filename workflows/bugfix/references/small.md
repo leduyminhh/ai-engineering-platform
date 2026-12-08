@@ -13,6 +13,8 @@ Cỡ nhỏ khi đủ cả bốn; nghi ngờ một điều kiện thì coi là kh
 
 Xếp cỡ ở Bước 5, cùng thẻ trình root cause: ghi `cỡ: nhỏ` hoặc `cỡ: đủ — <điều kiện không đạt>` vào Đầu ra. Người dùng duyệt root cause là duyệt cả cỡ và có thể đòi cỡ đủ.
 
+Cỡ nhỏ: không hỏi và không ghi `project-knowledge/quality-bar.md`; lệnh dò được ghi vào Evidence (skill `plan-execution`, `references/quality-bar-setup.md`).
+
 ## Khác biệt so với cỡ đủ
 
 | Bước | Cỡ nhỏ |

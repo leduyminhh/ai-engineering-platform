@@ -1,5 +1,5 @@
 // Pin: reference quality-bar-setup (dò, hỏi một thẻ, ghi file) và điểm trỏ từ plan-execution (docs/requests/2026-12-08-project-quality-bar-setup).
-// AC kiểm ở nơi khác: AC1.5 (engineering-plan-writing), AC4.x (46 và template), AC5.1, AC5.4, AC7.x, AC8.x.
+// AC kiểm ở nơi khác: AC4.x (46 và template), AC7.x, AC8.x.
 
 export default async function run({ ok, ctx }) {
   const { fs, path, REPO_ROOT } = ctx;
@@ -68,4 +68,26 @@ export default async function run({ ok, ctx }) {
   ok(floor.some((l) => l.includes('nhạy cảm') && l.includes('chỉ cuối')), 'AC6.1: sàn trong mục cỡ task nêu "luôn review từng task" với "nhạy cảm" và "chỉ cuối"');
   ok(floor.some((l) => l.includes('TDD') && l.includes('chỉ cuối')), 'AC6.2: sàn trong mục cỡ task nêu "luôn review từng task" với "TDD" và "chỉ cuối"');
   ok(count(reviewSec, 'review cuối toàn nhánh luôn chạy') >= 1, 'AC6.3: mục Review cuối của task-loop.md nêu "review cuối toàn nhánh luôn chạy"');
+
+  // AC1.1, AC1.2, AC1.5, AC5.1, AC5.4: điểm trỏ trong workflow và plan-writing, kiểm trong đúng mục.
+  const between = (t, from, to) => {
+    const a = t.indexOf(from);
+    if (a < 0) return '';
+    const b = t.indexOf(to, a + from.length);
+    return b < 0 ? t.slice(a) : t.slice(a, b);
+  };
+  const feat = fs.readFileSync(path.join(REPO_ROOT, 'workflows/feature/WORKFLOW.md'), 'utf8');
+  const bug = fs.readFileSync(path.join(REPO_ROOT, 'workflows/bugfix/WORKFLOW.md'), 'utf8');
+  const small = fs.readFileSync(path.join(REPO_ROOT, 'workflows/bugfix/references/small.md'), 'utf8');
+  const planW = fs.readFileSync(path.join(REPO_ROOT, 'plugins/engineering/skills/engineering-plan-writing/references/plan-structure.md'), 'utf8');
+  const featStep2 = between(feat, '### Bước 2 ', '### Bước 3 ');
+  ok(count(featStep2, 'cùng tin nhắn gom') >= 1 && count(featStep2, 'quality-bar') >= 1, 'AC1.1: Bước 2 của workflow-feature nêu thẻ quality-bar cùng tin nhắn gom');
+  ok(count(small, 'không hỏi và không ghi') >= 1, 'AC1.2: small.md nêu cỡ nhỏ không hỏi và không ghi quality-bar.md');
+  const planStep = between(planW, '## Độ mịn step', '## Kind và chuỗi agent');
+  ok(count(planStep, 'chỉ đọc') >= 1 && count(planStep, 'quality-bar.md') >= 1, 'AC1.5: Độ mịn step của plan-structure nêu chỉ đọc quality-bar.md');
+  for (const [name, t] of [['feature', feat], ['bugfix', bug]]) {
+    const step1 = between(t, '### Bước 1 ', '### Bước 2 ');
+    ok(count(step1, 'quality-bar.md') >= 1 && count(step1, 'quality-bar-setup.md') >= 1, `AC5.1: Bước 1 của workflow-${name} nhắc quality-bar.md và quy tắc dò`);
+  }
+  ok(count(planStep, 'Phạm vi') >= 1 && count(planStep, 'toàn project') >= 1, 'AC5.4: Độ mịn step của plan-structure lọc lệnh theo Phạm vi');
 }
