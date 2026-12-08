@@ -10,7 +10,8 @@ phát hiện thì sửa `plan.md` rồi đọc lại mục đó.
    → viết lại thành hành động kiểm được. Step chứa nguyên thân hàm, nguyên file → rút về chữ ký + tên test + điều assert.
    Task `DOCS` phải có step đối chiếu khẳng định với code và bảng `khẳng định → file:line → khớp|lệch` (`plan-structure.md`, mục "Task DOCS").
 3. **Nhất quán tên/kiểu/interface giữa các task.** Tên hàm, kiểu, đường dẫn, `operationId` ở `Produces` của task trước
-   trùng từng ký tự với `Consumes` task sau và với test. Đồng thời kiểm `**Kind:**` thuộc tập đóng và khớp chuỗi agent.
+   trùng từng ký tự với `Consumes` task sau và với test. Đồng thời kiểm `**Kind:**` thuộc tập đóng và khớp chuỗi agent
+   (`references/kinds.md` của skill `plan-execution`).
 4. **Review Focus.** Mỗi dòng nêu được test ở task nào phủ; không dòng nào chỉ lặp lại AC; không quá 5 dòng.
 5. **Tỉ lệ độ dài plan so với design.** Plan dài nhiều lần `design.md` thường là chép chương trình vào plan → quay lại
    mục 2 và rút gọn; plan ngắn hơn đáng kể mà task còn mơ hồ thì thiếu step.

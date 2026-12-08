@@ -18,8 +18,8 @@ làm (trừ chế độ inline, xem `references/inline.md`), kết quả trả t
 thật): một task duy nhất, task id `1`; phạm vi fullstack → hai task, `1` là `BE` rồi `2` là phía FE. Ledger vẫn ghi để làm
 tiếp được.
 
-Skill chỉ **điều phối**. `kind` của task và chuỗi agent tương ứng do `engineering-plan-writing` định nghĩa (bảng
-"Kind và chuỗi agent" trong `references/plan-structure.md` của skill đó) — không lặp lại ở đây.
+Skill chỉ **điều phối**. `kind` của task và chuỗi agent tương ứng theo bảng ở [references/kinds.md](references/kinds.md);
+`engineering-plan-writing` (khi đã cài) ghi `**Kind:**` theo cùng bảng.
 
 ## Quy trình
 
@@ -60,6 +60,10 @@ Request chia part (`## Bảng part` trong `design.md`): thứ tự part, song so
 giữa G2 và G3 chạy liền, không hỏi ngoài các điểm dừng trên hoặc khi gặp lỗi chặn (định nghĩa ở mục "Báo cáo" của
 `references/task-loop.md`). Người dùng vẫn thấy tiến độ tổng thể: danh sách task của công cụ đăng đủ mọi task trước Task 1
 và cập nhật sau mỗi task, kèm một dòng tiến độ không chờ trả lời (mục "Báo tiến độ" của `references/task-loop.md`).
+
+## Chế độ điều phối part
+
+Khi request chia part (`## Bảng part` trong `design.md`) và người dùng chọn chế độ điều phối ở thẻ sau khi duyệt plan, phiên gốc (root, `opus`) điều phối theo [references/orchestrator.md](references/orchestrator.md): `dispatch.mjs plan` kiểm nhóm, `dispatch.mjs brief` cắt brief cho worker, `dispatch.mjs consume` kiểm kết quả, `dispatch.mjs next` chọn part kế. Root không tự sửa code. Chế độ này không thêm cổng duyệt: chỉ dừng ở cổng design, cổng plan, part vướng và G3 kết thúc nhánh; không push, không merge vào nhánh gốc khi chưa có xác nhận của người dùng. Mỗi part merge vào `feature/<slug>` bằng `--no-ff`.
 
 ## Ai làm gì
 
@@ -117,6 +121,7 @@ không cần khai báo model riêng cho từng task.
 - [references/prompts/implementer.md](references/prompts/implementer.md), [task-review.md](references/prompts/task-review.md),
   [re-review.md](references/prompts/re-review.md), [final-review.md](references/prompts/final-review.md): mẫu prompt giao việc.
 - [references/inline.md](references/inline.md): chế độ inline, session chính tự thực thi plan; dòng ledger inline cần `tests: <lệnh> exit 0`.
+- [references/orchestrator.md](references/orchestrator.md): chế độ điều phối part (phiên gốc chia part, giao worker, thu bằng `scripts/dispatch.mjs`, chọn bước kế).
 - [references/finish.md](references/finish.md): kết thúc nhánh.
 - [references/minor-triage.md](references/minor-triage.md): phân loại minor lúc kết thúc nhánh (bỏ, sửa ngay, gộp follow-up), bước 1 của finish.md.
 - [references/self-review.md](references/self-review.md): tự rà soát cuối workflow (bước 4b của finish.md): năm bước, thẻ G3, sự cố tự động, ghi sau xác nhận.

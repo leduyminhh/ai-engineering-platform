@@ -1,0 +1,81 @@
+# Chế độ điều phối part
+
+Giao thức để phiên gốc (root) chia một request có `## Bảng part` thành các part, giao từng part cho worker, thu kết quả, kiểm lại rồi chọn bước kế. Root là phiên brainstorming sau khi brief được duyệt, hoặc phiên plan-execution đang chạy request đó. Root chỉ điều phối: không tự sửa code (`SKILL.md`, bảng vai trò). Chế độ này chỉ là một cách chạy part trong `task-loop.md` ("Chế độ part"); các quy tắc của task-loop vẫn áp dụng khi giao tiếp này không nói khác.
+
+## Mục lục
+
+- Điều kiện vào
+- Vòng giao và thu
+- Cổng người duyệt
+- Vòng sửa và Blocked
+- Handoff
+
+## Điều kiện vào
+
+Chế độ chỉ bật khi đủ cả bốn điều kiện:
+
+1. Brief của request có `Trạng thái: approved` và route là `workflow-feature` hoặc `workflow-bugfix`.
+2. `design.md` có `## Bảng part` với ít nhất hai part, và mỗi part có `parts/<nn>-<part-slug>/plan.md`.
+3. Design và plan đã duyệt (cổng người duyệt 1 và 2 ở mục dưới).
+4. Người dùng chọn chế độ điều phối ở thẻ sau khi duyệt plan. Thiếu một điều kiện thì chạy plan-execution thường, không tự bật chế độ.
+
+Root ghi `Mode: điều phối part` vào `.aip/runs/<request>/root/progress.md` trước part đầu tiên.
+
+## Vòng giao và thu
+
+Root lặp theo thứ tự `node <thư mục skill plan-execution>/scripts/dispatch.mjs plan <dir>` (nhóm và thứ tự). Với mỗi nhóm Song song, theo đúng các bước sau:
+
+1. **Kiểm nhóm.** Chạy `dispatch.mjs plan` (nó gọi `check-partition.mjs`). Có P1, P2 hoặc P4 thì không giao nhóm; báo người dùng trong thẻ gom. Nhóm không có P1, P2, P4 mới tiếp tục.
+2. **Đánh dấu.** Đặt Trạng thái của part trong Bảng part thành `đang làm`, commit (theo `core:git-workflow`).
+3. **Worktree.** Part song song có worktree `.claude/worktrees/<slug>-p<nn>/` và nhánh `worktree-<slug>-p<nn>`, cắt từ đỉnh `feature/<slug>` (skill `git-worktree`). Part tuần tự không tạo worktree.
+4. **Brief.** `dispatch.mjs brief <dir> <part>` in brief gồm năm mục:
+   - mục tiêu (từ design);
+   - file được ghi (hợp `**Files:**` của part);
+   - lệnh kiểm và kết quả mong đợi;
+   - định dạng báo cáo (mục dưới);
+   - đường dẫn ledger và plan của part.
+   Brief không chứa hội thoại của root; worker không đọc được hội thoại đó.
+5. **Giao.** Theo `partRunner` đã chọn: `subagent` (công cụ Agent, nền), `session` (phiên riêng theo ADR-0006), `sequential` (root làm trong chính nó). Worker `subagent` không gọi được agent khác và không review từng task trong part.
+6. **Thu.** Worker ghi `agent_result` vào file report và trả đúng một dòng `aip-report v1`. Root chạy `dispatch.mjs consume <dir> <part> <report.md> --base <ref> [--line "<aip-report …>"]` (`--base` bắt buộc; `--line` là tuỳ chọn); lệnh này kiểm:
+   - `result-check.mjs --role worker` đạt trên report;
+   - `result-check.mjs --line` đạt trên dòng `aip-report`, khi root truyền `--line`;
+   - `status` trong `agent_result` là `completed` (worker `blocked` hay `failed` không đi nhánh merge);
+   - `git diff --name-only <base>..HEAD` là tập con của `**Files:**` của part.
+   Kết quả là JSON `{ok, worker_status, result_check, line_check, out_of_scope, next}`, với `next` là `merge`, `retry` hoặc `blocked`. Script chỉ in ra, không ghi file.
+7. **Đạt.** Root chạy lệnh kiểm của task và tự lấy `hash` bằng `git rev-parse`; không dùng `hash` hay `tests` do worker ghi. Commit (nếu worker chưa commit, theo `inline.md`), rồi `merge --no-ff` vào `feature/<slug>`, ghi `Part <nn>: merged <hash>` vào ledger `root/` và `merged <hash>` vào Bảng part, commit (dòng `Part: complete <hash>` là của worker, theo `inline.md`).
+8. **Không đạt.** Đầu ra hỏng (vi phạm mục 6) giao lại cho chính worker, tối đa 2 lần. Hết 2 lần thì ghi `Blocked:` (mục "Vòng sửa và Blocked").
+
+Định dạng báo cáo: dùng `agent_result` (`status: completed | failed | blocked`) và dòng `aip-report v1 from=part-<nn> status=<completed|blocked|failed> ...` như `workflow-output-contract.md`, mục "Báo cáo giữa phiên (aip-report)". Không định dạng nào khác. Khi root ghi dòng `aip-report` cho ledger, giá trị `status` lấy đúng từ `agent_result`.
+
+Sau nhóm cuối, root chạy review cuối toàn nhánh theo `prompts/final-review.md` (`model: opus`), rồi `references/finish.md`.
+
+## Cổng người duyệt
+
+Root dừng và hỏi người dùng ở đúng bốn chỗ:
+
+1. Duyệt design (trước khi viết plan).
+2. Duyệt plan (trước khi chọn chế độ).
+3. Part vướng loại "người dùng" của `task-loop.md`, mục "Part vướng".
+4. G3 / kết thúc nhánh (`finish.md`): duyệt diff cả nhánh, rồi merge local hoặc push theo lựa chọn người dùng.
+
+Giữa hai part không hỏi người dùng, trừ khi cần chọn cách chạy nhóm (câu hỏi gom một thẻ) hoặc gặp một trong bốn chỗ trên. Merge local của part vào `feature/<slug>` được đồng ý khi người dùng chọn chế độ điều phối (cùng quy tắc với `partRunner` của `task-loop.md`). Push và merge vào nhánh gốc chỉ ở bước kết thúc nhánh, khi người dùng xác nhận.
+
+## Vòng sửa và Blocked
+
+- Mỗi task có tối đa 3 vòng sửa finding (đã có ở `task-loop.md`, mục "Breaker và `Ruling:`"). Hết vòng 3 mà còn finding mở, root phán `Ruling:` hoặc hỏi người dùng.
+- Đầu ra hỏng: giao lại cho worker, tối đa 2 lần; không tính vào 3 vòng sửa.
+- Khi cần vòng thứ 4 hoặc đầu ra hỏng quá 2 lần: root ghi `Blocked: <lý do>` vào ledger của part, dừng part đó, hỏi người dùng. Không chạy vòng 4 và không dùng `max_attempts` (đó là ngưỡng của `graph.json`, không áp cho part).
+- Worker `blocked` kèm `questions[]`: root thử trả lời từ design hoặc plan trước; chỉ hỏi người dùng khi câu hỏi thuộc loại dừng của `task-loop.md`.
+
+## Handoff
+
+- Trạng thái nằm trong file, không nằm trong hội thoại. Nguồn sự thật: Bảng part trong design và ledger `.aip/runs/<request>/root/progress.md`.
+- Root xác định part kế chỉ từ hai nguồn đó: `dispatch.mjs next <dir>` trả part có mọi Phụ thuộc `merged` và bản thân chưa `merged`, không có `bỏ`.
+- Khi context của root vượt khoảng 40% (mềm) hoặc 60% (cứng) cửa sổ, ghi `handoff.md` và mở phiên mới. Ngưỡng này là heuristic của team [Inference].
+- `handoff.md` nằm ở `.aip/runs/<request>/root/handoff.md`, không nằm ở `docs/requests/<request>/`: thư mục request từ 2026-12-07 chỉ giữ tài liệu quyết định (W27 của `check-request.mjs`).
+- Hook SessionStart tự nhận handoff đã được git theo dõi, hoặc đường dẫn khai trong `handoffPath` của `.claude/aip-gate.json`. File ở `.aip/` không được git theo dõi, nên cần khai `handoffPath`, hoặc dựa vào đuôi ledger mà `ledgerInject` đã nạp [Inference].
+- Ràng buộc của app [Unverified]: `start_session` chỉ gọi được trong lượt người dùng hoặc chuỗi `<side-sessions-event>` ngay sau đó (ADR-0006). Root không mở được phiên part khi đang chờ `SendMessage` từ worker; khi đó phải chờ chuỗi sự kiện hoặc người dùng nhắn.
+
+## Model
+
+Root chạy `opus` (dòng "Root orchestration session" của bảng routing trong `AGENTS.md`). Worker theo `model-routing.md`: `haiku` cho việc máy móc, `sonnet` cho việc logic, `opus` cho review toàn nhánh.

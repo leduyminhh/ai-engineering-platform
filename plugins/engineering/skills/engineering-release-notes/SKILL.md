@@ -1,8 +1,8 @@
 ---
 name: engineering-release-notes
 description: "Viết changelog và release notes hướng người dùng từ lịch sử git, nhóm New/Improvements/Fixes/Breaking; chỉ ghi docs/ và CHANGELOG.md, không tag/push. Dùng khi người dùng muốn \"release notes\", \"changelog\", \"ghi chú phát hành\", \"tóm tắt thay đổi từ tag\", \"what's new\". Không dùng khi chỉ cần gom lịch sử git → git-workflow; tạo version, tag, merge release theo Gitflow → git-release."
-order: 4
-title: "Release Notes — từ lịch sử git viết changelog + release notes hướng người dùng"
+order: 15
+title: "[Viết] Release Notes — từ lịch sử git viết changelog + release notes hướng người dùng"
 runsIn: plan
 invoke: per-request
 ---
@@ -68,18 +68,7 @@ hướng người dùng. Gọi khi cần ở giai đoạn
    được, không tuyên bố tuyệt đối. Nêu rõ mục không rõ tác động (fail-loud) → đưa vào câu hỏi mở để con người
    quyết; con người **duyệt**.
 
-## Verification (trước khi báo hoàn thành)
-
-- Đã chốt phạm vi so sánh nhỏ nhất có ích + đối tượng đọc + kênh xuất.
-- Thay đổi phân đủ theo nhóm (New/Improve/Fix/Breaking/Security); churn nội bộ đã lọc.
-- Mỗi mục viết theo kết quả/giá trị, KHÔNG lặp nguyên văn commit subject.
-- Breaking change nêu rõ **kèm cách migrate**; phần suy đoán đánh dấu **[giả định]**.
-- Truy vết được về nguồn (tag/hash/PR/ticket); định dạng đúng kênh (Keep a Changelog / release page), SemVer +
-  ngày + link.
-- Không lộ nội dung nhạy cảm ở kênh công khai; ngôn ngữ đo được, không tuyên bố tuyệt đối.
-- Tiếng Việt còn nguyên dấu; con người duyệt trước khi công bố.
-
-## Ghi chú — quan hệ với git-workflow
+## Quan hệ với các skill khác
 
 Skill này **không** thao tác git. Việc **gom lịch sử theo phạm vi** (tag/ngày/N ngày/nhóm commit) và mọi thao
 tác git khác thuộc skill core **`git-workflow`**; tag, release branch, merge-back thuộc skill core **`git-release`**. Quan hệ chuẩn:
@@ -90,6 +79,17 @@ tác git khác thuộc skill core **`git-workflow`**; tag, release branch, merge
   quay lại `git-release` nếu cần tag/release thật.
 
 Nếu người dùng vừa muốn tag/release vừa muốn nội dung: dùng `git-workflow` để gom lịch sử, `git-release` cho tag/release, skill này cho phần viết.
+
+## Verification (trước khi báo hoàn thành)
+
+- Đã chốt phạm vi so sánh nhỏ nhất có ích + đối tượng đọc + kênh xuất.
+- Thay đổi phân đủ theo nhóm (New/Improve/Fix/Breaking/Security); churn nội bộ đã lọc.
+- Mỗi mục viết theo kết quả/giá trị, KHÔNG lặp nguyên văn commit subject.
+- Breaking change nêu rõ **kèm cách migrate**; phần suy đoán đánh dấu **[giả định]**.
+- Truy vết được về nguồn (tag/hash/PR/ticket); định dạng đúng kênh (Keep a Changelog / release page), SemVer +
+  ngày + link.
+- Không lộ nội dung nhạy cảm ở kênh công khai; ngôn ngữ đo được, không tuyên bố tuyệt đối.
+- Tiếng Việt còn nguyên dấu; con người duyệt trước khi công bố.
 
 ## Bản đồ tài liệu
 

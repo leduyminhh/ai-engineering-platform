@@ -1,8 +1,8 @@
 ---
 name: engineering-task-breakdown
 description: "Phân rã yêu cầu/use case/ARD thành task BE/FE theo lát dọc, qua 2 checkpoint teamlead và check-tasks.mjs, xuất tasks.md vào docs/requests/ (tuỳ chọn Excel). Dùng khi người dùng muốn \"tách task\", \"chia task\", \"phân rã yêu cầu\", \"breakdown task\", \"task từ use case\". Không dùng khi yêu cầu còn mơ hồ cần khảo sát → engineering-spec-writing; làm feature end-to-end → workflow-feature."
-order: 7
-title: "Task Breakdown — phân rã yêu cầu thành task BE/FE giao được"
+order: 6
+title: "[Kế hoạch] Task Breakdown — phân rã yêu cầu thành task BE/FE giao được"
 runsIn: plan
 invoke: per-request
 argument-hint: "[đường dẫn requirement/use case/ARD]"
@@ -86,7 +86,7 @@ Teamlead giữ chốt ở hai điểm: duyệt danh sách use case (**Checkpoint
    `tasks.xlsx` hoặc `tasks.csv` theo [references/output-formats.md](references/output-formats.md) §4 (CSV ưu tiên
    `check-tasks.mjs --csv`). `plan.md` đã có → chỉ thêm 1 dòng link tới `tasks.md`.
 
-## Quan hệ với plan.md
+## Quan hệ với các skill khác
 
 `tasks.md` là bảng việc để giao cho người; `plan.md` (skill `engineering-plan-writing`) là kế hoạch thực thi cho agent.
 Khi cả hai cùng có, task trong `plan.md` trỏ ID task của `tasks.md` (`UC01-BE-01`…) thay vì chia lại, và hai file dùng

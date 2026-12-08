@@ -1,8 +1,8 @@
 ---
 name: engineering-quality-gate
-description: "Chạy quality gate (SonarQube, Black Duck) và security review source-first theo OWASP/ASVS/CWE; đếm ngưỡng go-live từ report Gitleaks, Trivy, Coverity, ZAP, Nessus. Dùng khi người dùng muốn \"quét sonar\", \"kiểm tra lỗ hổng dependency\", \"security review\", \"ngưỡng go-live\", \"quét Gitleaks\". Không dùng khi cần quy trình bảo mật đầy đủ → workflow-security-review; review correctness/thiết kế → backend-code-review; review frontend → frontend-code-review."
-order: 1
-title: "Quality Gate — SonarQube + Black Duck + review bảo mật source-first, triage, fix, report"
+description: "Chạy quality gate (SonarQube, Black Duck), review bảo mật source theo OWASP/ASVS, map lỗ hổng sang CWE. Đọc report SARIF, bump dependency dính CVE, đếm ngưỡng go-live từ Gitleaks, Trivy. Dùng khi người dùng muốn \"quét sonar\", \"dependency dính CVE\", \"finding trong report SARIF\", \"ngưỡng go-live\". Không dùng khi cần quy trình bảo mật đầy đủ → workflow-security-review; review correctness → backend-code-review; review frontend → frontend-code-review."
+order: 9
+title: "[Chất lượng] Quality Gate — SonarQube + Black Duck + review bảo mật source-first, triage, fix, report"
 runsIn: execute
 invoke: per-request
 ---
@@ -141,6 +141,13 @@ Kiểm quy ước đặt tên và cấu trúc thư mục/file (không phải ch�
 | "Auto-fix luôn lỗi auth cho nhanh" | Bước 4: thay đổi bảo mật rủi ro cao hoặc breaking thiếu test thì đánh dấu để người quyết, không auto-fix. |
 | "Ghi giá trị secret vào report cho rõ" | Ranh giới an toàn: mask mọi giá trị secret, chỉ nêu tên khoá và `file:line`. |
 | "Quét sạch nghĩa là đã loại bỏ lỗ hổng" | Bước 5 và ranh giới an toàn: report nêu residual risk, kết quả chỉ phản ánh thời điểm quét. |
+
+## Quan hệ với các skill khác
+
+- **`workflow-security-review`**: cần quy trình bảo mật đầy đủ → dùng workflow đó.
+- **`backend-code-review`**: review correctness/thiết kế phần backend → dùng skill đó.
+- **`frontend-code-review`**: review phần frontend → dùng skill đó.
+- **`engineering-convention-enforce`**: kiểm quy ước đặt tên và cấu trúc thư mục/file, không phải chất lượng hay bảo mật → dùng skill đó.
 
 ## Verification (trước khi báo hoàn thành)
 

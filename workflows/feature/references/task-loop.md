@@ -12,8 +12,8 @@ Chi tiết Bước 5. Gate, Ràng buộc và Khi fail đầy đủ của bước
 
 - **Hành động:** chạy `plan-execution` (mục "Quy trình" 1–2, giao thức trong `task-loop.md` của skill đó; chưa nạp skill ở Bước 1 thì gọi nó bằng công cụ gọi skill trước task đầu tiên), với mọi cỡ việc kể cả "thay đổi nhỏ": trước Task 1 `plan-execution` hỏi thẻ Cách thực thi cho mọi plan, chia part hay không (trừ các trường hợp không hỏi ở bước 1 của `SKILL.md`), rồi dòng `Task <n>: start` ghi trước khi giao agent, mỗi vòng sửa có re-review do agent reviewer làm. Chuẩn bị ledger
   `<gốc repo chính>/.aip/runs/<request>/<part>/progress.md` (đã có thì làm tiếp từ task chưa `complete`, không làm lại task đã
-  xong). Mỗi task theo thứ tự: ghi BASE → cắt brief → giao agent theo `**Kind:**` (chuỗi agent do
-  `engineering-plan-writing` định nghĩa): `BE` → `backend-implementer`
+  xong). Mỗi task theo thứ tự: ghi BASE → cắt brief → giao agent theo `**Kind:**` (bảng ở
+  `references/kinds.md` của `plan-execution`): `BE` → `backend-implementer`
   (TDD `có` thì viết test đỏ trước rồi code và báo `tdd`);
   `FE-UI` → `frontend-implementer` rồi `frontend-test-writer` viết test trong cùng task; `FE-INT` →
   `frontend-data-integrator` (sau `FE-UI`; type sinh từ contract, data hook đúng tầng, đủ 4 trạng thái); `E2E` →

@@ -10,8 +10,8 @@ export default async function run({ ok, ctx }) {
     const tbRead = (rel) => { const p = path.join(TB_DIR, rel); return fs.existsSync(p) ? fs.readFileSync(p, 'utf8') : ''; };
     const skill = tbRead('SKILL.md');
     ok(skill !== '', 'engineering-task-breakdown: có SKILL.md');
-    ok(/^order: 7$/m.test(skill) && /^runsIn: plan$/m.test(skill) && /^invoke: per-request$/m.test(skill),
-      'engineering-task-breakdown: frontmatter order 7, runsIn plan, invoke per-request');
+    ok(/^order: 6$/m.test(skill) && /^runsIn: plan$/m.test(skill) && /^invoke: per-request$/m.test(skill),
+      'engineering-task-breakdown: frontmatter order 6, runsIn plan, invoke per-request');
     for (const f of ['analysis.md', 'task-template-backend.md', 'task-template-frontend.md',
       'sizing.md', 'output-formats.md', 'breakdown-checklist.md']) {
       ok(skill.includes(`(references/${f})`), `engineering-task-breakdown: SKILL.md link tới references/${f}`);
