@@ -106,6 +106,10 @@ export default async function run({ ok, ctx }) {
 
     const agents = norm(fs.readFileSync(path.join(REPO_ROOT, 'core', 'agents', 'AGENTS.template.md'), 'utf8'));
     ok(!agents.includes('CLAUDE.local.md'), 'claude-md-template AC5.2: AGENTS.template.md không nhắc CLAUDE.local.md');
+    // Rule 8 phải nêu cách thay cho `cd X && …`: Bash tool đặt lại cwd mỗi lệnh nên agent hay `cd` rồi nối.
+    const rule8 = agents.slice(agents.indexOf('\n8. ') + 1).split('\n\n')[0];
+    ok(rule8.includes('`git -C <dir>') && rule8.includes('absolute path') && rule8.includes('`cd X && …`') && !/\blong\b/i.test(rule8),
+      'baseline-wording AC1.1: rule 8 cấm `&&`, nêu `git -C <dir>` hoặc đường dẫn tuyệt đối thay `cd X && …`, không có chữ long');
     for (const rel of CLAUDE_TEMPLATES) {
       const text = fs.readFileSync(path.join(REPO_ROOT, rel), 'utf8');
       ok(countLines(text) <= 35, `claude-md-template AC1.2: ${rel} ≤ 35 dòng (đo được ${countLines(text)})`);
