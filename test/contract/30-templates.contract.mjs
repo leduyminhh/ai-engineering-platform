@@ -83,10 +83,13 @@ export default async function run({ ok, ctx }) {
     for (const rel of must) ok(fs.existsSync(path.join(T, rel)), `templates/init/${rel} tồn tại`);
     const claude = fs.existsSync(path.join(T, 'CLAUDE.md')) ? fs.readFileSync(path.join(T, 'CLAUDE.md'), 'utf8') : '';
     ok(importsAgentsMd(claude), 'templates/init/CLAUDE.md: import @AGENTS.md (link Markdown không được Claude Code nạp)');
-    ok(claude.includes('core:principles') && claude.includes('`principles`'),
-      'templates/init/CLAUDE.md: pointer principles (phẳng + core:principles)');
-    ok(claude.includes('core:git-workflow') && claude.includes('`git-workflow`'),
-      'templates/init/CLAUDE.md: pointer git-workflow (phẳng + core:git-workflow)');
+    // Rule gắn thời điểm hành động được theo tốt hơn rule "đọc trước mọi việc" (báo cáo project-rules-audit mục 3.5), nên template không còn pointer principles.
+    for (const rel of ['templates/init/CLAUDE.md', 'templates/init-minimal/CLAUDE.md']) {
+      const text = fs.readFileSync(path.join(REPO_ROOT, rel), 'utf8');
+      const gw = text.split('\n').find((l) => l.includes('`git-workflow`')) ?? '';
+      ok(gw.includes('core:git-workflow') && ['commit', 'push', 'branch', 'PR', 'merge', 'release', 'hotfix'].every((w) => gw.includes(w)) && !text.includes('`principles`'),
+        `baseline-wording AC2.1: ${rel} có dòng git-workflow gắn thời điểm hành động, không còn pointer principles`);
+    }
   }
 
   // 5e. claude-md-template: ngưỡng và cấu trúc của hai CLAUDE.md template (định dạng, không ghim câu văn)
