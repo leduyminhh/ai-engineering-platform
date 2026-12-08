@@ -63,7 +63,7 @@ và cập nhật sau mỗi task, kèm một dòng tiến độ không chờ tr�
 
 ## Chế độ điều phối part
 
-Khi request chia part (`## Bảng part` trong `design.md`) và người dùng chọn chế độ điều phối ở thẻ sau khi duyệt plan, phiên gốc (root, `opus`) điều phối theo [references/orchestrator.md](references/orchestrator.md): `dispatch.mjs plan` kiểm nhóm, `dispatch.mjs brief` cắt brief cho worker, `dispatch.mjs consume` kiểm kết quả, `dispatch.mjs next` chọn part kế. Root không tự sửa code. Chế độ này không thêm cổng duyệt: chỉ dừng ở cổng design, cổng plan, part vướng và trước push; không push, không merge vào nhánh gốc khi chưa có xác nhận của người dùng. Mỗi part merge vào `feature/<slug>` bằng `--no-ff`.
+Khi request chia part (`## Bảng part` trong `design.md`) và người dùng chọn chế độ điều phối ở thẻ sau khi duyệt plan, phiên gốc (root, `opus`) điều phối theo [references/orchestrator.md](references/orchestrator.md): `dispatch.mjs plan` kiểm nhóm, `dispatch.mjs brief` cắt brief cho worker, `dispatch.mjs consume` kiểm kết quả, `dispatch.mjs next` chọn part kế. Root không tự sửa code. Chế độ này không thêm cổng duyệt: chỉ dừng ở cổng design, cổng plan, part vướng và G3 kết thúc nhánh; không push, không merge vào nhánh gốc khi chưa có xác nhận của người dùng. Mỗi part merge vào `feature/<slug>` bằng `--no-ff`.
 
 ## Ai làm gì
 

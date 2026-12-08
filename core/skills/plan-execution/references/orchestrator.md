@@ -56,7 +56,7 @@ Root dừng và hỏi người dùng ở đúng bốn chỗ:
 1. Duyệt design (trước khi viết plan).
 2. Duyệt plan (trước khi chọn chế độ).
 3. Part vướng loại "người dùng" của `task-loop.md`, mục "Part vướng".
-4. Trước push.
+4. G3 / kết thúc nhánh (`finish.md`): duyệt diff cả nhánh, rồi merge local hoặc push theo lựa chọn người dùng.
 
 Giữa hai part không hỏi người dùng, trừ khi cần chọn cách chạy nhóm (câu hỏi gom một thẻ) hoặc gặp một trong bốn chỗ trên. Merge local của part vào `feature/<slug>` được đồng ý khi người dùng chọn chế độ điều phối (cùng quy tắc với `partRunner` của `task-loop.md`). Push và merge vào nhánh gốc chỉ ở bước kết thúc nhánh, khi người dùng xác nhận.
 
