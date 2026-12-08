@@ -39,7 +39,7 @@ nhánh về trạng thái người dùng có thể quyết định, không tự 
    docs/requests/<ngày>-<slug>/`, kèm `--base <nhánh gốc>` để W7 chỉ tính test thêm trong nhánh và W13 kiểm spec sống). Cảnh báo nào còn lại phải sửa hoặc ghi vào
    `remaining_risks`; không xoá mục `**Files:**` hay test để làm cảnh báo biến mất. W25 (request còn `in-progress` mà nhánh nêu tên đã có
    trong nhánh hiện tại, thường do merge tay sau khi giữ nguyên) và W26 (ADR còn `Proposed` khi request đã merged) là
-   việc của người dùng: đặt `merged <hash>` và xoá plan, hoặc người chốt Status theo `engineering-adr`; chưa xử lý thì ghi
+   việc của người dùng: đặt `merged <hash>` và xoá plan, hoặc người chốt Status theo `engineering-adr` (khi đã cài); chưa xử lý thì ghi
    vào `remaining_risks`.
 4. **Full suite** của mọi component bị chạm và component phụ thuộc vào chúng, chạy một lần, chọn theo component chứ không
    theo từng test. Lệnh lấy từ `project-knowledge/quality-bar.md`, mục `## Lệnh kiểm`: các dòng có `Phạm vi` trùng component bị chạm hoặc `toàn project`. File thiếu, hoặc không dòng nào khớp: dò theo `references/quality-bar-setup.md` và ghi lệnh dò được vào evidence. Nếu thay đổi cần bước phát hành theo quy ước dự án (bump version, cập nhật lock), làm trước lần chạy
