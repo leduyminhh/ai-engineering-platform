@@ -1,6 +1,6 @@
 # Thiết kế: chốt ngữ nghĩa chuẩn hoá chuỗi đầu vào khi viết AC
 - Ngày: 2026-11-12
-- Trạng thái: in-progress — nhánh feature/ac-input-normalization (design và plan đã duyệt)
+- Trạng thái: merged 51df12aa
 - Requirement: [requirement.md](requirement.md)
 ## Vấn đề và lý do
 AC của trường chuỗi ở biên thường im lặng về cắt khoảng trắng, rỗng/thiếu khoá/`null`, đơn vị đếm độ dài và hoa/thường; người thi hành tự chọn rồi lệch ở review hoặc cần ruling. Mục "Rà ca biên" của `clarify-core.md` chỉ có 5 nhóm và chỉ kích hoạt khi việc chạm số, tiền, thời gian, bộ đếm, giới hạn, nên một trường chuỗi thuần không đi qua nó. Chi tiết bằng chứng và phạm vi: `brief.md`.
