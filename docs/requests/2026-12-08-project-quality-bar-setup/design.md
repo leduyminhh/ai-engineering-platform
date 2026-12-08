@@ -23,7 +23,7 @@ Mỗi dòng: lựa chọn và lý do ngắn. Người duyệt G1 chốt lại c�
 
 1. **Vị trí reference:** `core/skills/plan-execution/references/quality-bar-setup.md`. Lý do: workflow Bước 1 đã gọi `plan-execution` trước mọi việc; `plan-execution` là skill core dùng chung, và các plugin đã phụ thuộc core (`core:principles`); một chỗ duy nhất tránh lặp ở ba workflow. Loại `artifact-templates` (skill đó giữ khuôn, không giữ thủ tục hỏi) và `workflows/*/references/` (lặp hai lần, không dùng cho `plan-writing`).
 2. **Vị trí thẻ:** feature hỏi ở Bước 2, gộp vào tin nhắn gom đã có; bugfix hỏi ở Bước 5, gộp vào lượt hỏi xác nhận root cause khi cỡ đã xếp là đủ; `plan-execution` chạy độc lập hỏi trước thẻ "Cách thực thi" khi chưa có file và đã có `plan.md`.
-3. **Thẻ tối đa 3 câu:** (Q1) lệnh và ngưỡng đã dò; (Q2) review từng task; (Q3) auditor và công cụ quét. Nếu tin nhắn gom của feature đã có câu, và tổng vượt 4 câu một lần gọi công cụ hỏi, thì Q3 thành quyết định của agent (mặc định: auditor bật, không công cụ), nêu ở checkpoint. Không dùng hai lần gọi trong một lượt vì chưa kiểm được môi trường có chấp nhận không.
+3. **Thẻ tối đa 3 câu:** (Q1) lệnh và ngưỡng đã dò; (Q2) review từng task; (Q3) auditor và công cụ quét. Tin nhắn gom của feature đã có câu và tổng vượt 4 câu một lần gọi công cụ hỏi thì làm theo dòng 16. Không dùng hai lần gọi trong một lượt vì chưa kiểm được môi trường có chấp nhận không.
 4. **Người duyệt G3** không nằm trong thẻ; mặc định `người dùng`, người dùng sửa file tay nếu cần người phụ.
 5. **Cột `Phạm vi`:** giá trị `be`, `fe`, `toàn project`, hoặc tên khác do người dùng khai. Plan chọn lệnh theo kind: `BE`, `DB`, `CT` lấy `be`; `FE-UI`, `FE-INT`, `E2E` lấy `fe`; mọi kind lấy thêm `toàn project`. Phạm vi lúc dò lấy theo thư mục chứa file build; không chắc thì `toàn project`.
 6. **Giá trị mặc định của mục Review** là hành vi hiện tại: `theo cỡ`, `bật`, `tắt`, `người dùng`. Bản cũ không có mục Review được so với mặc định khi báo nới, nên thêm mục không tự báo nới.
@@ -32,7 +32,7 @@ Mỗi dòng: lựa chọn và lý do ngắn. Người duyệt G1 chốt lại c�
 9. **Công cụ quét:** lệnh chạy công cụ nằm ở `## Lệnh kiểm` với `Phạm vi` `toàn project`. Review cuối chạy lệnh đó. Nếu mục Review khai tên công cụ mà không có lệnh tương ứng, reviewer ghi vào `remaining_risks` và không tự đoán lệnh.
 10. **Sàn không nằm trong bảng:** bảng chỉ chọn cấu hình; sàn viết trong `quality-bar-setup.md` và `task-loop.md`. `qualityBarLoosening` không kiểm sàn.
 11. **Pin test:** file mới `test/content/61-quality-bar-setup.pin.mjs` (kiểm nội dung reference và template), và mở rộng `test/content/46-quality-bar.pin.mjs` (kiểm `qualityBarLoosening`). Số 61 còn trống [giả định].
-12. **Version:** `core` 1.40.1 → 1.41.0; `engineering` 2.18.1 → 2.19.0; `workflows` 3.21.1 → 3.22.0. Bump minor vì thêm nội dung, không đổi hành vi có sẵn khi file chưa có.
+12. **Version:** `core` 1.40.1 → 1.41.0; `engineering` 2.18.1 → 2.19.0; `workflows` 3.21.1 → 3.22.0. Bump minor vì thêm nội dung, không đổi hành vi có sẵn khi file chưa có. Thực tế: master tiến lên `core` 1.42.0 trước Task 5, nên nhánh merge master rồi bump `core` thành 1.43.0, sau lần sửa của review cuối là 1.43.1 (dòng 24).
 13. **Không ADR, không W rule mới trong `check-request.mjs`:** thay đổi nằm trong một reference và một template; không thêm cảnh báo mới để tránh mở rộng phạm vi.
 14. **Không dò được lệnh nào (builder check):** không ghi file. Nếu chỉ ghi mục Review, các lần sau sẽ coi là "đã có file" và không bao giờ dò hay hỏi lại lệnh. Lần sau vẫn dò và hỏi.
 15. **Ngân sách ký tự `WORKFLOW.md` (builder check):** plan đo bằng build trước và sau, và chỉ cắt câu mà không pin hay contract nào kiểm. Grep `test/` trước khi cắt, rồi ghi câu bị cắt vào plan. Vượt trần thì chuyển chữ sang reference của workflow, không cắt nghĩa.
@@ -40,6 +40,17 @@ Mỗi dòng: lựa chọn và lý do ngắn. Người duyệt G1 chốt lại c�
 17. **So khớp giá trị Review (builder check):** trước khi so, chuẩn hoá giá trị: bỏ khoảng trắng hai đầu, chuyển chữ thường, gộp khoảng trắng liền nhau, tách danh sách người duyệt theo dấu phẩy. Ngoài tập đóng sau khi chuẩn hoá thì báo `cần xét`.
 18. **Nối tên công cụ quét với lệnh (builder check):** dùng dòng `## Lệnh kiểm` mà lệnh chứa tên công cụ (so không phân biệt hoa thường). Không có dòng nào khớp thì ghi `remaining_risks` "chưa quét"; nhiều dòng khớp thì chạy tất cả. Không coi lint hay build là lệnh quét.
 19. **Phạm vi với monorepo (builder check):** `Phạm vi` là tên tự do (`be`, `fe`, tên module). Plan chọn dòng có `Phạm vi` trùng thư mục gốc trong `**Files:**` của task hoặc trùng kind (dòng 5), cộng mọi dòng `toàn project`. Không chọn được dòng nào thì dùng các dòng `toàn project`. Dò không chắc thì ghi `toàn project` (thu hẹp sau mới bị báo nới).
+
+### Quyết định lúc thực thi
+Chép từ các dòng `Ruling:` của ledger (ledger nằm trong `.aip/`, không vào nhánh).
+
+20. **Sàn ở inline và part subagent:** hai chế độ này vốn bỏ review từng task ở mọi cỡ; sàn ở đó nghĩa là review cuối đọc kỹ diff các task thuộc sàn, không thêm lượt review từng task.
+21. **`chỉ cuối` không có ngoại lệ file ngoài `**Files:**`:** đối chiếu sau commit vẫn nâng task có file ngoài `**Files:**`, khớp `task-size.md`.
+22. **Dạng trỏ trong thân `WORKFLOW.md`:** viết `` `quality-bar-setup.md` (`plan-execution`) `` thay cho `references/quality-bar-setup.md`, vì `test/contract/50-workflows.contract.mjs` bắt mọi `references/<x>.md` trong thân workflow là file cục bộ của workflow đó. `small.md` và `plan-structure.md` giữ dạng đầy đủ. Bước 7 của feature trỏ `references/error-matrix.md` thay cho pointer cũ sai nguồn.
+23. **Thời điểm commit `docs(quality-bar)`:** commit ngay khi đã ở `feature/<slug>` (feature: đầu Bước 3, như `ui-inventory`), trước mọi commit khác của nhánh. `plan-execution` chỉ hỏi thẻ khi chạy độc lập ngoài workflow; phiên part và subagent part không hỏi.
+24. **Version thực tế:** người dùng chọn merge master vào nhánh trước khi bump; `core` 1.43.1, `engineering` 2.19.0, `workflows` 3.22.0. Chữ `1.41.0` của AC8.1 được hỏi lại ở G3.
+25. **Header `sources` của template:** bỏ nguồn request này để khớp mục lục của `artifact-templates/SKILL.md` (contract 35); sửa `SKILL.md` đó sẽ ra ngoài danh sách file của AC8.6.
+26. **So `## Lệnh kiểm` theo cặp (lệnh, Phạm vi):** một lệnh được khai ở nhiều `Phạm vi`; so theo tên lệnh thôi sẽ báo sai khi hai dòng cùng tên.
 
 ## Hướng đã cân nhắc
 Từ brief (đã duyệt):
@@ -67,7 +78,7 @@ Heading H2 cố định (pin test kiểm đúng tên):
   4. file build: `package.json` (`scripts`), `pom.xml`, `build.gradle` / `build.gradle.kts`, `pyproject.toml`, `Makefile`.
   Ngưỡng chỉ lấy từ cấu hình có sẵn: `coverageThreshold` (jest), `check-coverage` (nyc), `fail_under` (coverage.py), `minimum` (jacoco), tham số tối đa cảnh báo của lint. Không tự đặt số. Hai nguồn khác nhau cho cùng một lệnh thì đưa cả hai vào thẻ Q1 để người dùng chọn.
 - `## Hỏi một thẻ`: tối đa 3 câu, theo `references/ask-user.md` (cùng skill); khuyến nghị đứng đầu, kèm "(Recommended)"; có "Other". Câu mở của feature viết trong cùng tin nhắn gom: "cùng tin nhắn gom". Quy tắc tổng câu ở mục Quyết định của agent, dòng 3.
-- `## Ghi file và commit`: copy khung từ `quality-bar.template.md` (bỏ khối comment đầu), chỉ ghi dòng dò được hoặc đã được trả lời; "không ghi dòng placeholder"; tạo `project-knowledge/` nếu thiếu. Commit: qua `git-workflow`, một commit riêng `docs(quality-bar)` làm commit đầu của nhánh request, trước commit của task 1 (G1 chốt). Nhánh protected: dừng trước commit và báo người dùng; file vẫn ở cây làm việc.
+- `## Ghi file và commit`: copy khung từ `quality-bar.template.md` (bỏ khối comment đầu), chỉ ghi dòng dò được hoặc đã được trả lời; "không ghi dòng placeholder"; tạo `project-knowledge/` nếu thiếu. Commit: qua `git-workflow`, một commit riêng `docs(quality-bar)` ngay khi đã ở `feature/<slug>`, trước mọi commit khác của nhánh (G1 chốt; thời điểm ở dòng 23). Nhánh protected: dừng trước commit và báo người dùng; file vẫn ở cây làm việc.
 - `## Bỏ qua phần hỏi và đường nhanh`: bỏ qua thì ghi file với giá trị dò được và mục Review mặc định; dòng thiếu thì plan ghi `[giả định]`. Đường nhanh: feature "rõ và nhỏ", bugfix cỡ nhỏ, và mọi subagent không hiện thẻ và không ghi file; lệnh dò được ghi vào evidence. Subagent không hỏi.
 - `## Ai đọc file`: bảng điểm đọc (xem mục D).
 
@@ -224,11 +235,21 @@ S4 (đề xuất thêm vào trial): task đụng đường dẫn nhạy cảm d�
 - **Trần ký tự workflow (đã biết):** headroom 126 (feature) và 89 (bugfix). Vượt trần làm contract `test/contract/50-workflows.contract.mjs` đỏ. Giảm: đưa chi tiết vào reference; đo lại sau build.
 - **Thẻ làm workflow dài hơn ở lần đầu (đã biết, từ brief):** giảm bằng tối đa 3 câu, cùng một tin nhắn, có "Bỏ qua phần hỏi".
 - **Sàn có thể không được tuân theo (đã biết):** pin test chỉ kiểm văn bản. [Inference] theo quan sát chung, agent có thể bỏ qua một quy tắc có trong văn bản; kiểm bằng S4.
-- **Đã chốt ở G1: hướng (b), commit riêng `docs(quality-bar)` làm commit đầu của nhánh.** Bối cảnh câu hỏi: Với `workflow-feature`, commit đầu có thể là commit của task 1. Khi đó file quality-bar nằm ngoài `**Files:**` của task 1, và `task-size.md` sẽ coi đổi ngoài danh sách là lý do nâng cỡ. Hai hướng: (a) giữ theo chữ brief, plan khai file ở task đầu; (b) commit riêng `docs(quality-bar)` làm commit đầu của nhánh. Mặc định agent đề xuất (b), lệch nhẹ khỏi chữ "cùng commit đầu" của brief; cần người duyệt chốt.
+- **Đã chốt ở G1: hướng (b), commit riêng `docs(quality-bar)` làm commit đầu của nhánh.** Bối cảnh câu hỏi: Với `workflow-feature`, commit đầu có thể là commit của task 1. Khi đó file quality-bar nằm ngoài `**Files:**` của task 1, và `task-size.md` sẽ coi đổi ngoài danh sách là lý do nâng cỡ. Hai hướng: (a) giữ theo chữ brief, plan khai file ở task đầu; (b) commit riêng `docs(quality-bar)` làm commit đầu của nhánh. Người dùng chọn (b), lệch nhẹ khỏi chữ "cùng commit đầu" của brief.
 - **[giả định] Dò lệnh đúng:** thẻ xác nhận là chốt cuối; người dùng sửa trước khi file được ghi.
 - **[giả định] Ngưỡng coverage có sẵn trong cấu hình:** không có thì để trống, không đặt số.
 - **[giả định] Người duyệt G3 phụ chỉ được ghi nhận:** không chặn merge; người dùng chấp nhận.
 - **[giả định] Số 61 còn trống** cho pin mới; kiểm khi lập plan.
-- **[giả định] Mục R7 của spec `workflows`** mô tả đúng vòng task của feature; kiểm khi gộp.
+- **Mục R7 của spec `workflows`** đã đối chiếu khi gộp: R7 mô tả vòng task của feature; phần quality-bar nằm ở R33.
 - **Thu hẹp phạm vi lệnh** được báo nhưng không chặn; người duyệt quyết.
 - **Trial S1–S4** chưa chạy; kết quả hành vi trong hội thoại chưa có bằng chứng. [Unverified]
+
+## Minor còn mở
+- `test/content/46-quality-bar.pin.mjs` thiếu ca `tắt` → `sonar` (không báo) và `be` → `fe` (báo đổi phạm vi) — task 1
+- `quality-bar-setup.md` nêu khoá ngưỡng ngoài repo không nguồn, dòng lint không nêu khoá (F5); nhãn khuyến nghị và câu gộp Review lệch `ask-user.md` (F6) — task 2
+- Quyết định 3 lệch quyết định 16; `requirement.md`/`design.md` còn chữ "cần người duyệt chốt" — task 2 (đã sửa ở bước gộp)
+- `finish.md` bước 4 dò khi không dòng nào khớp `Phạm vi` và chưa nêu cách ánh xạ component sang `Phạm vi` (F5); pin 61 không bắt câu phạm vi inline/part (F7) — task 3
+- `task-loop.md` bullet `chỉ cuối` "chỉ sàn là Lớn" đọc lệch với đối chiếu sau commit vẫn nâng task Nhỏ có file ngoài `**Files:**` — task 3
+- Bước 1 của hai `WORKFLOW.md` chỉ ghi "không hỏi", chưa ghi "không ghi" (bugfix còn 7 ký tự dưới trần) (T4-F4); pin AC1.2 đếm trên toàn `small.md` (T4-F5) — task 4
+- `qualityBarLoosening` chỉ so ngưỡng với dòng đầu khi một lệnh tách thành nhiều `Phạm vi` (`review-package.mjs:116-118`); vẫn có dòng "đổi phạm vi, cần xét" — review cuối
+- Review cuối hoãn: FR-4 (chuẩn hoá thiếu NFC, khoá Review lạ), FR-6, FR-7, auditor A-F2, A-F3, A-F5..A-F7 (chi tiết ở `final-review-1.md` của workspace) — review cuối
