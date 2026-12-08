@@ -12,7 +12,7 @@
 
 ## Bối cảnh
 
-Nguồn: [trial-report.md](../2026-11-13-frontend-trial/trial-report.md) mục 4.3 (đường bugfix, dòng 85–90) và mục N2 (dòng 156–160). Chạy `claude -p --model sonnet --permission-mode bypassPermissions`, phiên mới, plugin mode.
+Nguồn: [trial-report.md](../2026-11-13-frontend-trial/research/trial-report.md) mục 4.3 (đường bugfix, dòng 85–90) và mục N2 (dòng 156–160). Chạy `claude -p --model sonnet --permission-mode bypassPermissions`, phiên mới, plugin mode.
 
 - [Verified, theo báo cáo] Lượt bugfix gọi đúng `workflows:workflow-bugfix` rồi bỏ Bước 5 ⏸ ("git diff của `9d78d3c` đã cho thấy rõ nguyên nhân"), không gọi agent nào (11 lượt gọi công cụ: `Skill`, `Read`, `Glob`, `Bash`, `Edit`), không review, làm trên `master`. Agent tự nêu các bước đã bỏ; diff được để lại chờ duyệt, không commit.
 - [Verified] `workflows/bugfix/WORKFLOW.md` Bước 8 đã có câu "Chạy cả khi diff fix chỉ một dòng; session chính không tự đọc diff thay reviewer để bỏ bước này", và lượt trial vẫn không review. Câu cấm riêng cho một bước chưa chứng tỏ đủ.

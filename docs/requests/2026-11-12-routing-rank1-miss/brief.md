@@ -4,7 +4,7 @@
 
 ## Vấn đề và loại việc
 
-Backlog audit (`docs/requests/2026-11-12-skill-coverage-audit/backlog.md`, hạng 2, trục "bắt nhầm") ghi lại rằng prompt
+Backlog audit (`docs/requests/2026-11-12-skill-coverage-audit/research/backlog.md`, hạng 2, trục "bắt nhầm") ghi lại rằng prompt
 đúng nghĩa của một skill lại rơi sang skill khác ở hạng 1. Đo ngày 2026-11-12 bằng `node scripts/routing-score.mjs`:
 positive 149/214 (69%), negative 151/160 (94%), tức 65 positive và 9 negative trượt. Skill đúng không được nạp thì skill
 đó coi như không có.

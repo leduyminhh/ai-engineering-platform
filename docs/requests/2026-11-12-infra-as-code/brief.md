@@ -4,7 +4,7 @@
 
 ## Vấn đề và loại việc
 
-Backlog audit (`docs/requests/2026-11-12-skill-coverage-audit/backlog.md`, hạng 4, trục "thiếu") ghi rằng aip không có
+Backlog audit (`docs/requests/2026-11-12-skill-coverage-audit/research/backlog.md`, hạng 4, trục "thiếu") ghi rằng aip không có
 skill nào dạy viết hoặc sửa hạ tầng dưới dạng code: script Bash, `docker-compose*.yml`, cấu hình CI, runbook. Chi phí khi
 thiếu `[Inference]`: backup báo thành công khi dump lỗi; job CI luôn đỏ hoặc luôn xanh sai.
 

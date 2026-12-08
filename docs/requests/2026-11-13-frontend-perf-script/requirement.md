@@ -9,7 +9,7 @@ mà `frontend-init` dựng cho project mới PHẢI bỏ qua artefact của côn
 
 ## Bối cảnh
 
-Nguồn: `docs/requests/2026-11-13-frontend-trial/trial-report.md`, mục N5 và mục 4.3 (đường performance, lượt 7,
+Nguồn: `docs/requests/2026-11-13-frontend-trial/research/trial-report.md`, mục N5 và mục 4.3 (đường performance, lượt 7,
 `turn-t7.jsonl`). Trong trial, agent đo trung thực (5 lần, bản build production, không sửa `src/`, hỏi trước khi thêm
 Lighthouse) nhưng:
 

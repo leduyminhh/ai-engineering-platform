@@ -24,7 +24,7 @@ Từ brief (người dùng, giữ nguyên): thành công = ít vòng review và 
 một part; không workflow mới; không sửa project nguồn; plugin `ops` không có part.
 
 Từ brief (agent, giữ nguyên): brief lưu ở repo aip; workflows gộp vào part core; script ở `scripts/`, in JSON ra stdout, số nền
-lưu `baseline.json` trong thư mục request; điều phối nhiều phiên không thành skill mới; 3 skill mới; ngưỡng đã có làm tiêu chí
+lưu `research/baseline.json` trong thư mục request; điều phối nhiều phiên không thành skill mới; 3 skill mới; ngưỡng đã có làm tiêu chí
 đạt; phạm vi `code-be` theo tiền lệ 2026-11-10 (tooling Node + Markdown).
 
 Chốt thêm ở design. Quyết định của người dùng (builder check): D10 (giữ phiên gốc bump manifest, nhóm A song song) và D14 (viết ADR-0005). Quyết định của agent, chờ duyệt ở G1: D1, D2, D4, D8 (gồm phạm vi áp dụng), AC7.1, luật ưu tiên của AC2.1/AC2.4, chỗ đặt bảng dự trữ số migration ở AC6.1, cùng các D còn lại:
@@ -45,8 +45,8 @@ Chốt thêm ở design. Quyết định của người dùng (builder check): D
   `rulings`, `rulingsOutsideFiles`, `outsideFilesPerRequest` (= `rulingsOutsideFiles / requests`, 2 chữ số thập phân),
   `minorDeferred`, `byRequest[]` (`request`, `tasks`, `tasksReview2plus`, `rulings`, `rulingsOutsideFiles`, `minorDeferred`). Cờ `--anon` (người dùng đã chốt ẩn danh) thay `request` bằng `r1..rN` theo thứ tự tên đã sắp.
   Chỉ số thành công của brief: `pctReview2plus` và `outsideFilesPerRequest`.
-- **D4 — Số nền:** `docs/requests/2026-11-11-skill-enrichment-from-usage/baseline.json` = stdout nguyên văn của script chạy trên
-  project nguồn ở máy người dùng: `node scripts/ledger-metrics.mjs --project <thư mục project nguồn> --label source-project --anon > baseline.json`
+- **D4 — Số nền:** `docs/requests/2026-11-11-skill-enrichment-from-usage/research/baseline.json` = stdout nguyên văn của script chạy trên
+  project nguồn ở máy người dùng: `node scripts/ledger-metrics.mjs --project <thư mục project nguồn> --label source-project --anon > research/baseline.json`
   (project nguồn chỉ đọc; `--anon` để `byRequest[].request` là `r1..rN`, không lộ tên request). Khoá `project` là nhãn trung lập từ `--label`, file không chứa tên thư mục, tên riêng hay đường dẫn tuyệt đối.
   Các request sau chạy cùng lệnh rồi so hai khoá của D3. `.aip/` nằm ngoài git của project nguồn, nên không có gì để commit ở đó.
 - **D5 — Danh sách tên riêng cấm và cách grep:** một contract `test/contract/57-skill-neutral.contract.mjs` quét `core/`,
@@ -121,7 +121,7 @@ Chốt thêm ở design. Quyết định của người dùng (builder check): D
   có `complete`) không vào `tasks` và không vào `tasksReview2plus`, còn Task 7 được đếm một lần.
 - [ ] **AC1.5** — Given `--project` trỏ tới thư mục không chứa `progress.md` nào, hoặc thiếu `--project` When chạy script Then exit 1,
   stderr nêu lý do (không thấy ledger / thiếu đối số), stdout rỗng.
-- [ ] **AC1.6** — Given `baseline.json` ở thư mục request When đọc Then có đủ khoá của D3, `ledgers` ≥ 1, `tasks` ≥ 1, `project` bằng
+- [ ] **AC1.6** — Given `research/baseline.json` ở thư mục request When đọc Then có đủ khoá của D3, `ledgers` ≥ 1, `tasks` ≥ 1, `project` bằng
   nhãn trung lập `source-project` (từ `--label`, không phải tên thư mục hay tên riêng), `pctReview2plus` bằng
   `tasksReview2plus / tasks * 100` làm tròn 1 chữ số, `byRequest[].request` có dạng `r<N>` (chạy với `--anon`); lệnh chạy lại được ghi ở mục "Số nền" của file này; không có đường dẫn
   tuyệt đối trong file.
@@ -246,14 +246,14 @@ ledger khi worktree bị xoá" (01b). Ba mục thu hẹp: 01b (chỉ phần vai 
   thuần trên cây thư mục; `parseLedger(text)` trả `{ complete: Set, maxRound: Map, issueRounds: Map, rulings, outsideFiles, minor }`.
 - `test/contract/58-ledger-metrics.contract.mjs` (trong `validate --build`): dựng thư mục tạm bằng `fs.mkdtempSync(os.tmpdir())`,
   ghi ledger giả theo AC1.2–AC1.4, gọi `measure`, assert từng số và assert thư mục không có file mới (AC1.1); AC1.5 chạy CLI bằng
-  `child_process` trên thư mục rỗng; AC1.6 đọc `baseline.json` thật. Xoá thư mục tạm bằng `fs.rmSync`.
+  `child_process` trên thư mục rỗng; AC1.6 đọc `research/baseline.json` thật. Xoá thư mục tạm bằng `fs.rmSync`.
 - `test/contract/57-skill-neutral.contract.mjs` theo D5.
-- Task cuối của plan gốc: chạy `node scripts/ledger-metrics.mjs --project <project nguồn> --label source-project --anon > baseline.json` (project nguồn ở máy người dùng, chỉ đọc), đọc lại kiểm AC1.6, commit.
+- Task cuối của plan gốc: chạy `node scripts/ledger-metrics.mjs --project <project nguồn> --label source-project --anon > research/baseline.json` (project nguồn ở máy người dùng, chỉ đọc), đọc lại kiểm AC1.6, commit.
 - Dòng lệnh `node scripts/ledger-metrics.mjs <dir>` thêm vào mục Commands của `CLAUDE.md` (file dùng chung, plan gốc làm).
 
 ### Số nền
 
-Chạy lại (máy có project nguồn): `node scripts/ledger-metrics.mjs --project <thư mục project nguồn> --label source-project --anon > docs/requests/2026-11-11-skill-enrichment-from-usage/baseline.json`.
+Chạy lại (máy có project nguồn): `node scripts/ledger-metrics.mjs --project <thư mục project nguồn> --label source-project --anon > docs/requests/2026-11-11-skill-enrichment-from-usage/research/baseline.json`.
 Sau đợt này, mỗi request mới của project nguồn đo lại bằng cùng lệnh (cùng `--label`) rồi so `pctReview2plus` và `outsideFilesPerRequest` với file này.
 Số liệu mới chỉ mang ý nghĩa khi có vài request chạy bằng skill đã sửa; không đo ngay lúc merge (xem rủi ro).
 
@@ -307,7 +307,7 @@ Sửa: `plugins/data/skills/data-db-migration/SKILL.md` (C1–C3, bảng tự bi
 
 ### Bước file dùng chung và thứ tự chạy
 
-1. Plan gốc (P0): script đo, hai contract, `baseline.json`, dòng Commands của `CLAUDE.md`. Chạy trước mọi part.
+1. Plan gốc (P0): script đo, hai contract, `research/baseline.json`, dòng Commands của `CLAUDE.md`. Chạy trước mọi part.
 2. Năm part chạy song song (nhóm A) trong worktree riêng, mỗi part làm `plan.md` của nó, test hẹp bằng
    `node test/validate.mjs --build --only <pin>` (cần `npm run build` trong worktree), tự commit trên nhánh part.
    Contract 56 đỏ trên nhánh part 02 là bình thường cho tới bước 3 (chưa có `test/routing/engineering-api-research.json`).
@@ -328,14 +328,14 @@ Sửa: `plugins/data/skills/data-db-migration/SKILL.md` (C1–C3, bảng tự bi
 Plan gốc (`plan.md`) là P0 và chạy trước mọi part (`task-loop.md`, "Chế độ part" bước 1), nên cột Phụ thuộc để `—`.
 Tập file năm part rời nhau theo thư mục: 01 = `core/`, `workflows/`, pin 48; 02 = `plugins/engineering/`, pin 49; 03 =
 `plugins/backend/`, pin 50; 04 = `plugins/frontend/`, pin 51; 05 = `plugins/data/`, pin 52. Contract 57 và 58, script,
-`baseline.json` thuộc plan gốc. File dùng chung (D10) chỉ session gốc sửa sau khi merge; kiểm bằng `check-partition.mjs` (AC7.5).
+`research/baseline.json` thuộc plan gốc. File dùng chung (D10) chỉ session gốc sửa sau khi merge; kiểm bằng `check-partition.mjs` (AC7.5).
 
 ## Ảnh hưởng spec
 
 - skill-quality: thêm R3, thêm R4, thêm R5
 - workflows: thêm R21, đổi R7, thêm R22
 
-(skill-quality/R3: script `ledger-metrics.mjs` và `baseline.json`; R4: contract trung lập tên riêng; R5: ba skill mới đạt
+(skill-quality/R3: script `ledger-metrics.mjs` và `research/baseline.json`; R4: contract trung lập tên riêng; R5: ba skill mới đạt
 `description`, độ dài và routing theo D6, D7 — [giả định] đặt ở `skill-quality` vì chưa có năng lực riêng cho catalog skill.
 workflows/R21: cỡ task và review từng task (D8, D9); R7: Bước 5 của `workflow-feature` trỏ mục cỡ task; R22: vai phiên gốc/phiên
 con ở `model-routing.md`, luật commit chỉ-xoá của `git-workflow`, worktree của `isolation: worktree`. Các năng lực này đã có
@@ -348,10 +348,10 @@ Chép từ ledger (`Ruling:`); chi phí nếu sai ghi theo từng dòng.
 - Bảng tự biện minh của `plan-execution` đã có 7 dòng (pin 47 không phủ skill này), nên pin 48 kiểm không tăng quá 7 thay vì 4–6; pin 31 không đỏ. Chi phí nếu sai: bảng dài hơn mức chuẩn 4–6 như cũ.
 - Mục vai phiên dài 8 dòng nên không tạo `session-roles.md` (plan chỉ tạo khi quá 20 dòng); pin 20, 21 không đỏ. Chi phí nếu sai: không có.
 - Không tạo `references/change/migration-numbering.md`: `SKILL.md` mới 179 dòng, xa mốc 300; quy tắc nằm trong `SKILL.md`.
-- Plan gốc P0 chạy như một part (worktree p00, subagent inline) song song với nhóm A, không chạy trước trên `feature/`: P0 chỉ ghi `scripts/`, `test/contract/57-58`, `CLAUDE.md`, `baseline.json`, rời tập file của 5 part. Chi phí nếu sai: part không được contract 57 kiểm lúc làm, bắt ở full suite sau merge. P0 không có review từng task (như part subagent), review cuối opus toàn nhánh phủ.
+- Plan gốc P0 chạy như một part (worktree p00, subagent inline) song song với nhóm A, không chạy trước trên `feature/`: P0 chỉ ghi `scripts/`, `test/contract/57-58`, `CLAUDE.md`, `research/baseline.json`, rời tập file của 5 part. Chi phí nếu sai: part không được contract 57 kiểm lúc làm, bắt ở full suite sau merge. P0 không có review từng task (như part subagent), review cuối opus toàn nhánh phủ.
 - Chạy tối đa 3 subagent part cùng lúc (heuristic của `AGENTS.md`, mục Parallel agents). Chi phí nếu sai: chậm hơn chạy cả 6.
 - P0 merged `15406563`; `npm test` exit 0 (validate 6538 pass); không có nội dung chiếu nên không bump version.
-- `baseline.json` ban đầu giữ nguyên văn stdout nên `byRequest.request` mang tên request của project nguồn (D3), trong khi plan cấm tên riêng. Người dùng chốt: thêm cờ `--anon` (`r1..rN`) và ADR-0005 chuyển Accepted.
+- `research/baseline.json` ban đầu giữ nguyên văn stdout nên `byRequest.request` mang tên request của project nguồn (D3), trong khi plan cấm tên riêng. Người dùng chốt: thêm cờ `--anon` (`r1..rN`) và ADR-0005 chuyển Accepted.
 - Routing sau merge 5 part tụt dưới khoá (positive 68 < 69, negative 93 < 94) do 3 skill mới. Vòng sửa chỉnh `description` 3 skill mới (cập nhật D6 và pin 49/50/51), không hạ ngưỡng. Người dùng chốt (G3 sớm, loại dừng 6): viết lại dữ liệu routing mù cho 3 skill mới, bỏ cụm chép đề khỏi `description`, đặt khoá theo số đo thật (positive không dưới 69 của master). Chi phí nếu sai: khoá routing thấp hơn 71.
 - Khoá routing positive 71 → 69 theo số đo trên dữ liệu mù mới, negative 94. Chi phí nếu sai: không.
 - Số skill offer cố định đổi 10 → 11 (`install.test.mjs` backend/frontend, pin 12 frontend) vì thêm skill published; phép kiểm giữ dạng đếm chính xác.

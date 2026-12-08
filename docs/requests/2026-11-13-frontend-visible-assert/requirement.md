@@ -6,7 +6,7 @@ Skill `frontend-testing` PHẢI buộc test của một AC mô tả thứ ngư�
 
 ## Bối cảnh
 
-Nguồn: mục N4 của [trial-report.md](../2026-11-13-frontend-trial/trial-report.md). Đã đối chiếu với code của project trial `aip-frontend-trial` ở commit `2587135` (bản trước khi sửa):
+Nguồn: mục N4 của [trial-report.md](../2026-11-13-frontend-trial/research/trial-report.md). Đã đối chiếu với code của project trial `aip-frontend-trial` ở commit `2587135` (bản trước khi sửa):
 
 - AC3.5 (đổi trạng thái gặp 404 thì hiện «Ticket không còn tồn tại. Danh sách đã được tải lại.») có test tích hợp `TicketBoardPage.test.tsx` xanh. Test chỉ assert thứ tự request (`PATCH` rồi `GET`) và nhãn `1–10 / 24`, không assert thông báo.
 - `use-update-ticket-status.ts` đặt `errors[id]` rồi gọi `reload`; `TicketList.tsx` chỉ vẽ `<ul>` (kèm lỗi từng dòng) khi `state.kind === 'ready'`, nên trong lúc tải lại cả danh sách và thông báo bị gỡ. Ticket đã xoá cũng không còn dòng để mang lỗi. Thông báo không bao giờ hiện.

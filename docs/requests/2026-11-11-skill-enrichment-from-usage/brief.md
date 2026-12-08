@@ -107,7 +107,7 @@ Chưa xem:
 - Lưu brief ở `docs/requests/` của repo aip, vì đó là repo của việc, không phải repo cap.
 - Gộp phần workflows vào part core: chưa có bằng chứng cho một workflow mới, chỉ có việc chia cỡ của `workflow-feature`.
 - Script đo đọc ledger của một project đích qua đường dẫn truyền vào. Không đóng gói ledger của cap vào aip. Đặt ở
-  `scripts/` của aip, in JSON ra stdout. Số nền của cap lưu thành `baseline.json` trong thư mục request này để các request
+  `scripts/` của aip, in JSON ra stdout. Số nền của cap lưu thành `research/baseline.json` trong thư mục request này để các request
   sau so lại. Đường dẫn cụ thể chốt ở design.
 - Điều phối nhiều phiên không thành skill mới. Baseline `AGENTS.md` (mục "Model and session routing", ADR 0002/0003) và
   template `handoff` đã phủ một phần. Part core chỉ bổ sung phần còn thiếu (vai phiên gốc và phiên con, giữ ledger khi

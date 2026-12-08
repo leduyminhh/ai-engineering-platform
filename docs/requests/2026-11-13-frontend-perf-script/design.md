@@ -6,7 +6,7 @@
 
 ## Vấn đề và lý do
 
-Trial plugin frontend (mục N5, 4.3 của `docs/requests/2026-11-13-frontend-trial/trial-report.md`) cho thấy khi không có
+Trial plugin frontend (mục N5, 4.3 của `docs/requests/2026-11-13-frontend-trial/research/trial-report.md`) cho thấy khi không có
 Lighthouse, agent đo bằng `browser_run_code_unsafe` của Playwright MCP: số đo trung thực nhưng không có script trong
 `perf/`, và `.playwright-mcp/` bị bỏ lại untracked. Không có script thì Bước 6 của `workflow-performance` không "chạy
 lại nguyên trạng" được và cổng P2 (băm script ở Bước 3, so ở Bước 6) không có đối tượng để băm.
