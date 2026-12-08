@@ -5,11 +5,13 @@
 ## Vấn đề và lý do
 Sau merge, request vẫn để lại nhiều minor không ai quyết. Phiên dọn backlog 2026-12-08 đo 78 minor chưa xử lý trên 6 request đã merged:
 
-| Kết quả khi phân loại | Số minor | Ví dụ (từ mục "Minor đã phân loại (2026-12-08)" của 6 design) |
+| Kết quả | Số minor | Ví dụ và nguồn |
 |---|---|---|
-| Bỏ: chỉ bổ sung độ phủ hoặc nit | 34 | "thiếu ca test `rename` ném EPERM", "cột Ngày chưa dùng `nw`" |
-| Lỗi nhỏ thật, gộp thành 6 follow-up | 25 | "regex hash của `done` lấy nhầm số 7 chữ số", "`git log` chưa có timeout" |
-| Sửa ngay được | 19 | "`CLAUDE.md` mô tả W25 rộng hơn mã", "README còn nói W1–W24" (một commit `ffe64dbb`) |
+| Bỏ: chỉ bổ sung độ phủ hoặc nit | 34 | từ mục "Minor đã phân loại (2026-12-08)" của 6 design: "thiếu ca test `rename` ném EPERM", "cột Ngày chưa dùng `nw`" |
+| Lỗi nhỏ thật, gộp thành 6 follow-up | 25 | cùng mục đó: "regex hash của `done` lấy nhầm số 7 chữ số", "`git log` chưa có timeout" |
+| Sửa ngay được (đã sửa trước khi có bước phân loại) | 19 | dòng `(đã sửa <hash>)` của mục "Minor còn mở" (18 dòng `ffe64dbb`, 1 dòng `d110df1e`), không nằm ở mục "Minor đã phân loại": "`CLAUDE.md` mô tả W25 rộng hơn mã", "README còn nói W1–W24" |
+
+Cách đếm lại 34, 25, 19 nằm ở `references/minor-triage.md`, mục "Số liệu gốc"; 78 là tổng và là số của phiên dọn backlog, không phải kết quả của bước phân loại mới.
 
 [Inference] Ba nguyên nhân, đều đọc từ mã và docs hiện tại:
 1. **Không có bước phân loại.** `finish.md` bước 1 buộc chép mọi `minor (deferred)` vào `## Minor còn mở`, bước 7 chỉ "hỏi mục nào thành follow-up". Không có tiêu chí, và design của 6 request đó không ghi lần hỏi nào. Chép xong thì minor nằm đó.
