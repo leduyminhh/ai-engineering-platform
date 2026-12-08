@@ -140,12 +140,13 @@ test('rules-audit AC2.3: chỉ trailer Co-Authored-By thật của đúng tác g
   const repo = mk(`d${++seq}`, 'repo');
   git(repo, ['init', '-q']);
   const commit = (msg, date, author) => git(repo, ['commit', '-q', '--allow-empty', '-F', '-', ...(author ? [`--author=${author} <o@x.y>`] : [])], msg, date);
+  // Commit cũ nhất phải đứng đầu lịch sử: git log --since dừng duyệt khi gặp commit cũ hơn mốc.
+  commit('feat: cũ\n\nCo-Authored-By: W <w@y.z>', '2026-10-01T10:00:00+00:00');
   commit('feat: a\n\nthân\n\nCo-Authored-By: X <x@y.z>', '2026-11-10T10:00:00+00:00');
   commit('feat: b\n\nthân\n\nco-authored-by: Y <y@y.z>', '2026-12-01T10:00:00+00:00');
   commit('docs: c\n\nKhông thêm dòng Co-Authored-By vào commit.', '2026-12-02T10:00:00+00:00');
   commit('fix: d', '2026-12-03T10:00:00+00:00');
   commit('feat: e\n\nCo-Authored-By: Z <z@y.z>', '2026-12-04T10:00:00+00:00', 'Other');
-  commit('feat: cũ\n\nCo-Authored-By: W <w@y.z>', '2026-10-01T10:00:00+00:00');
 
   assert.deepEqual(trailerCounts([repo, path.join(TMP, 'khong-phai-repo')], { sinceDate: new Date('2026-11-04'), author: 'Tester' }), { before: 1, after: 1, commits: 4 });
 });
