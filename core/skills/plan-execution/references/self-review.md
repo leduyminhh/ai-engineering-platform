@@ -66,7 +66,7 @@ Mỗi bước có giới hạn riêng, không mở rộng sang bước khác. M�
 - Trước grader, chạy hai lệnh chỉ đọc. `node <thư mục skill plan-execution>/scripts/runtime-signals.mjs scan <requestDir> --out <file tạm trong os.tmpdir()>`
   ghi tín hiệu runtime ra file tạm; `--out` nằm trong repo thì lệnh thoát 2. `node <thư mục skill plan-execution>/scripts/ledger.mjs <requestDir> --incidents`
   in các dòng `Sự cố:` của root và part.
-- Ghi vào thẻ G3 một dòng số liệu: số phiên ghép (`sessions`) và số tín hiệu (`signals`); `sessions: 0` thì ghi `không tìm thấy transcript`.
+- Ghi vào thẻ G3 một dòng số liệu: số phiên ghép (`sessions`) và số tín hiệu (độ dài mảng `signals`); `sessions: 0` thì ghi `không tìm thấy transcript`.
   Dòng này không là câu hỏi, không chặn merge, `skipped` không đổi.
 - `sessions: 0` thì grader nhận `Tín hiệu runtime` là `không có` và không ghi incident nào từ tín hiệu transcript; dòng `Sự cố:` trong ledger vẫn được chấm. `scan` thoát khác 0 thì thẻ G3 ghi `không quét được transcript (exit <mã>)`, grader nhận `Tín hiệu runtime` là `không quét được`, bước vẫn không chặn và `skipped` không đổi.
 - Một subagent mới, context sạch, theo `references/prompts/aip-grader.md`. Đầu vào: diff cả nhánh, ledger, cảnh báo của

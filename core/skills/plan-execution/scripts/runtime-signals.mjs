@@ -248,7 +248,7 @@ export function main(argv, deps = {}) {
   let target;
   if (out !== undefined) {
     target = resolveOut(out);
-    if (!target) return fail(`--out không hợp lệ (thư mục cha không tồn tại, hoặc đích là thư mục hay symlink): ${out}`);
+    if (!target) return fail(`--out không hợp lệ (thư mục cha không tồn tại, hoặc đích là thư mục, symlink, hard link hay đường UNC): ${out}`);
     // Kết quả chứa trích đoạn hội thoại: không để nó rơi vào cây làm việc rồi bị commit.
     for (const root of [cwdRoot, mainRoot]) if (isInside(target, real(root))) return fail(`--out nằm trong repo ${root}; ghi ra thư mục ngoài repo (vd os.tmpdir())`);
   }
