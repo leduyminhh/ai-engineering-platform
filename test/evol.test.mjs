@@ -135,7 +135,7 @@ for (const field of ['evidence', 'proposal']) {
     ok(!msg.includes(leak), `AC5.2: thông điệp không in đoạn khớp (${field}, ${name})`);
   }
 }
-for (const [name, text] of [['mã commit 40 hex', 'Sửa ở commit 3fb27585a1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6'], ['UUID', 'Phiên 1a854ced-e4cd-4644-bd4a-0407c2e16442 bị ngắt'], ['số phiên bản', 'core 1.2.3.4 lệch lock']]) {
+for (const [name, text] of [['mã commit 40 hex', 'Sửa ở commit 3fb27585a1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6'], ['UUID', 'Phiên 7f3e2a10-5b6c-4d8e-9f01-23456789abcd bị ngắt'], ['số phiên bản', 'core 1.2.3.4 lệch lock']]) {
   ok(validateLines(withInc({ evidence: text }), tax).errors.length === 0, `AC5.2: evidence chứa ${name} không bị chặn`);
 }
 const longErr = validateLines(withInc({ evidence: 'a'.repeat(201) }), tax).errors;

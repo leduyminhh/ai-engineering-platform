@@ -38,7 +38,7 @@ const strictSamples = [
 const broadOnlySamples = [
   ['IPv4', 'máy chủ 10.0.0.12 trả lỗi'],
   ['chuỗi dài lẫn chữ số', 'mã a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0 ở cuối'],
-  ['UUID chữ thường', 'khoá 1a854ced-e4cd-4644-bd4a-0407c2e16442 trong cấu hình'],
+  ['UUID chữ thường', 'khoá 7f3e2a10-5b6c-4d8e-9f01-23456789abcd trong cấu hình'],
 ];
 const stillMatches = (text) => BROAD.some(({ re }) => new RegExp(re.source, re.flags.replace('g', '')).test(text));
 for (const [name, sample] of [...strictSamples, ...broadOnlySamples]) {
@@ -54,7 +54,7 @@ for (const [name, sample, pattern] of strictSamples) {
 const harmless = [
   ['IPv4', '10.0.0.12'],
   ['mã commit 40 hex', 'commit 3fb27585a1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6'],
-  ['UUID', 'phiên 1a854ced-e4cd-4644-bd4a-0407c2e16442'],
+  ['UUID', 'phiên 7f3e2a10-5b6c-4d8e-9f01-23456789abcd'],
   ['số phiên bản', 'core 1.2.3.4'],
   ['tên skill có tiền tố sk', 'gọi skill-creator rồi pkg-lock-update'],
   ['tên request dài', 'docs/requests/2026-12-08-runtime-signal-capture'],
