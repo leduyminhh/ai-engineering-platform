@@ -243,6 +243,8 @@ Chép từ `Ruling:` của ledger (ledger nằm trong `.aip/`, không vào nhán
 - Hai bug chưa sửa từ lượt quét độc lập: `since` là `T00:00:00Z` (UTC) còn ngày thư mục là ngày địa phương nên người dùng múi giờ dương mất dòng trong vài giờ đầu của ngày request; heuristic câu sửa và tự nhận sai khớp theo chuỗi con (`không phải`, `dừng lại`, `wrong`) nên sinh `correction` giả (`runtime-signals.mjs`) — tự rà soát bước 1
 
 ## Follow-up
+- Mở rộng bộ mẫu bí mật của `secret-scrub.mjs` (đã được người dùng chọn ở G3): tên khoá ghép (`AWS_SECRET_ACCESS_KEY=`), `Authorization: Basic`, cờ CLI `--password`, `redis://:pass@`, token `glpat-` ngắn, giá trị trong nháy chưa đóng hoặc thoát; thêm mỗi dạng một ca vào test AC3.3. Không gộp với việc bớt báo nhầm của `STRICT` (đổi hành vi riêng).
+- Sửa chữ AC6.3 cho khớp cách hiểu đã chốt ở G3: không có incident từ tín hiệu transcript khi `sessions: 0`; dòng `Sự cố:` của ledger vẫn được chấm (`origin: runtime`).
 - Bộ lọc bí mật ở `aip-evolve` khi gom cụm (brief đã nêu là follow-up riêng).
 - Đo độ chính xác của heuristic câu sửa trên transcript thật: một mẫu có người đọc, chỉ ghi số đếm và phân loại, không chép nội dung.
 - Loại mới trong `evol-taxonomy.json` (vd "hiểu sai ý định") nếu dữ liệu runtime cho thấy cần; khi đó tăng `version`.
