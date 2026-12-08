@@ -32,7 +32,7 @@ Tham chiếu: skill `brainstorming` của superpowers 7.0.0 (không giới hạn
 - [x] **AC4.1** — Given request có `brief.md` When `workflow-feature` Bước 2 chạy Then chỉ hỏi phần brief chưa có
 - [x] **AC5.1** — Given một lần định tuyến When xong Then `.aip/routing-log.jsonl` có thêm một bản ghi
 - [x] **AC5.2** — Given các case trong `evals/core/` When chạy kiểm cấu trúc (`95-evals.contract.mjs`) Then case định tuyến hợp lệ
-- [x] **AC6.1** — Given 3 vấn đề thử (một feature, một quyết định quy trình không code, một nghiên cứu) When brainstorm rồi định tuyến Then mỗi vấn đề tới đúng route hoặc "chưa có quy trình", ghi kết quả vào `trial-6.md`
+- [x] **AC6.1** — Given 3 vấn đề thử (một feature, một quyết định quy trình không code, một nghiên cứu) When brainstorm rồi định tuyến Then mỗi vấn đề tới đúng route hoặc "chưa có quy trình", ghi kết quả vào `research/trial-6.md`
 - [x] **AC7.1** — Given `cleanup: true`, merge local xanh và session gốc có phiên con đã idle của request When kết thúc nhánh Then `finish.md` bảo archive các phiên đó không hỏi thêm, giữ phiên còn chạy và nêu tên; thiếu khoá thì gộp vào câu hỏi dọn
 ## Thiết kế
 - `core/skills/brainstorming/SKILL.md` (+ `references/` cho danh sách nội dung cần nắm, builder check, hiển thị trực quan), `scripts/route.mjs` (zero-dependency, đọc bảng markdown của orchestrator như `cli/lib/workflows.mjs`).
@@ -58,7 +58,7 @@ Tham chiếu: skill `brainstorming` của superpowers 7.0.0 (không giới hạn
 ## Kiểm thử
 - AC2.1–AC2.3: test có tham số cho `route.mjs` với fixture brief + bảng Registry.
 - AC5.2: case eval mới qua `test/contract/95-evals.contract.mjs`.
-- AC1.1–AC1.3, AC3.1, AC3.2, AC4.1, AC5.1, AC6.1: lượt thử, ghi `trial-6.md`.
+- AC1.1–AC1.3, AC3.1, AC3.2, AC4.1, AC5.1, AC6.1: lượt thử, ghi `research/trial-6.md`.
 ## Để builder quyết
 - Ngưỡng điểm và cách tính khoảng cách "sát nhau" trong `route.mjs`.
 ## Rủi ro và câu hỏi mở

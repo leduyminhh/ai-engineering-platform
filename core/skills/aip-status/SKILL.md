@@ -35,9 +35,10 @@ Skill chỉ đọc tiến độ qua `aip status`. Nguồn xem chính là `status
 
 Dùng khi người dùng muốn nhìn mọi request cùng lúc (việc đã xong, thay đổi spec, việc còn dở, việc cần họ quyết), không chỉ một request đang chạy.
 
-1. **Tạo trang.** Chạy `aip status --review --html` ở gốc worktree. Lệnh in đường dẫn tuyệt đối `<gốc repo chính>/.aip/review.html`; lấy đường dẫn đó. `--review` không đi cùng `<request>`, `--part` hay `--watch`; kèm thì lệnh thoát 2, báo nguyên dòng lỗi rồi dừng.
+1. **Tạo trang.** Chạy `aip status --review --html` ở gốc worktree. Lệnh in đường dẫn tuyệt đối `<gốc repo chính>/.aip/review.html`; lấy đường dẫn đó. `--review` không đi cùng `<request>`, `--part`, `--requests` hay `--watch`; kèm thì lệnh thoát 2, báo nguyên dòng lỗi rồi dừng.
 2. **Hiển thị theo công cụ có sẵn.**
    - **Phiên có công cụ hiển thị** (app desktop Claude): đưa `review.html` lên panel bên. Trang có bốn tab: Cần bạn xử lý, Đang dở, Thay đổi spec 30 ngày, Đã xong; có thêm tab thứ năm "Lỗi của aip" khi tồn tại `evolution/clusters.md`. Không tạo widget.
+     [Unverified] Cách app desktop mở `review.html` ở panel bên chưa được kiểm trong môi trường này.
    - **Phiên không có công cụ hiển thị** (CLI): chạy `aip status --review` và in text gọn (số đếm từng tab, kèm các dòng cần xử lý).
 3. Xem tiến độ một request đang chạy vẫn dùng `status.html` (mục "Quy trình — xem tiến độ"); `review.html` không thay thế nó.
 

@@ -3,7 +3,7 @@
 - Trạng thái: merged — merge `fix/part-mode-tooling-minors` vào master b5d8d21 ngày 2026-10-31 (mục 1–4, review cuối 0 blocker/major); mục 5 vẫn chờ người dùng duyệt, chưa viết
 - Requirement: không có
 ## Vấn đề và lý do
-Review cuối nhánh `feature/part-mode-tooling-gaps` và lượt thử 3 (`../2026-10-31-part-mode-tooling-gaps/trial-3.md`) để lại các `minor (deferred)`:
+Review cuối nhánh `feature/part-mode-tooling-gaps` và lượt thử 3 (`../2026-10-31-part-mode-tooling-gaps/research/trial-3.md`) để lại các `minor (deferred)`:
 1. `ledger.mjs`: dòng `Task <n>: complete` của task TDD `có` do session chính làm (TOOLING) không bị đòi `tests: <lệnh> exit 0`; `red: exit 1` (không có lệnh) được nhận; tách dòng bằng `\r?\n` nên `\r` lẻ cho một dòng `Task … inline` thiếu evidence lọt kiểm.
 2. `final-review.md`: task sửa thêm vào plan gốc không nói có dòng `Task <n>: complete` riêng, nên làm tiếp sau compact sẽ làm lại task đó. `review clean` ở `task-loop.md` bước 9 chưa nhắc `spec_verdict: compliant`.
 3. `task-review.md`: reviewer không được chạy git, nhưng không được bảo kiểm file của commit đỏ qua mục `## Commits` của review package (có từ `ddb7341`).

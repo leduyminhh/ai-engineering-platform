@@ -550,12 +550,12 @@ export default async function run({ ok, ctx }) {
     const all = mk({ reqs: many, evol: Object.keys(many) });
     ok(evolRemind(stopInput(), all.deps) === null && all.c.readdir === 6 && all.c.stat === 5 && all.c.readFile === 5 && all.c.exists === 5,
       `AC3.3: 200 request đều đã có evol.jsonl → đúng 6 readdir, 5 stat, 5 đọc, 5 kiểm (${JSON.stringify(all.c)})`);
-    // Request mới nhất có 12 part chưa xong: tổng ledger đọc bị chặn ở 10 và không duyệt sang request cũ hơn
+    // Hết ngân sách 10 ledger ở request mới nhất thì request cũ hơn không bị stat/đọc ledger nào (vẫn tốn một readdir).
     const parts = {};
     for (let i = 1; i <= 12; i++) parts[`p${String(i).padStart(2, '0')}`] = 'Task 1: start (base abc)\n';
     const wide = mk({ reqs: { '2026-12-08-a': done, '2026-12-09-b': parts } });
     ok(evolRemind(stopInput(), wide.deps) === null && wide.c.stat === 10 && wide.c.readFile === 10 && wide.c.exists === 0,
-      `AC3.3: 12 part chưa xong → đúng 10 stat, 10 đọc, không kiểm evol.jsonl, không sang request cũ hơn (${JSON.stringify(wide.c)})`);
+      `AC3.3: 12 part chưa xong → đúng 10 stat, 10 đọc, không kiểm evol.jsonl, request cũ hơn không bị đọc ledger (${JSON.stringify(wide.c)})`);
 
     // AC3.4: mọi thao tác của deps ném lỗi → không in gì
     for (const boom of ['readdir', 'stat', 'readFile', 'exists', 'tmpdir', 'has', 'set', 'now']) {

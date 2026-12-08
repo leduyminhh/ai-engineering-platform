@@ -147,7 +147,7 @@ ok(covCross.missing[0]?.need === 1, 'AC1.4: case cross-plugin không đếm vào
 // evalTargets: 55 đích (42 skill plugin published + 8 core + 5 workflow); plan-execution đo ở evals/workflows.
 const targets = evalTargets();
 ok(targets.length === 55, `AC1.1: evalTargets có 55 đích (thấy ${targets.length})`);
-ok(targets.find((t) => t.skill === 'plan-execution')?.dir === 'workflows' && !targets.some((t) => t.skill.endsWith('-principles') || t.skill === 'data-oltp-init'), 'AC1.1: plan-execution thuộc evals/workflows; không có *-principles hay skill draft');
+ok(targets.find((t) => t.skill === 'plan-execution')?.dir === 'workflows' && !targets.some((t) => t.skill.endsWith('-principles') || t.skill === 'data-init'), 'AC1.1: plan-execution thuộc evals/workflows; không có *-principles hay skill draft');
 
 // readCaseMeta đọc tag từ prompt.md, bỏ thư mục results.
 const ev = fs.mkdtempSync(path.join(os.tmpdir(), 'ebl-'));

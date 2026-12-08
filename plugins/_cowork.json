@@ -39,9 +39,8 @@
     "ops:ops-incident-troubleshooting",
     "ops:ops-observability",
     "data:data-db-migration",
-    "data:data-oltp-init",
+    "data:data-init",
     "data:data-oltp-implement",
-    "data:data-olap-init",
     "data:data-olap-implement"
   ]
 }

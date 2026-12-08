@@ -1,6 +1,6 @@
 # ADR-0004: Workflow aip thay superpowers làm quy trình chính
 
-- Trạng thái: Proposed (2026-10-26) — chủ repo chốt Status sau khi duyệt diff nhánh và kết quả P6
+- Trạng thái: Accepted (2026-12-08) — chủ repo chốt; đề xuất ngày 2026-10-26, request liên quan đã merge ngày 2026-10-29
 - Ngày: 2026-10-26
 
 Nguồn quyết định: chủ repo yêu cầu chỉ dùng workflow aip, lấy điểm mạnh của superpowers đưa vào aip rồi bỏ superpowers (phiên 2026-10-23, ghi ở mục "Quyết định đã chốt" của design).

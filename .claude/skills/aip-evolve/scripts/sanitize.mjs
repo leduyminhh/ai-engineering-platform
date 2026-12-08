@@ -5,8 +5,9 @@ import crypto from 'node:crypto';
 
 export const REPO_DIRS = ['core', 'plugins', 'workflows', 'templates', path.join('.claude', 'skills')];
 export const REDACTED = '[đã lọc]';
-// Băm ngắn nhất được coi là băm tên project; ngắn hơn thì dễ trùng chữ thường.
+// 7 là độ dài băm rút gọn của git: ngắn hơn thì tiền tố băm trùng ngẫu nhiên với từ hex thường và lọc nhầm.
 const MIN_HASH = 7;
+const HASH_RE = new RegExp(`[0-9a-f]{${MIN_HASH},}`, 'gi');
 
 export function buildRepoFiles(root) {
   const files = new Set();
@@ -37,7 +38,7 @@ export function sanitizeText(text, { projectNames = [], repoFiles = new Set() } 
   s = s.replace(/[\p{L}\p{N}_.-]+(?:[\\/][\p{L}\p{N}_.-]+)+[\\/]?/gu, REDACTED);
   for (const name of projectNames.filter(Boolean)) {
     s = s.replace(new RegExp(escRe(name), 'gi'), REDACTED);
-    for (const h of hashesOf(name)) s = s.replace(/[0-9a-f]{7,}/gi, (m) => (m.length >= MIN_HASH && h.startsWith(m.toLowerCase()) ? REDACTED : m));
+    for (const h of hashesOf(name)) s = s.replace(HASH_RE, (m) => (h.startsWith(m.toLowerCase()) ? REDACTED : m));
   }
   const basenames = [...repoFiles].map((f) => f.slice(f.lastIndexOf('/') + 1));
   // Tên file có đuôi chỉ giữ khi trỏ tới một file có thật của aip (vd finish.md, design.template.md).

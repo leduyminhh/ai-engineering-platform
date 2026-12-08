@@ -9,7 +9,7 @@
 
 ## Bối cảnh
 
-Nguồn: mục N3 của [trial-report.md](../2026-11-13-frontend-trial/trial-report.md). Trial chạy `workflow-feature` trên project ngoài: tài liệu G1 ghi `openapi-typescript` là `[Unverified]` ("chưa chạy thử"), G1 và G2 được duyệt, ADR 0005, AC5.1/5.2, tên type và Task 1 đều dựa trên giả định đó. Task 1 mới lộ `ERESOLVE` (gói `openapi-typescript@7.13.0` khai peer `typescript@^5.x`, project dùng TypeScript 7.0.2) và crash `createKeywordTypeNode`. Phương án sửa buộc đổi ADR, ghi `Ruling:` và thêm `.gitignore`.
+Nguồn: mục N3 của [trial-report.md](../2026-11-13-frontend-trial/research/trial-report.md). Trial chạy `workflow-feature` trên project ngoài: tài liệu G1 ghi `openapi-typescript` là `[Unverified]` ("chưa chạy thử"), G1 và G2 được duyệt, ADR 0005, AC5.1/5.2, tên type và Task 1 đều dựa trên giả định đó. Task 1 mới lộ `ERESOLVE` (gói `openapi-typescript@7.13.0` khai peer `typescript@^5.x`, project dùng TypeScript 7.0.2) và crash `createKeywordTypeNode`. Phương án sửa buộc đổi ADR, ghi `Ruling:` và thêm `.gitignore`.
 
 Hai điều đã đọc từ file và đã kiểm bằng lệnh khi lập request này (chi tiết ở `design.md`, mục Spike):
 
