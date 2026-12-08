@@ -1,6 +1,7 @@
 ---
 name: aip-status
-description: "Xem tiến độ request đang chạy bằng lệnh aip status: trang HTML ở panel, widget chỉ gồm phần cần người dùng xử lý khi có vướng, hoặc text khi không có công cụ hiển thị. Dùng khi người dùng muốn \"xem tiến độ\", \"trạng thái request\", \"tiến độ các part\", \"part nào đang vướng\", \"xử lý vướng part\". Không dùng khi cần làm tiếp plan → plan-execution."
+description: "Xem tiến độ request đang chạy bằng lệnh aip status: trang HTML ở panel, widget chỉ gồm phần cần người dùng xử lý khi có vướng, hoặc text khi không có công cụ hiển thị. Dùng khi người dùng muốn \"xem tiến độ\", \"trạng thái request\", \"tiến độ các part\", \"part nào đang vướng\", \"xem tổng quan các request\". Không dùng khi cần làm tiếp plan → plan-execution."
+argument-hint: "[<request> | --review]"
 order: 8
 title: "AIP Status — xem tiến độ request và phần vướng (dùng chung)"
 runsIn: execute
@@ -36,7 +37,7 @@ Dùng khi người dùng muốn nhìn mọi request cùng lúc (việc đã xong
 
 1. **Tạo trang.** Chạy `aip status --review --html` ở gốc worktree. Lệnh in đường dẫn tuyệt đối `<gốc repo chính>/.aip/review.html`; lấy đường dẫn đó. `--review` không đi cùng `<request>`, `--part` hay `--watch`; kèm thì lệnh thoát 2, báo nguyên dòng lỗi rồi dừng.
 2. **Hiển thị theo công cụ có sẵn.**
-   - **Phiên có công cụ hiển thị** (app desktop Claude): đưa `review.html` lên panel bên. Trang có bốn tab: Cần bạn xử lý, Đang dở, Thay đổi spec 30 ngày, Đã xong. Không tạo widget.
+   - **Phiên có công cụ hiển thị** (app desktop Claude): đưa `review.html` lên panel bên. Trang có bốn tab: Cần bạn xử lý, Đang dở, Thay đổi spec 30 ngày, Đã xong; có thêm tab thứ năm "Lỗi của aip" khi tồn tại `evolution/clusters.md`. Không tạo widget.
    - **Phiên không có công cụ hiển thị** (CLI): chạy `aip status --review` và in text gọn (số đếm từng tab, kèm các dòng cần xử lý).
 3. Xem tiến độ một request đang chạy vẫn dùng `status.html` (mục "Quy trình — xem tiến độ"); `review.html` không thay thế nó.
 
