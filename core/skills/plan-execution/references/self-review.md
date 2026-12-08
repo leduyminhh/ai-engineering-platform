@@ -63,8 +63,15 @@ Mỗi bước có giới hạn riêng, không mở rộng sang bước khác. M�
 
 ### 5. Chấm lỗi của aip
 
+- Trước grader, chạy hai lệnh chỉ đọc. `node <thư mục skill plan-execution>/scripts/runtime-signals.mjs scan <requestDir> --out <file tạm trong os.tmpdir()>`
+  ghi tín hiệu runtime ra file tạm; `--out` nằm trong repo thì lệnh thoát 2. `node <thư mục skill plan-execution>/scripts/ledger.mjs <requestDir> --incidents`
+  in các dòng `Sự cố:` của root và part.
+- Ghi vào thẻ G3 một dòng số liệu: số phiên ghép (`sessions`) và số tín hiệu (`signals`); `sessions: 0` thì ghi `không tìm thấy transcript`.
+  Dòng này không là câu hỏi, không chặn merge, `skipped` không đổi.
+- `sessions: 0` thì grader nhận `Tín hiệu runtime` là `không có` và không ghi incident nào từ tín hiệu transcript; dòng `Sự cố:` trong ledger vẫn được chấm. `scan` thoát khác 0 thì thẻ G3 ghi `không quét được transcript (exit <mã>)`, grader nhận `Tín hiệu runtime` là `không quét được`, bước vẫn không chặn và `skipped` không đổi.
 - Một subagent mới, context sạch, theo `references/prompts/aip-grader.md`. Đầu vào: diff cả nhánh, ledger, cảnh báo của
-  `check-request`, kết quả bước 1–4 và bảng phân loại `evol-taxonomy.json`.
+  `check-request`, kết quả bước 1–4, bảng phân loại `evol-taxonomy.json`, và hai đầu vào `Tín hiệu runtime` (file tạm) và `Sự cố trong ledger` (đầu ra `--incidents`).
+- Xoá file tạm sau khi grader trả kết quả, kể cả khi lỗi.
 - Chỉ chấm lỗi của aip (skill, hook, workflow, template). Lỗi nghiệp vụ của project không phải sự cố.
 - Đầu ra là các dòng `incident` đúng `evol-schema.md`, hoặc không có dòng nào.
 - Bước này không chặn: lỗi subagent hoặc người dùng bỏ qua thì xử lý theo "Lỗi subagent".
@@ -120,6 +127,7 @@ Hai origin có loại cố định; `evol.mjs validate` từ chối cặp khác.
   lẽ ra phải bắt lỗi (vd `plan-execution` khi review từng task bỏ sót).
 - `origin: eval` thành `eval-tut` khi `eval-baseline compare --plugin <id> --rerun <report>` thoát 1 ở bước 4. `cause` trỏ tới artifact có eval tụt.
 - Bug `nghi ngờ` không tự thành sự cố; chỉ hiện ở thẻ G3.
+- `origin: runtime` đến từ grader (tín hiệu runtime hoặc dòng `Sự cố:`), không có loại cố định; vẫn đi qua thẻ G3.
 
 Sự cố tự động vẫn đi qua thẻ G3 và chịu cùng câu trả lời của người dùng.
 
@@ -140,4 +148,5 @@ Subagent lỗi, hết thời gian, hoặc trả không đúng định dạng:
   `git diff --numstat <merge-base>`. Hook Stop không nhắc vì hook chỉ đọc ledger. Nếu tồn tại ledger `.aip/runs/<request>/` của thư mục đó thì `measure` trả `source: ledger` (số đo của feature cũ), nên không dùng thư mục như vậy.
 - Thư mục ghi là `docs/requests/<yyyy-mm-dd>-fix-<slug>/`, chỉ chứa `evol.jsonl`. Chỉ dùng lại thư mục request có sẵn (ca chỉ có brief từ orchestrator) khi nó không có ledger `.aip/runs/<request>/` và chưa có `evol.jsonl` (`append` thoát 2 khi file đã có); mọi ca khác tạo thư mục `-fix-` mới.
 - `check-request.mjs` chỉ chạy khi thư mục có `design.md` hoặc `requirement.md`; không có thì `checkWarnings: []`.
+- Thư mục `<ngày>-fix-<slug>` ghép phiên theo cả slug đầy đủ lẫn slug bỏ tiền tố `fix-` (`fix/<slug>`, `feature/<slug>`); `scan` tự làm, không có cờ riêng.
 - Sau duyệt có hai commit: commit sửa (như cũ) và commit `docs(evolution)`. Không có commit merge hay commit trạng thái.
