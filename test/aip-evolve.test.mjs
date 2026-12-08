@@ -148,6 +148,14 @@ const { writeClusters, renderClusters } = mod;
     writeClusters({ root: tmp, report, yes: true });
     ok(/^\| tran-pham-vi:backend-implement \|.*\| đóng \|$/m.test(fs.readFileSync(target, 'utf8')), 'ghi lại giữ cụm đã đóng');
     ok(typeof renderClusters(report, { repoFiles: new Set() }) === 'string', 'renderClusters trả chuỗi');
+
+    // id cụm và core đến từ project: cause.id lạ gom về ngoai-aip, core không phải semver thành "không rõ".
+    const inc = (causeId, core) => ({ type: 'incident', category: 'bo-cong', group: 'quy-trinh-dac-ta', cause: { kind: 'skill', id: causeId }, evidence: 'x', proposal: 'y', severity: 'major', safety: false, confirm: 'đồng ý', core });
+    const leak = { projects: [{ name: 'alpha-shop', measures: [], incidents: [inc('alpha-shop-checkout', 'C:/Users/dev/alpha-shop'), inc('beta-bank-pay', '1.2.3 | mở |'), inc('plan-execution', '1.40.0')] }] };
+    const md = renderClusters({ ...leak, ...clusterIncidents(leak.projects, tax) }, { repoFiles: buildRepoFiles(ROOT) });
+    for (const bad of ['alpha-shop', 'beta-bank', 'C:/Users', '1.2.3']) ok(!md.includes(bad), `bảng cụm không được chứa "${bad}"`);
+    ok(/^\| bo-cong:ngoai-aip \| 6 \| 2 \| không rõ: 2 \| mở \|$/m.test(md), 'cause.id lạ gom vào một cụm ngoai-aip, core lạ thành không rõ');
+    ok(/^\| bo-cong:plan-execution \| 3 \| 1 \| 1\.40\.0: 1 \| mở \|$/m.test(md), 'cause.id có thật của aip và core semver giữ nguyên');
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }

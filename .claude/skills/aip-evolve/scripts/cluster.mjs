@@ -95,9 +95,41 @@ export function parseClusterRows(text) {
   return [...String(text ?? '').matchAll(ROW_RE)].map((m) => ({ id: m[1], score: Number(m[2]), count: Number(m[3]), byCore: m[4], status: m[5] }));
 }
 
-// Mọi chuỗi đến từ project (evidence, proposal) đi qua sanitizeText; id cụm đã khớp mẫu của schema nên giữ nguyên.
+export const FOREIGN_CAUSE = 'ngoai-aip';
+const SEMVER_RE = /^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$/;
+
+// Tên artifact có thật của aip: mọi đoạn đường dẫn và tên file bỏ đuôi cuối (plan-execution, gate-stop, design.template).
+function knownCauseIds(repoFiles) {
+  const ids = new Set();
+  for (const f of repoFiles) for (const seg of f.split('/')) ids.add(seg.replace(/\.[^.]+$/, ''));
+  return ids;
+}
+
+// cause.id và core do project tự khai (schema chỉ ràng mẫu chữ): id lạ có thể là tên project, core có thể là đường dẫn.
+export function scrubClusters(clusters, repoFiles) {
+  const known = knownCauseIds(repoFiles);
+  const byId = new Map();
+  for (const c of clusters) {
+    const causeId = known.has(c.causeId) ? c.causeId : FOREIGN_CAUSE;
+    const id = `${c.category}:${causeId}`;
+    const m = byId.get(id) ?? { ...c, id, causeId, count: 0, score: 0, safety: false, byCore: {}, samples: [] };
+    m.count += c.count;
+    m.score += c.score;
+    m.safety ||= c.safety;
+    for (const [core, n] of Object.entries(c.byCore)) {
+      const k = SEMVER_RE.test(core) ? core : UNKNOWN_CORE;
+      m.byCore[k] = (m.byCore[k] ?? 0) + n;
+    }
+    m.samples = [...m.samples, ...(c.samples ?? [])].slice(0, SAMPLES);
+    byId.set(id, m);
+  }
+  return [...byId.values()].sort((a, b) => b.score - a.score || b.count - a.count || a.id.localeCompare(b.id));
+}
+
+// Mọi chuỗi đến từ project đi qua bộ lọc: evidence, proposal qua sanitizeText, id cụm và core qua scrubClusters.
 export function renderClusters(report, { repoFiles = new Set(), closed = new Set(), date = new Date().toISOString().slice(0, 10) } = {}) {
   const clean = (s) => sanitizeText(s, { projectNames: (report.projects ?? []).map((p) => p.name), repoFiles }).replace(/\s+/g, ' ').trim();
+  report = { ...report, clusters: scrubClusters(report.clusters, repoFiles) };
   const out = [
     '# Cụm lỗi của aip',
     '',
@@ -129,7 +161,7 @@ export function writeClusters({ root, report, yes, target = CLUSTERS_FILE }) {
   const file = path.join(root, ...CLUSTERS_FILE.split('/'));
   const existing = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '';
   const closed = new Set(parseClusterRows(existing).filter((r) => r.status === 'đóng').map((r) => r.id));
-  const preview = renderClusters(report, { repoFiles: buildRepoFiles(root), closed });
+  const preview = renderClusters(report, { repoFiles: buildRepoFiles(ROOT), closed });
   if (!yes) return { path: file, preview, written: false };
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, preview);
