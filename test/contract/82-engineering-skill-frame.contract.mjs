@@ -19,9 +19,10 @@ const lf = (t) => t.replace(/\r\n/g, '\n');
 // H2 trong khối code là nội dung mẫu, không phải mục của file.
 function h2List(text) {
   const out = [];
-  let fence = false;
+  let fence = null;
   for (const l of lf(text).split('\n')) {
-    if (/^\s*```/.test(l)) { fence = !fence; continue; }
+    const m = l.match(/^\s*(```|~~~)/);
+    if (m && (!fence || m[1] === fence)) { fence = fence ? null : m[1]; continue; }
     if (!fence && l.startsWith('## ')) out.push(l.slice(3).trim());
   }
   return out;
@@ -29,6 +30,8 @@ function h2List(text) {
 
 const FRAME = ['Ranh giới an toàn', 'Quy trình', 'Quan hệ với các skill khác', 'Verification (trước khi báo hoàn thành)'];
 const OPTIONAL_SIGNS = 'Dấu hiệu đang tự biện minh';
+// debugging giữ tên riêng "Dấu hiệu đang đoán thay vì điều tra" (pin 47), nên vị trí kiểm theo tiền tố chung.
+const SIGNS_PREFIX = 'Dấu hiệu';
 const MAP = 'Bản đồ tài liệu';
 
 /** Lỗi khung H2 của một SKILL.md engineering (rỗng = đạt). hasRefs: skill có references/ hoặc scripts/. */
@@ -43,9 +46,9 @@ function frameProblems(text, { hasRefs }) {
   });
   const present = pos.filter((i) => i >= 0);
   if (present.some((i, k) => k > 0 && i < present[k - 1])) out.push(`thứ tự H2 phải là ${FRAME.map((t) => `"${t}"`).join(' → ')}`);
-  const signs = h2.findIndex((h) => h.startsWith(OPTIONAL_SIGNS));
+  const signs = h2.findIndex((h) => h.startsWith(SIGNS_PREFIX));
   if (signs >= 0 && pos[1] >= 0 && pos[2] >= 0 && !(pos[1] < signs && signs < pos[2])) {
-    out.push(`"${OPTIONAL_SIGNS}" phải nằm giữa "Quy trình" và "Quan hệ với các skill khác"`);
+    out.push(`"${h2[signs]}" phải nằm giữa "Quy trình" và "Quan hệ với các skill khác"`);
   }
   if (h2.filter((h) => h.startsWith('Quan hệ với')).length > 1) out.push('có hơn một H2 bắt đầu bằng "Quan hệ với"');
   const map = h2.indexOf(MAP);
@@ -87,19 +90,23 @@ export default async function run({ ok, ctx }) {
     const good = [R, `${P} — a`, `${OPTIONAL_SIGNS}`, Q, V, MAP];
     ok(frameProblems(doc(...good), { hasRefs: true }).length === 0, 'engineering-skill-frame fixture: khung đủ → không lỗi');
     const cases = [
-      ['thiếu Quan hệ', doc(R, P, V, MAP), true],
-      ['thiếu Verification', doc(R, P, Q, MAP), true],
-      ['thiếu Bản đồ khi có references/', doc(R, P, Q, V), true],
-      ['Verification đứng trước Quan hệ', doc(R, P, V, Q, MAP), true],
-      ['hai H2 "Quan hệ với"', doc(R, P, Q, 'Quan hệ với plan.md', V, MAP), true],
-      ['Dấu hiệu nằm sau Quan hệ', doc(R, P, Q, OPTIONAL_SIGNS, V, MAP), true],
+      ['thiếu Quan hệ', doc(R, P, V, MAP), `thiếu "## ${Q}"`],
+      ['thiếu Verification', doc(R, P, Q, MAP), `thiếu "## ${V}"`],
+      ['thiếu Bản đồ khi có references/', doc(R, P, Q, V), `thiếu "## ${MAP}"`],
+      ['Verification đứng trước Quan hệ', doc(R, P, V, Q, MAP), 'thứ tự H2'],
+      ['hai H2 "Quan hệ với"', doc(R, P, Q, 'Quan hệ với plan.md', V, MAP), 'hơn một H2'],
+      ['Dấu hiệu nằm sau Quan hệ', doc(R, P, Q, OPTIONAL_SIGNS, V, MAP), 'phải nằm giữa'],
+      ['Dấu hiệu tên riêng nằm sau Quan hệ', doc(R, P, Q, 'Dấu hiệu đang đoán thay vì điều tra', V, MAP), 'phải nằm giữa'],
     ];
-    for (const [name, text, hasRefs] of cases) {
-      const got = frameProblems(text, { hasRefs });
-      ok(got.length === 1, `engineering-skill-frame fixture AC2.2: ${name} → đúng một lỗi (có ${got.length}: ${got.join(' | ')})`);
+    for (const [name, text, want] of cases) {
+      const got = frameProblems(text, { hasRefs: true });
+      ok(got.length === 1 && got[0].includes(want),
+        `engineering-skill-frame fixture AC2.2: ${name} → đúng một lỗi "${want}" (có ${got.length}: ${got.join(' | ')})`);
     }
-    const fenced = `# T\n\n## ${R}\n\n## ${P}\n\n\`\`\`md\n## ${Q}\n\`\`\`\n\n## ${V}\n`;
-    ok(frameProblems(fenced, { hasRefs: false }).some((e) => e.includes(Q)), 'engineering-skill-frame fixture AC2.2: H2 trong khối code không được tính');
+    for (const f of ['```', '~~~']) {
+      const fenced = `# T\n\n## ${R}\n\n## ${P}\n\n${f}md\n## ${Q}\n${f}\n\n## ${V}\n`;
+      ok(frameProblems(fenced, { hasRefs: false }).some((e) => e.includes(Q)), `engineering-skill-frame fixture AC2.2: H2 trong khối code ${f} không được tính`);
+    }
     ok(frameProblems(doc(R, P, Q, V), { hasRefs: false }).length === 0, 'engineering-skill-frame fixture: không references/ thì Bản đồ tuỳ chọn');
   }
 
@@ -116,7 +123,7 @@ export default async function run({ ok, ctx }) {
     ok(fmValue(skill, 'name') === id, `engineering-skill-frame AC1.6: name của ${id} bằng tên thư mục`);
     const hasRefs = ['references', 'scripts'].some((d) => fs.existsSync(path.join(ENG, 'skills', id, d)));
     const problems = frameProblems(skill, { hasRefs });
-    ok(problems.length === 0, `engineering-skill-frame AC2.1/AC2.3: ${id} theo khung H2 chung${problems.length ? ` — ${problems.join('; ')}` : ''}`);
+    ok(problems.length === 0, `engineering-skill-frame AC2.1/AC2.3/AC2.7: ${id} theo khung H2 chung${problems.length ? ` — ${problems.join('; ')}` : ''}`);
   });
 
   const pr = read('shared', 'principles.md');

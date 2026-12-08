@@ -20,7 +20,7 @@ lượt 2 tách task, ghi `tasks.md` cùng thư mục `requirement.md`, trả b�
 ## Bước 4 — Plan trỏ tới ID task
 
 `plan.md` không chia lại task: mỗi task của plan trỏ ID task của `tasks.md` (`engineering-plan-writing`, mục "Quan hệ
-với tasks.md").
+với các skill khác").
 
 ## Bước 5 — Vòng task trỏ tới ID task
 
