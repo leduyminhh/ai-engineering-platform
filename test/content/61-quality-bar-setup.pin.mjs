@@ -1,5 +1,5 @@
 // Pin: reference quality-bar-setup (dò, hỏi một thẻ, ghi file) và điểm trỏ từ plan-execution (docs/requests/2026-12-08-project-quality-bar-setup).
-// AC kiểm ở nơi khác: AC1.5 (engineering-plan-writing), AC2.x/AC6.1–6.2 (task-loop), AC4.x (46 và template), AC5.1, AC5.3, AC5.4, AC7.x, AC8.x.
+// AC kiểm ở nơi khác: AC1.5 (engineering-plan-writing), AC6.1–6.2 (task-loop), AC4.x (46 và template), AC5.1, AC5.3, AC5.4, AC7.x, AC8.x.
 
 export default async function run({ ok, ctx }) {
   const { fs, path, REPO_ROOT } = ctx;
@@ -26,11 +26,11 @@ export default async function run({ ok, ctx }) {
   for (const name of ['package.json', 'pom.xml', 'build.gradle', 'Makefile', 'pyproject.toml', '.github/workflows']) {
     ok(count(ref, name) >= 1, `AC2.1: nêu nguồn dò ${name}`);
   }
-  // AC2.2: quality-bar.md thắng tech-stack.yml theo thứ tự dòng đầu tiên.
-  const firstLine = (s) => ref.split('\n').findIndex((l) => l.includes(s));
-  const qb = firstLine('quality-bar.md');
-  const ts = firstLine('tech-stack.yml');
-  ok(qb >= 0 && ts >= 0 && qb < ts, 'AC2.2: dòng đầu nhắc quality-bar.md đứng trước dòng đầu nhắc tech-stack.yml');
+  // AC2.2: trong mục Dò lệnh, nguồn 1. (quality-bar.md) đứng trước nguồn 2. (tech-stack.yml).
+  const lines = ref.split('\n');
+  const qb = lines.findIndex((l) => l.startsWith('1. `project-knowledge/quality-bar.md`'));
+  const ts = lines.findIndex((l) => l.startsWith('2. `project-knowledge/tech-stack.yml`'));
+  ok(qb >= 0 && ts >= 0 && qb < ts, 'AC2.2: nguồn 1. quality-bar.md đứng trước nguồn 2. tech-stack.yml trong mục Dò lệnh');
   // AC2.3: giá trị dạng <...> không coi là lệnh.
   ok(count(ref, '<...>') >= 1 && count(ref, 'không coi là lệnh') >= 1, 'AC2.3: nêu <...> không coi là lệnh');
   // AC2.4: không ghi ngưỡng số, có câu không tự đặt ngưỡng.

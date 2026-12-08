@@ -20,7 +20,8 @@ Kiểm `project-knowledge/quality-bar.md` ở gốc repo trước mọi bước 
   **Đã có file thì không hỏi** ở bất kỳ điểm đọc nào, kể cả khi request mới khác request trước.
 - **Có file nhưng thiếu `## Lệnh kiểm`:** ghi vào evidence rằng file thiếu mục, dò lệnh theo mục dưới để dùng ngay.
   Không ghi đè file.
-- **Không có file:** dò theo mục dưới, hỏi một thẻ nếu điểm đọc cho phép hỏi (xem bảng ở "Ai đọc file"), rồi ghi file.
+- **Không có file:** dò theo mục dưới. Điểm đọc hỏi được (cột "Hỏi thẻ" của bảng "Ai đọc file" là "Có"): hỏi một thẻ rồi ghi file.
+  Điểm đọc không hỏi (Bước 1 baseline, `engineering-plan-writing`, subagent): không ghi file, chỉ ghi lệnh dò vào evidence.
 
 ## Dò lệnh và ngưỡng
 
@@ -76,8 +77,8 @@ Vị trí thẻ theo điểm đọc:
 
 ## Ghi file và commit
 
-- Khung lấy từ `quality-bar.template.md` của skill `artifact-templates`, bỏ khối comment đầu. Tạo `project-knowledge/`
-  nếu thiếu.
+- Khung lấy từ `quality-bar.template.md` của skill `artifact-templates`. Bỏ khối comment đầu, các câu hướng dẫn trong
+  template và các hàng placeholder. Mục `## Ngoại lệ` chỉ giữ khi có dòng thật. Tạo `project-knowledge/` nếu thiếu.
 - Chỉ ghi dòng dò được hoặc đã được người dùng trả lời; không ghi dòng placeholder, tức là không để `<...>` hay ô trống.
 - Mục `## Review` luôn được ghi, với giá trị người dùng chọn hoặc giá trị mặc định. Mục này không phải placeholder.
 - Không dò được lệnh nào: không ghi file. Nếu chỉ ghi mục Review, các lần sau sẽ coi là đã có file và không bao giờ
