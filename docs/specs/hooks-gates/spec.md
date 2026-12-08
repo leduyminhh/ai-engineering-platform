@@ -1,6 +1,6 @@
 # Spec: hooks-gates
 
-Cập nhật: 2026-11-19
+Cập nhật: 2026-12-08
 
 ## Mục đích
 
@@ -25,6 +25,7 @@ Các hook cổng an toàn của core chặn hoặc hỏi trước khi agent làm
 - Gồm: `cd` sau cờ của `builtin`/`command`/`time` và `command -v` là tra cứu, `.{`/`&{` (PowerShell ở `walkSegments` và `unwrap`; Bash chỉ ảnh hưởng H6 qua `unwrap`, `.{ rm X }` bị `deny`), `trackDirs` (H1) nhận `cd` qua `unwrap` (ngoại lệ `NON_SHELL_WRAP`), cờ gộp và tên dính liền của `wait` (R23, R24) — do request `2026-11-18-guard-bash-cd-wrapper-holes` thêm.
 - Gồm: biến vòng `for NAME in <literal>; do … done` (Bash) và `foreach ($x in 'a','b') { … }` (PowerShell) của `guard-bash` ở `full` (nay là `confined`): giải bằng từng giá trị như brace, chỉ trong thân vòng, tên lệnh không dùng giá trị vòng (R23) — do request `2026-11-18-guard-bash-for-loop-var` thêm.
 - Gồm: ba chế độ quyền `guarded`/`confined`/`open`, bí danh `ask`/`full`, `confined` từ chối thay vì hỏi, `open`, `aip mode` do agent chạy tính là ghi file cấu hình, `session-start` báo mode (R25 và các R đã đổi) — do request `2026-11-19-permission-modes-standard` thêm.
+- Gồm: dòng nhắc khối baseline cũ của `session-start` (R26) — do request `2026-12-08-rules-audit-tool` thêm.
 - Không gồm: các hook còn lại (`guard-bash`, `guard-files`, `gate-stop`, và phần handoff/cảnh báo resume của `session-start`) chưa có yêu cầu trong spec này vì chưa có request nào chạm tới; spec sống tạo dần.
 
 ## Yêu cầu
@@ -108,6 +109,8 @@ Các hook cổng an toàn của core chặn hoặc hỏi trước khi agent làm
 
   Nguồn: [2026-11-19-permission-modes-standard](../../requests/2026-11-19-permission-modes-standard/design.md) (thêm); test `test/contract/94-permission-modes.contract.mjs`, `test/mode.test.mjs`, `test/content/55-permission-mode-defs.pin.mjs`
 
+- **hooks-gates/R26** — Khi `source` là `startup`, `clear` hoặc `compact` và `bootstrapInject` không phải `false` (cùng nhóm với R12, không thêm khoá), `session-start` đặt đúng một dòng nhắc, tối đa 220 ký tự, sau dòng mode (R25) và trước đoạn bootstrap (R12): khối baseline trong `AGENTS.md` khác bản của plugin core, chạy `aip init` (plugin cũ hơn thì `aip update` trước). So sha256 của khối trong `AGENTS.md` ở gốc git của `cwd` (không có git thì `cwd`) với `hooks/baseline.json` (install-lifecycle/R14); hook tự băm, cùng chuẩn hoá `\r\n`. Độ dài dòng này được trừ vào phần chỗ còn lại dành cho handoff trong ngân sách chung của `additionalContext`. Im lặng, không bao giờ chặn, khi `AGENTS.md` hoặc `baseline.json` thiếu, marker hỏng, `AGENTS.md` là symlink/junction, hoặc băm khớp. Nguồn: [2026-12-08-rules-audit-tool](../../requests/2026-12-08-rules-audit-tool/design.md) (thêm); `test/contract/90-hooks.contract.mjs`
+
 ## Lịch sử
 
 | Ngày | Request | ID | Thêm/đổi/bỏ |
@@ -186,3 +189,4 @@ Các hook cổng an toàn của core chặn hoặc hỏi trước khi agent làm
 | 2026-11-19 | [2026-11-19-permission-modes-standard](../../requests/2026-11-19-permission-modes-standard/design.md) | hooks-gates/R21 | đổi |
 | 2026-11-19 | [2026-11-19-permission-modes-standard](../../requests/2026-11-19-permission-modes-standard/design.md) | hooks-gates/R23 | đổi |
 | 2026-11-19 | [2026-11-19-permission-modes-standard](../../requests/2026-11-19-permission-modes-standard/design.md) | hooks-gates/R24 | đổi |
+| 2026-12-08 | [2026-12-08-rules-audit-tool](../../requests/2026-12-08-rules-audit-tool/design.md) | hooks-gates/R26 | thêm |
