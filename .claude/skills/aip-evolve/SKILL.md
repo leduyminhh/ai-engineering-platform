@@ -21,7 +21,7 @@ Skill dự án, không ship: chỉ dùng trong repo aip, không nằm trong `bui
 node .claude/skills/aip-evolve/scripts/cluster.mjs report --project <dir> --project <dir>
 ```
 
-Báo cáo liệt kê cụm xếp theo điểm (số sự cố × trọng số: critical 9, major 3, minor 1) và tỉ lệ bác theo loại. Loại có từ 4 sự cố trở lên và tỉ lệ bác trên 50% được đánh dấu "sửa định nghĩa trước khi tin cụm". Dòng sai schema bị bỏ và được đếm, không làm hỏng cả báo cáo. Dưới hai `--project` lệnh thoát 1.
+Báo cáo liệt kê cụm xếp theo điểm, với điểm cụm là tổng trọng số của các sự cố trong cụm (critical 9, major 3, minor 1; sự cố bị bác không tính) và tỉ lệ bác theo loại. Loại có từ 4 sự cố trở lên và tỉ lệ bác trên 50% được đánh dấu "sửa định nghĩa trước khi tin cụm". Dòng sai schema bị bỏ và được đếm, không làm hỏng cả báo cáo. Dưới hai `--project` lệnh thoát 1.
 
 ### 2. Tìm nguyên nhân
 
