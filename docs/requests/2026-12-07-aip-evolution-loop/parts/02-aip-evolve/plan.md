@@ -2,7 +2,7 @@
 
 > **For agentic workers:** thực thi plan này bằng skill `plan-execution` (bản cài plugin: `core:plan-execution`), từng task theo vòng task. Step dùng checkbox (`- [ ]`) để theo dõi.
 
-**Goal:** thêm skill dự án `aip-evolve` (không ship) gom `evol.jsonl` của nhiều project thành `evolution/clusters.md` đã lọc, có lệnh đóng cụm kiểm được; tab "Lỗi của aip" chỉ khi trang review đã tồn tại.
+**Goal:** thêm skill dự án `aip-evolve` (không ship) gom `evol.jsonl` của nhiều project thành `evolution/clusters.md` đã lọc, có lệnh đóng cụm kiểm được; thêm tab "Lỗi của aip" vào trang `aip status --review` (đã có từ request closure-hygiene; người dùng chốt làm tab ngày 2026-12-08).
 **Architecture:** hai module Node thuần trong `.claude/skills/aip-evolve/scripts/`: `sanitize.mjs` (bộ lọc trước khi ghi) và `cluster.mjs` (đọc, gom, xếp hạng, ghi, đóng cụm); `cluster.mjs` dùng `validateLines` và `loadTaxonomy` của `core/skills/plan-execution/scripts/evol.mjs` để chỉ nhận dòng hợp lệ. Quy trình ba bước (gom cụm, tìm nguyên nhân, đề xuất sửa cục bộ) nằm ở `SKILL.md`.
 **Tech Stack:** Node 20+ ESM không dependency; test theo mẫu `test/evol.test.mjs`, fixture dưới `test/fixtures/aip-evolve/`.
 **Spec:** ../../design.md
@@ -18,9 +18,11 @@
 | `package.json` | Thêm `node test/aip-evolve.test.mjs` vào script `test` | Task 1 |
 | `.claude/skills/aip-evolve/SKILL.md` | Quy trình ba bước ACE, bước lọc, đóng cụm, brief nháp qua `brainstorming`, ranh giới | Task 4 |
 | `test/content/60-aip-evolution-loop.pin.mjs` | Pin nội dung AC4.7 trong `SKILL.md` | Task 4 |
-| `docs/requests/2026-12-07-aip-evolution-loop/design.md` | Follow-up tab (AC5.2) hoặc ghi tab đã làm | Task 5 |
-| `docs/specs/evolution/spec.md` | Thêm R4 (và R5 nếu tab làm được), một hàng lịch sử | Task 5 |
-| `CLAUDE.md` | Nêu `.claude/skills/aip-evolve/` và `evolution/` (không ship) | Task 5 |
+| `cli/lib/review.mjs` | `readClusters`, khoá `aipErrors` của model, tab "Lỗi của aip" (text và HTML) | Task 5 |
+| `test/review.test.mjs` | Test tab "Lỗi của aip" (AC5.1) | Task 5 |
+| `docs/requests/2026-12-07-aip-evolution-loop/design.md` | Ghi tab đã làm (AC5.1), AC5.2 không áp | Task 6 |
+| `docs/specs/evolution/spec.md` | Thêm R4, R5, hàng lịch sử | Task 6 |
+| `CLAUDE.md` | Nêu `.claude/skills/aip-evolve/`, `evolution/` (không ship) và tab "Lỗi của aip" | Task 6 |
 
 ## Global Constraints
 - Đầu vào của `cluster.mjs` chỉ là `<project>/docs/requests/*/evol.jsonl`; không đọc file nào khác của project, không chép file nào vào repo aip; ít hơn hai `--project` thì thoát 1.
@@ -41,6 +43,7 @@
 3. `write --yes` chỉ tạo hoặc sửa đúng `evolution/clusters.md`, không có tên project hay băm tên project trong file (Task 2).
 4. `close` thoát 1 và file giữ nguyên khi thiếu ca eval hoặc check, hoặc `eval-baseline compare` không thoát 0 (Task 3).
 5. Build và `npm run list` không chứa `aip-evolve` (Task 4).
+6. Tab "Lỗi của aip" chỉ đọc `evolution/clusters.md`, không đọc `evol.jsonl`; không có file thì trang giữ bốn tab như cũ; ô lấy từ file được escape (Task 5).
 
 ### Task 1: Đọc, gom cụm, xếp hạng
 **Kind:** TOOLING
@@ -75,7 +78,7 @@
 
 **Interfaces:**
 - Consumes: `readProjects`, `clusterIncidents` (Task 1)
-- Produces: `buildRepoFiles(root: string) -> Set<string>`; `sanitizeText(text: string, { projectNames: string[], repoFiles: Set<string> }) -> string`; `renderClusters(report, opts) -> string`; `writeClusters({ root, report, yes }) -> { path, preview }`; CLI `node cluster.mjs write --project <dir> --project <dir> [--yes]`
+- Produces: `buildRepoFiles(root: string) -> Set<string>`; `sanitizeText(text: string, { projectNames: string[], repoFiles: Set<string> }) -> string`; `renderClusters(report, opts) -> string`; `writeClusters({ root, report, yes }) -> { path, preview }`; CLI `node cluster.mjs write --project <dir> --project <dir> [--yes]`. Bảng cụm trong `clusters.md` có đúng dòng tiêu đề `| Cụm | Điểm | Sự cố | Theo core | Trạng thái |`, mỗi cụm một dòng (`Cụm` là id `<category>:<cause.id>`, `Theo core` dạng `<core>: <n> · …`, `Trạng thái` là `mở` hoặc `đóng`); Task 3 và Task 5 đọc đúng dạng này.
 
 - [ ] **Step 1:** Thêm vào `test/aip-evolve.test.mjs` và chạy, thấy đỏ. Các ca tham số hoá cho `sanitizeText`: tên project, băm tên project, đường dẫn Windows tuyệt đối, đường dẫn POSIX tuyệt đối, đường dẫn tương đối có `/`, đoạn trong backtick, tên file `Foo.java` bị bỏ, `finish.md` giữ khi `repoFiles` có đường dẫn kết thúc bằng `finish.md`. Ca `writeClusters` (thư mục aip tạm): không `yes` thì chỉ trả bản xem trước và không tạo file; có `yes` thì tạo đúng `evolution/clusters.md`, nội dung không chứa tên project, băm, đường dẫn hay backtick; `git status --porcelain` của thư mục tạm chỉ có file đó; đích khác `evolution/clusters.md` bị từ chối; ghi lại giữ nguyên cụm đã `đóng`.
 - [ ] **Step 2:** Tạo `sanitize.mjs`: `buildRepoFiles` quét `core/`, `plugins/`, `workflows/`, `templates/`, `.claude/skills/` lấy đường dẫn tương đối chuẩn hoá `/`; `sanitizeText` áp các luật ở Global Constraints theo thứ tự backtick, đường dẫn, tên project, tên file.
@@ -120,7 +123,25 @@
 - [ ] **Step 4:** Chạy `node test/aip-evolve.test.mjs` và `node test/validate.mjs --build --only 60-aip`, kỳ vọng thoát 0.
 - [ ] **Step 5:** Commit qua `git-workflow`: `docs(evolution): add aip-evolve skill`.
 
-### Task 5: Tab (có điều kiện), spec và CLAUDE.md
+### Task 5: Tab "Lỗi của aip" trên trang review
+**Kind:** TOOLING
+**TDD:** có
+**Ước lượng:** 30'
+**Phủ AC:** AC5.1
+**Files:**
+- Modify: `cli/lib/review.mjs`
+- Test: `test/review.test.mjs`
+
+**Interfaces:**
+- Consumes: `renderClusters` và dạng bảng cụm của `clusters.md` (Task 2)
+- Produces: `readClusters(docsRoot: string) -> null | [{ id, score, count, byCore, status }]`; `buildReview(...)` trả thêm khoá `aipErrors` (`null` khi không có `<docsRoot>/evolution/clusters.md`)
+
+- [ ] **Step 1:** Thêm ca vào `test/review.test.mjs` và chạy `node test/review.test.mjs`, thấy đỏ. Các ca: (a) không có `evolution/clusters.md` thì `aipErrors` là `null`, HTML giữ bốn tab, text không có dòng "Lỗi của aip"; (b) có file sinh bằng `renderClusters` của `cluster.mjs` từ hai fixture của Task 1 thì `aipErrors` đúng số cụm, id, điểm và trạng thái, HTML có tab thứ năm "Lỗi của aip" chứa các cụm đó, text có dòng `Lỗi của aip: <n>`; (c) có `docs/requests/*/evol.jsonl` mang một chuỗi đánh dấu trong `evidence` mà `clusters.md` không có thì JSON của model và HTML không chứa chuỗi đó; (d) ô lấy từ `clusters.md` có `<script>` thì HTML chỉ có bản đã escape.
+- [ ] **Step 2:** Thêm `readClusters` (đọc duy nhất `<docsRoot>/evolution/clusters.md`, lấy các dòng của bảng cụm theo dòng tiêu đề của Task 2) và khoá `aipErrors` vào `buildReview`; `renderReviewText` thêm dòng khi khác `null`; `renderReviewHtml` thêm tab thứ năm chỉ khi khác `null`, lưới thẻ số theo số tab.
+- [ ] **Step 3:** Chạy `node test/review.test.mjs` và `node test/aip-evolve.test.mjs`, kỳ vọng thoát 0.
+- [ ] **Step 4:** Commit qua `git-workflow`: `feat(status): add aip errors tab to review page`.
+
+### Task 6: Spec, design và CLAUDE.md
 **Kind:** DOCS
 **Ước lượng:** 20'
 **Phủ AC:** AC5.1, AC5.2, AC6.2
@@ -128,14 +149,13 @@
 - Modify: `docs/requests/2026-12-07-aip-evolution-loop/design.md`
 - Modify: `docs/specs/evolution/spec.md`
 - Modify: `CLAUDE.md`
-- Test: `test/aip-evolve.test.mjs`
 
 **Interfaces:**
-- Consumes: kết quả Task 1–4
+- Consumes: kết quả Task 1–5
 - Produces: không có
 
-- [ ] **Step 1:** Kiểm `cli/lib/review.mjs` có tồn tại không (`git ls-files cli/lib/review.mjs`). Chưa có (như lúc lập plan, vì part 02 của closure-hygiene chưa merge vào nhánh này): không sửa trang review, ghi tab "Lỗi của aip" thành follow-up ở `design.md` mục "Rủi ro và câu hỏi mở" kèm điều kiện làm (trang review có mặt, tab chỉ đọc `evolution/clusters.md`), và AC5.1 không đạt ở request này (AC5.2 thay thế). Đã có: dừng (loại dừng "ngoài phạm vi plan") và báo session gốc, không tự thêm task tab.
-- [ ] **Step 2:** Thêm `evolution/R4` vào `docs/specs/evolution/spec.md` (skill `aip-evolve`: gom cụm, lọc, ghi duy nhất `evolution/clusters.md`, đóng cụm kiểm được, không ship) và một hàng lịch sử; không thêm R5 khi tab chưa làm, sửa mục "Không gồm" của spec cho khớp; cập nhật `Cập nhật:` theo ngày thật.
-- [ ] **Step 3:** Sửa `CLAUDE.md`: nêu `.claude/skills/aip-evolve/` và thư mục `evolution/` (không ship, `pack-guard` chặn) ở chỗ đã nêu `evol.jsonl`; không sửa chỗ khác.
-- [ ] **Step 4 (đối chiếu khẳng định với code):** đối chiếu từng khẳng định mới ở spec và `CLAUDE.md` với code (`cluster.mjs`, `pack.config.json`) bằng grep, ghi bảng `khẳng định → file:line → khớp|lệch`; sửa dòng lệch.
-- [ ] **Step 5:** Chạy `node cli/lib/versions.mjs` (thoát 0, lock khớp build, không bump vì part không đổi file chiếu ra) và `node test/aip-evolve.test.mjs`; commit qua `git-workflow`: `docs(evolution): add aip-evolve spec and follow-up for review tab`.
+- [ ] **Step 1:** Sửa `design.md` mục "Part 02": ghi tab "Lỗi của aip" đã làm ở Task 5 vì `cli/lib/review.mjs` có mặt khi chạy part (AC5.1 đạt; AC5.2 không áp, theo quyết định của người dùng ngày 2026-12-08). Không sửa Bảng part (session chính sửa khi merge).
+- [ ] **Step 2:** Thêm `evolution/R4` (skill `aip-evolve`: gom cụm, lọc, ghi duy nhất `evolution/clusters.md`, đóng cụm kiểm được, không ship) và `evolution/R5` (tab "Lỗi của aip" của `aip status --review` chỉ đọc `evolution/clusters.md`, chỉ hiện khi file có mặt) vào `docs/specs/evolution/spec.md`, mỗi R một hàng lịch sử; sửa mục "Không gồm" cho khớp; đặt `Cập nhật:` theo ngày thật.
+- [ ] **Step 3:** Sửa `CLAUDE.md`: nêu `.claude/skills/aip-evolve/` và thư mục `evolution/` (không ship, `pack-guard` chặn) ở chỗ đã nêu `evol.jsonl`, và tab "Lỗi của aip" ở chỗ đã nêu `aip status --review`; không sửa chỗ khác.
+- [ ] **Step 4 (đối chiếu khẳng định với code):** đối chiếu từng khẳng định mới ở spec và `CLAUDE.md` với code (`cluster.mjs`, `cli/lib/review.mjs`, `pack.config.json`) bằng grep, ghi bảng `khẳng định → file:line → khớp|lệch`; sửa dòng lệch.
+- [ ] **Step 5:** Chạy `node cli/lib/versions.mjs` (thoát 0, lock khớp build, không bump vì part không đổi file chiếu ra) và `node test/aip-evolve.test.mjs`; commit qua `git-workflow`: `docs(evolution): add aip-evolve and review tab to spec`.

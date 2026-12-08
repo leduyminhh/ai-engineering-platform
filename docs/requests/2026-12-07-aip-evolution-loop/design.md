@@ -1,6 +1,6 @@
 # Thiết kế: Vòng tiến hoá aip từ lỗi thật của các project
 - Ngày: 2026-12-07
-- Trạng thái: in-progress — part 01 đã merge 07ac162d, part 02 có plan duyệt, chưa chạy
+- Trạng thái: in-progress — part 01 đã merge 07ac162d, part 02 đang làm
 - Requirement: [requirement.md](requirement.md)
 
 ## Vấn đề và lý do
@@ -118,7 +118,7 @@ Trong `check-request.mjs`, cạnh khối W15/W16 đã dùng `requestStatusToken`
 | Part | Phụ thuộc | Song song | Trạng thái |
 |---|---|---|---|
 | 01-self-review | — | — | merged 07ac162d |
-| 02-aip-evolve | 01-self-review | — | chưa làm |
+| 02-aip-evolve | 01-self-review | — | đang làm |
 
 Part 02 nên chạy sau khi đã có vài `evol.jsonl` thật từ part 01 (brief); thứ tự tuần tự vì cả hai part ghi `plugins/_versions.lock.json` và part 02 đọc schema của part 01.
 
