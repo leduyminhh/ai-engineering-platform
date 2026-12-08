@@ -1,5 +1,5 @@
 // Pin: docs/requests/2026-12-07-aip-evolution-loop part 01 — tự rà soát cuối workflow: quy trình, schema và hai prompt của plan-execution.
-// AC kiểm ở nơi khác: AC1.7 và AC2.x (test/evol.test.mjs), AC3.x (90-hooks.contract, 35-artifact-templates.contract), AC6.1 (pack-guard.test).
+// AC kiểm ở nơi khác: AC1.7 và AC2.x (test/evol.test.mjs), AC3.x (90-hooks.contract, 35-artifact-templates.contract), AC6.1 của request aip-evolution-loop (pack-guard.test).
 
 export default async function run({ ok, ctx }) {
   const { fs, path, REPO_ROOT } = ctx;
@@ -56,6 +56,36 @@ export default async function run({ ok, ctx }) {
   // Hai loại của cặp bắt buộc (AC1.7) được nêu; mọi loại khác không được chép.
   const pairIds = ['review-bo-sot', 'eval-tut'];
   ok(ids.length === 13 && ids.every((id) => pairIds.includes(id) || !schema.includes(id)), 'schema: evol-schema.md chỉ nêu hai loại của cặp bắt buộc, không chép danh sách 13 loại');
+
+  // AC5.3 (request 2026-12-08-runtime-signal-capture): bảng origin có runtime, runtime không ép loại, validate chặn mẫu bí mật
+  const originRow = schema.split('\n').find((l) => l.startsWith('| `origin` |')) ?? '';
+  ok(['`grader`', '`sweep`', '`eval`', '`runtime`'].every((v) => originRow.includes(v)), 'AC5.3: hàng origin của evol-schema.md liệt kê grader, sweep, eval, runtime');
+  ok(schema.includes('`origin: runtime` không ép loại'), 'AC5.3: evol-schema.md nêu origin runtime không ép loại');
+  ok(schema.includes('chứa mẫu bí mật') && schema.includes('secret-scrub.mjs'), 'AC5.3: evol-schema.md nêu ràng buộc mẫu bí mật của validate');
+
+  // AC4.3: task-loop.md và inline.md dặn ghi Sự cố: khi agent tự nhận sai, lệnh ghi và lệnh đọc --incidents
+  const taskLoop = read(...pe, 'references', 'task-loop.md');
+  const inline = read(...pe, 'references', 'inline.md');
+  for (const [name, text] of [['task-loop.md', taskLoop], ['inline.md', inline]]) {
+    for (const s of ['tự nhận sai', 'Sự cố: <mô tả ngắn> — <artifact> — <bước>', 'ledger.mjs <plan.md> "Sự cố: …"', '--incidents']) {
+      ok(text.includes(s), `AC4.3: ${name} nêu "${s}"`);
+    }
+  }
+
+  // AC6.1 (runtime-signal-capture): grader nhận hai đầu vào runtime; origin runtime cần cause.id và chỗ trong artifact, không nêu được thì declined_to_judge
+  for (const s of ['Tín hiệu runtime', 'Sự cố trong ledger', '`origin: runtime`', '`cause.id`', '`declined_to_judge`', 'Từ chối của người dùng tự nó không phải sự cố', 'ghi `không quét được`']) {
+    ok(grader.includes(s), `AC6.1: aip-grader.md nêu "${s}"`);
+  }
+
+  // AC6.2 (runtime-signal-capture): bước 5 ghi file tạm ngoài repo, chạy --incidents trước grader, xoá file tạm kể cả khi lỗi, ghi G3 không chặn merge
+  for (const s of ['scan <requestDir> --out', 'os.tmpdir()', 'Xoá file tạm sau khi grader trả kết quả, kể cả khi lỗi', '--incidents', 'không chặn merge', '`skipped` không đổi']) {
+    ok(selfReview.includes(s), `AC6.2: self-review.md nêu "${s}"`);
+  }
+
+  // AC6.3 (runtime-signal-capture): 0 phiên ghi không tìm thấy transcript; bugfix ghép theo slug bỏ tiền tố fix-
+  for (const s of ['`sessions: 0`', 'ghi `không tìm thấy transcript`', 'slug bỏ tiền tố `fix-`', 'không ghi incident nào từ tín hiệu transcript', 'không quét được transcript']) {
+    ok(selfReview.includes(s), `AC6.3: self-review.md nêu "${s}"`);
+  }
 
   // Tham chiếu: SKILL.md nêu trực tiếp hai reference mới
   ok(skill.includes('references/self-review.md'), 'SKILL.md nêu references/self-review.md');

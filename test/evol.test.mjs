@@ -99,6 +99,48 @@ ok(pairOk('sweep', 'review-bo-sot', 'phoi-hop-agent'), 'sweep + review-bo-sot ph
 ok(!pairOk('eval', 'bo-cong', 'quy-trinh-dac-ta'), 'eval + bo-cong phải bị từ chối');
 ok(pairOk('eval', 'eval-tut', 'kiem-chung-ket-thuc'), 'eval + eval-tut phải được nhận');
 
+// AC5.1, AC5.3: origin runtime hợp lệ và không ép loại; ORIGIN đúng bốn giá trị
+ok(pairOk('runtime', 'bo-cong', 'quy-trinh-dac-ta') && pairOk('runtime', 'review-bo-sot', 'phoi-hop-agent'), 'AC5.1: origin runtime nhận mọi loại có trong bảng');
+const badOrigin = validateLines(withInc({ origin: 'khac' }), tax).errors;
+ok(badOrigin.length === 1 && badOrigin[0].msg.includes('grader|sweep|eval|runtime'), `AC5.3: origin lạ bị từ chối, tập cho phép đúng bốn giá trị (có ${badOrigin[0]?.msg})`);
+{
+  const fx = fs.mkdtempSync(path.join(os.tmpdir(), 'evol-origin-'));
+  const files = ['docs/requests/2026-12-07-aip-evolution-loop/evol.jsonl', 'docs/requests/2026-12-08-project-quality-bar-setup/evol.jsonl'].map((f) => path.join(ROOT, f));
+  for (const [origin, category, group] of [['grader', 'bo-cong', 'quy-trinh-dac-ta'], ['sweep', 'review-bo-sot', 'phoi-hop-agent'], ['eval', 'eval-tut', 'kiem-chung-ket-thuc']]) {
+    const f = path.join(fx, `${origin}.jsonl`);
+    fs.writeFileSync(f, `${withInc({ origin, category, group }).join('\n')}\n`);
+    files.push(f);
+  }
+  let passed = 0;
+  for (const f of files) { try { execFileSync(process.execPath, [SCRIPT, 'validate', f], { stdio: 'ignore' }); passed++; } catch { /* đếm ở dưới */ } }
+  ok(passed === 5, `AC5.1: 2 file evol.jsonl có sẵn + 3 fixture grader/sweep/eval vẫn validate thoát 0 (có ${passed}/5)`);
+  fs.rmSync(fx, { recursive: true, force: true });
+}
+
+// AC5.2: evidence/proposal chứa mẫu bí mật STRICT bị từ chối, thông điệp không lộ đoạn khớp; mẫu rộng không chặn
+const secrets = [
+  ['private-key', '-----BEGIN PRIVATE KEY----- MIIEvQIBADANBg', 'MIIEvQIBADANBg'],
+  ['jwt', 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjMifQ.c2lnbmF0dXJlX3h5eg', 'c2lnbmF0dXJlX3h5eg'],
+  ['bearer', 'gọi API với Bearer abcdef0123456789xyz', 'abcdef0123456789xyz'],
+  ['key-assignment', 'chạy với password=hunter2 thì qua', 'hunter2'],
+  ['key-assignment', 'cấu hình api_key=abc123def456', 'abc123def456'],
+  ['token-prefix', `log có ghp_${'Z9y8X7w6V5'.repeat(4)}`, 'Z9y8X7w6V5'],
+  ['url-credentials', 'clone https://admin:s3cret@git.example/repo', 's3cret'],
+];
+for (const field of ['evidence', 'proposal']) {
+  for (const [name, text, leak] of secrets) {
+    const errs = validateLines(withInc({ [field]: text }), tax).errors;
+    const msg = errs[0]?.msg ?? '';
+    ok(errs.length === 1 && errs[0].line === 2 && msg === `incident: ${field} chứa mẫu bí mật (${name})`, `AC5.2: ${field} chứa ${name} bị từ chối đúng thông điệp (có ${msg})`);
+    ok(!msg.includes(leak), `AC5.2: thông điệp không in đoạn khớp (${field}, ${name})`);
+  }
+}
+for (const [name, text] of [['mã commit 40 hex', 'Sửa ở commit 3fb27585a1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6'], ['UUID', 'Phiên 1a854ced-e4cd-4644-bd4a-0407c2e16442 bị ngắt'], ['số phiên bản', 'core 1.2.3.4 lệch lock']]) {
+  ok(validateLines(withInc({ evidence: text }), tax).errors.length === 0, `AC5.2: evidence chứa ${name} không bị chặn`);
+}
+const longErr = validateLines(withInc({ evidence: 'a'.repeat(201) }), tax).errors;
+ok(longErr.length === 1 && longErr[0].msg.includes('dài hơn 200'), 'AC5.2: evidence 201 ký tự vẫn bị từ chối như trước');
+
 // (d) AC2.6: appendEvol
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'evol-'));
 const reqDir = path.join(tmp, 'docs', 'requests', '2026-12-08-x');
@@ -212,6 +254,13 @@ ok(one[0].schema === 1 && one[0].taxonomy === tax.version && one[0].request === 
 ok(Array.isArray(one[0].checkWarnings) && one[0].checkWarnings.length === 0, 'thư mục không có design.md/requirement.md thì checkWarnings là []');
 ok(validateLines(one.map(J), tax).errors.length === 0, 'dòng measure phải qua validate');
 ok(validateLines(one.map((m) => J({ ...m, skipped: true })), tax).errors.length === 0, 'dòng measure đã đổi skipped: true phải qua validate');
+
+// AC4.2: dòng Sự cố: xen giữa Task/Ruling/minor không đổi số đo
+const withIncidents = LEDGER.split('\n').flatMap((l) => (l ? ['Sự cố: Ruling sai vì review 2 đọc nhầm plan — task-loop.md — Task 2: complete', l] : [l])).join('\n');
+putFile(repoA, `.aip/runs/${REQ}/root/progress.md`, withIncidents);
+const incMeasure = measureFn({ requestDir: reqA, ...none });
+ok(COUNTS.every((k) => incMeasure[0][k] === one[0][k]), `AC4.2: dòng Sự cố: không đổi số đo (có ${COUNTS.map((k) => `${k}=${incMeasure[0][k]}`).join(', ')})`);
+putFile(repoA, `.aip/runs/${REQ}/root/progress.md`, LEDGER);
 
 // (b) request chia part: một dòng cho mỗi ledger, các dòng part có trường part
 putFile(repoA, `.aip/runs/${REQ}/01-x/progress.md`, 'Task 1: complete (commits a..b)\n');

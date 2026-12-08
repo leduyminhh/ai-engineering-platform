@@ -297,6 +297,7 @@ Task <n>: start (base <hash>)
 Task <n>: review <vòng> <compliant|issues|cannot_verify> <blocker>/<major>/<minor>
 Ruling: <quyết định> — <lý do> — <chi phí nếu sai>
 minor (deferred): <finding minor/nit> — task <n>
+Sự cố: <mô tả ngắn> — <artifact> — <bước>
 Task <n>: complete (commits <a>..<b>, review clean|<k> ruled[, red: <lệnh> exit <n khác 0>][, tests: <lệnh> exit 0])
 Task <n>: complete (commits <a>..<b>, review cuối — cỡ nhỏ)
 Blocked: <lý do>
@@ -306,6 +307,11 @@ Plan: complete
 
 `red:`/`tests:` bắt buộc theo bước 9 (task TDD do session chính làm, chế độ inline). `ledger.mjs` kiểm định dạng, exit 2 khi sai
 và không ghi; mỗi dòng ghi thêm bản ghi vào `events.jsonl` cạnh `progress.md`.
+
+Khi agent tự nhận sai (báo cáo, re-review hay chính session chính nhận đã làm sai một bước), ghi một dòng
+`Sự cố: <mô tả ngắn> — <artifact> — <bước>` bằng `ledger.mjs <plan.md> "Sự cố: …"`: `<artifact>` là file skill, prompt hay
+reference lẽ ra phải dẫn làm đúng, `<bước>` là task hoặc bước. Không chép nội dung bí mật hay đoạn hội thoại vào dòng này.
+Bước tự rà soát đọc lại bằng `ledger.mjs <plan.md> --incidents` (chỉ đọc, gắn cờ `thiếu phần` khi chưa đủ ba phần); `measure` không đếm dòng này.
 
 Ledger part (`<nn>-<part-slug>/`) có thêm `Part: complete <hash>` (cả khi part chạy tuần tự); ledger `root/` có thêm `Part <nn>: merged <hash>`.
 
