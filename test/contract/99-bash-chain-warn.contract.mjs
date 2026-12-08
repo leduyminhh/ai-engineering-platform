@@ -45,6 +45,9 @@ export default async function run({ ok, ctx }) {
       'if a; then\n  x && y\nfi',
       'case $x in\n  a) x && y ;;\nesac',
       '[[ -f a && -f b ]]',
+      '! [[ -f a && -f b ]]',
+      'time [[ -f a && -f b ]]',
+      `cd x && ls${' '.repeat(20000)}`,
       'a || b',
       'a; b',
       'ls',
@@ -72,6 +75,10 @@ export default async function run({ ok, ctx }) {
   ok(w({ bashChainWarn: false }) === null, 'AC1.3: bashChainWarn false → tắt');
   ok(typeof w({ bashChainWarn: true }) === 'string' && typeof w({}) === 'string' && typeof w({ bashChainWarn: 'false' }) === 'string',
     'AC1.3: true, thiếu khoá hoặc sai kiểu ("false") → vẫn cảnh báo');
+  // Khoá hình dạng giá trị trả của readGate: nếu đổi, cảnh báo sẽ không tắt được mà không ai hay.
+  ok(mod.chainWarning?.(bash('cd x && ls'), { reader: () => ({ config: { bashChainWarn: false } }) }) === null
+    && typeof mod.chainWarning?.(bash('cd x && ls'), { reader: () => ({ config: {} }) }) === 'string',
+  'AC1.3: cấu hình đọc qua reader: false → tắt, {} → cảnh báo');
   ok(mod.chainWarning?.({ tool_name: 'Bash', cwd: '.', tool_input: { command: 'cd x && ls' } }, { reader: () => { throw new Error('boom'); } }) === null,
     'AC1.4: lỗi đọc cấu hình → fail-open (null), không ném');
 }

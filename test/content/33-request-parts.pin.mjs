@@ -71,7 +71,7 @@ export default async function run({ ok, ctx }) {
         const block = at < 0 ? [] : raw.slice(at).trimEnd().split('\n');
         ok(at > 0 && raw.endsWith('\n') && block.length === 4 && block.slice(1).every((l) => l.startsWith('- ')),
           `AC3.1: brief task ${n} kết thúc bằng tiêu đề quy tắc chạy lệnh và đúng ba dòng gạch đầu`);
-        ok(block[1]?.includes('git -C') && block[1].includes('&&') && block[2]?.includes('core:git-workflow') && block[3]?.includes('Co-Authored-By'),
+        ok(block[1]?.includes('Một lệnh Bash mỗi call') && block[1].includes('git -C') && block[1].includes('đường dẫn tuyệt đối') && block[1].includes('&&') && block[2]?.includes('core:git-workflow') && block[3]?.includes('Co-Authored-By'),
           `AC3.1: brief task ${n} nêu git -C thay cd X &&, Skill core:git-workflow, cấm Co-Authored-By`);
       }
     } finally {
