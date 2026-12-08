@@ -1,5 +1,5 @@
 // Pin: reference quality-bar-setup (dò, hỏi một thẻ, ghi file) và điểm trỏ từ plan-execution (docs/requests/2026-12-08-project-quality-bar-setup).
-// AC kiểm ở nơi khác: AC1.5 (engineering-plan-writing), AC6.1–6.2 (task-loop), AC4.x (46 và template), AC5.1, AC5.3, AC5.4, AC7.x, AC8.x.
+// AC kiểm ở nơi khác: AC1.5 (engineering-plan-writing), AC4.x (46 và template), AC5.1, AC5.4, AC7.x, AC8.x.
 
 export default async function run({ ok, ctx }) {
   const { fs, path, REPO_ROOT } = ctx;
@@ -48,4 +48,24 @@ export default async function run({ ok, ctx }) {
   const pointer = skill.split('\n').filter((l) => l.includes('quality-bar-setup.md'));
   ok(pointer.length >= 1, 'AC5.2: SKILL.md trỏ quality-bar-setup.md');
   ok(pointer.some((l) => l.includes('Review')), 'AC5.2: dòng trỏ trong SKILL.md nhắc mục Review');
+
+  // AC5.3, AC6.1–AC6.3 (điểm đọc của plan-execution): đúng mục, đúng dòng.
+  const loop = fs.readFileSync(path.join(REPO_ROOT, 'core/skills/plan-execution/references/task-loop.md'), 'utf8');
+  const fin = fs.readFileSync(path.join(REPO_ROOT, 'core/skills/plan-execution/references/finish.md'), 'utf8');
+  const section = (t, title) => {
+    const start = t.indexOf(`\n## ${title}\n`);
+    if (start < 0) return '';
+    const rest = t.slice(start + 1);
+    const end = rest.indexOf('\n## ', 1);
+    return end < 0 ? rest : rest.slice(0, end);
+  };
+  const sizeSec = section(loop, 'Cỡ task và review từng task');
+  const reviewSec = section(loop, 'Review cuối và các điểm cố định');
+  const step4 = fin.slice(fin.indexOf('4. **Full suite**'), fin.indexOf('4b. **Tự rà soát'));
+  const floor = sizeSec.split('\n').filter((l) => l.includes('luôn review từng task'));
+  ok(count(step4, 'quality-bar.md') >= 1, 'AC5.3: bước 4 của finish.md (full suite) lấy lệnh từ quality-bar.md');
+  ok(count(reviewSec, 'quality-bar.md') >= 1, 'AC5.3: mục Review cuối của task-loop.md đọc quality-bar.md');
+  ok(floor.some((l) => l.includes('nhạy cảm') && l.includes('chỉ cuối')), 'AC6.1: sàn trong mục cỡ task nêu "luôn review từng task" với "nhạy cảm" và "chỉ cuối"');
+  ok(floor.some((l) => l.includes('TDD') && l.includes('chỉ cuối')), 'AC6.2: sàn trong mục cỡ task nêu "luôn review từng task" với "TDD" và "chỉ cuối"');
+  ok(count(reviewSec, 'review cuối toàn nhánh luôn chạy') >= 1, 'AC6.3: mục Review cuối của task-loop.md nêu "review cuối toàn nhánh luôn chạy"');
 }
