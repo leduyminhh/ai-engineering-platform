@@ -1,6 +1,6 @@
 ---
 name: engineering-writing-style
-description: "Soạn hoặc viết lại văn bản cho người đọc theo giọng tự nhiên: bỏ cụm sáo rỗng của văn AI, giữ nguyên nghĩa, số liệu, thuật ngữ; phủ tiếng Việt và tiếng Anh. Dùng khi người dùng muốn \"viết lại cho tự nhiên\", \"bỏ văn AI\", \"humanize\", \"sửa văn phong\", \"soạn README/PR cho tự nhiên\". Không dùng khi cần gom lịch sử git thành release notes → engineering-release-notes; cần làm rõ yêu cầu và viết spec → engineering-spec-writing."
+description: "Soạn hoặc viết lại bài viết cho người đọc theo giọng tự nhiên như người viết: bỏ cụm sáo rỗng kiểu AI, giữ nguyên nghĩa, số liệu, thuật ngữ; phủ tiếng Việt và tiếng Anh. Dùng khi người dùng muốn \"viết lại cho tự nhiên\", \"bỏ văn AI\", \"humanize\", \"sửa văn phong\", \"soạn README/PR cho tự nhiên\". Không dùng khi cần gom lịch sử git thành release notes → engineering-release-notes; cần làm rõ yêu cầu và viết spec → engineering-spec-writing."
 order: 14
 title: "[Viết] Writing Style — soạn và viết lại văn bản cho người đọc"
 runsIn: execute

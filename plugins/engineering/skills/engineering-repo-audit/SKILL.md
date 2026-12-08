@@ -1,6 +1,6 @@
 ---
 name: engineering-repo-audit
-description: "Soát toàn repo chỉ đọc: xếp hạng điểm nóng, đọc có giới hạn, trả finding xếp hạng có file:line và phần chưa soát. Dùng khi người dùng muốn \"audit repo\", \"soát toàn bộ codebase\", \"tìm rủi ro trong repo\", \"xếp hạng điểm nóng\", \"repo health check\". Không dùng khi chỉ review diff/PR → backend-code-review; quét tool hoặc OWASP → engineering-quality-gate; kiểm quy ước đặt tên → engineering-convention-enforce."
+description: "Soát toàn repo chỉ đọc: xếp hạng điểm nóng (file hay sửa mà thiếu test, chỗ chậm, lỗi logic, bug tiềm ẩn), trả finding có file:line, việc làm trước, phần chưa soát. Dùng khi người dùng muốn \"audit repo\", \"soát tổng thể codebase\", \"tìm rủi ro trong repo\", \"xếp hạng điểm nóng\", \"repo health check\". Không dùng khi chỉ review diff/PR → backend-code-review; quét tool hoặc OWASP → engineering-quality-gate; kiểm đặt tên → engineering-convention-enforce."
 order: 13
 title: "[Project có sẵn] Repo Audit — soát toàn repo chỉ đọc, xếp hạng điểm nóng và rủi ro có evidence"
 runsIn: execute

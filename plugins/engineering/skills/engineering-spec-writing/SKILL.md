@@ -1,6 +1,6 @@
 ---
 name: engineering-spec-writing
-description: "Làm rõ yêu cầu ở session chính rồi viết requirement/design vào docs/requests/<ngày>-<slug>/ với AC đo được; cần bộ BA đầy đủ/SAP thì handoff FIS. Dùng khi người dùng muốn \"viết spec\", \"đặc tả yêu cầu\", \"khảo sát yêu cầu\", \"feature spec\", \"PRD gọn\". Không dùng khi cần ghi quyết định kiến trúc → engineering-adr; làm feature end-to-end → workflow-feature."
+description: "Làm rõ requirement ở session chính, đề xuất vài hướng thiết kế rồi viết requirement/design.md vào docs/requests/<ngày>-<slug>/ với AC đo được. Bỏ qua phần hỏi thì tự chọn hướng; cần bộ BA đầy đủ/SAP thì handoff FIS. Dùng khi người dùng muốn \"viết spec\", \"đặc tả yêu cầu\", \"làm rõ requirement\", \"feature spec\", \"PRD gọn\". Không dùng khi cần ghi quyết định kiến trúc → engineering-adr; làm feature end-to-end → workflow-feature."
 order: 1
 title: "[Đặc tả] Spec Writing — làm rõ yêu cầu + viết feature/requirement spec"
 runsIn: plan

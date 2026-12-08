@@ -1,6 +1,6 @@
 ---
 name: engineering-debugging
-description: "Debug có hệ thống, gọi trước khi đọc code khi kết quả sai mà chưa rõ nguyên nhân: điều tra gốc, nêu giả thuyết kèm bằng chứng rồi mới sửa. Dùng khi người dùng muốn \"tìm nguyên nhân gốc\", \"kết quả sai, tìm nguyên nhân giúp tôi\", \"test flaky\", \"tại sao test này đỏ\". Không dùng khi cần sửa lỗi đủ bước có commit → workflow-bugfix."
+description: "Debug có hệ thống, gọi trước khi đọc code khi kết quả sai mà chưa rõ do đâu: điều tra lỗi ở lớp nào, truy root cause từ stacktrace và bằng chứng, nêu giả thuyết rồi mới sửa, không đoán mò hay vá tạm. Dùng khi người dùng muốn \"tìm root cause\", \"kết quả sai, tìm nguyên nhân giúp tôi\", \"dán stacktrace tìm nguyên nhân\", \"test flaky\", \"tại sao test này đỏ\". Không dùng khi cần sửa lỗi đủ bước có commit → workflow-bugfix."
 order: 8
 title: "[Khi code] Debugging — điều tra nguyên nhân gốc trước khi sửa"
 runsIn: execute

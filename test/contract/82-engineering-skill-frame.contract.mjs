@@ -140,4 +140,18 @@ export default async function run({ ok, ctx }) {
   const pos = GROUPS.map((g) => desc.indexOf(g.label.trim()));
   ok(pos.every((p, i) => p >= 0 && (i === 0 || p > pos[i - 1])), 'engineering-skill-frame AC1.5: manifest description nêu 6 nhãn nhóm theo thứ tự');
   ok(ORDERED.every(({ id }) => desc.includes(id)), 'engineering-skill-frame AC1.5: manifest description nêu đủ 15 id');
+
+  // Ngưỡng tính trên bộ câu routing cố định 63 positive; 44 là số negative engineering đo trước khi sửa description (2026-12-08).
+  const S = await import(ctx.pathToFileURL(path.join(REPO_ROOT, 'scripts', 'routing-score.mjs')).href);
+  const data = S.loadRoutingData();
+  const m = S.measure({ docs: S.loadRoutingDocs(), data });
+  const eng = new Set(ORDERED.map((s) => s.id));
+  const total = (kind) => [...eng].reduce((n, id) => n + (data[id]?.[kind]?.length ?? 0), 0);
+  const missed = (kind) => m.misses.filter((x) => x.kind === kind && eng.has(x.id)).length;
+  const posHit = total('positive') - missed('positive');
+  const negHit = total('negative') - missed('negative');
+  const steal = m.misses.filter((x) => x.kind === 'positive' && !eng.has(x.id) && eng.has(x.top)).length;
+  ok(posHit >= 56, `engineering-skill-frame AC3.1: positive của 15 skill engineering ≥ 56 (có ${posHit}/${total('positive')})`);
+  ok(steal <= 20, `engineering-skill-frame AC3.4: skill engineering giành hạng 1 của skill khác ≤ 20 lần (có ${steal})`);
+  ok(negHit >= 44, `engineering-skill-frame AC3.6: negative engineering không thấp hơn 44 (có ${negHit}/${total('negative')})`);
 }
