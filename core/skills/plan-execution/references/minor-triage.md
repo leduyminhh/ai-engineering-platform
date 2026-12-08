@@ -44,24 +44,24 @@ Kết quả là một trong ba dạng ở bảng trên. Giữ nguyên `— task 
 
 ## Số liệu gốc
 
-Số đo của phiên dọn backlog 2026-12-08 trên 6 request đã merged (`2026-12-07-request-closure-hygiene`,
+Số đo 78/34/25/19 của phiên dọn backlog 2026-12-08 trên 6 request đã merged (`2026-12-07-request-closure-hygiene`,
 `2026-12-07-aip-evolution-loop`, `2026-12-08-baseline-wording`, `2026-12-08-bash-chain-guard`,
 `2026-12-08-project-quality-bar-setup`, `2026-12-08-rules-audit-tool`).
 
-Đếm lại trên các `design.md` này:
-- `grep -c ' — gộp follow-up'` trên mục `## Minor đã phân loại (2026-12-08)` ra 25.
+Đếm lại trên cả file `design.md` của các request trên:
+- `grep -c ' — gộp follow-up'` ra 25.
 - `grep -c ' — bỏ:'` ra 34.
-- 19 là các dòng `(đã sửa ffe64dbb)` (18) cộng một dòng `(đã sửa d110df1e)` trong mục `## Minor còn mở`. Các dòng
-  `(đã sửa <hash khác>)` là minor sửa trong lúc review, không tính vào 19.
-- 78 là tổng.
+- `grep -c ' — sửa ngay'` ra 0: mục `## Minor đã phân loại` không có dòng `sửa ngay` nào.
+- 19 là minor đã sửa TRƯỚC khi có bước phân loại, ghi dạng `(đã sửa <hash>)` trong `## Minor còn mở`: 18 dòng `(đã sửa ffe64dbb)` cộng 1 dòng `(đã sửa d110df1e)`. Các dòng `(đã sửa <hash khác>)` là minor sửa trong lúc review, không tính vào 19.
+- 78 = 59 + 19, với 59 = 34 + 25 là số kết quả phân loại.
 
 Ví dụ mỗi loại, chép từ các design trên:
 
 - `bỏ`:
   - `test W26 chưa có ca link trong design.md và ca cùng ADR link ở hai file` — bỏ: bổ sung độ phủ.
   - `--review --json --html` cho `--html` thắng, không báo — bỏ: nit.
-  - `pin AC6.3 ... pin theo đúng chữ AC` — bỏ: pin theo đúng chữ AC.
-- `sửa ngay` (đã sửa ở commit dọn ffe64dbb, minh hoạ loại đủ điều kiện sửa ngay; không phải kết quả của bước phân loại mới):
+  - `delivered.groups` theo thứ tự commit, không theo thứ tự nhóm chuẩn; docs chưa sort — bỏ: chỉ thứ tự hiển thị.
+- `sửa ngay` (minh hoạ loại đủ điều kiện sửa ngay, chép từ các dòng `(đã sửa ffe64dbb)` của `## Minor còn mở`, không phải kết quả của bước phân loại):
   - `CLAUDE.md mô tả W25 rộng hơn mã (mã chỉ so dòng Trạng thái của design.md ở HEAD)` — (đã sửa ffe64dbb).
   - `comment ở review.mjs dài hơn 2 dòng hoặc chỉ nói "cái gì"` — (đã sửa ffe64dbb).
   - `CHAIN_MAX_CMD trùng giá trị MAX_VAR_CMD (20000) trong guard-bash.mjs` — (đã sửa ffe64dbb).

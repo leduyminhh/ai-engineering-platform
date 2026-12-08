@@ -20,8 +20,8 @@ nhánh về trạng thái người dùng có thể quyết định, không tự 
    nhánh, nên mọi `Ruling:` đổi hay bổ sung quyết định của design và mọi số đo mà quyết định dựa vào (kèm lệnh chạy lại)
    được chép vào `design.md` ở bước này; comment trong code không trỏ tới ledger.
    Chép minor: lấy bằng `node <thư mục skill plan-execution>/scripts/ledger.mjs <plan.md gốc> --minors`, chép mọi
-   `minor (deferred)` vào `design.md` giữ `— task <n>` ở mỗi dòng; ledger git-ignore nên không chép thì mất. Rồi phân loại từng minor theo
-   `references/minor-triage.md` (`bỏ`, `sửa ngay`, `gộp follow-up`): các mục `sửa ngay` thành một commit `fix(...)` trước full suite bước 4, với hash lấy từ `git log`; ghi kết quả vào mục `## Minor đã phân loại (<yyyy-mm-dd>)`, dòng `— task <n> — <kết quả>`. Mục `## Minor còn mở` chỉ giữ minor chưa phân loại, bỏ khi rỗng.
+   `minor (deferred)` vào `design.md` giữ `— task <n>` ở mỗi dòng; ledger git-ignore nên không chép thì mất. Phân loại từng minor
+   theo `references/minor-triage.md` (`bỏ`, `sửa ngay`, `gộp follow-up`): các mục `sửa ngay` gom vào một commit `fix(...)` trước full suite bước 4, tối đa 10 mục mỗi commit (xem `references/minor-triage.md`), với hash lấy từ `git log`. Chép các minor đã phân loại vào mục `## Minor đã phân loại (<yyyy-mm-dd>)`, dòng `— task <n> — <kết quả>`; minor chưa phân loại xong thì tạm để ở `## Minor còn mở`, mục này bỏ khi rỗng.
    Soát docs lỗi thời: `CLAUDE.md` (phần ngoài khối baseline do `aip init` quản lý), `README.md`/`README_VI.md` và
    `project-knowledge/*` đối chiếu với điều design đổi (kiến trúc, lệnh, cấu trúc thư mục, file được nhắc mà không còn
    tồn tại); câu lệch thì sửa ngay ở bước này.
