@@ -39,7 +39,7 @@ Mỗi bước có giới hạn riêng, không mở rộng sang bước khác. M�
 - Chỉ sửa bug tái hiện được. Với mỗi bug, session chính chạy một lệnh hoặc một test để tái hiện.
 - Tái hiện được: viết trước một test hồi quy cho đúng bug đó làm oracle đỏ (session chính, hoặc `backend-test-writer` /
   `frontend-test-writer`), rồi giao `backend-fixer` (phần backend) hoặc `frontend-fixer` (phần frontend) sửa code trong file đã
-  khoanh; fixer không đụng test. Session chính commit test và bản sửa qua `git-workflow`.
+  khoanh; fixer không đụng test. Session chính commit test và bản sửa qua Skill `core:git-workflow`.
 - Không tái hiện được: không sửa. Ghi bug đó là `nghi ngờ` và đưa vào thẻ G3.
 
 ### 3. Review diff sửa
@@ -103,7 +103,7 @@ Chỉ ghi sau khi người dùng xác nhận. Quy trình chung:
    làm việc, không commit file tạm.
 2. `node <thư mục skill plan-execution>/scripts/evol.mjs validate <file tạm>`; lỗi thì sửa file tạm và validate lại.
 3. `node <thư mục skill plan-execution>/scripts/evol.mjs append <requestDir> <file tạm> --confirmed`, một lần duy nhất.
-4. Commit `docs(evolution)` gồm `docs/requests/<request>/evol.jsonl`, qua `git-workflow`.
+4. Commit `docs(evolution)` gồm `docs/requests/<request>/evol.jsonl`, qua Skill `core:git-workflow`.
 
 Sau đó theo lựa chọn ở G3:
 
