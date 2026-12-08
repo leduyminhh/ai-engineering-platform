@@ -20,8 +20,8 @@
     "hash": "8ea2264a4b115b325bb0fa7663592941f185f9014d239a5b1d42d9768f09c97a"
   },
   "ops": {
-    "version": "2.2.1",
-    "hash": "445a48aa52408e1bc06b4bb16c9385dfafc17dbb5560b38567070f06411f1c99"
+    "version": "2.3.0",
+    "hash": "12c5c15ec182f7cc758e8d14cf6fa4656a61ceac55dcfeb508480ea7a3b1c920"
   },
   "workflows": {
     "version": "3.22.0",
