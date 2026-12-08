@@ -50,7 +50,7 @@ việc chuyên trách sang các skill đó.
 4. **Báo cáo** theo [references/audit-report-template.md](references/audit-report-template.md): phạm vi và phần chưa soát,
    bảng finding xếp hạng, ba việc nên làm trước, định tuyến.
 
-## Định tuyến sau audit
+## Quan hệ với các skill khác
 
 | Phát hiện | Chuyển sang |
 |---|---|

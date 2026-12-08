@@ -127,7 +127,7 @@ export default async function run({ ok, ctx }) {
     ok(/Chạy và thấy đỏ đúng lý do/.test(procedure) && /`tdd\.red`/.test(procedure) && /Viết code tối thiểu/.test(procedure) && procedure.indexOf('thấy đỏ') < procedure.indexOf('Viết code tối thiểu'),
       'AC2.1: mục Quy trình của engineering-tdd bắt thấy đỏ đúng lý do trước khi viết code');
     ok(/## Dấu hiệu đang tự biện minh/.test(tdd) && (tdd.match(/^\| "/gm) || []).length >= 5, 'AC2.1: engineering-tdd có bảng ≥ 5 dấu hiệu tự biện minh');
-    const boundary = slice(tdd, '## Ranh giới với quy tắc Testing', '## Ranh giới an toàn');
+    const boundary = slice(tdd, '## Ranh giới với quy tắc Testing', '## Quan hệ với các skill khác');
     ok(/một hành vi một test/i.test(boundary) && boundary.includes('references/anti-patterns.md') && /AGENTS\.md/.test(boundary),
       'AC2.1: mục ranh giới dẫn chiếu quy tắc "một hành vi một test" của AGENTS.md và anti-patterns.md');
     ok(/chỉ khi task TDD `có`/.test(slice(tdd, '## Ranh giới an toàn')), 'AC2.2: engineering-tdd chỉ báo tdd.red/tdd.green cho task TDD `có`');

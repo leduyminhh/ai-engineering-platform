@@ -18,6 +18,13 @@ Ba skill hay bị nhầm với nhau:
 - `workflow-bugfix` là pipeline đủ bước: tái hiện, root cause có người xác nhận, fix tối thiểu, regression, review, commit.
 - `backend-fix` / `frontend-fix` áp bản sửa tối thiểu khi đã có oracle và root cause.
 
+## Ranh giới an toàn
+
+- Log tạm chỉ chèn sau khi ghi mốc `git status --porcelain` và phải gỡ hết trước khi sửa; không ghi secret hay dữ liệu cá nhân vào log.
+- Không xoá, nới hay bỏ qua test để làm xanh; không `sleep` cố định hay tăng timeout để che flaky.
+- Không đọc hay sửa file bí mật; không chạy lệnh tác động môi trường thật; không commit (commit đi qua `git-workflow`).
+- Phát hiện thuộc loại dừng (bảo mật, dữ liệu không đảo ngược, schema DB) thì dừng và hỏi người dùng.
+
 ## Quy trình — bốn pha
 
 1. **Điều tra.** Đọc đủ thông báo lỗi và stack trace. Tái hiện ổn định; chưa tái hiện được thì thu thêm dữ liệu, không đoán.
@@ -57,9 +64,24 @@ Kỹ thuật theo loại lỗi:
 | "Lần trước lỗi này do X" | Có thể đúng. Kiểm lại bằng evidence của lần này. |
 | "Không tái hiện được nên bỏ qua" | Chưa tái hiện được nghĩa là chưa đủ dữ liệu. Thu thêm, không đoán. |
 
-## Ranh giới an toàn
+## Quan hệ với các skill khác
 
-- Log tạm chỉ chèn sau khi ghi mốc `git status --porcelain` và phải gỡ hết trước khi sửa; không ghi secret hay dữ liệu cá nhân vào log.
-- Không xoá, nới hay bỏ qua test để làm xanh; không `sleep` cố định hay tăng timeout để che flaky.
-- Không đọc hay sửa file bí mật; không chạy lệnh tác động môi trường thật; không commit (commit đi qua `git-workflow`).
-- Phát hiện thuộc loại dừng (bảo mật, dữ liệu không đảo ngược, schema DB) thì dừng và hỏi người dùng.
+- **`workflow-bugfix`**: cần sửa lỗi đủ bước có commit (tái hiện, root cause có người xác nhận, fix tối thiểu, regression,
+  review) → dùng workflow đó; khi skill này chạy trong `workflow-bugfix`, cổng của workflow thắng.
+- **`engineering-tdd`**: pha 4 viết test tái hiện đỏ trước theo kỷ luật của skill đó (khi đã cài).
+
+## Verification (trước khi báo hoàn thành)
+
+- Nguyên nhân gốc được nêu bằng evidence, dạng "X là nguyên nhân vì Y" kèm phép kiểm đã chạy.
+- Mọi thay đổi thử và log tạm đã hoàn tác; `git status --porcelain` khớp mốc ghi từ đầu.
+- Người dùng chỉ hỏi nguyên nhân: dừng sau pha 3, báo kết luận kèm đề xuất sửa.
+- Có sửa: test tái hiện đỏ đúng lý do trước khi sửa, xanh sau khi sửa; test hẹp của vùng bị chạm xanh.
+- Không quá 3 lần sửa thất bại; tới lần thứ 3 thì đã dừng và hỏi người dùng.
+
+## Bản đồ tài liệu
+
+- [references/root-cause-tracing.md](references/root-cause-tracing.md): truy ngược từ chỗ nổ về nguồn (pha 1).
+- [references/defense-in-depth.md](references/defense-in-depth.md): phòng thủ nhiều lớp sau khi đã xanh (pha 4, tuỳ chọn).
+- [references/condition-based-waiting.md](references/condition-based-waiting.md): test flaky, lỗi phụ thuộc thời gian.
+- [references/polluter-bisect.md](references/polluter-bisect.md): test chạy riêng qua, chạy chung đỏ; lỗi từ một commit nào đó.
+- [references/llm-failures.md](references/llm-failures.md): lỗi từ ứng dụng gọi LLM.
