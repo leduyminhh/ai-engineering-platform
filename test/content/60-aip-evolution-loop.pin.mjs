@@ -1,5 +1,5 @@
 // Pin: docs/requests/2026-12-07-aip-evolution-loop part 01 — tự rà soát cuối workflow: quy trình, schema và hai prompt của plan-execution.
-// AC kiểm ở nơi khác: AC1.7 và AC2.x (test/evol.test.mjs), AC3.x (90-hooks.contract, 35-artifact-templates.contract), AC6.1 (pack-guard.test).
+// AC kiểm ở nơi khác: AC1.7 và AC2.x (test/evol.test.mjs), AC3.x (90-hooks.contract, 35-artifact-templates.contract), AC6.1 của request aip-evolution-loop (pack-guard.test).
 
 export default async function run({ ok, ctx }) {
   const { fs, path, REPO_ROOT } = ctx;
@@ -72,18 +72,18 @@ export default async function run({ ok, ctx }) {
     }
   }
 
-  // AC6.1: grader nhận hai đầu vào runtime; origin runtime cần cause.id và chỗ trong artifact, không nêu được thì declined_to_judge
-  for (const s of ['Tín hiệu runtime', 'Sự cố trong ledger', '`origin: runtime`', '`cause.id`', '`declined_to_judge`', 'Từ chối của người dùng tự nó không phải sự cố']) {
+  // AC6.1 (runtime-signal-capture): grader nhận hai đầu vào runtime; origin runtime cần cause.id và chỗ trong artifact, không nêu được thì declined_to_judge
+  for (const s of ['Tín hiệu runtime', 'Sự cố trong ledger', '`origin: runtime`', '`cause.id`', '`declined_to_judge`', 'Từ chối của người dùng tự nó không phải sự cố', 'ghi `không quét được`']) {
     ok(grader.includes(s), `AC6.1: aip-grader.md nêu "${s}"`);
   }
 
-  // AC6.2: bước 5 ghi file tạm ngoài repo, chạy --incidents trước grader, xoá file tạm kể cả khi lỗi, ghi G3 không chặn merge
+  // AC6.2 (runtime-signal-capture): bước 5 ghi file tạm ngoài repo, chạy --incidents trước grader, xoá file tạm kể cả khi lỗi, ghi G3 không chặn merge
   for (const s of ['scan <requestDir> --out', 'os.tmpdir()', 'Xoá file tạm sau khi grader trả kết quả, kể cả khi lỗi', '--incidents', 'không chặn merge', '`skipped` không đổi']) {
     ok(selfReview.includes(s), `AC6.2: self-review.md nêu "${s}"`);
   }
 
-  // AC6.3: 0 phiên ghi không tìm thấy transcript; bugfix ghép theo slug bỏ tiền tố fix-
-  for (const s of ['`sessions: 0`', 'ghi `không tìm thấy transcript`', 'slug bỏ tiền tố `fix-`']) {
+  // AC6.3 (runtime-signal-capture): 0 phiên ghi không tìm thấy transcript; bugfix ghép theo slug bỏ tiền tố fix-
+  for (const s of ['`sessions: 0`', 'ghi `không tìm thấy transcript`', 'slug bỏ tiền tố `fix-`', 'không ghi incident nào từ tín hiệu transcript', 'không quét được transcript']) {
     ok(selfReview.includes(s), `AC6.3: self-review.md nêu "${s}"`);
   }
 

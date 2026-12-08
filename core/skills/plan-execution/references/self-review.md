@@ -68,6 +68,7 @@ Mỗi bước có giới hạn riêng, không mở rộng sang bước khác. M�
   in các dòng `Sự cố:` của root và part.
 - Ghi vào thẻ G3 một dòng số liệu: số phiên ghép (`sessions`) và số tín hiệu (`signals`); `sessions: 0` thì ghi `không tìm thấy transcript`.
   Dòng này không là câu hỏi, không chặn merge, `skipped` không đổi.
+- `sessions: 0` thì grader nhận `Tín hiệu runtime` là `không có` và không ghi incident nào từ tín hiệu transcript; dòng `Sự cố:` trong ledger vẫn được chấm. `scan` thoát khác 0 thì thẻ G3 ghi `không quét được transcript (exit <mã>)`, grader nhận `Tín hiệu runtime` là `không quét được`, bước vẫn không chặn và `skipped` không đổi.
 - Một subagent mới, context sạch, theo `references/prompts/aip-grader.md`. Đầu vào: diff cả nhánh, ledger, cảnh báo của
   `check-request`, kết quả bước 1–4, bảng phân loại `evol-taxonomy.json`, và hai đầu vào `Tín hiệu runtime` (file tạm) và `Sự cố trong ledger` (đầu ra `--incidents`).
 - Xoá file tạm sau khi grader trả kết quả, kể cả khi lỗi.

@@ -11,7 +11,7 @@ Phạm vi: chỉ chấm lỗi của aip, tức lỗi của skill, hook, workflow
 - Diff cả nhánh: <đường dẫn file diff>.
 - Ledger: <đường dẫn progress.md của root và từng part>.
 - Cảnh báo của check-request: <đầu ra của check-request.mjs; chỉ là bằng chứng, không tự thành sự cố>.
-- Tín hiệu runtime: <đầu ra JSON của `runtime-signals.mjs scan` (file tạm của bước 5); chỉ là bằng chứng, không tự thành sự cố; `signals` rỗng thì ghi `không có`>.
+- Tín hiệu runtime: <đầu ra JSON của `runtime-signals.mjs scan` (file tạm của bước 5); chỉ là bằng chứng, không tự thành sự cố; `signals` rỗng hoặc `sessions: 0` thì ghi `không có`; `scan` lỗi thì ghi `không quét được`>.
 - Sự cố trong ledger: <đầu ra của `ledger.mjs <requestDir> --incidents`: các dòng `Sự cố:` do agent tự ghi khi nhận sai; `(không có Sự cố)` thì ghi `không có`>.
 - Kết quả bước 1–4 của tự rà soát: <bug nghi ngờ, bug đã sửa, finding của bước 3, kết quả eval>.
 - Bảng phân loại: <thư mục skill plan-execution>/references/evol-taxonomy.json. Chọn loại từ bảng này; không tự đặt loại mới.
