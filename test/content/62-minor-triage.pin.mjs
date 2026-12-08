@@ -51,7 +51,7 @@ export default async function run({ ok, ctx }) {
     const cleared = closed.every(([d, hash]) => {
       const design = read('docs', 'requests', d, 'design.md');
       return openMinors(design).length === 0
-        && design.includes('## Minor còn mở') && design.includes(hash);
+        && /^## Minor còn mở\s*$/m.test(design) && design.includes(hash);
     });
     const w29 = fs.readdirSync(reqs)
       .filter((d) => /^\d{4}-\d{2}-\d{2}-/.test(d) && d.slice(0, 10) >= '2026-12-07')
