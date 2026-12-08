@@ -35,7 +35,7 @@
 - Modify: `core/principles/workflow-output-contract.md`
 - Modify: `core/skills/plan-execution/scripts/result-check.mjs`
 - Modify: `core/skills/plan-execution/references/inline.md`
-- Test: `test/content/aip-report-status.pin.mjs`
+- Test: `test/content/56-result-check.pin.mjs` (sửa, không tạo file mới)
 
 **Interfaces:**
 - Consumes: không có

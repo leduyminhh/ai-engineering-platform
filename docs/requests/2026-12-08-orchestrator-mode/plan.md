@@ -24,7 +24,7 @@ Plan này chia thành năm part trong `parts/`. Mỗi part có plan riêng với
 | `core/principles/workflow-output-contract.md` (mục aip-report) | Đổi `status=complete` thành `status=completed` | 05 |
 | `core/skills/plan-execution/scripts/result-check.mjs` | Bộ `status` của dòng aip-report: `completed \| blocked \| failed` | 05 |
 | `core/skills/plan-execution/references/inline.md` (dòng nói về aip-report) | Đồng bộ chữ `completed` | 05 |
-| `test/content/aip-report-status.pin.mjs` | Pin bộ `status` của aip-report và fixture cũ | 05 |
+| `test/content/56-result-check.pin.mjs` | Sửa fixture và thêm ca status=complete bị từ chối (không tạo file mới) | 05 |
 
 ## Global Constraints
 
