@@ -18,6 +18,8 @@ Soft guidance (no hook). Facts are from the official docs: [prompt-caching](http
 | Execution session (one phase/branch) | orchestrates the subagents of one work package | `sonnet`, chosen at session creation | design-heavy or hard-debug package → `opus` at creation |
 | Root orchestration session | hands work between sessions, batches questions for the user | `opus` | — |
 
+Give `haiku` one Bash command per call: in the `project-rules-audit` report, commands with `&&` were `haiku` 880/1277 (69%), `sonnet` 1739/3104 (56%) and `opus` 268/763 (35%). This is an observed count, not a conclusion about whether the model or the kind of task causes it.
+
 **Choosing a model**
 
 The model and effort defaults below (`opus` → `medium`, `sonnet` → `high`) were correct when written; when a model or Claude Code default changes, re-check them with the `claude-api` skill if it is available.

@@ -41,11 +41,25 @@ tiết từng quy tắc của hook (H1–H6, cách giải đường dẫn) nằm
 | `handoffInject` | boolean | any | bật | `false` thì không nạp `handoff.md`. |
 | `ledgerInject` | boolean | any | bật | `false` thì không nạp đuôi ledger `.aip/runs/*/*/progress.md`. |
 | `resumeWarn` | boolean | any | bật | `false` thì không cảnh báo khi resume/fork phiên nguội. |
+| `bashChainWarn` | boolean | any | bật | `false` thì tắt cảnh báo `&&` mà `guard-bash` thêm vào lệnh Bash (không bao giờ chặn). |
 | `handoffPath` | string | any | tự tìm | File `.md` trong cwd của phiên dùng làm handoff. Trỏ ra ngoài hoặc không phải `.md` thì bị bỏ. |
 | `handoffMaxAgeHours` | number | any | `24` | Tuổi tối đa của handoff và ledger được nạp. |
 | `statusStaleMinutes` | number | any | `30` | Ngưỡng phút im lặng để `aip status` xếp part vào "im lặng quá lâu". |
 
 Tên server MCP là `<server>` hoặc `plugin:<plugin>:<server>`, so khớp phân biệt hoa thường.
+
+## Cảnh báo `&&` trong Bash
+
+`guard-bash` cảnh báo, không bao giờ chặn, khi lệnh Bash nối các bước bằng `&&` ở mức cao nhất (ví dụ `cd x && ls`).
+Cảnh báo được đưa cho model qua `additionalContext` [Unverified: chưa kiểm trên phiên thật], nên không dừng lệnh và không
+hỏi người dùng. Hook chỉ đếm `&&` nằm ngoài nháy, heredoc, `$( )`, `( )` và khối `if`/`for`/`while`/`case`/`{ }` nhiều
+dòng, và bỏ qua `[[ … ]]`; `a || b && c` vẫn được đếm. Heredoc đơn giản (`cat` hoặc `tee` với delimiter có nháy) thì bỏ
+qua thân; heredoc khác thì quét dừng ở dòng mở heredoc, nên lệnh sau nó không được kiểm. Hook im lặng khi đã trả `ask` hoặc
+`deny`, với lệnh dài hơn 20.000 ký tự, và khi có lỗi nội bộ. Chỉ áp cho tool `Bash`, không áp cho PowerShell. Tắt bằng:
+
+```json
+{"bashChainWarn": false}
+```
 
 ## Ba chế độ
 
