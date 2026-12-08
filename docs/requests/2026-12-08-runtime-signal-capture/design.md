@@ -238,6 +238,9 @@ Chép từ `Ruling:` của ledger (ledger nằm trong `.aip/`, không vào nhán
 - Dòng `Sự cố:` của ledger không qua kiểm bí mật khi ghi (`ledger.mjs`) — review cuối
 - `timestamp`, `sessionId`, `tool` xuất nguyên giá trị, không kiểm kiểu (`runtime-signals.mjs`) — review cuối
 - Thông báo lỗi `--out` vẫn ghi "đích là thư mục hay symlink" dù giờ còn từ chối hard link và đích UNC (`runtime-signals.mjs`) — re-review sau review cuối
+- `key-assignment` bỏ lọt giá trị trong nháy chưa đóng, nháy kép thoát và nháy đơn lồng (vd `secret: "unclosed horse battery`): phần sau khoảng trắng lọt ra (`secret-scrub.mjs`) — tự rà soát bước 3
+- `nextPrompt` sau khi bỏ dòng bị `keep` loại có thể lấy câu kept ở xa, không giới hạn khoảng cách và chưa có test cho ca này; nên dừng ở prompt đầu tiên (`runtime-signals.mjs`) — tự rà soát bước 3
+- Hai bug chưa sửa từ lượt quét độc lập: `since` là `T00:00:00Z` (UTC) còn ngày thư mục là ngày địa phương nên người dùng múi giờ dương mất dòng trong vài giờ đầu của ngày request; heuristic câu sửa và tự nhận sai khớp theo chuỗi con (`không phải`, `dừng lại`, `wrong`) nên sinh `correction` giả (`runtime-signals.mjs`) — tự rà soát bước 1
 
 ## Follow-up
 - Bộ lọc bí mật ở `aip-evolve` khi gom cụm (brief đã nêu là follow-up riêng).
