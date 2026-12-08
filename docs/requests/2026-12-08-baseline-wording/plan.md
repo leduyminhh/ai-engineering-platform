@@ -94,3 +94,26 @@
 - [ ] **Step 3:** `npm test` thoát 0 (nếu có test đỏ có sẵn từ trước, chạy lại trên `master` để chứng minh có sẵn, ghi vào báo cáo, không sửa).
 - [ ] **Step 4:** Chạy `grep -n -i -w long AGENTS.md core/agents/AGENTS.template.md`; ghi output (phải không có dòng nào thuộc rule 8; chỉ còn ba dòng không liên quan của Q1) và `Select-String` hay `grep` kiểm hai file baseline giống nhau.
 - [ ] **Step 5:** Commit qua `core:git-workflow`, header `chore(core): bump core version for baseline wording`.
+
+### Task 4: Tích hợp master và sửa finding review cuối
+Thêm sau review cuối (finding major: master đã bump core 1.40.3, backend 1.18.1, frontend 1.18.10 trùng số của nhánh); người dùng chọn "Merge master vào nhánh" ở G3.
+
+**Kind:** TOOLING
+**TDD:** không — siết assertion trên nội dung đã đúng, kiểm bằng cách chạy contract xanh rồi thử đảo nội dung template trong thư mục tạm
+**Phủ AC:** AC1.1, AC2.1, AC3.1
+**Files:**
+- Modify: `core/.manifest.json`
+- Modify: `plugins/backend/.manifest.json`
+- Modify: `plugins/frontend/.manifest.json`
+- Modify: `plugins/_versions.lock.json`
+- Test: `test/contract/30-templates.contract.mjs`
+
+**Interfaces:**
+- Consumes: đỉnh `master` hiện tại (merge vào nhánh, không đổi master)
+- Produces: version core, backend, frontend cao hơn master; lock khớp build; assertion AC2.1 chặt hơn
+
+- [ ] **Step 1:** `git merge --no-ff --no-commit master` trên `feature/baseline-wording`; conflict chỉ ở `plugins/_versions.lock.json` thì lấy bản của master rồi sinh lại ở Step 3; conflict ở file khác thì dừng và hỏi.
+- [ ] **Step 2:** Bump patch một mức so với `master` (không tự cộng từ số cũ): core, backend, frontend.
+- [ ] **Step 3:** `npm run build`, `node cli/lib/versions.mjs --lock`, rồi commit merge qua `core:git-workflow` với `commit -F`.
+- [ ] **Step 4:** Siết assertion AC2.1 của `30-templates.contract.mjs` trong khối 5e: đọc mục `## Skill` bằng `sectionOf`, cấm `principles` (cả `core:principles`) trong mục đó; sửa comment của assertion rule 8 nêu lý do theo design (rule cũ cấm `&&` mà không nêu cách thay, báo cáo project-rules-audit C5b), không khẳng định hành vi cwd của Bash tool.
+- [ ] **Step 5:** Chạy `node test/validate.mjs` (cwd là repo git trống) và 16 bước còn lại của `npm test`; commit qua `core:git-workflow`, header `test(templates): scope AC2.1 assertion to the Skill section`.
