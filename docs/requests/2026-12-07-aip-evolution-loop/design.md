@@ -1,6 +1,6 @@
 # Thiết kế: Vòng tiến hoá aip từ lỗi thật của các project
 - Ngày: 2026-12-07
-- Trạng thái: in-progress — part 01 đã merge 07ac162d, part 02 đang làm
+- Trạng thái: merged 900d4250
 - Requirement: [requirement.md](requirement.md)
 
 ## Vấn đề và lý do
