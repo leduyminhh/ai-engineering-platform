@@ -36,7 +36,7 @@ Một lượt đọc `plan.md` trước Task 1, ghi kết quả vào ledger bằ
    `Task <n>: start (base <hash>)` (`<hash>` = BASE); dòng này cho `aip status` biết task đang chạy và là mốc để dựng lại BASE.
 2. **Cắt brief**: `node <thư mục skill plan-execution>/scripts/task-brief.mjs <plan.md> <n>` ghi `task-<n>-brief.md` vào workspace `.aip/` của plan và in đường
    dẫn. Brief là nguyên văn mục `### Task <n>`; không tóm tắt lại, không chép nội dung task vào context của session chính.
-3. **Giao việc** theo `kind` (chuỗi agent: `engineering-plan-writing`) bằng mẫu `prompts/implementer.md`. Prompt giao việc
+3. **Giao việc** theo `kind` (chuỗi agent: [kinds.md](kinds.md)) bằng mẫu `prompts/implementer.md`. Prompt giao việc
    chỉ gồm một dòng bối cảnh, đường dẫn brief, `Produces` của task trước mà task này dùng, và model; không dán lịch sử
    hội thoại. Task `DOCS` giao `general-purpose` với `model: haiku`; task `TOOLING` do session chính tự làm theo brief, rồi ghi báo cáo `task-<n>-report.md` dạng `agent_result` (`status`, `summary`,
    `changes`, `validation`; task TDD `có` thêm `tdd.red`/`tdd.green`) vào cùng thư mục workspace `.aip/` với brief. Mỗi mục `changes.added/modified/deleted` là đúng một đường dẫn tương đối, không chú thích, không glob, không commit hash; mô tả đưa vào `summary` (contract, mục "Khoá bỏ được").

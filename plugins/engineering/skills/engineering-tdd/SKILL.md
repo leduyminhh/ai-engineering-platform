@@ -1,8 +1,8 @@
 ---
 name: engineering-tdd
-description: "Kỷ luật TDD, gọi trước khi viết code cho hàm hoặc hành vi mới: test đỏ đúng lý do trước, code tối thiểu để xanh, rồi refactor. Dùng khi người dùng muốn \"thêm hàm mới vào file\", \"thêm xử lý mới cho module\", \"làm theo TDD\", \"viết test trước\". Không dùng khi chỉ cần chiến lược hoặc độ phủ test cho code đã có → backend-testing, sửa lỗi hành vi đã có end-to-end → workflow-bugfix."
-order: 10
-title: "TDD — test đỏ đúng lý do trước, code tối thiểu, rồi refactor (skill dùng chung)"
+description: "Kỷ luật TDD, gọi trước khi viết code cho hàm, hành vi hoặc tính năng mới: test đỏ đúng lý do trước, code tối thiểu để xanh, rồi refactor. Dùng khi người dùng muốn \"thêm hàm mới vào file\", \"thêm xử lý mới cho module\", \"làm theo TDD\", \"red-green-refactor\", \"viết test trước\". Không dùng khi chỉ cần chiến lược hoặc độ phủ test cho code đã có → backend-testing, sửa lỗi hành vi đã có end-to-end → workflow-bugfix."
+order: 7
+title: "[Khi code] TDD — test đỏ đúng lý do trước, code tối thiểu, rồi refactor"
 runsIn: execute
 invoke: per-request
 argument-hint: "[hành vi hoặc AC cần làm theo TDD]"
@@ -15,6 +15,14 @@ chưa chứng minh được nó đo đúng thứ cần đo.
 
 Skill này là kỷ luật làm việc, không phải chiến lược test: chọn tầng test, độ phủ, characterization cho code cũ thuộc
 `backend-testing` / `frontend-testing`.
+
+## Ranh giới an toàn
+
+- Không sửa, xoá hay nới test để làm xanh; không sửa code production chỉ để test xanh sai lý do.
+- Không dùng `sleep` cố định, không phụ thuộc thứ tự test, thời gian thực hay mạng thật.
+- Báo `tdd: { red, green }` chỉ khi task TDD `có` trong vòng task, đúng định dạng của contract đầu ra (`core:principles`);
+  ngoài đó ghi cùng evidence (lệnh, exit code) vào `validation`. Skill này không đổi định dạng của contract.
+- Không commit và không chạy lệnh tác động môi trường; commit do bước điều phối đảm nhiệm.
 
 ## Quy trình — đỏ, xanh, refactor
 
@@ -53,10 +61,21 @@ TDD không có nghĩa là nhiều test hơn. Quy tắc của `AGENTS.md` vẫn �
 [references/anti-patterns.md](references/anti-patterns.md). Một review nói "coverage có thể rộng hơn" là mức minor, không tự
 thành việc thêm test.
 
-## Ranh giới an toàn
+## Quan hệ với các skill khác
 
-- Không sửa, xoá hay nới test để làm xanh; không sửa code production chỉ để test xanh sai lý do.
-- Không dùng `sleep` cố định, không phụ thuộc thứ tự test, thời gian thực hay mạng thật.
-- Báo `tdd: { red, green }` chỉ khi task TDD `có` trong vòng task, đúng định dạng của contract đầu ra (`core:principles`);
-  ngoài đó ghi cùng evidence (lệnh, exit code) vào `validation`. Skill này không đổi định dạng của contract.
-- Không commit và không chạy lệnh tác động môi trường; commit do bước điều phối đảm nhiệm.
+- **`backend-testing`** / **`frontend-testing`**: cần chiến lược test, chọn tầng, độ phủ hay characterization cho code đã có
+  → dùng skill đó.
+- **`workflow-bugfix`**: sửa lỗi hành vi đã có end-to-end → dùng workflow đó.
+- **`engineering-debugging`**: lỗi chưa rõ nguyên nhân → điều tra bằng skill đó trước; pha sửa của nó viết test tái hiện đỏ
+  theo kỷ luật của skill này.
+
+## Verification (trước khi báo hoàn thành)
+
+- Mỗi hành vi mới có một test đã chạy và đỏ đúng lý do trước khi viết code; ghi lệnh, exit code, thông báo lỗi.
+- Cùng lệnh đó chạy lại xanh; test hẹp của vùng bị chạm xanh; sau refactor vẫn xanh.
+- Sửa bug: tạm vô hiệu hoá đúng đoạn vừa sửa thì test đỏ lại, khôi phục thì xanh.
+- Ngoại lệ bỏ bước đỏ (nếu có) đã được người dùng đồng ý.
+
+## Bản đồ tài liệu
+
+- [references/anti-patterns.md](references/anti-patterns.md): anti-pattern khi viết test theo TDD.

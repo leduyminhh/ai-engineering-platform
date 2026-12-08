@@ -20,13 +20,13 @@ lượt 2 tách task, ghi `tasks.md` cùng thư mục `requirement.md`, trả b�
 ## Bước 4 — Plan trỏ tới ID task
 
 `plan.md` không chia lại task: mỗi task của plan trỏ ID task của `tasks.md` (`engineering-plan-writing`, mục "Quan hệ
-với tasks.md").
+với các skill khác").
 
 ## Bước 5 — Vòng task trỏ tới ID task
 
 `plan-execution` chạy từng task của `plan.md`; mỗi task trỏ ID task của `tasks.md`, nên agent nhận "task `<ID>` trong
-`tasks.md`" cùng brief của task trong `plan.md`. `**Kind:**` của task quyết định agent (bảng "Kind và chuỗi agent" của
-`engineering-plan-writing`): `BE` → `backend-implementer`, `FE-UI` → `frontend-implementer` rồi `frontend-test-writer`,
+`tasks.md`" cùng brief của task trong `plan.md`. `**Kind:**` của task quyết định agent (bảng ở `references/kinds.md` của
+`plan-execution`): `BE` → `backend-implementer`, `FE-UI` → `frontend-implementer` rồi `frontend-test-writer`,
 `FE-INT` → `frontend-data-integrator`, `E2E` → `frontend-e2e-test-writer`. Task xong (`Task <n>: complete` trong ledger) thì
 session chính cập nhật cột Trạng thái của `tasks.md`. Plan không chứa task `CT`/`DB` (đã xử lý ở Bước 2–3): task `CT`
 của `tasks.md` xong khi đạt Gate Bước 3, task `DB` chạy qua skill `data-db-migration` ngoài workflow (chưa áp → dừng như

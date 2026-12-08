@@ -1,8 +1,8 @@
 ---
 name: engineering-repo-audit
-description: "Soát toàn repo chỉ đọc: xếp hạng điểm nóng, đọc có giới hạn, trả finding xếp hạng có file:line và phần chưa soát. Dùng khi người dùng muốn \"audit repo\", \"soát toàn bộ codebase\", \"tìm rủi ro trong repo\", \"xếp hạng điểm nóng\", \"repo health check\". Không dùng khi chỉ review diff/PR → backend-code-review; quét tool hoặc OWASP → engineering-quality-gate; kiểm quy ước đặt tên → engineering-convention-enforce."
-order: 9
-title: "Repo Audit — soát toàn repo chỉ đọc, xếp hạng điểm nóng và rủi ro có evidence"
+description: "Soát toàn repo chỉ đọc: xếp hạng điểm nóng (file hay sửa mà thiếu test, chỗ chậm, lỗi logic, bug tiềm ẩn), trả finding có file:line, việc làm trước, phần chưa soát. Dùng khi người dùng muốn \"audit repo\", \"soát tổng thể codebase\", \"tìm rủi ro trong repo\", \"xếp hạng điểm nóng\", \"repo health check\". Không dùng khi chỉ review diff/PR → backend-code-review; quét tool hoặc OWASP → engineering-quality-gate; kiểm đặt tên → engineering-convention-enforce."
+order: 13
+title: "[Project có sẵn] Repo Audit — soát toàn repo chỉ đọc, xếp hạng điểm nóng và rủi ro có evidence"
 runsIn: execute
 invoke: per-request
 argument-hint: "[thư mục gốc | phạm vi]"
@@ -50,7 +50,7 @@ việc chuyên trách sang các skill đó.
 4. **Báo cáo** theo [references/audit-report-template.md](references/audit-report-template.md): phạm vi và phần chưa soát,
    bảng finding xếp hạng, ba việc nên làm trước, định tuyến.
 
-## Định tuyến sau audit
+## Quan hệ với các skill khác
 
 | Phát hiện | Chuyển sang |
 |---|---|

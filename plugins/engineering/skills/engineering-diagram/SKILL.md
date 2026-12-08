@@ -1,8 +1,8 @@
 ---
 name: engineering-diagram
 description: "Chọn đúng loại diagram trước rồi sinh nguồn PlantUML renderable, đánh dấu [giả định] cho phần suy đoán; chỉ ghi vào docs/diagram/ khi người dùng xác nhận. Dùng khi người dùng muốn \"vẽ diagram\", \"sinh sơ đồ\", \"PlantUML\", \"sequence diagram\", \"ERD\". Không dùng khi cần viết cả spec yêu cầu → engineering-spec-writing."
-order: 3
-title: "Diagram — chọn đúng loại rồi sinh PlantUML renderable"
+order: 4
+title: "[Đặc tả] Diagram — chọn đúng loại rồi sinh PlantUML renderable"
 runsIn: execute
 invoke: per-request
 ---
@@ -46,6 +46,10 @@ chỉ ghi file khi người dùng **xác nhận**.
    nêu path + mục đích + tóm tắt, chờ **xác nhận** rồi mới ghi (protected path).
 5. **Ghi chú render (khi cần).** Nếu người dùng hỏi cách xem: nêu cách render (PlantUML server / `java -jar
    plantuml.jar diagram.puml` / `-tsvg`). Không khẳng định đã render nếu chưa chạy.
+
+## Quan hệ với các skill khác
+
+- **`engineering-spec-writing`**: cần viết cả spec yêu cầu → dùng skill đó; khi spec cần flow/ERD/sequence/kiến trúc thì gọi skill này để sinh hình rồi nhúng vào spec.
 
 ## Verification (trước khi báo hoàn thành)
 

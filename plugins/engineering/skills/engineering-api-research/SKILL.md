@@ -1,8 +1,8 @@
 ---
 name: engineering-api-research
 description: "Nghiên cứu API ngoài từ tài liệu gốc, thử script chỉ đọc, rồi ghi file facts có nhãn nguồn và ngày đọc. Dùng khi người dùng muốn \"tra docs API ngoài\", \"tài liệu hạn mức, xác thực, mã lỗi của dịch vụ\", \"thử API chỉ đọc\". Không dùng khi cần viết spec yêu cầu → engineering-spec-writing; chọn phương án → engineering-adr."
-order: 14
-title: "API Research — nghiên cứu dịch vụ ngoài + ghi file facts có nhãn nguồn"
+order: 2
+title: "[Đặc tả] API Research — nghiên cứu dịch vụ ngoài + ghi file facts có nhãn nguồn"
 runsIn: plan
 invoke: per-request
 argument-hint: "[API hoặc dịch vụ cần tìm hiểu]"
@@ -16,6 +16,21 @@ trí nhớ hay bài viết cũ.
 
 Skill này **chỉ nghiên cứu và ghi sự thật**. Không chọn phương án (→ `engineering-adr`), không viết yêu cầu
 (→ `engineering-spec-writing`), không viết code sản phẩm. Spike chỉ là script hoặc test nhỏ để kiểm một khẳng định.
+
+## Ranh giới an toàn
+
+- **Không gọi API tính tiền hoặc ghi dữ liệu thật khi chưa được duyệt.** Spike mặc định chỉ dùng đường chỉ đọc, môi
+  trường thử (sandbox, test mode) hoặc dữ liệu giả. Cần gọi đường có phí, đường ghi hay tài khoản thật thì hỏi người
+  dùng, nêu chi phí ước tính và dữ liệu nào bị đụng; chưa có lời duyệt rõ ràng thì ghi `[Unverified]`.
+- **Không đưa khoá thật vào file facts**, lệnh chạy lại, log hay báo cáo: khoá, token, cookie, URL có chữ ký. Lệnh chạy
+  lại dùng biến môi trường hoặc placeholder (`<API_KEY>`); output dán vào facts phải che trước khi lưu.
+- Khoá cho spike do người dùng tự cấp và tự nhập qua kênh của họ; không tạo tài khoản dịch vụ, không đăng ký thay.
+- Không đánh dấu `[Verified]` cho khẳng định chưa có nguồn hoặc kết quả chạy trong lượt này. Ngôn ngữ đo được; không
+  viết "đảm bảo", "không bao giờ" khi nguồn không nói vậy.
+- Không tải hay chạy mã từ nguồn không tin cậy để "thử cho biết"; thư viện cần thử thì cài đúng phiên bản dự án khai
+  báo hoặc phiên bản ghi trong facts.
+- Spike không vào nhánh sản phẩm trừ khi người dùng yêu cầu; skill này không sửa code sản phẩm.
+- Con người duyệt file facts trước khi spec hoặc ADR dùng nó làm nguồn.
 
 ## Quy trình — từ câu hỏi đến file facts
 
@@ -54,21 +69,6 @@ File facts đặt ở thư mục request (`docs/requests/<ngày>-<slug>/facts.md
 request thì đặt theo quy ước tài liệu của project và nêu đường dẫn trong báo cáo. Spec và ADR sau đó **link** tới dòng
 facts, không chép lại số liệu.
 
-## Ranh giới an toàn
-
-- **Không gọi API tính tiền hoặc ghi dữ liệu thật khi chưa được duyệt.** Spike mặc định chỉ dùng đường chỉ đọc, môi
-  trường thử (sandbox, test mode) hoặc dữ liệu giả. Cần gọi đường có phí, đường ghi hay tài khoản thật thì hỏi người
-  dùng, nêu chi phí ước tính và dữ liệu nào bị đụng; chưa có lời duyệt rõ ràng thì ghi `[Unverified]`.
-- **Không đưa khoá thật vào file facts**, lệnh chạy lại, log hay báo cáo: khoá, token, cookie, URL có chữ ký. Lệnh chạy
-  lại dùng biến môi trường hoặc placeholder (`<API_KEY>`); output dán vào facts phải che trước khi lưu.
-- Khoá cho spike do người dùng tự cấp và tự nhập qua kênh của họ; không tạo tài khoản dịch vụ, không đăng ký thay.
-- Không đánh dấu `[Verified]` cho khẳng định chưa có nguồn hoặc kết quả chạy trong lượt này. Ngôn ngữ đo được; không
-  viết "đảm bảo", "không bao giờ" khi nguồn không nói vậy.
-- Không tải hay chạy mã từ nguồn không tin cậy để "thử cho biết"; thư viện cần thử thì cài đúng phiên bản dự án khai
-  báo hoặc phiên bản ghi trong facts.
-- Spike không vào nhánh sản phẩm trừ khi người dùng yêu cầu; skill này không sửa code sản phẩm.
-- Con người duyệt file facts trước khi spec hoặc ADR dùng nó làm nguồn.
-
 ## Dấu hiệu đang tự biện minh
 
 | Ý nghĩ | Thực tế |
@@ -79,6 +79,11 @@ facts, không chép lại số liệu.
 | "Dán nguyên phản hồi vào facts cho đủ bằng chứng" | Che khoá và dữ liệu cá nhân, cắt phần liên quan; facts không phải nơi lưu log. |
 | "Link này đủ rồi, khỏi ghi ngày đọc" | Docs đổi theo thời gian; không có ngày đọc thì không biết còn đúng không. |
 
+## Quan hệ với các skill khác
+
+- **`engineering-spec-writing`**: cần viết spec yêu cầu → dùng skill đó; spec link tới dòng facts, không chép lại số liệu.
+- **`engineering-adr`**: cần chọn phương án → dùng skill đó; ADR link tới dòng facts.
+
 ## Verification (trước khi báo hoàn thành)
 
 - [ ] Mỗi câu hỏi ở bước 1 có dòng facts tương ứng hoặc được nêu rõ là chưa trả lời được.
@@ -86,3 +91,7 @@ facts, không chép lại số liệu.
 - [ ] Không có khoá, token hay dữ liệu cá nhân trong file facts và báo cáo.
 - [ ] Không có lệnh gọi tính tiền hoặc ghi dữ liệu thật nào chưa được duyệt.
 - [ ] Báo cáo nêu dòng `[Inference]`/`[Unverified]` mà quyết định kế tiếp dựa vào.
+
+## Bản đồ tài liệu
+
+- [references/facts.template.md](references/facts.template.md): khung file facts (nhãn, nguồn, ngày đọc, lệnh chạy lại).

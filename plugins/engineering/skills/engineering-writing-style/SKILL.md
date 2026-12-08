@@ -1,8 +1,8 @@
 ---
 name: engineering-writing-style
-description: "Soạn hoặc viết lại văn bản cho người đọc theo giọng tự nhiên: bỏ cụm sáo rỗng của văn AI, giữ nguyên nghĩa, số liệu, thuật ngữ; phủ tiếng Việt và tiếng Anh. Dùng khi người dùng muốn \"viết lại cho tự nhiên\", \"bỏ văn AI\", \"humanize\", \"sửa văn phong\", \"soạn README/PR cho tự nhiên\". Không dùng khi cần gom lịch sử git thành release notes → engineering-release-notes; cần làm rõ yêu cầu và viết spec → engineering-spec-writing."
-order: 13
-title: "Writing Style — soạn và viết lại văn bản cho người đọc"
+description: "Soạn hoặc viết lại bài viết cho người đọc theo giọng tự nhiên như người viết: bỏ cụm sáo rỗng kiểu AI, giữ nguyên nghĩa, số liệu, thuật ngữ; phủ tiếng Việt và tiếng Anh. Dùng khi người dùng muốn \"viết lại cho tự nhiên\", \"bỏ văn AI\", \"humanize\", \"sửa văn phong\", \"soạn README/PR cho tự nhiên\". Không dùng khi cần gom lịch sử git thành release notes → engineering-release-notes; cần làm rõ yêu cầu và viết spec → engineering-spec-writing."
+order: 14
+title: "[Viết] Writing Style — soạn và viết lại văn bản cho người đọc"
 runsIn: execute
 invoke: per-request
 ---
@@ -18,6 +18,16 @@ Hai chế độ:
 - **Soạn mới:** agent tự viết README, docs, mô tả PR, release notes, body commit hay câu trả lời chat. Viết thẳng
   theo quy tắc dưới đây; nháp xong thì tự dò theo bảng và dấu hiệu cấu trúc.
 - **Viết lại:** có sẵn một bản và người dùng nhờ sửa văn phong. Giữ nghĩa, chỉ đổi cách diễn đạt.
+
+## Ranh giới an toàn
+
+- Không thêm, không bớt thông tin; không đổi nghĩa, số, ngày, tên riêng, thuật ngữ kỹ thuật.
+- Không sửa code block, inline code, URL, đường dẫn, trích dẫn.
+- Loại "không cần" trong `references/scope.md`: agent không tự áp. Người dùng yêu cầu rõ thì nêu rủi ro một dòng
+  rồi làm theo yêu cầu.
+- Script chỉ để tự soát, không phải cổng chặn: danh sách cụm cố định nên bỏ sót văn AI không dùng cụm trong
+  bảng và có thể báo nhầm cụm đúng nghĩa. Fence code không đóng được coi là code đến hết file. Indented code block (thụt 4, không fence, ngoài list) bị quét như văn xuôi.
+- Không tự viết lại văn bản của người dùng khi họ không yêu cầu.
 
 ## Quy trình
 
@@ -35,20 +45,22 @@ Hai chế độ:
 5. **Tự soát.** Khi viết lại, so bản mới với bản gốc: nghĩa, số liệu, ngày, tên, thuật ngữ kỹ thuật không đổi;
    không thêm hay bớt thông tin. Khi soạn mới, đối chiếu với nguồn của nội dung (diff, kết quả chạy, yêu cầu).
 
-## Ranh giới an toàn
-
-- Không thêm, không bớt thông tin; không đổi nghĩa, số, ngày, tên riêng, thuật ngữ kỹ thuật.
-- Không sửa code block, inline code, URL, đường dẫn, trích dẫn.
-- Loại "không cần" trong `references/scope.md`: agent không tự áp. Người dùng yêu cầu rõ thì nêu rủi ro một dòng
-  rồi làm theo yêu cầu.
-- Script chỉ để tự soát, không phải cổng chặn: danh sách cụm cố định nên bỏ sót văn AI không dùng cụm trong
-  bảng và có thể báo nhầm cụm đúng nghĩa. Fence code không đóng được coi là code đến hết file. Indented code block (thụt 4, không fence, ngoài list) bị quét như văn xuôi.
-- Không tự viết lại văn bản của người dùng khi họ không yêu cầu.
-
 ## Đầu ra
 
 Chỉ trả văn bản đã viết, không lời dẫn. Khi sửa trực tiếp một file, báo số cụm đã bỏ và cụm còn giữ vì
 đúng nghĩa.
+
+## Quan hệ với các skill khác
+
+- **`engineering-release-notes`**: cần gom lịch sử git thành changelog/release notes → dùng skill đó; hai skill dùng chung
+  quy tắc văn phong, mục "Văn phong & trình bày" của skill đó vẫn giữ nguyên.
+- **`engineering-spec-writing`**: cần làm rõ yêu cầu và viết spec → dùng skill đó.
+
+## Verification (trước khi báo hoàn thành)
+
+- Văn bản nằm trong file: đã chạy `scan-style.mjs`; cụm còn lại đều là cụm dùng đúng nghĩa.
+- Viết lại: nghĩa, số liệu, ngày, tên, thuật ngữ kỹ thuật không đổi; không thêm hay bớt thông tin so với bản gốc.
+- Soạn mới: nội dung khớp nguồn (diff, kết quả chạy, yêu cầu).
 
 ## Bản đồ tài liệu
 

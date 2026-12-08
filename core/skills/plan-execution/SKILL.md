@@ -18,8 +18,8 @@ làm (trừ chế độ inline, xem `references/inline.md`), kết quả trả t
 thật): một task duy nhất, task id `1`; phạm vi fullstack → hai task, `1` là `BE` rồi `2` là phía FE. Ledger vẫn ghi để làm
 tiếp được.
 
-Skill chỉ **điều phối**. `kind` của task và chuỗi agent tương ứng do `engineering-plan-writing` định nghĩa (bảng
-"Kind và chuỗi agent" trong `references/plan-structure.md` của skill đó) — không lặp lại ở đây.
+Skill chỉ **điều phối**. `kind` của task và chuỗi agent tương ứng theo bảng ở [references/kinds.md](references/kinds.md);
+`engineering-plan-writing` (khi đã cài) ghi `**Kind:**` theo cùng bảng.
 
 ## Quy trình
 
@@ -123,6 +123,7 @@ không cần khai báo model riêng cho từng task.
 - [references/inline.md](references/inline.md): chế độ inline, session chính tự thực thi plan; dòng ledger inline cần `tests: <lệnh> exit 0`.
 - [references/orchestrator.md](references/orchestrator.md): chế độ điều phối part (phiên gốc chia part, giao worker, thu bằng `scripts/dispatch.mjs`, chọn bước kế).
 - [references/finish.md](references/finish.md): kết thúc nhánh.
+- [references/minor-triage.md](references/minor-triage.md): phân loại minor lúc kết thúc nhánh (bỏ, sửa ngay, gộp follow-up), bước 1 của finish.md.
 - [references/self-review.md](references/self-review.md): tự rà soát cuối workflow (bước 4b của finish.md): năm bước, thẻ G3, sự cố tự động, ghi sau xác nhận.
 - [references/evol-schema.md](references/evol-schema.md): schema `evol.jsonl`, ràng buộc của `evol.mjs validate`, ba lệnh `measure`/`validate`/`append`.
 - [references/model-routing.md](references/model-routing.md): chi tiết Model and session routing của baseline (chọn model và effort, xoay phiên, nhắn giữa phiên, monitoring, phiên dài).

@@ -1,8 +1,8 @@
 ---
 name: engineering-adr
 description: "Điều phối một quyết định kiến trúc/thiết kế rồi ghi thành ADR theo MADR 4.0 vào docs/decisions/, kèm phương án và đánh đổi; con người chốt Status. Dùng khi người dùng muốn \"viết ADR\", \"ghi quyết định kiến trúc\", \"architecture decision record\", \"chọn phương án\", \"lưu lý do quyết định\". Không dùng khi cần đặc tả yêu cầu tính năng → engineering-spec-writing."
-order: 5
-title: "ADR — điều phối quyết định kiến trúc + ghi architecture decision record"
+order: 3
+title: "[Đặc tả] ADR — điều phối quyết định kiến trúc + ghi architecture decision record"
 runsIn: plan
 invoke: per-request
 argument-hint: "[quyết định cần chốt]"
@@ -70,6 +70,14 @@ người giữ chốt: **duyệt và chốt Status** trước khi ADR được c
    **đánh số đúng nối tiếp** + link spec/contract/data-model đúng; đặt đúng `docs/decisions/`; tiếng Việt có
    dấu. Nêu rõ phần còn thiếu (fail-loud); **con người duyệt và chốt Status**.
 
+## Quan hệ với các skill khác
+
+- **`engineering-spec-writing`** (cùng plugin) tạo spec ở `docs/requests/` và link tới ADR. Khi spec chạm một
+  quyết định lớn → dùng skill NÀY để ghi ADR, rồi link hai chiều (spec ↔ ADR). Skill này lo **phần quyết định +
+  lý do**; spec lo **phần yêu cầu tính năng**.
+- **`engineering-diagram`** (cùng plugin): cần minh hoạ phương án/kiến trúc trong ADR (so sánh, sequence, thành
+  phần) → dùng skill diagram sinh PlantUML renderable rồi nhúng/liên kết; skill này không tự vẽ diagram.
+
 ## Verification (trước khi báo hoàn thành)
 
 - Đã nạp context, quét `docs/decisions/` và xác định số ADR kế tiếp + quyết định cần ghi; suy đoán đánh dấu
@@ -79,14 +87,6 @@ người giữ chốt: **duyệt và chốt Status** trước khi ADR được c
 - Hệ quả ghi **cả tiêu cực + residual risk**; ngôn ngữ đo được, không tuyên bố tuyệt đối.
 - `Status` đặt đúng (Proposed khi chưa chốt); link spec/contract/data-model có khi liên quan.
 - Tiếng Việt còn nguyên dấu; **con người duyệt và chốt Status** (skill không tự chốt quyết định lớn).
-
-## Quan hệ với các skill khác
-
-- **`engineering-spec-writing`** (cùng plugin) tạo spec ở `docs/requests/` và link tới ADR. Khi spec chạm một
-  quyết định lớn → dùng skill NÀY để ghi ADR, rồi link hai chiều (spec ↔ ADR). Skill này lo **phần quyết định +
-  lý do**; spec lo **phần yêu cầu tính năng**.
-- **`engineering-diagram`** (cùng plugin): cần minh hoạ phương án/kiến trúc trong ADR (so sánh, sequence, thành
-  phần) → dùng skill diagram sinh PlantUML renderable rồi nhúng/liên kết; skill này không tự vẽ diagram.
 
 ## Bản đồ tài liệu
 

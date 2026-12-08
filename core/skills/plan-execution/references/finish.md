@@ -20,8 +20,8 @@ nhánh về trạng thái người dùng có thể quyết định, không tự 
    nhánh, nên mọi `Ruling:` đổi hay bổ sung quyết định của design và mọi số đo mà quyết định dựa vào (kèm lệnh chạy lại)
    được chép vào `design.md` ở bước này; comment trong code không trỏ tới ledger.
    Chép minor: lấy bằng `node <thư mục skill plan-execution>/scripts/ledger.mjs <plan.md gốc> --minors`, chép mọi
-   `minor (deferred)` vào mục `## Minor còn mở` của `design.md` (mục tuỳ chọn trong template: bỏ khi ledger không có minor; có minor thì chép là bắt buộc), giữ `— task <n>` ở mỗi dòng và thêm
-   `(đã sửa <hash>)` cho minor đã sửa ở vòng review cuối, với `<hash>` là commit sửa lấy từ `git log` của nhánh; ledger git-ignore nên không chép thì mất.
+   `minor (deferred)` vào `design.md` giữ `— task <n>` ở mỗi dòng; ledger git-ignore nên không chép thì mất. Phân loại từng minor
+   theo `references/minor-triage.md` (`bỏ`, `sửa ngay`, `gộp follow-up`): các mục `sửa ngay` gom vào một commit `fix(...)` trước full suite bước 4, tối đa 10 mục mỗi commit (xem `references/minor-triage.md`), với hash lấy từ `git log`. Chép các minor đã phân loại vào mục `## Minor đã phân loại (<yyyy-mm-dd>)`, dòng `— task <n> — <kết quả>`; minor chưa phân loại xong thì tạm để ở `## Minor còn mở`, mục này bỏ khi rỗng. `(đã sửa <hash>)` luôn đứng cuối dòng, sau `— task <n>` (W29 chỉ coi mục xong khi hậu tố ở cuối dòng).
    Soát docs lỗi thời: `CLAUDE.md` (phần ngoài khối baseline do `aip init` quản lý), `README.md`/`README_VI.md` và
    `project-knowledge/*` đối chiếu với điều design đổi (kiến trúc, lệnh, cấu trúc thư mục, file được nhắc mà không còn
    tồn tại); câu lệch thì sửa ngay ở bước này.
@@ -39,7 +39,7 @@ nhánh về trạng thái người dùng có thể quyết định, không tự 
    docs/requests/<ngày>-<slug>/`, kèm `--base <nhánh gốc>` để W7 chỉ tính test thêm trong nhánh và W13 kiểm spec sống). Cảnh báo nào còn lại phải sửa hoặc ghi vào
    `remaining_risks`; không xoá mục `**Files:**` hay test để làm cảnh báo biến mất. W25 (request còn `in-progress` mà nhánh nêu tên không phải nhánh hiện tại và blob HEAD của `design.md`
    đã mang đúng dòng Trạng thái đó, thường do merge tay sau khi giữ nguyên) và W26 (ADR còn `Proposed` khi request đã merged hoặc W25 báo) là
-   việc của người dùng: đặt `merged <hash>` và xoá plan, hoặc người chốt Status theo `engineering-adr`; chưa xử lý thì ghi
+   việc của người dùng: đặt `merged <hash>` và xoá plan, hoặc người chốt Status theo `engineering-adr` (khi đã cài); chưa xử lý thì ghi
    vào `remaining_risks`.
 4. **Full suite** của mọi component bị chạm và component phụ thuộc vào chúng, chạy một lần, chọn theo component chứ không
    theo từng test. Lệnh lấy từ `project-knowledge/quality-bar.md`, mục `## Lệnh kiểm`: các dòng có `Phạm vi` trùng component bị chạm hoặc `toàn project`; component là thư mục chứa file build của file đã đổi (monorepo: `be`, `fe` hoặc tên module), cùng cách `references/quality-bar-setup.md` đặt `Phạm vi`. File thiếu, hoặc không dòng nào khớp: dò theo `references/quality-bar-setup.md`, ghi lệnh dò được vào evidence, không hỏi và không ghi đè hay thêm dòng vào file. Nếu thay đổi cần bước phát hành theo quy ước dự án (bump version, cập nhật lock), làm trước lần chạy
@@ -56,7 +56,7 @@ nhánh về trạng thái người dùng có thể quyết định, không tự 
    `git remote`: kết quả rỗng thì repo chưa có remote, lựa chọn push + PR ghi "không khả dụng: repo chưa có remote" và
    không gợi ý lệnh `git push`.
 7. **G3.** Theo `ask-user.md`: mở diff cả nhánh ở pane diff trước, rồi hỏi bằng lựa chọn bấm được (`mergeLocal: true`: Duyệt / Sửa thêm / Giữ nguyên; thiếu khoá: 3 lựa chọn bên dưới), không chỉ viết câu hỏi bằng chữ. Thẻ G3 hiện người duyệt phụ của `Người duyệt diff G3` (nếu có) cạnh người dùng, chỉ để hiển thị; quyền duyệt không đổi. Một tin nhắn: diff cả nhánh + `rulings` + finding còn lại (`remaining_risks`) + tên nhánh feature và nhánh gốc
-   (bước 6), dòng nhắc merge tay (cho lựa chọn 2 hoặc 3, xem "Ghi nhận"), hai khối: ADR `Proposed` mà `requirement.md`/`design.md` link tới (người dùng chốt Status theo `engineering-adr`) và các mục `## Minor còn mở` (hỏi mục nào thành follow-up), rồi rẽ theo khoá `mergeLocal` của `autonomy.mjs` (đã đọc ở bước Chuẩn bị của skill):
+   (bước 6), dòng nhắc merge tay (cho lựa chọn 2 hoặc 3, xem "Ghi nhận"), hai khối: ADR `Proposed` mà `requirement.md`/`design.md` link tới (người dùng chốt Status theo `engineering-adr`, khi đã cài) và kết quả phân loại (`## Minor đã phân loại`: đếm từng loại, nhóm `F<n>` kèm tên, danh sách mục `bỏ` kèm lý do, hash commit sửa ngay; xin một quyết định gom cả bảng, đổi loại một mục nếu cần, không hỏi từng minor), rồi rẽ theo khoá `mergeLocal` của `autonomy.mjs` (đã đọc ở bước Chuẩn bị của skill):
    - `mergeLocal: true`: bản trình G3 nêu tên nhánh gốc và ba commit sẽ tạo, theo thứ tự: `docs(evolution)` trên nhánh feature (evol.jsonl, ghi sau khi người dùng trả lời thẻ G3, theo `references/self-review.md`), rồi trên nhánh gốc commit merge `--no-ff` của nhánh
      feature và một commit docs (Trạng thái `merged <hash>`, xoá `plan.md` và `parts/*/plan.md`); và xin một câu duyệt
      rõ (vd "duyệt" hoặc "merge"). Câu trả lời mơ hồ thì hỏi lại đúng một lần; vẫn không rõ thì không merge, áp lựa chọn

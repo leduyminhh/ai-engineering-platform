@@ -46,7 +46,7 @@ export default async function run({ ok, ctx }) {
       'engineering-spec-analyst: tách task khi được yêu cầu, dừng ở 2 checkpoint');
     const pr = fs.readFileSync(path.join(PLUGINS_DIR, 'engineering', 'shared', 'principles.md'), 'utf8');
     ok(['quality-gate', 'spec-writing', 'task-breakdown', 'diagram', 'adr', 'convention-enforce', 'release-notes']
-      .every((s) => pr.includes(`\`${s}\``)), 'engineering principles: nêu đủ 7 skill');
+      .every((s) => pr.includes(`\`engineering-${s}\``)), 'engineering principles: nêu đủ 7 skill');
     for (const f of ['README.md', 'README_VI.md']) {
       ok(/^\| `engineering-spec-analyst` \|.*engineering-task-breakdown/m.test(fs.readFileSync(path.join(REPO_ROOT, f), 'utf8')),
         `${f}: bảng agent nêu engineering-task-breakdown cho engineering-spec-analyst`);
