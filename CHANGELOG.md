@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Chế độ điều phối part (`docs/requests/2026-12-08-orchestrator-mode`; core 1.44.1): `plan-execution/references/orchestrator.md` mô tả phiên gốc chia part, giao worker, thu kết quả và chọn bước kế; `scripts/dispatch.mjs` có `plan`, `next`, `brief` (`--ci` thêm lệnh `claude -p` có `--max-turns`, `--max-budget-usd`, `--allowedTools`), `consume` (kiểm `agent_result`, dòng `aip-report` và diff so với `**Files:**`). `brainstorming` trỏ tới điều kiện và khối bàn giao (`references/orchestrator-handoff.md`) mà không thêm cổng duyệt. Phần nối vào `plan-execution/SKILL.md` chờ nhánh `engineering-standardize` merge.
+
+- Đổi bộ `status` của dòng `aip-report` (core 1.44.1): `status=complete` thành `status=completed`, cùng bộ với `agent_result`. `result-check.mjs --line` từ chối `status=complete`; worker còn gửi giá trị cũ cần được giao lại. Ledger giữ `Part: complete`.
+
 - Chuẩn hoá chuỗi đầu vào trong AC (`docs/requests/2026-11-12-ac-input-normalization`; core 1.43.4, engineering 2.19.1, backend 1.18.3, frontend 1.18.12): "Rà ca biên" của `clarify-core.md` thêm nhóm thứ 6 (cắt khoảng trắng, rỗng/thiếu khoá/`null`, đơn vị đếm độ dài, hoa/thường) và kích hoạt cả với trường chuỗi do bên ngoài nhập; `checklist.md` của `engineering-spec-writing` có mục chặn (ca không áp dụng ghi `N/A` kèm lý do), `elicitation.md` và template `requirement` nhắc thêm.
 - Chế độ quyền `open` (`docs/requests/2026-11-19-permission-modes-standard`; core 1.35.0): không hỏi, không rào, chỉ còn chặn ghi file cấu hình quyền (`.claude/aip-gate.json`, `.claude/settings*.json`, `hooks/scope-lock.json` của plugin chỉ với công cụ file, và `aip mode` do agent chạy), `writeScope` và `mcpDeny`. Bật bằng `aip mode open`; cùng ba điều kiện hiệu lực với `confined` (`mode` trong file, `permission_mode` là `bypassPermissions`, file không bị git theo dõi). `session-start` thêm một dòng báo mode khi file xin `confined` hoặc `open`. Giới hạn đã biết (script do agent viết vẫn đổi được mode, `writeScope` chỉ chặn công cụ file) ghi ở `docs/aip-gate.md` và README.
 
