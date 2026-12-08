@@ -57,4 +57,12 @@ export default async function run({ ok, ctx }) {
   ok(breakdown.includes('kinds.md')
     && !breakdown.replace(/\s+/g, ' ').includes('bảng "Kind và chuỗi agent" của `engineering-plan-writing`'),
     'AC4.4: workflows/feature/references/task-breakdown.md trỏ kinds.md, không trỏ bảng của engineering-plan-writing');
+
+  const redLine = read('core', 'skills', 'using-aip', 'SKILL.md').split('\n').find((l) => l.includes('Test đỏ rõ ràng, sửa luôn')) ?? '';
+  const optional = redLine.indexOf('khi đã cài');
+  ok(optional >= 0 && optional < redLine.indexOf('engineering-debugging') && optional < redLine.indexOf('workflow-bugfix'),
+    'AC4.4: using-aip "Test đỏ rõ ràng, sửa luôn" có "khi đã cài" phủ cả engineering-debugging và workflow-bugfix');
+  const adrStep = between(read(...PE, 'references', 'finish.md'), '3. **Chạy `check-request.mjs`**', '4. **').replace(/\s+/g, ' ');
+  ok(/khi đã cài[^.]*`engineering-adr`|`engineering-adr`[^.]*khi đã cài/.test(adrStep),
+    'AC4.4: finish.md bước 3 (W25/W26) nhắc engineering-adr kèm "khi đã cài"');
 }
