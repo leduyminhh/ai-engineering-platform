@@ -120,3 +120,22 @@ Chưa làm:
 ## 7. Câu hỏi để chốt
 
 Đề xuất nào làm thành request? Gợi ý là P1–P3 trước, rồi P4. Các đề xuất P5–P8 nên làm trong request riêng sau khi có kết quả trial.
+
+## 8. Trạng thái thực thi
+
+Người dùng yêu cầu thực hiện P1–P10 tuần tự; sau đó quyết định bỏ P2, P3, P5, P9. Bump `data` 1.9.0 và `workflows` 3.23.0 (commit `28643b04`).
+
+| # | Trạng thái | Commit / lý do |
+|---|---|---|
+| P1 | Xong | `8ae9d3ea` |
+| P2 | Bỏ | Thêm dòng registry làm vượt ngân sách 14999 ký tự của `workflow-orchestrator`; dòng đã hoàn tác trong `b1ccf29c` |
+| P3 | Bỏ | Routing chỉ đo skill published; skill draft không đạt rank-1 |
+| P4 | Xong | `b1ccf29c` (gộp thành `data-init`) |
+| P5 | Bỏ | `evalTargets()` chỉ đo skill published |
+| P6 | Xong | `cd69b742` |
+| P7 | Xong | `c81a15c0` |
+| P8 | Xong, chưa trial | `87b2e769` |
+| P9 | Bỏ | Chưa đủ điều kiện (một skill, không phải pipeline ≥2 capability) và cần dòng registry bị chặn |
+| P10 | Xong | `0d92ecfa` (skill ingest draft) và `cd69b742` (DQ OLTP) |
+
+Kiểm chứng: `npm test` đỏ ở một assertion có sẵn (AC1.3 của `test/contract/94-permission-modes.contract.mjs`), đã xác nhận đỏ ở `28b3dbd3`.
