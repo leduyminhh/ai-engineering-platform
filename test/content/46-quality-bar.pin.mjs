@@ -85,6 +85,7 @@ export default async function run({ ok, ctx }) {
     ['AC7.2: thêm lệnh mới không báo', rv(), bar2([...cmds, ['npm run lint', 'exit 0', 'be']], { 'Review từng task': 'theo cỡ' }), []],
     ['AC7.2: bản cũ không có Review, mới theo cỡ', bar2(cmds), rv(), []],
     ['AC7.2: bản cũ không có Review, mới chỉ cuối', bar2(cmds), rv({ 'Review từng task': 'chỉ cuối' }), [L('hạ mục Review Review từng task: theo cỡ → chỉ cuối')]],
+    ['AC7.2: bản cũ không hợp lệ → chỉ cuối so với mặc định', rv({ 'Review từng task': 'xyz' }), rv({ 'Review từng task': 'chỉ cuối' }), [L('hạ mục Review Review từng task: xyz → chỉ cuối')]],
     ['AC7.2: viết hoa và thừa khoảng trắng không báo', rv(), rv({ 'Review từng task': '  Theo  cỡ ', 'Người duyệt diff G3': 'Người dùng ,tester' }), []],
     ['AC7.3: toàn project → be', bar2([['npm test', 'exit 0', 'toàn project']]), bar2([['npm test', 'exit 0', 'be']]), [L('đổi phạm vi, cần xét npm test: toàn project → be')]],
     ['AC7.3: be → toàn project không báo', bar2([['npm test', 'exit 0', 'be']]), bar2([['npm test', 'exit 0', 'toàn project']]), []],
