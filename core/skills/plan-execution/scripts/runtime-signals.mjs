@@ -1,8 +1,13 @@
 #!/usr/bin/env node
 // Tách tín hiệu lỗi runtime (người dùng ngắt, từ chối tool, câu sửa, agent tự nhận sai) từ transcript Claude Code.
 // Chỉ đọc transcript, không mạng; mọi đoạn trích qua scrub rồi cắt 300 ký tự trước khi ra khỏi script.
+// Cách dùng: node runtime-signals.mjs scan <requestDir> [--claude-dir <dir>] [--out <file>]; exit 0 khi chạy xong, 2 khi sai cách dùng.
 import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { scrub } from './secret-scrub.mjs';
+import { workspaceDirs } from './workspace.mjs';
 
 const MAX_CHARS = 300;
 // Giới hạn đầu vào của scrub: lookahead của long-alnum là bậc hai trên chuỗi gạch nối rất dài.
@@ -109,3 +114,143 @@ export function extractSignals(entries, { sidechain = false, keep = () => true }
   for (const [i, s] of pending) if (!used.has(i)) out.push(s);
   return out;
 }
+
+const MAX_SIGNALS = 50;
+const PRIORITY = ['user-rejected', 'interrupt', 'self-admit', 'correction'];
+const NO_TRANSCRIPT = 'không tìm thấy transcript';
+// Nhánh có dạng của một request: dòng ở nhánh request khác bị bỏ kể cả khi phiên có nhắc đường dẫn request này.
+const REQUEST_BRANCH = /^(?:feature|fix)\/|^worktree-.+-p\d{2}$/;
+const USAGE = 'cách dùng: runtime-signals.mjs scan <requestDir> [--claude-dir <dir>] [--out <file>]';
+
+export const projectDirName = (absPath) => String(absPath).replace(/[^A-Za-z0-9]/g, '-');
+
+export function requestBranches(requestName) {
+  const slug = requestName.replace(/^\d{4}-\d{2}-\d{2}-/, '');
+  const slugs = slug.startsWith('fix-') ? [slug, slug.slice(4)] : [slug];
+  return slugs.flatMap((s) => [`feature/${s}`, `fix/${s}`, `worktree-${s}-p<nn>`]);
+}
+
+const branchMatcher = (list) => (b) => list.some((p) => (p.endsWith('<nn>')
+  ? b.startsWith(p.slice(0, -4)) && /^\d{2}$/.test(b.slice(p.length - 4))
+  : b === p));
+
+const dirEntries = (d) => { try { return fs.readdirSync(d, { withFileTypes: true }); } catch { return []; } };
+
+// Chọn theo tiền tố mã hoá thay vì `git worktree list` để worktree đã bị dọn vẫn được đọc.
+function sessionFiles(claudeDir, mainRoot) {
+  const code = projectDirName(mainRoot);
+  const root = path.join(claudeDir, 'projects');
+  const out = [];
+  for (const p of dirEntries(root)) {
+    if (!p.isDirectory() || !(p.name === code || p.name.startsWith(`${code}--claude-worktrees-`))) continue;
+    const dir = path.join(root, p.name);
+    for (const f of dirEntries(dir)) {
+      if (!f.isFile() || !f.name.endsWith('.jsonl')) continue;
+      const subDir = path.join(dir, f.name.slice(0, -'.jsonl'.length), 'subagents');
+      const subs = dirEntries(subDir).filter((s) => s.isFile() && s.name.endsWith('.jsonl')).map((s) => path.join(subDir, s.name));
+      out.push({ main: path.join(dir, f.name), subs });
+    }
+  }
+  return out;
+}
+
+export function scan({ requestDir, claudeDir, mainRoot }) {
+  const request = path.basename(path.resolve(requestDir));
+  const isOurs = branchMatcher(requestBranches(request));
+  const day = /^(\d{4}-\d{2}-\d{2})-/.exec(request)?.[1];
+  const since = day ? `${day}T00:00:00Z` : '';
+  const esc = request.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const mentionRe = new RegExp(`(?:docs[\\\\/]requests|\\.aip[\\\\/]runs)[\\\\/]${esc}(?![\\w-])`);
+  let skippedLines = 0;
+  let sessions = 0;
+  let unreadable = 0;
+  const all = [];
+  for (const s of sessionFiles(claudeDir, mainRoot)) {
+    const parsed = [];
+    for (const [file, side] of [[s.main, false], ...s.subs.map((f) => [f, true])]) {
+      try {
+        const r = readJsonl(file);
+        skippedLines += r.skippedLines;
+        parsed.push([r.entries, side]);
+      } catch { unreadable++; }
+    }
+    const mentions = parsed.some(([entries, side]) => !side && entries.some((e) => e.type === 'user' && e.isSidechain !== true
+      && mentionRe.test(textOf(e.message?.content) ?? '')));
+    // Lọc ngày chỉ cho ghép theo đường dẫn: thư mục bugfix -fix- mang ngày kết thúc, còn nhánh thì có từ đầu.
+    const keep = (e) => {
+      const b = e.gitBranch ?? '';
+      if (isOurs(b)) return true;
+      if (REQUEST_BRANCH.test(b)) return false;
+      return mentions && String(e.timestamp ?? '') >= since;
+    };
+    let matched = false;
+    for (const [entries, side] of parsed) {
+      if (entries.some((e) => (e.type === 'user' || e.type === 'assistant') && keep(e))) matched = true;
+      all.push(...extractSignals(entries, { sidechain: side, keep }));
+    }
+    if (matched) sessions++;
+  }
+  const rank = (x) => PRIORITY.indexOf(x.kind);
+  all.sort((a, b) => rank(a) - rank(b) || String(a.timestamp ?? '').localeCompare(String(b.timestamp ?? '')));
+  const signals = all.slice(0, MAX_SIGNALS);
+  const droppedCount = all.length - signals.length;
+  const notes = [];
+  if (sessions === 0) notes.push(`${NO_TRANSCRIPT} cho ${request}`);
+  if (unreadable) notes.push(`không đọc được ${unreadable} file transcript`);
+  return { request, sessions, skippedLines, droppedCount, truncated: droppedCount > 0, note: notes.length ? notes.join('; ') : null, signals };
+}
+
+const real = (p) => { try { return fs.realpathSync.native(p); } catch { return path.resolve(p); } };
+// Đường dẫn đích sau khi giải symlink/junction và `..`; thư mục cha không tồn tại thì null.
+function resolveOut(out) {
+  const abs = path.resolve(out);
+  if (fs.existsSync(abs)) return real(abs);
+  try { return path.join(fs.realpathSync.native(path.dirname(abs)), path.basename(abs)); } catch { return null; }
+}
+const cmpKey = (p) => (process.platform === 'win32' ? p.toLowerCase() : p);
+const isInside = (child, root) => {
+  const rel = path.relative(cmpKey(root), cmpKey(child));
+  return rel === '' || (rel.split(path.sep)[0] !== '..' && !path.isAbsolute(rel));
+};
+
+export function main(argv, deps = {}) {
+  const stdout = deps.stdout ?? ((s) => process.stdout.write(s));
+  const stderr = deps.stderr ?? ((s) => process.stderr.write(s));
+  const fail = (msg) => { stderr(`${msg}\n${USAGE}\n`); return 2; };
+  const [cmd, ...rest] = argv;
+  if (cmd !== 'scan') return fail(`lệnh lạ: ${cmd ?? '(trống)'}`);
+  let requestDir;
+  let claudeDir;
+  let out;
+  for (let i = 0; i < rest.length; i++) {
+    const a = rest[i];
+    if (a === '--claude-dir' || a === '--out') {
+      if (i + 1 >= rest.length) return fail(`${a} thiếu giá trị`);
+      if (a === '--out') out = rest[++i];
+      else claudeDir = rest[++i];
+    } else if (a.startsWith('--')) return fail(`cờ lạ: ${a}`);
+    else if (requestDir === undefined) requestDir = a;
+    else return fail(`thừa đối số: ${a}`);
+  }
+  if (requestDir === undefined) return fail('thiếu <requestDir>');
+  let { mainRoot, cwdRoot } = deps;
+  if (mainRoot === undefined || cwdRoot === undefined) {
+    const d = workspaceDirs(requestDir);
+    mainRoot ??= d.main;
+    cwdRoot ??= d.top;
+  }
+  let target;
+  if (out !== undefined) {
+    target = resolveOut(out);
+    if (!target) return fail(`--out: thư mục cha không tồn tại: ${out}`);
+    // Kết quả chứa trích đoạn hội thoại: không để nó rơi vào cây làm việc rồi bị commit.
+    for (const root of [cwdRoot, mainRoot]) if (isInside(target, real(root))) return fail(`--out nằm trong repo ${root}; ghi ra thư mục ngoài repo (vd os.tmpdir())`);
+  }
+  const res = scan({ requestDir, claudeDir: claudeDir || process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude'), mainRoot });
+  const json = `${JSON.stringify(res, null, 2)}\n`;
+  if (target) fs.writeFileSync(target, json);
+  else stdout(json);
+  return 0;
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) process.exit(main(process.argv.slice(2)));
