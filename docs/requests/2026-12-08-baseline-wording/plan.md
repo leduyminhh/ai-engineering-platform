@@ -81,6 +81,8 @@
 **Phủ AC:** AC3.1, AC3.2
 **Files:**
 - Modify: `core/.manifest.json`
+- Modify: `plugins/backend/.manifest.json` (thêm sau Ruling: `backend-init` ship `AGENTS.template.md`, hash build đổi)
+- Modify: `plugins/frontend/.manifest.json` (thêm sau Ruling: `frontend-init` ship `AGENTS.template.md`, hash build đổi)
 - Modify: `plugins/_versions.lock.json`
 
 **Interfaces:**
