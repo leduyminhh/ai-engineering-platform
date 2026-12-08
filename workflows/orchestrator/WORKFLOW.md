@@ -49,6 +49,10 @@ Việc chỉ cần một năng lực là skill, không có workflow: khi yêu c�
 | "refactor", "tái cấu trúc" | `backend-refactor` / `frontend-refactor`; "đổi kiến trúc" → `backend-migrate-architecture` / `frontend-migrate-architecture` | — | — | — |
 | "viết test", "tăng coverage", "test strategy", "kiểm thử" | `backend-testing` / `frontend-testing`; luồng UI đầu-cuối → `frontend-e2e-testing` | — | — | — |
 | "đổi schema", "migration", "thêm cột/bảng", "đổi index" | `data-db-migration` (plugin `data`) | feature | data | phạm-vi=data |
+| "thiết kế schema database vận hành", "DDL database OLTP", "seed dữ liệu tham chiếu", "schema contract OLTP" | `data-oltp-implement` (plugin `data`, draft: cài bằng `--plugin data` hoặc `--skill`) | — | — | — |
+| "khởi tạo database", "scaffold cơ sở dữ liệu vận hành", "setup project database mới" | `data-oltp-init` (plugin `data`, draft; đề nghị người dùng gõ `/data:data-oltp-init` khi cài dạng plugin, `/data-oltp-init` khi cài dạng skills) | — | — | — |
+| "build pipeline", "viết transform", "ETL/ELT", "dimensional model", "data quality test" | `data-olap-implement` (plugin `data`, draft) | — | — | — |
+| "khởi tạo pipeline", "scaffold ETL/warehouse", "setup project data mới" | `data-olap-init` (plugin `data`, draft; đề nghị người dùng gõ `/data:data-olap-init` khi cài dạng plugin, `/data-olap-init` khi cài dạng skills) | — | — | — |
 | "test flaky", "tìm nguyên nhân gốc", "tại sao test này đỏ" (chỉ điều tra, chưa có lỗi cụ thể cần sửa; có lỗi hay bug cụ thể cần sửa → `workflow-bugfix`) | `engineering-debugging` (plugin `engineering`) | — | — | — |
 | "OpenAPI", "contract-first" (chỉ chốt contract, chưa code) | `backend-api-contract` | — | — | — |
 | "cập nhật tài liệu", "sync docs", "viết runbook" | Session chính sửa trực tiếp; ghi quyết định kiến trúc → `engineering-adr` | tài-liệu | * | — |
