@@ -32,7 +32,7 @@ Thành công (đo được):
 
 ## Hiện trạng và tham khảo đã thấy
 Đã đọc:
-- `scripts/ledger-metrics.mjs`: đọc `.aip/runs/**/progress.md`, đếm task, vòng review, `Ruling:` (cả "ngoài Files"), `minor (deferred)`; có `--anon`; số nền ở `docs/requests/2026-11-11-skill-enrichment-from-usage/baseline.json`.
+- `scripts/ledger-metrics.mjs`: đọc `.aip/runs/**/progress.md`, đếm task, vòng review, `Ruling:` (cả "ngoài Files"), `minor (deferred)`; có `--anon`; số nền ở `docs/requests/2026-11-11-skill-enrichment-from-usage/research/baseline.json`.
 - `docs/requests/2026-11-11-skill-enrichment-from-usage/design.md` mục "Vấn đề và lý do" (lần làm tay trước).
 - `evals/README_VI.md`: `scripts/eval-run.mjs` chạy eval model với `--max-cost-usd`; `scripts/eval-baseline.mjs` so mốc, không gọi model; `evals/baseline/<plugin>.json`.
 - `core/hooks/hooks.json`: hook `Stop`/`SubagentStop` đang gọi `gate-stop.mjs` (chặn một lần khi sửa code mà chưa chạy test).

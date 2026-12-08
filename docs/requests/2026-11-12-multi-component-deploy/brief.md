@@ -3,7 +3,7 @@
 - Trạng thái: approved
 
 ## Vấn đề và loại việc
-Hạng 5 của backlog `docs/requests/2026-11-12-skill-coverage-audit/backlog.md` (trục thiếu/mỏng). Khi một feature chạm từ hai component trở lên mà mỗi component deploy riêng (backend, frontend, worker, reverse proxy), bộ skill không có chỗ nào nói thứ tự deploy giữa chúng, rollback theo thứ tự nào và dọn gì, hay tổng RAM của các component có vừa máy production không.
+Hạng 5 của backlog `docs/requests/2026-11-12-skill-coverage-audit/research/backlog.md` (trục thiếu/mỏng). Khi một feature chạm từ hai component trở lên mà mỗi component deploy riêng (backend, frontend, worker, reverse proxy), bộ skill không có chỗ nào nói thứ tự deploy giữa chúng, rollback theo thứ tự nào và dọn gì, hay tổng RAM của các component có vừa máy production không.
 
 Đọc thân skill ([Verified], ngày 2026-11-12):
 

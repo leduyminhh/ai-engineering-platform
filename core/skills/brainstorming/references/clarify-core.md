@@ -33,8 +33,9 @@ người dùng đã đồng ý. Cũng áp dụng khi người dùng trả lời 
 
 ## Rà ca biên
 
-Khi việc chạm số, tiền, thời gian, bộ đếm hoặc giới hạn, rà đủ 5 nhóm ca sau (danh sách cố định, không mở rộng theo
-domain): làm tròn; biên dưới/trên (không âm, trần); đầu vào rỗng; mốc thời gian (bao gồm hay loại trừ); đếm đồng thời.
+Khi việc chạm số, tiền, thời gian, bộ đếm hoặc giới hạn, hoặc chạm một trường chuỗi do bên ngoài nhập (API, form, import
+file, CLI) mà được tạo, sửa, so sánh, tìm hoặc dùng làm khoá duy nhất, rà đủ 6 nhóm ca sau (danh sách cố định; thêm nhóm chỉ khi có bằng chứng xuyên nhiều domain):
+làm tròn; biên dưới/trên (không âm, trần); đầu vào rỗng; mốc thời gian (bao gồm hay loại trừ); đếm đồng thời; chuẩn hoá chuỗi đầu vào (bốn ca con ở dưới).
 Nhóm không áp dụng cho việc thì bỏ qua, chỉ đưa vào câu hỏi nhóm áp dụng. Với mỗi ca, tìm trong code đã đọc ở bước đọc
 code trước khi hỏi; ca nằm ở file nhỏ trong repo mà chưa đọc thì đọc thêm file đó trước khi hỏi (đọc rộng hay ngoài repo thì
 theo nhánh không có code làm cơ sở):
@@ -43,6 +44,15 @@ theo nhánh không có code làm cơ sở):
 - **Code chưa trả lời** nhưng có chỗ làm cơ sở: nêu một mặc định khuyến nghị dẫn `file:line` của code đã đọc, đưa vào
   câu hỏi gửi người dùng (thẻ hỏi của `brainstorming`, hoặc câu hỏi kế tiếp của spec) dưới dạng đáp án khuyến nghị.
 - **Không có code làm cơ sở:** vẫn đề xuất một mặc định, đánh dấu **[giả định]** kèm cơ sở.
+
+Nhóm **chuẩn hoá chuỗi đầu vào** gộp bốn ca con, hỏi chung trong một câu của thẻ, không thêm câu thứ 5. Ca "khoá thiếu / `null`" áp cho mọi trường, ba ca còn lại chỉ cho chuỗi:
+
+- Cắt khoảng trắng: đầu/cuối cắt hay giữ nguyên; chuỗi toàn khoảng trắng đối xử như rỗng hay không; cắt trước hay sau validate.
+- Rỗng, thiếu khoá, `null`: ba trạng thái đối xử giống hay khác; cập nhật một phần thì thiếu khoá là giữ nguyên hay xoá.
+- Đơn vị đếm độ dài: UTF-16, code point hay byte; kèm một ví dụ biên (chuỗi có emoji).
+- Hoa/thường: so sánh và khoá duy nhất có phân biệt không; lưu bản gốc hay bản đã hạ chữ.
+
+Khi không có code làm cơ sở, mặc định tham khảo (luôn ghi **[giả định]**): cắt hai đầu rồi mới validate; chuỗi toàn khoảng trắng như rỗng; rỗng, thiếu và `null` ở tạo mới đều là "không có giá trị", ở cập nhật một phần thiếu khoá là giữ nguyên; đếm code point; so sánh không phân biệt hoa/thường, lưu bản gốc. Chuẩn hoá Unicode (NFC/NFKC) và grapheme nằm ngoài nhóm này.
 
 Dạng dẫn: "Giảm giá làm tròn xuống, theo `<file>:<dòng>` — đúng không?" (`<file>:<dòng>` là chỗ trống, điền từ code đã đọc).
 

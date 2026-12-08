@@ -1,4 +1,5 @@
 # Requirement: Cỡ nhỏ cho workflow-bugfix
+- Trạng thái: merged 7dc56957
 ## Yêu cầu gốc
 `workflow-bugfix` PHẢI có đường cỡ nhỏ cho bug nhỏ và rõ: bớt agent ở Bước 6–8 mà giữ đủ 9 bước, hai cổng người (Bước 5 và 9) và Bước 8.
 ## Bối cảnh

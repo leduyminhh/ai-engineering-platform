@@ -53,13 +53,13 @@ Mỗi bước có giới hạn riêng, không mở rộng sang bước khác. M�
 - Chỉ chạy: test của project (full suite của component bị chạm, như `finish.md` bước 4), `check-request.mjs` trên thư mục request,
   và `eval-baseline compare --plugin <id>` (script của repo aip, chạy khi repo có `evals/`).
 - Eval tất định không gọi model. `eval-baseline compare` chỉ đọc report và mốc có sẵn (`evals/baseline/<plugin>.json`, report
-  `latest.json`): thoát 0 là đạt; thoát 3 (thiếu mốc hoặc report, hoặc sai cú pháp lệnh) là không áp dụng, không phải sự cố;
+  `latest.json`, là report gốc khi không có `--from`): thoát 0 là đạt; thoát 3 (thiếu mốc hoặc report, hoặc sai cú pháp lệnh) là không áp dụng, không phải sự cố;
   thoát 2 là cần chạy lại, chỉ nêu vào thẻ G3, chưa phải sự cố.
 - Eval có model chỉ chạy khi người dùng yêu cầu rõ trong chat (không có thẻ hỏi riêng cho việc này), và luôn kèm `--max-cost-usd`:
   `eval-run.mjs --plugin <id> --max-cost-usd <usd>` (script của repo aip). Mặc định không chạy. Khi người dùng yêu cầu chạy,
   chạy lại rồi `eval-baseline compare --plugin <id> --rerun <report của lượt chạy lại>.json` (`--rerun` cần đường dẫn report, thiếu thì
   lệnh thoát 3).
-- Eval tụt (`eval-baseline compare --rerun <report>` thoát 1, tức trượt sau chạy lại) thành sự cố `eval-tut` (xem "Sự cố tự động").
+- Eval tụt (`eval-baseline compare --plugin <id> --rerun <report>` thoát 1, tức trượt sau chạy lại) thành sự cố `eval-tut` (xem "Sự cố tự động").
 
 ### 5. Chấm lỗi của aip
 
@@ -118,7 +118,7 @@ Hai origin có loại cố định; `evol.mjs validate` từ chối cặp khác.
 
 - `origin: sweep` thành `review-bo-sot` khi bug đã tái hiện và đã sửa ở bước 2. `cause.kind` là `skill`, `cause.id` là skill
   lẽ ra phải bắt lỗi (vd `plan-execution` khi review từng task bỏ sót).
-- `origin: eval` thành `eval-tut` khi `eval-baseline compare --rerun <report>` thoát 1 ở bước 4. `cause` trỏ tới artifact có eval tụt.
+- `origin: eval` thành `eval-tut` khi `eval-baseline compare --plugin <id> --rerun <report>` thoát 1 ở bước 4. `cause` trỏ tới artifact có eval tụt.
 - Bug `nghi ngờ` không tự thành sự cố; chỉ hiện ở thẻ G3.
 
 Sự cố tự động vẫn đi qua thẻ G3 và chịu cùng câu trả lời của người dùng.

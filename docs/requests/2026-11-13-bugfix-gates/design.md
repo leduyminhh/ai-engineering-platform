@@ -6,7 +6,7 @@
 
 ## Vấn đề và lý do
 
-Trial plugin `frontend` ([trial-report.md](../2026-11-13-frontend-trial/trial-report.md) mục 4.3 và N2): lượt bugfix gọi đúng `workflow-bugfix` rồi bỏ Bước 5 ⏸, Bước 6 (không gọi `frontend-fixer`), Bước 8, làm trên `master`. Bước 8 đã có câu cấm bỏ khi diff một dòng mà lượt đó vẫn không review, nên chỉ thêm một câu cho một bước chưa chắc đủ. Bằng chứng yếu: n = 1, bug do người chạy trial gài. Vì vậy design chọn thay đổi nhỏ, đo được bằng test cấu trúc, và tách phần đo hành vi thành một bước tuỳ chọn cần người dùng duyệt chi phí.
+Trial plugin `frontend` ([trial-report.md](../2026-11-13-frontend-trial/research/trial-report.md) mục 4.3 và N2): lượt bugfix gọi đúng `workflow-bugfix` rồi bỏ Bước 5 ⏸, Bước 6 (không gọi `frontend-fixer`), Bước 8, làm trên `master`. Bước 8 đã có câu cấm bỏ khi diff một dòng mà lượt đó vẫn không review, nên chỉ thêm một câu cho một bước chưa chắc đủ. Bằng chứng yếu: n = 1, bug do người chạy trial gài. Vì vậy design chọn thay đổi nhỏ, đo được bằng test cấu trúc, và tách phần đo hành vi thành một bước tuỳ chọn cần người dùng duyệt chi phí.
 
 Nguyên nhân bỏ bước, đều [Inference] vì chỉ có một lượt chạy:
 - H1: lập luận "bug đã rõ" (agent tự nói vậy), Bước 5 không có câu chặn.

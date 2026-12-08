@@ -57,7 +57,7 @@ Khi request chia part, người dùng không biết part đang làm gì, đã l�
 - AC1.1–AC1.5: test có tham số cho `status.mjs` với fixture request (ledger, plan, design) dựng trong thư mục tạm, git giả.
 - AC2.1, AC2.2: test `ledger.mjs` cùng chỗ test ledger hiện có.
 - AC5.1: test `statusline.mjs`.
-- AC3.1, AC3.2, AC4.1–AC4.3, AC6.1: lượt thử thực tế, ghi `trial-5.md`.
+- AC3.1, AC3.2, AC4.1–AC4.3, AC6.1: lượt thử thực tế, ghi `research/trial-5.md`.
 ## Để builder quyết
 - Bố cục CSS của `status.html` trong khuôn 7 khối.
 ## Rủi ro và câu hỏi mở

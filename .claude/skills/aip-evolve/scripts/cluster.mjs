@@ -59,7 +59,7 @@ export function clusterIncidents(projects, taxonomy = loadTaxonomy()) {
       byCategory.set(i.category, cat);
       if (i.confirm === REJECTED) continue;
       const id = `${i.category}:${i.cause.id}`;
-      const c = byId.get(id) ?? { id, category: i.category, causeId: i.cause.id, count: 0, score: 0, safety: false, byCore: {}, samples: [] };
+      const c = byId.get(id) ?? { id, category: i.category, causeId: i.cause.id, count: 0, score: 0, safety: false, byCore: Object.create(null), samples: [] };
       c.count++;
       if (c.samples.length < SAMPLES) c.samples.push({ evidence: i.evidence, proposal: i.proposal });
       c.score += SEVERITY_WEIGHT[i.severity] ?? 0;
@@ -114,7 +114,7 @@ export function scrubClusters(clusters, repoFiles) {
   for (const c of clusters) {
     const causeId = known.has(c.causeId) ? c.causeId : FOREIGN_CAUSE;
     const id = `${c.category}:${causeId}`;
-    const m = byId.get(id) ?? { ...c, id, causeId, count: 0, score: 0, safety: false, byCore: {}, samples: [] };
+    const m = byId.get(id) ?? { ...c, id, causeId, count: 0, score: 0, safety: false, byCore: Object.create(null), samples: [] };
     m.count += c.count;
     m.score += c.score;
     m.safety ||= c.safety;

@@ -175,39 +175,41 @@ Chép từ ledger (`ledger.mjs <plan.md> --rulings`); ledger git-ignore nên m�
 - **AC5.9 phần bốn trigger trong `description` của `aip-status` không đạt:** bản `description` thêm trigger đo được positive 173/231 (74%) và negative 158/167 (94%), dưới ngưỡng khoá 76 và 95 nên giữ `description` cũ, chỉ đổi thân skill (dự phòng design mục Rủi ro cho phép, AC5.10). Nếu sai, câu như "AI đã làm gì" hay "tổng quan request" có thể không kích hoạt `aip-status`. Chạy lại: `node scripts/routing-score.mjs`. Ngày 2026-12-07 người dùng chốt giữ giới hạn 3–5 trigger và bỏ phần bốn trigger của AC5.9; không mở việc riêng (bản đủ bốn trigger lên 9 trigger, contract mẫu description đỏ, đã revert ở 8df8e526).
 - **Gom lô git trong `buildReview`:** `rev-list` và `log --name-only` một lần cho mọi hash merge. Đo trên repo này (79 request): `--review --json` 18,0 s, quá ngưỡng 10 s của plan; sau gom lô 6,4 s, kết quả `deepStrictEqual` với đường từng commit. Một hash không tồn tại làm lô lỗi, `buildReview` lùi về từng commit (đúng nhưng ~16 s). Chạy lại: `node cli/index.mjs status --review --json`.
 ## Minor còn mở
-- regex tách nhánh W25 dùng `\S+` nên nhánh có dấu phẩy hoặc backtick cuối cho branch sai (design A quy định regex) — task 1
-- test W26 chưa có ca link trong `design.md` và ca cùng ADR link ở hai file — task 2
-- W26 lọc link bằng tiền tố `../../decisions/` nên cách viết link dài tới cùng ADR bị bỏ sót (hướng an toàn) — task 2
-- nit comment "what" ở `strayRequestFiles` và helper `mk` của test W27 — task 3
-- `finish.md` và `docs-conventions.md` mô tả W25 thiếu điều kiện blob HEAD có đúng dòng Trạng thái và W26 chưa nêu trường hợp `mergedInto` — task 6
-- `finish.md` bước 1 chưa nói rõ chép minor có bắt buộc không và nguồn hash của "đã sửa"; `docs-conventions.md` dòng 3 còn nói "Moved verbatim" — task 6
-- `CLAUDE.md` mô tả W25 rộng hơn mã (mã chỉ so dòng Trạng thái của `design.md` ở HEAD) — task 7
-- `artifact-templates/SKILL.md` thiếu biến thể PR nhánh của W25 và chưa liệt kê danh sách file giữ của W27 — task 7
+- nit comment "what" ở `strayRequestFiles` và helper `mk` của test W27 — task 3 (đã sửa ffe64dbb)
+- `finish.md` và `docs-conventions.md` mô tả W25 thiếu điều kiện blob HEAD có đúng dòng Trạng thái và W26 chưa nêu trường hợp `mergedInto` — task 6 (đã sửa ffe64dbb)
+- `finish.md` bước 1 chưa nói rõ chép minor có bắt buộc không và nguồn hash của "đã sửa"; `docs-conventions.md` dòng 3 còn nói "Moved verbatim" — task 6 (đã sửa ffe64dbb)
+- `CLAUDE.md` mô tả W25 rộng hơn mã (mã chỉ so dòng Trạng thái của `design.md` ở HEAD) — task 7 (đã sửa ffe64dbb)
+- `artifact-templates/SKILL.md` thiếu biến thể PR nhánh của W25 và chưa liệt kê danh sách file giữ của W27 — task 7 (đã sửa ffe64dbb)
 - `README.md`/`README_VI.md` còn nói W1–W24 — task 7 (đã sửa 0cadc121)
-- `plugins/backend/agents/backend-test-writer.md:12-13` vẫn hướng agent đặt `*Test.java` cho test cần container, ngoài Files của task 8 — task 8
-- `review-dimensions.md` ba điều kiện viết thành một cụm dễ đọc thành AND; `backend-testing/SKILL.md` bước 2 lặp quy tắc tách ở bước 0 — task 8
-- regex AC6.3 `docs/requests/<[^>]*>/(trial|turn|task-)` không khớp dạng thật `<ngày>-<slug>/trial-1.md`; pin theo đúng chữ AC — task 9
-- pin 59 AC1.8 vẫn xanh khi xoá câu ADR Proposed ở `finish.md` vì từ Proposed còn ở chỗ khác — task 9
-- `requirement.md` AC7.1 thiếu dấu phẩy giữa mục core và mục backend, không đổi nghĩa — task 10
-- `Chưa đóng` chỉ có `head` null để báo không đọc được; git lỗi từng phần hiện như không có việc — task 1 (part 02)
-- hash của `done` phân biệt hoa thường nên dòng "Merged abc1234" ra hash null (chỉ hiển thị) — task 2 (part 02)
-- cột Task tab Đang dở là 0/0 với request chia part vì chỉ đọc `root/progress.md` và `plan.md` gốc (chính request này thuộc ca đó) — task 2 (part 02)
-- regex `Task complete` thiếu `\b` như `status.mjs`; `readText` bỏ CR chưa có ca CRLF — task 2 (part 02)
-- "Vấn đề" tách câu sau số (`6. Ứng`) và nối bảng markdown thành ý rác; `expandIds` bỏ ID lẻ khi trộn với dải, dải ngược ra rỗng — task 3 (part 02)
-- `delivered.groups` theo thứ tự commit, không theo thứ tự nhóm chuẩn; docs chưa sort — task 3 (part 02)
-- thiếu ca test body có dòng ngắn hoặc kết thúc ":"; cột Rủi ro đếm bằng `listItems` còn chi tiết dùng `itemsOf` nên lệch với Rủi ro đánh số — task 3 (part 02)
-- test render chưa phủ nhánh `delivered` có groups (thứ tự, cắt 6, "n commit khác") và escape ở ô action, specChanges, done — task 4 (part 02)
-- cột Ngày và các bảng Cần bạn xử lý, Thay đổi spec chưa dùng `nw`; `md` gỡ liên kết sau khi dựng `code`/`b` nên có thể để thẻ không đóng; `@import` từ docs có thể xuất hiện dạng chữ — task 4 (part 02)
-- `runReview` chưa có ca test `rename` ném EPERM cho đường lui ghi trực tiếp; khối ghi file trùng `writeHtml` — task 5 (part 02)
-- `aip-status/SKILL.md` mục xem tổng quan thiếu nhãn [Unverified] cho việc đưa `review.html` lên panel app desktop; `README.md` tiếng Anh dịch tên tab — task 6 (part 02)
-- `batchGit` lùi về từng commit khi một hash không tồn tại và chưa có ca test cho nhánh lùi; pin AC5.9 chỉ kiểm độ dài, `plan-execution`, `status --review` (bốn trigger bỏ theo Ruling, `requirement.md` vẫn ghi AC5.9 gốc) — task 7 (part 02)
-- `ADR chờ chốt` liệt kê mọi ADR `Proposed` trong `docs/decisions/`, không xét request link tới đã merged hay chưa (khác điều kiện W26) — review cuối
-- regex hash của `done` lấy token hex 7–40 đầu tiên sau `merged`; số liền 7 chữ số đứng trước hash thật bị lấy nhầm — review cuối
-- `backend-testing/SKILL.md` đặt lệnh mặc định `pytest -m "not integration"`, AC4.1 đòi `pytest` mặc định xanh không cần Docker — review cuối
-- `review.html` không có meta Content-Security-Policy như `status.html` (đã escape đủ nên chỉ là lớp phụ) — review cuối
-- `--review --json --html` cho `--html` thắng, không báo — review cuối
-- lý do "Part vướng" lấy thẳng từ ledger nên trang sinh ra có thể chứa đường dẫn máy (dữ liệu runtime, `.aip/review.html` git-ignore) — review cuối
-- test ghim chi tiết cài đặt hoặc văn xuôi (chuỗi CSS, `history.replaceState`, `!status.includes('HEAD:')`) và `inProgressMergedInto` kiểm ở ba tầng (contract 35, `status.test`, `review.test`) — review cuối
-- comment dài hơn 2 dòng hoặc chỉ nói "cái gì" trong `review.mjs` — review cuối
-- `core/skills/aip-status/SKILL.md:37` nói `--review` không đi cùng `<request>`, `--part`, `--watch`, thiếu `--requests` (spec `cli-wizard/R11` đã ghi đủ; sửa dòng này phải bump core và `--lock`) — re-review
-- "Plan sót" chỉ báo request `merged`, còn W16 báo cả `abandoned`, nên nhãn "(W16)" lệch với request `abandoned` còn plan — re-review
+- `review-dimensions.md` ba điều kiện viết thành một cụm dễ đọc thành AND; `backend-testing/SKILL.md` bước 2 lặp quy tắc tách ở bước 0 — task 8 (đã sửa ffe64dbb)
+- `aip-status/SKILL.md` mục xem tổng quan thiếu nhãn [Unverified] cho việc đưa `review.html` lên panel app desktop; `README.md` tiếng Anh dịch tên tab — task 6 (part 02) (đã sửa ffe64dbb)
+- comment dài hơn 2 dòng hoặc chỉ nói "cái gì" trong `review.mjs` — review cuối (đã sửa ffe64dbb)
+- `core/skills/aip-status/SKILL.md:37` nói `--review` không đi cùng `<request>`, `--part`, `--watch`, thiếu `--requests` (spec `cli-wizard/R11` đã ghi đủ; sửa dòng này phải bump core và `--lock`) — re-review (đã sửa ffe64dbb)
+- "Plan sót" chỉ báo request `merged`, còn W16 báo cả `abandoned`, nên nhãn "(W16)" lệch với request `abandoned` còn plan — re-review (đã sửa ffe64dbb)
+
+## Minor đã phân loại (2026-12-08)
+- regex tách nhánh W25 dùng `\S+` nên nhánh có dấu phẩy hoặc backtick cuối cho branch sai (design A quy định regex) — task 1 — gộp follow-up F2 (check-request và review.mjs: regex nhánh/hash, trạng thái git lỗi, cột Task request chia part, tỉa test ghim chi tiết)
+- test W26 chưa có ca link trong `design.md` và ca cùng ADR link ở hai file — task 2 — bỏ: bổ sung độ phủ
+- W26 lọc link bằng tiền tố `../../decisions/` nên cách viết link dài tới cùng ADR bị bỏ sót (hướng an toàn) — task 2 — bỏ: hướng an toàn, đã ghi trong design
+- `plugins/backend/agents/backend-test-writer.md:12-13` vẫn hướng agent đặt `*Test.java` cho test cần container, ngoài Files của task 8 — task 8 — gộp follow-up F3 (backend-test-writer và backend-testing: lệnh test mặc định khớp AC4.1)
+- regex AC6.3 `docs/requests/<[^>]*>/(trial|turn|task-)` không khớp dạng thật `<ngày>-<slug>/trial-1.md`; pin theo đúng chữ AC — task 9 — bỏ: pin theo đúng chữ AC
+- pin 59 AC1.8 vẫn xanh khi xoá câu ADR Proposed ở `finish.md` vì từ Proposed còn ở chỗ khác — task 9 — bỏ: bổ sung độ phủ
+- `requirement.md` AC7.1 thiếu dấu phẩy giữa mục core và mục backend, không đổi nghĩa — task 10 — bỏ: không đổi nghĩa
+- `Chưa đóng` chỉ có `head` null để báo không đọc được; git lỗi từng phần hiện như không có việc — task 1 (part 02) — gộp follow-up F2 (check-request và review.mjs: regex nhánh/hash, trạng thái git lỗi, cột Task request chia part, tỉa test ghim chi tiết)
+- hash của `done` phân biệt hoa thường nên dòng "Merged abc1234" ra hash null (chỉ hiển thị) — task 2 (part 02) — gộp follow-up F2 (check-request và review.mjs: regex nhánh/hash, trạng thái git lỗi, cột Task request chia part, tỉa test ghim chi tiết)
+- cột Task tab Đang dở là 0/0 với request chia part vì chỉ đọc `root/progress.md` và `plan.md` gốc (chính request này thuộc ca đó) — task 2 (part 02) — gộp follow-up F2 (check-request và review.mjs: regex nhánh/hash, trạng thái git lỗi, cột Task request chia part, tỉa test ghim chi tiết)
+- regex `Task complete` thiếu `\b` như `status.mjs`; `readText` bỏ CR chưa có ca CRLF — task 2 (part 02) — bỏ: nit
+- "Vấn đề" tách câu sau số (`6. Ứng`) và nối bảng markdown thành ý rác; `expandIds` bỏ ID lẻ khi trộn với dải, dải ngược ra rỗng — task 3 (part 02) — gộp follow-up F2 (check-request và review.mjs: regex nhánh/hash, trạng thái git lỗi, cột Task request chia part, tỉa test ghim chi tiết)
+- `delivered.groups` theo thứ tự commit, không theo thứ tự nhóm chuẩn; docs chưa sort — task 3 (part 02) — bỏ: chỉ thứ tự hiển thị
+- thiếu ca test body có dòng ngắn hoặc kết thúc ":"; cột Rủi ro đếm bằng `listItems` còn chi tiết dùng `itemsOf` nên lệch với Rủi ro đánh số — task 3 (part 02) — bỏ: bổ sung độ phủ
+- test render chưa phủ nhánh `delivered` có groups (thứ tự, cắt 6, "n commit khác") và escape ở ô action, specChanges, done — task 4 (part 02) — bỏ: bổ sung độ phủ
+- cột Ngày và các bảng Cần bạn xử lý, Thay đổi spec chưa dùng `nw`; `md` gỡ liên kết sau khi dựng `code`/`b` nên có thể để thẻ không đóng; `@import` từ docs có thể xuất hiện dạng chữ — task 4 (part 02) — bỏ: nit hiển thị
+- `runReview` chưa có ca test `rename` ném EPERM cho đường lui ghi trực tiếp; khối ghi file trùng `writeHtml` — task 5 (part 02) — bỏ: bổ sung độ phủ
+- `batchGit` lùi về từng commit khi một hash không tồn tại và chưa có ca test cho nhánh lùi; pin AC5.9 chỉ kiểm độ dài, `plan-execution`, `status --review` (bốn trigger bỏ theo Ruling, `requirement.md` vẫn ghi AC5.9 gốc) — task 7 (part 02) — bỏ: bổ sung độ phủ
+- `ADR chờ chốt` liệt kê mọi ADR `Proposed` trong `docs/decisions/`, không xét request link tới đã merged hay chưa (khác điều kiện W26) — review cuối — bỏ: hành vi chủ ý của trang review
+- regex hash của `done` lấy token hex 7–40 đầu tiên sau `merged`; số liền 7 chữ số đứng trước hash thật bị lấy nhầm — review cuối — gộp follow-up F2 (check-request và review.mjs: regex nhánh/hash, trạng thái git lỗi, cột Task request chia part, tỉa test ghim chi tiết)
+- `backend-testing/SKILL.md` đặt lệnh mặc định `pytest -m "not integration"`, AC4.1 đòi `pytest` mặc định xanh không cần Docker — review cuối — gộp follow-up F3 (backend-test-writer và backend-testing: lệnh test mặc định khớp AC4.1)
+- `review.html` không có meta Content-Security-Policy như `status.html` (đã escape đủ nên chỉ là lớp phụ) — review cuối — bỏ: đã escape đủ, chỉ là lớp phụ
+- `--review --json --html` cho `--html` thắng, không báo — review cuối — bỏ: nit
+- lý do "Part vướng" lấy thẳng từ ledger nên trang sinh ra có thể chứa đường dẫn máy (dữ liệu runtime, `.aip/review.html` git-ignore) — review cuối — bỏ: dữ liệu runtime, file git-ignore
+- test ghim chi tiết cài đặt hoặc văn xuôi (chuỗi CSS, `history.replaceState`, `!status.includes('HEAD:')`) và `inProgressMergedInto` kiểm ở ba tầng (contract 35, `status.test`, `review.test`) — review cuối — gộp follow-up F2 (check-request và review.mjs: regex nhánh/hash, trạng thái git lỗi, cột Task request chia part, tỉa test ghim chi tiết)

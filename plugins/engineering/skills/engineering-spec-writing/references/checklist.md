@@ -24,6 +24,7 @@ không đánh dấu xong khi chưa đủ.
       ("nhanh", "ổn định") mà không kèm ngưỡng.
 - [ ] **Không mâu thuẫn:** các mục nhất quán với nhau và với ADR/contract/project-knowledge; điểm lệch đã ghi
       thành câu hỏi mở.
+- [ ] **Chuẩn hoá chuỗi đầu vào:** AC cho trường chuỗi do bên ngoài nhập (tạo, sửa, so sánh, tìm, khoá duy nhất) chốt từng ca con áp dụng của nhóm "chuẩn hoá chuỗi đầu vào" (mục "Rà ca biên" của `clarify-core.md`): cắt khoảng trắng; rỗng/thiếu khoá/`null`; đơn vị đếm độ dài; hoa/thường. Ca không áp dụng ghi `N/A` kèm lý do; còn ca bỏ trống thì spec chưa xong.
 - [ ] **Acceptance criteria không mâu thuẫn:** lập từng cặp AC cùng đối tượng (cùng trạng thái, ngưỡng, mã lỗi, thứ tự) và
       đọc hai AC cạnh nhau; đối chiếu mỗi AC với mục "Quyết định đã chốt" và `brief.md` của request (nếu có). AC lệch thì
       sửa, hoặc đưa vào câu hỏi mở trước checkpoint.

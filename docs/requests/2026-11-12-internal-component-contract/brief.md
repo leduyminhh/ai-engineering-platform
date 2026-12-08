@@ -6,7 +6,7 @@
 
 Khi hai component của một hệ thống nói chuyện với nhau mà không qua frontend (lệnh hoặc job gửi sang worker, message hay event qua queue, payload HTTP giữa hai service), bộ skill không có chỗ nào để chốt hợp đồng đó. Tên khoá, kiểu, bắt buộc hay tuỳ chọn, quy ước camelCase hay snake_case, thời điểm đổi `Instant` sang chuỗi ISO thường chỉ được thống nhất bằng lời rồi lệch giữa producer và consumer, tới vòng review muộn mới lộ.
 
-Đây là gap hạng 3 của `docs/requests/2026-11-12-skill-coverage-audit/backlog.md` (trục "thiếu"). Loại việc: **feature** về nội dung skill của bộ: sửa skill, template và test, không viết code ứng dụng. Phạm vi: nội dung skill và template của repo aip.
+Đây là gap hạng 3 của `docs/requests/2026-11-12-skill-coverage-audit/research/backlog.md` (trục "thiếu"). Loại việc: **feature** về nội dung skill của bộ: sửa skill, template và test, không viết code ứng dụng. Phạm vi: nội dung skill và template của repo aip.
 
 Ranh giới với các request khác trong backlog (mỗi gap là một request riêng):
 

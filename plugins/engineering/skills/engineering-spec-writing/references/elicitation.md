@@ -46,6 +46,7 @@ gợi ý bên dưới chỉ để tự chọn và diễn đạt lại theo tình
 - Luồng thành công (happy path) diễn ra theo bước nào (mức nghiệp vụ, không phải code)?
 - Các nhánh rẽ/ngoại lệ: input sai, thiếu quyền, dữ liệu rỗng, trùng, quá hạn, hủy giữa chừng?
 - Trạng thái biên: lần đầu chưa có dữ liệu (empty), lỗi hệ thống, đồng thời (concurrency)?
+- Trường chuỗi do bên ngoài nhập: cắt khoảng trắng, rỗng/thiếu khoá/`null`, đơn vị đếm độ dài, hoa/thường — theo nhóm "chuẩn hoá chuỗi đầu vào" của mục "Rà ca biên" trong `references/clarify-core.md`; ca có mặc định dẫn code đi vào thẻ hỏi gom, không hỏi riêng.
 
 ## Nhóm 5 — Dữ liệu & tích hợp
 

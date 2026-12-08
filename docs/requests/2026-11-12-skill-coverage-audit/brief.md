@@ -84,7 +84,7 @@ Chưa xem:
 - Phạm vi đọc ba project (người dùng đã cho đọc, chỉ đọc): ledger `.aip`, `docs/requests/`, handoff, `manual-check`. Không đọc file bí mật. Khi trích vào tài liệu commit thì khái quát hoá: không tên riêng, không đường dẫn máy, không nội dung nhạy cảm.
 - Độ sâu trục "mỏng": đọc `description` và số dòng của cả 52 skill, đọc thân `SKILL.md` chọn lọc ở skill có tín hiệu (routing trượt, overlap cao, ledger nhắc). Gap "mỏng" chỉ gắn `[Verified]` sau khi đã đọc thân skill đó; chưa đọc thì gắn `[Inference]`. Không bắt buộc đọc hết 52 thân.
 - Tình huống người dùng nêu thêm khi duyệt backlog được thêm vào bản nháp rồi xếp hạng lại một lần; xếp hạng nháp không coi là chốt.
-- Đầu ra là `backlog.md` cạnh brief trong `docs/requests/2026-11-12-skill-coverage-audit/`; định nghĩa vận hành ba trục viết ở đầu file đó, không dựng `design.md` riêng, trừ khi người dùng chọn route cần design.
+- Đầu ra là `research/backlog.md` trong `docs/requests/2026-11-12-skill-coverage-audit/`; định nghĩa vận hành ba trục viết ở đầu file đó, không dựng `design.md` riêng, trừ khi người dùng chọn route cần design.
 
 ## Phần đoán
 

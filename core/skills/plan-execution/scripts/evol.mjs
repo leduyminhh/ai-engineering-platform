@@ -204,9 +204,10 @@ const refExists = (cwd, ref) => { try { sh('git', ['rev-parse', '--verify', '--q
 
 // Thiếu mốc so sánh thì ném lỗi: 0/0 im lặng trông giống một bugfix không đổi gì và sẽ đi vào evol.jsonl.
 function diffStats(cwd, base) {
+  try { sh('git', ['rev-parse', '--is-inside-work-tree'], cwd); } catch { throw new UsageError('không ở trong repo git và không có ledger .aip/runs/<request>: không có gì để đo'); }
   if (base !== undefined && (base.startsWith('-') || !refExists(cwd, base))) throw new UsageError(`--base ${base} không phải ref có thật trong repo`);
   const ref = base ?? BASE_CANDIDATES.find((b) => refExists(cwd, b));
-  if (!ref) throw new UsageError(`không thấy nhánh ${BASE_CANDIDATES.join('/')} (hoặc không ở trong repo git): truyền --base <ref>`);
+  if (!ref) throw new UsageError(`không thấy nhánh ${BASE_CANDIDATES.join('/')} : truyền --base <ref>`);
   let mb;
   try { mb = sh('git', ['merge-base', 'HEAD', ref], cwd).trim(); } catch { throw new UsageError(`HEAD và ${ref} không có tổ tiên chung`); }
   let files = 0, lines = 0;

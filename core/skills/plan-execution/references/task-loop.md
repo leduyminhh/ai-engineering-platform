@@ -228,7 +228,7 @@ Khoá `Review từng task` trong mục `## Review` của `project-knowledge/qual
 
 - **`theo cỡ`** (mặc định): xếp như các mục Nhỏ, Lớn và Vừa ở trên.
 - **`mọi task`**: mọi task là Lớn; không có cỡ Nhỏ, nên đối chiếu sau commit không áp dụng.
-- **`chỉ cuối`**: chỉ sàn là Lớn; mọi task ngoài sàn là Nhỏ, không xét bốn điều kiện của Nhỏ (kể cả `DOCS` hay `BE` không TDD).
+- **`chỉ cuối`**: trước khi làm, chỉ sàn là Lớn; mọi task ngoài sàn xếp Nhỏ, không xét bốn điều kiện của Nhỏ (kể cả `DOCS` hay `BE` không TDD). Đối chiếu sau commit vẫn áp dụng: task Nhỏ có file ngoài `**Files:**` hoặc chạm đường dẫn nhạy cảm vẫn bị nâng lên Lớn.
 - **Sàn** (mọi giá trị, kể cả `chỉ cuối`): task đụng đường dẫn nhạy cảm ở điều kiện (4), hoặc task `BE` có `**TDD:** có`, luôn review từng task; `chỉ cuối` không hạ các task này xuống Nhỏ.
 
 Task cỡ Nhỏ bỏ task review và vòng sửa, chỉ chịu review cuối toàn nhánh; implementer, brief, commit và ledger giữ nguyên. Phạm vi: các chế độ còn review từng task (tuần tự không part; part chạy Phiên riêng (`partRunner: session`) hoặc Tuần tự trong session gốc). Chế độ inline và part chạy Subagent (`partRunner: subagent`) không đổi vì vốn đã bỏ review từng task. Ở hai chế độ này sàn không thêm lượt review từng task; review cuối toàn nhánh đọc kỹ diff các task thuộc sàn.

@@ -1,6 +1,7 @@
 ---
 name: aip-add-content
 description: Checklist for adding capability content to this repo (new skill, agent, workflow, provider adapter behavior): frontmatter keys, description template, writeScope, graph.json, tests, version bump. Use before creating or editing files under plugins/, core/, workflows/ or adapters/.
+user-invocable: false
 ---
 
 # Adding capability content
