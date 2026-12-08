@@ -3,9 +3,11 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { execFileSync } from 'node:child_process';
-import { analyzeSession, aggregate, countChain, discoverProjects, trailerCounts, baselineOf, repoPaths } from '../scripts/rules-audit.mjs';
-import { BEGIN, END } from '../cli/lib/managed-block.mjs';
+import { fileURLToPath } from 'node:url';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { analyzeSession, aggregate, countChain, discoverProjects, trailerCounts, baselineOf, repoPaths, run } from '../scripts/rules-audit.mjs';
+import { BEGIN, END, extractBaselineBlock } from '../cli/lib/managed-block.mjs';
 
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'rules-audit-test-'));
 after(() => fs.rmSync(TMP, { recursive: true, force: true }));
@@ -168,4 +170,107 @@ test('rules-audit AC2.3: repoPaths lấy project có .git, ngược lại thư m
 
   assert.deepEqual(repoPaths(direct), [direct]);
   assert.deepEqual(repoPaths(multi).sort(), [l1, l2].sort());
+});
+
+const SCRIPT = fileURLToPath(new URL('../scripts/rules-audit.mjs', import.meta.url));
+const TEMPLATE_BLOCK = extractBaselineBlock(fs.readFileSync(new URL('../core/agents/AGENTS.template.md', import.meta.url), 'utf8'));
+const OPTS = { skipTemp: false };
+
+function cliFixture() {
+  const claudeDir = mk(`d${++seq}c`);
+  const alpha = mk(`d${seq}`, 'alphaproj');
+  const beta = mk(`d${seq}`, 'betaproj');
+  put(path.join(alpha, 'AGENTS.md'), `${BEGIN}\ncũ\n${END}\n`);
+  put(path.join(alpha, 'CLAUDE.md'), '@AGENTS.md\n');
+  put(path.join(beta, 'AGENTS.md'), `${TEMPLATE_BLOCK}\n`);
+  const tr = (slug, name, cwd, lines) => put(path.join(claudeDir, 'projects', slug, name), `${[JSON.stringify({ type: 'user', cwd, message: { content: 'hi' } }), ...lines].join('\n')}\n`);
+  tr('alpha', 's1.jsonl', alpha, [instr(RULE), bash('1', 'a && b'), tool('2', 'Skill', { skill: 'x' }), tool('3', 'Edit', {})]);
+  tr('alpha-wt', 's2.jsonl', path.join(alpha, '.claude', 'worktrees', 'w1'), [bash('1', 'x')]);
+  tr('alpha', path.join('s1', 'subagents', 'g1.jsonl'), alpha, [bash('1', 'y && z')]);
+  tr('beta', 's3.jsonl', beta, [instr(RULE)]);
+  return { claudeDir, alpha, beta };
+}
+
+const cli = (args, opts = OPTS) => run(args, opts);
+
+test('rules-audit AC2.5: CLI gom worktree về project, --project và --since lọc, báo đủ chỉ số', () => {
+  const { claudeDir, alpha } = cliFixture();
+  const r = cli(['--claude-dir', claudeDir, '--author', 'Tester']);
+  assert.equal(r.code, 0);
+  const report = JSON.parse(r.stdout);
+  assert.deepEqual(report.projects.map((p) => p.name), ['alphaproj', 'betaproj']);
+  assert.deepEqual(report.projects[0].sessions, { main: 2, sub: 1 });
+  assert.deepEqual(report.totals.chain, {
+    mainLoaded: { total: 1, chain: 1 }, mainNot: { total: 1, chain: 0 }, subLoaded: { total: 0, chain: 0 }, subNot: { total: 1, chain: 1 },
+  });
+  assert.deepEqual(report.totals.rule8Main, { loaded: 2, total: 3 });
+  assert.deepEqual(report.totals.skillFirst, { applicable: 1, passed: 1 });
+  assert.deepEqual(report.totals.trailers, { before: 0, after: 0, commits: 0 });
+  assert.deepEqual(report.projects.map((p) => p.baseline), [{ status: 'stale', importsAgents: true }, { status: 'current', importsAgents: false }]);
+  assert.equal(report.totals.baseline.stale, 1);
+  assert.equal(report.totals.baseline.current, 1);
+
+  assert.deepEqual(JSON.parse(cli(['--claude-dir', claudeDir, '--project', alpha]).stdout).projects.map((p) => p.name), ['alphaproj']);
+  assert.deepEqual(JSON.parse(cli(['--claude-dir', claudeDir, '--project', path.join(alpha, '.claude', 'worktrees', 'w1')]).stdout).projects.map((p) => p.name), ['alphaproj']);
+  const none = cli(['--claude-dir', claudeDir, '--since', '2099-01-01']);
+  assert.equal(none.code, 1);
+  assert.notEqual(none.stderr, '');
+});
+
+test('rules-audit AC2.5: --anon không để lọt tên hay đường dẫn project ở JSON lẫn --md', () => {
+  const { claudeDir } = cliFixture();
+  for (const extra of [[], ['--md']]) {
+    const r = cli(['--claude-dir', claudeDir, '--anon', ...extra]);
+    assert.equal(r.code, 0);
+    for (const leak of ['alphaproj', 'betaproj', TMP, 'rules-audit-test-']) assert.equal(r.stdout.includes(leak), false, leak);
+    assert.match(r.stdout, /p1/);
+    assert.match(r.stdout, /p2/);
+  }
+  assert.deepEqual(JSON.parse(cli(['--claude-dir', claudeDir, '--anon']).stdout).projects.map((p) => p.name), ['p1', 'p2']);
+});
+
+const hashTree = (dir) => {
+  const h = createHash('sha256');
+  const walk = (d) => {
+    for (const e of fs.readdirSync(d, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+      const p = path.join(d, e.name);
+      if (e.isDirectory()) { h.update(`D:${path.relative(dir, p)}\n`); walk(p); } else h.update(`F:${path.relative(dir, p)}\n${fs.readFileSync(p)}\n`);
+    }
+  };
+  walk(dir);
+  return h.digest('hex');
+};
+
+test('rules-audit AC2.6: mọi chế độ không ghi gì vào cây fixture, không mạng, git chỉ log/rev-parse/config, thiếu projects thì exit 1', () => {
+  const { claudeDir, alpha } = cliFixture();
+  const before = hashTree(TMP);
+  for (const args of [[], ['--md'], ['--anon'], ['--anon', '--md'], ['--project', alpha], ['--help']]) cli(['--claude-dir', claudeDir, '--author', 'Tester', ...args]);
+  assert.equal(hashTree(TMP), before);
+
+  const src = fs.readFileSync(SCRIPT, 'utf8');
+  assert.doesNotMatch(src, /node:(http|https|net|dns)/);
+  const verbs = [...src.matchAll(/(?:execFileSync\('git', |const args = )\['([\w-]+)'/g)].map((m) => m[1]);
+  assert.ok(verbs.length >= 2);
+  for (const v of verbs) assert.ok(['log', 'rev-parse', 'config'].includes(v), v);
+
+  const spawned = spawnSync(process.execPath, [SCRIPT, '--claude-dir', path.join(TMP, 'khong-co')], { encoding: 'utf8' });
+  assert.equal(spawned.status, 1);
+  assert.notEqual(spawned.stderr, '');
+  assert.equal(spawned.stdout, '');
+});
+
+test('rules-audit AC2.7: --help nêu cờ, heuristic và hạn chế; --md có bảng tiếng Việt đủ bốn chỉ số', () => {
+  const help = spawnSync(process.execPath, [SCRIPT, '--help'], { encoding: 'utf8' });
+  assert.equal(help.status, 0);
+  for (const k of ['--since', '--project', '--anon', '--md', '--author', '--claude-dir', 'Heuristic', 'Hạn chế', 'không parse shell', 'skill-first', 'bootstrap', 'tác giả git', 'One Bash command per call', 'worktree', 'tương quan', 'R2', 'rm -rf']) assert.ok(help.stdout.includes(k), k);
+
+  const { claudeDir } = cliFixture();
+  const md = cli(['--claude-dir', claudeDir, '--author', 'Tester', '--md']).stdout;
+  for (const k of ['`&&`', 'Skill-first', 'Trailer', 'Baseline']) assert.ok(md.includes(k), k);
+  assert.match(md, /^\|.*\|$/m);
+});
+
+test('rules-audit AC2.6: package.json chạy test này trong npm test', () => {
+  const pkg = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+  assert.ok(pkg.scripts.test.includes('node test/rules-audit.test.mjs'));
 });
