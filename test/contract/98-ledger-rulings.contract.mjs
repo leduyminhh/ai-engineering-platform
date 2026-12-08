@@ -123,6 +123,11 @@ export default async function run({ ok, ctx }) {
     ok(fs.readFileSync(rootFile, 'utf8') === incBefore && !incBefore.includes('--incidents'), 'AC4.1: --incidents không ghi dòng nào vào ledger');
     const bareInc = capture(() => L.main(['--incidents'], deps));
     ok(bareInc.code === 2 && fs.readFileSync(rootFile, 'utf8') === incBefore, 'AC4.1: ledger.mjs --incidents không có plan → exit 2, không ghi');
+    // Hồi quy (tự rà soát): đầu ra --incidents đi tới grader nên phải đã lọc bí mật
+    const fakeTok = `ghp_${'Z'.repeat(36)}`;
+    fs.appendFileSync(rootFile, `Sự cố: lộ ${fakeTok} — hook — Task 3\n`);
+    const incSecret = capture(() => L.main([plan, '--incidents'], deps));
+    ok(incSecret.code === 0 && !incSecret.out.includes(fakeTok) && incSecret.out.includes('[đã lọc]'), '--incidents lọc bí mật trong dòng Sự cố: trước khi in');
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }

@@ -61,6 +61,10 @@ const harmless = [
 ];
 for (const [name, sample] of harmless) ok(findSecret(sample) === null, `AC5.2: findSecret (STRICT) không chặn ${name}`);
 ok(findSecret('10.0.0.12', BROAD) === 'ipv4', 'findSecret nhận bộ mẫu truyền vào (BROAD bắt IPv4)');
+// Hồi quy (tự rà soát): giá trị trong nháy có khoảng trắng phải bị lọc cả, không chỉ từ đầu
+for (const sample of ['password = "ZZfake horse battery"', "secret: 'ZZfake horse battery'"]) {
+  ok(!/horse|battery/.test(scrub(sample)), `scrub lọc trọn giá trị trong nháy: ${sample.split(/[=:]/)[0].trim()}`);
+}
 ok(STRICT.every((p) => BROAD.includes(p)), 'BROAD gồm mọi mẫu của STRICT');
 ok(scrub('') === '' && scrub(null) === '', 'scrub chuỗi rỗng hoặc null trả chuỗi rỗng');
 
@@ -195,6 +199,12 @@ if (rsMod) {
   ok(extractSignals([userBlock(INT, { isMeta: true })]).length === 0, 'dòng isMeta bị bỏ qua');
   const keepNone = extractSignals([userBlock(INT), assistant([{ type: 'text', text: 'xin lỗi' }])], { keep: () => false });
   ok(keepNone.length === 0, 'keep(entry) false thì không có tín hiệu');
+  // Hồi quy (tự rà soát): nextPrompt không lấy câu của dòng bị keep loại (vd nhánh của request khác)
+  {
+    const keepOwn = (e) => e.gitBranch === 'feature/x';
+    const sigs = extractSignals([userBlock(INT), userBlock('CÂU CỦA REQUEST KHÁC', { gitBranch: 'feature/other' })], { keep: keepOwn });
+    ok(sigs.length === 1 && sigs[0].nextPrompt === null, `nextPrompt bỏ dòng keep loại (có ${JSON.stringify(sigs[0]?.nextPrompt)})`);
+  }
 
   // ---- ghép phiên, trần, lệnh scan (Task 3) ----
   const { projectDirName, requestBranches, scan, main } = rsMod;
