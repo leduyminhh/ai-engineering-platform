@@ -27,6 +27,33 @@ function h2List(text) {
   return out;
 }
 
+const FRAME = ['Ranh giới an toàn', 'Quy trình', 'Quan hệ với các skill khác', 'Verification (trước khi báo hoàn thành)'];
+const OPTIONAL_SIGNS = 'Dấu hiệu đang tự biện minh';
+const MAP = 'Bản đồ tài liệu';
+
+/** Lỗi khung H2 của một SKILL.md engineering (rỗng = đạt). hasRefs: skill có references/ hoặc scripts/. */
+function frameProblems(text, { hasRefs }) {
+  const h2 = h2List(text);
+  const at = (t) => h2.findIndex((h) => h === t || (t === 'Quy trình' && h.startsWith(t)));
+  const out = [];
+  const pos = FRAME.map((t) => {
+    const i = at(t);
+    if (i < 0) out.push(`thiếu "## ${t}"`);
+    return i;
+  });
+  const present = pos.filter((i) => i >= 0);
+  if (present.some((i, k) => k > 0 && i < present[k - 1])) out.push(`thứ tự H2 phải là ${FRAME.map((t) => `"${t}"`).join(' → ')}`);
+  const signs = h2.findIndex((h) => h.startsWith(OPTIONAL_SIGNS));
+  if (signs >= 0 && pos[1] >= 0 && pos[2] >= 0 && !(pos[1] < signs && signs < pos[2])) {
+    out.push(`"${OPTIONAL_SIGNS}" phải nằm giữa "Quy trình" và "Quan hệ với các skill khác"`);
+  }
+  if (h2.filter((h) => h.startsWith('Quan hệ với')).length > 1) out.push('có hơn một H2 bắt đầu bằng "Quan hệ với"');
+  const map = h2.indexOf(MAP);
+  if (hasRefs && map < 0) out.push(`thiếu "## ${MAP}" (skill có references/ hoặc scripts/)`);
+  else if (map >= 0 && map !== h2.length - 1) out.push(`"## ${MAP}" phải là H2 cuối`);
+  return out;
+}
+
 const fmValue = (text, key) => {
   const fm = lf(text).match(/^---\n([\s\S]*?)\n---/);
   const m = fm && fm[1].match(new RegExp(`^${key}:\\s*(.*)$`, 'm'));
@@ -45,7 +72,7 @@ function tableAfter(lines, from) {
   return rows;
 }
 
-export { GROUPS, h2List };
+export { GROUPS, h2List, frameProblems };
 
 export default async function run({ ok, ctx }) {
   const { fs, path, REPO_ROOT } = ctx;
@@ -53,6 +80,28 @@ export default async function run({ ok, ctx }) {
   const read = (...p) => {
     try { return lf(fs.readFileSync(path.join(ENG, ...p), 'utf8')); } catch { return ''; }
   };
+
+  {
+    const doc = (...hs) => `# T\n\n${hs.map((h) => `## ${h}\n\nx\n`).join('\n')}`;
+    const [R, P, Q, V] = FRAME;
+    const good = [R, `${P} — a`, `${OPTIONAL_SIGNS}`, Q, V, MAP];
+    ok(frameProblems(doc(...good), { hasRefs: true }).length === 0, 'engineering-skill-frame fixture: khung đủ → không lỗi');
+    const cases = [
+      ['thiếu Quan hệ', doc(R, P, V, MAP), true],
+      ['thiếu Verification', doc(R, P, Q, MAP), true],
+      ['thiếu Bản đồ khi có references/', doc(R, P, Q, V), true],
+      ['Verification đứng trước Quan hệ', doc(R, P, V, Q, MAP), true],
+      ['hai H2 "Quan hệ với"', doc(R, P, Q, 'Quan hệ với plan.md', V, MAP), true],
+      ['Dấu hiệu nằm sau Quan hệ', doc(R, P, Q, OPTIONAL_SIGNS, V, MAP), true],
+    ];
+    for (const [name, text, hasRefs] of cases) {
+      const got = frameProblems(text, { hasRefs });
+      ok(got.length === 1, `engineering-skill-frame fixture AC2.2: ${name} → đúng một lỗi (có ${got.length}: ${got.join(' | ')})`);
+    }
+    const fenced = `# T\n\n## ${R}\n\n## ${P}\n\n\`\`\`md\n## ${Q}\n\`\`\`\n\n## ${V}\n`;
+    ok(frameProblems(fenced, { hasRefs: false }).some((e) => e.includes(Q)), 'engineering-skill-frame fixture AC2.2: H2 trong khối code không được tính');
+    ok(frameProblems(doc(R, P, Q, V), { hasRefs: false }).length === 0, 'engineering-skill-frame fixture: không references/ thì Bản đồ tuỳ chọn');
+  }
 
   const dirs = fs.readdirSync(path.join(ENG, 'skills')).filter((d) => fs.existsSync(path.join(ENG, 'skills', d, 'SKILL.md')));
   ok(JSON.stringify([...dirs].sort()) === JSON.stringify(ORDERED.map((s) => s.id).sort()),
@@ -65,6 +114,9 @@ export default async function run({ ok, ctx }) {
     ok(title.startsWith(label) && !title.includes('(skill dùng chung)'),
       `engineering-skill-frame AC1.2: title của ${id} bắt đầu bằng "${label}" và không còn "(skill dùng chung)" (có "${title}")`);
     ok(fmValue(skill, 'name') === id, `engineering-skill-frame AC1.6: name của ${id} bằng tên thư mục`);
+    const hasRefs = ['references', 'scripts'].some((d) => fs.existsSync(path.join(ENG, 'skills', id, d)));
+    const problems = frameProblems(skill, { hasRefs });
+    ok(problems.length === 0, `engineering-skill-frame AC2.1/AC2.3: ${id} theo khung H2 chung${problems.length ? ` — ${problems.join('; ')}` : ''}`);
   });
 
   const pr = read('shared', 'principles.md');
