@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 // SessionStart: nạp quy tắc bootstrap gọi skill, handoff.md và đuôi ledger của plan đang chạy khi mở phiên mới (startup/clear/compact) và cảnh báo khi resume/fork phiên đã nguội cache.
-import { readFileSync, existsSync, statSync, readdirSync, realpathSync } from 'node:fs';
+import { readFileSync, existsSync, statSync, readdirSync, realpathSync, lstatSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { pathToFileURL, fileURLToPath } from 'node:url';
 import { readGateConfig, resolveGate, gateTracked, modeName, showArg } from './gate-config.mjs';
 
 // Claude Code giới hạn additionalContext ở 10.000 ký tự; chừa chỗ cho phần bọc. Bootstrap, ledger và handoff chia chung ngân sách này.
@@ -240,9 +241,34 @@ function modeLine(cwd, d, cfg0) {
   } catch { return null; }
 }
 
+// Chép marker và thuật toán băm của cli/lib/managed-block.mjs (hook không import cli/); test parity trong 90-hooks.contract.mjs giữ hai bên khớp.
+const BASELINE_BEGIN = '<!-- AI-ENGINEERING:BEGIN AGENTS_BASELINE -->';
+const BASELINE_END = '<!-- AI-ENGINEERING:END AGENTS_BASELINE -->';
+const BASELINE_NOTE = 'aip: khối baseline trong AGENTS.md khác bản của plugin core; chạy "aip init" (nếu plugin cũ hơn, "aip update" trước).';
+
+export function baselineDigestOf(text) {
+  const s = text.indexOf(BASELINE_BEGIN), e = text.indexOf(BASELINE_END);
+  if (s === -1 || e < s) return null;
+  return createHash('sha256').update(text.slice(s, e + BASELINE_END.length).replace(/\r\n/g, '\n')).digest('hex');
+}
+
+// Im lặng khi không đủ dữ kiện (thiếu baseline.json, không có khối, marker hỏng, AGENTS.md là symlink mà init bỏ qua): không đoán, không chặn phiên.
+function baselineLine(cwd, d) {
+  try {
+    const expected = JSON.parse(String(d.readFile(d.baselineFile)).replace(/^﻿/, ''))?.sha256;
+    if (typeof expected !== 'string') return null;
+    const agents = path.join(gitInfo(cwd, d)?.top ?? cwd, 'AGENTS.md');
+    if (d.isLink(agents)) return null;
+    const got = baselineDigestOf(String(d.readFile(agents)).replace(/^﻿/, ''));
+    return got && got !== expected ? BASELINE_NOTE : null;
+  } catch { return null; }
+}
+
 export function decide(input, deps = {}) {
   try {
-    const d = { readFile: (p) => readFileSync(p, 'utf8'), existsSync, statSync, readdirSync, realpath: realpathSync.native, now: Date.now, listTracked: listTrackedHandoffs, loadConfig: readGateConfig, loadGate: resolveGate, gateTracked, gitRoots: (dir) => { const g = resolveGate(dir); return g && { top: g.top, main: g.main }; }, ...deps };
+    const d = { readFile: (p) => readFileSync(p, 'utf8'), existsSync, statSync, readdirSync, realpath: realpathSync.native, now: Date.now, listTracked: listTrackedHandoffs, loadConfig: readGateConfig, loadGate: resolveGate, gateTracked, gitRoots: (dir) => { const g = resolveGate(dir); return g && { top: g.top, main: g.main }; },
+      baselineFile: path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'baseline.json'),
+      isLink: (p) => { try { return lstatSync(p).isSymbolicLink(); } catch { return false; } }, ...deps };
     d.tracked ??= (p, root) => handoffTracked(d, p, root);
     const cwd = path.resolve(input?.cwd || '.');
     const cfg = d.loadConfig(cwd);
@@ -261,11 +287,14 @@ export function decide(input, deps = {}) {
     const modeNote = modeLine(cwd, d, cfg);
     if (modeNote) parts.push(modeNote);
     const boot = cfg?.bootstrapInject !== false;
+    // Cùng nhóm bootstrapInject: tắt bootstrap thì không nhắc; đứng trước BOOTSTRAP và trừ vào ngân sách như modeNote.
+    const baseNote = boot ? baselineLine(cwd, d) : null;
+    if (baseNote) parts.push(baseNote);
     if (boot) parts.push(BOOTSTRAP);
     if (cfg?.handoffInject !== false) {
       try {
         const h = usableHandoff(cwd, cfg, d);
-        const room = MAX_TOTAL - (ledger ? ledger.length + 2 : 0) - (boot ? BOOTSTRAP.length + 2 : 0) - (modeNote ? modeNote.length + 2 : 0);
+        const room = MAX_TOTAL - (ledger ? ledger.length + 2 : 0) - (boot ? BOOTSTRAP.length + 2 : 0) - (modeNote ? modeNote.length + 2 : 0) - (baseNote ? baseNote.length + 2 : 0);
         if (h) parts.push(`Handoff của phiên trước (${show(cwd, h.file)}):\n${DATA_NOTE}\n${h.text}`.slice(0, room));
       } catch { /* handoff hỏng không được chặn ledger */ }
     }
