@@ -39,7 +39,8 @@ từng task); `tasks.md` là bảng việc để teamlead giao cho người. Hai
 4. **Viết header và chia task.** Điền `Global Constraints` (giá trị nguyên văn từ design) và `Review Focus` (rủi ro
    test chưa phủ). Mỗi task: `**Kind:**`, `**Phủ AC:**`, `**Files:**` (có `- Test:`), `**Interfaces:**`
    (Consumes/Produces), rồi các step. Chia task và step theo
-   [references/plan-structure.md](references/plan-structure.md); ghi `kind` theo bảng ánh xạ cũng ở đó.
+   [references/plan-structure.md](references/plan-structure.md); ghi `kind` theo bảng ở `references/kinds.md` của
+   skill `plan-execution` (bản cài plugin: `core:plan-execution`).
 5. **Có `tasks.md`?** Task trong `plan.md` trỏ ID task của `tasks.md` thay vì chia lại, và hai file dùng chung một
    checkpoint duyệt. Không có `tasks.md` → plan tự chia task, không bắt buộc tạo `tasks.md`.
 6. **Tự soát.** Chạy 6 mục trong [references/self-review.md](references/self-review.md), sửa tại chỗ, rồi chạy
@@ -75,6 +76,7 @@ từng task); `tasks.md` là bảng việc để teamlead giao cho người. Hai
 
 ## Bản đồ tài liệu
 
-- [references/plan-structure.md](references/plan-structure.md): bản đồ file, độ mịn task/step, `kind` → chuỗi agent,
+- [references/plan-structure.md](references/plan-structure.md): bản đồ file, độ mịn task/step, tập `kind`,
   Interfaces, Global Constraints, Review Focus, request chia part.
+- `references/kinds.md` của skill `plan-execution` (bản cài plugin: `core:plan-execution`): bảng `kind` → chuỗi agent.
 - [references/self-review.md](references/self-review.md): tự soát 6 mục, rồi `check-request.mjs`.
