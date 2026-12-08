@@ -23,7 +23,7 @@ Detail moved out of the `### Workflow defaults` section of the AI Engineering ba
   `ac1_2`). Each plan task lists its test files in `**Files:**` as `- Test:` bullets, the path in backticks.
 - After writing `design.md` and again after `plan.md`, run
   `node <artifact-templates skill dir>/scripts/check-request.mjs docs/requests/<yyyy-mm-dd>-<slug>/`.
-  It also warns about an AC that none of the plan's test files mention. It only warns (exit 0) unless run
+  It warns (W1–W29) and also flags an AC that none of the plan's test files mention. It only warns (exit 0) unless run
   with `--strict` (exit 1 on any warning, for CI). Right after the plan, W9 (listed test file does not exist
   yet) is expected and W7 is skipped: never delete `**Files:**` or test entries to silence them. Re-run once
   the tests are written, and use `--strict` in CI only from then on.

@@ -24,7 +24,7 @@ Lệnh kiểm [giả định] vì repo chưa có `project-knowledge/quality-bar.
 | `test/content/62-minor-triage.pin.mjs` | pin nội dung (AC1.1–1.4, AC3.2, AC4.1) | Task 2, 3, 4 |
 | `core/skills/artifact-templates/references/docs-conventions.md` | mô tả W29, phạm vi `W1–W29` | Task 3 |
 | `core/skills/artifact-templates/SKILL.md` | mô tả W29, phạm vi `W1–W29` | Task 3 |
-| `CLAUDE.md`, `README.md`, `README_VI.md`, `docs/specs/README.md` | phạm vi `W1–W29` | Task 3 |
+| `CLAUDE.md`, `README.md`, `README_VI.md` | phạm vi `W1–W29` | Task 3 |
 | `docs/requests/2026-12-07-request-closure-hygiene/design.md` | một dòng minor cũ ghi `(đã sửa <hash>)` | Task 4 |
 | `docs/requests/2026-12-08-project-quality-bar-setup/design.md` | một dòng minor cũ ghi `(đã sửa <hash>)` | Task 4 |
 | `docs/specs/artifact-templates/spec.md`, `docs/specs/workflows/spec.md`, `docs/specs/cli-wizard/spec.md` | R21/R19/R11 đổi, R23/R34 thêm, hàng Lịch sử | Task 5 |
@@ -106,11 +106,10 @@ Lệnh kiểm [giả định] vì repo chưa có `project-knowledge/quality-bar.
 - Consumes: `MINOR_SINCE` và thông điệp W29 của Task 1.
 - Produces: không có.
 
-- [ ] **Step 1:** `grep -rn "W1–W28"` trên năm file trên và `docs/specs/README.md`, đổi `W1–W28` thành `W1–W29`; thêm một câu mô tả W29 (request `merged` từ `2026-12-08` còn minor chưa xử lý ở `## Minor còn mở`) vào `docs-conventions.md` cạnh W25–W28 và vào `artifact-templates/SKILL.md`; `CLAUDE.md` chỉ đổi phạm vi và một vế W29 nếu mục đó đã liệt kê W25–W28.
-- [ ] **Step 2:** `docs/specs/README.md` đổi cùng phạm vi nếu có chuỗi đó (file spec sống: chỉ đổi con số, không đổi R).
-- [ ] **Step 3:** Thêm ca vào pin 62 (AC3.2): `W1–W28` không còn ở năm file và `docs/specs/README.md`; `docs-conventions.md` và `SKILL.md` chứa `W29`.
-- [ ] **Step 4 (đối chiếu khẳng định với code):** bảng `khẳng định → file:line → khớp|lệch` cho `W29`, `2026-12-08`, `## Minor còn mở` so với `check-request.mjs` và `review.mjs`; sửa dòng lệch.
-- [ ] **Step 5:** Chạy `node test/validate.mjs --build --only 62` xanh. Commit: `docs: extend warning range to W29`.
+- [ ] **Step 1:** `grep -rn "W1–W28"` trên năm file trên, đổi `W1–W28` thành `W1–W29`; thêm một câu mô tả W29 (request `merged` từ `2026-12-08` còn minor chưa xử lý ở `## Minor còn mở`) vào `docs-conventions.md` cạnh W25–W28 và vào `artifact-templates/SKILL.md`; `CLAUDE.md` chỉ đổi phạm vi và một vế W29 nếu mục đó đã liệt kê W25–W28.
+- [ ] **Step 2:** Thêm ca vào pin 62 (AC3.2): `W1–W28` không còn ở năm file; mọi file trong phạm vi ghi `W1–W29`; `docs-conventions.md` và `SKILL.md` chứa `W29`.
+- [ ] **Step 3 (đối chiếu khẳng định với code):** bảng `khẳng định → file:line → khớp|lệch` cho `W29`, `2026-12-08`, `## Minor còn mở` so với `check-request.mjs` và `review.mjs`; sửa dòng lệch.
+- [ ] **Step 4:** Chạy `node test/validate.mjs --build --only 62` xanh. Commit: `docs: extend warning range to W29`.
 
 ### Task 4: Sửa dữ liệu hai request cũ
 **Kind:** DOCS

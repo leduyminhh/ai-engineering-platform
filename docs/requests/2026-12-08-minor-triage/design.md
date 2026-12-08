@@ -37,7 +37,7 @@ Xem [requirement.md](requirement.md).
 - **`design.template.md`:** thêm `## Minor đã phân loại (<yyyy-mm-dd>)` ngay sau `## Minor còn mở`, sửa ghi chú của `## Minor còn mở` (chỉ minor chưa phân loại).
 - **`check-request.mjs`:** `export function openMinors(text)` trả `[{ line, text }]` (dòng 1-based của dòng đầu mục), `export const MINOR_SINCE = '2026-12-08'`, W29 cạnh W28 (cùng khối `status === 'merged'`, cùng `day` từ `requestName`). W29 đọc `lines['design.md']`; lời gọi cũ không truyền `requestName` giữ nguyên đầu ra.
 - **`review.mjs`:** trường `minors` lấy từ `openMinors(design)` (dòng 145); nơi dùng ở dòng 184 chỉ đếm nên giữ. Xoá `sectionOf`/`listItems` nếu không còn nơi nào dùng.
-- **Docs đếm cảnh báo:** `docs-conventions.md`, `artifact-templates/SKILL.md`, `CLAUDE.md`, `README.md`, `README_VI.md`, `docs/specs/README.md` đổi `W1–W28` thành `W1–W29`.
+- **Docs đếm cảnh báo:** `docs-conventions.md`, `artifact-templates/SKILL.md`, `CLAUDE.md`, `README.md`, `README_VI.md` đổi `W1–W28` thành `W1–W29`.
 - **Dữ liệu cũ:** hai dòng mở ở closure-hygiene và quality-bar-setup được ghi lại thành `(đã sửa <hash>)` đúng commit, hoặc chuyển sang `## Minor đã phân loại` khi chưa sửa.
 - **Version:** bump `core/.manifest.json` (1.43.4 → 1.44.0) và mọi plugin chép `design.template.md` khi build (đã gặp ở closure-hygiene: `frontend`); `node cli/lib/versions.mjs --lock` báo plugin nào còn thiếu.
 ## Bảng part

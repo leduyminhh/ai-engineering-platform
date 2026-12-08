@@ -27,12 +27,13 @@ export default async function run({ ok, ctx }) {
     ['CLAUDE.md'],
     ['README.md'],
     ['README_VI.md'],
-    ['docs', 'specs', 'README.md'],
     ['core', 'skills', 'artifact-templates', 'references', 'docs-conventions.md'],
     ['core', 'skills', 'artifact-templates', 'SKILL.md'],
   ];
   const stale = scopeFiles.filter((p) => count(read(...p), 'W1–W28') > 0).map((p) => p.join('/'));
   ok(stale.length === 0, `AC3.2: không còn "W1–W28" ở các file phạm vi (lệch: ${stale.join(', ') || 'không'})`);
+  const missing = scopeFiles.filter((p) => count(read(...p), 'W1–W29') === 0).map((p) => p.join('/'));
+  ok(missing.length === 0, `AC3.2: mọi file phạm vi ghi "W1–W29" (thiếu: ${missing.join(', ') || 'không'})`);
   ok(read('core', 'skills', 'artifact-templates', 'references', 'docs-conventions.md').includes('W29')
     && read('core', 'skills', 'artifact-templates', 'SKILL.md').includes('W29'),
     'AC3.2: docs-conventions.md và artifact-templates/SKILL.md mô tả W29');
