@@ -53,7 +53,7 @@ node .claude/skills/aip-evolve/scripts/cluster.mjs close <cụm> --ref <đườn
 Lệnh chỉ đóng khi đủ cả ba điều kiện; thiếu một điều thì thoát 1 và file giữ nguyên:
 
 - `<cụm>` có trong `evolution/clusters.md`.
-- `--ref` có thật và là một trong: `evals/<plugin>/<case>/prompt.md`, `test/*.mjs`, `core/hooks/scripts/*.mjs`, `*/scripts/check-request.mjs`.
+- `--ref` có thật và là một trong: `evals/<plugin>/<case>/prompt.md`, `test/<đường dẫn>.mjs` (có thể lồng thư mục), `core/hooks/scripts/<tên>.mjs`, đường dẫn kết thúc bằng `scripts/check-request.mjs`.
 - `node scripts/eval-baseline.mjs compare --plugin <id>` thoát 0. Thoát 1 hoặc 2 đều coi là chưa đạt.
 
 ## Mở brief nháp cho cụm được chọn
