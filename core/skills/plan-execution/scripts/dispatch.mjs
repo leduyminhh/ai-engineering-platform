@@ -1,0 +1,238 @@
+#!/usr/bin/env node
+// Điều phối part (references/orchestrator.md): plan | next | brief | consume. Chỉ đọc file, in JSON, không ghi file.
+// Cách dùng:
+//   dispatch.mjs plan <dir>                                  thứ tự part, nhóm Song song, kết quả check-partition
+//   dispatch.mjs next <dir>                                  part kế (đang làm trước, rồi chưa làm có Phụ thuộc đã merged)
+//   dispatch.mjs brief <dir> <part> [--ci]                   brief năm mục; --ci thêm ci_command cho claude -p
+//   dispatch.mjs consume <dir> <part> <report.md> --base <ref> [--line "<aip-report …>"]
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { spawnSync } from 'node:child_process';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const PARTITION = path.join(HERE, '..', '..', 'artifact-templates', 'scripts', 'check-partition.mjs');
+const RESULT_CHECK = path.join(HERE, 'result-check.mjs');
+const CI_ALLOWED_TOOLS = 'Read,Edit,Write,Bash,Grep,Glob';
+const CI_MAX_TURNS = 40;
+const CI_MAX_BUDGET_USD = 3;
+const USAGE = 'cách dùng: dispatch.mjs plan <dir> | next <dir> | brief <dir> <part> [--ci] | consume <dir> <part> <report.md> --base <ref> [--line "<aip-report …>"]';
+const DASH = new Set(['—', '-', '']);
+const isMerged = (status) => /^merged\s+\S+$/.test(status);
+const isDone = (p) => isMerged(p.status) || p.status === 'bỏ';
+
+class UsageError extends Error {}
+
+function readPartTable(dir) {
+  const file = path.join(dir, 'design.md');
+  const lines = fs.readFileSync(file, 'utf8').split(/\r?\n/);
+  const at = lines.findIndex((l) => /^##\s+Bảng part\s*$/.test(l));
+  if (at < 0) throw new UsageError('design.md thiếu mục "## Bảng part"');
+  const rows = [];
+  for (let i = at + 1; i < lines.length && !/^##\s/.test(lines[i]); i++) {
+    const l = lines[i].trim();
+    if (!l.startsWith('|')) { if (rows.length) break; continue; }
+    const cells = l.replace(/^\|/, '').replace(/\|$/, '').split('|').map((c) => c.trim());
+    if (cells.every((c) => /^:?-+:?$/.test(c))) continue;
+    rows.push(cells);
+  }
+  return rows.slice(1).map((c) => ({
+    part: c[0],
+    deps: DASH.has(c[1]) ? [] : c[1].split(',').map((s) => s.trim()).filter(Boolean),
+    group: DASH.has(c[2]) ? null : c[2],
+    status: c[3] ?? '',
+  }));
+}
+
+// Thứ tự ổn định theo Bảng part; null khi có chu trình hoặc Phụ thuộc trỏ tới part không có.
+function topo(parts) {
+  const names = new Set(parts.map((p) => p.part));
+  if (parts.some((p) => p.deps.some((d) => !names.has(d)))) return null;
+  const left = new Map(parts.map((p) => [p.part, new Set(p.deps)]));
+  const order = [];
+  while (left.size) {
+    const ready = parts.find((p) => left.has(p.part) && left.get(p.part).size === 0);
+    if (!ready) return null;
+    order.push(ready.part);
+    left.delete(ready.part);
+    for (const s of left.values()) s.delete(ready.part);
+  }
+  return order;
+}
+
+function runPartition(dir) {
+  const r = spawnSync(process.execPath, [PARTITION, dir], { encoding: 'utf8' });
+  const codes = new Set();
+  for (const l of `${r.stdout}\n${r.stderr}`.split(/\r?\n/)) {
+    if (!l.startsWith('WARN')) continue;
+    const m = l.match(/\[(P\d)\]/);
+    if (m) codes.add(m[1]);
+  }
+  return [...codes];
+}
+
+function planCmd(dir) {
+  const parts = readPartTable(dir);
+  const order = topo(parts);
+  const problems = [];
+  const names = new Set(parts.map((p) => p.part));
+  for (const p of parts) for (const d of p.deps) if (!names.has(d)) problems.push(`${p.part} phụ thuộc ${d} không có trong Bảng part`);
+  if (!order) problems.push('Bảng part có chu trình Phụ thuộc');
+  const groups = {};
+  for (const p of parts) if (p.group) (groups[p.group] ??= []).push(p.part);
+  const codes = runPartition(dir);
+  for (const c of codes.filter((c) => ['P1', 'P2', 'P4'].includes(c))) problems.push(`check-partition báo ${c}: không giao nhóm Song song`);
+  return { ok: problems.length === 0, order: order ?? [], groups, problems };
+}
+
+function nextCmd(dir) {
+  const parts = readPartTable(dir);
+  const order = topo(parts);
+  if (!order) return { ok: false, next: null, reason: 'Bảng part có chu trình hoặc Phụ thuộc không hợp lệ' };
+  const byName = new Map(parts.map((p) => [p.part, p]));
+  const open = order.map((n) => byName.get(n)).filter((p) => !isDone(p));
+  if (!open.length) return { ok: true, next: null, reason: 'mọi part đã merged hoặc bỏ' };
+  const resume = open.find((p) => p.status === 'đang làm');
+  if (resume) return { ok: true, next: resume.part, reason: 'đang làm, tiếp tục' };
+  const ready = open.find((p) => p.deps.every((d) => isMerged(byName.get(d).status)));
+  if (ready) return { ok: true, next: ready.part, reason: 'chưa làm, mọi Phụ thuộc đã merged' };
+  return { ok: false, next: null, reason: 'mọi part còn lại đang chờ Phụ thuộc chưa merged' };
+}
+
+function taskSections(planText) {
+  const lines = planText.split(/\r?\n/);
+  const sections = [];
+  for (let i = 0; i < lines.length; i++) {
+    if (!/^###\s+Task\s+\d+/.test(lines[i])) continue;
+    let end = i + 1;
+    while (end < lines.length && !/^#{1,3}\s/.test(lines[end])) end++;
+    sections.push(lines.slice(i, end).join('\n').trimEnd());
+    i = end - 1;
+  }
+  return sections;
+}
+
+function filesOf(section) {
+  const files = new Set();
+  let inFiles = false;
+  for (const l of section.split('\n')) {
+    if (/^\*\*Files:\*\*/.test(l)) { inFiles = true; continue; }
+    if (!inFiles) continue;
+    if (!/^\s*-\s/.test(l)) { if (l.trim()) inFiles = false; continue; }
+    for (const m of l.matchAll(/`([^`]+)`/g)) files.add(m[1].trim().replace(/\\/g, '/'));
+  }
+  return [...files];
+}
+
+function commandsOf(section) {
+  return [...new Set([...section.matchAll(/`((?:node|npm) [^`]+)`/g)].map((m) => m[1]))];
+}
+
+function briefCmd(dir, part, ci) {
+  const parts = readPartTable(dir);
+  const row = parts.find((p) => p.part === part);
+  if (!row) throw new UsageError(`part ${part} không có trong Bảng part`);
+  const planFile = path.join(dir, 'parts', part, 'plan.md');
+  if (!fs.existsSync(planFile)) throw new UsageError(`thiếu ${path.relative(process.cwd(), planFile)}`);
+  const planText = fs.readFileSync(planFile, 'utf8');
+  const goal = (planText.match(/^\*\*Goal:\*\*\s*(.+)$/m)?.[1] ?? '').trim();
+  const sections = taskSections(planText);
+  const files = [...new Set(sections.flatMap(filesOf))];
+  const commands = [...new Set(sections.flatMap(commandsOf))];
+  const request = path.basename(dir);
+  const partNum = part.split('-')[0];
+  const report = `.aip/runs/${request}/${part}/report.md`;
+  const ledger = `.aip/runs/${request}/${part}/progress.md`;
+  const brief = [
+    `# Brief part ${part}`,
+    '',
+    '## Mục tiêu',
+    goal || '(plan của part không có dòng **Goal:**; đọc mục Task bên dưới)',
+    '',
+    '## File được ghi',
+    ...(files.length ? files.map((f) => `- ${f}`) : ['- (không có file nào trong **Files:**; dừng và báo root)']),
+    '',
+    '## Lệnh kiểm và kết quả mong đợi',
+    ...(commands.length ? commands.map((c) => `- \`${c}\` → exit 0`) : ['- (không có lệnh kiểm trong task; báo root)']),
+    '',
+    '## Định dạng báo cáo',
+    `- Ghi khối agent_result vào ${report} (status: completed | failed | blocked; blocked kèm questions).`,
+    `- Trả đúng một dòng: aip-report v1 from=part-${partNum} status=<completed|blocked|failed> [hash=<sha>] [tests=<pass|fail|not_run>] [note="<≤120 ký tự>"].`,
+    '- Không commit ngoài nhánh part; không sửa file ngoài "File được ghi".',
+    '',
+    '## Đường dẫn ledger và plan',
+    `- Plan của part: docs/requests/${request}/parts/${part}/plan.md`,
+    `- Design: docs/requests/${request}/design.md`,
+    `- Ledger part: ${ledger}`,
+    '',
+    '## Task (nguyên văn)',
+    ...sections.flatMap((s) => [s, '']),
+  ].join('\n');
+  const out = { ok: true, part, brief };
+  if (ci) {
+    out.ci_command = [
+      'claude -p',
+      '--permission-mode dontAsk',
+      `--allowedTools ${CI_ALLOWED_TOOLS}`,
+      `--max-turns ${CI_MAX_TURNS}`,
+      `--max-budget-usd ${CI_MAX_BUDGET_USD}`,
+    ].join(' ');
+  }
+  return out;
+}
+
+function runJson(script, args) {
+  const r = spawnSync(process.execPath, [script, ...args], { encoding: 'utf8' });
+  try { return { code: r.status, json: JSON.parse(r.stdout) }; } catch { return { code: r.status, json: null, stderr: r.stderr }; }
+}
+
+function consumeCmd(dir, part, report, base, line) {
+  if (!base) throw new UsageError('consume cần --base <ref>');
+  const parts = readPartTable(dir);
+  if (!parts.some((p) => p.part === part)) throw new UsageError(`part ${part} không có trong Bảng part`);
+  const planFile = path.join(dir, 'parts', part, 'plan.md');
+  const allowed = [...new Set(taskSections(fs.readFileSync(planFile, 'utf8')).flatMap(filesOf))];
+  const rc = runJson(RESULT_CHECK, [report, '--role', 'worker']);
+  const lc = line === undefined ? null : runJson(RESULT_CHECK, ['--line', line]);
+  const top = spawnSync('git', ['-C', dir, 'rev-parse', '--show-toplevel'], { encoding: 'utf8' }).stdout.trim();
+  const diff = spawnSync('git', ['-C', dir, 'diff', '--name-only', `${base}..HEAD`], { encoding: 'utf8' });
+  if (diff.status !== 0) return { ok: false, error: `git diff lỗi: ${diff.stderr.trim()}`, repo: top };
+  const changed = diff.stdout.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+  const inScope = (f) => allowed.some((a) => (a.endsWith('/') ? f.startsWith(a) : f === a));
+  const outOfScope = changed.filter((f) => !inScope(f));
+  const ok = rc.code === 0 && (lc === null || lc.code === 0) && outOfScope.length === 0;
+  return {
+    ok,
+    result_check: rc.json,
+    line_check: lc?.json ?? null,
+    out_of_scope: outOfScope,
+    next: ok ? 'merge' : 'retry',
+  };
+}
+
+function main(argv) {
+  const [cmd, ...args] = argv;
+  const flag = (name) => { const i = args.indexOf(name); return i < 0 ? undefined : args[i + 1]; };
+  const positional = [];
+  for (let i = 0; i < args.length; i++) {
+    if (args[i] === '--ci') continue;
+    if (args[i].startsWith('--')) { i++; continue; }
+    positional.push(args[i]);
+  }
+  switch (cmd) {
+    case 'plan': return planCmd(positional[0]);
+    case 'next': return nextCmd(positional[0]);
+    case 'brief': return briefCmd(positional[0], positional[1], args.includes('--ci'));
+    case 'consume': return consumeCmd(positional[0], positional[1], positional[2], flag('--base'), flag('--line'));
+    default: throw new UsageError(USAGE);
+  }
+}
+
+try {
+  const out = main(process.argv.slice(2));
+  console.log(JSON.stringify(out, null, 2));
+  process.exitCode = out.ok === false ? 1 : 0;
+} catch (e) {
+  if (e instanceof UsageError) { console.error(e.message); process.exitCode = 2; }
+  else { console.error(`dispatch.mjs: ${e.message}`); process.exitCode = 2; }
+}
