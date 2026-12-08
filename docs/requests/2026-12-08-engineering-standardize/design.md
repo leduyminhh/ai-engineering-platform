@@ -2,7 +2,7 @@
 - Ngày: 2026-12-08
 - Trạng thái: in-progress
 - Requirement: [requirement.md](requirement.md)
-- ADR: [0007-core-owns-kind-contract.md](../../decisions/0007-core-owns-kind-contract.md) (Proposed)
+- ADR: [0007-core-owns-kind-contract.md](../../decisions/0007-core-owns-kind-contract.md) (Accepted)
 ## Vấn đề và lý do
 Bản đánh giá [research/assessment.md](research/assessment.md) cho thấy plugin `engineering` gom 15 skill theo thứ tự thêm vào, không nhóm nào, tài liệu nền đã cũ, khung mục mỗi skill một kiểu, routing 50/63, và `core` phụ thuộc một reference của plugin này dù plugin tự gọi là tuỳ chọn. Thiết kế này gộp bốn đề xuất P1 đến P4 trong một request, không đổi id skill. P1, P2, P3 cùng sửa 15 `SKILL.md` nên làm tuần tự trong một nhánh, không chia part.
 
