@@ -1294,7 +1294,7 @@ const LEAD_KW = new Set(['if', 'then', 'else', 'elif', 'do', 'while', 'until', '
 // Từ chỉ có một phần không nháy (từ khoá, tên); null cho mọi dạng khác.
 const bareText = (w) => (w && w.parts.length === 1 && w.parts[0].quote === 'none' ? w.parts[0].text : null);
 const MAX_VAR_NAMES = 20;
-const MAX_VAR_CMD = 20000;
+const MAX_CMD_LEN = 20000;
 const MAX_INNER_DEPTH = 3;
 const MAX_INNER_WALK = 200;
 const MAX_WALK_SEGS = 1000;
@@ -1801,7 +1801,7 @@ function naiveScan(naive) {
 
 // Chuẩn bị đầu vào cho walkSegments: heredoc đơn giản bị bỏ thân (là dữ liệu, không phải lệnh); lệnh có dấu hiệu đổi biến khó đọc thì tắt giải biến cả lệnh.
 function prepareWalk(cmd, ps = false) {
-  let noVars = cmd.length > MAX_VAR_CMD || (ps ? PS_MUTATORS : VAR_MUTATORS).test(cmd) || (!ps && cmd.includes('<<<'));
+  let noVars = cmd.length > MAX_CMD_LEN || (ps ? PS_MUTATORS : VAR_MUTATORS).test(cmd) || (!ps && cmd.includes('<<<'));
   let text = cmd;
   if (!ps && !noVars && cmd.includes('<<')) {
     const s = stripSimpleHeredocs(cmd, (l) => l.replace(CYGPATH_MASK, 'C'));
@@ -1956,14 +1956,13 @@ export function decide(input, { currentBranch = defaultBranch, allowEnv = envFil
   }
 }
 
-const CHAIN_MAX_CMD = 20000;
 const CHAIN_TEXT = 'Lệnh này nối bằng `&&`. Rule project: một lệnh Bash mỗi call. Thay `cd X && …` bằng `git -C <dir> …` hoặc đường dẫn tuyệt đối; các lệnh độc lập gọi riêng từng lệnh.';
 
 // Cảnh báo `&&` ở mức cao nhất của lệnh Bash; chỉ nhắc model, không bao giờ quyết định. Lỗi nội bộ → null (hook im lặng).
 export function chainWarning(input, { config, reader = readGate } = {}) {
   try {
     const raw = String(input?.tool_input?.command ?? '');
-    if (input?.tool_name !== 'Bash' || !raw || raw.length > CHAIN_MAX_CMD) return null;
+    if (input?.tool_name !== 'Bash' || !raw || raw.length > MAX_CMD_LEN) return null;
     const cmd = raw.replace(/\\\r?\n/g, ' ');
     let text = stripSimpleHeredocs(cmd);
     if (text === null) {

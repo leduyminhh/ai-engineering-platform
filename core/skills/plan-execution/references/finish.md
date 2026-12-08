@@ -20,8 +20,8 @@ nhánh về trạng thái người dùng có thể quyết định, không tự 
    nhánh, nên mọi `Ruling:` đổi hay bổ sung quyết định của design và mọi số đo mà quyết định dựa vào (kèm lệnh chạy lại)
    được chép vào `design.md` ở bước này; comment trong code không trỏ tới ledger.
    Chép minor: lấy bằng `node <thư mục skill plan-execution>/scripts/ledger.mjs <plan.md gốc> --minors`, chép mọi
-   `minor (deferred)` vào mục `## Minor còn mở` của `design.md` (tuỳ chọn, bỏ khi rỗng), giữ `— task <n>` ở mỗi dòng và thêm
-   `(đã sửa <hash>)` cho minor đã sửa ở vòng review cuối; ledger git-ignore nên không chép thì mất.
+   `minor (deferred)` vào mục `## Minor còn mở` của `design.md` (mục tuỳ chọn trong template: bỏ khi ledger không có minor; có minor thì chép là bắt buộc), giữ `— task <n>` ở mỗi dòng và thêm
+   `(đã sửa <hash>)` cho minor đã sửa ở vòng review cuối, với `<hash>` là commit sửa lấy từ `git log` của nhánh; ledger git-ignore nên không chép thì mất.
    Soát docs lỗi thời: `CLAUDE.md` (phần ngoài khối baseline do `aip init` quản lý), `README.md`/`README_VI.md` và
    `project-knowledge/*` đối chiếu với điều design đổi (kiến trúc, lệnh, cấu trúc thư mục, file được nhắc mà không còn
    tồn tại); câu lệch thì sửa ngay ở bước này.
@@ -37,12 +37,12 @@ nhánh về trạng thái người dùng có thể quyết định, không tự 
      bỏ khối `<!-- artifact-template … -->`, rồi thêm dòng capability vào bảng.
 3. **Chạy `check-request.mjs`** trên thư mục request (`node <thư mục skill artifact-templates>/scripts/check-request.mjs
    docs/requests/<ngày>-<slug>/`, kèm `--base <nhánh gốc>` để W7 chỉ tính test thêm trong nhánh và W13 kiểm spec sống). Cảnh báo nào còn lại phải sửa hoặc ghi vào
-   `remaining_risks`; không xoá mục `**Files:**` hay test để làm cảnh báo biến mất. W25 (request còn `in-progress` mà nhánh nêu tên đã có
-   trong nhánh hiện tại, thường do merge tay sau khi giữ nguyên) và W26 (ADR còn `Proposed` khi request đã merged) là
+   `remaining_risks`; không xoá mục `**Files:**` hay test để làm cảnh báo biến mất. W25 (request còn `in-progress` mà nhánh nêu tên không phải nhánh hiện tại và blob HEAD của `design.md`
+   đã mang đúng dòng Trạng thái đó, thường do merge tay sau khi giữ nguyên) và W26 (ADR còn `Proposed` khi request đã merged hoặc W25 báo) là
    việc của người dùng: đặt `merged <hash>` và xoá plan, hoặc người chốt Status theo `engineering-adr`; chưa xử lý thì ghi
    vào `remaining_risks`.
 4. **Full suite** của mọi component bị chạm và component phụ thuộc vào chúng, chạy một lần, chọn theo component chứ không
-   theo từng test. Lệnh lấy từ `project-knowledge/quality-bar.md`, mục `## Lệnh kiểm`: các dòng có `Phạm vi` trùng component bị chạm hoặc `toàn project`. File thiếu, hoặc không dòng nào khớp: dò theo `references/quality-bar-setup.md` và ghi lệnh dò được vào evidence. Nếu thay đổi cần bước phát hành theo quy ước dự án (bump version, cập nhật lock), làm trước lần chạy
+   theo từng test. Lệnh lấy từ `project-knowledge/quality-bar.md`, mục `## Lệnh kiểm`: các dòng có `Phạm vi` trùng component bị chạm hoặc `toàn project`; component là thư mục chứa file build của file đã đổi (monorepo: `be`, `fe` hoặc tên module), cùng cách `references/quality-bar-setup.md` đặt `Phạm vi`. File thiếu, hoặc không dòng nào khớp: dò theo `references/quality-bar-setup.md`, ghi lệnh dò được vào evidence, không hỏi và không ghi đè hay thêm dòng vào file. Nếu thay đổi cần bước phát hành theo quy ước dự án (bump version, cập nhật lock), làm trước lần chạy
    này. Đỏ → dừng: sửa trong phạm vi plan rồi chạy lại, hoặc báo `blocked`. Không đưa menu khi suite còn đỏ.
 4b. **Tự rà soát.** Làm theo `references/self-review.md` (năm bước; không chặn merge). Nếu bước sửa có commit thì chạy lại full suite
    của bước 4 trước khi sang bước 5; đỏ thì dừng và báo như bước 4. Kết quả trình ở thẻ G3 (bước 7).

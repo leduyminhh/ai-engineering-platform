@@ -111,7 +111,7 @@ export function onlyEvolJsonl(names) {
 export const STRAY_SINCE = '2026-12-07';
 const KEPT_REQUEST_ENTRIES = new Set(['brief.md', 'requirement.md', 'design.md', 'plan.md', 'report.md', 'evol.jsonl', 'tasks.md', 'parts', 'research']);
 
-// Mục trong thư mục request không thuộc danh sách giữ (tệp dấu chấm bỏ qua); có since thì chỉ request tên <yyyy-mm-dd>-<slug> từ since trở đi.
+// Thư mục không có tiền tố ngày không có mốc để so với since nên bị bỏ qua hẳn; tệp dấu chấm (.gitkeep…) không phải file làm việc.
 export function strayRequestFiles(dir, { since } = {}) {
   if (since) {
     const m = path.basename(path.resolve(dir)).match(/^(\d{4}-\d{2}-\d{2})-/);

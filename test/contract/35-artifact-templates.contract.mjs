@@ -712,7 +712,6 @@ export default async function run({ ok, ctx }) {
     };
     const tmp = fs.mkdtempSync(path.join(ctx.os.tmpdir(), 'check-request-w27-'));
     try {
-      // Tên có đuôi "/" là thư mục.
       const mk = (name, entries) => {
         const dir = path.join(tmp, 'docs', 'requests', name);
         fs.mkdirSync(dir, { recursive: true });

@@ -187,4 +187,4 @@ Node thuần, không phụ thuộc, chỉ đọc; theo mẫu `scripts/ledger-met
 - Thiếu test: thứ tự `modeNote` rồi dòng nhắc baseline rồi bootstrap, chạy process hook đã build, `--author` có ký tự đặc biệt, `--since` quá lớn, heredoc cụt hoặc CRLF — task 3, 4, 5, 6.
 - `adapters/claude/adapter.mjs` suy đường dẫn template từ `hooksDir/../agents` — task 2.
 - Tên project có `|` làm vỡ bảng `--md`; `HEREDOC_RE` có thể chậm với lệnh rất dài — task 6.
-- Đã sửa `d110df1e`: guard CLI không qua realpath, ký tự U+FEFF thô trong `session-start.mjs`.
+- Guard CLI không qua realpath, ký tự U+FEFF thô trong `session-start.mjs` (đã sửa d110df1e).

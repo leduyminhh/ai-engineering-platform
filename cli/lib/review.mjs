@@ -11,7 +11,6 @@ const STATUS_PREFIX_RE = /^-\s+Trạng thái\s*:\s*/;
 const ADR_LINK_RE = /decisions\/(\d{4}-[^)#\s]+\.md)/g;
 const DAY_MS = 86_400_000;
 const SPEC_WINDOW_DAYS = 30;
-// Nội dung một mục H2 mà tiêu đề khớp `re`, đến H2 kế tiếp.
 const sectionOf = (text, re) => ((text ?? '').split(re)[1] ?? '').split(/^## /m)[0];
 const listItems = (section) => section.split('\n').filter((l) => /^\s*- /.test(l));
 // Hàng bảng Lịch sử của spec sống: | <ngày> | [<request>](…) | <ids> | <hành động> |; dòng không khớp bị bỏ.
@@ -23,7 +22,6 @@ const ITEM_RE = /^\s*(?:\d+\.|-) /;
 const KEPT_DOCS = new Set(['brief.md', 'requirement.md', 'design.md', 'plan.md', 'report.md', 'evol.jsonl', 'tasks.md']);
 const COMMIT_GROUPS = { feat: 'Tính năng', fix: 'Sửa lỗi', refactor: 'Refactor', test: 'Test', docs: 'Tài liệu' };
 
-// Cắt ở ranh giới từ; kết quả luôn ≤ n ký tự kể cả khi không có khoảng trắng.
 const cut = (s, n) => (s.length > n ? `${s.slice(0, n - 1).replace(/\s+\S*$/, '')}…` : s);
 // Design gập dòng ở ~100 cột: dòng không phải mục mới nối vào mục trước tới dòng trống.
 function itemsOf(text) {
@@ -37,7 +35,6 @@ function itemsOf(text) {
   return out;
 }
 const bullets = (section, n) => itemsOf(section).slice(0, n).map((s) => cut(s, 240));
-// Danh sách thì mỗi mục một ý; đoạn văn thì tách câu ở dấu chấm trước chữ hoa.
 const points = (raw) => raw.split(/\n\s*\n/).flatMap((block) => (
   block.split('\n').some((l) => ITEM_RE.test(l)) ? itemsOf(block) : block.replace(/\n/g, ' ').split(/(?<=\.)\s+(?=[\p{Lu}`*])/u)
 )).map((s) => s.trim()).filter(Boolean).slice(0, 6).map((s) => cut(s, 240));
@@ -83,7 +80,6 @@ function specLinesOf({ rows, rText }, request) {
   return lines.length ? lines : ['Request không ghi thay đổi spec sống'];
 }
 
-// Việc đã giao đọc từ commit merge (commit của nhánh = parent 2); không đọc được thì 'unreadable', không ném.
 // Mỗi lệnh git là một tiến trình (~55 ms trên Windows): gom cha và danh sách file của mọi commit merge vào hai lệnh,
 // còn thiếu/lỗi thì deliveredOf tự chạy lại từng lệnh riêng cho commit đó.
 function batchGit(git, hashes, cwd) {
@@ -187,7 +183,7 @@ export function buildReview({ docsRoot, runsRoot, git, buildStatus, now = Date.n
     }),
     ...requests.filter((r) => r.minors.length).map((r) => item('Minor còn mở', r.name, r.name, `${r.minors.length} minor chưa xử lý`)),
     ...blocked,
-    ...requests.filter((r) => r.token === 'merged' && r.planFiles.length).map((r) => item('Plan sót', r.name, r.name, `Request đã merged nhưng còn ${r.planFiles.join(', ')} (W16)`)),
+    ...requests.filter((r) => r.token === 'merged' && r.planFiles.length).map((r) => item('Plan sót', r.name, r.name, `Request đã merged nhưng còn ${r.planFiles.join(', ')}`)),
     ...requests.filter((r) => r.strays.length).map((r) => item('File làm việc sót', r.name, r.name, r.strays.slice(0, 6).join(', ') + (r.strays.length > 6 ? ` +${r.strays.length - 6}` : ''))),
     ...requests.filter((r) => !STATUSES.includes(r.token)).map((r) => item('Thiếu trạng thái', r.name, r.name, r.token ? `Token lạ "${r.token}"` : 'Không có dòng "- Trạng thái:" trong design.md, requirement.md hay brief.md')),
   ];
