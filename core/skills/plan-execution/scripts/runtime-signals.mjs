@@ -201,10 +201,13 @@ export function scan({ requestDir, claudeDir, mainRoot }) {
 }
 
 const real = (p) => { try { return fs.realpathSync.native(p); } catch { return path.resolve(p); } };
-// Đường dẫn đích sau khi giải symlink/junction và `..`; thư mục cha không tồn tại thì null.
+// Đường dẫn đích sau khi giải junction và `..` của thư mục cha; null khi cha không tồn tại hoặc đích không phải file thường.
 function resolveOut(out) {
   const abs = path.resolve(out);
-  if (fs.existsSync(abs)) return real(abs);
+  let st = null;
+  try { st = fs.lstatSync(abs); } catch { /* chưa có file: hợp lệ */ }
+  // Symlink treo không giải được bằng realpath mà writeFileSync vẫn đi theo, có thể vào repo: từ chối mọi symlink.
+  if (st && (st.isSymbolicLink() || !st.isFile())) return null;
   try { return path.join(fs.realpathSync.native(path.dirname(abs)), path.basename(abs)); } catch { return null; }
 }
 const cmpKey = (p) => (process.platform === 'win32' ? p.toLowerCase() : p);
@@ -242,14 +245,14 @@ export function main(argv, deps = {}) {
   let target;
   if (out !== undefined) {
     target = resolveOut(out);
-    if (!target) return fail(`--out: thư mục cha không tồn tại: ${out}`);
+    if (!target) return fail(`--out không hợp lệ (thư mục cha không tồn tại, hoặc đích là thư mục hay symlink): ${out}`);
     // Kết quả chứa trích đoạn hội thoại: không để nó rơi vào cây làm việc rồi bị commit.
     for (const root of [cwdRoot, mainRoot]) if (isInside(target, real(root))) return fail(`--out nằm trong repo ${root}; ghi ra thư mục ngoài repo (vd os.tmpdir())`);
   }
   const res = scan({ requestDir, claudeDir: claudeDir || process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude'), mainRoot });
   const json = `${JSON.stringify(res, null, 2)}\n`;
-  if (target) fs.writeFileSync(target, json);
-  else stdout(json);
+  if (!target) stdout(json);
+  else try { fs.writeFileSync(target, json); } catch (e) { return fail(`--out không ghi được: ${e.code ?? e.message}`); }
   return 0;
 }
 

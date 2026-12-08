@@ -316,6 +316,12 @@ if (rsMod) {
       try { link = path.join(outside, 'lnk'); fs.symlinkSync(repoMain, link, 'junction'); inside.push(path.join(link, 'rs.json')); } catch { link = null; }
       for (const out of inside) ok(cli(out) === 2 && !fs.existsSync(out), `AC3.4: --out ${path.basename(path.dirname(out))}/rs.json trong repo → exit 2, không tạo file`);
       ok(link !== null, 'AC3.4: tạo được junction/symlink để thử --out qua link');
+      // Symlink file treo: realpath không giải được nên phải từ chối thay vì đi theo vào repo (Windows cần quyền tạo symlink file).
+      const dangling = path.join(outside, 'treo.json');
+      let danglingMade = false;
+      try { fs.symlinkSync(path.join(repoMain, 'treo.json'), dangling, 'file'); danglingMade = true; } catch { /* không có quyền tạo symlink file */ }
+      if (danglingMade) ok(cli(dangling) === 2 && !fs.existsSync(path.join(repoMain, 'treo.json')), 'AC3.4: --out là symlink treo trỏ vào repo → exit 2, không tạo file trong repo');
+      ok(cli(outside) === 2, '--out là thư mục → exit 2, không ném lỗi');
       const good = path.join(outside, 'rs.json');
       ok(cli(good) === 0, 'AC3.4: --out ngoài repo → exit 0');
       let parsed = null;
