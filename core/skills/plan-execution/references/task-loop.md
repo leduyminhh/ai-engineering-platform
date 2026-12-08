@@ -228,14 +228,14 @@ Khoá `Review từng task` trong mục `## Review` của `project-knowledge/qual
 
 - **`theo cỡ`** (mặc định): xếp như các mục Nhỏ, Lớn và Vừa ở trên.
 - **`mọi task`**: mọi task là Lớn; không có cỡ Nhỏ, nên đối chiếu sau commit không áp dụng.
-- **`chỉ cuối`**: chỉ sàn là Lớn; task ngoài sàn là Nhỏ, và đối chiếu sau commit chỉ nâng khi file chạm đường dẫn nhạy cảm.
+- **`chỉ cuối`**: chỉ sàn là Lớn; mọi task ngoài sàn là Nhỏ, không xét bốn điều kiện của Nhỏ (kể cả `DOCS` hay `BE` không TDD).
 - **Sàn** (mọi giá trị, kể cả `chỉ cuối`): task đụng đường dẫn nhạy cảm ở điều kiện (4), hoặc task `BE` có `**TDD:** có`, luôn review từng task; `chỉ cuối` không hạ các task này xuống Nhỏ.
 
-Task cỡ Nhỏ bỏ task review và vòng sửa, chỉ chịu review cuối toàn nhánh; implementer, brief, commit và ledger giữ nguyên. Phạm vi: các chế độ còn review từng task (tuần tự không part; part chạy Phiên riêng (`partRunner: session`) hoặc Tuần tự trong session gốc). Chế độ inline và part chạy Subagent (`partRunner: subagent`) không đổi vì vốn đã bỏ review từng task.
+Task cỡ Nhỏ bỏ task review và vòng sửa, chỉ chịu review cuối toàn nhánh; implementer, brief, commit và ledger giữ nguyên. Phạm vi: các chế độ còn review từng task (tuần tự không part; part chạy Phiên riêng (`partRunner: session`) hoặc Tuần tự trong session gốc). Chế độ inline và part chạy Subagent (`partRunner: subagent`) không đổi vì vốn đã bỏ review từng task. Ở hai chế độ này sàn không thêm lượt review từng task; review cuối toàn nhánh đọc kỹ diff các task thuộc sàn.
 
 **Đối chiếu sau commit.** Với task cỡ Nhỏ (`theo cỡ` và `chỉ cuối`), ngay sau commit session chính chạy `git diff --name-only <BASE>..HEAD` và so với `**Files:**` của task:
 
-- Có file ngoài `**Files:**`, hoặc một file chạm đường dẫn nhạy cảm của điều kiện (4): nâng task lên cỡ Lớn, giao task review thường theo các bước trên (không ghi dòng cỡ nhỏ). Dưới `chỉ cuối` chỉ file nhạy cảm nâng task; file ngoài `**Files:**` không nâng, vì `chỉ cuối` chỉ giữ sàn.
+- Có file ngoài `**Files:**`, hoặc một file chạm đường dẫn nhạy cảm của điều kiện (4): nâng task lên cỡ Lớn, giao task review thường theo các bước trên (không ghi dòng cỡ nhỏ).
 - Không lệch: ghi dòng `Task <n>: complete (commits <a>..<b>, review cuối — cỡ nhỏ)` và sang task kế; final-review đọc kỹ diff các task ghi `cỡ nhỏ`.
 
 ## Gom task nhỏ
@@ -280,7 +280,7 @@ Dùng khi request có `## Bảng part` trong `design.md` và `parts/<nn>-<part-s
 - Sau task cuối, một lần review toàn nhánh (`MERGE_BASE..HEAD`) theo `prompts/final-review.md`: session chính lưu `agent_result` của reviewer vào `<workspace>/final-review-<vòng>.md` và chạy `result-check.mjs` với `--role final-review`; re-review của review cuối chạy `--role re-review` như bước 7. Reviewer chạy `model: opus`; review cuối toàn nhánh luôn chạy, ở mọi giá trị của khoá `Review từng task`.
   `engineering-quality-auditor` chạy ở bước này khi `Auditor ở review cuối` là `bật` (mặc định), không chạy theo task; `tắt` bỏ auditor và không tính là bỏ review cuối. Chỉ một lần sửa cho toàn bộ finding và một
   lần re-review có phạm vi; phần còn lại trình người dùng ở bước kết thúc nhánh, không có làn sửa thứ hai.
-- **Công cụ quét ở review cuối:** khi `Công cụ quét ở review cuối` là tên công cụ, review cuối chạy lệnh trong `project-knowledge/quality-bar.md`, mục `## Lệnh kiểm`, có `Phạm vi` `toàn project` và tên công cụ trong cột Lệnh (so không phân biệt hoa thường; lint và build không tính). Không có dòng nào khớp thì ghi `chưa quét` vào `remaining_risks`; nhiều dòng thì chạy tất cả. Giá trị `tắt` thì không chạy.
+- **Công cụ quét ở review cuối:** khi `Công cụ quét ở review cuối` là tên công cụ, reviewer của review cuối chạy lệnh trong `project-knowledge/quality-bar.md`, mục `## Lệnh kiểm`, có `Phạm vi` `toàn project` và tên công cụ trong cột Lệnh (so không phân biệt hoa thường; lint và build không tính). Không có dòng nào khớp thì reviewer ghi `chưa quét` vào `remaining_risks` của `agent_result`; nhiều dòng thì chạy tất cả. Giá trị `tắt` thì không chạy.
 - Full suite của mọi component bị chạm chạy **một lần** sau vòng sửa cuối, không chạy ở từng task. Chế độ part chạy thêm full suite của component bị chạm và component phụ thuộc sau mỗi merge part (mục "Chế độ part"), ngoài lần cuối này.
 - Không có tool subagent, người dùng nói rõ chạy inline, hoặc chọn Inline ở thẻ Cách thực thi: làm theo `inline.md` (session chính làm mọi task, review cuối thay
   review từng task).
