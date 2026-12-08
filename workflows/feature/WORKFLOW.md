@@ -31,13 +31,13 @@ Thiếu điều kiện nào → dừng, báo thiếu gì, không tự tạo thay
 
 Mỗi bước có đủ 8 trường. Bước kết thúc bằng checkpoint người duyệt thì gắn ⏸ cuối tên bước.
 
-Ở workflow này, ⏸ ở Bước 2 là điểm dừng hỏi làm rõ, không phải cổng duyệt; ba cổng duyệt là G1 (Bước 3), G2 (Bước 4), G3 (Bước 7).
+Ở workflow này ⏸ Bước 2 là điểm hỏi làm rõ, không phải cổng; cổng là G1 (Bước 3), G2 (Bước 4), G3 (Bước 7).
 
 ### Bước 1 — Baseline build/test
 
 - **Thực hiện:** session chính
 - **Đầu vào:** yêu cầu của người dùng
-- **Hành động:** gọi skill `plan-execution` trước mọi việc; chạy build/test vùng sẽ đụng; có `brief.md` thì đối chiếu `loại-việc` và `phạm-vi` với Registry của orchestrator. Sau baseline, đọc vùng code: nếu việc thật chỉ là sửa lỗi hành vi đã có thì không khớp `workflow-feature`.
+- **Hành động:** gọi skill `plan-execution` trước mọi việc; đọc `project-knowledge/quality-bar.md`, thiếu thì dò theo skill `plan-execution` (`quality-bar-setup.md`), không hỏi; chạy build/test vùng sẽ đụng; có `brief.md` thì đối chiếu `loại-việc` và `phạm-vi` với Registry của orchestrator. Sau baseline, đọc vùng code: nếu việc thật chỉ là sửa lỗi hành vi đã có thì không khớp `workflow-feature`.
 - **Ràng buộc:** chỉ build/test cục bộ; không chạy lệnh tác động môi trường; không sửa code để làm xanh.
 - **Đầu ra:** baseline.
 - **Gate:** build/test xanh (exit code 0), số mốc đã ghi.
@@ -48,7 +48,7 @@ Mỗi bước có đủ 8 trường. Bước kết thúc bằng checkpoint ngư�
 
 - **Thực hiện:** session chính, theo skill `engineering-spec-writing` (không giao agent hỏi người dùng)
 - **Đầu vào:** yêu cầu + baseline
-- **Hành động:** đọc `brief.md` (nếu có), làm rõ gom một tin nhắn; đề xuất hướng, xếp cỡ việc (rõ và nhỏ → làm thẳng), chọn phạm vi (`phạm-vi` brief `code-be`/`code-fe`/`fullstack`; `data` → dừng, đề xuất `data-db-migration`); FE thì lập bảng e2e, thiếu `project-knowledge/ui-inventory.md` thì đề nghị `frontend-ui-inventory`; hỏi có tách task không. Có brief, FE hoặc tách task → đọc `references/clarify.md`, mục Hành động (`references/task-breakdown.md`).
+- **Hành động:** đọc `brief.md` (nếu có), làm rõ gom một tin nhắn (luồng đầy đủ thiếu file: thẻ quality-bar cùng tin nhắn gom); đề xuất hướng, xếp cỡ việc (rõ và nhỏ → làm thẳng), chọn phạm vi (`phạm-vi` brief `code-be`/`code-fe`/`fullstack`; `data` → dừng, đề xuất `data-db-migration`); FE thì lập bảng e2e, thiếu `project-knowledge/ui-inventory.md` thì đề nghị `frontend-ui-inventory`; hỏi có tách task không. Có brief, FE hoặc tách task → đọc `references/clarify.md`, mục Hành động (`references/task-breakdown.md`).
 - **Ràng buộc:** hỏi theo `ask-user.md`; không bịa yêu cầu (`[giả định]`); chưa ghi tài liệu.
 - **Đầu ra:** tóm tắt trong chat (duyệt ở G1).
 - **Gate:** câu làm rõ đã trả lời; phạm vi ∈ {backend, frontend, fullstack}; không đổi schema; có FE thì có bảng e2e hoặc ghi không có.
@@ -103,7 +103,7 @@ Mỗi bước có đủ 8 trường. Bước kết thúc bằng checkpoint ngư�
 
 - **Thực hiện:** session chính, theo skill `plan-execution` (`finish.md` của skill đó) và skill `git-workflow`
 - **Đầu vào:** nhánh đã review cuối + ledger
-- **Hành động:** theo `finish.md` của `plan-execution`: cập nhật docs/spec sống; `check-request.mjs`; full suite một lần; trình diff nhánh (G3) kèm `rulings` và 3 lựa chọn: merge local / push + PR / giữ nguyên (mặc định; `mergeLocal` bật thì duyệt G3 là đồng ý merge local, theo mục "Merge local theo khoá" của `finish.md`). Merge local gặp cây bẩn, conflict hoặc checkout lỗi → đọc `references/finish-branch.md`, mục Khi fail.
+- **Hành động:** theo `finish.md` của `plan-execution`: cập nhật docs/spec sống; `check-request.mjs`; full suite một lần; trình diff nhánh (G3) kèm `rulings` và 3 lựa chọn: merge local / push + PR / giữ nguyên (mặc định; `mergeLocal` bật thì duyệt G3 là đồng ý merge local). Merge local lỗi → đọc `references/error-matrix.md`, `references/finish-branch.md`.
 - **Ràng buộc:** G3 hỏi theo `ask-user.md`; không merge, không push khi người dùng chưa chọn, không push lên nhánh protected; không sửa vùng managed block của `AGENTS.md`/`CLAUDE.md`; không xoá nhánh, amend, squash, force-push khi chưa xác nhận; không xoá `**Files:**` hay test để tắt cảnh báo của `check-request.mjs`.
 - **Đầu ra:** docs/spec sống, full suite, `rulings`, lựa chọn.
 - **Gate:** docs/spec sống đã cập nhật hoặc "không ảnh hưởng"; `check-request.mjs` không còn cảnh báo; full suite xanh; G3 đã duyệt và đã chọn (hoặc `mergeLocal: true`).

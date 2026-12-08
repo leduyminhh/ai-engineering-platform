@@ -43,6 +43,9 @@ của `self-review.md`); file thiếu ở đây làm implementer dừng `blocked
   commit. Mỗi step ghi lệnh chạy và kết quả mong đợi.
 - Chỉ ghi chữ ký hàm, tên test và điều test assert. **Không chép thân hàm** vào plan; plan dài ra như chương trình
   chép sẵn là dấu hiệu sai (xem mục 5 của `self-review.md`).
+- Step kiểm (test, lint, build) lấy lệnh từ `project-knowledge/quality-bar.md`, mục `## Lệnh kiểm`: chọn dòng có `Phạm vi` trùng thư mục gốc trong `**Files:**` của task
+  hoặc trùng kind (`be` cho `BE`, `DB`, `CT`; `fe` cho `FE-UI`, `FE-INT`, `E2E`), cộng mọi dòng `toàn project`; không chọn được dòng nào thì dùng các dòng `toàn project`.
+  Skill chỉ đọc file, không hỏi và không ghi; thiếu file thì dò theo `references/quality-bar-setup.md` của skill `plan-execution` và ghi `[giả định]` cạnh lệnh.
 
 ## Kind và chuỗi agent
 

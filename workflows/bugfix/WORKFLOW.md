@@ -37,9 +37,9 @@ Mỗi bước có đủ 8 trường. Bước kết thúc bằng checkpoint ngư�
 
 - **Thực hiện:** session chính
 - **Đầu vào:** mô tả lỗi + vùng nghi ngờ của người dùng
-- **Hành động:** trước mọi việc khác, gọi skill `plan-execution` (bản cài: `core:plan-execution`) để có `ask-user.md` cho Bước 5 và 9 (không chạy vòng task); chạy build/test vùng nghi ngờ, ghi số mốc. Có `brief.md` → đối chiếu `loại-việc`/`phạm-vi` với Registry của orchestrator (`references/baseline-routing.md`).
+- **Hành động:** trước mọi việc khác, gọi skill `plan-execution` để có `ask-user.md` cho Bước 5 và 9 (không chạy vòng task); thiếu `project-knowledge/quality-bar.md` thì dò theo `quality-bar-setup.md` (`plan-execution`), không hỏi; chạy build/test vùng nghi ngờ, ghi số mốc. Có `brief.md` → đối chiếu `loại-việc`/`phạm-vi` với Registry của orchestrator (`references/baseline-routing.md`).
 - **Ràng buộc:** chỉ build/test cục bộ; không chạy lệnh tác động môi trường; không sửa code để làm xanh. Brief `approved` có `route-đã-duyệt` trùng workflow này → không `misrouted` chỉ vì brief.
-- **Đầu ra:** baseline (lệnh + exit code + số liệu).
+- **Đầu ra:** baseline.
 - **Gate:** build xanh; số mốc test ghi xong (test được phép đỏ đúng vì bug).
 - **Khi fail:** brief lệch route, hoặc việc thật là thêm hành vi mới → dừng, trả `status: misrouted` (điều kiện: `references/baseline-routing.md`). Build đỏ, hoặc test đỏ ngoài vùng bug → dừng `blocked`.
 - **Evidence:** lệnh + exit code + số liệu; brief: khớp hoặc `misrouted`.
@@ -81,7 +81,7 @@ Mỗi bước có đủ 8 trường. Bước kết thúc bằng checkpoint ngư�
 
 - **Thực hiện:** session chính
 - **Đầu vào:** failing test (Bước 3) + evidence (Bước 4)
-- **Hành động:** nêu giả thuyết "X là nguyên nhân vì Y" kèm cách kiểm; dựng chuỗi nhân quả từ evidence, truy ngược từ chỗ nổ lỗi tới nguồn; đối chiếu lý do đỏ của test Bước 3; trình người dùng xác nhận trước khi fix. Pha 1–3: skill `engineering-debugging` (khi skill đã cài), không làm pha 4; cách kiểm → `references/root-cause.md`.
+- **Hành động:** nêu giả thuyết "X là nguyên nhân vì Y" kèm cách kiểm; dựng chuỗi nhân quả từ evidence, truy ngược từ chỗ nổ lỗi tới nguồn; đối chiếu lý do đỏ của test Bước 3; trình người dùng xác nhận trước khi fix; cỡ đủ, thiếu file: thẻ quality-bar cùng lượt. Pha 1–3: skill `engineering-debugging` (khi skill đã cài), không làm pha 4; cách kiểm → `references/root-cause.md`.
 - **Ràng buộc:** không kết luận khi evidence chưa đủ khớp; bug nhỏ, nguyên nhân thấy ngay, hoặc test đã đỏ sẵn không phải lý do bỏ bước này. Không có công cụ hỏi có lựa chọn → kết thúc lượt bằng `workflow_result` có `status: blocked`, câu hỏi ở `next_actions`; không sửa code; chỉ câu trả lời của người dùng ở lượt sau mở Bước 6 (`references/root-cause.md`, mục Ràng buộc).
 - **Đầu ra:** root cause kèm evidence; **danh sách file/module được sửa** gồm nguồn (không chỉ chỗ nổ lỗi); cỡ nhỏ hay đủ (`references/small.md`); người dùng xác nhận.
 - **Gate:** nhân quả khớp evidence, lý do đỏ của test Bước 3 khớp root cause, người dùng đồng ý; có danh sách file được sửa; không còn thay đổi thử (khớp mốc đầu Bước 4).
@@ -155,7 +155,7 @@ Supervisor (session chính) kiểm `agent_result` của worker và giới hạn 
 Baseline đỏ, build/test fail, fixer `blocked`, finding `blocker`, yêu cầu mơ hồ, lần sửa thứ 3, log tạm, test đỏ lệch root cause, race/timing → `references/error-matrix.md` (Khi fail của bước vẫn là nguồn chính).
 
 - **Điều kiện dừng:** không tái hiện được bug sau khi hỏi lại; không đồng ý root cause sau nhiều vòng; `blocker` không sửa được; không duyệt diff.
-- **Rollback:** trước commit chưa có gì để rollback; huỷ giữa chừng thì người dùng tự xoá thay đổi chưa commit (workflow không tự `reset --hard`).
+- **Rollback:** trước commit chưa có gì để rollback; huỷ giữa chừng thì người dùng tự xoá thay đổi chưa commit (không tự `reset --hard`).
 
 ## Definition of Done
 

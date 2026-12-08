@@ -1,6 +1,6 @@
 # Spec: artifact-templates
 
-Cập nhật: 2026-11-10
+Cập nhật: 2026-12-08
 
 ## Mục đích
 
@@ -34,6 +34,7 @@ Một nguồn template duy nhất cho các loại artifact của bộ, cùng val
 - **artifact-templates/R19** — `check-request.mjs` cảnh báo **W25** khi `design.md` có Trạng thái `in-progress — nhánh <b>` (hoặc `— PR nhánh <b>`), HEAD là nhánh khác (không detached) và `design.md` ở HEAD có đúng dòng Trạng thái đó (`git show HEAD:`); lỗi git hoặc ngoài repo thì không cảnh báo. Cảnh báo **W26** khi request `merged` (hoặc dính W25) link tới ADR `docs/decisions/*.md` còn `Trạng thái:`/`Status:` `Proposed`, một cảnh báo mỗi ADR. Cả hai chỉ gợi ý: người dùng đặt `merged <hash>`, xoá plan và chốt Status theo `engineering-adr`. Logic W25 là hàm `inProgressMergedInto`, dùng chung với `aip status`. Nguồn: [2026-12-07-request-closure-hygiene](../../requests/2026-12-07-request-closure-hygiene/design.md) (thêm); test `test/contract/35-artifact-templates.contract.mjs`
 - **artifact-templates/R20** — Thư mục request tên `<yyyy-mm-dd>-<slug>` từ `2026-12-07` chỉ giữ `brief.md`, `requirement.md`, `design.md`, `plan.md` (xoá khi merged), `report.md`, `evol.jsonl`, `tasks.md`, `parts/`, `research/`; `check-request.mjs` cảnh báo **W27** cho file hoặc thư mục khác (file làm việc nằm ở `.aip/runs/<request>/`). Request cũ hơn không bị W27; trang review vẫn liệt kê file sót của mọi request. Nguồn: [2026-12-07-request-closure-hygiene](../../requests/2026-12-07-request-closure-hygiene/design.md) (thêm); test `test/contract/35-artifact-templates.contract.mjs`
 - **artifact-templates/R21** — `design.template.md` có mục tuỳ chọn `## Minor còn mở` sau `## Rủi ro và câu hỏi mở` (mỗi dòng giữ `— task <n>`, minor đã sửa ghi `(đã sửa <hash>)`), `check-request.mjs` không cảnh báo H2 này; `docs-conventions.md` nêu W25–W27 và danh sách file được giữ. Nguồn: [2026-12-07-request-closure-hygiene](../../requests/2026-12-07-request-closure-hygiene/design.md) (thêm); test `test/content/59-request-closure-hygiene.pin.mjs`
+- **artifact-templates/R22** — `references/quality-bar.template.md` có bảng `## Lệnh kiểm` với header `| Lệnh | Ngưỡng | Owner | Phạm vi |` (cột `Phạm vi` đứng cuối để cách đọc theo vị trí ô của `review-package.mjs` không đổi; giá trị `be`, `fe`, `toàn project` hoặc tên module) và mục `## Review` sau `## Ngoại lệ`, bảng `| Khoá | Giá trị |` với bốn khoá `Review từng task`, `Auditor ở review cuối`, `Công cụ quét ở review cuối`, `Người duyệt diff G3` và giá trị mặc định `theo cỡ`, `bật`, `tắt`, `người dùng`; template không có số ngưỡng mặc định và `aip init --full` không chép file này. Nguồn: [2026-12-08-project-quality-bar-setup](../../requests/2026-12-08-project-quality-bar-setup/design.md) (thêm); test `test/content/61-quality-bar-setup.pin.mjs`
 
 ## Lịch sử
 
@@ -64,3 +65,4 @@ Một nguồn template duy nhất cho các loại artifact của bộ, cùng val
 | 2026-12-07 | [2026-12-07-request-closure-hygiene](../../requests/2026-12-07-request-closure-hygiene/design.md) | artifact-templates/R19 | thêm |
 | 2026-12-07 | [2026-12-07-request-closure-hygiene](../../requests/2026-12-07-request-closure-hygiene/design.md) | artifact-templates/R20 | thêm |
 | 2026-12-07 | [2026-12-07-request-closure-hygiene](../../requests/2026-12-07-request-closure-hygiene/design.md) | artifact-templates/R21 | thêm |
+| 2026-12-08 | [2026-12-08-project-quality-bar-setup](../../requests/2026-12-08-project-quality-bar-setup/design.md) | artifact-templates/R22 | thêm |

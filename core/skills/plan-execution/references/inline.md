@@ -44,12 +44,13 @@ không ghi là quyết định bí mật. Chạy liên tục giữa các task; c
 ## Review cuối
 
 - **Có tool subagent** (người dùng chọn hoặc nói rõ chạy inline): giao review toàn nhánh cho subagent mới theo `prompts/final-review.md`
-  (model opus) cùng `engineering-quality-auditor`; một lần sửa và một re-review có phạm vi như vòng task thường.
+  (model opus), cùng `engineering-quality-auditor` khi `Auditor ở review cuối` là `bật` (mặc định; `tắt` thì bỏ auditor, không tính là bỏ review cuối); một lần sửa và một re-review có phạm vi như vòng task thường.
 - **Không có tool subagent**: session chính tự review theo `prompts/final-review.md`, đọc diff qua
   `scripts/review-package.mjs <base> <head> --plan <plan.md>` thay vì dựa vào trí nhớ. Ghi `Ruling: review cuối là tự review — không có tool subagent —
   không có góc nhìn thứ hai` vào ledger và đưa mục này vào `remaining_risks` khi trình người dùng. Finding `blocker`/`major`
   trong phạm vi tự tìm ra thì sửa một lượt rồi tự đọc lại đúng phần diff vừa sửa; không có làn sửa thứ hai.
 - Cả hai trường hợp: các dòng `Ruling:` đưa vào review cuối lấy bằng `ledger.mjs <plan.md> --rulings` (cờ và lệnh chạy lại), như vòng task thường.
+- Cả hai trường hợp: khoá `Review từng task` không có tác dụng ở inline (không có review từng task). Task thuộc sàn (đường dẫn nhạy cảm, `BE` có `**TDD:** có`) cũng không có lượt review riêng ở inline; review cuối đọc kỹ diff của chúng. Công cụ quét ở review cuối chạy như `task-loop.md`, mục "Review cuối và các điểm cố định".
 
 Sau đó kết thúc nhánh theo `finish.md` như thường: full suite một lần, G3 (rẽ theo khoá `mergeLocal`), `Plan: complete`.
 
