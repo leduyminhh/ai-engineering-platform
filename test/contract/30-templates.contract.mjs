@@ -75,12 +75,13 @@ export default async function run({ ok, ctx }) {
     const T = path.join(REPO_ROOT, 'templates', 'init');
     ok(fs.existsSync(T), 'templates/init/ tồn tại');
     const must = [
-      'CLAUDE.md', 'CONTRIBUTING.md', 'README.md', 'TODO.md',
+      'CLAUDE.md', 'README.md',
       'docs/contracts/.gitkeep',
       'docs/decisions/0001-vi-du-quyet-dinh.md',
       'docs/decisions/0002-code-convention.md', 'src/shared/.gitkeep', 'tests/.gitkeep',
     ];
     for (const rel of must) ok(fs.existsSync(path.join(T, rel)), `templates/init/${rel} tồn tại`);
+    for (const rel of ['CONTRIBUTING.md', 'TODO.md']) ok(!fs.existsSync(path.join(T, rel)), `templates/init/${rel} không được sinh khi init`);
     const claude = fs.existsSync(path.join(T, 'CLAUDE.md')) ? fs.readFileSync(path.join(T, 'CLAUDE.md'), 'utf8') : '';
     ok(importsAgentsMd(claude), 'templates/init/CLAUDE.md: import @AGENTS.md (link Markdown không được Claude Code nạp)');
     // Rule gắn thời điểm hành động được theo tốt hơn rule "đọc trước mọi việc" (báo cáo project-rules-audit mục 3.5), nên template không còn pointer principles.

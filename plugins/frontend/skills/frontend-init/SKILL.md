@@ -23,7 +23,7 @@ skeleton.
 
 ### 1. Khung chung (idempotent)
 Copy nguyên cây `templates/` (đi kèm skill) vào gốc project, skip file đã có. Template `project-knowledge/`, `docs/requests/_TEMPLATE/` và `docs/decisions/_TEMPLATE.md` do skill core `artifact-templates` cung cấp, đã sinh sẵn vào cây này:
-- `CLAUDE.md`, `CONTRIBUTING.md`, `README.md`, `TODO.md`
+- `CLAUDE.md`, `README.md`
 - `project-knowledge/` (project-overview, domain-context, architecture, source-structure,
   code-convention, tech-stack)
 - `docs/requests/_TEMPLATE/` (requirement, design, plan), `docs/contracts/`

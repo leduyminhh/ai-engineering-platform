@@ -1,9 +1,10 @@
 #!/usr/bin/env node
-// Test cho `aip status --review`: mô hình bốn nhóm dựng từ fixture docs/requests, docs/decisions, docs/specs và .aip/runs với git giả. Zero-dependency.
+// Test cho `aip status --review`: mô hình bốn nhóm cộng khoá aipErrors (tab thứ năm) dựng từ fixture docs/requests, docs/decisions, docs/specs và .aip/runs với git giả. Zero-dependency.
 // Chạy: node test/review.test.mjs
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { buildReview, renderReviewHtml, renderReviewText } from '../cli/lib/review.mjs';
 import { runStatus } from '../cli/lib/status.mjs';
 import { parse } from '../cli/lib/args.mjs';
@@ -52,7 +53,7 @@ try {
   write(root, 'docs/decisions/0001-x.md', '# ADR\n- Trạng thái: Proposed\n');
   write(root, 'docs/decisions/0002-y.md', '# ADR\n- Trạng thái: Accepted\n');
   const m = build(root);
-  ok(JSON.stringify(Object.keys(m)) === JSON.stringify(['head', 'action', 'open', 'specChanges', 'done']), `AC5.1: model có đúng năm khoá (nhận ${Object.keys(m)})`);
+  ok(JSON.stringify(Object.keys(m)) === JSON.stringify(['head', 'action', 'open', 'specChanges', 'done', 'aipErrors']), `AC5.1: model có đúng sáu khoá (nhận ${Object.keys(m)})`);
   ok(m.head === 'master', 'AC5.1: head là nhánh hiện tại');
   ok(m.action.length === 5, `AC5.1: action đúng 5 mục (nhận ${m.action.length})`);
   ok(JSON.stringify(kinds(m)) === JSON.stringify(['ADR chờ chốt', 'Chưa đóng', 'File làm việc sót', 'Plan sót', 'Thiếu trạng thái']), `AC5.1: mỗi loại một mục (nhận ${kinds(m)})`);
@@ -361,6 +362,50 @@ try {
     const code = runStatus(parse(['status', '--review', '--requests']), { cwd: r, out: () => {}, err: (s) => err.push(s), git: fakeGit });
     ok(code === 2 && err.some((s) => s.includes('--requests')), `--review --requests → stderr và exit 2 (nhận ${code})`);
   } finally { fs.rmSync(r, { recursive: true, force: true }); }
+}
+
+// Tab "Lỗi của aip" (part 02 aip-evolution-loop, AC5.1): đọc duy nhất evolution/clusters.md do aip-evolve ghi
+{
+  const ROOT = fileURLToPath(new URL('..', import.meta.url));
+  const evolve = await import(new URL('../.claude/skills/aip-evolve/scripts/cluster.mjs', import.meta.url).href);
+  const { buildRepoFiles } = await import(new URL('../.claude/skills/aip-evolve/scripts/sanitize.mjs', import.meta.url).href);
+  const { loadTaxonomy } = await import(new URL('../core/skills/plan-execution/scripts/evol.mjs', import.meta.url).href);
+  const FIX = path.join(ROOT, 'test', 'fixtures', 'aip-evolve');
+  const data = evolve.readProjects([path.join(FIX, 'alpha-shop'), path.join(FIX, 'beta-bank')]);
+  const clustersMd = evolve.renderClusters({ ...data, ...evolve.clusterIncidents(data.projects, loadTaxonomy()) }, { repoFiles: buildRepoFiles(ROOT), closed: new Set(), date: '2026-12-20' });
+  const expected = evolve.parseClusterRows(clustersMd);
+  const tabs = (html) => (html.match(/role="tab"/g) ?? []).length;
+
+  // (a) không có clusters.md: model null, bốn tab, text không có dòng
+  const a = tmp();
+  try {
+    const m = build(a);
+    ok(m.aipErrors === null, `Lỗi của aip (a): không có clusters.md thì aipErrors null (nhận ${JSON.stringify(m.aipErrors)})`);
+    ok(tabs(renderReviewHtml(m)) === 4 && !renderReviewHtml(m).includes('Lỗi của aip'), 'Lỗi của aip (a): HTML giữ bốn tab');
+    ok(!renderReviewText(m).includes('Lỗi của aip'), 'Lỗi của aip (a): text không có dòng Lỗi của aip');
+  } finally { fs.rmSync(a, { recursive: true, force: true }); }
+
+  // (b) clusters.md sinh từ renderClusters của hai fixture; (c) evol.jsonl không được đọc
+  const b = tmp();
+  try {
+    write(b, 'evolution/clusters.md', clustersMd);
+    req(b, '2026-12-09-alpha', { 'design.md': design('merged abc1234'), 'evol.jsonl': '{"evidence":"MARKER-EVOL-LEAK-7f3"}\n' });
+    const m = build(b);
+    ok(expected.length > 0 && JSON.stringify(m.aipErrors) === JSON.stringify(expected), `Lỗi của aip (b): aipErrors khớp bảng cụm (nhận ${JSON.stringify(m.aipErrors)})`);
+    const html = renderReviewHtml(m);
+    ok(tabs(html) === 5 && html.includes('Lỗi của aip') && expected.every((c) => html.includes(c.id)), 'Lỗi của aip (b): HTML có tab thứ năm chứa các cụm');
+    ok(html.includes('repeat(5,1fr)'), 'Lỗi của aip (b): lưới thẻ số theo năm tab');
+    ok(renderReviewText(m).includes(`Lỗi của aip: ${expected.length}`), 'Lỗi của aip (b): text có dòng Lỗi của aip: <n>');
+    ok(!JSON.stringify(m).includes('MARKER-EVOL-LEAK-7f3') && !html.includes('MARKER-EVOL-LEAK-7f3'), 'Lỗi của aip (c): chuỗi chỉ có trong evol.jsonl không vào model hay HTML');
+  } finally { fs.rmSync(b, { recursive: true, force: true }); }
+
+  // (d) ô từ clusters.md được escape
+  const d = tmp();
+  try {
+    write(d, 'evolution/clusters.md', `${evolve.TABLE_HEADER}\n|---|---|---|---|---|\n| tran-pham-vi:x | 3 | 1 | <script>alert(1)</script> | mở |\n`);
+    const html = renderReviewHtml(build(d));
+    ok(!html.includes('<script>alert') && html.includes('&lt;script&gt;alert(1)&lt;/script&gt;'), 'Lỗi của aip (d): ô có <script> chỉ ra bản escape');
+  } finally { fs.rmSync(d, { recursive: true, force: true }); }
 }
 
 if (fails.length) { console.error(`FAIL ${fails.length}:\n- ${fails.join('\n- ')}`); process.exit(1); }
