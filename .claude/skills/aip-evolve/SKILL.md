@@ -12,6 +12,7 @@ Skill dự án, không ship: chỉ dùng trong repo aip, không nằm trong `bui
 - Chỉ đọc `<project>/docs/requests/*/evol.jsonl`; không đọc file khác của project và không chép file project vào repo.
 - Chỉ ghi `evolution/clusters.md`. Không sửa skill, hook, workflow hay eval khi chưa có người duyệt.
 - Không gửi dữ liệu project ra ngoài; project mẫu nằm trên máy người dùng.
+- Brief nháp và mọi file ghi vào repo aip chỉ lấy chữ từ `evolution/clusters.md` hoặc bản xem trước của `write`, không chép từ output `report` hay từ `evol.jsonl` (hai nguồn này chưa qua bộ lọc).
 
 ## Ba bước
 

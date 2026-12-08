@@ -92,7 +92,7 @@ export function renderReport(data, report) {
 
 const ROW_RE = /^\| ([a-z0-9][a-z0-9._:-]*) \| (\d+) \| (\d+) \| (.*) \| (mở|đóng) \|$/gm;
 
-// Đọc trạng thái các cụm từ bảng cụm của clusters.md; dùng chung cho ghi lại, lệnh close và trang review.
+// Đọc trạng thái các cụm từ bảng cụm của clusters.md; dùng cho ghi lại và lệnh close (cli/lib/review.mjs giữ bản chép riêng).
 export function parseClusterRows(text) {
   return [...String(text ?? '').matchAll(ROW_RE)].map((m) => ({ id: m[1], score: Number(m[2]), count: Number(m[3]), byCore: m[4], status: m[5] }));
 }
@@ -176,9 +176,10 @@ const CLOSE_REF_RE = [/^evals\/[^/]+\/[^/]+\/prompt\.md$/, /^test\/.+\.mjs$/, /^
 const defaultRun = (cmd) => spawnSync(cmd[0] === 'node' ? process.execPath : cmd[0], cmd.slice(1), { cwd: ROOT, stdio: 'inherit' });
 
 export function closeCluster({ root, clusterId, ref, plugin, run = defaultRun }) {
-  const rel = String(ref ?? '').split('\\').join('/');
-  const abs = path.resolve(root, rel);
-  if (path.relative(root, abs).startsWith('..') || path.isAbsolute(rel)) return { closed: false, reason: `ref nằm ngoài repo: ${ref}` };
+  const abs = path.resolve(root, String(ref ?? ''));
+  // Chuẩn hoá trước khi so regex để `test/../x` và ref khác ổ (Windows) không lọt.
+  const rel = path.relative(root, abs).split(path.sep).join('/');
+  if (path.isAbsolute(rel) || rel === '..' || rel.startsWith('../')) return { closed: false, reason: `ref nằm ngoài repo: ${ref}` };
   if (!CLOSE_REF_RE.some((re) => re.test(rel))) return { closed: false, reason: `ref phải là evals/<plugin>/<case>/prompt.md, file test, hook hoặc check-request.mjs: ${ref}` };
   if (!fs.existsSync(abs)) return { closed: false, reason: `ref không tồn tại: ${ref}` };
   const file = path.join(root, ...CLUSTERS_FILE.split('/'));
@@ -216,8 +217,9 @@ export function main(argv, { out = console.log, err = console.error } = {}) {
     return 0;
   }
   if (!['report', 'write'].includes(args.cmd)) { err('Cách dùng: cluster.mjs report|write --project <dir> --project <dir> [--yes] | close <cụm> --ref <đường dẫn> --plugin <id>'); return 1; }
-  if (args.projects.length < 2 || args.projects.some((p) => !p)) { err('Cần ít nhất hai --project.'); return 1; }
-  const data = readProjects(args.projects);
+  const valid = [...new Set(args.projects.filter(Boolean).map((p) => path.resolve(p)))].filter((p) => fs.existsSync(path.join(p, 'docs', 'requests')));
+  if (args.projects.some((p) => !p) || valid.length < 2) { err('Cần ít nhất hai --project khác nhau, mỗi project có docs/requests.'); return 1; }
+  const data = readProjects(valid);
   const report = { ...data, ...clusterIncidents(data.projects) };
   if (args.cmd === 'report') { out(renderReport(data, report)); return 0; }
   const res = writeClusters({ root: ROOT, report, yes: args.yes });

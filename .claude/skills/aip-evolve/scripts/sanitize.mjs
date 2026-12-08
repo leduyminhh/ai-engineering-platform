@@ -33,14 +33,14 @@ export function sanitizeText(text, { projectNames = [], repoFiles = new Set() } 
   // Đường dẫn: ổ đĩa Windows, UNC, POSIX tuyệt đối, rồi tương đối có dấu / hoặc \.
   s = s.replace(/[A-Za-z]:[\\/][^\s,;:()"'<>]*/g, REDACTED);
   s = s.replace(/\\\\[^\s,;:()"'<>]+/g, REDACTED);
-  s = s.replace(/(^|[\s(])\/[^\s,;:()"'<>]+/g, `$1${REDACTED}`);
-  s = s.replace(/[\w.-]+(?:[\\/][\w.-]+)+[\\/]?/g, REDACTED);
+  s = s.replace(/(^|[^\p{L}\p{N}_.-])\/[^\s,;:()"'<>]+/gu, `$1${REDACTED}`);
+  s = s.replace(/[\p{L}\p{N}_.-]+(?:[\\/][\p{L}\p{N}_.-]+)+[\\/]?/gu, REDACTED);
   for (const name of projectNames.filter(Boolean)) {
     s = s.replace(new RegExp(escRe(name), 'gi'), REDACTED);
     for (const h of hashesOf(name)) s = s.replace(/[0-9a-f]{7,}/gi, (m) => (m.length >= MIN_HASH && h.startsWith(m.toLowerCase()) ? REDACTED : m));
   }
   const basenames = [...repoFiles].map((f) => f.slice(f.lastIndexOf('/') + 1));
   // Tên file có đuôi chỉ giữ khi trỏ tới một file có thật của aip (vd finish.md, design.template.md).
-  s = s.replace(/(?<![\w.-])[\w-]+(?:\.[\w-]+)*\.[A-Za-z][A-Za-z0-9]{0,9}(?![\w-])/g, (m) => (basenames.some((b) => b === m || b.startsWith(`${m}.`)) ? m : REDACTED));
+  s = s.replace(/(?<![\p{L}\p{N}_.-])[\p{L}\p{N}_-]+(?:\.[\p{L}\p{N}_-]+)*\.[A-Za-z][A-Za-z0-9]{0,9}(?![\p{L}\p{N}_-])/gu, (m) => (basenames.some((b) => b === m || b.startsWith(`${m}.`)) ? m : REDACTED));
   return s;
 }

@@ -54,6 +54,8 @@ const run = (...args) => spawnSync(process.execPath, [CLUSTER, ...args], { encod
 {
   ok(run('report', '--project', ALPHA).status === 1, 'một project phải thoát 1');
   ok(run('report').status === 1, 'không project phải thoát 1');
+  ok(run('report', '--project', ALPHA, '--project', ALPHA).status === 1, 'hai --project trùng nhau chỉ tính một, thoát 1');
+  ok(run('report', '--project', ALPHA, '--project', path.join(ALPHA, 'khong-co-thu-muc')).status === 1, '--project không tồn tại không được tính, thoát 1');
 }
 
 // (c) dòng sai schema bị bỏ, báo cáo vẫn ra.
@@ -104,6 +106,9 @@ const { sanitizeText, buildRepoFiles, REDACTED } = await import(pathToFileURL(pa
     ['đường dẫn tương đối có /', 'sửa src/main/Order ngoài Files', 'src/main'],
     ['đoạn trong backtick', 'chạy `npm run secret` lỗi', 'npm run secret'],
     ['tên file lạ', 'sửa Foo.java', 'Foo.java'],
+    ['đường dẫn tuyệt đối một đoạn sau nháy', 'lỗi ở "/secretproj" khi build', 'secretproj'],
+    ['đường dẫn tuyệt đối một đoạn sau =', 'root=/secretproj hỏng', 'secretproj'],
+    ['đường dẫn tương đối có dấu', 'xem tài-liệu/thiết-kế/hợp-đồng nhé', 'hợp-đồng'],
   ];
   for (const [label, input, gone] of cases) {
     const out = sanitizeText(input, opts);
@@ -159,8 +164,11 @@ const { writeClusters, renderClusters } = mod;
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
+  const real = path.join(ROOT, 'evolution', 'clusters.md');
+  const before = fs.existsSync(real) ? fs.readFileSync(real) : null;
   const r = run('write', '--project', ALPHA, '--project', BETA);
-  ok(r.status === 0 && /bo-cong:plan-execution/.test(r.stdout) && !fs.existsSync(path.join(ROOT, 'evolution', 'clusters.md')), 'CLI write không --yes chỉ in xem trước');
+  const after = fs.existsSync(real) ? fs.readFileSync(real) : null;
+  ok(r.status === 0 && /bo-cong:plan-execution/.test(r.stdout) && (before === null ? after === null : after !== null && after.equals(before)), 'CLI write không --yes chỉ in xem trước');
 }
 
 // Task 3 — AC4.5: đóng cụm chỉ khi có ca eval hoặc check tất định có thật và eval-baseline compare thoát 0.
@@ -186,6 +194,8 @@ const { closeCluster } = mod;
     };
     unchanged('ref không tồn tại', { clusterId: 'bo-cong:plan-execution', ref: 'evals/core/khong-co/prompt.md', run: runWith(0) });
     unchanged('ref ra ngoài repo', { clusterId: 'bo-cong:plan-execution', ref: '../outside/prompt.md', run: runWith(0) });
+    put('core/x.mjs');
+    unchanged('ref có .. lọt qua regex', { clusterId: 'bo-cong:plan-execution', ref: 'test/../core/x.mjs', run: runWith(0) });
     put('docs/note.md');
     unchanged('ref không phải eval hay check', { clusterId: 'bo-cong:plan-execution', ref: 'docs/note.md', run: runWith(0) });
     unchanged('compare thoát 2', { clusterId: 'bo-cong:plan-execution', ref: 'evals/core/gate-g2/prompt.md', run: runWith(2) });
