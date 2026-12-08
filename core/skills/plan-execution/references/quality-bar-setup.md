@@ -39,9 +39,10 @@ Nguồn dò theo thứ tự. Nguồn đứng trước thắng khi hai nguồn kh
 Hai nguồn khác nhau cho cùng một loại lệnh (ví dụ test trong CI và test trong `package.json`): nếu đang hỏi thì đưa
 cả hai vào câu Q1 để người dùng chọn; nếu không hỏi được thì lấy nguồn đứng trước và ghi nguồn còn lại vào evidence.
 
-**Ngưỡng** chỉ lấy từ cấu hình có sẵn của project:
+**Ngưỡng** chỉ lấy từ cấu hình có sẵn của project. Các khoá dưới đây là tên khoá trong tài liệu của từng công cụ, không phải
+nội dung của repo này; chỉ dùng khi file cấu hình của project đích thật sự khai chúng:
 - `coverageThreshold` (jest), `check-coverage` (nyc), `fail_under` (coverage.py), `minimum` (jacoco);
-- tham số giới hạn cảnh báo của lint.
+- lint: `--max-warnings` (ESLint) hoặc tham số giới hạn cảnh báo tương đương của công cụ lint project đang dùng.
 
 Project không khai ngưỡng coverage thì ngưỡng để trống; agent không tự đặt ngưỡng. Không có số mặc định nào trong skill này.
 
@@ -63,15 +64,15 @@ khuyến nghị đứng đầu, nhãn kết thúc `(Recommended)`, và luôn có
 
 - **Q1 (lệnh và ngưỡng):** liệt kê lệnh test, lint, build và ngưỡng đã dò, kèm nguồn của từng dòng. Lựa chọn đầu:
   dùng lệnh đã dò. Q1 luôn có mặt.
-- **Q2 (Review từng task):** `theo cỡ` (mặc định, khuyến nghị), `mọi task`, `chỉ cuối`.
-- **Q3 (auditor và công cụ quét ở review cuối):** auditor bật, không công cụ (mặc định, khuyến nghị); auditor tắt;
+- **Q2 (Review từng task):** `theo cỡ (Recommended)` (mặc định), `mọi task`, `chỉ cuối`.
+- **Q3 (auditor và công cụ quét ở review cuối):** `auditor bật, không công cụ (Recommended)` (mặc định); `auditor tắt`;
   tên công cụ quét (`Other`).
 
 Người duyệt G3 không nằm trong thẻ. Mặc định là `người dùng`; người dùng sửa file tay nếu cần thêm người phụ.
 
 Khi số câu vượt giới hạn của một lần gọi công cụ hỏi (tối đa 4 câu, kể cả câu đã có của workflow): gộp Q2 và Q3 thành
-một câu `Review: giữ mặc định`. Nếu vẫn không đủ chỗ, Q2 và Q3 thành quyết định của agent, lấy mặc định của mục Review,
-và nêu ở checkpoint. Không gọi công cụ hỏi hai lần trong một lượt.
+một câu `Review`, lựa chọn đầu `giữ mặc định (Recommended)`. Nếu vẫn không đủ chỗ, Q2 và Q3 thành **quyết định của agent**
+theo `ask-user.md` quy tắc 2: lấy mặc định của mục Review, ghi quyết định đó và nêu ở checkpoint. Không gọi công cụ hỏi hai lần trong một lượt.
 
 Vị trí thẻ theo điểm đọc:
 - `workflow-feature` (luồng đầy đủ): khối thẻ nằm trong cùng tin nhắn gom của Bước 2, không có lượt hỏi riêng.

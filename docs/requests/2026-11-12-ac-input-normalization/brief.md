@@ -6,7 +6,7 @@
 
 Skill viết yêu cầu không buộc AC chốt **ngữ nghĩa chuẩn hoá đầu vào** của trường chuỗi ở biên: cắt khoảng trắng đầu/cuối hay giữ nguyên, chuỗi rỗng so với khoá thiếu so với `null`, độ dài đếm theo đơn vị nào (UTF-16, code point, byte), so sánh và khoá duy nhất có phân biệt hoa/thường không. AC im lặng thì người thi hành tự chọn, rồi lệch ở review hoặc phải có ruling của người dùng.
 
-Đây là gap hạng 1 của backlog `docs/requests/2026-11-12-skill-coverage-audit/backlog.md` (trục "mỏng"). Loại việc: thêm nội dung hướng dẫn vào skill của bộ (feature của chính aip). Chỉ lo ngữ nghĩa chuẩn hoá trong AC; hợp đồng nội bộ giữa component (hạng 3) và routing (hạng 2) là request khác.
+Đây là gap hạng 1 của backlog `docs/requests/2026-11-12-skill-coverage-audit/research/backlog.md` (trục "mỏng"). Loại việc: thêm nội dung hướng dẫn vào skill của bộ (feature của chính aip). Chỉ lo ngữ nghĩa chuẩn hoá trong AC; hợp đồng nội bộ giữa component (hạng 3) và routing (hạng 2) là request khác.
 
 ## Vì sao bây giờ và thành công trông thế nào
 

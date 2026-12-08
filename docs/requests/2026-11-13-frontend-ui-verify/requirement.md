@@ -6,7 +6,7 @@
 
 ## Bối cảnh
 
-Trial plugin `frontend` ngày 2026-11-13 ([trial-report.md](../2026-11-13-frontend-trial/trial-report.md), mục N1) chạy `workflow-feature` tới G3 với 149 test, typecheck, build và 7 E2E xanh, nhưng không bước nào mở trang lên để nhìn. Hai lỗi UX `major` chỉ lộ ở review cuối nhờ đọc code: thông báo 404 của AC3.5 không bao giờ hiện, và focus bàn phím rơi về `body` sau mỗi lần chuyển trang. Agent tự nêu lỗi focus là "chưa quan sát trên Chrome thật, suy luận từ cách DOM hoạt động".
+Trial plugin `frontend` ngày 2026-11-13 ([trial-report.md](../2026-11-13-frontend-trial/research/trial-report.md), mục N1) chạy `workflow-feature` tới G3 với 149 test, typecheck, build và 7 E2E xanh, nhưng không bước nào mở trang lên để nhìn. Hai lỗi UX `major` chỉ lộ ở review cuối nhờ đọc code: thông báo 404 của AC3.5 không bao giờ hiện, và focus bàn phím rơi về `body` sau mỗi lần chuyển trang. Agent tự nêu lỗi focus là "chưa quan sát trên Chrome thật, suy luận từ cách DOM hoạt động".
 
 Bằng chứng khoảng trống, đã kiểm trong báo cáo trial: không có lệnh chụp ảnh hay đo style trong log; 7 E2E (`e2e/ticket-board.spec.ts`) chỉ phủ lọc, phân trang, tạo, đổi trạng thái; skill `frontend-manual-check` đã có và đã published (`plugins/_published.json:25`) nhưng không workflow nào gọi nó, và `workflows/feature/WORKFLOW.md` không nhắc tới nó.
 

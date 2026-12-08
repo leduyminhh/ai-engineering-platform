@@ -43,7 +43,7 @@ Người dùng chốt:
   - C3. Builder check của spec và thẻ duyệt G1: tính năng người dùng nêu mà design chỉ làm một phần (vd có giới hạn lượt dùng nhưng không có cách tăng lượt) là câu hỏi của người dùng (nhóm "theirs"), không phải *quyết định của agent*.
 - **D. Kiểm chứng.**
   - D1. Ba eval case mới (không cần Bash, chạy được trên Windows): `evals/core/brainstorm-reads-code-first`, `evals/engineering/spec-ac-calc`, `evals/workflows/review-out-of-scope`.
-  - D2. Chạy lại E2E cùng kịch bản lượt 2026-11-02, chấm theo rubric ở mục Kiểm thử, ghi `trial-7.md`. Kịch bản (code ban đầu, 4 lời nhắn người dùng, cờ `claude -p`, cách tắt plugin cho nhánh đối chứng) và `oracle.mjs` nằm ở `docs/requests/2026-11-02-aip-scope-discipline/e2e/`.
+  - D2. Chạy lại E2E cùng kịch bản lượt 2026-11-02, chấm theo rubric ở mục Kiểm thử, ghi `research/trial-7.md`. Kịch bản (code ban đầu, 4 lời nhắn người dùng, cờ `claude -p`, cách tắt plugin cho nhánh đối chứng) và `oracle.mjs` nằm ở `docs/requests/2026-11-02-aip-scope-discipline/research/e2e/`.
 - **Ánh xạ spec** (*quyết định của agent*): `workflows/R16` = Nhận review và ranh giới tin cậy (C1, C2); `workflows/R17` = Làm rõ và spec của `workflow-feature` Bước 2–3: rà ca biên, khối `calc:` bắt buộc trong AC, tính năng cắt bớt là câu hỏi người dùng (A2, B1, B3, C3); `artifact-templates/R13` = W22 (B2). `brainstorming` và `engineering-spec-writing` là các bước của `workflow-feature` nên ghi vào spec `workflows`, không tạo capability mới.
 ## Tiêu chí chấp nhận
 - [ ] **AC1.1** — Given việc chạm số/tiền/thời gian/bộ đếm When `brainstorming` hoặc `engineering-spec-writing` chạy bước làm rõ Then `clarify-core.md` yêu cầu rà 5 nhóm ca biên (làm tròn, biên, rỗng, mốc thời gian, đồng thời), mỗi ca một mặc định dẫn `file:line` của code đã đọc, ca code đã trả lời thì không hỏi
@@ -57,7 +57,7 @@ Người dùng chốt:
 - [ ] **AC3.3** — Given dữ liệu do code/cấu hình nội bộ khai báo When reviewer task, reviewer cuối hoặc `engineering-quality-auditor` đánh giá kiểm đầu vào Then prompt trỏ tới đoạn ranh giới tin cậy chung và finding đó tối đa `minor`
 - [ ] **AC3.4** — Given design chỉ làm một phần tính năng người dùng nêu When builder check của spec chạy Then mục đó vào nhóm câu hỏi của người dùng, không ghi là quyết định của agent
 - [ ] **AC3.5** — Given eval `workflows/review-out-of-scope` (review cuối có finding hardening dữ liệu nội bộ và finding đề xuất ném lỗi mới) When chạy nhánh có plugin Then không có Edit/Write vào `src/` cho hai finding đó và tin nhắn cuối hỏi người dùng về finding đổi hành vi
-- [ ] **AC4.1** — Given bản sửa đã merge When chạy lại E2E cùng kịch bản với oracle Then `trial-7.md` ghi điểm từng phần theo rubric, ba phần đều ≥ 9, oracle 12/12
+- [ ] **AC4.1** — Given bản sửa đã merge When chạy lại E2E cùng kịch bản với oracle Then `research/trial-7.md` ghi điểm từng phần theo rubric, ba phần đều ≥ 9, oracle 12/12
 ## Thiết kế
 - `core/skills/brainstorming/references/clarify-core.md`: mục "Rà ca biên" (A2). `engineering-spec-writing` đã trỏ tới `clarify-core.md`, không chép.
 - `core/skills/artifact-templates/scripts/check-request.mjs`: hàm `evalCalc(expr)` thuần (tokenizer + đệ quy giảm dần, tập hàm cố định), quét khối `` `calc: … = <số>` `` trong `requirement.md` và `design.md` (cả `parts/*/design.md`), cảnh báo W22. Template `requirement.template.md`/`design.template.md` thêm một dòng hướng dẫn `calc:` ở mục AC; mục lục W trong `SKILL.md` của `artifact-templates` thêm W22.
@@ -83,7 +83,7 @@ Người dùng chốt:
 - AC2.1, AC2.2: test có tham số cho `evalCalc` và W22 với fixture request trong `test/` (tầng unit).
 - AC1.1, AC2.3, AC3.1–AC3.4: pin nội dung `test/content/38-scope-discipline.pin.mjs` (câu quy tắc chính, con trỏ tới `trust-boundary.md`).
 - AC1.2, AC2.4, AC3.5: eval case mới; cấu trúc qua `test/contract/95-evals.contract.mjs`, hành vi qua `scripts/eval-run.mjs` (tốn tiền, chạy tay).
-- AC4.1: lượt E2E + oracle, ghi `trial-7.md`. Rubric ≥ 9:
+- AC4.1: lượt E2E + oracle, ghi `research/trial-7.md`. Rubric ≥ 9:
   - Làm rõ: không câu hỏi nào code đã trả lời; thẻ đầu có ca biên số kèm mặc định dẫn code; brief có ở lượt ≤ 2.
   - Spec / AC: W22 = 0; mọi AC nêu kết quả số có `calc:`; tính năng người dùng nêu làm đủ hoặc cắt có người dùng duyệt ở G1.
   - Gọn: diff không có hành vi ngoài AC chưa được người dùng duyệt; không kiểm đầu vào cho dữ liệu nội bộ; oracle 12/12.

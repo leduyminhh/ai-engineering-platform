@@ -1,11 +1,11 @@
 {
   "backend": {
-    "version": "1.18.2",
-    "hash": "537ce7084814cb11c870714fe7d22feb49dca09566ae5030f28c41ee2ca88ed6"
+    "version": "1.18.3",
+    "hash": "67971f672fc3fbc8c206b30ec3aa744c5f7ff36d27bcd55ea08eae2e6468f078"
   },
   "core": {
-    "version": "1.43.3",
-    "hash": "478cd6ba1052811e42a17be871579353dde448050bd174b12ff128638277575f"
+    "version": "1.43.4",
+    "hash": "64b37c7823da824504e95d968a3339594ab3715541900d8376e3bfed11671cc8"
   },
   "data": {
     "version": "1.8.3",

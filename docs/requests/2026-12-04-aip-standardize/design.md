@@ -60,7 +60,7 @@ Người dùng chưa trả lời câu mở về động cơ, nên các mục sau
 ### Part 01 — audit (`parts/01-audit/`)
 - Vào: guide `shared/prompt-audit.md` của skill `claude-api` (nằm ngoài repo, nạp trong session chính), danh sách 77 file phạm vi (AC1.4).
 - Cách làm: session chính đọc từng tầng, không giao subagent; reference chỉ đọc khi finding trỏ tới hoặc chứa dữ kiện model; không chạy code, không chạy script.
-- Ra: chỉ `docs/requests/2026-12-04-aip-standardize/audit-report.md` với các mục: đầu báo cáo (scope, target model giả định, trạng thái git history, câu về `.env`/credential/MCP, câu "did not run"), finding theo Confidence giảm dần (6 trường), diff đề xuất (một hunk cho mỗi finding High/Medium có action sửa), "Reference đã đọc", "Nhóm duyệt" (`N<k>` áp được ngay, `B<k>` chặn), chi phí token thực tế.
+- Ra: chỉ `docs/requests/2026-12-04-aip-standardize/research/audit-report.md` với các mục: đầu báo cáo (scope, target model giả định, trạng thái git history, câu về `.env`/credential/MCP, câu "did not run"), finding theo Confidence giảm dần (6 trường), diff đề xuất (một hunk cho mỗi finding High/Medium có action sửa), "Reference đã đọc", "Nhóm duyệt" (`N<k>` áp được ngay, `B<k>` chặn), chi phí token thực tế.
 - Finding trên 7 file của request 1: gắn nhãn "chờ request 1 merge", hunk vào nhóm chặn `B<k>`, không lẫn vào nhóm `N<k>`.
 - Kết thúc: cổng G2 (người dùng duyệt từng nhóm). Chưa duyệt thì không sang part 03.
 

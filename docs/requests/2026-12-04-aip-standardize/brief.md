@@ -22,7 +22,7 @@ Nội dung chứa dữ kiện model nằm rải rác và dễ cũ: `core/skills/
 `model-routing.md`, không gom nguồn.
 
 Thành công khi:
-- Có báo cáo audit (`docs/requests/2026-12-04-aip-standardize/audit-report.md`) phủ đủ SKILL.md, agent, WORKFLOW.md,
+- Có báo cáo audit (`docs/requests/2026-12-04-aip-standardize/research/audit-report.md`) phủ đủ SKILL.md, agent, WORKFLOW.md,
   `AGENTS.template.md`, `AGENTS.md`; mỗi finding có `file:line`, pattern, độ tin cậy; reference chỉ được audit khi finding
   trỏ tới hoặc chứa dữ kiện model.
 - Người dùng duyệt từng nhóm finding; chỉ nhóm đã duyệt mới được áp.

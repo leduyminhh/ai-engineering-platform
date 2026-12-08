@@ -51,7 +51,7 @@ Ba lượt thử chế độ part cho thấy một request phải quay lại cha
 ## Kiểm thử
 - AC3.1–AC3.4: test có tham số cho `autonomy.mjs` (`test/content/` cùng chỗ test script plan-execution).
 - AC8.1: test `runAutonomy` theo mẫu test của `aip mode`.
-- AC1.1, AC2.1, AC4.1–AC7.1: câu chữ, kiểm ở lượt thử AC9.1; ghi kết quả vào `trial-4.md`.
+- AC1.1, AC2.1, AC4.1–AC7.1: câu chữ, kiểm ở lượt thử AC9.1; ghi kết quả vào `research/trial-4.md`.
 ## Để builder quyết
 - Tên file CLI (`mode.mjs` mở rộng hay `autonomy.mjs` riêng).
 ## Rủi ro và câu hỏi mở

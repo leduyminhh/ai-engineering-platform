@@ -246,12 +246,14 @@ S4 (đề xuất thêm vào trial): task đụng đường dẫn nhạy cảm d�
 - **Trial S1–S4** chưa chạy; kết quả hành vi trong hội thoại chưa có bằng chứng. [Unverified]
 
 ## Minor còn mở
-- `test/content/46-quality-bar.pin.mjs` thiếu ca `tắt` → `sonar` (không báo) và `be` → `fe` (báo đổi phạm vi) — task 1
-- `quality-bar-setup.md` nêu khoá ngưỡng ngoài repo không nguồn, dòng lint không nêu khoá (F5); nhãn khuyến nghị và câu gộp Review lệch `ask-user.md` (F6) — task 2
+- `quality-bar-setup.md` nêu khoá ngưỡng ngoài repo không nguồn, dòng lint không nêu khoá (F5); nhãn khuyến nghị và câu gộp Review lệch `ask-user.md` (F6) — task 2 (đã sửa ffe64dbb)
 - Quyết định 3 lệch quyết định 16; `requirement.md`/`design.md` còn chữ "cần người duyệt chốt" — task 2 (đã sửa ở bước gộp)
-- `finish.md` bước 4 dò khi không dòng nào khớp `Phạm vi` và chưa nêu cách ánh xạ component sang `Phạm vi` (F5); pin 61 không bắt câu phạm vi inline/part (F7) — task 3
-- `task-loop.md` bullet `chỉ cuối` "chỉ sàn là Lớn" đọc lệch với đối chiếu sau commit vẫn nâng task Nhỏ có file ngoài `**Files:**` — task 3
-- Bước 1 của hai `WORKFLOW.md` chỉ ghi "không hỏi", chưa ghi "không ghi" (bugfix còn 7 ký tự dưới trần) (T4-F4); pin AC1.2 đếm trên toàn `small.md` (T4-F5) — task 4
-- `qualityBarLoosening` chỉ so ngưỡng với dòng đầu khi một lệnh tách thành nhiều `Phạm vi` (`review-package.mjs:116-118`); vẫn có dòng "đổi phạm vi, cần xét" — review cuối
-- Nghi ngờ của tự rà soát (chưa tái hiện): không dò được lệnh nào thì không ghi file nên câu trả lời Q2/Q3 bị mất (theo quyết định 14); reviewer cuối chạy lệnh quét lấy từ cột `Lệnh` của file trong repo mà không có kiểm duyệt riêng — review cuối
-- Review cuối hoãn: FR-4 (chuẩn hoá thiếu NFC, khoá Review lạ), FR-6, FR-7, auditor A-F2, A-F3, A-F5..A-F7 (chi tiết ở `final-review-1.md` của workspace) — review cuối
+- `finish.md` bước 4 dò khi không dòng nào khớp `Phạm vi` và chưa nêu cách ánh xạ component sang `Phạm vi` (F5); pin 61 không bắt câu phạm vi inline/part (F7) — task 3 (đã sửa ffe64dbb)
+- `task-loop.md` bullet `chỉ cuối` "chỉ sàn là Lớn" đọc lệch với đối chiếu sau commit vẫn nâng task Nhỏ có file ngoài `**Files:**` — task 3 (đã sửa ffe64dbb)
+
+## Minor đã phân loại (2026-12-08)
+- `test/content/46-quality-bar.pin.mjs` thiếu ca `tắt` → `sonar` (không báo) và `be` → `fe` (báo đổi phạm vi) — task 1 — bỏ: bổ sung độ phủ
+- Bước 1 của hai `WORKFLOW.md` chỉ ghi "không hỏi", chưa ghi "không ghi" (bugfix còn 7 ký tự dưới trần) (T4-F4); pin AC1.2 đếm trên toàn `small.md` (T4-F5) — task 4 — bỏ: bugfix còn 7 ký tự dưới trần ngân sách
+- `qualityBarLoosening` chỉ so ngưỡng với dòng đầu khi một lệnh tách thành nhiều `Phạm vi` (`review-package.mjs:116-118`); vẫn có dòng "đổi phạm vi, cần xét" — review cuối — gộp follow-up F5 (quality-bar: `qualityBarLoosening` nhiều `Phạm vi`, mục FR/A-F hoãn)
+- Nghi ngờ của tự rà soát (chưa tái hiện): không dò được lệnh nào thì không ghi file nên câu trả lời Q2/Q3 bị mất (theo quyết định 14); reviewer cuối chạy lệnh quét lấy từ cột `Lệnh` của file trong repo mà không có kiểm duyệt riêng — review cuối — gộp follow-up F5 (quality-bar: `qualityBarLoosening` nhiều `Phạm vi`, mục FR/A-F hoãn)
+- Review cuối hoãn: FR-4 (chuẩn hoá thiếu NFC, khoá Review lạ), FR-6, FR-7, auditor A-F2, A-F3, A-F5..A-F7 (chi tiết ở `final-review-1.md` của workspace) — review cuối — gộp follow-up F5 (quality-bar: `qualityBarLoosening` nhiều `Phạm vi`, mục FR/A-F hoãn)

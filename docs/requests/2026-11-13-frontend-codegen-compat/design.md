@@ -5,7 +5,7 @@
 
 ## Vấn đề và lý do
 
-Mục N3 của [trial-report.md](../2026-11-13-frontend-trial/trial-report.md): công cụ codegen được chốt ở G1 mà chưa ai kiểm nó chạy được với toolchain của project; lỗi lộ ở Task 1, sau khi ADR, AC và tên type đã dựa vào nó.
+Mục N3 của [trial-report.md](../2026-11-13-frontend-trial/research/trial-report.md): công cụ codegen được chốt ở G1 mà chưa ai kiểm nó chạy được với toolchain của project; lỗi lộ ở Task 1, sau khi ADR, AC và tên type đã dựa vào nó.
 
 Đã đọc code nền (nhánh `claude/frontend-codegen-compat-f9538e`, master `36e5a52e`):
 

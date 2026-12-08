@@ -93,7 +93,7 @@ export default async function run({ ok, ctx }) {
     ok(e2.status === 1 && e2.stdout === '' && e2.stderr.trim() !== '', 'AC1.5 thiếu --project: exit 1, stdout rỗng, stderr nêu lý do');
 
     // AC1.6: số nền thật của request này.
-    const bfile = path.join(REPO_ROOT, 'docs', 'requests', '2026-11-11-skill-enrichment-from-usage', 'baseline.json');
+    const bfile = path.join(REPO_ROOT, 'docs', 'requests', '2026-11-11-skill-enrichment-from-usage', 'research', 'baseline.json');
     const btext = fs.existsSync(bfile) ? fs.readFileSync(bfile, 'utf8') : '';
     const b = btext ? JSON.parse(btext) : {};
     const BKEYS = ['project', 'ledgers', 'requests', 'tasks', 'tasksReview2plus', 'pctReview2plus', 'tasksIssuesAtRound2plus', 'tasksIssuesAtRound3plus', 'rulings', 'rulingsOutsideFiles', 'outsideFilesPerRequest', 'minorDeferred', 'byRequest'];

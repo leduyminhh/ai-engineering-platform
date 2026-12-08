@@ -95,8 +95,9 @@ giới tầng** — soát import ở đầu file trước:
   `backend-testing` → `references/test-strategy.md` mục "Tránh test giòn".) Sâu về chiến lược test → route
   `backend-testing`.
 - **Test cần container thêm trong diff:** test mới trong diff dùng Testcontainers hoặc DB/broker thật
-  mà vẫn chạy ở pha unit (tên `*Test` không có hậu tố `*IT`, task `integrationTest` hay marker
-  `@pytest.mark.integration`) → finding `major`, nêu `file:line` của test. Test cũ ngoài diff không báo.
+  mà vẫn chạy ở pha unit, tức chưa tách bằng cơ chế của stack (mỗi stack một cơ chế, thiếu cơ chế của stack đang dùng là báo):
+  Maven: tên `*Test` không có hậu tố `*IT`; Gradle: chưa thuộc task `integrationTest`; Python: thiếu marker
+  `@pytest.mark.integration` → finding `major`, nêu `file:line` của test. Test cũ ngoài diff không báo.
 
 ## Trục 6 — Performance
 

@@ -2,7 +2,7 @@
 - Ngày: 2026-11-13
 - Trạng thái: merged 96636a84 (local; chưa push)
 - Requirement: [requirement.md](requirement.md)
-- Nguồn: N4 trong [trial-report.md](../2026-11-13-frontend-trial/trial-report.md)
+- Nguồn: N4 trong [trial-report.md](../2026-11-13-frontend-trial/research/trial-report.md)
 
 ## Vấn đề và lý do
 

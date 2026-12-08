@@ -249,6 +249,9 @@ ok(throwsUsage(() => measureFn({ requestDir: reqB, workflow: 'bugfix', base: '--
 git(repoB, 'branch', '-m', 'master', 'trunk');
 ok(throwsUsage(() => measureFn({ requestDir: reqB, workflow: 'bugfix', ...none })), 'không có master/main/develop thì phải ném UsageError');
 ok(measureFn({ requestDir: reqB, workflow: 'bugfix', base: 'trunk', ...none })[0].filesChanged === 3, 'đặt --base thì dùng được khi không có nhánh mặc định');
+const noGit = fs.mkdtempSync(path.join(os.tmpdir(), 'evol-nogit-'));
+try { measureFn({ requestDir: path.join(noGit, 'docs', 'requests', '2026-12-08-x'), workflow: 'bugfix', ...none }); ok(false, 'ngoài repo git phải ném lỗi'); } catch (e) { ok(e instanceof mod.UsageError && /repo git/.test(e.message) && !/nhánh/.test(e.message), `ngoài repo git phải báo không phải repo git, không nói thiếu nhánh: ${e.message}`); }
+fs.rmSync(noGit, { recursive: true, force: true });
 // Mã cảnh báo chỉ lấy trong ngoặc vuông: chữ W<số> trong tên file của thông điệp không được tính
 const reqW = path.join(repoA, 'docs', 'requests', '2026-12-08-w');
 putFile(repoA, '.aip/runs/2026-12-08-w/root/progress.md', 'Task 1: complete (commits a..b)\n');
