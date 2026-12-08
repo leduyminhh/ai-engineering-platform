@@ -41,6 +41,10 @@ trước `Task 1: start` (subagent part ghi `Ruling: cách chạy inline — sub
 Lỗi tự phát hiện trong lúc làm thì sửa ngay trong task đó. Chỉ ghi `Ruling:` khi quyết định lệch khỏi plan; lệch plan mà
 không ghi là quyết định bí mật. Chạy liên tục giữa các task; chỉ dừng hỏi người dùng ở sáu loại dừng của `task-loop.md`.
 
+Khi tự nhận sai một bước (đã sửa hay chưa), ghi thêm `Sự cố: <mô tả ngắn> — <artifact> — <bước>` bằng
+`ledger.mjs <plan.md> "Sự cố: …"`, `<artifact>` là file skill hay reference lẽ ra phải dẫn làm đúng; bước tự rà soát đọc lại bằng
+`ledger.mjs <plan.md> --incidents` (mục "Ledger" của `task-loop.md`).
+
 ## Review cuối
 
 - **Có tool subagent** (người dùng chọn hoặc nói rõ chạy inline): giao review toàn nhánh cho subagent mới theo `prompts/final-review.md`
