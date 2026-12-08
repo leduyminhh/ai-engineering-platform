@@ -1,6 +1,6 @@
 # Thiết kế: Sửa lời baseline để theo được (rule 8 và template CLAUDE.md)
 - Ngày: 2026-12-08
-- Trạng thái: approved — G1 duyệt 2026-12-08 (Q1 giữ, Q2 bỏ)
+- Trạng thái: in-progress — nhánh feature/baseline-wording (G1 duyệt 2026-12-08: Q1 giữ, Q2 bỏ; G2 duyệt plan)
 - Requirement: không có (AC nằm trong file này, cỡ thay đổi nhỏ có design)
 
 ## Vấn đề và lý do
@@ -23,6 +23,11 @@ Phần commit không gọi `git-workflow` ở phía `plan-execution` do phiên k
 - Chỉ sửa chữ trong năm file nguồn (hai file baseline giống hệt nhau, hai template CLAUDE.md, một contract test) cộng spec sống, manifest và lock; không đổi hook, script hay logic CLI.
 - Không chạy `aip init` ở project khác, không sửa file ngoài repo này (yêu cầu giao). Việc đồng bộ 22 project làm sau khi nhánh merge.
 - Không push, không merge; nhánh `feature/baseline-wording` để người dùng duyệt diff.
+
+### Quyết định bổ sung trong lúc thực thi (Ruling của ledger)
+
+- Task 3 bump thêm `plugins/backend/.manifest.json` (1.18.0 → 1.18.1) và `plugins/frontend/.manifest.json` (1.18.9 → 1.18.10): `backend-init` và `frontend-init` ship `AGENTS.template.md` nên hash build của hai plugin đổi, `versions.mjs --lock` từ chối khi chưa bump. Plan Task 3 đã ghi thêm hai file này.
+- `npm test` nguyên văn ở cwd worktree thoát 1 vì một assertion `P4e AC1.3 Grep glob bí mật phụ thuộc full hiệu lực` (`test/contract/94-permission-modes.contract.mjs:110`) đọc cấu hình `aip-gate` mode `confined` của chủ máy qua cwd `.`; mã master cho cùng kết quả. Chạy lại: `node test/validate.mjs --only 94-permission-modes` (cwd worktree: 557 pass, 1 fail; cwd là repo git trống: 558 pass, 0 fail). Với cwd là repo git trống, `validate.mjs` toàn bộ cho 11725 pass, 0 fail và 16 bước còn lại của `npm test` thoát 0.
 
 ## Tiêu chí chấp nhận
 
@@ -102,4 +107,14 @@ Ngắn hơn dòng cũ 4 ký tự; tổ hợp với baseline mới (+1) còn 12.4
 - **Q2 — bỏ hẳn pointer `principles` ở template.** Khuyến nghị: bỏ (template chỉ còn dòng `git-workflow` gắn thời điểm). Hướng bị loại: giữ pointer `principles` kèm thời điểm bịa (ví dụ "khi viết spec") mà báo cáo không đo; thiếu bằng chứng nên không thêm. Digest nguyên tắc nền vẫn nằm trong mọi skill của aip nên nội dung không mất. [Inference] không có test nào khác ngoài `30-templates` đòi pointer này ở template (đã grep `test/`, chưa chạy `npm test` trước khi sửa).
 - **Hiệu quả chưa đo.** [Inference] lời mới nhắm đúng 62–91% ca `cd X &&`; chỉ đo lại được sau khi đồng bộ 22 project và có phiên mới (đề xuất 8 của báo cáo, ngoài phạm vi).
 - **Builder check bỏ qua:** việc sửa chữ ở năm file, không có giả định về thư viện hay hạ tầng cần spike; không chạy subagent builder để tiết kiệm. Nếu muốn chạy, nói ở cổng G1.
+- **Master đã đi tiếp và trùng số version (review cuối, major, chưa xử lý).** Master `8941dde0` đã bump core 1.40.3, backend 1.18.1, frontend 1.18.10, đúng số của nhánh nhưng khác nội dung. Merge nhánh vào master sẽ conflict ở `plugins/_versions.lock.json` và AC3.1 ("version cao hơn bản trên master") không đạt cho tới khi bump lại (đề xuất core 1.40.4, backend 1.18.2, frontend 1.18.11), `npm run build`, `node cli/lib/versions.mjs --lock`, chạy lại test.
+- **Câu hỏi review cuối:** dòng template mới (theo mẫu người dùng giao) gọi `git-workflow` cho cả release và hotfix, trong khi mô tả skill `git-workflow` ghi release/hotfix có version thuộc `git-release`. [Inference] tác hại thấp vì skill tự chuyển hướng; muốn đổi thì sửa chữ AC2.1 và dòng template (ngân sách còn 18 ký tự).
 - **Rule 8 mới ngắn hơn bản cũ** nên mất vế lý do "permission prompt"; [Inference] không ảnh hưởng tuân thủ vì vế "the user reviews each step" còn nguyên ý.
+
+## Minor còn mở
+- assertion rule 8 không ghim vế `No &&` của AC1.1; chuỗi `cd X && …` đã buộc rule chứa `&&` nên chỉ là nit — task 1
+- assertion AC2.1 không bắt `core:principles` trong backtick — task 2
+- assertion AC2.1 tìm dòng `git-workflow` trên cả file thay vì trong mục `## Skill`; review cuối đề xuất gom với dòng trên bằng `sectionOf` trong khối 5e — task 2
+- báo cáo Task 3 thiếu lệnh chạy trên master cho vế đỏ có sẵn, đã bù bằng Ruling kèm lệnh chạy lại — task 3
+- `validation` của báo cáo Task 3 không có dòng `npm test` failed, sự thật nằm ở summary, remaining_risks và Ruling — task 3
+- comment ở `30-templates.contract.mjs` (assertion rule 8) nói "Bash tool đặt lại cwd mỗi lệnh" như sự thật trong khi báo cáo audit chỉ [Inference] và chỉ subagent mới bị đặt lại cwd (review cuối, nit)
