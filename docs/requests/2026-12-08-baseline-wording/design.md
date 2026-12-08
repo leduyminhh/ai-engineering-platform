@@ -1,6 +1,6 @@
 # Thiết kế: Sửa lời baseline để theo được (rule 8 và template CLAUDE.md)
 - Ngày: 2026-12-08
-- Trạng thái: in-progress — nhánh feature/baseline-wording (G1 duyệt 2026-12-08: Q1 giữ, Q2 bỏ; G2 duyệt plan)
+- Trạng thái: merged 0373fe83
 - Requirement: không có (AC nằm trong file này, cỡ thay đổi nhỏ có design)
 
 ## Vấn đề và lý do
