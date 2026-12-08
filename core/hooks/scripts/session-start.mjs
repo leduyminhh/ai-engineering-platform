@@ -255,11 +255,11 @@ export function baselineDigestOf(text) {
 // Im lặng khi không đủ dữ kiện (thiếu baseline.json, không có khối, marker hỏng, AGENTS.md là symlink mà init bỏ qua): không đoán, không chặn phiên.
 function baselineLine(cwd, d) {
   try {
-    const expected = JSON.parse(String(d.readFile(d.baselineFile)).replace(/^﻿/, ''))?.sha256;
+    const expected = JSON.parse(String(d.readFile(d.baselineFile)).replace(/^\uFEFF/, ''))?.sha256;
     if (typeof expected !== 'string') return null;
     const agents = path.join(gitInfo(cwd, d)?.top ?? cwd, 'AGENTS.md');
     if (d.isLink(agents)) return null;
-    const got = baselineDigestOf(String(d.readFile(agents)).replace(/^﻿/, ''));
+    const got = baselineDigestOf(String(d.readFile(agents)).replace(/^\uFEFF/, ''));
     return got && got !== expected ? BASELINE_NOTE : null;
   } catch { return null; }
 }

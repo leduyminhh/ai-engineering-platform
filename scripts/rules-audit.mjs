@@ -335,7 +335,7 @@ export function run(argv, { skipTemp = true, now = Date.now() } = {}) {
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+if (process.argv[1] && (() => { try { return import.meta.url === pathToFileURL(fs.realpathSync(process.argv[1])).href; } catch { return false; } })()) {
   const r = run(process.argv.slice(2));
   process.stdout.write(r.stdout);
   process.stderr.write(r.stderr);

@@ -172,7 +172,7 @@ Không đổi: `core/agents/AGENTS.template.md`, `AGENTS.md`, `core/hooks/script
 - Consumes: lệnh `node scripts/rules-audit.mjs` (Task 6)
 - Produces: không có
 
-- [ ] **Step 1:** Chạy `node scripts/rules-audit.mjs --md --since 2026-11-04 --anon` (có thể chạy nền, ghi thời gian chạy). Đọc `report.md` mục 7 (`E:\Mine\AI\ai-engineering-platform\.aip\runs\project-rules-audit\report.md`).
+- [ ] **Step 1:** Chạy `node scripts/rules-audit.mjs --md --since 2026-11-04 --anon` (có thể chạy nền, ghi thời gian chạy). Đọc `report.md` mục 7 (`<repo chính>/.aip/runs/project-rules-audit/report.md`).
 - [ ] **Step 2:** Ghi mục "Kết quả kiểm tay AC2.8" của design.md: bảng `chỉ số | mục 7 | công cụ | chênh lệch và lý do` cho số project dùng aip, `&&` nạp/chưa nạp (phiên chính và subagent), R8 đạt/áp dụng, tổng trailer trước và sau 11-24, số project theo tình trạng baseline. Chênh lệch nêu rõ, nhãn `[Inference]` cho nguyên nhân chưa kiểm; không sửa số để khớp. Không đưa đường dẫn project vào file (dùng `--anon`).
 - [ ] **Step 3:** Thêm vào `test/rules-audit.test.mjs` một dòng chú thích `// AC2.8: kiểm tay trên dữ liệu thật, kết quả ở docs/requests/2026-12-08-rules-audit-tool/design.md (mục Kết quả kiểm tay AC2.8)` (không thêm ca test).
 - [ ] **Step 4:** Commit qua `core:git-workflow` (`docs(requests): record rules-audit comparison with section 7`).

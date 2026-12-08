@@ -63,7 +63,7 @@ Node thuần, không phụ thuộc, chỉ đọc; theo mẫu `scripts/ledger-met
 | Trailer | `git log --since=<ngày> --author=<git user> --no-merges`, đếm commit có dòng bắt đầu bằng `Co-Authored-By:` (chỉ trailer thật), chia trước/sau ngày chốt hook `2026-11-24` như báo cáo; repo = project nếu có `.git`, ngược lại các thư mục con cấp 1–2 có `.git` |
 | Baseline | Với `AGENTS.md` của project: `none` (không có `AGENTS.md`)/`no-block`/`broken`/`current`/`stale` (hàm `baselineStatus` của Phần 1 so với template của repo aip đang chạy script) và `CLAUDE.md` có import `@AGENTS.md` hay không (`importsAgentsMd`) |
 
-`git log` lọc tác giả theo `git config user.name` của máy chạy (báo cáo gốc cứng `MinhLe`); `--author <tên>` ghi đè. Đây là chỗ khác báo cáo, nêu trong `--help`.
+`git log` lọc tác giả theo `git config user.name` của máy chạy (báo cáo gốc cứng một tên tác giả); `--author <tên>` ghi đè. Đây là chỗ khác báo cáo, nêu trong `--help`.
 
 **Đầu ra.** JSON mặc định ra stdout (`{ window, projects:[…], totals }`); `--md` in bảng tiếng Việt cùng số liệu. `--anon` thay tên và đường dẫn project bằng `p1..pN` (đường dẫn, tên repo con và mọi chuỗi từ transcript không bao giờ vào đầu ra; đầu ra chỉ có số đếm, nhãn trạng thái và tên project/p-N). Không ghi file, không gọi mạng (không import `http`/`https`/`net`/`dns`), không sửa project; `git` chạy chỉ với `log`. Thiếu `~/.claude/projects` hoặc không có project: exit 1, lý do ra stderr.
 
@@ -132,7 +132,7 @@ Node thuần, không phụ thuộc, chỉ đọc; theo mẫu `scripts/ledger-met
 - **Xung đột bump:** hai phiên kia cũng sửa nội dung chiếu ra của `core`, nên `core/.manifest.json` và `plugins/_versions.lock.json` sẽ xung đột khi người dùng merge; cách xử lý: merge xong bump và `--lock` lại.
 - **Baseline đỏ có sẵn:** `npm test` trên master ở worktree này đỏ một ca, `P4e AC1.3: Grep glob bí mật phụ thuộc full hiệu lực` (11723 pass, 1 fail), nằm ngoài các file của request này. [Inference] nguyên nhân là `.claude/aip-gate.json` ở repo chính bật mode `confined`/`open` (ghi chú trong memory về test hook đỏ ở repo chính); tôi chưa xác nhận. Plan coi ca này là mốc nền, không sửa.
 - **Báo sai "lệch":** project init bằng aip mới hơn plugin sẽ bị báo lệch; thông điệp đã nêu "nếu plugin cũ hơn thì `aip update`". Chấp nhận.
-- **Tốc độ `rules-audit`:** đọc toàn bộ transcript (hàng trăm MB) bằng stream; `--since` mặc định 30 ngày giữ thời gian chạy hợp lý. Chưa đo trên máy thật; AC2.8 sẽ ghi thời gian.
+- **Tốc độ `rules-audit`:** đọc toàn bộ transcript (hàng trăm MB), từng file một vào bộ nhớ (không stream); `--since` mặc định 30 ngày giữ thời gian chạy hợp lý. Chưa đo trên máy thật; AC2.8 sẽ ghi thời gian.
 - **Câu hỏi cho người duyệt (G1):** có đồng ý bỏ ý tưởng "ghi băm vào marker" và giữ so nội dung như trên không? Nếu muốn phiên bản trong marker để biết khối cũ hơn hay mới hơn, Phần 1 tăng cỡ (đổi marker ở 4 nơi, test drift).
 
 ## Kết quả kiểm tay AC2.8
