@@ -113,6 +113,7 @@ Trong `check-request.mjs`, cạnh khối W15/W16 đã dùng `requestStatusToken`
 - Bước lọc riêng trước khi ghi (quyết định 18): bỏ tên project, đường dẫn (tuyệt đối và tương đối), đoạn backtick, và tên file có đuôi trừ khi trùng một đường dẫn có thật trong repo aip; in bản xem trước; chỉ ghi `evolution/clusters.md`.
 - Lệnh đóng cụm kiểm "có ca `evals/` hoặc check tất định" và `eval-baseline compare` thoát 0.
 - Tab "Lỗi của aip" trong `cli/lib/review.mjs` chỉ khi file đó có mặt (AC5.1, AC5.2).
+- Trạng thái (2026-12-08): tab đã làm ở Task 5 vì `cli/lib/review.mjs` có mặt khi part chạy; AC5.1 đạt, AC5.2 không áp theo quyết định của người dùng ngày 2026-12-08.
 
 ## Bảng part
 | Part | Phụ thuộc | Song song | Trạng thái |
