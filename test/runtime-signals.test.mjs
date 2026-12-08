@@ -333,6 +333,32 @@ if (rsMod) {
       ok(main(['scan', path.join('docs', 'requests', REQ), '--claude-dir', claudeDir], { ...quiet, stdout: (s) => { printed += s; } }) === 0 && JSON.parse(printed).sessions === 1, 'không có --out thì in JSON ra stdout');
       ok(main(['scan'], quiet) === 2 && main(['bogus', 'x'], quiet) === 2 && main(['scan', 'x', '--out'], quiet) === 2, 'sai cách dùng → exit 2');
     }
+    // --out qua UNC (win32) hoặc hard link: realpath không so được với gốc repo nên phải từ chối trước khi ghi
+    {
+      const repoMain = tmp('rs-main-');
+      const quiet = { mainRoot: repoMain, cwdRoot: repoMain, stdout: () => {}, stderr: () => {} };
+      const claudeDir = claudeTree([[projectDirName(repoMain), 'u1', [userBlock(INT, at('feature/runtime-signal-capture'))]]]);
+      const cli = (out) => main(['scan', path.join('docs', 'requests', REQ), '--claude-dir', claudeDir, '--out', out], quiet);
+      const box = tmp('rs-link-');
+      if (process.platform === 'win32') {
+        const unc = `\\\\localhost\\${box[0]}$${box.slice(2)}\\x.json`;
+        ok(cli(unc) === 2 && !fs.existsSync(path.join(box, 'x.json')), 'AC3.4: --out dạng UNC \\\\localhost\\C$\\… → exit 2, không tạo file');
+      }
+      const a = path.join(box, 'a.json');
+      const b = path.join(box, 'b.json');
+      fs.writeFileSync(a, 'GIU-NGUYEN');
+      fs.linkSync(a, b);
+      ok(cli(b) === 2 && fs.readFileSync(a, 'utf8') === 'GIU-NGUYEN', 'AC3.4: --out là hard link (nlink > 1) → exit 2, nội dung file gốc không đổi');
+    }
+    // secret-scrub: dạng JSON có nháy sau tên khoá, và jwt neo điểm bắt đầu
+    {
+      for (const [name, sample] of [['password JSON', '{"password": "ZZfakeSecretValue1"}'], ['token JSON', "{'token':'ZZfakeSecretValue2'}"]]) {
+        ok(findSecret(sample) === 'key-assignment', `findSecret bắt ${name} là key-assignment`);
+        ok(!scrub(sample).includes('ZZfake'), `scrub xoá giá trị trong ${name}`);
+      }
+      const jwt = 'eyJZZfake1.eyJZZfake2.ZZfakeSig3';
+      ok(findSecret(jwt) === 'jwt' && findSecret(`gửi ${jwt} đi`) === 'jwt', 'jwt khớp ở đầu chuỗi và sau dấu cách');
+    }
   } finally {
     for (const d of tmpDirs) fs.rmSync(d, { recursive: true, force: true });
   }
