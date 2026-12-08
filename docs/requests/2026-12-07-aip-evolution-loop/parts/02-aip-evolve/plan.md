@@ -14,7 +14,7 @@
 | `.claude/skills/aip-evolve/scripts/cluster.mjs` | `readProjects`, `clusterIncidents`, `renderClusters`, `writeClusters`, `closeCluster`, CLI `report`/`write`/`close` | Task 1, Task 2, Task 3 |
 | `.claude/skills/aip-evolve/scripts/sanitize.mjs` | `sanitizeText`, `buildRepoFiles`: bỏ tên project, đường dẫn, backtick, tên file lạ | Task 2 |
 | `test/aip-evolve.test.mjs` | Test `cluster.mjs`, `sanitize.mjs`, AC4.1 | Task 1, Task 2, Task 3, Task 4 |
-| `test/fixtures/aip-evolve/a/docs/requests/*/evol.jsonl`, `test/fixtures/aip-evolve/b/docs/requests/*/evol.jsonl` | Hai project mẫu có tên project, đường dẫn, tên file, backtick trong `evidence` | Task 1 |
+| `test/fixtures/aip-evolve/alpha-shop/docs/requests/*/evol.jsonl`, `test/fixtures/aip-evolve/beta-bank/docs/requests/*/evol.jsonl` | Hai project mẫu có tên project, đường dẫn, tên file trong `evidence`, backtick trong `proposal` | Task 1 |
 | `package.json` | Thêm `node test/aip-evolve.test.mjs` vào script `test` | Task 1 |
 | `.claude/skills/aip-evolve/SKILL.md` | Quy trình ba bước ACE, bước lọc, đóng cụm, brief nháp qua `brainstorming`, ranh giới | Task 4 |
 | `test/content/60-aip-evolution-loop.pin.mjs` | Pin nội dung AC4.7 trong `SKILL.md` | Task 4 |
@@ -52,8 +52,8 @@
 **Phủ AC:** AC4.2, AC4.3, AC4.6, AC6.3
 **Files:**
 - Create: `.claude/skills/aip-evolve/scripts/cluster.mjs`
-- Create: `test/fixtures/aip-evolve/a/docs/requests/2026-12-09-alpha/evol.jsonl`
-- Create: `test/fixtures/aip-evolve/b/docs/requests/2026-12-10-beta/evol.jsonl`
+- Create: `test/fixtures/aip-evolve/alpha-shop/docs/requests/2026-12-09-alpha/evol.jsonl`
+- Create: `test/fixtures/aip-evolve/beta-bank/docs/requests/2026-12-10-beta/evol.jsonl`
 - Modify: `package.json`
 - Test: `test/aip-evolve.test.mjs`
 
