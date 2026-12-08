@@ -84,13 +84,6 @@ export default async function run({ ok, ctx }) {
     for (const rel of ['CONTRIBUTING.md', 'TODO.md']) ok(!fs.existsSync(path.join(T, rel)), `templates/init/${rel} không được sinh khi init`);
     const claude = fs.existsSync(path.join(T, 'CLAUDE.md')) ? fs.readFileSync(path.join(T, 'CLAUDE.md'), 'utf8') : '';
     ok(importsAgentsMd(claude), 'templates/init/CLAUDE.md: import @AGENTS.md (link Markdown không được Claude Code nạp)');
-    // Rule gắn thời điểm hành động được theo tốt hơn rule "đọc trước mọi việc" (báo cáo project-rules-audit mục 3.5), nên template không còn pointer principles.
-    for (const rel of ['templates/init/CLAUDE.md', 'templates/init-minimal/CLAUDE.md']) {
-      const text = fs.readFileSync(path.join(REPO_ROOT, rel), 'utf8');
-      const gw = text.split('\n').find((l) => l.includes('`git-workflow`')) ?? '';
-      ok(gw.includes('core:git-workflow') && ['commit', 'push', 'branch', 'PR', 'merge', 'release', 'hotfix'].every((w) => gw.includes(w)) && !text.includes('`principles`'),
-        `baseline-wording AC2.1: ${rel} có dòng git-workflow gắn thời điểm hành động, không còn pointer principles`);
-    }
   }
 
   // 5e. claude-md-template: ngưỡng và cấu trúc của hai CLAUDE.md template (định dạng, không ghim câu văn)
@@ -110,13 +103,18 @@ export default async function run({ ok, ctx }) {
 
     const agents = norm(fs.readFileSync(path.join(REPO_ROOT, 'core', 'agents', 'AGENTS.template.md'), 'utf8'));
     ok(!agents.includes('CLAUDE.local.md'), 'claude-md-template AC5.2: AGENTS.template.md không nhắc CLAUDE.local.md');
-    // Rule 8 phải nêu cách thay cho `cd X && …`: Bash tool đặt lại cwd mỗi lệnh nên agent hay `cd` rồi nối.
+    // Rule 8 phải nêu cách thay cho `cd X && …`: báo cáo project-rules-audit cho thấy agent hay `cd` rồi nối `&&` vì baseline không chỉ cách khác.
     const rule8 = agents.slice(agents.indexOf('\n8. ') + 1).split('\n\n')[0];
     ok(rule8.includes('`git -C <dir>') && rule8.includes('absolute path') && rule8.includes('`cd X && …`') && !/\blong\b/i.test(rule8),
       'baseline-wording AC1.1: rule 8 cấm `&&`, nêu `git -C <dir>` hoặc đường dẫn tuyệt đối thay `cd X && …`, không có chữ long');
     for (const rel of CLAUDE_TEMPLATES) {
       const text = fs.readFileSync(path.join(REPO_ROOT, rel), 'utf8');
       ok(countLines(text) <= 35, `claude-md-template AC1.2: ${rel} ≤ 35 dòng (đo được ${countLines(text)})`);
+      // Rule gắn thời điểm hành động được theo tốt hơn rule "đọc trước mọi việc" (báo cáo project-rules-audit mục 3.5), nên mục Skill không còn pointer principles.
+      const skillSec = sectionOf(text, '## Skill');
+      const gw = skillSec.split('\n').find((l) => l.includes('`git-workflow`')) ?? '';
+      ok(gw.includes('core:git-workflow') && ['commit', 'push', 'branch', 'PR', 'merge', 'release', 'hotfix'].every((w) => gw.includes(w)) && !/principles/.test(skillSec),
+        `baseline-wording AC2.1: ${rel} mục Skill có dòng git-workflow gắn thời điểm hành động, không còn pointer principles`);
       ok(!/main\/master|\.env|co-authored-by/i.test(text), `claude-md-template AC2.3: ${rel} không lặp luật cứng của baseline`);
       const where = sectionOf(text, '## Đặt chỉ dẫn ở đâu');
       ok(['managed policy', '~/.claude/CLAUDE.md', 'CLAUDE.local.md', '.gitignore'].every((w) => where.includes(w))
