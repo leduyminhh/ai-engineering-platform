@@ -62,9 +62,9 @@ Hướng bị loại riêng cho từng đề xuất xem "Quyết định đã ch
 
 ## Ảnh hưởng spec
 - skill-quality: thêm R10
-- workflows: thêm R34
+- workflows: thêm R35
 
-Ý nghĩa: `skill-quality/R10` — plugin engineering có khung H2 chung và contract riêng `82-engineering-skill-frame` (thuộc năng lực đo chất lượng skill, cùng `R6` về cấu trúc reference). Yêu cầu routing ≥ 56/63 là mục tiêu một lần của request này, được khoá bằng `rank1.lock.json` đã thuộc `skill-quality/R1`, nên không thêm R mới cho nó. `workflows/R34` — bảng Kind và chuỗi agent nằm ở `plan-execution/references/kinds.md`; chọn năng lực `workflows` vì các R12, R14, R23, R33 của chính `plan-execution` đã nằm ở spec này, và `artifact-templates` chỉ giữ khuôn tài liệu. Spec `baseline` không đổi vì `AGENTS.template.md` không đổi. Spec sống được cập nhật ở bước gộp theo `finish.md`.
+Ý nghĩa: `skill-quality/R10` — plugin engineering có khung H2 chung và contract riêng `82-engineering-skill-frame` (thuộc năng lực đo chất lượng skill, cùng `R6` về cấu trúc reference). Yêu cầu routing ≥ 56/63 là mục tiêu một lần của request này, được khoá bằng `rank1.lock.json` đã thuộc `skill-quality/R1`, nên không thêm R mới cho nó. `workflows/R35` (design lúc G1 ghi R34; master đã dùng R34 cho request minor triage nên đổi số khi gộp) — bảng Kind và chuỗi agent nằm ở `plan-execution/references/kinds.md`; chọn năng lực `workflows` vì các R12, R14, R23, R33 của chính `plan-execution` đã nằm ở spec này, và `artifact-templates` chỉ giữ khuôn tài liệu. Spec `baseline` không đổi vì `AGENTS.template.md` không đổi. Spec sống được cập nhật ở bước gộp theo `finish.md`.
 
 ## Ngoài phạm vi và anti-goal
 - Ngoài phạm vi: P5 tách `quality-gate`; P6 đổi tên, gộp, tách plugin; eval model thật; validator chung hay khung cho plugin khác; sửa `AGENTS.template.md`; đổi `model` của `engineering-spec-analyst`; ship engineering qua npm.
@@ -109,8 +109,39 @@ Baseline đo ngày 2026-12-08: `npm test` ở worktree 11842 pass, 1 fail `P4e A
 - **Người đã cài cần `aip update` (đã biết):** Claude Code cache plugin theo version; quên bump thì người đã cài không nhận bản mới (`CLAUDE.md`, mục Version gate).
 - **Diff 15 `SKILL.md` lớn, dễ mất nội dung khi gộp mục (đã biết):** giảm bằng bảng `mục cũ → mục mới` ở plan, `git diff --color-moved`, review ở G3.
 - **Mục thêm cho tdd, debugging, writing-style (đã biết):** nội dung thêm có thể thành quy tắc mới ngoài ý định; chỉ viết lại điều skill đã nói.
-- **Phụ thuộc core vẫn còn ở vài chỗ (còn lại):** `AGENTS.template.md:112` nhắc `engineering-spec-writing` và `engineering-plan-writing`, giữ nguyên theo quyết định đã chốt 2; người cài chỉ core vẫn thấy tên skill không có. [Inference] rủi ro thấp vì đó là dòng chỉ dẫn, không phải hợp đồng dữ liệu.
+- **Phụ thuộc core vẫn còn ở vài chỗ (còn lại):** `AGENTS.template.md` (mục "Docs location and format") nhắc `engineering-spec-writing` và `engineering-plan-writing`, giữ nguyên theo quyết định đã chốt 2; người cài chỉ core vẫn thấy tên skill không có. [Inference] rủi ro thấp vì đó là dòng chỉ dẫn, không phải hợp đồng dữ liệu.
 - **Chưa kiểm trên bản cài npm thật (đã biết từ `assessment.md` H3):** [Unverified] việc `plan-execution` thiếu bảng Kind khi chỉ cài core.
 - **[giả định] Số 82 còn trống** cho contract mới; **[giả định] 2.20.0** là version engineering kế tiếp; **[giả định]** `core` và `workflows` bump minor theo số hiện ở master lúc làm. Kiểm khi lập plan.
 - **[giả định] Nhãn nhóm và thứ tự 6 nhóm là quyết định của agent**, chưa được người dùng xác nhận (xem "Quyết định của agent").
 - Câu hỏi mở: không có.
+
+## Ruling khi thực thi
+
+Chép từ ledger `.aip/runs/2026-12-08-engineering-standardize/root/progress.md` (git-ignore), lệnh chạy lại kèm theo.
+
+- Cách chạy: subagent + review từng task, người dùng chọn.
+- Task 4: pin `test/content/14-task-breakdown-integration.pin.mjs:48` đổi sang id đầy đủ `engineering-<id>` vì bảng nhóm ở `principles.md` ghi id đầy đủ; manifest engineering bỏ câu mở cũ để vừa 500 ký tự. Chạy lại: `node test/validate.mjs --only task-breakdown`.
+- Task 4: `result-check.mjs` báo 15 `SKILL.md` ngoài **Files:** là báo nhầm (plan ghi glob, script không mở glob).
+- Task 5: ca đỏ đã biết của `node test/validate.mjs --build` ở worktree là versions lock (tới Task 9) và `P4e AC1.3` (môi trường: `.claude/aip-gate.json` không track, mode `confined`).
+- Task 5: tên mục cũ không còn trong `plugins/ core/ workflows/ test/`. Review cuối chỉ ra grep một dòng sót chuỗi bị ngắt dòng ở `workflows/feature/references/task-breakdown.md:22`; đã sửa ở 6309f648.
+- Task 7: pin `32-superpowers-gap` đổi mốc cuối sang `## Quan hệ với các skill khác`; pin `58-llm-app-guidance` chỉ đếm phần thân trước `## Bản đồ tài liệu`. Chạy lại: `node test/validate.mjs --only superpowers-gap --only llm-app-guidance`.
+- Task 8: description giữ ≤ 450 ký tự và câu đầu ≤ 200 theo contract 40 (`checkDescriptionStyle`), chặt hơn ≤ 500 của plan. Chạy lại: `node test/validate.mjs --only conventions`.
+- Task 8: số đo trước là 16 lần skill engineering giành hạng 1 của skill khác (G1 ghi 21); ngưỡng AC3.4 giữ ≤ 20.
+- Task 9: sửa nhãn ADR-0007 trong `design.md` thành Accepted dù file ngoài **Files:** của task (AC4.8).
+- Spec sống ghi `workflows/R35` thay cho R34 vì master đã dùng R34 cho request minor triage.
+- Vòng sửa sau review cuối do session chính làm (mọi task là `TOOLING`) và gồm gộp master vào nhánh (b94a4504): core lên 1.45.0 vì master đã dùng 1.44.0 và 1.44.1, engineering 2.20.0, workflows 3.23.0. Chạy lại: `node test/validate.mjs --only versions`.
+
+Số đo routing (`node scripts/routing-score.mjs`, cộng đếm theo 15 id engineering như contract 82): trước Task 8 positive engineering 50/63, negative 44/46, giành hạng 1 của skill khác 16, toàn repo 180/231 (77%) và 159/167 (95%); sau Task 8 và sau khi gộp master: 62/63, 44/46, 15, toàn repo 193/231 (83%) và 159/167 (95%). `rank1.lock.json` positive 76 → 83, negative giữ 95.
+
+## Minor đã phân loại (2026-12-08)
+
+- `core/skills/plan-execution/references/finish.md:59` nhắc `engineering-adr` ở khối G3 chưa kèm "khi đã cài" — task 3 — sửa ngay (đã sửa b94a4504)
+- Báo cáo đầu Task 5 ghi "chưa commit" vì viết trước commit 53dd94cf — task 5 — bỏ: dữ liệu runtime trong `.aip/` (git-ignore)
+- `frameProblems` kiểm vị trí mục Dấu hiệu bằng tên đầy đủ nên bỏ sót H2 riêng của debugging — task 7 — sửa ngay (đã sửa 6309f648)
+- Description quality-gate bỏ trigger "security review", "quét Gitleaks" và tên Coverity, ZAP, Nessus để vừa 450 ký tự — task 8 — bỏ: hướng chủ ý (Ruling Task 8), routing không còn câu quality-gate trượt
+- Hash trong `plugins/_versions.lock.json` tính trên nội dung nhánh trước khi gộp master — task 9 — sửa ngay (đã sửa b94a4504)
+- Pin 62 chép tay 8 dòng bảng Kind; không test nào so tập Kind của `kinds.md` với `TASK_KINDS` của `check-request.mjs` — task review cuối — gộp follow-up F1 (kiểm chéo tập Kind giữa kinds.md và check-request.mjs)
+- Pin 62 ghim cụm văn xuôi ("Skill chỉ **điều phối**", "khi đã cài", …) — task review cuối — bỏ: AC4.2–AC4.4 đòi đúng các câu đó
+- Ngưỡng 56/20/44 của contract 82 có thể đỏ khi description plugin khác đổi — task review cuối — bỏ: hành vi chủ ý, là AC3.1/AC3.4/AC3.6
+- Comment thừa ở `tableAfter` của contract 82, ADR-0007 trích số dòng `AGENTS.template.md:112` và `workflows/R34` — task review cuối — sửa ngay (đã sửa 4fd28089)
+- Tên mục "Quan hệ với các skill khác" ở `workflows/feature/references/task-breakdown.md:22` vẫn ngắt dòng — task review cuối — bỏ: chỉ định dạng; đổi nội dung chiếu ra cần bump workflows thêm lần nữa
