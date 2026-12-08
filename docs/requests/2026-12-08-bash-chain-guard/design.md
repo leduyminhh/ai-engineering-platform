@@ -110,3 +110,17 @@ Thêm một câu vào mục chọn model (gần dòng 15–48; builder chọn ch
 - Có thể báo nhầm ít ca (`&&` trong cấu trúc lạ mà `scanWords` đọc là mức cao nhất) hoặc bỏ sót (heredoc không đơn giản, vd `git commit -m "$(cat <<'EOF' … EOF)" && ls`: quét dừng ở dòng mở heredoc; `&&` trong thân `if`/`for`/`{ }` một dòng cũng không đếm). `a || b && c` được đếm (đã chạy thử). Dòng nối bằng `\` + xuống dòng được ghép thành một dòng trước khi quét. Cảnh báo không chặn nên hậu quả nhỏ; ca sai phát hiện bằng transcript ghi vào request sau.
 - Cảnh báo lặp mỗi lệnh có thể thành nhiễu trong ngữ cảnh model; ngưỡng một lần mỗi phiên là hướng cải tiến nếu số đo cho thấy cần, chưa làm.
 - Baseline `npm test` ở worktree: 11723 đạt, 1 đỏ `P4e AC1.3` do `.claude/aip-gate.json` cục bộ của repo chính (chế độ `confined`, không theo dõi bởi git) bị hook đọc qua worktree. Lỗi môi trường đã biết; AC6.1 chạy trong clone sạch.
+
+## Minor còn mở
+- `! [[ a && b ]]` và `time [[ a && b ]]` báo nhầm vì vùng `[[` chỉ mở khi từ đầu đoạn là `[[`; sửa gọn trong `chainWarning` (bỏ qua `!`/`time` đầu đoạn). — task 1
+- `select x in a; do a && b; done` báo nhầm vì `select` thiếu trong `SH_OPEN` của `scanWords`; thêm vào sẽ đổi hành vi `decide` nên cần request riêng. — task 1
+- Chưa có ca tiến trình thật đọc `aip-gate.json` đã commit cho `bashChainWarn`; test 99 chỉ có seam `config`, `reader` ném lỗi và bảng trust của test 98. Nên thêm ca `reader: () => ({ config: { bashChainWarn: false } })`, ca heredoc `$(cat <<'EOF'` và ca trên 20000 ký tự. — task 1
+- Pin AC3.1 chỉ kiểm `git -C` và `&&` ở dòng đầu của khối quy tắc, chưa kiểm cụm "Một lệnh Bash mỗi call" và "đường dẫn tuyệt đối". — task 2
+- Khối quy tắc trong brief nằm sát dòng cuối của task, không có dòng trống xen giữa; đổi sang hai dòng xuống thì phải đổi phép tách trong `test/content/33-request-parts.pin.mjs`. — task 2
+- `CHAIN_MAX_CMD` trùng giá trị `MAX_VAR_CMD` (20000) trong `guard-bash.mjs`; có thể dùng chung một hằng.
+- Cảnh báo tốn thêm khoảng 250 ms mỗi lệnh có `&&` trên Windows vì đọc cấu hình qua git (số đo của auditor, [Inference] do hai lần spawn git).
+- `model-routing.md` dẫn số đo từ báo cáo `project-rules-audit` nằm ở `.aip/runs/` (git bỏ qua); người đọc ngoài repo không kiểm lại được. Cần người dùng quyết: giữ, hay chuyển số đo sang design.
+
+## Ruling đã ghi
+- Cách chạy: subagent, người dùng chọn.
+- `.claude/aip-gate.json` của worktree bị reviewer task 1 ghi đè thành `{"bashChainWarn": true}` (file git bỏ qua, bản sao của file repo chính); không khôi phục vì sửa file cấu hình hook là quyền của người dùng. Hệ quả: worktree không còn kế thừa chế độ `confined`; repo chính không đổi.
