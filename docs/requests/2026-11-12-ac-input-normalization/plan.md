@@ -19,7 +19,7 @@
 | `docs/specs/workflows/spec.md` | R17 và bảng lịch sử | Task 3 |
 | `evals/core/brainstorm-reads-code-first/graders/edge-cases-with-defaults.md` | "6 nhóm" | Task 3 |
 | `CHANGELOG.md` | một dòng `[Unreleased]` | Task 3 |
-| `core/.manifest.json`, `plugins/engineering/.manifest.json`, `plugins/_versions.lock.json` | bump và lock | Task 4 |
+| `core/.manifest.json`, `plugins/{engineering,backend,frontend}/.manifest.json`, `plugins/_versions.lock.json` | bump và lock | Task 4 |
 
 ## Global Constraints
 - Lời văn chép đúng khối trong mục "Thiết kế" của `design.md`; chỉnh cho gọn được nhưng giữ đủ ý và các câu mà pin test hiện có khớp (`mặc định khuyến nghị … \`file:line\``, `code đã trả lời … không hỏi`, `[giả định]** kèm cơ sở`, `nhóm không áp dụng … bỏ qua`).
@@ -100,7 +100,7 @@
 - Consumes: nội dung đã chốt của Task 1–3
 - Produces: không có
 
-- [ ] **Step 1:** Bump `core` 1.43.3 → 1.43.4 và `engineering` 2.19.0 → 2.19.1 (chỉ sửa nội dung tài liệu).
+- [ ] **Step 1:** Bump `core` 1.43.3 → 1.43.4, `engineering` 2.19.0 → 2.19.1, và `backend` 1.18.2 → 1.18.3, `frontend` 1.18.11 → 1.18.12 (hai plugin này chép template `requirement` vào `_TEMPLATE` của init; `versions.mjs --lock` báo khi quên).
 - [ ] **Step 2:** Chạy `npm run build`, rồi `node cli/lib/versions.mjs --lock`.
 - [ ] **Step 3:** Điền số phiên bản vào dòng CHANGELOG của Task 3.
 - [ ] **Step 4:** Chạy `npm test`; ca `P4e AC1.3` ở `test/contract/94-permission-modes.contract.mjs` có thể đỏ sẵn do `aip-gate.json` của máy, báo riêng nếu vẫn đỏ; mọi ca khác phải xanh. Chạy `node scripts/routing-score.mjs`: không dưới ngưỡng ở `test/routing/rank1.lock.json`; không dùng `--lock`.

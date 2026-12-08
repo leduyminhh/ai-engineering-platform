@@ -14,7 +14,7 @@ Từ brief đã duyệt (người dùng chọn): bốn ca con (cắt khoảng tr
 - Mục checklist của spec là mục chặn, theo cách `robustness-checklist.md` ghi `N/A` kèm lý do.
 - Dòng nhắc của `elicitation.md` đặt ở nhóm 4 (luồng chính và edge case), không phải nhóm 5.
 - Eval: sửa grader cũ cho khớp "6 nhóm", không thêm eval mới (tốn tiền model).
-- Bump `core` và `engineering`; mục `CHANGELOG.md` `[Unreleased]` thêm một dòng.
+- Bump `core`, `engineering`, và `backend`, `frontend` (hai plugin này chép template `requirement` vào `_TEMPLATE` của init); mục `CHANGELOG.md` `[Unreleased]` thêm một dòng.
 ## Hướng đã cân nhắc
 - **A (chọn).** Thêm nhóm 6 vào "Rà ca biên" (nguồn duy nhất của phần câu hỏi), thêm dòng nhắc ở `elicitation.md`, mục chặn ở `checklist.md` và dòng hướng dẫn AC ở template `requirement`. Đánh đổi: bốn nơi cần đồng bộ, phải sửa câu "danh sách cố định" và các chỗ ghi "5 nhóm".
 - **B (loại).** Chỉ sửa `clarify-core.md`: nhỏ nhất nhưng checklist không kiểm, AC vẫn qua được khi người viết không đi qua mục đó.
