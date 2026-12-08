@@ -66,7 +66,7 @@ const HEAD_BYTES = 2 * 1024 * 1024;
 const HEAD_LINES = 400;
 const AIP_MARK_RE = /AIP — quy tắc nền|using-aip|core:git-workflow|AI-ENGINEERING:BEGIN/;
 const WORKTREE_RE = /^(.*?)[\\/]\.claude[\\/]worktrees[\\/][^\\/]+(?:[\\/].*)?$/;
-const TRAILER_RE = /^\s*co-authored-by:/im;
+const TRAILER_RE = /^co-authored-by:/im;
 const HOOK_DATE = '2026-11-24';
 
 const norm = (p) => {
@@ -124,7 +124,8 @@ export function discoverProjects({ claudeDir, sinceMs, only, skipTemp = true }) 
     const key = norm(root);
     const g = groups.get(key) ?? { path: root, sessionFiles: [], aip: false };
     g.sessionFiles.push(f);
-    g.aip ||= AIP_MARK_RE.test(lines.join('\n'));
+    // skill_listing liệt kê skill của plugin cài toàn cục ở mọi project nên không tính là dấu dùng aip.
+    g.aip ||= AIP_MARK_RE.test(lines.filter((l) => !l.includes('"skill_listing"')).join('\n'));
     groups.set(key, g);
   }
   const wanted = only == null ? null : norm(only);
@@ -161,6 +162,7 @@ export function repoPaths(projectPath) {
 }
 
 /** Đếm commit có dòng Co-Authored-By của một tác giả, chia trước/sau ngày chốt hook; chỉ `git log` trên nhánh đang checkout, repo lỗi thì bỏ qua. */
+// shortcut: --since lọc theo ngày committer và dừng duyệt khi gặp commit cũ hơn mốc (lịch sử ngày không đơn điệu bị đếm thiếu); trước/sau chia theo ngày author. Lọc ngày ở JS nếu cần chính xác.
 export function trailerCounts(repos, { sinceDate, author } = {}) {
   const total = { before: 0, after: 0, commits: 0 };
   for (const cwd of repos) {
