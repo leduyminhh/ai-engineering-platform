@@ -12,7 +12,7 @@ import { locateGate, trustedValue, gateTracked, lsFiles } from '../../core/hooks
 export const DEFAULT_STALE_MINUTES = 30;
 export const STATE_LABELS = {
   blocked: 'vướng', merged: 'merged', done: 'xong chờ merge', waiting: 'chờ part phụ thuộc',
-  stale: 'im lặng quá lâu', active: 'đang làm', todo: 'chưa làm',
+  stale: 'im lặng quá lâu', unknown: 'không rõ', active: 'đang làm', todo: 'chưa làm',
 };
 const WATCH_SECONDS = 10;
 const REQUEST_RE = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
@@ -41,6 +41,21 @@ export function mainRoot(cwd = process.cwd(), git = defaultGit) {
 }
 
 const runsDir = (runsRoot, request) => path.join(runsRoot, '.aip', 'runs', ...(request ? [request] : []));
+
+// Thư mục chứa docs/<rel...>: từ cwd lên tới gốc git, rồi các thư mục con trực tiếp của gốc (vd be-iam-parent/ của repo Maven).
+// shortcut: chỉ quét một tầng con, project lồng sâu hơn thì chạy lệnh từ trong thư mục đó.
+export function findDocsRoot(cwd, top, rel) {
+  const has = (d) => fs.existsSync(path.join(d, 'docs', ...rel));
+  const stop = path.resolve(top);
+  for (let d = path.resolve(cwd); ; d = path.dirname(d)) {
+    if (has(d)) return d;
+    if (d === stop || path.dirname(d) === d) break;
+  }
+  let subs = [];
+  try { subs = fs.readdirSync(stop, { withFileTypes: true }).filter((e) => e.isDirectory() && !e.name.startsWith('.') && e.name !== 'node_modules').map((e) => e.name).sort(); } catch { /* gốc không đọc được thì coi như không có thư mục con */ }
+  const hit = subs.find((s) => has(path.join(stop, s)));
+  return hit ? path.join(stop, hit) : null;
+}
 
 // Vướng = dòng Blocked: mới nhất chưa có Unblocked:, Task <n>: complete hay Part: complete đứng sau nó.
 export function blockedReason(lines) {
@@ -99,7 +114,8 @@ function taskDetails(tasks, lines, events) {
   });
 }
 
-export function buildStatus({ docsRoot, runsRoot, request, now = Date.now(), staleMinutes = DEFAULT_STALE_MINUTES, git = defaultGit, autonomy = null }) {
+// ledgerRoots: gốc repo chính khác runsRoot nơi ledger của part có thể nằm (request chia part chạy trên nhiều repo, mỗi repo một .aip/).
+export function buildStatus({ docsRoot, runsRoot, request, now = Date.now(), staleMinutes = DEFAULT_STALE_MINUTES, git = defaultGit, autonomy = null, ledgerRoots = [] }) {
   const slug = request.replace(/^\d{4}-\d{2}-\d{2}-/, '');
   const reqDir = path.join(docsRoot, 'docs', 'requests', request);
   const designText = readText(path.join(reqDir, 'design.md'));
@@ -111,10 +127,13 @@ export function buildStatus({ docsRoot, runsRoot, request, now = Date.now(), sta
   // feature/<slug> chỉ là quy ước; session gốc có thể đặt tên khác, nên nhánh đang checkout (không phải nhánh part hay protected) đáng tin hơn.
   const rootBranch = headBranch && headBranch !== 'HEAD' && !PROTECTED.has(headBranch) && !/^worktree-/.test(headBranch) ? headBranch : `feature/${slug}`;
   const rows = table?.rows.length ? table.rows : [{ part: 'root', deps: [], group: null, status: '' }];
+  const searched = [...new Set([runsRoot, ...ledgerRoots])];
   const ledger = (id) => {
-    const dir = path.join(runsDir(runsRoot, request), id);
+    // Ledger của root chỉ nằm ở runsRoot; ledger part nằm ở repo của part nên lấy root đầu tiên có file.
+    const at = id === 'root' ? runsRoot : (searched.find((r) => fs.existsSync(path.join(runsDir(r, request), id, 'progress.md'))) ?? runsRoot);
+    const dir = path.join(runsDir(at, request), id);
     const file = path.join(dir, 'progress.md');
-    return { lines: linesOf(readText(file)), events: readEvents(dir), mtime: mtimeOf(file) };
+    return { lines: linesOf(readText(file)), events: readEvents(dir), mtime: mtimeOf(file), found: fs.existsSync(file) };
   };
   const root = ledger('root');
   const mergedNn = new Set(root.lines.map((l) => l.match(/^Part (\d{2})\S*: merged\b/)?.[1]).filter(Boolean));
@@ -139,16 +158,20 @@ export function buildStatus({ docsRoot, runsRoot, request, now = Date.now(), sta
     const done = new Set(lg.lines.map((l) => l.match(/^Task (\d+): complete\b/)?.[1]).filter(Boolean));
     const last = Math.max(lg.mtime, ...lg.events.map((e) => Date.parse(e.ts) || 0), ...commits.map((c) => Date.parse(c.ts)));
     const reason = blockedReason(lg.lines);
+    // Có --ledger-root nghĩa là ledger có thể ở repo khác: không thấy ở đâu thì chưa biết part đã làm hay chưa, không được coi là "chưa làm".
+    const unknown = ledgerRoots.length > 0 && id !== 'root' && !lg.found && commits.length === 0;
     const started = commits.length > 0 || lg.lines.some((l) => TASK_EVENT_RE.test(l));
     let state;
     if (reason !== null) state = 'blocked';
     else if (mergedNn.has(nnOf(id))) state = 'merged';
     else if (lg.lines.some((l) => /^Part: complete\b/.test(l))) state = 'done';
+    else if (unknown) state = 'unknown';
     else if (r.deps.some((d) => !mergedNn.has(nnOf(d)))) state = 'waiting';
     else if (started) state = now - last > staleMinutes * 60_000 ? 'stale' : 'active';
     else state = 'todo';
     return {
-      id, deps: r.deps, group: r.group, state, branch, reason,
+      id, deps: r.deps, group: r.group, state, branch,
+      reason: state === 'unknown' ? `không thấy ledger ở: ${searched.join(', ')}` : reason,
       tasksDone: done.size, tasksTotal: Math.max(tasks.length, done.size),
       lastActivity: last > 0 ? new Date(last).toISOString() : null,
       _tasks: tasks, _lg: lg, _commits: commits,
@@ -190,8 +213,8 @@ export function buildStatus({ docsRoot, runsRoot, request, now = Date.now(), sta
   const rootReason = parts.some((p) => p.id === 'root') ? null : blockedReason(root.lines);
   const needs = [
     ...(rootReason === null ? [] : [{ part: 'root', state: 'blocked', reason: rootReason }]),
-    ...clean.filter((p) => p.state === 'blocked' || p.state === 'stale')
-      .map((p) => ({ part: p.id, state: p.state, reason: p.state === 'blocked' ? p.reason : `không có dòng ledger hay commit mới quá ${staleMinutes} phút` })),
+    ...clean.filter((p) => ['blocked', 'stale', 'unknown'].includes(p.state))
+      .map((p) => ({ part: p.id, state: p.state, reason: p.state === 'stale' ? `không có dòng ledger hay commit mới quá ${staleMinutes} phút` : p.reason })),
   ];
   return {
     header: {
@@ -245,7 +268,7 @@ export function renderText(model, { part } = {}) {
       }
       const ev = model.events.filter((e) => e.part === p.id);
       if (ev.length) out.push('  Sự kiện:', ...ev.map((e) => `    ${clock(e.ts, h.updatedAt)} ${e.text}`));
-      else if (p.reason) out.push(`  Blocked: ${p.reason}`);
+      else if (p.reason) out.push(`  ${p.state === 'unknown' ? 'Không rõ' : 'Blocked'}: ${p.reason}`);
     }
   }
   // Nội dung ledger, commit, tên file là dữ liệu không tin cậy: bỏ ký tự điều khiển để không chèn escape sequence vào terminal.
@@ -258,7 +281,7 @@ section{margin:0 0 20px}h1{font-size:18px;margin:0 0 4px}h2{font-size:15px;margi
 .muted{color:#6b6b70}.gates span{display:inline-block;padding:2px 10px;border-radius:12px;background:#eee;margin-right:4px}
 .gates .done{background:#d6f5dd}.needs{border:2px solid #d93025;border-radius:8px;padding:8px 12px}
 table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:4px 8px;border-bottom:1px solid #e5e5e5;vertical-align:top}
-.s-blocked{color:#d93025;font-weight:600}.s-stale{color:#b06000}.s-merged,.s-done{color:#188038}.s-waiting,.s-todo{color:#80868b}
+.s-blocked,.s-unknown{color:#d93025;font-weight:600}.s-stale{color:#b06000}.s-merged,.s-done{color:#188038}.s-waiting,.s-todo{color:#80868b}
 .totals span{margin-right:16px}code{font-size:12px}
 @media (prefers-color-scheme:dark){body{background:#1d1d1f;color:#e8e8ea}.gates span{background:#333}.gates .done{background:#1e4620}td,th{border-color:#333}.muted{color:#9a9aa0}}`;
 
@@ -332,21 +355,24 @@ function runRequests(args, { docsRoot, out, err, git }) {
 // CLI: trả exit code; --watch giữ tiến trình và ghi lại HTML mỗi 10 giây.
 export function runStatus(args, { cwd = process.cwd(), out = console.log, err = console.error, git = defaultGit, rename = fs.renameSync } = {}) {
   const runsRoot = mainRoot(cwd, git);
-  const docsRoot = tryGit(git, ['rev-parse', '--show-toplevel'], cwd) ?? cwd;
-  if (args.review) return runReview(args, { runsRoot, docsRoot, out, err, git, buildStatus, rename });
-  if (args.requests) return runRequests(args, { docsRoot, out, err, git });
+  const top = tryGit(git, ['rev-parse', '--show-toplevel'], cwd) ?? cwd;
+  // Mỗi --ledger-root là một thư mục bất kỳ của repo khác (worktree cũng được): lấy gốc repo chính nơi plan-execution ghi .aip/.
+  const ledgerRoots = (args.ledgerRoot ?? []).map((d) => mainRoot(path.resolve(cwd, d), git)).filter((r) => r !== runsRoot);
+  const listRoot = findDocsRoot(cwd, top, ['requests']) ?? top;
+  if (args.review) return runReview(args, { runsRoot, docsRoot: listRoot, out, err, git, buildStatus: (o) => buildStatus({ ...o, ledgerRoots }), rename });
+  if (args.requests) return runRequests(args, { docsRoot: listRoot, out, err, git });
   if ('part' in args && !args.part) { err('--part cần số part, vd --part 02.'); return 2; }
   const request = args._[1] ?? pickRequest(runsRoot);
   if (!request) { out('Không có request nào đang chạy (chưa có ledger dở trong .aip/runs/).'); return 0; }
   // Tên request đi thẳng vào đường dẫn đọc và ghi status.html: chặn `..`, dấu phân cách và đường dẫn tuyệt đối.
   if (!REQUEST_RE.test(request)) { err(`Tên request không hợp lệ: ${request}.`); return 2; }
-  const hasDocs = (r) => fs.existsSync(path.join(r, 'docs', 'requests', request));
-  const docs = hasDocs(docsRoot) ? docsRoot : hasDocs(runsRoot) ? runsRoot : null;
+  // Worktree: docs có thể chỉ nằm ở repo chính (runsRoot).
+  const docs = findDocsRoot(cwd, top, ['requests', request]) ?? (fs.existsSync(path.join(runsRoot, 'docs', 'requests', request)) ? runsRoot : null);
   if (!docs && !fs.existsSync(runsDir(runsRoot, request))) { err(`Không tìm thấy request ${request}.`); return 2; }
   const config = readGateConfig(cwd);
   // Bỏ cache gateTracked như cliGate: trạng thái git đổi được trong một tiến trình.
   const autonomy = trustedValue(locateGate(cwd), 'autonomy', { tracked: (f) => gateTracked(f, { run: (dir, spec) => lsFiles(dir, spec) }) });
-  const make = () => buildStatus({ docsRoot: docs ?? docsRoot, runsRoot, request, git, staleMinutes: staleMinutesOf(config), autonomy: autonomy ?? null });
+  const make = () => buildStatus({ docsRoot: docs ?? top, runsRoot, ledgerRoots, request, git, staleMinutes: staleMinutesOf(config), autonomy: autonomy ?? null });
   const html = path.join(runsDir(runsRoot, request), 'status.html');
   const writeHtml = (watch) => {
     fs.mkdirSync(path.dirname(html), { recursive: true });

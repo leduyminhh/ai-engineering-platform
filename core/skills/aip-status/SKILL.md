@@ -15,7 +15,7 @@ Skill chỉ đọc tiến độ qua `aip status`. Nguồn xem chính là `status
 ## Quy trình — xem tiến độ
 
 1. **Lấy số liệu.** Chạy `aip status --json` ở gốc worktree; có tên request thì `aip status <request> --json`. Đọc khoá `needs`
-   (mảng `{part, state, reason}`, `state` là `blocked` hoặc `stale`).
+   (mảng `{part, state, reason}`, `state` là `blocked`, `stale` hoặc `unknown`). Request chạy trên nhiều repo (mỗi repo một `.aip/`): thêm `--ledger-root <thư mục repo>` cho từng repo ngoài repo hiện tại; part không thấy ledger ở repo nào hiện `unknown` kèm nơi đã tìm, không phải `chưa làm`.
    Đầu ra không phải JSON (lệnh in một dòng chữ khi không có request đang chạy) thì sang bước 4 và dừng.
 2. **Tạo trang.** Chạy `aip status --html` cùng tham số request. Lệnh in đường dẫn tuyệt đối tới
    `<gốc repo chính>/.aip/runs/<request>/status.html`; lấy đường dẫn đó. Bước 1 không ra JSON thì bỏ qua bước này.

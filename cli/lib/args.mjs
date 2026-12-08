@@ -43,6 +43,8 @@ export function parse(argv) {
     else if (v === '--watch') a.watch = true;
     else if (v === '--requests') a.requests = true;
     else if (v === '--review') a.review = true;
+    else if (v === '--ledger-root') (a.ledgerRoot ??= []).push(need('--ledger-root', argv[++i]));
+    else if (v.startsWith('--ledger-root=')) (a.ledgerRoot ??= []).push(need('--ledger-root', v.slice(14)));
     else if (v === '--part') a.part = argv[++i];
     else if (v.startsWith('--part=')) a.part = v.slice(7);
     else if (v === '--as-plugin') { a.mode = 'plugin'; a.explicit = true; } // claude: cài như plugin (qua `claude` CLI)

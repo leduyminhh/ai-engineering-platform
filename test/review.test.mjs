@@ -408,5 +408,25 @@ try {
   } finally { fs.rmSync(d, { recursive: true, force: true }); }
 }
 
+// Regression 2026-12-08: docs ở thư mục con của gốc git (be-iam-parent/) → --review từng báo 0 ở mọi tab; part ở repo khác vào "Cần bạn xử lý" khi --ledger-root trỏ tới ledger vướng.
+{
+  const r = tmp();
+  const other = tmp();
+  try {
+    const name = '2026-12-08-split';
+    write(r, `.aip/runs/${name}/root/progress.md`, '# Ledger\n');
+    write(r, `sub/docs/requests/${name}/design.md`, `${design('in-progress')}## Bảng part\n| Part | Phụ thuộc | Song song | Trạng thái |\n|---|---|---|---|\n| 01-a | — | — | đang làm |\n`);
+    write(other, `.aip/runs/${name}/01-a/progress.md`, 'Task 1: start (base abc1234)\nBlocked: chờ tarball\n');
+    const run = (extra) => {
+      let o = '';
+      runStatus(parse(['status', '--review', '--json', ...extra]), { cwd: r, out: (s) => { o = s; }, err: () => {}, git: fakeGit });
+      return JSON.parse(o);
+    };
+    const m = run(['--ledger-root', other]);
+    ok(m.open.some((x) => x.name === name), 'docs ở thư mục con: --review thấy request đang dở');
+    ok(m.action.some((a) => a.kind === 'Part vướng' && a.item === 'part 01-a' && a.todo === 'chờ tarball'), `ledger ở repo khác: --review đưa part vướng vào Cần bạn xử lý (nhận ${JSON.stringify(m.action)})`);
+  } finally { fs.rmSync(r, { recursive: true, force: true }); fs.rmSync(other, { recursive: true, force: true }); }
+}
+
 if (fails.length) { console.error(`FAIL ${fails.length}:\n- ${fails.join('\n- ')}`); process.exit(1); }
 console.log(`review: ${pass} OK`);
