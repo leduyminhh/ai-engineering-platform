@@ -2,7 +2,7 @@
 // Không import status.mjs (status.mjs import module này): buildStatus và git do runStatus truyền vào.
 import fs from 'node:fs';
 import path from 'node:path';
-import { requestStatusToken, STATUSES, inProgressMergedInto, strayRequestFiles, isProposedAdr, linesOf } from '../../core/skills/artifact-templates/scripts/check-request.mjs';
+import { requestStatusToken, STATUSES, inProgressMergedInto, strayRequestFiles, isProposedAdr, linesOf, openMinors } from '../../core/skills/artifact-templates/scripts/check-request.mjs';
 
 const readText = (f) => { try { return fs.readFileSync(f, 'utf8').replace(/\r/g, ''); } catch { return null; } };
 const listDir = (dir, opts) => { try { return fs.readdirSync(dir, opts); } catch { return []; } };
@@ -142,7 +142,7 @@ function readRequest(docsRoot, runsRoot, name) {
     planFiles: [...(listDir(dir).includes('plan.md') ? ['plan.md'] : []), ...listDir(path.join(dir, 'parts')).filter((p) => fs.existsSync(path.join(dir, 'parts', p, 'plan.md'))).sort().map((p) => `parts/${p}/plan.md`)], strays,
     tasks: { done: new Set([...ledger.matchAll(/^Task (\d+): complete/gm)].map((m) => m[1])).size, total: (readText(path.join(dir, 'plan.md')) ?? '').match(/^### Task \d+/gm)?.length ?? 0 },
     risks: listItems(sectionOf(design, /^## Rủi ro[^\n]*$/m)).length,
-    minors: listItems(sectionOf(design, /^## Minor còn mở\s*$/m)).filter((l) => !/đã sửa/.test(l)),
+    minors: openMinors(design ?? ''),
     adrs,
     acs: ((texts[1] ?? design ?? '').match(/\*\*AC\d+\.\d+\*\*/g) ?? []).length,
     detail: {

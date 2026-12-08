@@ -102,6 +102,27 @@ export const SPEC_SINCE = '2026-10-21';
 // Ngày tự rà soát cuối workflow bắt đầu ghi evol.jsonl; request dated trước ngày này không bị W28. Hook evol-remind.mjs giữ bản chép (hook không import skill), test hợp đồng giữ hai giá trị bằng nhau.
 export const EVOL_SINCE = '2026-12-08';
 
+// Từ ngày này request merged còn minor chưa xử lý bị W29; request trước đó đã được dọn backlog một lần nên không bị.
+export const MINOR_SINCE = '2026-12-08';
+// Mục xong của `## Minor còn mở` kết thúc bằng "đã sửa <hash>)"; chữ "đã sửa" giữa mô tả không đủ.
+const MINOR_DONE_RE = /đã sửa [0-9a-f]{7,40}\)[.\s]*$/i;
+
+// Mục = dòng "- " cộng các dòng gập kế tiếp tới dòng trống hoặc heading; trả mục chưa xong kèm dòng đầu mục (1-based).
+export function openMinors(text) {
+  const lines = linesOf(text);
+  const start = lines.findIndex((l) => /^## Minor còn mở\s*$/.test(l));
+  if (start < 0) return [];
+  const items = [];
+  let folding = false;
+  for (let i = start + 1; i < lines.length && !/^## /.test(lines[i]); i++) {
+    const l = lines[i];
+    if (/^\s*- /.test(l)) { items.push({ line: i + 1, text: l.trim() }); folding = true; }
+    else if (!l.trim() || /^#/.test(l)) folding = false;
+    else if (folding) items.at(-1).text += ` ${l.trim()}`;
+  }
+  return items.filter((m) => !MINOR_DONE_RE.test(m.text));
+}
+
 // Thư mục request chỉ có evol.jsonl (bugfix không có design) không phải request cần kiểm AC.
 export function onlyEvolJsonl(names) {
   return names.length === 1 && names[0] === 'evol.jsonl';
@@ -459,6 +480,9 @@ export function checkRequest(texts, { readTest, override, readSpec, linkExists, 
       const day = /^(\d{4}-\d{2}-\d{2})-/.exec(requestName ?? '')?.[1];
       if (status === 'merged' && hasEvol === false && day && day >= EVOL_SINCE) {
         warn('design.md', at + 1, 'W28', 'Request đã merged nhưng chưa có evol.jsonl: chạy tự rà soát (plan-execution/references/self-review.md) hoặc ghi dòng measure với skipped: true');
+      }
+      if (status === 'merged' && day && day >= MINOR_SINCE) {
+        for (const m of openMinors(texts['design.md'])) warn('design.md', m.line, 'W29', `Request đã merged nhưng minor chưa xử lý: "${m.text.slice(2, 62)}…": phân loại vào "## Minor đã phân loại" hoặc ghi "(đã sửa <hash>)" (plan-execution/references/minor-triage.md)`);
       }
     }
   }
