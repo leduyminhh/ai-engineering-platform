@@ -1,4 +1,4 @@
-// Pin: template quality bar và dấu hiệu nới quality bar trong review package (request 2026-11-10-agent-skills-gap-closure, P3).
+// Pin: template quality bar và dấu hiệu nới quality bar trong review package (request 2026-11-10-agent-skills-gap-closure, P3; cột Phạm vi và mục Review: 2026-12-08-project-quality-bar-setup).
 export default async function run({ ok, ctx }) {
   const { fs, path, pathToFileURL, REPO_ROOT } = ctx;
   const TPL = 'core/skills/artifact-templates/references/quality-bar.template.md';
@@ -67,6 +67,7 @@ export default async function run({ ok, ctx }) {
     ...(review ? ['## Review', '', '| Khoá | Giá trị |', '|---|---|', ...Object.entries(review).map(([k, v]) => '| ' + k + ' | ' + v + ' |'), ''] : []),
   ].join('\n');
   const cmds = [['npm test', 'exit 0', 'toàn project']];
+  const two = [['npm test', 'exit 0', 'be'], ['npm test', 'exit 0', 'fe']];
   const rv = (o = {}) => bar2(cmds, { 'Review từng task': 'theo cỡ', 'Auditor ở review cuối': 'bật', 'Công cụ quét ở review cuối': 'tắt', 'Người duyệt diff G3': 'người dùng', ...o });
   const reviewCases = [
     ['AC7.1: mọi task → theo cỡ', rv({ 'Review từng task': 'mọi task' }), rv(), [L('hạ mục Review Review từng task: mọi task → theo cỡ')]],
@@ -88,6 +89,11 @@ export default async function run({ ok, ctx }) {
     ['AC7.3: toàn project → be', bar2([['npm test', 'exit 0', 'toàn project']]), bar2([['npm test', 'exit 0', 'be']]), [L('đổi phạm vi, cần xét npm test: toàn project → be')]],
     ['AC7.3: be → toàn project không báo', bar2([['npm test', 'exit 0', 'be']]), bar2([['npm test', 'exit 0', 'toàn project']]), []],
     ['AC7.3: header 3 cột → toàn project không báo', bar([['npm test', 'exit 0']]), bar2([['npm test', 'exit 0', 'toàn project']]), []],
+    // Một lệnh ở hai dòng khác Phạm vi: so theo cặp (lệnh, phạm vi), không theo tên lệnh.
+    ['AC7.4: một lệnh hai Phạm vi, hai bản y hệt không báo', bar2(two), bar2(two), []],
+    ['AC7.3: một lệnh hai Phạm vi, xoá dòng be → bỏ lệnh kiểm', bar2(two), bar2([two[1]]), [L('bỏ lệnh kiểm npm test')]],
+    ['AC7.2: một lệnh hai Phạm vi, nới ngưỡng một dòng → đúng một dòng ngưỡng nới', bar2([['cov', 'coverage >= 80', 'be'], ['cov', 'coverage >= 80', 'fe']]),
+      bar2([['cov', 'coverage >= 80', 'be'], ['cov', 'coverage >= 70', 'fe']]), [L('ngưỡng nới cov: coverage >= 80 → coverage >= 70')]],
   ];
   for (const [name, prev, next, want] of reviewCases) {
     const got = rp.qualityBarLoosening(prev, next);

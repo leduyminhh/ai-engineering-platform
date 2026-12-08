@@ -49,6 +49,10 @@ export default async function run({ ok, ctx }) {
   ok(pointer.length >= 1, 'AC5.2: SKILL.md trỏ quality-bar-setup.md');
   ok(pointer.some((l) => l.includes('Review')), 'AC5.2: dòng trỏ trong SKILL.md nhắc mục Review');
 
+  const finalRev = fs.readFileSync(path.join(REPO_ROOT, 'core/skills/plan-execution/references/prompts/final-review.md'), 'utf8');
+  ok(['Auditor ở review cuối', 'Công cụ quét ở review cuối', 'chưa quét'].every((s) => count(finalRev, s) >= 1),
+    'FR5: prompts/final-review.md nêu Auditor ở review cuối, Công cụ quét ở review cuối và chưa quét');
+
   // AC5.3, AC6.1–AC6.3 (điểm đọc của plan-execution): đúng mục, đúng dòng.
   const loop = fs.readFileSync(path.join(REPO_ROOT, 'core/skills/plan-execution/references/task-loop.md'), 'utf8');
   const fin = fs.readFileSync(path.join(REPO_ROOT, 'core/skills/plan-execution/references/finish.md'), 'utf8');

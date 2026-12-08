@@ -2,7 +2,7 @@
 type: quality-bar
 version: 1
 validator: chưa có
-sources: docs/requests/2026-11-10-agent-skills-gap-closure/design.md (D4); docs/requests/2026-12-08-project-quality-bar-setup/design.md
+sources: docs/requests/2026-11-10-agent-skills-gap-closure/design.md (D4)
 Ghi bản điền ở <gốc repo>/project-knowledge/quality-bar.md; không nằm trong references/project-knowledge/ nên aip init --full không chép.
 Bỏ khối này khi chép template ra dùng.
 -->

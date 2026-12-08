@@ -88,7 +88,7 @@ Vị trí thẻ theo điểm đọc:
   dò hay hỏi lại lệnh.
 - Commit qua `git-workflow`, một commit riêng với header `docs(quality-bar): ...`, body tiếng Việt. Đây là commit đầu của
   nhánh request, trước commit của task 1, không gộp vào commit của task nào.
-- Khi đang ở nhánh protected (`main`, `master`, `dev`, `develop`) thì dừng trước commit và báo người dùng. File vẫn nằm ở cây làm việc.
+- Khi đang ở nhánh protected (`main`, `master`, `dev`, `develop`) thì dừng trước commit và báo người dùng. File vẫn nằm ở cây làm việc. Chưa commit vì đang ở nhánh protected thì commit `docs(quality-bar)` ngay khi đã ở nhánh `feature/<slug>` (`workflow-feature`: đầu Bước 3, như `ui-inventory` ở `workflows/feature/references/clarify.md`), trước mọi commit khác của nhánh.
 
 ## Bỏ qua phần hỏi và đường nhanh
 

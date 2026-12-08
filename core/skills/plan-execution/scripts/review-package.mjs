@@ -89,35 +89,40 @@ function tableRows(text, heading) {
     .map((l) => l.trim().replace(/^\||\|$/g, '').split('|').map((c) => c.replace(/`/g, '').trim()));
 }
 
-// So hai bản quality-bar.md, trả dòng báo cho mọi chỗ nới; thêm lệnh, siết ngưỡng, bỏ ngoại lệ, rút hạn không báo.
+// So hai bản quality-bar.md, trả dòng báo cho mọi chỗ nới; thêm lệnh, siết ngưỡng, bỏ ngoại lệ, rút hạn, đổi phạm vi về toàn project, nâng mục Review không báo.
 export function qualityBarLoosening(oldText, newText) {
   const out = [];
   const say = (s) => out.push('- ' + QUALITY_BAR + ': ' + s);
-  const newCmds = new Map(tableRows(newText, 'Lệnh kiểm').map(([c, th]) => [c, th ?? '']));
-  for (const [cmd, oldTh = ''] of tableRows(oldText, 'Lệnh kiểm')) {
-    if (!newCmds.has(cmd)) { say('bỏ lệnh kiểm ' + cmd); continue; }
-    const newTh = newCmds.get(cmd);
-    if (newTh === oldTh) continue;
+  // Khoá theo cặp (lệnh, Phạm vi): một lệnh có thể xuất hiện ở nhiều dòng khác Phạm vi.
+  const cmdRows = (text) => tableRows(text, 'Lệnh kiểm').map(([c, th = '', , sc]) => ({ c, th, sc: sc?.trim() || ALL_SCOPE }));
+  const key = (r) => r.c + '|' + norm(r.sc);
+  const oldCmds = cmdRows(oldText);
+  const newCmds = cmdRows(newText);
+  const oldKeys = new Set(oldCmds.map(key));
+  const newByKey = new Map(newCmds.map((r) => [key(r), r]));
+  const compareThreshold = (cmd, oldTh, newTh) => {
+    if (newTh === oldTh) return;
     const a = oldTh.match(THRESHOLD);
     const b = newTh.match(THRESHOLD);
     if (a && b && a[1] === b[1] && a[2] === b[2]) {
       const d = Number(b[3]) - Number(a[3]);
       if (a[2] === '>=' ? d < 0 : d > 0) say('ngưỡng nới ' + cmd + ': ' + oldTh + ' → ' + newTh);
     } else say('đổi ngưỡng, cần xét ' + cmd + ': ' + oldTh + ' → ' + newTh);
+  };
+  for (const o of oldCmds) {
+    const same = newByKey.get(key(o));
+    if (same) { compareThreshold(o.c, o.th, same.th); continue; }
+    // Mất cặp cũ mà có cặp mới cùng lệnh: là đổi phạm vi; thu hẹp làm task bỏ qua lệnh đó, tức là nới, đổi về toàn project thì không.
+    const moved = newCmds.find((r) => r.c === o.c && !oldKeys.has(key(r)));
+    if (!moved) { say('bỏ lệnh kiểm ' + o.c); continue; }
+    compareThreshold(o.c, o.th, moved.th);
+    if (norm(moved.sc) !== ALL_SCOPE) say('đổi phạm vi, cần xét ' + o.c + ': ' + o.sc + ' → ' + moved.sc);
   }
   const oldExc = new Map(tableRows(oldText, 'Ngoại lệ').map((r) => [r[0], r[3] ?? '']));
   for (const [name, , , due = ''] of tableRows(newText, 'Ngoại lệ')) {
     if (!oldExc.has(name)) say('thêm ngoại lệ ' + name);
     else if (ISO_DATE.test(oldExc.get(name)) && !ISO_DATE.test(due)) say('đổi hạn, cần xét ' + name + ': ' + oldExc.get(name) + ' → ' + due);
     else if (ISO_DATE.test(due) && ISO_DATE.test(oldExc.get(name)) && due > oldExc.get(name)) say('gia hạn ngoại lệ ' + name + ': ' + oldExc.get(name) + ' → ' + due);
-  }
-  // Thu hẹp phạm vi làm task bỏ qua lệnh đó, tức là nới; đổi về toàn project thì không.
-  const scopeOf = (r) => norm(r[3] ?? '') || ALL_SCOPE;
-  const oldScopes = new Map(tableRows(oldText, 'Lệnh kiểm').map((r) => [r[0], r[3]?.trim() || ALL_SCOPE]));
-  for (const r of tableRows(newText, 'Lệnh kiểm')) {
-    if (!oldScopes.has(r[0])) continue;
-    const before = oldScopes.get(r[0]);
-    if (norm(before) !== scopeOf(r) && scopeOf(r) !== ALL_SCOPE) say('đổi phạm vi, cần xét ' + r[0] + ': ' + before + ' → ' + r[3].trim());
   }
   const oldRv = reviewValues(oldText);
   const newRv = reviewValues(newText);
