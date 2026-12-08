@@ -293,3 +293,17 @@ test('rules-audit AC2.8: subagent về project của phiên cha, repo lồng nha
   assert.deepEqual(report.projects.map((p) => p.trailers.before), [0, 1]);
   assert.deepEqual(report.totals.trailers, { before: 1, after: 0, commits: 1 });
 });
+
+test('rules-audit AC2.3: repo lồng nhau không đếm đôi khi cwd của project con khác hoa/thường', { skip: process.platform !== 'win32' }, () => {
+  const claudeDir = mk(`d${++seq}c`);
+  const P = mk(`d${seq}`, 'parentproj');
+  const C = mk(`d${seq}`, 'parentproj', 'childrepo');
+  git(C, ['init', '-q']);
+  git(C, ['commit', '-q', '--allow-empty', '-F', '-'], 'feat: a\n\nCo-Authored-By: X <x@y.z>', '2026-11-10T10:00:00+00:00');
+  const tr = (slug, name, cwd) => put(path.join(claudeDir, 'projects', slug, name), `${[JSON.stringify({ type: 'user', cwd, message: { content: 'hi' } }), AIP_LINE].join('\n')}\n`);
+  tr('p', 's1.jsonl', P);
+  tr('c', 's2.jsonl', C.toUpperCase());
+
+  const report = JSON.parse(cli(['--claude-dir', claudeDir, '--author', 'Tester', '--since', '2026-11-04']).stdout);
+  assert.deepEqual(report.totals.trailers, { before: 1, after: 0, commits: 1 });
+});
