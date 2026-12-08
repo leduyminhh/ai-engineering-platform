@@ -138,8 +138,9 @@ export function qualityBarLoosening(oldText, newText) {
     }
     const lb = spec.level(norm(b));
     if (lb < 0) { say('giá trị Review không hợp lệ, cần xét ' + key + ': ' + b); continue; }
-    const la = spec.level(norm(a));
-    if (la >= 0 && lb < la) say('hạ mục Review ' + key + ': ' + a + ' → ' + b);
+    const la0 = spec.level(norm(a));
+    const la = la0 >= 0 ? la0 : spec.level(norm(spec.dflt));
+    if (lb < la) say('hạ mục Review ' + key + ': ' + a + ' → ' + b);
   }
   return out;
 }
