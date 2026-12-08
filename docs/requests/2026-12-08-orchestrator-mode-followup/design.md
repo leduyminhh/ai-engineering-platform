@@ -1,7 +1,7 @@
 # Thiết kế: follow-up chế độ điều phối part từ lần chạy thật
 
 - Ngày: 2026-12-08
-- Trạng thái: draft — chờ duyệt design (G1). Chưa viết plan, chưa sửa request `2026-12-08-orchestrator-mode`.
+- Trạng thái: approved — G1 đã duyệt. Chưa viết plan, chưa sửa request `2026-12-08-orchestrator-mode`.
 - Requirement: không có
 
 ## Vấn đề và lý do
@@ -18,7 +18,7 @@ Phân loại theo báo cáo: `aip` là việc sửa file trong repo này; `gộp
 
 ## Quyết định đã chốt
 
-Người dùng đã trả lời bốn câu hỏi ở mục "Rủi ro và câu hỏi mở" theo đề xuất (design này vẫn chờ duyệt G1):
+Người dùng đã duyệt G1 và trả lời bốn câu hỏi ở mục "Rủi ro và câu hỏi mở" theo đề xuất:
 
 1. Giữ request `2026-12-08-orchestrator-mode` như đã duyệt; mở sẵn phiên part độc lập và đa repo (đề xuất 1 và 4) làm trong follow-up.
 2. AC5.1 của request hiện tại ghi nhận là giới hạn đã biết với `session`; AC mới nằm ở follow-up (AC1.1).
