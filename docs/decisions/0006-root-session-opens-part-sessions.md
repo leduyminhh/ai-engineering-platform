@@ -1,6 +1,6 @@
 # ADR-0006: Phiên gốc tự mở phiên part khi người dùng chọn Phiên riêng
 
-- Trạng thái: Proposed (2026-11-10) — chủ repo chốt Status sau khi duyệt diff nhánh `fix/plan-execution-root-routing`
+- Trạng thái: Accepted (2026-12-08) — chủ repo chốt; đề xuất ngày 2026-11-10 ở nhánh `fix/plan-execution-root-routing`
 - Ngày: 2026-11-10; sửa 2026-11-16 khi merge vào master: giữ cách hỏi trước mỗi nhóm Song song của request [`2026-11-11-ask-execution-mode`](../requests/2026-11-11-ask-execution-mode/design.md), chỉ thêm phần tự mở phiên
 
 Nguồn quyết định: chạy thử request chia part cho thấy người dùng phải nhắn "Tự mở 3 phiên đi" thì phiên gốc mới mở phiên part; người dùng chốt đảo quyết định cũ.

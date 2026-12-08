@@ -1,7 +1,7 @@
 # Thiết kế: workflow aip tự đủ, thay superpowers
 - Ngày: 2026-10-23
 - Trạng thái: merged — master `37b584d8` (2026-10-29)
-- ADR liên quan: [ADR-0004](../../decisions/0004-aip-workflows-replace-superpowers.md) (Proposed)
+- ADR liên quan: [ADR-0004](../../decisions/0004-aip-workflows-replace-superpowers.md) (Accepted)
 - Requirement: không có (AC nằm ở mục Tiêu chí chấp nhận bên dưới)
 
 ## Vấn đề và lý do
