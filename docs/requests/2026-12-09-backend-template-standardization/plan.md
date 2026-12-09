@@ -495,7 +495,7 @@ Quy ước viết tắt: `T/` = `plugins/backend/templates/architecture/`; `R/` 
 
 - [ ] **Step 1:** Thêm assertion đỏ: hàng Clean ở mục 4, đúng một mục trỏ `cross-cutting/`, mục 8 không còn câu "SINH một example… BIÊN DỊCH/CHẠY ĐƯỢC" mà nêu `backend-init` dựng khung + hạ tầng kỹ thuật và example thuộc `backend-implement`, `principles.md` mang cùng ý.
 - [ ] **Step 2:** Sửa hai file, chỉ thêm dòng bảng ở mục 5 (không đụng định nghĩa mapper hay mục 9 ngoài một câu: `shared`/`feign-client` là module Maven mới thuộc nhãn N4, do `backend-init` hoặc người chốt dựng).
-- [ ] **Step 3:** Đối chiếu khẳng định về `backend-init` với `backend-init/SKILL.md:14-16,58-65,77,82` bằng grep; ghi bảng khớp/lệch; chạy pin, xanh; commit `docs(backend): update ARD with Clean, shared, Feign and init scope`.
+- [ ] **Step 3:** Đối chiếu khẳng định về `backend-init` với `backend-init/SKILL.md:15-16,61,78` bằng grep; ghi bảng khớp/lệch; chạy pin, xanh; commit `docs(backend): update ARD with Clean, shared, Feign and init scope`.
 
 ### Task 25: Skill `backend-init`
 **Kind:** DOCS
