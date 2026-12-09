@@ -1,6 +1,6 @@
 # Thiết kế: gate Kiểm thử chung (TDD hoặc không viết test) cho mỗi request
 - Ngày: 2026-12-09
-- Trạng thái: draft — chờ người dùng duyệt G1; chưa viết plan
+- Trạng thái: approved — người dùng duyệt G1 ngày 2026-12-09, gồm 10 quyết định của agent và đề xuất của 4 câu hỏi mở; plan viết sau đó
 - Requirement: không có
 
 ## Vấn đề và lý do
@@ -144,7 +144,7 @@ Brief cắt bởi `task-brief.mjs`: giữ đúng một dòng `**TDD:**` hiệu l
 | `core/.manifest.json`, `plugins/engineering/.manifest.json`, `plugins/frontend/.manifest.json`, `workflows/.manifest.json` | 1.45.6→1.46.0; 2.20.0→2.21.0; 1.18.13→1.19.0; 3.23.1→3.24.0 | — |
 | `plugins/_versions.lock.json` | Lock sau build | — |
 | `test/content/33-request-parts.pin.mjs` | Vector header, `FE-INT`, golden brief cũ | — |
-| `test/content/62-tdd-gate.pin.mjs` (mới, số 62 [giả định] còn trống) | Pin tài liệu: gate, hàng `ask-user.md`, chế độ `không viết test`, nhánh FE-INT | — |
+| `test/content/63-tdd-gate.pin.mjs` (mới; số 62 đã có hai file, 63 còn trống) | Pin tài liệu: gate, hàng `ask-user.md`, chế độ `không viết test`, nhánh FE-INT | — |
 | `docs/specs/workflows/spec.md`, `docs/specs/artifact-templates/spec.md` | Ở bước gộp (`finish.md`), không làm trong request này | — |
 
 Thứ tự lệnh khi thực thi (ghi vào plan): `npm run build` → `node cli/lib/versions.mjs --lock` → `node test/validate.mjs --build --only versions` → `npm test`.
@@ -170,7 +170,7 @@ Thứ tự lệnh khi thực thi (ghi vào plan): `npm run build` → `node cli/
 ## Kiểm thử
 | AC | Tầng | Lệnh hoặc cách kiểm |
 |---|---|---|
-| AC2.1, AC2.2, AC2.3 | Unit tham số hoá (`33`, mới `62`) | `node test/validate.mjs --only request-parts`; `node test/validate.mjs --only tdd-gate` |
+| AC2.1, AC2.2, AC2.3 | Unit tham số hoá (`33`, `56`, `32`, mới `63`) | `node test/validate.mjs --only request-parts`; `node test/validate.mjs --only tdd-gate` |
 | AC2.4, AC2.5 | Unit `check-request.mjs` (vector chung) | cùng lệnh trên; `node core/skills/artifact-templates/scripts/check-request.mjs <thư mục> --tests <path>` |
 | AC1.1–AC1.5, AC3.1–AC3.3, AC4.1–AC4.3, AC5.1 | Pin nội dung (`62`, `31`) | `node test/validate.mjs --only tdd-gate`; grep trong AC |
 | AC1.3 | Phạm vi file | `git diff master --name-only` |
@@ -195,7 +195,7 @@ Rủi ro:
 - **Số R/W/version tạm.** R39, R24, W30, W31 và các version đều có thể đổi nếu request khác gộp trước.
 - **Chế độ `không viết test` trên plan cũ có sẵn step viết test.** Brief và prompt bảo implementer bỏ step test; plan không được sửa. Giảm: `changes-in-files` bắt file test ngoài `**Files:**` nếu agent vẫn tạo.
 
-Câu hỏi mở (gom một lượt, mỗi câu kèm đề xuất):
+Câu hỏi mở (đã chốt ở G1 ngày 2026-12-09: người dùng duyệt design và đề xuất của cả bốn câu; câu 1 kéo theo mở rộng định nghĩa `FE-INT` ở `kinds.md` và `plan-structure.md`):
 1. **`FE-UI` có được `**TDD:** có` ở cấp task cho logic thuần không?** Đề xuất: không; logic client (hook, store, util) đi vào task `FE-INT`, nên cần mở rộng định nghĩa `FE-INT` thành "logic client, gồm nối API" ở `kinds.md` và `plan-structure.md`. Phương án khác: cho `FE-UI` `có` kèm lý do, bỏ W21 cho kind này.
 2. **Plan cũ chạy độc lập có hỏi thẻ Kiểm thử không?** Đề xuất: hỏi một lần, `giữ như plan (Recommended)` ghi `Ruling: kiểm thử` vào ledger (Quyết định của agent, dòng 7). Phương án khác: không hỏi, plan cũ luôn chạy như cũ.
 3. **`TOOLING` có thuộc nhóm TDD khi chọn `TDD` không?** Đề xuất: có (ledger đã đòi `red:` cho `TOOLING` TDD `có`, nên không thêm cơ chế). Phương án khác: giữ `TOOLING` = không vì do session chính làm.
