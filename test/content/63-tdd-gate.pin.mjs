@@ -133,4 +133,23 @@ export default async function run({ ok, ctx }) {
     ok(rows[g2]?.includes('cột TDD') && rows[g2]?.includes('**Kiểm thử:**'), 'AC5.1: hàng G2 nêu cột TDD của bảng task và trích dòng **Kiểm thử:**');
     ok(!(rows[at('| Cách thực thi')] ?? 'Kiểm thử').includes('Kiểm thử'), 'AC1.4: hàng Cách thực thi không đổi (không nhắc Kiểm thử)');
   }
+
+  // Task 9, AC3.1, AC3.2, AC3.3: FE-INT làm TDD trong frontend-data-integrator và skill frontend-data-integration
+  {
+    const agent = read('plugins', 'frontend', 'agents', 'frontend-data-integrator.md');
+    const skill = read('plugins', 'frontend', 'skills', 'frontend-data-integration', 'SKILL.md');
+    for (const [name, text] of [['agent frontend-data-integrator', agent], ['skill frontend-data-integration', skill]]) {
+      ok(text.includes('Task TDD `có`') && text.includes('chữ ký rỗng'), `AC3.1: ${name} nêu nhánh Task TDD \`có\`: tạo chữ ký rỗng trước`);
+      ok(text.includes('renderHook') && text.includes('msw') && /vì assertion/.test(text) && /import|TypeScript/.test(text), `AC3.1: ${name}: test hook/container bằng renderHook và msw, đỏ vì assertion, không phải lỗi import hay TypeScript`);
+      ok(text.includes('tdd.red') && text.includes('tdd.green'), `AC3.1: ${name} nêu tdd.red và tdd.green`);
+      ok(/vitest|jest/.test(text) && text.includes('blocked') && text.includes('questions[]'), `AC3.2: ${name}: thiếu vitest/jest hoặc msw thì status blocked kèm questions[]`);
+    }
+    ok(skill.includes('`Phạm vi` `fe`') && skill.includes('quality-bar.md'), 'AC3.1: skill lấy lệnh test hẹp từ dòng `Phạm vi` `fe` của quality-bar.md');
+    ok(/^tdd:|\btdd: \{ ?red/m.test(skill) || /\btdd: \{ ?red/.test(agent), 'AC3.1: Report trả về có khoá tdd { red, green }');
+    ok(/Task `\*\*TDD:\*\* không`|TDD `không`/.test(agent), 'AC3.3: agent: task TDD `không` giữ quy trình cũ');
+    const h2 = (skill.match(/^## .*$/gm) ?? []).join('|');
+    ok(h2 === '## Tiền đề|## Ranh giới an toàn (CLAUDE.md)|## Quy trình|## Report trả về|## Rủi ro còn lại (luôn nêu)', `AC3.3: skill giữ nguyên các H2 (contract 80, 81): ${h2}`);
+    ok(read('plugins', 'frontend', 'agents', 'frontend-implementer.md').includes('không cần `tdd`') && !read('plugins', 'frontend', 'agents', 'frontend-test-writer.md').includes('tdd.red'),
+      'AC3.3: frontend-implementer vẫn "không cần `tdd`", frontend-test-writer không nhận nhánh tdd (FE-UI giữ chuỗi cũ)');
+  }
 }
