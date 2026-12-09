@@ -319,7 +319,12 @@ export default async function run({ ok, ctx }) {
     const layers = list(contract(il, LAYER_CONTRACT[kind]), 'layers');
     const wantLayers = kind === 'clean' ? ['myapp.framework', 'myapp.adapter', 'myapp.usecase', 'myapp.entity', 'myapp.shared'] : ['myapp.infrastructure', 'myapp.application', 'myapp.domain', 'myapp.shared'];
     ok(layers.join() === wantLayers.join(), `AC9.2: ${kind} contract layers theo thứ tự ngoài vào trong, shared ở đáy (đang có: ${layers.join(' > ') || 'không'})`);
-    ok(/chưa chạy/i.test(il), `AC7.3: ${kind}.importlinter ghi các contract mới chưa chạy lint-imports`);
+    ok(list(cfgC, 'source_modules').join() === 'myapp' && /^unmatched_ignore_imports_alerting = none$/m.test(cfgC), `AC7.3: ${kind} config-chi-o-config xét cả gói myapp và tắt báo ignore không khớp`);
+    // Nhãn nằm ở comment ngay trước từng contract mới, không chỉ ở một chỗ trong file.
+    const before = (name) => il.slice(0, il.indexOf(`[importlinter:contract:${name}]`)).split('\n').slice(-6).join('\n');
+    const labelled = ['config-chi-o-config', 'shared-doc-lap', ...(kind === 'clean' ? ['clean-layers', 'domain-independent', 'loi-khong-biet-kieu-bien', 'web-khong-goi-persistence'] : [])];
+    const noLabel = labelled.filter((n) => !/chưa chạy/i.test(before(n)));
+    ok(noLabel.length === 0, `AC7.3: ${kind}.importlinter: mỗi contract mới có nhãn "chưa chạy" ở comment liền trước (thiếu: ${noLabel.join(', ') || 'không'})`);
   }
   const cl = exists(...PYR, 'clean.importlinter') ? read(...PYR, 'clean.importlinter') : '';
   const clDom = contract(cl, 'domain-independent');
@@ -330,6 +335,9 @@ export default async function run({ ok, ctx }) {
   const pyReadme = read(...PYR, 'README.md');
   ok(pyReadme.includes('`os.environ`') && pyReadme.includes('grep -rnE "os\\.(environ|getenv)" src --include=*.py --exclude-dir=config') && /import-linter[^\n]*không bắt/.test(pyReadme),
     'AC7.3: README Python nêu os.environ không bắt được, lệnh grep và giới hạn');
-  ok(pyReadme.includes('**Chưa chạy thật') && pyReadme.includes('clean.importlinter') && /fixture/.test(pyReadme.slice(pyReadme.indexOf('**Chưa chạy thật'))), 'AC9.2: README Python ghi chưa chạy thật, nêu clean.importlinter và fixture dự kiến');
+  const notRun = pyReadme.slice(pyReadme.lastIndexOf('**Chưa chạy thật'));
+  ok(pyReadme.includes('**Chưa chạy thật') && notRun.includes('clean.importlinter') && notRun.includes('pydantic_settings') && notRun.includes('`entity`') && /fixture dự kiến/i.test(notRun),
+    'AC9.2: đoạn "Chưa chạy thật" cuối README nêu clean.importlinter, fixture dự kiến cho config, shared và Clean');
+  ok(/\[Inference\][^\n]*vì nó dựng đồ thị từ câu lệnh import/.test(pyReadme), 'AC7.3: README gắn [Inference] cho lý do import-linter không bắt os.environ');
   ok(!/Hexagonal\/Clean/.test(pyReadme), 'AC10.3: README Python không còn Hexagonal/Clean');
 }

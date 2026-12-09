@@ -43,8 +43,8 @@ modules =
     myapp.infrastructure.outbound.persistence
 
 # Cấu hình: thư viện đọc biến môi trường chỉ được import ở gói config. `os.environ`/`os.getenv` import-linter không thấy, kiểm bằng grep (README).
-# [chưa chạy] bằng lint-imports (máy dựng không có Python). Nếu bản import-linter báo ignore không khớp (module chưa import dotenv), thêm
-# `unmatched_ignore_imports_alerting = none` vào contract này (chưa kiểm).
+# [chưa chạy] bằng lint-imports (máy dựng không có Python). [Inference] `unmatched_ignore_imports_alerting = none` để dòng ignore không khớp
+# (khung chưa import dotenv) không làm contract đỏ; tên khoá và hiệu lực chưa kiểm. `*` chỉ thay một đoạn tên: gói config phải là thư mục.
 [importlinter:contract:config-chi-o-config]
 name = Thu vien doc cau hinh chi o infrastructure.config
 type = forbidden
@@ -53,6 +53,7 @@ source_modules =
 forbidden_modules =
     pydantic_settings
     dotenv
+unmatched_ignore_imports_alerting = none
 ignore_imports =
     myapp.infrastructure.config.* -> pydantic_settings
     myapp.infrastructure.config.* -> dotenv

@@ -97,7 +97,7 @@ Tên biến là `env_prefix` + tên field viết hoa (`BILLING_PAYMENT_TERM_DAYS
 
 ### Ép bằng công cụ
 
-`[Unverified]` Contract `forbidden` của import-linter: `pydantic_settings` và `dotenv` chỉ được import trong gói `config` (hai dòng `ignore_imports` dưới đây). Các file `.importlinter` hiện tại chưa có contract này.
+`[Unverified]` Contract `forbidden` của import-linter: `pydantic_settings` và `dotenv` chỉ được import trong gói `config` (hai dòng `ignore_imports` dưới đây). Contract nằm trong các file `rules/python/*.importlinter`, chưa chạy `lint-imports`; `[Inference]` `*` chỉ thay một đoạn tên, nên gói `config` phải là thư mục.
 
 ```ini
 [importlinter:contract:config-chi-o-config]
@@ -106,6 +106,7 @@ source_modules = myapp
 forbidden_modules =
     pydantic_settings
     dotenv
+unmatched_ignore_imports_alerting = none
 ignore_imports =
     myapp.infrastructure.config.* -> pydantic_settings
     myapp.infrastructure.config.* -> dotenv

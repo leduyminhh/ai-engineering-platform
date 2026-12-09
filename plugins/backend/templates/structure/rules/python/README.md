@@ -33,7 +33,7 @@ không cần contract mới.
 - `loi-khong-biet-kieu-bien` (P-M1): `domain`, `application` không import `infrastructure.inbound.web` và `infrastructure.outbound.persistence`. Một phần trùng contract `layers`; giữ để lỗi nêu đúng ranh giới.
 - `web-khong-goi-persistence` (M2): `infrastructure.inbound.web` và `infrastructure.outbound.persistence` không import nhau (contract `layers` coi cả `infrastructure` là một tầng nên không bắt).
 
-Python không có tương đương rule M1 của ArchUnit (import-linter chỉ thấy import, không thấy ai gọi cái gì), và không có contract M3 (mapper chỉ dịch dữ liệu): `mapper.py` chưa có ở khung rỗng nên contract trỏ vào nó làm `lint-imports` báo module không tồn tại. Chuyển đổi nằm ngoài mapper và mapper chứa nghiệp vụ do review Trục 2 của `backend-code-review` soát. Sửa các đường dẫn `infrastructure.inbound.web` và `infrastructure.outbound.persistence` cho khớp `project-knowledge/structure.json` của project.
+Python không có tương đương rule M1 của ArchUnit (import-linter chỉ thấy import, không thấy ai gọi cái gì), và không có contract M3 (mapper chỉ dịch dữ liệu): `mapper.py` chưa có ở khung rỗng nên contract trỏ vào nó làm `lint-imports` báo module không tồn tại. Chuyển đổi nằm ngoài mapper và mapper chứa nghiệp vụ do review Trục 2 của `backend-code-review` soát. Sửa các đường dẫn `infrastructure.inbound.web` và `infrastructure.outbound.persistence` cho khớp `project-knowledge/structure.json` của project. `clean.importlinter` dùng `entity` và `usecase` làm nguồn, `adapter.web` và `adapter.persistence` làm đích (một gói `adapter` chứa cả hai).
 
 **Chưa chạy thật (2026-12-09):** máy dựng không có Python, nên hai contract mới chưa được chạy bằng `lint-imports`; kiểm lần đầu khi cài `import-linter` (fixture: `application` import module schema của `web` phải ra exit khác 0, `web` import `persistence` phải ra exit khác 0, khung đúng ra exit 0).
 
@@ -41,10 +41,10 @@ Python không có tương đương rule M1 của ArchUnit (import-linter chỉ t
 
 Cả bốn file thêm hai contract; `myapp.shared` đứng cuối contract `layers` (xoá dòng này nếu project không có package `shared`):
 
-- `config-chi-o-config`: `pydantic_settings` và `dotenv` chỉ được import ở gói `config` (`infrastructure.config`; Clean: `adapter.config` và `framework.config`). Dùng `ignore_imports` với ký tự `*`; cú pháp này và việc import-linter có báo `ignore` không khớp hay không chưa kiểm.
+- `config-chi-o-config`: `pydantic_settings` và `dotenv` chỉ được import ở gói `config` (`infrastructure.config`; Clean: `adapter.config` và `framework.config`). Dùng `ignore_imports` với ký tự `*`, kèm `unmatched_ignore_imports_alerting = none` để dòng không khớp (khung chưa import `dotenv`) không làm contract đỏ. `[Inference]` `*` chỉ thay một đoạn tên, nên `config` phải là thư mục có file con trực tiếp (`config/settings.py`); cú pháp `*`, tên khoá và hiệu lực của `none` chưa kiểm.
 - `shared-doc-lap`: `myapp.shared` không import tầng nghiệp vụ, `sqlalchemy`, `fastapi`.
 
-Giới hạn: `os.environ` và `os.getenv` import-linter không bắt được vì nó dựng đồ thị từ câu lệnh import. Kiểm bằng grep, kết quả phải rỗng:
+Giới hạn: `os.environ` và `os.getenv` import-linter không bắt được; `[Inference]` vì nó dựng đồ thị từ câu lệnh import. Kiểm bằng grep, kết quả phải rỗng:
 
 ```bash
 grep -rnE "os\.(environ|getenv)" src --include=*.py --exclude-dir=config
