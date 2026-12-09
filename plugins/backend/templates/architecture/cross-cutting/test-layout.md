@@ -132,7 +132,7 @@ markers = [
 | Context toàn app | `tests/integration/billing/bootstrap/` (`TestClient(app)` với wiring thật) | `test_*.py`, marker `integration` | `pytest -m integration tests/integration/billing/bootstrap` |
 
 ### `clean`
-`[Inference]` Chưa có template `clean`: cây `src/billing/{entity,usecase,adapter,framework}` theo đề xuất, wiring đặt ở `framework`. Adapter client ra và Web slice cùng thư mục `adapter/`, phân biệt bằng tên file.
+Cây `src/billing/{entity,usecase,adapter,framework}` theo `python-clean.template.md`, wiring đặt ở `framework`. Adapter client ra và Web slice cùng thư mục `adapter/`, phân biệt bằng tên file.
 <!-- block:P-CLEAN -->
 | Loại test | Module / thư mục | Hậu tố | Lệnh chạy |
 |---|---|---|---|

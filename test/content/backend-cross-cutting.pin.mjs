@@ -418,6 +418,126 @@ export default async function run({ ok, ctx }) {
     // Ràng buộc của file ship: mọi link tương đối trỏ file có thật, không nhắc request hay template chưa có.
     const dead = [...prose.matchAll(/\]\(([^)#\s]+)(?:#[^)]*)?\)/g)].map((m) => m[1]).filter((l) => !/^https?:/.test(l) && !exists(...ARCH, l));
     ok(dead.length === 0, `AC9.1: java-clean không có link tương đối chết (${dead.join(', ') || 'không'})`);
-    ok(!/docs\/requests|\bTask \d|chuẩn hoá template|python-clean\.template/.test(t), 'AC9.1: java-clean không nêu request, số task hay python-clean.template.md');
+    ok(!/docs\/requests|\bTask \d|chuẩn hoá template/.test(t), 'AC9.1: java-clean không nêu request hay số task');
+  }
+
+  // Template python-clean: cùng bộ H2 và thuật ngữ như java-clean; tầng, chỗ đặt config, contract và thư mục test đọc từ clean.importlinter và test-layout.md, không hard-code.
+  const pyCleanPath = [...ARCH, 'python-clean.template.md'];
+  ok(exists(...pyCleanPath), 'AC9.1: python-clean.template.md tồn tại');
+  if (exists(...pyCleanPath)) {
+    const t = read(...pyCleanPath);
+    const prose = t.replace(/^```[\s\S]*?^```/gm, '');
+    const lines = t.trimEnd().split('\n').length;
+    ok(t.split('\n')[0] === '# Template: Python · Clean Architecture' && lines >= 200 && lines <= 400, `AC9.1: python-clean có tiêu đề "Python · Clean Architecture" và dài 200–400 dòng (đếm được ${lines})`);
+    ok(!/Hexagonal\/Clean|Clean ?\+ ?CQRS|hexagonal-clean-cqrs/i.test(t), 'AC10.3: python-clean không dùng tên cũ Hexagonal/Clean hay Clean + CQRS');
+    const H2 = ['Summary', 'Context', 'Problem', 'Solution', 'Architecture', 'Implementation', 'Standards', 'Best Practices', 'Anti-patterns', 'Examples', 'Checklist', 'References', 'Related'];
+    const gotH2 = [...prose.matchAll(/^## (.+)$/gm)].map((m) => m[1].trim());
+    ok(gotH2.join('|') === H2.join('|'), `AC9.1: python-clean có đúng 13 H2 theo thứ tự (đang có: ${gotH2.join(', ')})`);
+
+    const body = prose.split('\n').slice(1);
+    const firstSentence = (term) => {
+      const re = new RegExp(`\\b${term}\\b`);
+      const line = body.find((l) => re.test(l));
+      return line === undefined ? null : line.split(/(?<=[.!?])\s+/).find((s) => re.test(s));
+    };
+    for (const term of ['Input Boundary', 'Output Boundary', 'Presenter', 'ViewModel', 'Gateway', 'Main', 'Plugin']) {
+      const s = firstSentence(term);
+      ok(s != null && s.includes('[Unverified]'), `AC9.4: python-clean dùng "${term}" và câu đầu tiên dùng nó mang [Unverified]`);
+    }
+
+    const diff = block(t, 'CLEAN-DIFF').split('\n').filter((l) => l.startsWith('|')).length;
+    ok(diff >= 5 && diff <= 10, `AC9.1: bảng "Clean khác Hexagonal ở đâu" có 5–10 dòng kể cả tiêu đề (đếm được ${diff})`);
+
+    // Tầng đọc từ contract layers: ngoài vào trong, `(myapp.shared)` ở đáy.
+    const layerNames = list(contract(cl, 'clean-layers'), 'layers').map((l) => l.replace(/^\(?myapp\./, '').replace(/\)$/, ''));
+    ok(layerNames.length === 5 && layerNames[4] === 'shared', `AC4.1: contract clean-layers kết thúc bằng shared (đang có: ${layerNames.join(' > ')})`);
+
+    // Cây: mỗi dòng `├──`/`└──` thành một đường dẫn đầy đủ (thư mục có `/` cuối).
+    const tree = block(t, 'CLEAN-TREE');
+    const nodes = [];
+    const stack = [];
+    for (const l of tree.split('\n')) {
+      const m = l.match(/^((?:│   |    )*)[├└]── (\S+)/);
+      if (!m) continue;
+      const d = m[1].length / 4;
+      stack.length = d;
+      stack[d] = m[2];
+      nodes.push(stack.join(''));
+    }
+    const has = (p) => nodes.includes(p);
+    const BC = 'src/billing/';
+    const missingLayer = layerNames.filter((n) => !has(`${BC}${n}/`));
+    ok(missingLayer.length === 0, `AC9.1: cây có đủ tầng ${layerNames.join(', ')} dưới ${BC} (thiếu: ${missingLayer.join(', ') || 'không'})`);
+    ok(has('src/main.py') && has('pyproject.toml') && has('.importlinter'), 'AC9.1: cây có src/main.py, pyproject.toml và .importlinter');
+    ok(/\bshared\/[^\n]*tuỳ chọn/.test(tree) && /\bshared\/[^\n]*đáy/.test(tree), 'AC4.1: cây gắn nhãn "tuỳ chọn" và "đáy" cho shared');
+    const cfgPkgs = [...new Set([...contract(cl, 'config-chi-o-config').matchAll(/myapp\.(\w+)\.config\.\*\*/g)].map((m) => m[1]))];
+    const badCfg = cfgPkgs.filter((p) => !nodes.some((n) => n.startsWith(`${BC}${p}/config/`) && n.endsWith('.py')));
+    ok(cfgPkgs.length === 2 && badCfg.length === 0, `AC7.3: cây đặt config thành thư mục có file .py ở mọi gói contract cho phép (${cfgPkgs.join(', ')}; thiếu: ${badCfg.join(', ') || 'không'})`);
+    const needAdapter = ['web/', 'web/router.py', 'web/presenter.py', 'web/view_model.py', 'web/mapper.py', 'web/i18n/', 'persistence/', 'persistence/mapper.py'];
+    const noAdapter = needAdapter.filter((p) => !has(`${BC}adapter/${p}`));
+    ok(noAdapter.length === 0, `AC9.1: cây adapter có web (router, presenter, view_model, mapper, i18n) và persistence (mapper) (thiếu: ${noAdapter.join(', ') || 'không'})`);
+    ok(['usecase/port/input_boundary.py', 'usecase/port/output_boundary.py', 'usecase/port/gateway.py', 'usecase/interactor/'].every((p) => has(`${BC}${p}`)), 'AC9.1: cây usecase có input_boundary, output_boundary, gateway và interactor');
+    ok(!nodes.some((n) => /port\.py$|_port\//.test(n)), 'AC9.1: cây dùng tên Gateway, không có file kết thúc port');
+    const testLayout = read(...ARCH, 'cross-cutting', 'test-layout.md');
+    const testDirs = block(testLayout, 'P-CLEAN').split('\n').map((l) => (l.split('|')[2] ?? '').match(/^\s*`(tests\/[^`]+)`/)?.[1]).filter(Boolean);
+    const noTestDir = testDirs.filter((d) => !has(d.endsWith('/') ? d : `${d}/`));
+    ok(testDirs.length >= 5 && noTestDir.length === 0, `AC9.1: cây có đủ thư mục test của khối P-CLEAN (thiếu: ${noTestDir.join(', ') || 'không'})`);
+
+    const flow = block(t, 'CLEAN-FLOW');
+    const flowN = codeLines(flow);
+    ok(flowN > 0 && flowN <= 30 && ['PlaceInvoiceInputBoundary', '(PlaceInvoiceOutputBoundary)', 'InvoiceViewModel('].every((s) => flow.includes(s)) && !/SqlAlchemy|Gateway\(|GatewayImpl/.test(flow),
+      `AC9.1: khối CLEAN-FLOW 1–30 dòng, có Input Boundary, Presenter implement Output Boundary, ViewModel, không gọi Gateway implementation (đếm được ${flowN})`);
+
+    // Bảng "Chiều phụ thuộc": mỗi hàng một tầng; tên tầng trong ô thứ hai chỉ là tầng bên trong nó (kể cả tầng liền kề); lời phủ định để thư viện ngoài.
+    const deps = block(t, 'CLEAN-DEPS');
+    const cell = (m) => (deps.split('\n').find((l) => l.startsWith(`| \`${m}\` |`)) ?? '').split('|')[2] ?? '';
+    const layersIn = (m) => layerNames.filter((n) => cell(m).includes(`\`${n}\``));
+    const noRow = layerNames.filter((m) => cell(m) === '');
+    ok(noRow.length === 0, `AC4.1: bảng Chiều phụ thuộc có hàng cho từng tầng (thiếu: ${noRow.join(', ') || 'không'})`);
+    layerNames.forEach((m, i) => {
+      const inner = layerNames.slice(i + 1);
+      const got = layersIn(m);
+      const right = got.every((g) => inner.includes(g)) && (inner.length === 0 ? got.length === 0 : got.includes(inner[0]));
+      ok(cell(m) !== '' && right, `AC4.1: ${m} chỉ phụ thuộc tầng trong nó và gồm tầng liền kề (đang có: ${got.join(',') || 'không'}; cần ⊆ ${inner.join(',') || 'rỗng'})`);
+    });
+    const banned = (name) => list(contract(cl, name), 'forbidden_modules').filter((m) => !m.startsWith('myapp.'));
+    for (const [layer, contractName] of [['entity', 'domain-independent'], ['usecase', 'domain-independent'], ['shared', 'shared-doc-lap']]) {
+      const libs = banned(contractName);
+      const miss = libs.filter((lib) => !new RegExp(`không[^|]*${lib}`).test(cell(layer)));
+      ok(libs.length >= 2 && miss.length === 0, `AC4.3: hàng ${layer} nêu không ${libs.join(', ')} theo contract ${contractName} (thiếu: ${miss.join(', ') || 'không'})`);
+    }
+    ok(layersIn('framework').includes('adapter') && /`framework`/.test(deps.split('\n').find((l) => l.startsWith('| `main.py` |')) ?? ''), 'AC9.1: bảng có hàng main.py lắp qua framework');
+
+    // Contract import-linter: tên trong template phải đúng bộ contract của file nguồn.
+    const names = [...cl.matchAll(/^\[importlinter:contract:([\w-]+)\]/gm)].map((m) => m[1]);
+    const arch = section(t, 'Ép ranh giới');
+    const noName = names.filter((n) => !arch.includes(`\`${n}\``));
+    ok(names.length === 6 && noName.length === 0, `AC9.2: mục import-linter nêu đủ ${names.length} contract của clean.importlinter (thiếu: ${noName.join(', ') || 'không'})`);
+    ok(['lint-imports', 'PYTHONUTF8=1', 'grep', 'os.environ'].every((s) => arch.includes(s)) && /\[Inference\][^\n]*(import|đồ thị)/.test(arch),
+      'AC9.2: mục import-linter nêu lệnh lint-imports, PYTHONUTF8=1 trên Windows và giới hạn os.environ (grep, [Inference])');
+
+    // Lệch nguồn: Python thực hành không có Presenter/ViewModel, template thêm Output Boundary dạng Protocol có nhãn.
+    const gap = section(t, 'Điểm template lệch nguồn');
+    const noPresenter = gap.split('\n').find((l) => /^- \*\*[^*]*Presenter/.test(l)) ?? '';
+    ok(['Percival', 'Output Boundary', 'Protocol', '[Inference]'].every((s) => noPresenter.includes(s)), 'AC9.4: mục "Điểm template lệch nguồn" có một gạch đầu dòng nói Percival không có Presenter, template thêm Output Boundary dạng Protocol và gắn [Inference]');
+    ok(/shared[^\n]*đáy|đáy[^\n]*shared/.test(prose), 'AC4.1: nói shared ở đáy contract layers');
+
+    // Mục "Quy ước chung": một dòng cho mỗi file cross-cutting có phần Python; Lombok và Feign là Java nên không có.
+    const common = section(t, 'Quy ước chung áp vào cây này');
+    const CROSS = [['mapping', ['mapper.py', 'persistence']], ['shared-module', ['entity', 'đáy']], ['configuration', ['framework/config', 'adapter/config']], ['exceptions-i18n', ['entity/exception', 'i18n/']], ['test-layout', ['tests/unit', 'tests/integration']]];
+    const badCross = CROSS.filter(([f, kws]) => {
+      const l = common.split('\n').find((x) => x.includes(`](cross-cutting/${f}.md)`));
+      return !(l && exists(...ARCH, 'cross-cutting', `${f}.md`) && l.replace(/\]\([^)]*\)/, '').length > 60 && kws.every((k) => l.includes(k)));
+    });
+    ok(badCross.length === 0, `AC9.1: mục "Quy ước chung áp vào cây này" có một dòng cho mỗi file cross-cutting Python, link tồn tại, nêu điều áp vào Clean (lệch: ${badCross.map((c) => c[0]).join(', ') || 'không'})`);
+    ok(!/cross-cutting\/(lombok|feign-contract)\.md/.test(t), 'AC9.1: python-clean không trỏ file cross-cutting chỉ dành cho Java (lombok, feign-contract)');
+
+    // Ràng buộc của file ship: link tương đối trỏ file có thật, link sang java-clean và ba template Python cùng bộ, không nhắc request/số task.
+    const dead = [...prose.matchAll(/\]\(([^)#\s]+)(?:#[^)]*)?\)/g)].map((m) => m[1]).filter((l) => !/^https?:/.test(l) && !exists(...ARCH, l));
+    ok(dead.length === 0, `AC9.1: python-clean không có link tương đối chết (${dead.join(', ') || 'không'})`);
+    const related = section(t, 'Related');
+    const needRel = ['java-clean', 'python-hexagonal-ddd', 'python-hexagonal-cqrs', 'python-onion-ddd'].filter((n) => !related.includes(`](${n}.template.md)`));
+    ok(needRel.length === 0 && related.includes('](../structure/rules/python/clean.importlinter)'), `AC9.1: mục Related trỏ java-clean, ba template Python và clean.importlinter (thiếu: ${needRel.join(', ') || 'không'})`);
+    ok(!/docs\/requests|\bTask \d|chuẩn hoá template|chưa có (template|file)/i.test(t), 'AC9.1: python-clean không nêu request, số task hay file chưa có');
   }
 }

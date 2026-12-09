@@ -7,7 +7,7 @@ Blueprint **cấu trúc** cho một Bounded Context viết bằng Java theo **Cl
 ## Context
 
 - **Stack:** Maven multi-module · Java 17 · Spring Boot 3.3.x. **CHỈ áp dụng stack Java.**
-- **Phạm vi file:** chỉ mô tả **CẤU TRÚC**. Quy tắc chung (Dependency Rule, vai trò module, checklist review) xem [ARD.md](ARD.md). Rule Python tương ứng (cùng bốn vòng, ép bằng `import-linter`): [clean.importlinter](../structure/rules/python/clean.importlinter); template Python cho Clean chưa có.
+- **Phạm vi file:** chỉ mô tả **CẤU TRÚC**. Quy tắc chung (Dependency Rule, vai trò module, checklist review) xem [ARD.md](ARD.md). Bản Python tương ứng (cùng bốn vòng, ép bằng `import-linter`): [python-clean.template.md](python-clean.template.md) và [clean.importlinter](../structure/rules/python/clean.importlinter).
 - **Khi nào dùng:** team muốn một khung tổng quát có tầng use case đặt tên rõ và quen thuật ngữ của Martin; use case cần trả kết quả qua một ranh giới đầu ra thay vì trả thẳng giá trị về controller.
 - **Khi nào KHÔNG:** domain nhiều quy tắc, ít kênh I/O → [java-onion-ddd.template.md](java-onion-ddd.template.md); nhiều kênh vào/ra dùng chung một lõi → [java-hexagonal-ddd.template.md](java-hexagonal-ddd.template.md); đọc/ghi lệch nặng → [java-hexagonal-cqrs.template.md](java-hexagonal-cqrs.template.md) (Clean không có biến thể CQRS riêng).
 - **Nguồn và độ tin cậy:**
@@ -346,4 +346,4 @@ Scaffold coi là đúng khi:
 - [java-hexagonal-ddd.template.md](java-hexagonal-ddd.template.md) — Hexagonal + DDD: cùng luật phụ thuộc, từ vựng port/adapter, web ở module `webapi` riêng.
 - [java-hexagonal-cqrs.template.md](java-hexagonal-cqrs.template.md) — Hexagonal + CQRS: dùng khi đọc/ghi lệch nặng.
 - [java-onion-ddd.template.md](java-onion-ddd.template.md) — Onion: repository interface ở `domain`, tách Domain Service khỏi Application Service.
-- [clean.importlinter](../structure/rules/python/clean.importlinter) — rule Python tương ứng: cùng bốn vòng, ép bằng `import-linter` (template Python cho Clean chưa có).
+- [python-clean.template.md](python-clean.template.md) — bản Python tương ứng: cùng bốn vòng, ép bằng `import-linter` ([clean.importlinter](../structure/rules/python/clean.importlinter)).
