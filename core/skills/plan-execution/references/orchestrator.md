@@ -6,6 +6,7 @@ Giao thức để phiên gốc (root) chia một request có `## Bảng part` th
 
 - Điều kiện vào
 - Vòng giao và thu
+- Mở phiên part
 - Cổng người duyệt
 - Vòng sửa và Blocked
 - Handoff
@@ -35,7 +36,7 @@ Root lặp theo thứ tự `node <thư mục skill plan-execution>/scripts/dispa
    - định dạng báo cáo (mục dưới);
    - đường dẫn ledger và plan của part.
    Brief không chứa hội thoại của root; worker không đọc được hội thoại đó.
-5. **Giao.** Theo `partRunner` đã chọn: `subagent` (công cụ Agent, nền), `session` (phiên riêng theo ADR-0006), `sequential` (root làm trong chính nó). Worker `subagent` không gọi được agent khác và không review từng task trong part.
+5. **Giao.** Theo `partRunner` đã chọn: `subagent` (công cụ Agent, nền), `session` (phiên riêng theo ADR-0006, mục "Mở phiên part" dưới đây), `sequential` (root làm trong chính nó). Worker `subagent` không gọi được agent khác và không review từng task trong part.
 6. **Thu.** Worker ghi `agent_result` vào file report và trả đúng một dòng `aip-report v1`. Root chạy `dispatch.mjs consume <dir> <part> <report.md> --base <ref> [--line "<aip-report …>"]` (`--base` bắt buộc; `--line` là tuỳ chọn); lệnh này kiểm:
    - `result-check.mjs --role worker` đạt trên report;
    - `result-check.mjs --line` đạt trên dòng `aip-report`, khi root truyền `--line`;
@@ -48,6 +49,18 @@ Root lặp theo thứ tự `node <thư mục skill plan-execution>/scripts/dispa
 Định dạng báo cáo: dùng `agent_result` (`status: completed | failed | blocked`) và dòng `aip-report v1 from=part-<nn> status=<completed|blocked|failed> ...` như `workflow-output-contract.md`, mục "Báo cáo giữa phiên (aip-report)". Không định dạng nào khác. Khi root ghi dòng `aip-report` cho ledger, giá trị `status` lấy đúng từ `agent_result`.
 
 Sau nhóm cuối, root chạy review cuối toàn nhánh theo `prompts/final-review.md` (`model: opus`), rồi `references/finish.md`.
+
+## Mở phiên part
+
+Áp cho `partRunner` `session`. Tiền đề đã quan sát ở một lần chạy thật (báo cáo `docs/requests/2026-12-08-aip-run-review/assessment.md`, nhánh `claude/aip-run-review-c7d2ac`): `start_session` chỉ gọi được trong lượt người dùng gõ; câu trả lời `AskUserQuestion`, `SendMessage` của phiên part và sự kiện tự động khác không tính là lượt đó và bị từ chối. Vì vậy root mở phiên một lần cho cả nhóm, không mở rải rác theo từng sự kiện.
+
+1. **Hai tập.** `dispatch.mjs plan <dir>` trả `open_now` (part `chưa làm`, mọi Phụ thuộc đã `merged`) và `park_until` (part `chưa làm` còn Phụ thuộc chưa `merged`, ánh xạ sang danh sách Phụ thuộc chưa `merged` đó). Part `đang làm`, `merged`, `bỏ` không nằm trong tập nào.
+2. **Trust trước.** Trước khi gọi `start_session`, thẻ Cách thực thi hoặc Cách chạy part (`ask-user.md`) đã liệt kê mọi thư mục cần trust (worktree hoặc thư mục làm việc của từng part trong `open_now` và `park_until`) và người dùng chấp nhận. Hộp thoại trust của app chỉ người ngồi máy trả lời được; phiên part chưa qua trust thì không chạy.
+3. **Mở cùng lượt người dùng gõ.** Trong một lượt do người dùng gõ, root gọi `dispatch.mjs brief <dir> <part> --session` rồi `start_session` với `model`, `cwd`, `name`, `prompt` của lệnh đó, cho mọi part trong `open_now`. Part có worktree riêng (bước 3 của "Vòng giao và thu") thì root thay `cwd` bằng đường dẫn worktree đã tạo.
+4. **Id phiên gốc.** Root lấy id của chính nó bằng `get_session` với `self` và ghi vào prompt của mỗi phiên part để phiên part `SendMessage` về đúng nơi (dòng `aip-report`). `get_session` không cho id thì ghi "không có" như `task-loop.md`, "Chế độ part" bước 6.
+5. **Part trong `park_until`.** Root mở sẵn phiên của chúng ở bước 3 với prompt mở đầu bằng "chờ tin kích hoạt của phiên gốc, chưa làm gì". Khi mọi Phụ thuộc của part đã `merged`, root tạo worktree rồi kích hoạt phiên đó bằng `SendMessage` (nêu đường dẫn worktree, tuyệt đối). Root không gọi `start_session` từ lượt sự kiện, vì lượt đó bị từ chối.
+6. **`start_session` bị từ chối.** Root ghi `Blocked: chờ lượt người dùng để mở phiên part <nn>` vào ledger `root/progress.md`, báo người dùng đúng một lần (cần một tin nhắn bất kỳ để mở phiên) và không nhắn lặp lại, không hỏi lại cách chạy. Khi người dùng nhắn, root đọc ledger, thấy `Blocked:` thì ghi `Unblocked:` rồi mở lại theo bước 3.
+7. **Quyền đọc của subagent.** Trước khi giao subagent đọc, root kiểm project có khối `permissions` trong `.claude/settings.json` (`aip init --full` ghi khối này; chi tiết ở `docs/aip-gate.md`, không chép khối vào đây). Thiếu thì báo người dùng đúng một lần; root không tự ghi file đó.
 
 ## Cổng người duyệt
 
@@ -74,7 +87,7 @@ Giữa hai part không hỏi người dùng, trừ khi cần chọn cách chạy
 - Khi context của root vượt khoảng 40% (mềm) hoặc 60% (cứng) cửa sổ, ghi `handoff.md` và mở phiên mới. Ngưỡng này là heuristic của team [Inference].
 - `handoff.md` nằm ở `.aip/runs/<request>/root/handoff.md`, không nằm ở `docs/requests/<request>/`: thư mục request từ 2026-12-07 chỉ giữ tài liệu quyết định (W27 của `check-request.mjs`).
 - Hook SessionStart tự nhận handoff đã được git theo dõi, hoặc đường dẫn khai trong `handoffPath` của `.claude/aip-gate.json`. File ở `.aip/` không được git theo dõi, nên cần khai `handoffPath`, hoặc dựa vào đuôi ledger mà `ledgerInject` đã nạp [Inference].
-- Ràng buộc của app [Unverified]: `start_session` chỉ gọi được trong lượt người dùng hoặc chuỗi `<side-sessions-event>` ngay sau đó (ADR-0006). Root không mở được phiên part khi đang chờ `SendMessage` từ worker; khi đó phải chờ chuỗi sự kiện hoặc người dùng nhắn.
+- Ràng buộc của app (đã quan sát, ADR-0006): `start_session` chỉ gọi được trong lượt người dùng gõ. Root không mở được phiên part khi đang chờ `SendMessage` từ worker; khi đó ghi `Blocked:` và chờ người dùng nhắn (mục "Mở phiên part").
 
 ## Model
 
