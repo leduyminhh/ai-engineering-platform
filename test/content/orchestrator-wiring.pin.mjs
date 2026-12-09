@@ -8,7 +8,7 @@ export default async function run({ ok, ctx }) {
   const skill = read('SKILL.md');
   const loop = read('references/task-loop.md');
 
-  const gates = ['Duyệt design', 'Duyệt plan', 'Part vướng', 'Trước push'];
+  const gates = ['Duyệt design', 'Duyệt plan', 'Part vướng', 'G3 / kết thúc nhánh'];
   ok(gates.every((g) => orch.includes(g)) && orch.includes('Giữa hai part không hỏi người dùng'),
     'AC5.1: orchestrator.md nêu đủ bốn cổng người duyệt và không hỏi giữa hai part');
   ok(orch.includes('đang làm') && orch.includes('dispatch.mjs next') && orch.includes('Phụ thuộc'),

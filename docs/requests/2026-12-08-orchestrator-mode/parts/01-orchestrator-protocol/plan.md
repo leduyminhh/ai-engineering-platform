@@ -14,7 +14,7 @@
 
 ## Global Constraints
 
-- Giao thức ghi đúng bốn cổng người duyệt: duyệt design, duyệt plan, part vướng loại "người dùng", trước push.
+- Giao thức ghi đúng bốn cổng người duyệt: duyệt design, duyệt plan, part vướng loại "người dùng", G3 kết thúc nhánh.
 - Không đặt tên mới cho định dạng báo cáo; tham chiếu `workflow-output-contract.md` (mục "Agent result", "Báo cáo giữa phiên (aip-report)").
 
 ## Review Focus

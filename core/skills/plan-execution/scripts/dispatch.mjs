@@ -186,6 +186,13 @@ function runJson(script, args) {
   try { return { code: r.status, json: JSON.parse(r.stdout) }; } catch { return { code: r.status, json: null, stderr: r.stderr }; }
 }
 
+// result-check đạt cả khi worker báo blocked/failed, nên trạng thái phải đọc từ report.
+function reportStatus(file) {
+  try {
+    return fs.readFileSync(file, 'utf8').match(/^\s*status:\s*(completed|blocked|failed)\s*$/m)?.[1] ?? null;
+  } catch { return null; }
+}
+
 function consumeCmd(dir, part, report, base, line) {
   if (!base) throw new UsageError('consume cần --base <ref>');
   const parts = readPartTable(dir);
@@ -200,13 +207,15 @@ function consumeCmd(dir, part, report, base, line) {
   const changed = diff.stdout.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
   const inScope = (f) => allowed.some((a) => (a.endsWith('/') ? f.startsWith(a) : f === a));
   const outOfScope = changed.filter((f) => !inScope(f));
-  const ok = rc.code === 0 && (lc === null || lc.code === 0) && outOfScope.length === 0;
+  const status = reportStatus(report);
+  const ok = rc.code === 0 && (lc === null || lc.code === 0) && outOfScope.length === 0 && status === 'completed';
   return {
     ok,
+    worker_status: status,
     result_check: rc.json,
     line_check: lc?.json ?? null,
     out_of_scope: outOfScope,
-    next: ok ? 'merge' : 'retry',
+    next: ok ? 'merge' : (status === 'blocked' ? 'blocked' : 'retry'),
   };
 }
 

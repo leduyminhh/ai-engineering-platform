@@ -45,15 +45,8 @@
     "backend-fix",
     "workflow-performance"
   ],
-  "data-oltp-init": [
-    "data-db-migration",
-    "data-olap-init"
-  ],
   "data-oltp-implement": [
     "data-db-migration"
-  ],
-  "data-olap-init": [
-    "data-oltp-init"
   ],
   "data-olap-implement": [
     "data-oltp-implement"

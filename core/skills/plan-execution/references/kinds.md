@@ -1,0 +1,21 @@
+# Kind và chuỗi agent
+
+Nguồn duy nhất của tập Kind: `engineering-plan-writing` (khi đã cài) ghi `**Kind:**` của task theo bảng này, `plan-execution`
+giao agent theo nó.
+
+`**Kind:**` thuộc tập đóng `BE`, `FE-UI`, `FE-INT`, `E2E`, `DB`, `CT`, `DOCS`, `TOOLING`, khớp lát dọc
+`CT→DB→BE→FE-UI→FE-INT→E2E` của `engineering-task-breakdown`. `check-request.mjs` cảnh báo W17 khi task thiếu kind,
+W18 khi kind ngoài tập, W24 khi task FE-UI thiếu `**UI dùng:**`. Kind quyết định chuỗi agent:
+
+| Kind | Chuỗi agent |
+|---|---|
+| `BE` | `backend-implementer` (TDD mặc định) → `backend-reviewer` |
+| `FE-UI` | `frontend-implementer` → `frontend-test-writer` → `frontend-reviewer` |
+| `FE-INT` | `frontend-data-integrator` → `frontend-reviewer` |
+| `E2E` | `frontend-e2e-test-writer` → `frontend-reviewer` |
+| `DB` | `data-migration-writer` → `backend-reviewer` |
+| `CT` | `backend-implementer` (skill `backend-api-contract`) → `backend-reviewer` |
+| `DOCS` | `general-purpose` (`model: haiku`) → `general-purpose` |
+| `TOOLING` | session chính tự làm, review bằng `general-purpose` |
+
+Task trộn hai phía (vd BE + FE-UI) → tách thành hai task, mỗi task một kind.

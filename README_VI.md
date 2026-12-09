@@ -100,7 +100,7 @@ npx ai-engineering-platform install --provider all --yes
 | Đường dẫn | Vai trò |
 | --- | --- |
 | `plugins/` | Nguồn năng lực: `<id>/.manifest.json` + `shared/principles.md` + `skills/<skill>/SKILL.md`, cùng `_marketplace.json` và `_cowork.json`. |
-| `core/` | Baseline dùng chung: `agents/AGENTS.template.md`, `principles/`, recipe dùng chung `skills/git-workflow/`, `skills/git-release/`, `skills/plan-execution/` (giao thức vòng task, 3 script Node), `skills/using-aip/`, `skills/git-worktree/`, `skills/aip-status/` (trang tiến độ `aip status`), `skills/brainstorming/` (brainstorm ra `brief.md` có định tuyến; `scripts/route.mjs`) và `skills/artifact-templates/` (13 template artifact, gồm `spec` cho spec sống ở `docs/specs/` và `specs-readme` cho điểm vào `docs/specs/README.md`; `check-request.mjs` cảnh báo W1–W28, trong đó W23 báo design ghi "Không ảnh hưởng" khi repo chưa có `docs/specs/<năng-lực>/spec.md` nào, còn W24 báo task `**Kind:** FE-UI` thiếu hoặc để trống dòng `**UI dùng:**`, W25 báo request `in-progress` mà nhánh đã nằm trong HEAD, W26 báo ADR còn Proposed của request đã merged, W27 báo file làm việc sót trong thư mục request, W28 báo request merged có ngày từ 2026-12-08 trở đi mà thiếu `evol.jsonl`), và `hooks/` an toàn (chỉ plugin-mode). |
+| `core/` | Baseline dùng chung: `agents/AGENTS.template.md`, `principles/`, recipe dùng chung `skills/git-workflow/`, `skills/git-release/`, `skills/plan-execution/` (giao thức vòng task, 3 script Node), `skills/using-aip/`, `skills/git-worktree/`, `skills/aip-status/` (trang tiến độ `aip status`), `skills/brainstorming/` (brainstorm ra `brief.md` có định tuyến; `scripts/route.mjs`) và `skills/artifact-templates/` (13 template artifact, gồm `spec` cho spec sống ở `docs/specs/` và `specs-readme` cho điểm vào `docs/specs/README.md`; `check-request.mjs` cảnh báo W1–W29, trong đó W23 báo design ghi "Không ảnh hưởng" khi repo chưa có `docs/specs/<năng-lực>/spec.md` nào, còn W24 báo task `**Kind:** FE-UI` thiếu hoặc để trống dòng `**UI dùng:**`, W25 báo request `in-progress` mà nhánh đã nằm trong HEAD, W26 báo ADR còn Proposed của request đã merged, W27 báo file làm việc sót trong thư mục request, W28 báo request merged có ngày từ 2026-12-08 trở đi mà thiếu `evol.jsonl`, W29 báo request như vậy còn mục mở trong `## Minor còn mở`), và `hooks/` an toàn (chỉ plugin-mode). |
 | `evals/` | Case `claude plugin eval` theo plugin (chạy tay; không ship; `npm test` chỉ kiểm cấu trúc). |
 | `templates/` | `init/` khung project (do skill `*-init` drop ra); `project-knowledge/`, `docs/requests/_TEMPLATE/`, `docs/decisions/_TEMPLATE.md`, `docs/specs/_TEMPLATE.md` và `docs/specs/README.md` sinh từ `core/skills/artifact-templates/`. |
 | `adapters/` | Chiếu theo provider (`<provider>/adapter.mjs`), auto-discover. `_shared/lib.mjs` chứa logic dùng chung. |
@@ -123,7 +123,7 @@ Skill chưa được publish của một plugin (vd các skill `data-oltp-*` / `
 | `core` | Baseline mọi plugin phụ thuộc. | `principles`, `git-workflow`, `git-release`, `artifact-templates` |
 | `backend` | Project backend (REST API / service). | `backend-init`, `backend-migrate-architecture`, `backend-migrate-vault-consul` |
 | `frontend` | Project frontend (web app / SPA). | `frontend-init`, `frontend-migrate-architecture` |
-| `data` | Project dữ liệu — CSDL OLTP (`data-oltp-*`) + kho/pipeline OLAP (`data-olap-*`). *(publish một phần: `data-db-migration`; skill OLTP/OLAP còn draft)* | `data-db-migration`, `data-oltp-init`, `data-olap-init` |
+| `data` | Project dữ liệu — CSDL OLTP (`data-oltp-*`) + kho/pipeline OLAP (`data-olap-*`). *(publish một phần: `data-db-migration`; bốn skill còn lại là draft)* | `data-db-migration` (đã publish); `data-init`, `data-oltp-implement`, `data-olap-implement` (draft) |
 | `engineering` | Capability kỹ thuật xuyên suốt (quality gate, spec, phân rã task, diagram, ADR, release notes, convention). | `engineering-quality-gate`, `engineering-spec-writing`, `engineering-spec-backfill`, `engineering-task-breakdown`, `engineering-adr`, `engineering-codebase-onboarding` |
 | `ops` | Maintain server — deploy/release, xử lý sự cố, observability. | `ops-deploy-release`, `ops-incident-troubleshooting`, `ops-observability` |
 
@@ -147,7 +147,7 @@ session chính) mới điều phối và gọi `core:git-workflow` sau checkpoin
 có cấu trúc (kết quả, `file:line`, residual risk); khẳng định "đã chạy / đã pass" luôn kèm
 evidence, hoặc `not_run` + lý do.
 
-### Agent (16)
+### Agent (17)
 
 `mode` trung lập với provider: Claude map `read-only` → `disallowedTools: Edit, Write, NotebookEdit, Agent`
 và `write` → `disallowedTools: Agent`; Codex map `read-only` → `sandbox_mode: "read-only"` và
@@ -161,6 +161,7 @@ và `write` → `disallowedTools: Agent`; Codex map `read-only` → `sandbox_mod
 | `backend-fixer` | backend | write | backend-fix | WF02, WF06, WF09 |
 | `backend-performance-analyst` | backend | write | backend-performance | WF09 |
 | `data-migration-writer` | data | write | data-db-migration | skill data-db-migration |
+| `data-schema-reviewer` | data | read-only | data-db-migration | chưa có workflow (gọi theo yêu cầu) |
 | `frontend-implementer` | frontend | write | frontend-implement | WF01 |
 | `frontend-data-integrator` | frontend | write | frontend-data-integration | WF01 |
 | `frontend-test-writer` | frontend | write | frontend-testing | WF01, WF02, WF06 |

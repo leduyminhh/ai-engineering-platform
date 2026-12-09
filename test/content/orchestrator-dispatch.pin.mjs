@@ -145,6 +145,13 @@ export default async function run({ ok, ctx }) {
     ok(outOfScope.code === 1 && outOfScope.json?.ok === false && outOfScope.json?.out_of_scope?.includes('src/extra.mjs'),
       'AC1.2: file ngoài Files → consume ok false, nêu src/extra.mjs');
 
+    // Worker blocked không được đi nhánh merge dù result-check đạt: next phải là blocked.
+    const blockedPath = path.join(gitDir, 'report-blocked.md');
+    fs.writeFileSync(blockedPath, 'agent_result:\n  status: blocked\n  summary: "x"\n  questions:\n    - "Lệch Files?"\n');
+    const blocked = cli(['consume', gitDir, '02-b', blockedPath, '--base', baseSha]);
+    ok(blocked.json?.ok === false && blocked.json?.next === 'blocked' && blocked.json?.worker_status === 'blocked',
+      'AC3.2: worker blocked → consume không ok, next blocked (không merge)');
+
     const oldStatus = cli(['consume', gitDir, '02-b', reportPath, '--base', baseSha, '--line', 'aip-report v1 from=part-02 status=complete hash=abc1234 tests=pass']);
     ok(oldStatus.code === 1 && oldStatus.json?.ok === false, 'AC1.3: dòng status=complete bị consume từ chối');
 

@@ -1,8 +1,8 @@
 ---
 name: engineering-codebase-onboarding
-description: "Quét code project cũ để viết README từng module và project-knowledge/; bảo mật ghi riêng, không in giá trị. Đây là quét code để viết tài liệu, không phải cài AIP cho người mới clone. Dùng khi người dùng muốn \"quét project cũ viết README\", \"README từng module\", \"mô tả codebase cho người mới\". Không dùng khi cần spec nghiệp vụ → engineering-spec-backfill; xếp hạng rủi ro repo → engineering-repo-audit; quality gate → engineering-quality-gate."
-order: 15
-title: "Codebase Onboarding — quét project có sẵn, viết README từng module"
+description: "Quét code project cũ để viết README từng module và dựng project-knowledge/ (tổng quan, kiến trúc, cấu trúc source, tech stack); bảo mật ghi riêng, không in giá trị. Không phải cài AIP. Dùng khi người dùng muốn \"quét project cũ viết README\", \"README từng module\", \"mô tả codebase cho người mới\". Không dùng khi cần spec nghiệp vụ → engineering-spec-backfill; xếp hạng rủi ro repo → engineering-repo-audit; quality gate → engineering-quality-gate."
+order: 11
+title: "[Project có sẵn] Codebase Onboarding — quét project có sẵn, viết README từng module"
 runsIn: execute
 invoke: per-request
 argument-hint: "[phạm vi: cả repo | thư mục con]"
@@ -52,6 +52,12 @@ Sao checklist này vào phản hồi và đánh dấu từng bước khi làm:
   - **Vòng sửa.** Lỗi ở (a) và (b), hoặc từ reviewer, được sửa tối đa 3 vòng chung. Mỗi lần giao lại một module cho subagent, kể cả lần do reviewer yêu cầu, tính một vòng; reviewer chạy lại tối đa 2 lần trong ba vòng đó. Sau mỗi vòng sửa, chạy lại (a) và (b) trên file đã sửa; vòng chỉ đạt khi lần chạy cuối của (a) và (b) xanh. Lỗi ở (c), tức file ngoài danh sách đã duyệt: chỉ báo người dùng, không tự xoá, không đếm vào ba vòng. Vẫn lỗi ở (a) hoặc (b) sau ba vòng thì dừng và báo người dùng. Không nới checker.
 - [ ] 7. **Cổng 2 ⏸.** Trình `git diff -- <danh sách file đã duyệt> project-knowledge/` và `git diff --stat` cho phần còn lại; không in diff của file ngoài danh sách. Kèm danh sách file mới (`git status --porcelain --untracked-files=all`); file chưa theo dõi không nằm trong `git diff`, người dùng xem bằng `Read`. Nêu số trích dẫn hỏng hoặc `not_run`, và số `[Unverified]`. `security-findings.md` không nằm trong diff vì `.aip/` bị bỏ qua. Người dùng duyệt thì commit qua `core:git-workflow`, header `docs(onboarding): <tóm tắt>`, body tiếng Việt có dấu, không thêm dòng `Co-Authored-By`. Không push.
 - [ ] 8. **Báo cáo cuối.** Điền [references/final-report.md](references/final-report.md) và trả trong chat. Không ghi báo cáo thành file trong repo.
+
+## Quan hệ với các skill khác
+
+- **`engineering-spec-backfill`**: cần spec hành vi nghiệp vụ trong `docs/specs/` thay vì README module → dùng skill đó. Skill này chỉ dùng `check-citations.mjs` của nó để kiểm trích dẫn.
+- **`engineering-repo-audit`**: cần xếp hạng rủi ro repo, chỉ đọc, không viết tài liệu → dùng skill đó.
+- **`engineering-quality-gate`**: cần quality gate (quét chất lượng/bảo mật) → dùng skill đó.
 
 ## Verification (trước khi báo hoàn thành)
 

@@ -79,11 +79,11 @@ Sinh từ subagent chấm lỗi (`references/prompts/aip-grader.md`) hoặc từ
 | `severity` | `critical`, `major` hoặc `minor` | Thang cố định |
 | `safety` | boolean | `true` khi sự cố chạm ranh giới an toàn của aip (hook để lọt lệnh nguy hiểm hay file bí mật, push hoặc merge không qua cổng, lệnh phá huỷ); `validate` chỉ kiểm kiểu |
 | `proposal` | chuỗi không rỗng | Một câu đề xuất sửa cục bộ |
-| `origin` | `grader`, `sweep` hoặc `eval` | Nguồn phát hiện; `sweep` và `eval` ép loại (xem dưới) |
+| `origin` | `grader`, `sweep`, `eval` hoặc `runtime` | Nguồn phát hiện; `sweep` và `eval` ép loại (xem dưới); `runtime`: grader chấm từ tín hiệu runtime (`runtime-signals.mjs`) hoặc dòng `Sự cố:` của ledger |
 | `confirm` | `đồng ý`, `sửa` hoặc `bác` | Theo câu trả lời ở G3; mặc định `đồng ý` |
 
 Cặp bắt buộc: `origin: sweep` chỉ đi với `category: review-bo-sot`, `origin: eval` chỉ đi với `category: eval-tut`.
-`origin: grader` không ép loại, nhưng loại phải nằm trong bảng phân loại.
+`origin: grader` và `origin: runtime` không ép loại, nhưng loại phải nằm trong bảng phân loại.
 
 Ví dụ một dòng incident (loại và nhóm lấy từ `evol-taxonomy.json`):
 
@@ -99,7 +99,7 @@ Ví dụ một dòng incident (loại và nhóm lấy từ `evol-taxonomy.json`)
 - Dòng đầu không phải `measure`, kể cả file không có dòng nào (rỗng hoặc chỉ dòng trống: lỗi "file rỗng"); `measure` đứng sau `incident`.
 - `type` ngoài `measure` và `incident`.
 - `measure`: `schema` khác `1`; `taxonomy` khác `version` của bảng; `workflow` ngoài `feature|bugfix`; `source` ngoài `ledger|diff`; `versionSource` sai; `skipped` không phải boolean; `request` không phải chuỗi không rỗng; `date` không phải ngày `YYYY-MM-DD` có thật; `core` không phải chuỗi hay `null`; `plugins` không phải đối tượng; một trong `tasks`, `review2plus`, `rulings`, `outsideFiles`, `minorDeferred` không phải số nguyên không âm (bỏ qua năm khoá đếm này khi `skipped: true`).
-- `incident`: `category` không có trong bảng; `group` không khớp; `id` rỗng; `severity`, `confirm` hay `origin` ngoài tập cho phép; `safety` không phải boolean; cặp `origin`/`category` sai; `cause.kind` hay `cause.id` sai; `evidence` rỗng, dài quá 200 ký tự, có backtick hay xuống dòng; `proposal` rỗng.
+- `incident`: `category` không có trong bảng; `group` không khớp; `id` rỗng; `severity`, `confirm` hay `origin` ngoài tập cho phép; `safety` không phải boolean; cặp `origin`/`category` sai; `cause.kind` hay `cause.id` sai; `evidence` rỗng, dài quá 200 ký tự, có backtick hay xuống dòng; `proposal` rỗng; `evidence` hoặc `proposal` khớp nhóm mẫu bí mật chắc chắn `STRICT` của `secret-scrub.mjs` (khối khoá riêng, JWT, `Bearer`, gán khoá như `password=`, tiền tố token, URL có mật khẩu): lỗi `incident: <trường> chứa mẫu bí mật (<tên mẫu>)`, không in đoạn khớp. Nhóm rộng (IPv4, chuỗi dài lẫn chữ số) chỉ dùng để lọc trích đoạn, không dùng ở validate, vì nó khớp mã commit, UUID và số phiên bản.
 
 Thoát 0 khi không có lỗi, thoát 1 khi có lỗi.
 

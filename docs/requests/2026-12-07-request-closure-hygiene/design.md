@@ -177,7 +177,7 @@ Chép từ ledger (`ledger.mjs <plan.md> --rulings`); ledger git-ignore nên m�
 ## Minor còn mở
 - nit comment "what" ở `strayRequestFiles` và helper `mk` của test W27 — task 3 (đã sửa ffe64dbb)
 - `finish.md` và `docs-conventions.md` mô tả W25 thiếu điều kiện blob HEAD có đúng dòng Trạng thái và W26 chưa nêu trường hợp `mergedInto` — task 6 (đã sửa ffe64dbb)
-- `finish.md` bước 1 chưa nói rõ chép minor có bắt buộc không và nguồn hash của "đã sửa"; `docs-conventions.md` dòng 3 còn nói "Moved verbatim" — task 6
+- `finish.md` bước 1 chưa nói rõ chép minor có bắt buộc không và nguồn hash của "đã sửa"; `docs-conventions.md` dòng 3 còn nói "Moved verbatim" — task 6 (đã sửa ffe64dbb)
 - `CLAUDE.md` mô tả W25 rộng hơn mã (mã chỉ so dòng Trạng thái của `design.md` ở HEAD) — task 7 (đã sửa ffe64dbb)
 - `artifact-templates/SKILL.md` thiếu biến thể PR nhánh của W25 và chưa liệt kê danh sách file giữ của W27 — task 7 (đã sửa ffe64dbb)
 - `README.md`/`README_VI.md` còn nói W1–W24 — task 7 (đã sửa 0cadc121)

@@ -4,11 +4,13 @@
 // Dòng có `chạy lại: `lệnh`` truyền trong nháy đơn: nháy kép làm bash thay backtick bằng kết quả lệnh, ledger mất lệnh.
 // <plan.md | requestDir> --rulings — chỉ đọc: in mọi dòng Ruling: của request (root và part) kèm cờ và lệnh chạy lại; exit 0 kể cả khi có cờ.
 // <plan.md | requestDir> --minors — chỉ đọc: in mọi dòng 'minor (deferred):' của request (root trước, part theo tên); không có thì in (không có minor hoãn).
+// <plan.md | requestDir> --incidents — chỉ đọc: in mọi dòng 'Sự cố:' của request (root trước, part theo tên), cờ 'thiếu phần' khi chưa đủ ba phần; không có thì in (không có Sự cố).
 // Chỉ dùng built-in của Node để chạy được ở project đích mà không cài thêm gì.
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { resolveWorkspace, workspaceDirs } from './workspace.mjs';
+import { scrub } from './secret-scrub.mjs';
 import { extractTask, effectiveTdd, taskField } from './task-brief.mjs';
 
 const DONE_RE = /^Plan: complete\s*$/m;
@@ -158,6 +160,20 @@ function listMinors(planArg, deps) {
   return out.length ? out.join('\n') : '(không có minor hoãn)';
 }
 
+const INCIDENT_PREFIX = 'Sự cố:';
+
+// Ledger ghi tay có thể ở dạng NFD (gõ từ macOS hay IME khác): so và in sau khi chuẩn hoá NFC.
+function listIncidents(planArg, deps) {
+  const out = [];
+  for (const [part, raw] of ledgerLines(planArg, deps)) {
+    const l = raw.normalize('NFC');
+    if (!l.startsWith(INCIDENT_PREFIX)) continue;
+    out.push(`- [${part}] ${scrub(l)}`);
+    if (l.slice(INCIDENT_PREFIX.length).split(' — ').length < 3) out.push('  cờ: thiếu phần');
+  }
+  return out.length ? out.join('\n') : '(không có Sự cố)';
+}
+
 // Đọc plan trực tiếp, không qua resolveWorkspace, để dòng bị từ chối không tạo thư mục .aip; plan không đọc được hay không có task thì không có ctx.
 function taskCtx(planArg, line) {
   const n = line.match(/^Task (\d+): complete\b/i)?.[1];
@@ -171,14 +187,15 @@ function taskCtx(planArg, line) {
 
 export function main(argv, deps) {
   const [planArg, line] = argv;
-  const usage = 'Cách dùng: ledger.mjs <plan.md|requestDir> "<dòng>" | ledger.mjs <plan.md|requestDir> --rulings | ledger.mjs <plan.md|requestDir> --minors';
-  // Rẽ trước mọi kiểm dòng và trước ledgerFile: "--rulings" và "--minors" không bao giờ được ghi thành dòng ledger.
-  if (planArg === '--rulings' || planArg === '--minors') {
+  const usage = 'Cách dùng: ledger.mjs <plan.md|requestDir> "<dòng>" | ledger.mjs <plan.md|requestDir> --rulings | ledger.mjs <plan.md|requestDir> --minors | ledger.mjs <plan.md|requestDir> --incidents';
+  const readers = { '--rulings': listRulings, '--minors': listMinors, '--incidents': listIncidents };
+  // Rẽ trước mọi kiểm dòng và trước ledgerFile: cờ đọc không bao giờ được ghi thành dòng ledger.
+  if (Object.hasOwn(readers, planArg)) {
     console.error(usage);
     return 2;
   }
-  if (line === '--rulings' || line === '--minors') {
-    console.log((line === '--rulings' ? listRulings : listMinors)(planArg, deps));
+  if (Object.hasOwn(readers, line)) {
+    console.log(readers[line](planArg, deps));
     return 0;
   }
   if (!planArg || line === undefined) {

@@ -36,7 +36,7 @@ nói rõ bỏ qua một skill thì bỏ qua; không tự suy ra điều đó t�
 |---|---|
 | "Chỉ là câu hỏi nhỏ" | Câu hỏi cũng là một việc. Kiểm skill trước. |
 | "Để tôi đọc code trước đã" | Skill chỉ cách đọc. Gọi trước, đọc sau. |
-| "Test đỏ rõ ràng, sửa luôn" | Lỗi chưa rõ nguyên nhân: chỉ cần điều tra thì `engineering-debugging`, cần sửa thì `workflow-bugfix` (khi đã cài). Không đoán rồi sửa. |
+| "Test đỏ rõ ràng, sửa luôn" | Lỗi chưa rõ nguyên nhân, khi đã cài: chỉ cần điều tra thì `engineering-debugging`, cần sửa thì `workflow-bugfix`. Không đoán rồi sửa. |
 | "Tôi nhớ skill này rồi" | Skill có thể đã đổi. Đọc bản hiện tại. |
 | "Việc này nhỏ, skill quá nặng" | Skill tự nêu lối tắt cho việc nhỏ (vd cỡ "thay đổi nhỏ" của `workflow-feature`). Không tự cắt. |
 | "Cần thêm ngữ cảnh rồi mới chọn" | Chọn skill trước; skill nói cách thu ngữ cảnh. |

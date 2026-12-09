@@ -112,6 +112,17 @@ try {
   } finally { fs.rmSync(r, { recursive: true, force: true }); }
 }
 
+// AC2.2: mục Minor còn mở đếm theo openMinors: "Đã sửa" viết hoa, dấu chấm cuối và dòng gập là xong; chữ "đã sửa" trong mô tả, thiếu hash hoặc hash ngắn là mở
+{
+  const r = tmp();
+  try {
+    const minors = '## Minor còn mở\n- a (đã sửa abc1234)\n- b (Đã sửa abc1234)\n- c (đã sửa abc1234).\n- d có chữ đã sửa trong mô tả\n- e (đã sửa ở bước gộp)\n- f (đã sửa abc12)\n- h dòng gập\n  tiếp (đã sửa abc1234)\n';
+    req(r, '2026-12-03-minors', { 'design.md': design('merged abc1234', minors) });
+    const m = build(r).action.filter((a) => a.kind === 'Minor còn mở');
+    ok(m.length === 1 && /^3 /.test(m[0].todo), `AC2.2: ba minor chưa xử lý (d, e, f) (nhận ${JSON.stringify(m.map((a) => a.todo))})`);
+  } finally { fs.rmSync(r, { recursive: true, force: true }); }
+}
+
 // Focus 4: request chỉ có brief.md hoặc thư mục rỗng không ném lỗi, đều là Thiếu trạng thái; brief có dòng Trạng thái hợp lệ thì dùng
 {
   const r = tmp();

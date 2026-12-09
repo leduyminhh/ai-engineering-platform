@@ -40,7 +40,7 @@ Các mục đánh dấu **[quyết định của agent]** là lựa chọn agent
 7. **Root kiểm lại mỗi part trước khi merge.** `git diff --name-only <base>..HEAD` phải là tập con của `**Files:**` của part; root chạy lệnh kiểm của task; root tự lấy `hash` bằng `git rev-parse`, không tin `hash` và `tests` trong báo cáo. Sau đó `merge --no-ff` vào `feature/<slug>`. Mục này mở rộng bước "Đối chiếu sau commit" hiện chỉ áp cho task cỡ Nhỏ.
 8. **Chi phí và vòng lặp.** Vòng sửa tối đa 3 lần mỗi task (đã có ở `task-loop.md`, mục "Breaker và `Ruling:`"); hết vòng thì root phán `Ruling:` hoặc hỏi người dùng, không chạy vòng 4 và không dùng `max_attempts`. Cờ `--max-turns`, `--max-budget-usd`, `--allowedTools` chỉ áp cho worker chạy qua `claude -p`. Worker trong phiên không có cap chi phí do aip đo; giới hạn của họ là phạm vi brief và 3 vòng sửa. **[Inference] dựa trên schema công cụ hiện tại.**
 9. **Trạng thái nằm trong file.** Nguồn sự thật: `.aip/runs/<request>/root/progress.md` và cột Trạng thái của Bảng part. Root ghi trạng thái part (`đang làm`, `merged <hash>`) rồi commit, theo quy tắc sẵn có của `task-loop.md` bước 5. Handoff ghi ở `.aip/runs/<request>/root/handoff.md`, không ở `docs/requests/<request>/`, vì `check-request` cảnh báo W27 với file làm việc trong thư mục request dated từ 2026-12-07. [Inference] Hook SessionStart tự nhận `handoff.md` đã được git theo dõi, hoặc đường dẫn khai trong `handoffPath`; file ở `.aip/` không được git theo dõi nên cần khai `handoffPath`, hoặc dựa vào `ledgerInject`, vốn đã nạp đuôi ledger.
-10. **Cổng người duyệt.** Chỉ dừng ở: duyệt design, duyệt plan, part vướng loại "người dùng" của `task-loop.md`, và trước push. Merge local part vào `feature/<slug>` được duyệt bởi câu trả lời chọn chế độ, theo quy tắc `partRunner` hiện có. Không push.
+10. **Cổng người duyệt.** Chỉ dừng ở: duyệt design, duyệt plan, part vướng loại "người dùng" của `task-loop.md`, và G3 kết thúc nhánh (`finish.md`). Merge local part vào `feature/<slug>` được duyệt bởi câu trả lời chọn chế độ, theo quy tắc `partRunner` hiện có. Không push.
 11. **Ràng buộc của phiên part.** Với worker `session`, root đi tiếp sau khi phiên part báo kết quả chỉ khi chuỗi `<side-sessions-event>` đến; nếu không, người dùng phải nhắn. Đây là hệ quả của ADR-0006 [Unverified]. Với worker `subagent`, root nhận thông báo khi worker nền kết thúc (theo mô tả của công cụ Agent [Inference]).
 
 ## Tiêu chí chấp nhận
@@ -54,7 +54,7 @@ Các mục đánh dấu **[quyết định của agent]** là lựa chọn agent
 - [ ] **AC3.2** — Given một task đã dùng hết 3 vòng sửa, When cần vòng thứ 4, Then root ghi `Blocked:` vào ledger của part và hỏi người dùng; không chạy vòng 4 và không dùng `max_attempts`.
 - [ ] **AC4.1** — Given root bị compact hoặc phiên mới mở, When root tiếp tục, Then root xác định part kế (Phụ thuộc đã `merged`, bản thân chưa `merged`, không `bỏ`) chỉ từ design.md và ledger, không cần hội thoại cũ.
 - [ ] **AC4.2** — Given root cần handoff, When ghi, Then file nằm ở `.aip/runs/<request>/root/handoff.md` và `check-request` không báo W27 cho thư mục request.
-- [ ] **AC5.1** — Given một lần chạy không có part vướng, When root xử lý các part, Then root chỉ dừng ở cổng design, cổng plan và trước push; giữa hai part không hỏi người dùng. Kiểm bằng nhật ký lần chạy thử (xem Kiểm thử), không có test tự động.
+- [ ] **AC5.1** — Given một lần chạy không có part vướng, When root xử lý các part, Then root chỉ dừng ở cổng design, cổng plan, part vướng và G3 kết thúc nhánh; giữa hai part không hỏi người dùng. Kiểm bằng nhật ký lần chạy thử (xem Kiểm thử), không có test tự động.
 - [ ] **AC5.2** — Given mọi part đã xong, When root kết thúc nhánh, Then root không push và không merge vào nhánh gốc khi chưa có xác nhận của người dùng; mỗi part merge vào `feature/<slug>` bằng `--no-ff`.
 
 ## Thiết kế
@@ -91,7 +91,7 @@ Ghi chú: nhóm A (02 và 03) ghi tập file rời nhau: 02 chỉ ghi `core/skil
 
 ## Ảnh hưởng spec
 
-- workflows: thêm R34
+- workflows: thêm R36 (R29 đổi `complete` thành `completed`)
 
 ## Ngoài phạm vi và anti-goal
 

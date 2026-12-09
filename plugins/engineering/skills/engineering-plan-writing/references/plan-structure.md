@@ -51,18 +51,8 @@ của `self-review.md`); file thiếu ở đây làm implementer dừng `blocked
 
 `**Kind:**` thuộc tập đóng `BE`, `FE-UI`, `FE-INT`, `E2E`, `DB`, `CT`, `DOCS`, `TOOLING`, khớp lát dọc
 `CT→DB→BE→FE-UI→FE-INT→E2E` của `engineering-task-breakdown`. `check-request.mjs` cảnh báo W17 khi task thiếu kind,
-W18 khi kind ngoài tập, W24 khi task FE-UI thiếu `**UI dùng:**` (mục "Trường UI dùng"). Kind quyết định chuỗi agent:
-
-| Kind | Chuỗi agent |
-|---|---|
-| `BE` | `backend-implementer` (TDD mặc định) → `backend-reviewer` |
-| `FE-UI` | `frontend-implementer` → `frontend-test-writer` → `frontend-reviewer` |
-| `FE-INT` | `frontend-data-integrator` → `frontend-reviewer` |
-| `E2E` | `frontend-e2e-test-writer` → `frontend-reviewer` |
-| `DB` | `data-migration-writer` → `backend-reviewer` |
-| `CT` | `backend-implementer` (skill `backend-api-contract`) → `backend-reviewer` |
-| `DOCS` | `general-purpose` (`model: haiku`) → `general-purpose` |
-| `TOOLING` | session chính tự làm, review bằng `general-purpose` |
+W18 khi kind ngoài tập, W24 khi task FE-UI thiếu `**UI dùng:**` (mục "Trường UI dùng"). Kind quyết định chuỗi agent theo
+bảng ở `references/kinds.md` của skill `plan-execution` (bản cài plugin: `core:plan-execution`).
 
 Task trộn hai phía (vd BE + FE-UI) → tách thành hai task, mỗi task một kind.
 

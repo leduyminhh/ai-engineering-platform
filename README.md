@@ -103,7 +103,7 @@ npx ai-engineering-platform install --provider all --yes
 | Path | Owns |
 | --- | --- |
 | `plugins/` | Canonical capability source: `<id>/.manifest.json` + `shared/principles.md` + `skills/<skill>/SKILL.md`, plus `_marketplace.json` and `_cowork.json`. |
-| `core/` | Shared baseline: `agents/AGENTS.template.md`, `principles/`, the shared `skills/git-workflow/`, `skills/git-release/`, `skills/plan-execution/` (task-loop protocol, 3 Node scripts), `skills/using-aip/`, `skills/git-worktree/`, `skills/aip-status/` (the `aip status` progress page), `skills/brainstorming/` (brainstorm into a routed `brief.md`; `scripts/route.mjs`) and `skills/artifact-templates/` (the 13 artifact templates, incl. `spec` for living specs in `docs/specs/` and `specs-readme` for its entry point `docs/specs/README.md`; `check-request.mjs` warns W1–W28, where W23 flags a design that says "Không ảnh hưởng" while the repo has no `docs/specs/<capability>/spec.md` yet, and W24 flags a `**Kind:** FE-UI` task with an empty or missing `**UI dùng:**` line, W25 an `in-progress` request whose branch is already in HEAD, W26 an ADR still Proposed on a merged request, and W27 working files left in a request folder, and W28 a merged request dated 2026-12-08 or later that has no `evol.jsonl`) recipes, and the safety `hooks/` (plugin-mode only). |
+| `core/` | Shared baseline: `agents/AGENTS.template.md`, `principles/`, the shared `skills/git-workflow/`, `skills/git-release/`, `skills/plan-execution/` (task-loop protocol, 3 Node scripts), `skills/using-aip/`, `skills/git-worktree/`, `skills/aip-status/` (the `aip status` progress page), `skills/brainstorming/` (brainstorm into a routed `brief.md`; `scripts/route.mjs`) and `skills/artifact-templates/` (the 13 artifact templates, incl. `spec` for living specs in `docs/specs/` and `specs-readme` for its entry point `docs/specs/README.md`; `check-request.mjs` warns W1–W29, where W23 flags a design that says "Không ảnh hưởng" while the repo has no `docs/specs/<capability>/spec.md` yet, and W24 flags a `**Kind:** FE-UI` task with an empty or missing `**UI dùng:**` line, W25 an `in-progress` request whose branch is already in HEAD, W26 an ADR still Proposed on a merged request, and W27 working files left in a request folder, and W28 a merged request dated 2026-12-08 or later that has no `evol.jsonl`, W29 such a request with an open item in `## Minor còn mở`) recipes, and the safety `hooks/` (plugin-mode only). |
 | `evals/` | `claude plugin eval` cases per plugin (manual run; not shipped; `npm test` checks structure only). |
 | `templates/` | `init/` project scaffold (dropped by `*-init` skills); `project-knowledge/`, `docs/requests/_TEMPLATE/`, `docs/decisions/_TEMPLATE.md`, `docs/specs/_TEMPLATE.md` and `docs/specs/README.md` are generated from `core/skills/artifact-templates/`. |
 | `adapters/` | Per-provider projection (`<provider>/adapter.mjs`), auto-discovered. `_shared/lib.mjs` holds the cross-tool logic. |
@@ -128,7 +128,7 @@ published (e.g. the `data-oltp-*` / `data-olap-*` skills) stay drafts, installab
 | `core` | Shared baseline every plugin depends on. | `principles`, `git-workflow`, `git-release`, `artifact-templates` |
 | `backend` | Backend (REST API / service) project. | `backend-init`, `backend-migrate-architecture`, `backend-migrate-vault-consul` |
 | `frontend` | Frontend (web app / SPA) project. | `frontend-init`, `frontend-migrate-architecture` |
-| `data` | Data project — OLTP DB (`data-oltp-*`) + OLAP warehouse/pipeline (`data-olap-*`). *(partly published: `data-db-migration`; OLTP/OLAP skills still draft)* | `data-db-migration`, `data-oltp-init`, `data-olap-init` |
+| `data` | Data project — OLTP DB (`data-oltp-*`) + OLAP warehouse/pipeline (`data-olap-*`). *(partly published: `data-db-migration`; the other four are draft)* | `data-db-migration` (published); `data-init`, `data-oltp-implement`, `data-olap-implement` (draft) |
 | `engineering` | Cross-cutting engineering capabilities (quality gate, spec, task breakdown, diagram, ADR, release notes, convention). | `engineering-quality-gate`, `engineering-spec-writing`, `engineering-spec-backfill`, `engineering-task-breakdown`, `engineering-adr`, `engineering-codebase-onboarding` |
 | `ops` | Server maintenance — deploy/release, incident triage, observability. | `ops-deploy-release`, `ops-incident-troubleshooting`, `ops-observability` |
 
@@ -153,7 +153,7 @@ workflow (running in the main session) orchestrates and calls `core:git-workflow
 checkpoint. Every agent report is structured (result, `file:line`, residual risk); a claim
 of "ran / passed" always carries evidence, or `not_run` + reason.
 
-### Agents (16)
+### Agents (17)
 
 `mode` is provider-neutral: Claude maps `read-only` → `disallowedTools: Edit, Write, NotebookEdit, Agent`
 and `write` → `disallowedTools: Agent`; Codex maps `read-only` → `sandbox_mode: "read-only"` and
@@ -167,6 +167,7 @@ and `write` → `disallowedTools: Agent`; Codex maps `read-only` → `sandbox_mo
 | `backend-fixer` | backend | write | backend-fix | WF02, WF06, WF09 |
 | `backend-performance-analyst` | backend | write | backend-performance | WF09 |
 | `data-migration-writer` | data | write | data-db-migration | skill data-db-migration |
+| `data-schema-reviewer` | data | read-only | data-db-migration | none yet (review by request) |
 | `frontend-implementer` | frontend | write | frontend-implement | WF01 |
 | `frontend-data-integrator` | frontend | write | frontend-data-integration | WF01 |
 | `frontend-test-writer` | frontend | write | frontend-testing | WF01, WF02, WF06 |
