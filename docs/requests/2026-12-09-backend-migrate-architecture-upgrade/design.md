@@ -1,6 +1,6 @@
 # Thiết kế: Nâng cấp skill `backend-migrate-architecture`
 - Ngày: 2026-12-09
-- Trạng thái: approved — người dùng duyệt ngày 2026-12-09 (7 câu mở đã chốt; câu 8–10 từ builder check làm theo phương án đề xuất, người dùng xem lại ở bước duyệt plan); đã thực thi 16 task trên nhánh `claude/be-migrate-arch-1efd7e`, chờ duyệt diff G3 (backend 1.19.1)
+- Trạng thái: merged 20977825 — nâng cấp backend-migrate-architecture (backend 1.19.2), merge local vào master 2026-12-09, chưa push
 - Requirement: không có
 
 ## Vấn đề và lý do
