@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Công cụ cho skill backend-migrate-architecture và backend-init: kiểm và xuất structure.json, ghi khối giữa marker.
 // Chỉ dùng built-in của Node để chạy được ở project đích; không import cli/lib/* (file này được chép nguyên vào project).
-// Dùng: structure-tool.mjs <check-structure|markdown|write-block> … (exit 0 xong, 1 vi phạm, 2 sai đối số).
+// Dùng: structure-tool.mjs <check-structure|markdown|check-scan|check-mapping|render|write-block> … (exit 0 xong, 1 vi phạm, 2 sai đối số).
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -61,7 +61,7 @@ export function checkStructure(s) {
     names.add(n.name);
     if (n.kind === 'module' && Array.isArray(n.children)) for (const c of n.children) if (c && typeof c.name === 'string') names.add(c.name);
   }
-  for (const layer of ROOT_LAYERS[s.arch] || []) {
+  for (const layer of Object.hasOwn(ROOT_LAYERS, s.arch) ? ROOT_LAYERS[s.arch] : []) {
     if (!names.has(layer)) warnings.push(`thiếu tầng gốc chuẩn "${layer}" của ${s.arch}`);
   }
   return { errors, warnings };
@@ -152,6 +152,7 @@ export function fromJson(text) {
 
 export function writeBlock(file, blockName, text) {
   if (!/^[a-z][a-z0-9-]*$/.test(blockName)) throw new Error(`tên khối không hợp lệ: ${blockName}`);
+  if (/<!--\s*aip:[a-z0-9-]+\s+(?:begin|end)\s*-->/.test(text)) throw new Error('nội dung khối chứa marker aip, từ chối để không làm hỏng khối');
   const begin = `<!-- aip:${blockName} begin -->`;
   const end = `<!-- aip:${blockName} end -->`;
   const block = `${begin}\n${text.replace(/\r\n/g, '\n').replace(/\n+$/, '')}\n${end}`;
@@ -343,7 +344,7 @@ const COMMANDS = {
 
 function main(argv) {
   const [cmd, ...args] = argv;
-  const run = COMMANDS[cmd];
+  const run = Object.hasOwn(COMMANDS, cmd) ? COMMANDS[cmd] : undefined;
   if (!run) {
     process.stderr.write(`dùng: structure-tool.mjs <${Object.keys(COMMANDS).join('|')}> …\n`);
     return 2;

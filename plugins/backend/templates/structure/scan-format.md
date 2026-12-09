@@ -45,6 +45,7 @@ Bạn chỉ đọc: không ghi, không sửa, không commit. Không đọc .env,
 Mỗi lệnh Bash một lần gọi, không nối bằng &&. Dùng Glob/Grep trước, Read khi cần chi tiết.
 Cạnh phụ thuộc giữa package: đếm import, nêu một dòng import làm bằng chứng kèm file:dòng thật.
 Điều không chắc ghi vào "Điểm không chắc" kèm nhãn [Inference] hoặc [Unverified]; không đoán đường dẫn.
+Route HTTP, annotation và kiểu MIME không đặt trong dấu backtick (công cụ coi chuỗi có "/" là đường dẫn); cần nêu thì viết kèm động từ và khoảng trắng, ví dụ GET /invoices.
 ```
 
 ## Kiểm và leo thang
@@ -55,6 +56,7 @@ Hai kiểm quyết định "sai": (1) `check-scan` exit 1; (2) session chính l�
 |---|---|
 | `haiku` sai một lần | Quét lại bằng `model: "sonnet"` |
 | `sonnet` sai hai lần | Quét lại bằng `model: "opus"` |
+| `opus` vẫn sai | Dừng: đưa `scan.md` và lỗi `check-scan` cho người dùng quyết, không quét lại thêm |
 | `Agent` trả 404 với alias model | Bỏ trống `model`, ghi việc này vào "Điểm không chắc" |
 | Môi trường không có `Agent` hoặc không chọn được model | Session chính tự quét theo khuôn, ghi dòng đó vào "Điểm không chắc" |
 

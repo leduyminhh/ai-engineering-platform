@@ -83,7 +83,7 @@ nào trong 4 chuẩn (heuristic chi tiết: `references/migration-heuristic.md`)
 chiếu ADR chốt kiến trúc; nếu tài liệu lệch code, BÁO trước khi tiếp.
 
 `mode: greenfield` (không có file `.java`/`.py` nghiệp vụ ngoài `test/`, `package-info.java`,
-`__init__.py` rỗng; xác nhận bằng một `Glob`): DỪNG, nêu `backend-init` là bước kế, không ghi
+`__init__.py` rỗng; xác nhận bằng một `Glob`): DỪNG, đề nghị người dùng gõ `/backend:backend-init` (plugin) hoặc `/backend-init` (skills) làm bước kế, không ghi
 gì dưới `src/`. Đã có `project-knowledge/structure.json` mà vẫn không có file nguồn thì vẫn là
 greenfield, ghi thêm một dòng ở "Điểm không chắc".
 
@@ -153,7 +153,8 @@ THỰC SỰ thành hình (không chỉ "đúng thư mục"):
 - **Python:** thêm contract import-linter theo `structure/rules/python/` (chọn theo kiểu đích;
   đổi `myapp` thành `basePackage`), chạy `lint-imports`.
 Đỏ (còn vi phạm) → kiến trúc CHƯA thành hình, quay lại bước 7 sửa, cũng tối đa 3 vòng mỗi lô
-rồi dừng và báo. Test/contract này ở lại repo làm gate thường trực.
+rồi dừng và báo. Test/contract này ở lại repo làm gate thường trực. Kiểu đích `layered` chưa có
+rule ở `structure/rules/`: ghi `not_run` kèm lý do và hỏi người dùng có muốn viết rule tay không.
 
 ### 9. Hồi quy toàn bộ + cập nhật nguồn sự thật — CỔNG G5
 - Chạy FULL suite + lint + build lại, SO với baseline bước 1 (số pass/fail, lệnh THẬT). Có
