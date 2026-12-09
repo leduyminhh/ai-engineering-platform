@@ -53,4 +53,29 @@ export default async function run({ ok, ctx }) {
     const rel = slice(tdd, '## Quan hệ với các skill khác', '## Verification');
     ok(/gọi trực tiếp/.test(rel) && /gate Kiểm thử/.test(rel) && /không hỏi/.test(rel), 'AC1.5: engineering-tdd Quan hệ: gọi trực tiếp thì viết test, không hỏi gate Kiểm thử');
   }
+
+  // Task 6, AC3.3, AC4.1, AC4.2: prompt giao việc, review và kinds.md của plan-execution
+  {
+    const PE = ['core', 'skills', 'plan-execution', 'references'];
+    const impl = read(...PE, 'prompts', 'implementer.md');
+    const step3 = impl.slice(impl.indexOf('3. Task TDD'), impl.indexOf('4. Test phủ AC'));
+    ok(step3.includes('không viết test') && step3.includes('không tạo file test') && step3.includes('bỏ step viết test'),
+      'AC4.2: implementer.md mục 3 có nhánh "không viết test": không tạo file test, bỏ step viết test của brief');
+    ok(/^Kiểm thử:/m.test(impl), 'AC4.2: implementer.md có dòng "Kiểm thử:" trong prompt giao việc');
+    ok(impl.includes('mặc định của kind: BE là `có`'), 'AC3.3: implementer.md giữ nhánh mặc định theo kind (pin 31)');
+
+    const review = read(...PE, 'prompts', 'task-review.md');
+    ok(review.includes('không viết test') && review.includes('không xếp `major`'), 'AC4.2: task-review.md: không viết test thì thiếu test không xếp `major`');
+    const fin = read(...PE, 'prompts', 'final-review.md');
+    ok(fin.includes('không viết test') && fin.includes('mỗi AC ≥ 1 test') && fin.includes('không có test mới theo gate Kiểm thử'),
+      'AC4.2: final-review.md miễn gate "mỗi AC ≥ 1 test" và ghi remaining_risks "không có test mới theo gate Kiểm thử"');
+
+    const kinds = read(...PE, 'kinds.md');
+    const feInt = kinds.split('\n').find((l) => l.startsWith('| `FE-INT`')) ?? '';
+    ok(feInt.includes('TDD khi hiệu lực `có`'), 'AC4.1: kinds.md: FE-INT "TDD khi hiệu lực `có`"');
+    ok(kinds.includes('logic client'), 'AC4.1: kinds.md định nghĩa FE-INT gồm logic client');
+    ok(/không viết test[^\n]*`FE-UI`[^\n]*`frontend-implementer` → `frontend-reviewer`|`FE-UI`[^\n]*không viết test[^\n]*`frontend-implementer` → `frontend-reviewer`/.test(kinds),
+      'AC4.1: kinds.md: chế độ không viết test, FE-UI = frontend-implementer → frontend-reviewer');
+    ok(read('plugins', 'frontend', 'agents', 'frontend-implementer.md').includes('không cần `tdd`'), 'AC3.3: frontend-implementer.md vẫn nêu "không cần `tdd`"');
+  }
 }
