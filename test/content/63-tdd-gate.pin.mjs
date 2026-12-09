@@ -152,4 +152,29 @@ export default async function run({ ok, ctx }) {
     ok(read('plugins', 'frontend', 'agents', 'frontend-implementer.md').includes('không cần `tdd`') && !read('plugins', 'frontend', 'agents', 'frontend-test-writer.md').includes('tdd.red'),
       'AC3.3: frontend-implementer vẫn "không cần `tdd`", frontend-test-writer không nhận nhánh tdd (FE-UI giữ chuỗi cũ)');
   }
+
+  // Task 10, AC1.1, AC1.2, AC1.3, AC4.2, AC6.2: workflow-feature hỏi câu Kiểm thử, bugfix không đụng
+  {
+    const WF = ['workflows', 'feature'];
+    const wf = read(...WF, 'WORKFLOW.md');
+    const slice = (t, from, to) => { const a = t.indexOf(from); const b = t.indexOf(to, a + from.length); return a < 0 ? '' : t.slice(a, b < 0 ? undefined : b); };
+    const step2 = slice(wf, '### Bước 2', '### Bước 3');
+    ok(step2.includes('Kiểm thử'), 'AC1.1: WORKFLOW.md Bước 2 nhắc câu Kiểm thử trong tin nhắn gom');
+    const gate5 = slice(wf, '### Bước 5', '### Bước 6').split('\n').find((l) => l.startsWith('- **Gate:**')) ?? '';
+    ok(gate5.includes('mỗi AC ≥ 1 test') && gate5.includes('không viết test'), 'AC4.2: WORKFLOW.md Bước 5 Gate: "mỗi AC ≥ 1 test" miễn khi plan không viết test');
+
+    const clarify = read(...WF, 'references', 'clarify.md');
+    ok(clarify.includes('câu Kiểm thử') && clarify.includes('`TDD (Recommended)`') && clarify.includes('`Không viết test`') && clarify.includes('`Other`'), 'AC1.1: clarify.md mô tả câu Kiểm thử với TDD (Recommended), Không viết test, Other');
+    ok(/quality-bar\.md[^\n]*(đã có|đã tồn tại)[^\n]*(vẫn hỏi|vẫn có)|(vẫn hỏi|vẫn có)[^\n]*quality-bar\.md/.test(clarify), 'AC1.1: clarify.md: câu Kiểm thử vẫn hỏi kể cả khi quality-bar.md đã có');
+    ok(/rõ và nhỏ[^\n]*không hỏi[^\n]*Kiểm thử|Kiểm thử[^\n]*rõ và nhỏ/.test(clarify), 'AC1.3: clarify.md: việc rõ và nhỏ không hỏi câu Kiểm thử');
+    ok(/`Kiểm thử:`[^\n]*`requirement\.md`|`requirement\.md`[^\n]*`Kiểm thử:`/.test(clarify), 'AC1.1: clarify.md: thay đổi nhỏ ghi dòng `Kiểm thử:` vào requirement.md');
+
+    const loop = read(...WF, 'references', 'task-loop.md');
+    ok(/`FE-INT`[^\n]*TDD[^\n]*hiệu lực/.test(loop) || /TDD hiệu lực[^\n]*`FE-INT`/.test(loop), 'AC4.2: workflow task-loop.md nêu FE-INT làm TDD khi hiệu lực `có`');
+    ok(/Kiểm thử[^\n]*không viết test[^\n]*frontend-test-writer|không viết test[^\n]*bỏ[^\n]*frontend-test-writer/.test(loop), 'AC4.2: workflow task-loop.md nêu chuỗi không viết test (bỏ frontend-test-writer)');
+
+    const bugfixFiles = (d) => fs.readdirSync(path.join(REPO_ROOT, d), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? bugfixFiles(`${d}/${e.name}`) : [`${d}/${e.name}`]));
+    const mentions = bugfixFiles('workflows/bugfix').filter((f) => /gate Kiểm thử/i.test(fs.readFileSync(path.join(REPO_ROOT, f), 'utf8')));
+    ok(mentions.length === 0, `AC1.3: workflows/bugfix/ không nhắc "gate Kiểm thử" (${mentions.join(', ') || 'sạch'})`);
+  }
 }
