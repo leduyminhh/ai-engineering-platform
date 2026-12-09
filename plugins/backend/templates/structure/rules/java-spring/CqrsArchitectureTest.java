@@ -31,7 +31,9 @@ class CqrsArchitectureTest {
 
     // Mọi *Mapper (MapStruct phía ghi, RowMapper phía đọc) đều phải ở infrastructure, không lọt vào domain/application.
     @ArchTest
+    // Khung rỗng chưa có lớp nào khớp; ArchUnit 1.x mặc định coi rule không kiểm được lớp nào là đỏ.
     static final ArchRule mapperChiONgoai = classes()
             .that().haveSimpleNameEndingWith("Mapper")
-            .should().resideInAPackage("..infrastructure..");
+            .should().resideInAPackage("..infrastructure..")
+            .allowEmptyShould(true);
 }

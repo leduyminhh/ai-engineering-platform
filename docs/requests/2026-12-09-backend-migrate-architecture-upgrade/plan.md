@@ -337,6 +337,11 @@
 **Files:**
 - Modify: `plugins/backend/.manifest.json`
 - Modify: `plugins/_versions.lock.json`
+- Modify: `plugins/backend/templates/structure/rules/java-spring/HexagonalArchitectureTest.java`
+- Modify: `plugins/backend/templates/structure/rules/java-spring/OnionArchitectureTest.java`
+- Modify: `plugins/backend/templates/structure/rules/java-spring/CqrsArchitectureTest.java`
+- Modify: `plugins/backend/templates/structure/rules/java-spring/README.md`
+- Modify: `plugins/backend/skills/backend-init/references/new-project-structure.md`
 - Test: `test/validate.mjs`
 
 **Interfaces:**
