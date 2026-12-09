@@ -79,7 +79,7 @@ Một lượt đọc `plan.md` trước Task 1, ghi kết quả vào ledger bằ
    - task `TOOLING` TDD `có` do session chính làm: dòng có dạng
      `Task <n>: complete (commits <a>..<b>, review clean|<k> ruled, red: <lệnh> exit <n khác 0>, tests: <lệnh> exit 0)`.
      `ledger.mjs` từ chối (exit 2, không ghi) dòng của task này thiếu `red: <lệnh>` hoặc `tests: <lệnh> exit 0`, hay kèm exit khác 0 ngoài `red:`. Ở chế độ inline, dòng theo `inline.md` (bước 6).
-   - plan có header `**Kiểm thử:** không viết test`: chuỗi `FE-UI` bỏ `frontend-test-writer` (xem `kinds.md`), không task nào cần `red:`, và dòng `Task <n>: complete` ghi thêm `tests: <lệnh kiểm có sẵn> exit 0` (build, lint hoặc suite hiện có; `ledger.mjs` chỉ bắt buộc ở task inline); dòng cỡ nhỏ cũng thêm `, tests: <lệnh> exit 0` trước dấu `)`.
+   - plan có header `**Kiểm thử:** không viết test` (cỡ thay đổi nhỏ không có plan: dòng `Kiểm thử:` của prompt giao việc là `không viết test`): chuỗi `FE-UI` bỏ `frontend-test-writer` (xem `kinds.md`), không task nào cần `red:`, và dòng `Task <n>: complete` ghi thêm `tests: <lệnh kiểm có sẵn> exit 0` (build, lint hoặc suite hiện có; `ledger.mjs` chỉ bắt buộc ở task inline); dòng cỡ nhỏ cũng thêm `, tests: <lệnh> exit 0` trước dấu `)`.
 
 ## Nhận review
 

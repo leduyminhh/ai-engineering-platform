@@ -223,6 +223,7 @@ export default async function run({ ok, ctx }) {
     ok(/không viết test[^\n]*(mọi task|mọi kind)[^\n]*không/.test(loop4), 'AC4.2: task-loop.md bước 4: dòng Kiểm thử: không viết test → mọi task là không (không đòi tdd)');
     const review = read(...PE, 'prompts', 'task-review.md').split('\n').filter((l) => l.includes('không viết test')).join(' ');
     ok(review.includes('requirement.md') && review.includes('Kiểm thử:'), 'AC4.2: task-review.md miễn cả khi dòng Kiểm thử: nằm ở requirement.md hoặc prompt');
+    ok(/Kiểm thử: không viết test` thì mọi kind là `không`/.test(read(...PE, 'prompts', 'implementer.md')), 'AC4.2: implementer.md: prompt Kiểm thử: không viết test → mọi kind là không, kể cả khi brief thiếu dòng Kiểm thử');
     const fin = read(...PE, 'prompts', 'final-review.md').split('\n').find((l) => l.startsWith('10.')) ?? '';
     ok(fin.includes('requirement.md') && fin.includes('không viết test'), 'AC4.2: final-review.md bước 10 miễn cả khi cỡ thay đổi nhỏ chọn không viết test (requirement.md)');
   }

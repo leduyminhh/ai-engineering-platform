@@ -23,7 +23,7 @@ Việc cần làm:
 3. Task TDD `có` (dòng `**TDD:**` đầu brief): viết test đỏ trước, chạy, xác nhận đỏ vì đúng lý do, rồi mới viết code cho
    xanh. Brief không có dòng `**TDD:**` (vd thay đổi nhỏ không có plan.md) thì theo mặc định của kind: BE là `có`, kind
    khác là `không`; nếu dòng `Kiểm thử:` của prompt là `Kiểm thử: TDD` mà brief vẫn thiếu dòng `**TDD:**` thì BE, TOOLING và FE-INT là `có`,
-   kind khác là `không`. Task `**TDD:** không`, ví dụ FE-UI: dựng component, build/tsc/lint xanh; test do
+   kind khác là `không`; nếu là `Kiểm thử: không viết test` thì mọi kind là `không`, dù brief có hay không có dòng `**Kiểm thử:**`. Task `**TDD:** không`, ví dụ FE-UI: dựng component, build/tsc/lint xanh; test do
    frontend-test-writer làm ở bước sau của cùng task. `Kiểm thử: không viết test` (brief có dòng `**Kiểm thử:** không viết test` ngay sau tiêu đề):
    không tạo file test và bỏ step viết test của brief; vẫn chạy lệnh kiểm có sẵn (build, lint, test hiện có phủ vùng đã sửa) và báo vào `validation`.
 4. Test phủ AC ghi ID AC của dòng `**Phủ AC:**` trong tên test hoặc comment (`AC1.2`; hàm Python `ac1_2`), để `check-request.mjs` không báo W7 (không viết test: không có test nào, W7 tắt).
