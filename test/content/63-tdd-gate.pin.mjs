@@ -71,8 +71,8 @@ export default async function run({ ok, ctx }) {
       'AC4.2: final-review.md miễn gate "mỗi AC ≥ 1 test" và ghi remaining_risks "không có test mới theo gate Kiểm thử"');
 
     const kinds = read(...PE, 'kinds.md');
-    const feInt = kinds.split('\n').find((l) => l.startsWith('| `FE-INT`')) ?? '';
-    ok(feInt.includes('TDD khi hiệu lực `có`'), 'AC4.1: kinds.md: FE-INT "TDD khi hiệu lực `có`"');
+    // Bảng Kind giữ nguyên văn 8 dòng (pin 62-engineering-standardize), nên ghi chú TDD của FE-INT nằm ở đoạn dưới bảng
+    ok(kinds.split('\n').some((l) => l.includes('`FE-INT`') && l.includes('TDD khi hiệu lực `có`') && !l.startsWith('|')), 'AC4.1: kinds.md: FE-INT "TDD khi hiệu lực `có`"');
     ok(kinds.includes('logic client'), 'AC4.1: kinds.md định nghĩa FE-INT gồm logic client');
     ok(/không viết test[^\n]*`FE-UI`[^\n]*`frontend-implementer` → `frontend-reviewer`|`FE-UI`[^\n]*không viết test[^\n]*`frontend-implementer` → `frontend-reviewer`/.test(kinds),
       'AC4.1: kinds.md: chế độ không viết test, FE-UI = frontend-implementer → frontend-reviewer');
