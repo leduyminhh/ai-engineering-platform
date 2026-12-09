@@ -43,6 +43,9 @@ node structure-tool.mjs check-structure project-knowledge/structure.json
 node structure-tool.mjs markdown project-knowledge/structure.json
 node structure-tool.mjs write-block project-knowledge/source-structure.md --block structure --from <file nội dung>
 node structure-tool.mjs write-block CLAUDE.md --block structure --from <file nội dung> --max-lines 8
+node structure-tool.mjs check-placement project-knowledge/structure.json --root . [--src <thư mục package gốc>]… [--since <ref>]
 ```
+
+`check-placement` kiểm file nguồn so với `structure.json`: PL1 thư mục chưa khai (lỗi), PL2 loại file không nằm trong `holds` của node (lỗi), PL3 package vượt `limits.maxFilesPerPackage` (cảnh báo). `--root` là thư mục project; thư mục package gốc tự tìm theo `basePackage` (Java: `src/main/java/<basePackage>` trong từng module Maven; Python: `<root>/<basePackage>` hoặc `<root>/src/<basePackage>`), không thấy thì exit 2 và dùng `--src` chỉ thư mục package gốc. `--since <ref>` chỉ kiểm file thêm hoặc đổi tên so với `<ref>` (gồm file đã add chưa commit và file chưa track) và thêm PL4: node mới so với bản `structure.json` tại `<ref>` mà thiếu `role` thì cảnh báo; `<ref>` sai hoặc không phải kho git thì exit 2. Không `--since` thì kiểm cả cây, không chạy PL4.
 
 `write-block` chỉ ghi giữa `<!-- aip:<tên> begin -->` và `<!-- aip:<tên> end -->`; file chưa có marker thì thêm khối cuối file, file chưa tồn tại thì tạo, marker thiếu hoặc trùng thì từ chối. Chạy lại với cùng nội dung không đổi file.
