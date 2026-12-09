@@ -223,6 +223,7 @@ function clock(iso, ref) {
 const totalsText = (t) => `Part merged ${t.partsMerged}/${t.partsTotal} · task ${t.tasksDone}/${t.tasksTotal} · vướng ${t.blocked} · Ruling ${t.rulings} · minor ${t.minors}`;
 
 export function renderText(model, { part } = {}) {
+  if (model.repos) return model.repos.map((r) => `Repo ${r.repo}\n${renderText(r.model, { part })}`).join('\n\n');
   const h = model.header;
   const out = [
     `aip status — ${h.request} (${h.branch ?? '?'} @ ${h.head ?? '?'}) · autonomy ${autonomyText(h.autonomy)} · cập nhật ${clock(h.updatedAt)}`,
@@ -262,7 +263,8 @@ table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:4px 8px;
 .totals span{margin-right:16px}code{font-size:12px}
 @media (prefers-color-scheme:dark){body{background:#1d1d1f;color:#e8e8ea}.gates span{background:#333}.gates .done{background:#1e4620}td,th{border-color:#333}.muted{color:#9a9aa0}}`;
 
-export function renderHtml(model, { watch = false } = {}) {
+// Thân trang của một request; `p` là tiền tố id để trang nhiều repo không trùng id.
+function htmlBody(model, p = '') {
   const h = model.header;
   const state = (s) => `<span class="s-${s}">${esc(STATE_LABELS[s])}</span>`;
   const t = model.totals;
@@ -277,15 +279,22 @@ export function renderHtml(model, { watch = false } = {}) {
   const events = model.events.length
     ? `<table>${model.events.map((e) => `<tr><td class="muted">${esc(clock(e.ts, h.updatedAt))}</td><td>${esc(e.part)}</td><td>${esc(e.text)}</td></tr>`).join('')}</table>`
     : '<p class="muted">Chưa có sự kiện có thời điểm (events.jsonl).</p>';
+  return `<section id="${p}header"><h1>${esc(h.request)}</h1><div class="muted">nhánh ${esc(h.branch ?? '?')} · HEAD ${esc(h.head ?? '?')} · autonomy ${esc(autonomyText(h.autonomy))} · cập nhật ${esc(clock(h.updatedAt))}</div></section>
+<section id="${p}gates" class="gates">${model.gates.map((g) => `<span class="${g.done ? 'done' : ''}">${esc(g.id)} ${g.done ? '✓' : '·'}</span>`).join('→ ')}</section>
+${model.needs.length ? `<section id="${p}needs" class="needs"><h2>Cần bạn xử lý</h2><ul>${model.needs.map((n) => `<li><b>${esc(n.part)}</b> ${state(n.state)} — ${esc(n.reason)}</li>`).join('')}</ul></section>` : ''}
+<section id="${p}totals" class="totals"><span>Part merged <b>${t.partsMerged}/${t.partsTotal}</b></span><span>Task <b>${t.tasksDone}/${t.tasksTotal}</b></span><span>Vướng <b>${t.blocked}</b></span><span>Ruling <b>${t.rulings}</b> · minor <b>${t.minors}</b></span></section>
+<section id="${p}parts"><h2>Part</h2><table><tr><th>Part</th><th>Trạng thái</th><th>Task</th><th>Phụ thuộc</th><th>Song song</th><th>Hoạt động cuối</th></tr>${parts}</table></section>
+<section id="${p}graph"><h2>Phụ thuộc</h2>${graph}</section>
+<section id="${p}details"><h2>Chi tiết part</h2>${details}<h2 id="${p}events">Sự kiện</h2>${events}</section>`;
+}
+
+export function renderHtml(model, { watch = false } = {}) {
+  const body = model.repos
+    ? model.repos.map((r, i) => `<section id="repo-${i}" class="repo"><h1>${esc(r.repo)}</h1>${htmlBody(r.model, `r${i}-`)}</section>`).join('\n')
+    : htmlBody(model);
   return `<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
-${watch ? `<meta http-equiv="refresh" content="${WATCH_SECONDS}">` : ''}<title>aip status — ${esc(h.request)}</title><style>${CSS}</style></head><body>
-<section id="header"><h1>${esc(h.request)}</h1><div class="muted">nhánh ${esc(h.branch ?? '?')} · HEAD ${esc(h.head ?? '?')} · autonomy ${esc(autonomyText(h.autonomy))} · cập nhật ${esc(clock(h.updatedAt))}</div></section>
-<section id="gates" class="gates">${model.gates.map((g) => `<span class="${g.done ? 'done' : ''}">${esc(g.id)} ${g.done ? '✓' : '·'}</span>`).join('→ ')}</section>
-${model.needs.length ? `<section id="needs" class="needs"><h2>Cần bạn xử lý</h2><ul>${model.needs.map((n) => `<li><b>${esc(n.part)}</b> ${state(n.state)} — ${esc(n.reason)}</li>`).join('')}</ul></section>` : ''}
-<section id="totals" class="totals"><span>Part merged <b>${t.partsMerged}/${t.partsTotal}</b></span><span>Task <b>${t.tasksDone}/${t.tasksTotal}</b></span><span>Vướng <b>${t.blocked}</b></span><span>Ruling <b>${t.rulings}</b> · minor <b>${t.minors}</b></span></section>
-<section id="parts"><h2>Part</h2><table><tr><th>Part</th><th>Trạng thái</th><th>Task</th><th>Phụ thuộc</th><th>Song song</th><th>Hoạt động cuối</th></tr>${parts}</table></section>
-<section id="graph"><h2>Phụ thuộc</h2>${graph}</section>
-<section id="details"><h2>Chi tiết part</h2>${details}<h2 id="events">Sự kiện</h2>${events}</section>
+${watch ? `<meta http-equiv="refresh" content="${WATCH_SECONDS}">` : ''}<title>aip status — ${esc(model.repos ? 'các repo' : model.header.request)}</title><style>${CSS}</style></head><body>
+${body}
 </body></html>
 `;
 }
@@ -329,6 +338,24 @@ function runRequests(args, { docsRoot, out, err, git }) {
   return 0;
 }
 
+// Bỏ cache gateTracked như cliGate: trạng thái git đổi được trong một tiến trình.
+const autonomyAt = (dir) => trustedValue(locateGate(dir), 'autonomy', { tracked: (f) => gateTracked(f, { run: (d, spec) => lsFiles(d, spec) }) }) ?? null;
+
+// Repo con một cấp (có .git và request dở trong .aip/runs): chế độ nhiều repo khi thư mục chạy không có ledger riêng.
+function scanRepos({ cwd, git }) {
+  let names = [];
+  try { names = fs.readdirSync(cwd, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name).sort(); } catch { return []; }
+  const repos = [];
+  for (const name of names) {
+    const dir = path.join(cwd, name);
+    if (!fs.existsSync(path.join(dir, '.git')) || !fs.existsSync(runsDir(dir))) continue;
+    const runsRoot = mainRoot(dir, git);
+    const request = pickRequest(runsRoot);
+    if (request) repos.push({ repo: name, model: buildStatus({ docsRoot: dir, runsRoot, request, git, staleMinutes: staleMinutesOf(readGateConfig(dir)), autonomy: autonomyAt(dir) }) });
+  }
+  return repos;
+}
+
 // CLI: trả exit code; --watch giữ tiến trình và ghi lại HTML mỗi 10 giây.
 export function runStatus(args, { cwd = process.cwd(), out = console.log, err = console.error, git = defaultGit, rename = fs.renameSync } = {}) {
   const runsRoot = mainRoot(cwd, git);
@@ -337,21 +364,28 @@ export function runStatus(args, { cwd = process.cwd(), out = console.log, err = 
   if (args.requests) return runRequests(args, { docsRoot, out, err, git });
   if ('part' in args && !args.part) { err('--part cần số part, vd --part 02.'); return 2; }
   const request = args._[1] ?? pickRequest(runsRoot);
-  if (!request) { out('Không có request nào đang chạy (chưa có ledger dở trong .aip/runs/).'); return 0; }
-  // Tên request đi thẳng vào đường dẫn đọc và ghi status.html: chặn `..`, dấu phân cách và đường dẫn tuyệt đối.
-  if (!REQUEST_RE.test(request)) { err(`Tên request không hợp lệ: ${request}.`); return 2; }
-  const hasDocs = (r) => fs.existsSync(path.join(r, 'docs', 'requests', request));
-  const docs = hasDocs(docsRoot) ? docsRoot : hasDocs(runsRoot) ? runsRoot : null;
-  if (!docs && !fs.existsSync(runsDir(runsRoot, request))) { err(`Không tìm thấy request ${request}.`); return 2; }
+  let docs = null;
+  if (!request) {
+    if (!scanRepos({ cwd, git }).length) { out('Không có request nào đang chạy (chưa có ledger dở trong .aip/runs/).'); return 0; }
+  } else {
+    // Tên request đi thẳng vào đường dẫn đọc và ghi status.html: chặn `..`, dấu phân cách và đường dẫn tuyệt đối.
+    if (!REQUEST_RE.test(request)) { err(`Tên request không hợp lệ: ${request}.`); return 2; }
+    const hasDocs = (r) => fs.existsSync(path.join(r, 'docs', 'requests', request));
+    docs = hasDocs(docsRoot) ? docsRoot : hasDocs(runsRoot) ? runsRoot : null;
+    if (!docs && !fs.existsSync(runsDir(runsRoot, request))) { err(`Không tìm thấy request ${request}.`); return 2; }
+  }
   const config = readGateConfig(cwd);
-  // Bỏ cache gateTracked như cliGate: trạng thái git đổi được trong một tiến trình.
-  const autonomy = trustedValue(locateGate(cwd), 'autonomy', { tracked: (f) => gateTracked(f, { run: (dir, spec) => lsFiles(dir, spec) }) });
-  const make = () => buildStatus({ docsRoot: docs ?? docsRoot, runsRoot, request, git, staleMinutes: staleMinutesOf(config), autonomy: autonomy ?? null });
-  const html = path.join(runsDir(runsRoot, request), 'status.html');
+  const autonomy = autonomyAt(cwd);
+  const make = request
+    ? () => buildStatus({ docsRoot: docs ?? docsRoot, runsRoot, request, git, staleMinutes: staleMinutesOf(config), autonomy })
+    : () => ({ repos: scanRepos({ cwd, git }) });
+  // Chế độ nhiều repo ghi trang ở thư mục chạy, không thuộc request nào.
+  const pageRoot = request ? runsRoot : cwd;
+  const html = request ? path.join(runsDir(runsRoot, request), 'status.html') : path.join(cwd, '.aip', 'status.html');
   const writeHtml = (watch) => {
     fs.mkdirSync(path.dirname(html), { recursive: true });
     // status.html chứa nội dung ledger: bảo đảm git bỏ qua .aip dù plan-execution chưa tạo workspace (vd trước G2).
-    const ignore = path.join(runsRoot, '.aip', '.gitignore');
+    const ignore = path.join(pageRoot, '.aip', '.gitignore');
     if (!fs.existsSync(ignore)) fs.writeFileSync(ignore, '*\n');
     // Ghi qua file tạm rồi đổi tên để trang đang mở với meta refresh không đọc phải file ghi dở.
     const page = renderHtml(make(), { watch });
