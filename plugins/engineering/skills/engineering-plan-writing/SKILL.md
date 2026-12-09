@@ -37,7 +37,7 @@ từng task); `tasks.md` là bảng việc để teamlead giao cho người. Hai
    repo; ghi vào mục `## Bản đồ file` trước `## Global Constraints`. Chi tiết:
    [references/plan-structure.md](references/plan-structure.md).
 4. **Viết header và chia task.** Điền `Global Constraints` (giá trị nguyên văn từ design) và `Review Focus` (rủi ro
-   test chưa phủ). Mỗi task: `**Kind:**`, `**Phủ AC:**`, `**Files:**` (có `- Test:`), `**Interfaces:**`
+   test chưa phủ). Mỗi task: `**Kind:**`, `**Phủ AC:**`, `**Files:**` (có `- Test:`, trừ plan header `không viết test`), `**Interfaces:**`
    (Consumes/Produces), rồi các step. Chia task và step theo
    [references/plan-structure.md](references/plan-structure.md); ghi `kind` theo bảng ở `references/kinds.md` của
    skill `plan-execution` (bản cài plugin: `core:plan-execution`).
@@ -69,7 +69,7 @@ từng task); `tasks.md` là bảng việc để teamlead giao cho người. Hai
 ## Verification (trước khi báo hoàn thành)
 
 - Mọi `AC<n>.<m>` của design xuất hiện ở `**Phủ AC:**` của ít nhất một task.
-- Mọi task có `**Kind:**` thuộc tập đóng, `**Files:**` có `- Test:`, `**Interfaces:**`.
+- Mọi task có `**Kind:**` thuộc tập đóng, `**Files:**` có `- Test:` (trừ plan header `không viết test`), `**Interfaces:**`.
 - Đã chạy tự soát 6 mục và `check-request.mjs`; còn cảnh báo nào thì nêu rõ lý do (fail-loud).
 - Không có `plan.md` cho cỡ "thay đổi nhỏ".
 - Tiếng Việt còn nguyên dấu.

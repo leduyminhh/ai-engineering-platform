@@ -16,6 +16,8 @@ Chi tiết Bước 2. Gate, Ràng buộc và Khi fail đầy đủ của bước
   chưa sang Bước 3. Bước này không phải cổng duyệt: hướng, cỡ việc, phạm vi và bảng e2e được duyệt cùng tài liệu ở G1
   (Bước 3).
 
+- **Câu Kiểm thử (gate, luồng đầy đủ):** một câu trong tin nhắn gom, chốt trước plan, với `TDD (Recommended)`, `Không viết test` và `Other` (lý do riêng cho `Không viết test`; không nhập thì lý do ghi sẵn `người dùng chọn không viết test ở gate Kiểm thử (<ngày>)`). Câu vẫn hỏi khi `project-knowledge/quality-bar.md` đã có. Không hỏi ở việc rõ và nhỏ (làm thẳng) và không có ở `workflow-bugfix`. Cỡ "thay đổi nhỏ" không có `plan.md`: ghi câu trả lời thành dòng `Kiểm thử:` (giá trị `TDD` hoặc `không viết test`) trong `requirement.md` ở Bước 3, session chính chép giá trị đó vào dòng `Kiểm thử:` của prompt giao việc. Cỡ dự án: dòng `Kiểm thử:` ở `## Quyết định đã chốt` của `design.md`, plan chép sang header `**Kiểm thử:**`. Tin nhắn gom quá 4 câu thì thứ tự ưu tiên là câu Kiểm thử > Q1 > câu Review (`quality-bar-setup.md`).
+
 ## Ràng buộc
 
 - **Ràng buộc:** tin nhắn gom hỏi theo tài liệu `ask-user.md` của skill `plan-execution` (mục Tham chiếu của skill đó; bản cài plugin: `core:plan-execution`) (lựa chọn bấm được cho từng câu, phương án khuyến nghị đứng đầu); một tin nhắn gom mọi câu hỏi, không hỏi từng câu; không bịa yêu cầu khi thiếu thông tin — hỏi hoặc đánh dấu `[giả định]`; chưa ghi

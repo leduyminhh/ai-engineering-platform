@@ -59,7 +59,7 @@ tag chỉ sau lựa chọn của người dùng ở Bước 7 (`mergeLocal: true
 - [ ] `plan.md` gốc (nếu có) và `parts/*/plan.md` (nếu có part) qua `check-request.mjs` (chỉ còn W9 hoặc W11 của `thêm`) và `check-partition.mjs`, và được duyệt, hoặc ghi rõ bỏ qua vì cỡ "thay đổi nhỏ" — evidence: Bước 4
 - [ ] Mọi task `complete` trong ledger (có part thì mọi part `merged <hash>` hoặc `bỏ`), mỗi task có commit và đã qua task review (task cỡ Nhỏ chỉ chịu review cuối, theo mục "Cỡ task và review từng task" của `plan-execution`); build xanh cho phần backend/frontend có
   đụng — evidence: Bước 5
-- [ ] Mỗi acceptance criterion có ≥1 test và toàn bộ test pass (e2e `not_run` vì thiếu môi trường BE/DB test là
+- [ ] Mỗi acceptance criterion có ≥1 test (trừ `không viết test`: miễn, kèm `remaining_risks`) và toàn bộ test pass (e2e `not_run` vì thiếu môi trường BE/DB test là
   hợp lệ, ghi vào `remaining_risks`) — evidence: Bước 5
 - [ ] Review cuối toàn nhánh: 0 `blocker` trong phạm vi; có contract: 0 drift contract↔code; có API: 0 `blocker` về
   authorization/input validation — evidence: Bước 6

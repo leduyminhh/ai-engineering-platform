@@ -40,7 +40,7 @@ Một lượt đọc `plan.md` trước Task 1, ghi kết quả vào ledger bằ
    chỉ gồm một dòng bối cảnh, đường dẫn brief, `Produces` của task trước mà task này dùng, và model; không dán lịch sử
    hội thoại. Task `DOCS` giao `general-purpose` với `model: haiku`; task `TOOLING` do session chính tự làm theo brief, rồi ghi báo cáo `task-<n>-report.md` dạng `agent_result` (`status`, `summary`,
    `changes`, `validation`; task TDD `có` thêm `tdd.red`/`tdd.green`) vào cùng thư mục workspace `.aip/` với brief. Mỗi mục `changes.added/modified/deleted` là đúng một đường dẫn tương đối, không chú thích, không glob, không commit hash; mô tả đưa vào `summary` (contract, mục "Khoá bỏ được").
-4. **Nhận `agent_result`**: session chính lưu nguyên văn vào `<workspace>/task-<n>-report.md` (workspace `.aip/` của plan, như bước 2), rồi chạy `node <thư mục skill plan-execution>/scripts/result-check.mjs <workspace>/task-<n>-report.md --role implementer --plan <plan.md> --task <n>` (không có `plan.md` thì thay `--plan` và `--task` bằng `--tdd` khi task là TDD `có`). Task `TOOLING` do session chính làm chạy `--role worker` với cùng cờ, vì contract miễn `assumptions` cho vai này. Luật ở `not_run` không tính là đạt. `violations` không rỗng là đầu ra hỏng; luật và cách đọc JSON ở contract (mục "Kiểm bằng script"), không chép lại ở đây. Task TDD `có` (dòng `**TDD:**` trong brief; thiếu dòng thì `BE` là `có`): thiếu
+4. **Nhận `agent_result`**: session chính lưu nguyên văn vào `<workspace>/task-<n>-report.md` (workspace `.aip/` của plan, như bước 2), rồi chạy `node <thư mục skill plan-execution>/scripts/result-check.mjs <workspace>/task-<n>-report.md --role implementer --plan <plan.md> --task <n>` (không có `plan.md` thì thay `--plan` và `--task` bằng `--tdd` khi task là TDD `có`). Task `TOOLING` do session chính làm chạy `--role worker` với cùng cờ, vì contract miễn `assumptions` cho vai này. Luật ở `not_run` không tính là đạt. `violations` không rỗng là đầu ra hỏng; luật và cách đọc JSON ở contract (mục "Kiểm bằng script"), không chép lại ở đây. Task TDD `có` (dòng `**TDD:**` trong brief; thiếu dòng thì theo dòng `Kiểm thử:` của prompt giao việc: `TDD` thì `BE`, `TOOLING` và `FE-INT` là `có`, `không viết test` thì mọi task là `không` (cỡ thay đổi nhỏ không có plan: không dùng `--tdd`), vắng thì chỉ `BE` là `có`): thiếu
    `tdd.red`/`tdd.green` là đầu ra hỏng; task `không` không bị đòi `tdd`. Task `TOOLING` TDD `có` do session chính làm:
    thiếu `tdd.red`/`tdd.green` trong `task-<n>-report.md` là hỏng. Ánh xạ trạng thái:
    - `completed` và `remaining_risks` rỗng → qua bước 5.
@@ -79,6 +79,7 @@ Một lượt đọc `plan.md` trước Task 1, ghi kết quả vào ledger bằ
    - task `TOOLING` TDD `có` do session chính làm: dòng có dạng
      `Task <n>: complete (commits <a>..<b>, review clean|<k> ruled, red: <lệnh> exit <n khác 0>, tests: <lệnh> exit 0)`.
      `ledger.mjs` từ chối (exit 2, không ghi) dòng của task này thiếu `red: <lệnh>` hoặc `tests: <lệnh> exit 0`, hay kèm exit khác 0 ngoài `red:`. Ở chế độ inline, dòng theo `inline.md` (bước 6).
+   - plan có header `**Kiểm thử:** không viết test` (cỡ thay đổi nhỏ không có plan: dòng `Kiểm thử:` của prompt giao việc là `không viết test`): chuỗi `FE-UI` bỏ `frontend-test-writer` (xem `kinds.md`), không task nào cần `red:`, và dòng `Task <n>: complete` ghi thêm `tests: <lệnh kiểm có sẵn> exit 0` (build, lint hoặc suite hiện có; `ledger.mjs` chỉ bắt buộc ở task inline); dòng cỡ nhỏ cũng thêm `, tests: <lệnh> exit 0` trước dấu `)`.
 
 ## Nhận review
 
@@ -218,18 +219,18 @@ chưa trả lời thì không nhắc lại, vướng mới gộp vào cùng th�
 
 ## Cỡ task và review từng task
 
-Cỡ suy ra từ `**Kind:**`, `**TDD:**` và `**Files:**` của task, không cần trường mới trong plan. Lý do: task Nhỏ (giao diện thuần hoặc tooling, ít file, không TDD, không đường dẫn nhạy cảm) ít rủi ro hơn chi phí một lượt review riêng, nên dồn về review cuối toàn nhánh; cách đọc từng điều kiện nằm ở [task-size.md](task-size.md).
+Cỡ suy ra từ `**Kind:**`, TDD hiệu lực (dòng `**TDD:**` của brief, đã tính header `**Kiểm thử:**`) và `**Files:**` của task, không cần trường mới trong plan. Lý do: task Nhỏ (giao diện thuần hoặc tooling, ít file, không TDD, không đường dẫn nhạy cảm) ít rủi ro hơn chi phí một lượt review riêng, nên dồn về review cuối toàn nhánh; cách đọc từng điều kiện nằm ở [task-size.md](task-size.md).
 
-- **Nhỏ** khi đủ cả bốn: (1) `Kind` là `FE-UI` hoặc `TOOLING`; (2) `**TDD:** không`; (3) không quá 5 file production; (4) `**Files:**` không có đường dẫn migration, auth/phân quyền, secret/credential, CI hoặc hook, và task không đổi contract API hay schema.
-- **Lớn** là mọi task còn lại: `BE`, `DB`, `CT`, `FE-INT`, `E2E`, `DOCS`, mọi task `**TDD:** có`, hoặc task chạm đường dẫn nhạy cảm ở điều kiện (4). Task Lớn đi vòng đầy đủ như các mục trên (implementer, task review, vòng sửa).
+- **Nhỏ** khi đủ cả bốn: (1) `Kind` là `FE-UI` hoặc `TOOLING`; (2) TDD hiệu lực `không` (dòng `**TDD:** không` của brief); (3) không quá 5 file production; (4) `**Files:**` không có đường dẫn migration, auth/phân quyền, secret/credential, CI hoặc hook, và task không đổi contract API hay schema.
+- **Lớn** là mọi task còn lại: `BE`, `DB`, `CT`, `FE-INT`, `E2E`, `DOCS`, mọi task có TDD hiệu lực `có` (dòng `**TDD:** có` của brief), hoặc task chạm đường dẫn nhạy cảm ở điều kiện (4). Task Lớn đi vòng đầy đủ như các mục trên (implementer, task review, vòng sửa).
 - **Vừa** là các task cùng khuôn gom theo mục "Gom task nhỏ" bên dưới; cả cụm tính là Lớn nếu có một task Lớn; cụm gồm toàn task Nhỏ vẫn là Nhỏ (không review cụm, chỉ chịu review cuối).
 
 Khoá `Review từng task` trong mục `## Review` của `project-knowledge/quality-bar.md` (`chỉ cuối`, `theo cỡ`, `mọi task`; thiếu khoá thì lấy `theo cỡ`) đổi cách xếp cỡ:
 
 - **`theo cỡ`** (mặc định): xếp như các mục Nhỏ, Lớn và Vừa ở trên.
 - **`mọi task`**: mọi task là Lớn; không có cỡ Nhỏ, nên đối chiếu sau commit không áp dụng.
-- **`chỉ cuối`**: trước khi làm, chỉ sàn là Lớn; mọi task ngoài sàn xếp Nhỏ, không xét bốn điều kiện của Nhỏ (kể cả `DOCS` hay `BE` không TDD). Đối chiếu sau commit vẫn áp dụng: task Nhỏ có file ngoài `**Files:**` hoặc chạm đường dẫn nhạy cảm vẫn bị nâng lên Lớn.
-- **Sàn** (mọi giá trị, kể cả `chỉ cuối`): task đụng đường dẫn nhạy cảm ở điều kiện (4), hoặc task `BE` có `**TDD:** có`, luôn review từng task; `chỉ cuối` không hạ các task này xuống Nhỏ.
+- **`chỉ cuối`**: trước khi làm, chỉ sàn là Lớn; mọi task ngoài sàn xếp Nhỏ, không xét bốn điều kiện của Nhỏ (kể cả `DOCS` hay `BE` có TDD hiệu lực `không`). Đối chiếu sau commit vẫn áp dụng: task Nhỏ có file ngoài `**Files:**` hoặc chạm đường dẫn nhạy cảm vẫn bị nâng lên Lớn.
+- **Sàn** (mọi giá trị, kể cả `chỉ cuối`): task đụng đường dẫn nhạy cảm ở điều kiện (4), hoặc task có TDD hiệu lực `có`, luôn review từng task; `chỉ cuối` không hạ các task này xuống Nhỏ.
 
 Task cỡ Nhỏ bỏ task review và vòng sửa, chỉ chịu review cuối toàn nhánh; implementer, brief, commit và ledger giữ nguyên. Phạm vi: các chế độ còn review từng task (tuần tự không part; part chạy Phiên riêng (`partRunner: session`) hoặc Tuần tự trong session gốc). Chế độ inline và part chạy Subagent (`partRunner: subagent`) không đổi vì vốn đã bỏ review từng task. Ở hai chế độ này sàn không thêm lượt review từng task; review cuối toàn nhánh đọc kỹ diff các task thuộc sàn.
 

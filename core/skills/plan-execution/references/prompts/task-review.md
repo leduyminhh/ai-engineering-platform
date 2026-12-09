@@ -28,7 +28,9 @@ Cách làm:
 3. Phán quyết thứ hai — chất lượng theo các trục của skill review của bạn. Task TDD `có`: kiểm tdd.red/tdd.green có
    trong báo cáo và khớp diff (test có đỏ đúng lý do, kỳ vọng tự tính chứ không chép từ code). Có commit đỏ riêng thì
    kiểm qua mục `## Commits` của review package (file theo từng commit, commit mới liệt kê trước): commit đỏ chỉ chứa
-   file test và đứng trước commit code, tức nằm dưới nó trong mục này.
+   file test và đứng trước commit code, tức nằm dưới nó trong mục này. Brief có dòng `**Kiểm thử:** không viết test`: không có
+   test mới là đúng ý người dùng, không xếp `major` vì thiếu test, bỏ kiểm tdd.red/tdd.green và yêu cầu test cho AC; vẫn kiểm
+   lệnh kiểm có sẵn (build, lint, suite hiện có) xanh và diff không thêm file test. Cỡ thay đổi nhỏ không có plan: brief là `requirement.md`, dòng `Kiểm thử:` của nó hoặc của prompt giao việc là `không viết test` thì áp cùng các điều trên.
 4. Thang severity của contract đầu ra: blocker (≈ Critical), major (≈ Important), minor/nit. "Coverage có thể rộng hơn"
    là minor; mục plan bắt buộc mà thiếu là major. Vi phạm AC, tiêu chí thành công hoặc ràng buộc đã duyệt (brief, Global Constraints,
    Phủ AC) là major trở lên, không bao giờ minor, kể cả khi chỉ xảy ra với đầu vào hiếm hoặc giá trị bảng sửa tay sau này.

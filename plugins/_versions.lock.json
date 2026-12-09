@@ -1,30 +1,30 @@
 {
   "backend": {
-    "version": "1.19.3",
-    "hash": "3d8af4c7330e3440f13a203a3f701579594954ec5ceed3adf59869cd8ed855e8"
+    "version": "1.19.4",
+    "hash": "bca95782fb119ee10486476687d3ed7dc75ef41125e8be5d797173a23bf74863"
   },
   "core": {
-    "version": "1.46.2",
-    "hash": "6a0927eae98bd3738b061ab435cc7cbed99659d4263d8581b840d593a713a8e6"
+    "version": "1.47.0",
+    "hash": "f24ec878155ae583b8e6332660a6c75449607e8c1b34ad41f3b4261650c7bed8"
   },
   "data": {
     "version": "1.9.0",
     "hash": "d8cbf6609cb0cdaa0dafe89429128449320e8de82f9e4e0bde4de63bd84f0468"
   },
   "engineering": {
-    "version": "2.20.1",
-    "hash": "1406ba4bb8f3abbcc52ef04a5437a068adb64ddd0bd3e486df1deb94615cb7c8"
+    "version": "2.21.1",
+    "hash": "745eac214c21529a27e652cfdc43c452d67c55116c56c2506c15dd28897934c0"
   },
   "frontend": {
-    "version": "1.18.14",
-    "hash": "7173dadb922a06dd30aafe680d46b29f3d91e465fd918cad4deccb9f31d6c4b4"
+    "version": "1.19.2",
+    "hash": "52124a83ad56c501e962a23d1faa4618cfc1a8945dccac4fe54ee760043c9bba"
   },
   "ops": {
     "version": "2.3.0",
     "hash": "12c5c15ec182f7cc758e8d14cf6fa4656a61ceac55dcfeb508480ea7a3b1c920"
   },
   "workflows": {
-    "version": "3.23.1",
-    "hash": "e2c3b5a497112276219c90553e9995dc30cab3d9c5f6d9244de22570a4104800"
+    "version": "3.24.1",
+    "hash": "2a6c2a10783560a1bfee7c82022314a98db03070072b64c38693cac7b837682e"
   }
 }
