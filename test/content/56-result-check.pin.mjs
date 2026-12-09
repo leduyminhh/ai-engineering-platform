@@ -25,7 +25,7 @@ export default async function run({ ok, ctx }) {
 
   try {
     // AC2.1–AC2.5: dòng aip-report
-    const GOOD = 'aip-report v1 from=part-02 status=complete hash=abc1234 tests=pass minor=2 file=.aip/runs/x/02-y/progress.md';
+    const GOOD = 'aip-report v1 from=part-02 status=completed hash=abc1234 tests=pass minor=2 file=.aip/runs/x/02-y/progress.md';
     // note giữ dưới trần 120 nên phần đệm nằm ở file=; chữ có dấu kiểm cách đếm code point.
     const pad = (n) => {
       const head = 'aip-report v1 from=part-02 status=blocked note="thiếu quyền ghi" file=';
@@ -33,14 +33,15 @@ export default async function run({ ok, ctx }) {
     };
     const LINES = [
       ['AC2.1: dòng mẫu hợp lệ', GOOD, true],
-      ['AC2.2: complete thiếu hash', 'aip-report v1 from=part-02 status=complete tests=pass', false, 'hash'],
-      ['AC2.2: complete thiếu tests', 'aip-report v1 from=part-02 status=complete hash=abc1234', false, 'tests'],
+      ['AC2.2: completed thiếu hash', 'aip-report v1 from=part-02 status=completed tests=pass', false, 'hash'],
+      ['AC2.2: completed thiếu tests', 'aip-report v1 from=part-02 status=completed hash=abc1234', false, 'tests'],
+      ['AC2.5: status cũ complete bị từ chối', 'aip-report v1 from=part-02 status=complete hash=abc1234 tests=pass', false],
       ['AC2.3: blocked thiếu note', 'aip-report v1 from=root status=blocked', false, 'note'],
       ['AC2.3: failed thiếu note', 'aip-report v1 from=root status=failed', false, 'note'],
       ['AC2.3: blocked có note', 'aip-report v1 from=root status=blocked note="thiếu quyền ghi .aip"', true],
       ['AC2.5: thiếu v1', 'aip-report from=root status=blocked note="x"', false],
       ['AC2.5: status ngoài tập', 'aip-report v1 from=root status=done hash=abc1234 tests=pass', false],
-      ['AC2.5: giá trị có khoảng trắng ngoài note', 'aip-report v1 from=part 02 status=complete hash=abc1234 tests=pass', false],
+      ['AC2.5: giá trị có khoảng trắng ngoài note', 'aip-report v1 from=part 02 status=completed hash=abc1234 tests=pass', false],
       ['note chứa = và khoảng trắng', 'aip-report v1 from=root status=failed note="a=b c  d"', true],
       ['dòng kết thúc \\r', `${GOOD}\r`, true],
       ['AC2.3: note rỗng', 'aip-report v1 from=root status=blocked note=""', false, 'note'],

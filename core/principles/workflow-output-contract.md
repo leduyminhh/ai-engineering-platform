@@ -177,7 +177,7 @@ node <thư mục skill plan-execution>/scripts/result-check.mjs <final-review.md
 # worker
 node <thư mục skill plan-execution>/scripts/result-check.mjs <report.md> --role worker
 # dòng aip-report
-node <thư mục skill plan-execution>/scripts/result-check.mjs --line "aip-report v1 from=part-02 status=complete hash=abc1234 tests=pass"
+node <thư mục skill plan-execution>/scripts/result-check.mjs --line "aip-report v1 from=part-02 status=completed hash=abc1234 tests=pass"
 ```
 
 Luật theo ID: `status-valid`, `finding-location-evidence`, `completed-no-failed-validation`, `changes-in-files`,
@@ -199,16 +199,16 @@ Dòng `aip-report` có `line-format`, `line-too-long`, `line-missing-key`, `line
 Một dòng báo trạng thái của một part về phiên gốc:
 
 ```text
-aip-report v1 from=<part-nn|root|<slug>> status=<complete|blocked|failed> [hash=<sha>] [tests=<pass|fail|not_run>] [minor=<số>] [file=<đường dẫn>] [note="<≤120 ký tự>"]
+aip-report v1 from=<part-nn|root|<slug>> status=<completed|blocked|failed> [hash=<sha>] [tests=<pass|fail|not_run>] [minor=<số>] [file=<đường dẫn>] [note="<≤120 ký tự>"]
 ```
 
 | Khoá | Bắt buộc | Giá trị |
 |---|---|---|
 | `v1` (token thứ hai) | luôn | đúng `v1` |
 | `from` | luôn | chữ ASCII, số, `.`, `_`, `-`; không khoảng trắng. Quy ước: `part-<nn>`, `root` hoặc slug; script không kiểm dạng này |
-| `status` | luôn | `complete`, `blocked`, `failed` |
-| `hash` | khi `complete` | SHA 7–40 ký tự hex |
-| `tests` | khi `complete` | `pass`, `fail`, `not_run` |
+| `status` | luôn | `completed`, `blocked`, `failed` (cùng bộ với `status` của `agent_result`) |
+| `hash` | khi `completed` | SHA 7–40 ký tự hex |
+| `tests` | khi `completed` | `pass`, `fail`, `not_run` |
 | `minor` | không | số nguyên ≥ 0 |
 | `file` | không | đường dẫn không khoảng trắng |
 | `note` | khi `blocked`/`failed` | ≤ 120 ký tự, trong nháy kép |

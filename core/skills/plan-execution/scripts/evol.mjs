@@ -8,13 +8,14 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { workspaceDirs } from './workspace.mjs';
+import { findSecret, STRICT } from './secret-scrub.mjs';
 
 export class UsageError extends Error {}
 
 const TAXONOMY_FILE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'references', 'evol-taxonomy.json');
 const SEVERITY = ['critical', 'major', 'minor'];
 const CONFIRM = ['đồng ý', 'sửa', 'bác'];
-const ORIGIN = ['grader', 'sweep', 'eval'];
+const ORIGIN = ['grader', 'sweep', 'eval', 'runtime'];
 const CAUSE_KIND = ['skill', 'hook', 'workflow', 'template'];
 const CAUSE_ID_RE = /^[a-z0-9][a-z0-9._-]*$/;
 const EVIDENCE_MAX = 200;
@@ -69,6 +70,11 @@ function checkIncident(o, taxonomy) {
   if (o.evidence.length > EVIDENCE_MAX) return `incident: evidence dài hơn ${EVIDENCE_MAX} ký tự`;
   if (/[`\r\n]/.test(o.evidence)) return 'incident: evidence không được có backtick hay xuống dòng';
   if (typeof o.proposal !== 'string' || !o.proposal) return 'incident: proposal phải là chuỗi không rỗng';
+  // Chỉ nhóm chắc chắn: nhóm rộng khớp mã commit, UUID, số phiên bản và sẽ chặn append sau khi G3 đã duyệt. Không in đoạn khớp.
+  for (const field of ['evidence', 'proposal']) {
+    const hit = findSecret(o[field], STRICT);
+    if (hit) return `incident: ${field} chứa mẫu bí mật (${hit})`;
+  }
   return null;
 }
 

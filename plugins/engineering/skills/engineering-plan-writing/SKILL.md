@@ -1,8 +1,8 @@
 ---
 name: engineering-plan-writing
 description: "Lập plan.md thực thi từ design đã duyệt: bản đồ file, task theo kind, Interfaces, Global Constraints, Review Focus, tự soát 6 mục rồi chạy check-request.mjs. Dùng khi người dùng muốn \"viết plan\", \"lập kế hoạch triển khai\", \"plan.md từ design\", \"tách việc cho agent\". Không dùng khi cần bảng việc giao cho người → engineering-task-breakdown."
-order: 8
-title: "Plan Writing — lập plan.md thực thi cho agent từ design đã duyệt"
+order: 5
+title: "[Kế hoạch] Plan Writing — lập plan.md thực thi cho agent từ design đã duyệt"
 runsIn: execute
 invoke: per-request
 argument-hint: "[đường dẫn design.md hoặc thư mục docs/requests/<ngày>-<slug>/]"
@@ -16,7 +16,7 @@ Skill này là **docs-only recipe** — chỉ ghi `plan.md`, KHÔNG sinh mã ngu
 
 `plan.md` khác `tasks.md` của `engineering-task-breakdown`: `plan.md` là kế hoạch thực thi cho agent (TDD, commit
 từng task); `tasks.md` là bảng việc để teamlead giao cho người. Hai file không thay thế nhau — xem
-"Quan hệ với tasks.md" bên dưới.
+"Quan hệ với các skill khác" bên dưới.
 
 ## Ranh giới an toàn
 
@@ -39,7 +39,8 @@ từng task); `tasks.md` là bảng việc để teamlead giao cho người. Hai
 4. **Viết header và chia task.** Điền `Global Constraints` (giá trị nguyên văn từ design) và `Review Focus` (rủi ro
    test chưa phủ). Mỗi task: `**Kind:**`, `**Phủ AC:**`, `**Files:**` (có `- Test:`), `**Interfaces:**`
    (Consumes/Produces), rồi các step. Chia task và step theo
-   [references/plan-structure.md](references/plan-structure.md); ghi `kind` theo bảng ánh xạ cũng ở đó.
+   [references/plan-structure.md](references/plan-structure.md); ghi `kind` theo bảng ở `references/kinds.md` của
+   skill `plan-execution` (bản cài plugin: `core:plan-execution`).
 5. **Có `tasks.md`?** Task trong `plan.md` trỏ ID task của `tasks.md` thay vì chia lại, và hai file dùng chung một
    checkpoint duyệt. Không có `tasks.md` → plan tự chia task, không bắt buộc tạo `tasks.md`.
 6. **Tự soát.** Chạy 6 mục trong [references/self-review.md](references/self-review.md), sửa tại chỗ, rồi chạy
@@ -49,13 +50,6 @@ từng task); `tasks.md` là bảng việc để teamlead giao cho người. Hai
    `node <thư mục skill artifact-templates>/scripts/check-partition.mjs docs/requests/<ngày>-<slug>/` sau `check-request.mjs`.
 7. **Checkpoint plan ⏸.** Trình plan + kết quả tự soát cho người duyệt theo tài liệu `ask-user.md` của skill `plan-execution` (bản cài plugin: `core:plan-execution`): mở `plan.md` ở pane rồi hỏi bằng lựa chọn bấm được (Duyệt / Sửa plan / Dừng). Câu hỏi còn lại gom vào một tin nhắn.
 
-## Quan hệ với tasks.md
-
-- `engineering-task-breakdown` tách task để giao người (size S/M, B1–B10/F1–F9); `plan.md` tách task để agent chạy
-  TDD. Hai mục đích khác nhau nên giữ cả hai khi cần, nhưng **không chia hai lần**: có `tasks.md` thì ID task ở
-  `plan.md` bám `tasks.md`.
-- Một checkpoint duyệt chung cho cả hai, không hỏi người duyệt hai lần.
-
 ## Dấu hiệu đang tự biện minh
 
 | Suy nghĩ | Thực tế |
@@ -64,6 +58,13 @@ từng task); `tasks.md` là bảng việc để teamlead giao cho người. Hai
 | "Chép code vào plan cho agent đỡ nghĩ" | Không chép thân hàm; plan ghi giao diện và chuỗi nguyên văn (mục "Độ mịn"). |
 | "Cảnh báo W7/W9 phiền, bỏ dòng test đi" | Không xoá `**Files:**`/test để tắt cảnh báo. |
 | "Chia task sau, viết code trước" | Vẽ bản đồ file trước khi chia task; người dùng duyệt plan trước khi code. |
+
+## Quan hệ với các skill khác
+
+- `engineering-task-breakdown` tách task để giao người (size S/M, B1–B10/F1–F9); `plan.md` tách task để agent chạy
+  TDD. Hai mục đích khác nhau nên giữ cả hai khi cần, nhưng **không chia hai lần**: có `tasks.md` thì ID task ở
+  `plan.md` bám `tasks.md`.
+- Một checkpoint duyệt chung cho cả hai, không hỏi người duyệt hai lần.
 
 ## Verification (trước khi báo hoàn thành)
 
@@ -75,6 +76,7 @@ từng task); `tasks.md` là bảng việc để teamlead giao cho người. Hai
 
 ## Bản đồ tài liệu
 
-- [references/plan-structure.md](references/plan-structure.md): bản đồ file, độ mịn task/step, `kind` → chuỗi agent,
+- [references/plan-structure.md](references/plan-structure.md): bản đồ file, độ mịn task/step, tập `kind`,
   Interfaces, Global Constraints, Review Focus, request chia part.
+- `references/kinds.md` của skill `plan-execution` (bản cài plugin: `core:plan-execution`): bảng `kind` → chuỗi agent.
 - [references/self-review.md](references/self-review.md): tự soát 6 mục, rồi `check-request.mjs`.

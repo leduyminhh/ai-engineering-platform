@@ -51,18 +51,8 @@ của `self-review.md`); file thiếu ở đây làm implementer dừng `blocked
 
 `**Kind:**` thuộc tập đóng `BE`, `FE-UI`, `FE-INT`, `E2E`, `DB`, `CT`, `DOCS`, `TOOLING`, khớp lát dọc
 `CT→DB→BE→FE-UI→FE-INT→E2E` của `engineering-task-breakdown`. `check-request.mjs` cảnh báo W17 khi task thiếu kind,
-W18 khi kind ngoài tập, W24 khi task FE-UI thiếu `**UI dùng:**` (mục "Trường UI dùng"). Kind quyết định chuỗi agent:
-
-| Kind | Chuỗi agent |
-|---|---|
-| `BE` | `backend-implementer` (TDD mặc định) → `backend-reviewer` |
-| `FE-UI` | `frontend-implementer` → `frontend-test-writer` → `frontend-reviewer` |
-| `FE-INT` | `frontend-data-integrator` → `frontend-reviewer` |
-| `E2E` | `frontend-e2e-test-writer` → `frontend-reviewer` |
-| `DB` | `data-migration-writer` → `backend-reviewer` |
-| `CT` | `backend-implementer` (skill `backend-api-contract`) → `backend-reviewer` |
-| `DOCS` | `general-purpose` (`model: haiku`) → `general-purpose` |
-| `TOOLING` | session chính tự làm, review bằng `general-purpose` |
+W18 khi kind ngoài tập, W24 khi task FE-UI thiếu `**UI dùng:**` (mục "Trường UI dùng"). Kind quyết định chuỗi agent theo
+bảng ở `references/kinds.md` của skill `plan-execution` (bản cài plugin: `core:plan-execution`).
 
 Task trộn hai phía (vd BE + FE-UI) → tách thành hai task, mỗi task một kind.
 
@@ -129,6 +119,7 @@ Nhóm song song khai ở cột Song song của Bảng part, không ở `**Song s
 - Interface dùng chung giữa part chỉ tạo ở `plan.md` gốc hoặc ở part mà part kia khai trong cột Phụ thuộc.
 - Trong một nhóm, part cùng nhóm Song song không `Consumes` thứ mà part cùng nhóm `Produces` (P4, so tên trong backtick); part dùng interface của part khác phải khai Phụ thuộc và chạy sau.
 - Tập file của part = hợp `**Files:**` mọi task của part; part cùng nhóm không ghi trùng file hay file chung (P1/P2).
+- Task chờ artifact của part khác (`Consumes` tên mà part khác `Produces`) nằm ở part riêng khai `Phụ thuộc` part đó, hoặc mang dòng `**Chờ:** <tên part>` (vd `**Chờ:** 02-dispatch-scripts`) ngay dưới tiêu đề task. Thiếu cả hai thì `check-partition` báo P6 (chỉ cảnh báo; chuỗi Phụ thuộc tính cả bắc cầu; dòng `**Chờ:**` không có tên part sản xuất không tắt P6).
 
 ## Có tasks.md
 

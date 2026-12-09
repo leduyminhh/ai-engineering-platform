@@ -383,6 +383,13 @@ export default async function run({ ok, ctx }) {
       && blocked(run([human('x'), edit(path.join(repo, 'src', 'a.yaml'))], { input: { cwd: path.join(repo, 'docs') } })),
     'regression trial 2026-11-02: sửa contract trong docs/contracts/ dưới cwd → cho dừng; docs/ khác, docs/contracts/ lồng hay file ngoài vẫn chặn');
 
+    ok(['.gitignore', 'sub/dir/.gitignore', 'E:\\repo\\.gitignore'].every((p) => run([human('x'), edit(p)]) === null),
+      'AC8.1: chỉ sửa .gitignore (gốc, thư mục con, đường dẫn Windows) → cho dừng');
+    ok(blocked(run([human('x'), edit('.gitignore'), edit('src/a.mjs')])),
+      'AC8.1: sửa .gitignore kèm file code chưa chạy test → block');
+    ok(['x.gitignore.js', 'my.gitignore'].every((p) => blocked(run([human('x'), edit(p)]))),
+      'AC8.1: tên chỉ chứa gitignore (x.gitignore.js, my.gitignore) vẫn bị tính là file code → block');
+
     // Regression E2E 2026-11-02: script tạm trong scratchpad ngoài project không được tính là sửa code.
     const outside = path.join(path.parse(process.cwd()).root, 'aip-outside-scratch', 'why2.mjs');
     ok(run([human('x'), edit(outside)]) === null && blocked(run([human('x'), edit(outside), edit('src/a.js')])),

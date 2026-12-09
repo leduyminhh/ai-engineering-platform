@@ -41,6 +41,10 @@ trước `Task 1: start` (subagent part ghi `Ruling: cách chạy inline — sub
 Lỗi tự phát hiện trong lúc làm thì sửa ngay trong task đó. Chỉ ghi `Ruling:` khi quyết định lệch khỏi plan; lệch plan mà
 không ghi là quyết định bí mật. Chạy liên tục giữa các task; chỉ dừng hỏi người dùng ở sáu loại dừng của `task-loop.md`.
 
+Khi tự nhận sai một bước (đã sửa hay chưa), ghi thêm `Sự cố: <mô tả ngắn> — <artifact> — <bước>` bằng
+`ledger.mjs <plan.md> "Sự cố: …"`, `<artifact>` là file skill hay reference lẽ ra phải dẫn làm đúng; bước tự rà soát đọc lại bằng
+`ledger.mjs <plan.md> --incidents` (mục "Ledger" của `task-loop.md`).
+
 ## Review cuối
 
 - **Có tool subagent** (người dùng chọn hoặc nói rõ chạy inline): giao review toàn nhánh cho subagent mới theo `prompts/final-review.md`
@@ -74,7 +78,7 @@ Khi nhóm Song song chọn Subagent (`task-loop.md`, "Chế độ part" bước 
 - Không sửa `design.md` gốc hay Bảng part. Gặp loại dừng của `task-loop.md` thì ghi `Blocked: <lý do>` vào ledger part rồi trả `blocked` (hoặc `failed` khi không làm tiếp được) kèm `questions[]` thay vì tự quyết; session gốc gỡ theo mục "Part vướng" của `task-loop.md` và ghi `Unblocked:` vào ledger của part này.
 - Xong thì ghi `Part: complete <hash>` vào ledger của part, với `<hash>` là hash đầy đủ của HEAD nhánh part sau commit task
   cuối (`git -C <worktree> rev-parse HEAD`); session gốc merge khi thấy dòng đó.
-- Báo cáo cuối trả về phiên gốc mở bằng một dòng `aip-report` (khoá và luật ở contract, mục "Báo cáo giữa phiên (aip-report)"), đúng `status`: `complete` kèm `hash` và `tests`, hoặc `blocked`/`failed` kèm `note`. Dòng đó không thay `Part: complete` hay `Blocked:` trong ledger.
+- Báo cáo cuối trả về phiên gốc mở bằng một dòng `aip-report` (khoá và luật ở contract, mục "Báo cáo giữa phiên (aip-report)"), đúng `status`: `completed` kèm `hash` và `tests`, hoặc `blocked`/`failed` kèm `note`. Dòng đó không thay `Part: complete` hay `Blocked:` trong ledger.
 
 ## Ranh giới
 

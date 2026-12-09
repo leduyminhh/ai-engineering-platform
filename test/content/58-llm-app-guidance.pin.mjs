@@ -94,7 +94,9 @@ export default async function run({ ok, ctx }) {
   }
   ok(/redact/i.test(fail) && fail.includes('tính chất của việc sinh'), 'AC1.8: nêu trace đã redact và output khác giữa các lần là tính chất sinh');
   ok(/Không đổi model và không thêm câu vào prompt khi chưa biết lỗi thuộc loại nào/.test(fail), 'AC1.8: cấm đổi model/thêm prompt khi chưa phân loại');
-  ok(read(...dbgDir, 'SKILL.md').split('\n').filter((l) => l.includes('references/llm-failures.md')).length === 1, 'AC1.8: SKILL.md trỏ references/llm-failures.md trên đúng một dòng');
+  // Bản đồ tài liệu liệt kê lại mọi reference (khung H2 engineering), nên chỉ đếm phần thân trước mục đó.
+  const dbgBody = read(...dbgDir, 'SKILL.md').split('## Bản đồ tài liệu')[0];
+  ok(dbgBody.split('\n').filter((l) => l.includes('references/llm-failures.md')).length === 1, 'AC1.8: thân SKILL.md (trước Bản đồ tài liệu) trỏ references/llm-failures.md trên đúng một dòng');
 
   // AC2.1: file đích không có model id hay tên tham số API cụ thể
   const targets = { 'SKILL.md': skill, 'llm-call-checklist.md': checklist, 'agent-patterns.md': agentPatterns, 'tool-design.md': toolDesign,

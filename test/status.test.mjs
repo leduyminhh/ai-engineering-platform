@@ -412,5 +412,89 @@ try {
   } finally { fs.rmSync(r, { recursive: true, force: true }); }
 }
 
+// AC7.1: thư mục chứa nhiều repo, không có ledger riêng → mỗi repo một mục; có ledger riêng thì giữ nguyên đầu ra cũ.
+{
+  const parent = fs.mkdtempSync(path.join(os.tmpdir(), 'aip-status-multi-'));
+  try {
+    const place = (src, name) => {
+      const dest = path.join(parent, name);
+      fs.renameSync(src, dest);
+      spawnSync('git', ['init', '-q'], { cwd: dest });
+      return dest;
+    };
+    place(fixture(), 'alpha');
+    place(fixture({ root: ['# Ledger', START] }), 'beta');
+    fs.mkdirSync(path.join(parent, 'plain', 'src'), { recursive: true });
+    fs.mkdirSync(path.join(parent, 'noledger', '.git'), { recursive: true });
+    const run = (args) => {
+      const lines = [];
+      const code = runStatus({ _: ['status'], ...args }, { cwd: parent, out: (m) => lines.push(m), err: () => {} });
+      return { code, text: lines.join('\n') };
+    };
+
+    const t = run({});
+    ok(t.code === 0 && ['alpha', 'beta', '02-api'].every((w) => t.text.includes(w)) && !t.text.includes('plain') && !t.text.includes('noledger'),
+      'AC7.1: text nêu từng repo có ledger, bỏ thư mục không phải repo hoặc không có .aip/runs');
+    const h = run({ html: true });
+    const page = fs.existsSync(h.text) ? fs.readFileSync(h.text, 'utf8') : '';
+    ok(h.code === 0 && path.dirname(path.dirname(h.text)) === path.join(parent) && page.includes('<h1>alpha</h1>') && page.includes('<h1>beta</h1>') && page.includes('02-api') && !page.includes('plain'),
+      'AC7.1: --html ghi trang ở thư mục chạy, có mục cho từng repo và không trống');
+    let j = {};
+    try { j = JSON.parse(run({ json: true }).text); } catch { /* ok báo */ }
+    ok(j.repos?.length === 2 && j.repos.every((r) => typeof r.repo === 'string' && r.model?.header?.request === REQ), 'AC7.1: --json có mảng repos, mỗi phần tử {repo, model}');
+
+    // Hồi quy: thư mục có ledger riêng không quét repo con
+    const own = fixture();
+    try {
+      const strip = (s) => s.replace(/cập nhật \S+/, '');
+      const solo = [];
+      runStatus({ _: ['status'] }, { cwd: own, out: (m) => solo.push(m), err: () => {} });
+      fs.mkdirSync(path.join(own, 'child'), { recursive: true });
+      spawnSync('git', ['init', '-q'], { cwd: path.join(own, 'child') });
+      fs.mkdirSync(path.join(own, 'child', '.aip', 'runs', REQ, 'root'), { recursive: true });
+      fs.writeFileSync(path.join(own, 'child', '.aip', 'runs', REQ, 'root', 'progress.md'), `# Ledger\n${START}\n`);
+      const withChild = [];
+      runStatus({ _: ['status'] }, { cwd: own, out: (m) => withChild.push(m), err: () => {} });
+      ok(solo.length === 1 && strip(solo[0]) === strip(withChild[0]) && !withChild[0].includes('child') && solo[0].includes('02-api'),
+        'AC7.1: thư mục có ledger riêng giữ nguyên đầu ra cũ dù có repo con');
+    } finally { fs.rmSync(own, { recursive: true, force: true }); }
+
+    const none = [];
+    runStatus({ _: ['status'] }, { cwd: path.join(parent, 'plain'), out: (m) => none.push(m), err: () => {} });
+    ok(none.length === 1 && none[0].includes('Không có request'), 'AC7.1: không ledger riêng và không repo con có ledger → câu cũ');
+  } finally { fs.rmSync(parent, { recursive: true, force: true }); }
+}
+
+// Regression 2026-12-08: docs ở thư mục con của gốc git (repo Maven be-iam/be-iam-parent/docs) từng không được đọc → chỉ còn hàng root.
+{
+  const r = fixture();
+  try {
+    fs.mkdirSync(path.join(r, 'sub'));
+    fs.renameSync(path.join(r, 'docs'), path.join(r, 'sub', 'docs'));
+    const run = (cwd) => { let o = ''; runStatus(parse(['status', REQ, '--json']), { cwd, out: (s) => { o = s; }, err: () => {}, git: fakeGit }); return JSON.parse(o); };
+    ok(run(r).parts.length === 8, 'docs ở thư mục con của gốc git: đọc đủ 8 part từ Bảng part');
+    ok(run(path.join(r, 'sub')).parts.length === 8, 'docs ở thư mục con: chạy từ ngay trong thư mục đó vẫn đọc đủ part');
+  } finally { fs.rmSync(r, { recursive: true, force: true }); }
+}
+
+// Regression 2026-12-08: request chạy trên nhiều repo, ledger part nằm ở .aip/ của repo khác; part không thấy ledger phải "không rõ", không phải "chưa làm".
+{
+  const r = fixture({ root: LEDGERS.root, '01-core': LEDGERS['01-core'] });
+  const other = fs.mkdtempSync(path.join(os.tmpdir(), 'aip-status-other-'));
+  try {
+    const dir = path.join(other, '.aip', 'runs', REQ, '03-ui');
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, 'progress.md'), `${START}\nTask 1: complete (commits a..b, review clean)\n`);
+    const run = (argv) => { let o = ''; runStatus(parse(['status', REQ, '--json', ...argv]), { cwd: r, out: (s) => { o = s; }, err: () => {}, git: fakeGit }); return JSON.parse(o); };
+    const m = run(['--ledger-root', other]);
+    const ui = m.parts.find((p) => p.id === '03-ui');
+    ok(ui.tasksDone === 1 && ui.state === 'active', `ledger ở repo khác: 03-ui đọc được task đã xong (nhận ${JSON.stringify(ui)})`);
+    const idle = m.parts.find((p) => p.id === '05-idle');
+    ok(idle.state === 'unknown' && idle.reason.includes(other) && m.needs.some((n) => n.part === '05-idle' && n.state === 'unknown'), `part không thấy ledger ở đâu → không rõ kèm lý do và vào needs (nhận ${JSON.stringify(idle)})`);
+    ok(m.parts.find((p) => p.id === '06-git').state === 'active', 'part có commit nhánh vẫn hiện đang làm dù thiếu ledger');
+    ok(run([]).parts.find((p) => p.id === '05-idle').state === 'todo', 'không có --ledger-root thì part không ledger vẫn là chưa làm như cũ');
+  } finally { fs.rmSync(r, { recursive: true, force: true }); fs.rmSync(other, { recursive: true, force: true }); }
+}
+
 if (fails.length) { console.error(`FAIL ${fails.length}:\n- ${fails.join('\n- ')}`); process.exit(1); }
 console.log(`status: ${pass} OK`);

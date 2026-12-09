@@ -96,6 +96,8 @@ người dùng. Phần làm rõ chung (cổng "đủ thông tin", lối thoát, 
     gọi orchestrator (nó chỉ báo lại rồi dừng) mà gợi ý làm việc trong phiên theo brief; **không tự chạy**. Ngoại lệ duy nhất:
     người dùng chọn "Duyệt và chạy `<route>` ngay" thì gọi thẳng workflow hoặc skill đó trong phiên với đường dẫn brief (không qua
     orchestrator, vì thẻ này đã thay xác nhận Bước 3 của nó). Người dùng sửa brief thì cập nhật và trình lại thẻ, không chạy lại builder check.
+    Request đã có design và `## Bảng part` (sau khi duyệt plan) có thể chuyển sang chế độ điều phối part: điều kiện và khối bàn giao ở
+    [references/orchestrator-handoff.md](references/orchestrator-handoff.md). Bước này không thêm cổng duyệt nào.
 
 ## Verification (trước khi báo hoàn thành)
 
@@ -123,6 +125,7 @@ Nạp đúng file khi cần, đừng nạp tất cả:
 - [references/builder-check.md](references/builder-check.md): prompt mẫu cho subagent mới, 3 nhóm kết quả, một vòng hỏi,
   cách tự đọc khi không có subagent.
 - [references/visual.md](references/visual.md): khi nào hiển thị trực quan, thứ tự widget inline → HTML cục bộ → text.
+- [references/orchestrator-handoff.md](references/orchestrator-handoff.md): điều kiện vào chế độ điều phối part sau khi duyệt plan, khối bàn giao cho root.
 
 Tham khảo: skill brainstorming của một bộ plugin bên thứ ba cho Claude Code (xem design request
 `docs/requests/2026-10-31-brainstorming-routing/design.md`); không chép nội dung.

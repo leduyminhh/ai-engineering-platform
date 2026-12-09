@@ -50,7 +50,7 @@ const LINE_MAX = 400;
 const NOTE_MAX = 120;
 const LINE_KEYS = {
   from: (v) => /^[A-Za-z0-9._-]+$/.test(v),
-  status: (v) => ['complete', 'blocked', 'failed'].includes(v),
+  status: (v) => ['completed', 'blocked', 'failed'].includes(v),
   hash: (v) => /^[0-9a-f]{7,40}$/i.test(v),
   tests: (v) => ['pass', 'fail', 'not_run'].includes(v),
   minor: (v) => /^\d+$/.test(v),
@@ -77,7 +77,7 @@ export function checkReportLine(raw) {
     if (!LINE_KEYS[key](val)) add('line-bad-value', `giá trị sai cho ${key}: ${val}`);
   }
   const need = ['from', 'status'];
-  if (kv.status === 'complete') need.push('hash', 'tests');
+  if (kv.status === 'completed') need.push('hash', 'tests');
   if (kv.status === 'blocked' || kv.status === 'failed') need.push('note');
   for (const k of need) if (kv[k] === undefined) add('line-missing-key', `thiếu khoá ${k}`);
   return { ok: violations.length === 0, violations, not_run: [] };
