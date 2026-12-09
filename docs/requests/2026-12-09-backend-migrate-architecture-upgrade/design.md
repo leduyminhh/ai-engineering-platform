@@ -1,6 +1,6 @@
 # Thiết kế: Nâng cấp skill `backend-migrate-architecture`
 - Ngày: 2026-12-09
-- Trạng thái: draft — đã chốt 7 câu mở (2026-12-09), chờ xác nhận duyệt; chưa viết plan, chưa sửa `plugins/`
+- Trạng thái: approved — người dùng duyệt ngày 2026-12-09 (7 câu mở đã chốt; câu 8–10 từ builder check làm theo phương án đề xuất, người dùng xem lại ở bước duyệt plan); chưa sửa `plugins/`
 - Requirement: không có
 
 ## Vấn đề và lý do
