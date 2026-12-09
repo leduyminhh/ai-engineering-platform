@@ -289,4 +289,47 @@ export default async function run({ ok, ctx }) {
   const ard12 = read(...ARCH, 'ARD.md');
   ok(ard12.includes('java-hexagonal-cqrs.template.md') && ard12.includes('python-hexagonal-cqrs.template.md') && ard12.includes('`<stack>-hexagonal-cqrs`'), 'AC10.3: ARD.md trỏ hai template hexagonal-cqrs và nêu `<stack>-hexagonal-cqrs`');
   ok((read(...ARCH, 'architecture-guide.html').match(/Hexagonal \+ CQRS/g) || []).length >= 4, 'AC10.3: architecture-guide.html có "Hexagonal + CQRS" ở mục lục, tab, bảng chọn và tiêu đề template');
+
+  // Contract import-linter (Python). Máy không có Python để chạy lint-imports: pin khoá tên, nguồn, đích, thứ tự tầng và nhãn chưa chạy.
+  const PYR = ['plugins', 'backend', 'templates', 'structure', 'rules', 'python'];
+  const contract = (text, name) => text.split(/^(?=\[)/m).find((p) => p.startsWith(`[importlinter:contract:${name}]`)) || '';
+  const list = (body, key) => {
+    const ls = body.split('\n');
+    const i = ls.findIndex((l) => l.startsWith(`${key} =`));
+    const out = [];
+    if (i >= 0) for (let j = i + 1; j < ls.length && /^\s+\S/.test(ls[j]); j++) out.push(ls[j].trim());
+    return out;
+  };
+  const CFG_PKGS = { onion: ['infrastructure'], hexagonal: ['infrastructure'], cqrs: ['infrastructure'], clean: ['adapter', 'framework'] };
+  const LAYER_CONTRACT = { onion: 'onion-layers', hexagonal: 'hexagonal-layers', cqrs: 'cqrs-layers', clean: 'clean-layers' };
+  for (const kind of ['onion', 'hexagonal', 'cqrs', 'clean']) {
+    const present = exists(...PYR, `${kind}.importlinter`);
+    ok(present, `AC9.2: ${kind}.importlinter tồn tại`);
+    if (!present) continue;
+    const il = read(...PYR, `${kind}.importlinter`);
+    const cfgC = contract(il, 'config-chi-o-config');
+    ok(/^type = forbidden$/m.test(cfgC) && list(cfgC, 'forbidden_modules').join() === 'pydantic_settings,dotenv', `AC7.3: ${kind} có contract forbidden config-chi-o-config cấm pydantic_settings và dotenv`);
+    const want = CFG_PKGS[kind].flatMap((l) => ['pydantic_settings', 'dotenv'].map((lib) => `myapp.${l}.config.* -> ${lib}`));
+    const got = list(cfgC, 'ignore_imports');
+    ok(got.length === want.length && want.every((w) => got.includes(w)), `AC7.3: ${kind} chỉ miễn hai thư viện cho gói config (cần: ${want.join('; ')})`);
+    const sh = contract(il, 'shared-doc-lap');
+    const shNeed = kind === 'clean' ? ['myapp.entity', 'myapp.usecase', 'myapp.adapter', 'myapp.framework'] : ['myapp.domain', 'myapp.application', 'myapp.infrastructure'];
+    ok(/^type = forbidden$/m.test(sh) && list(sh, 'source_modules').join() === 'myapp.shared' && [...shNeed, 'sqlalchemy', 'fastapi'].every((m) => list(sh, 'forbidden_modules').includes(m)),
+      `AC4.3: ${kind} có contract forbidden shared-doc-lap: myapp.shared không import tầng nghiệp vụ, sqlalchemy, fastapi`);
+    const layers = list(contract(il, LAYER_CONTRACT[kind]), 'layers');
+    const wantLayers = kind === 'clean' ? ['myapp.framework', 'myapp.adapter', 'myapp.usecase', 'myapp.entity', 'myapp.shared'] : ['myapp.infrastructure', 'myapp.application', 'myapp.domain', 'myapp.shared'];
+    ok(layers.join() === wantLayers.join(), `AC9.2: ${kind} contract layers theo thứ tự ngoài vào trong, shared ở đáy (đang có: ${layers.join(' > ') || 'không'})`);
+    ok(/chưa chạy/i.test(il), `AC7.3: ${kind}.importlinter ghi các contract mới chưa chạy lint-imports`);
+  }
+  const cl = exists(...PYR, 'clean.importlinter') ? read(...PYR, 'clean.importlinter') : '';
+  const clDom = contract(cl, 'domain-independent');
+  ok(list(clDom, 'source_modules').join() === 'myapp.entity,myapp.usecase' && ['sqlalchemy', 'fastapi', 'myapp.adapter', 'myapp.framework'].every((m) => list(clDom, 'forbidden_modules').includes(m)),
+    'AC9.2: clean.importlinter cấm entity và usecase import sqlalchemy, fastapi, adapter, framework');
+  ok(list(contract(cl, 'loi-khong-biet-kieu-bien'), 'source_modules').join() === 'myapp.entity,myapp.usecase' && /^type = independence$/m.test(contract(cl, 'web-khong-goi-persistence')),
+    'AC9.2: clean.importlinter giữ hai contract P-M1 và M2 viết theo tên gói Clean');
+  const pyReadme = read(...PYR, 'README.md');
+  ok(pyReadme.includes('`os.environ`') && pyReadme.includes('grep -rnE "os\\.(environ|getenv)" src --include=*.py --exclude-dir=config') && /import-linter[^\n]*không bắt/.test(pyReadme),
+    'AC7.3: README Python nêu os.environ không bắt được, lệnh grep và giới hạn');
+  ok(pyReadme.includes('**Chưa chạy thật') && pyReadme.includes('clean.importlinter') && /fixture/.test(pyReadme.slice(pyReadme.indexOf('**Chưa chạy thật'))), 'AC9.2: README Python ghi chưa chạy thật, nêu clean.importlinter và fixture dự kiến');
+  ok(!/Hexagonal\/Clean/.test(pyReadme), 'AC10.3: README Python không còn Hexagonal/Clean');
 }

@@ -11,6 +11,7 @@ layers =
     myapp.infrastructure
     myapp.application
     myapp.domain
+    myapp.shared
 
 [importlinter:contract:domain-independent]
 name = Domain khong import framework/ha tang
@@ -47,3 +48,31 @@ type = independence
 modules =
     myapp.infrastructure.inbound.web
     myapp.infrastructure.outbound.persistence
+
+# Cấu hình: thư viện đọc biến môi trường chỉ được import ở gói config. `os.environ`/`os.getenv` import-linter không thấy, kiểm bằng grep (README).
+# [chưa chạy] bằng lint-imports (máy dựng không có Python). Nếu bản import-linter báo ignore không khớp (module chưa import dotenv), thêm
+# `unmatched_ignore_imports_alerting = none` vào contract này (chưa kiểm).
+[importlinter:contract:config-chi-o-config]
+name = Thu vien doc cau hinh chi o infrastructure.config
+type = forbidden
+source_modules =
+    myapp
+forbidden_modules =
+    pydantic_settings
+    dotenv
+ignore_imports =
+    myapp.infrastructure.config.* -> pydantic_settings
+    myapp.infrastructure.config.* -> dotenv
+
+# shared: không biết tầng nghiệp vụ hay framework. [chưa chạy] bằng lint-imports. Bỏ `myapp.shared` khỏi layers và contract này nếu project không có package shared.
+[importlinter:contract:shared-doc-lap]
+name = Shared doc lap voi tang nghiep vu va framework
+type = forbidden
+source_modules =
+    myapp.shared
+forbidden_modules =
+    myapp.domain
+    myapp.application
+    myapp.infrastructure
+    sqlalchemy
+    fastapi
