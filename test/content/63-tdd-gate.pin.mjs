@@ -23,4 +23,23 @@ export default async function run({ ok, ctx }) {
     }
     ok(/`có` với kind ngoài `BE`\/`TOOLING`\/`FE-INT`/.test(read('core', 'skills', 'artifact-templates', 'SKILL.md')), 'AC4.3: SKILL.md của artifact-templates ghi W21 với tập kind BE/TOOLING/FE-INT');
   }
+
+  // Task 5, AC1.5, AC4.1: tài liệu plugin engineering (plan-writing, spec-writing, tdd)
+  {
+    const slice = (t, from, to) => { const a = t.indexOf(from); const b = t.indexOf(to, a + from.length); return a < 0 ? '' : t.slice(a, b < 0 ? undefined : b); };
+    const ps = read('plugins', 'engineering', 'skills', 'engineering-plan-writing', 'references', 'plan-structure.md');
+    const tddField = slice(ps, '## Trường TDD', '## Trường UI dùng');
+    ok(tddField.includes('**Kiểm thử:**') && tddField.includes('TDD') && tddField.includes('không viết test'), 'AC4.1: plan-structure.md mục Trường TDD nêu header **Kiểm thử:** và hai giá trị');
+    ok(/`FE-INT`[^.\n]*`có`|`có`[^.\n]*`FE-INT`/.test(tddField) && /`FE-UI`[^.\n]*không/.test(tddField), 'AC4.1: plan-structure.md Trường TDD: FE-INT được `có`, FE-UI không');
+    ok(/không có step viết test/.test(tddField) && /không có dòng `- Test:`/.test(tddField) && /không có task `E2E`/.test(tddField),
+      'AC1.5: plan-structure.md: plan "không viết test" không có step viết test, không `- Test:` trong **Files:**, không task E2E');
+    ok(slice(ps, '## Kind và chuỗi agent', '## Task DOCS').includes('logic client'), 'AC4.1: plan-structure.md định nghĩa FE-INT gồm logic client');
+
+    const spec = read('plugins', 'engineering', 'skills', 'engineering-spec-writing', 'references', 'spec-structure.md');
+    ok(/\*\*Quyết định đã chốt\*\*[^]*?`Kiểm thử:`[^]*?\*\*Quyết định của agent\*\*/.test(spec), 'AC4.1: spec-structure.md nêu dòng `Kiểm thử:` trong Quyết định đã chốt');
+
+    const tdd = read('plugins', 'engineering', 'skills', 'engineering-tdd', 'SKILL.md');
+    const rel = slice(tdd, '## Quan hệ với các skill khác', '## Verification');
+    ok(/gọi trực tiếp/.test(rel) && /gate Kiểm thử/.test(rel) && /không hỏi/.test(rel), 'AC1.5: engineering-tdd Quan hệ: gọi trực tiếp thì viết test, không hỏi gate Kiểm thử');
+  }
 }
