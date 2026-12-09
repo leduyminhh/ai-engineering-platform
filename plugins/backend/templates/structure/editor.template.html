@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chốt cấu trúc thư mục nguồn</title>
+<style>
+  :root { color-scheme: light dark; --line: #8884; --accent: #2b6cb0; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.5 system-ui, sans-serif; display: grid; grid-template-rows: auto 1fr auto; height: 100vh; }
+  header { padding: 8px 12px; border-bottom: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  header h1 { font-size: 15px; margin: 0 12px 0 0; }
+  button { font: inherit; padding: 3px 10px; border: 1px solid var(--line); border-radius: 4px; background: transparent; color: inherit; cursor: pointer; }
+  button:hover { border-color: var(--accent); }
+  main { display: grid; grid-template-columns: minmax(240px, 1fr) minmax(260px, 1fr); min-height: 0; }
+  #tree-pane, #detail-pane { padding: 10px 12px; overflow: auto; }
+  #tree-pane { border-right: 1px solid var(--line); }
+  ul { list-style: none; margin: 0; padding-left: 18px; }
+  #tree { padding-left: 0; }
+  summary, li.leaf { cursor: pointer; padding: 1px 4px; border-radius: 3px; }
+  li.leaf { margin-left: 14px; }
+  .sel { background: color-mix(in srgb, var(--accent) 25%, transparent); }
+  .tag { font-size: 11px; opacity: .65; margin-left: 6px; }
+  label { display: block; margin: 8px 0 2px; font-size: 12px; opacity: .8; }
+  input, textarea, select { font: inherit; width: 100%; padding: 4px 6px; border: 1px solid var(--line); border-radius: 4px; background: transparent; color: inherit; }
+  textarea { min-height: 90px; font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
+  footer { border-top: 1px solid var(--line); padding: 8px 12px; }
+  #status { min-height: 20px; font-size: 13px; }
+  #status.err { color: #c53030; }
+  #io { margin-top: 6px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Chốt cấu trúc thư mục nguồn</h1>
+  <button id="btn-add" type="button">Thêm con</button>
+  <button id="btn-rename" type="button">Đổi tên</button>
+  <button id="btn-remove" type="button">Xoá</button>
+  <button id="btn-import" type="button">Nhập JSON</button>
+  <button id="btn-json" type="button">Xuất JSON</button>
+  <button id="btn-md" type="button">Xuất Markdown</button>
+  <button id="btn-copy" type="button">Sao chép</button>
+  <button id="btn-download" type="button">Tải file</button>
+</header>
+<main>
+  <section id="tree-pane"><ul id="tree"></ul></section>
+  <section id="detail-pane">
+    <div id="path" class="tag"></div>
+    <label for="role">Ghi chú vai trò</label>
+    <textarea id="role" spellcheck="false"></textarea>
+    <label for="kind">Loại node</label>
+    <select id="kind"><option value="package">package</option><option value="module">module</option></select>
+  </section>
+</main>
+<footer>
+  <div id="status"></div>
+  <textarea id="io" spellcheck="false" placeholder="Dán JSON để nhập, hoặc lấy nội dung xuất ra ở đây"></textarea>
+</footer>
+<script type="application/json" id="aip-structure">__STRUCTURE_JSON__</script>
+<script>
+(function () {
+  var state = { s: JSON.parse(document.getElementById('aip-structure').textContent), sel: null };
+  var treeEl = document.getElementById('tree');
+
+  function select(path, el) {
+    state.sel = path;
+    var prev = treeEl.querySelector('.sel');
+    if (prev) prev.classList.remove('sel');
+    el.classList.add('sel');
+    document.getElementById('path').textContent = path.join('/') + '/';
+  }
+
+  function build(nodes, path, parent) {
+    nodes.forEach(function (n) {
+      var p = path.concat(n.name);
+      var li = document.createElement('li');
+      var label = document.createElement('span');
+      label.textContent = n.name + '/';
+      var tag = document.createElement('span');
+      tag.className = 'tag';
+      tag.textContent = n.kind === 'module' ? 'module' : '';
+      if (n.children && n.children.length) {
+        var d = document.createElement('details');
+        d.open = true;
+        var sm = document.createElement('summary');
+        sm.appendChild(label); sm.appendChild(tag);
+        sm.addEventListener('click', function () { select(p, sm); });
+        d.appendChild(sm);
+        var ul = document.createElement('ul');
+        build(n.children, p, ul);
+        d.appendChild(ul);
+        li.appendChild(d);
+      } else {
+        li.className = 'leaf';
+        li.appendChild(label); li.appendChild(tag);
+        li.addEventListener('click', function () { select(p, li); });
+      }
+      parent.appendChild(li);
+    });
+  }
+
+  build(state.s.tree, [], treeEl);
+})();
+</script>
+</body>
+</html>

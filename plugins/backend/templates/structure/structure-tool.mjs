@@ -4,7 +4,7 @@
 // Dùng: structure-tool.mjs <check-structure|markdown|write-block> … (exit 0 xong, 1 vi phạm, 2 sai đối số).
 import fs from 'node:fs';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const STACKS = ['java', 'python'];
 const ARCHS = ['onion-ddd', 'hexagonal-ddd', 'hexagonal-clean-cqrs', 'layered'];
@@ -169,6 +169,36 @@ export function checkMapping(text) {
   return { errors };
 }
 
+const TEMPLATE = path.join(path.dirname(fileURLToPath(import.meta.url)), 'editor.template.html');
+
+export function renderEditor(structure) {
+  const { errors } = checkStructure(structure);
+  if (errors.length) throw new Error(`structure.json không hợp lệ:\n${errors.join('\n')}`);
+  // Thoát "<" thành < để ghi chú vai trò chứa </script> không đóng thẻ dữ liệu; JSON.parse đọc lại nguyên vẹn.
+  const json = JSON.stringify(structure).replace(/</g, '\\u003c');
+  return fs.readFileSync(TEMPLATE, 'utf8').replace('__STRUCTURE_JSON__', () => json);
+}
+
+// Ghi qua file tạm rồi đổi tên để trình duyệt đang mở không thấy file dở; EPERM (Windows, file đang mở) thì ghi thẳng.
+function writeAtomic(file, content) {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  const tmp = `${file}.${process.pid}.tmp`;
+  fs.writeFileSync(tmp, content);
+  try { fs.renameSync(tmp, file); } catch (e) {
+    fs.rmSync(tmp, { force: true });
+    if (e.code !== 'EPERM') throw e;
+    fs.writeFileSync(file, content);
+  }
+}
+
+function ensureAipIgnore(file) {
+  const parts = path.resolve(file).split(path.sep);
+  const i = parts.lastIndexOf('.aip');
+  if (i === -1) return;
+  const gi = path.join(parts.slice(0, i + 1).join(path.sep), '.gitignore');
+  if (!fs.existsSync(gi)) fs.writeFileSync(gi, '*\n');
+}
+
 function readJson(file) {
   let raw;
   try { raw = fs.readFileSync(file, 'utf8'); } catch (e) { return { usage: `không đọc được ${file}: ${e.message}` }; }
@@ -207,6 +237,18 @@ const COMMANDS = {
     if (!fs.existsSync(root)) return { code: 2, err: `--root không tồn tại: ${root}` };
     const { errors } = checkScan(text, root);
     return errors.length ? { code: 1, err: errors.map((x) => `LỖI ${x}`).join('\n') } : { code: 0, out: 'scan.md hợp lệ\n' };
+  },
+  render(args) {
+    const out = flag(args, '--out');
+    if (!args[0] || args[0].startsWith('--') || !out) return { code: 2, err: 'dùng: render <structure.json> --out <editor.html>' };
+    const r = readJson(args[0]);
+    if (r.usage) return { code: 2, err: r.usage };
+    if (r.invalid) return { code: 1, err: r.invalid };
+    let html;
+    try { html = renderEditor(r.value); } catch (e) { return { code: 1, err: e.message }; }
+    writeAtomic(out, html);
+    ensureAipIgnore(out);
+    return { code: 0, out: `đã ghi ${out}\n` };
   },
   'check-mapping'(args) {
     if (!args[0]) return { code: 2, err: 'dùng: check-mapping <mapping.md>' };
