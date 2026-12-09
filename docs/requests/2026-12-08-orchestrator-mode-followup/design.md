@@ -132,6 +132,11 @@ Chép từ ledger `.aip/runs/2026-12-08-orchestrator-mode-followup/` (git-ignore
 - `test/content/24-check-partition.pin.mjs:137` thiếu một khoảng trắng (`const tmp =fs.mkdtempSync`) — task 10 — bỏ: nit định dạng, không đổi hành vi
 - `brief --session --ci` bỏ `ci_command` âm thầm và in đường dẫn tuyệt đối của máy vào prompt — task 1 — bỏ: dùng cục bộ, đã chấp nhận; chỉ lưu ý khi ghi vào log CI chung
 - `GITIGNORE_FILE` thử trên đường dẫn thô: symlink tên `.gitignore` trỏ vào file code sẽ được miễn — task 3 — bỏ: hook fail-open, đã chấp nhận ở mức nit; `foo.gitignore` vẫn bị tính là code
+- Lượt quét độc lập (tự rà soát): `ledger.mjs` từ chối dòng `Part <nn>: verified` mà orchestrator.md bảo ghi; `consume` trả `verify` cho worktree còn file chưa commit; orchestrator.md và task-loop.md bước 9 mâu thuẫn về hash của `merged` — task 5, 11 — sửa ngay (đã sửa 3b0ac2a6, cf5ceacc)
+- Lượt quét: P6 vẫn báo khi hai part cùng Produces một tên và part tiêu thụ chỉ phụ thuộc một trong hai — task 10 — gộp follow-up F2 (check-partition)
+- Lượt quét: `consume` bỏ qua file chưa commit nằm dưới thư mục cha của request (`docs/requests/`), `brief --session` thiếu fallback `|| path.resolve(dir)` khi design nằm ngoài git, `aip status --part N` nhiều repo in "Không có part N." cho repo không có part đó — task 5, 1, 8 — gộp follow-up F3 (dispatch: kiểm đầu vào)
+- Review diff sửa của tự rà soát: orchestrator.md bước 7 ghi `merged <hash>` là HEAD của `feature/<slug>` sau merge theo task-loop.md bước 9, nhưng part tuần tự (runner `sequential`) không có merge commit và hash là HEAD sau commit task cuối (major về chữ, chưa sửa vì chỉ một vòng review; nêu ở G3) — task 11 — gộp follow-up F1 (ADR-0006 và orchestrator.md)
+- Review diff sửa: `uncommittedFiles` coi lỗi `git status` (worktree prunable, vượt maxBuffer 1 MiB khi nhiều file untracked) là sạch rồi quay lại `verify`; so đường dẫn `docs/requests` bằng `path.relative` sai khi cwd và requestDir khác dạng (8.3, junction); `.claude/worktrees` không bị ignore làm part không có nhánh nhận thêm mục ngoài **Files:**; `/^R/` chưa bắt `C`; orchestrator.md dòng 47-48 còn mô tả `git diff <base>..HEAD` và không nói `hash` khi `uncommitted`; thiếu test khoá `verified` không làm `aip status` coi part xong — task 5 — gộp follow-up F3 (dispatch: kiểm đầu vào)
 
 ## Minor còn mở
 
