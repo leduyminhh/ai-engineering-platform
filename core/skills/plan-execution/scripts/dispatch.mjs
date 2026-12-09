@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 // Điều phối part (references/orchestrator.md): plan | next | brief | consume. Chỉ đọc file, in JSON, không ghi file.
 // Cách dùng:
-//   dispatch.mjs plan <dir>                                  thứ tự part, nhóm Song song, kết quả check-partition
+//   dispatch.mjs plan <dir>                                  thứ tự part, nhóm Song song, open_now/park_until, kết quả check-partition
 //   dispatch.mjs next <dir>                                  part kế (đang làm trước, rồi chưa làm có Phụ thuộc đã merged)
-//   dispatch.mjs brief <dir> <part> [--ci]                   brief năm mục; --ci thêm ci_command cho claude -p
+//   dispatch.mjs brief <dir> <part> [--ci | --session]       brief năm mục; --ci thêm ci_command cho claude -p; --session in {model,cwd,name,prompt} cho start_session
 //   dispatch.mjs consume <dir> <part> <report.md> --base <ref> [--line "<aip-report …>"]
 import fs from 'node:fs';
 import path from 'node:path';
@@ -16,7 +16,7 @@ const RESULT_CHECK = path.join(HERE, 'result-check.mjs');
 const CI_ALLOWED_TOOLS = 'Read,Edit,Write,Bash,Grep,Glob';
 const CI_MAX_TURNS = 40;
 const CI_MAX_BUDGET_USD = 3;
-const USAGE = 'cách dùng: dispatch.mjs plan <dir> | next <dir> | brief <dir> <part> [--ci] | consume <dir> <part> <report.md> --base <ref> [--line "<aip-report …>"]';
+const USAGE = 'cách dùng: dispatch.mjs plan <dir> | next <dir> | brief <dir> <part> [--ci | --session] | consume <dir> <part> <report.md> --base <ref> [--line "<aip-report …>"]';
 const DASH = new Set(['—', '-', '']);
 const isMerged = (status) => /^merged\s+\S+$/.test(status);
 const isDone = (p) => isMerged(p.status) || p.status === 'bỏ';
@@ -82,7 +82,13 @@ function planCmd(dir) {
   for (const p of parts) if (p.group) (groups[p.group] ??= []).push(p.part);
   const codes = runPartition(dir);
   for (const c of codes.filter((c) => ['P1', 'P2', 'P4'].includes(c))) problems.push(`check-partition báo ${c}: không giao nhóm Song song`);
-  return { ok: problems.length === 0, order: order ?? [], groups, problems };
+  // open_now: chưa làm, mọi Phụ thuộc đã merged; park_until: chưa làm, ánh xạ sang Phụ thuộc chưa merged. `đang làm` không vào tập nào.
+  const byName = new Map(parts.map((p) => [p.part, p]));
+  const pending = (p) => p.deps.filter((d) => byName.has(d) && !isMerged(byName.get(d).status));
+  const waiting = parts.filter((p) => p.status === 'chưa làm');
+  const open_now = waiting.filter((p) => pending(p).length === 0).map((p) => p.part);
+  const park_until = Object.fromEntries(waiting.filter((p) => pending(p).length).map((p) => [p.part, pending(p)]));
+  return { ok: problems.length === 0, order: order ?? [], groups, open_now, park_until, problems };
 }
 
 function nextCmd(dir) {
@@ -128,7 +134,7 @@ function commandsOf(section) {
   return [...new Set([...section.matchAll(/`((?:node|npm) [^`]+)`/g)].map((m) => m[1]))];
 }
 
-function briefCmd(dir, part, ci) {
+function briefCmd(dir, part, ci, session) {
   const parts = readPartTable(dir);
   const row = parts.find((p) => p.part === part);
   if (!row) throw new UsageError(`part ${part} không có trong Bảng part`);
@@ -168,6 +174,10 @@ function briefCmd(dir, part, ci) {
     '## Task (nguyên văn)',
     ...sections.flatMap((s) => [s, '']),
   ].join('\n');
+  if (session) {
+    const cwd = spawnSync('git', ['-C', dir, 'rev-parse', '--show-toplevel'], { encoding: 'utf8' }).stdout.trim();
+    return { ok: true, part, model: 'sonnet', cwd, name: `${request.replace(/^\d{4}-\d{2}-\d{2}-/, '')}-p${partNum}`, prompt: brief };
+  }
   const out = { ok: true, part, brief };
   if (ci) {
     out.ci_command = [
@@ -224,14 +234,14 @@ function main(argv) {
   const flag = (name) => { const i = args.indexOf(name); return i < 0 ? undefined : args[i + 1]; };
   const positional = [];
   for (let i = 0; i < args.length; i++) {
-    if (args[i] === '--ci') continue;
+    if (args[i] === '--ci' || args[i] === '--session') continue;
     if (args[i].startsWith('--')) { i++; continue; }
     positional.push(args[i]);
   }
   switch (cmd) {
     case 'plan': return planCmd(positional[0]);
     case 'next': return nextCmd(positional[0]);
-    case 'brief': return briefCmd(positional[0], positional[1], args.includes('--ci'));
+    case 'brief': return briefCmd(positional[0], positional[1], args.includes('--ci'), args.includes('--session'));
     case 'consume': return consumeCmd(positional[0], positional[1], positional[2], flag('--base'), flag('--line'));
     default: throw new UsageError(USAGE);
   }
