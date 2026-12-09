@@ -622,4 +622,88 @@ export default async function run({ ok, ctx }) {
     const dead = [...prose.matchAll(/\]\(([^)#\s]+)(?:#[^)]*)?\)/g)].map((m) => m[1]).filter((l) => !/^https?:/.test(l) && !exists(...ARCH, l));
     ok(dead.length === 0, `AC9.1: java-hexagonal-ddd không có link tương đối chết (${dead.join(', ') || 'không'})`);
   }
+
+  // Template java-hexagonal-cqrs: cùng bộ kiểm với java-hexagonal-ddd, thêm hai phía ghi/đọc của persistence (đọc không entity/mapper/repository) và khối J-CQRS.
+  const cqrsPath = [...ARCH, 'java-hexagonal-cqrs.template.md'];
+  ok(exists(...cqrsPath), 'AC4.1: java-hexagonal-cqrs.template.md tồn tại');
+  if (exists(...cqrsPath)) {
+    const t = read(...cqrsPath);
+    const prose = t.replace(/^```[\s\S]*?^```/gm, '');
+    const H2 = ['Summary', 'Context', 'Problem', 'Solution', 'Architecture', 'Implementation', 'Standards', 'Best Practices', 'Anti-patterns', 'Examples', 'Checklist', 'References', 'Related'];
+    const gotH2 = [...prose.matchAll(/^## (.+)$/gm)].map((m) => m[1].trim());
+    ok(gotH2.join('|') === H2.join('|'), `AC9.1: java-hexagonal-cqrs giữ đúng 13 H2 theo thứ tự (đang có: ${gotH2.join(', ')})`);
+    ok(!/docs\/requests|\bTask \d|chuẩn hoá template|Hexagonal\/Clean|clean-cqrs|chưa có (template|file)/i.test(t), 'AC9.1: java-hexagonal-cqrs không nêu request, số task, tên cũ Hexagonal/Clean hay file chưa có');
+
+    const tree = block(t, 'CQRS-TREE');
+    const nodes = [];
+    const stack = [];
+    for (const l of tree.split('\n')) {
+      const m = l.match(/^((?:│   |    )*)[├└]── (\S+)/);
+      if (!m) continue;
+      const d = m[1].length / 4;
+      stack.length = d;
+      stack[d] = m[2];
+      nodes.push(stack.join(''));
+    }
+    const has = (p) => nodes.includes(p);
+    const MODS = ['api-contract', 'domain', 'application', 'web-api', 'infrastructure', 'bootstrap', 'shared', 'feign-client'];
+    const missingMod = MODS.filter((m) => !has(`billing-${m}/`));
+    ok(missingMod.length === 0, `AC4.1: cây cqrs có đủ tám module billing-<tầng> (thiếu: ${missingMod.join(', ') || 'không'})`);
+    ok(/billing-shared\/[^\n]*tuỳ chọn/.test(tree) && /billing-feign-client\/[^\n]*tuỳ chọn/.test(tree), 'AC4.1: cây cqrs gắn nhãn "tuỳ chọn" cho billing-shared và billing-feign-client');
+    const MAIN = (m, pkg) => `billing-${m}/src/main/java/com/acme/billing/${pkg}`;
+    const PERSIST = `${MAIN('infrastructure', 'infrastructure/')}out/persistence/`;
+    const needNodes = ['lombok.config', `${MAIN('shared', 'shared/')}exception/KeyedException.java`, `${MAIN('domain', 'domain/')}exception/BillingErrorKey.java`,
+      `${MAIN('web-api', 'webapi/')}config/`, `${MAIN('infrastructure', 'infrastructure/')}config/`, `${MAIN('bootstrap', 'bootstrap/')}config/`,
+      'billing-web-api/src/main/resources/i18n/', 'billing-bootstrap/src/main/resources/application.yml', `${MAIN('feign-client', 'feign/')}BillingFeignClient.java`,
+      ...['adapter', 'entity', 'mapper', 'repository'].map((d) => `${PERSIST}write/${d}/`), `${PERSIST}read/adapter/InvoiceReadPersistenceAdapter.java`];
+    const noNode = needNodes.filter((p) => !has(p));
+    ok(noNode.length === 0, `AC4.1: cây cqrs có lombok.config, shared, enum key, config/ ở web-api, infrastructure, bootstrap, i18n/ ở web-api, application.yml ở bootstrap, feign client, write/ đủ bốn folder, read/adapter (thiếu: ${noNode.join(', ') || 'không'})`);
+    const readExtra = nodes.filter((n) => n.startsWith(`${PERSIST}read/`) && /\/(entity|mapper|repository)\//.test(n));
+    ok(readExtra.length === 0, `AC7.1: phía read/ của persistence không có entity, mapper, repository (SQL thuần, không MapStruct; thừa: ${readExtra.join(', ') || 'không'})`);
+    const i18nLine = tree.split('\n').find((l) => l.includes('i18n/')) ?? '';
+    ok(['messages.properties', 'messages_vi', 'messages_en'].every((s) => i18nLine.includes(s)), 'AC8.1: dòng i18n/ nêu messages.properties (gốc), messages_vi, messages_en');
+    const msgLines = tree.split('\n').filter((l) => l.includes('MessageSource'));
+    ok(msgLines.length === 1 && msgLines[0].includes('ApiExceptionHandler') && has(`${MAIN('web-api', 'webapi/')}advice/ApiExceptionHandler.java`), 'AC8.1: ApiExceptionHandler ở web-api là dòng duy nhất nói tới MessageSource');
+    const testLayout = read(...ARCH, 'cross-cutting', 'test-layout.md');
+    const testDirs = [...new Set(block(testLayout, 'J-CQRS').split('\n').map((l) => (l.split('|')[2] ?? '').match(/^\s*`(billing-[a-z-]+\/src\/test\/java\/[^`]+\/)`/)?.[1]).filter(Boolean))];
+    const noTestDir = testDirs.filter((d) => !has(d));
+    ok(testDirs.length >= 5 && noTestDir.length === 0, `AC6.1: cây cqrs có đủ thư mục test của khối J-CQRS (${testDirs.length} thư mục; thiếu: ${noTestDir.join(', ') || 'không'})`);
+
+    const deps = block(t, 'CQRS-DEPS');
+    const cell = (m) => (deps.split('\n').find((l) => l.startsWith(`| \`billing-${m}\` |`)) ?? '').split('|')[2] ?? '';
+    const names = (m) => [...cell(m).matchAll(/billing-[a-z-]+/g)].map((x) => x[0].slice('billing-'.length)).sort().join(',');
+    const rowsMissing = MODS.filter((m) => cell(m) === '');
+    ok(rowsMissing.length === 0, `AC4.1: bảng Chiều phụ thuộc của cqrs có hàng cho từng module (thiếu: ${rowsMissing.join(', ') || 'không'})`);
+    ok(names('domain') === 'shared', `AC4.1: cqrs domain phụ thuộc shared và không module BC nào khác (đang có: ${names('domain')})`);
+    ok(names('application') === 'domain', `AC4.1: cqrs application chỉ phụ thuộc domain (đang có: ${names('application')})`);
+    ok(names('web-api') === 'api-contract,application', `AC4.1: cqrs web-api phụ thuộc application và api-contract, không infrastructure, shared (đang có: ${names('web-api')})`);
+    ok(names('infrastructure') === 'api-contract,application,domain', `AC5.1: cqrs infrastructure phụ thuộc application, domain, api-contract, không web-api, bootstrap (đang có: ${names('infrastructure')})`);
+    ok(['api-contract', 'application', 'domain', 'infrastructure', 'web-api'].every((m) => names('bootstrap').split(',').includes(m)) && !/feign-client|shared/.test(names('bootstrap')), `AC4.1: cqrs bootstrap lắp đủ năm module, không feign-client, không shared trực tiếp (đang có: ${names('bootstrap')})`);
+    ok(names('api-contract') === '', `AC4.1: cqrs api-contract không phụ thuộc module BC nào, kể cả shared (đang có: ${names('api-contract')})`);
+    ok(names('shared') === '' && !/spring-|org\.springframework/.test(cell('shared')) && /không[^|]*Spring/i.test(cell('shared')), 'AC4.1: cqrs shared không phụ thuộc module BC nào và không Spring');
+    ok(names('feign-client') === 'api-contract' && cell('feign-client').includes('spring-cloud-starter-openfeign'), `AC5.1: cqrs feign-client chỉ phụ thuộc api-contract và spring-cloud-starter-openfeign (đang có: ${names('feign-client')})`);
+    ok(cell('infrastructure').includes('spring-boot-starter-jdbc') && !/spring-boot-starter-jdbc/.test(cell('web-api')), 'AC7.1: spring-boot-starter-jdbc (adapter đọc SQL thuần) ở infrastructure, không ở web-api');
+    const depsProse = section(t, 'Chiều phụ thuộc').split('\n').filter((l) => !l.startsWith('|')).join('\n');
+    ok(/billing-web-api[^\n]*(KHÔNG|không)[^\n]*billing-infrastructure/.test(depsProse), 'AC4.1: cqrs: lời phủ định web-api không phụ thuộc infrastructure nằm ngoài bảng, trong mục Chiều phụ thuộc');
+    ok(/`api-contract`[^\n]*không[^\n]*`shared`/.test(depsProse) && /feign-client[^\n]*không[^\n]*`shared`/.test(depsProse) && /consumer[^\n]*feign-client[^\n]*`infrastructure`/i.test(depsProse),
+      'AC5.1: cqrs: mục Chiều phụ thuộc nói api-contract và feign-client không phụ thuộc shared, consumer khai feign-client chỉ ở infrastructure');
+
+    const common = section(t, 'Quy ước chung áp vào cây này');
+    const CROSS = [['mapping', ['web-api', 'write/mapper', 'RowMapper']], ['lombok', ['domain']], ['shared-module', ['domain', 'billing-shared']], ['feign-contract', ['infrastructure']],
+      ['configuration', ['webapi.config', 'infrastructure.config', 'bootstrap']], ['exceptions-i18n', ['web-api', 'i18n/']], ['test-layout', ['web-api', 'bootstrap']]];
+    const badCross = CROSS.filter(([f, kws]) => {
+      const l = common.split('\n').find((x) => x.includes(`](cross-cutting/${f}.md)`));
+      return !(l && exists(...ARCH, 'cross-cutting', `${f}.md`) && l.replace(/\]\([^)]*\)/, '').length > 60 && kws.every((k) => l.includes(k)));
+    });
+    ok(badCross.length === 0, `AC9.1: cqrs: mục "Quy ước chung áp vào cây này" có một dòng cho mỗi file cross-cutting, link tồn tại, nêu điều áp vào cây CQRS (lệch: ${badCross.map((c) => c[0]).join(', ') || 'không'})`);
+
+    // Mọi file *ArchitectureTest.java nêu trong template phải có thật; khối ArchUnit tự dựng phải được gọi là minh hoạ.
+    const ruleFiles = [...new Set([...t.matchAll(/\b(\w+ArchitectureTest)\.java\b/g)].map((m) => m[1]))];
+    const missingRule = ruleFiles.filter((f) => !exists('plugins', 'backend', 'templates', 'structure', 'rules', 'java-spring', `${f}.java`));
+    ok(ruleFiles.length >= 2 && ruleFiles.includes('CqrsArchitectureTest') && missingRule.length === 0, `AC9.1: java-hexagonal-cqrs chỉ nêu file rule ArchUnit có thật (${ruleFiles.length} file; thiếu: ${missingRule.join(', ') || 'không'})`);
+    ok(/mẫu \*\*minh hoạ\*\*/.test(t), 'AC9.1: khối ArchUnit tự dựng trong java-hexagonal-cqrs được nêu là minh hoạ, không phải file rule thật');
+
+    const dead = [...prose.matchAll(/\]\(([^)#\s]+)(?:#[^)]*)?\)/g)].map((m) => m[1]).filter((l) => !/^https?:/.test(l) && !exists(...ARCH, l));
+    ok(dead.length === 0, `AC9.1: java-hexagonal-cqrs không có link tương đối chết (${dead.join(', ') || 'không'})`);
+  }
 }
