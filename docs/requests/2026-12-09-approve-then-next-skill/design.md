@@ -1,7 +1,7 @@
 # Thiết kế: duyệt spec hoặc plan xong thì bấm được skill kế tiếp
 
 - Ngày: 2026-12-09
-- Trạng thái: approved — G1 duyệt 2026-12-09, Q3 và Q4 theo khuyến nghị
+- Trạng thái: merged 44fbd701
 - Requirement: không có
 
 ## Vấn đề và lý do
