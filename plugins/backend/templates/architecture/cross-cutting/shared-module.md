@@ -1,10 +1,10 @@
 # Module shared
 
-`shared` giữ phần kỹ thuật thuần mà mọi tầng của một Bounded Context cùng dùng: hằng số, util tĩnh, lớp nền của exception. Module này tuỳ chọn; mặc định của project mới là có `shared`, `backend-init` sẽ hỏi một dòng (cập nhật ở Task 25).
+`shared` giữ phần kỹ thuật thuần mà mọi tầng của một Bounded Context cùng dùng: hằng số, util tĩnh, lớp nền của exception. Module này tuỳ chọn; mặc định của project mới là có `shared`. `backend-init` hiện chưa hỏi việc này; request chuẩn hoá template này bổ sung.
 
-`shared` là module Maven mới thuộc nhãn N4 của `ARD.md` mục 9: AI không tự tạo khi implement, chỉ `backend-init` dựng lúc khởi tạo project hoặc người chốt. Rule ArchUnit nằm ở `structure/rules/java-spring/CrossCuttingArchitectureTest.java`; file này không chép lại rule.
+`shared` là module Maven mới thuộc nhãn N4 của `ARD.md` mục 9: AI không tự tạo khi implement, cần người chốt. `[Inference]` Quyết định của request này: `backend-init` dựng `shared` lúc khởi tạo project (ARD không nêu ngoại lệ này). Rule ArchUnit nằm ở `structure/rules/java-spring/CrossCuttingArchitectureTest.java`; file này không chép lại rule.
 
-Ví dụ trong file chạy trong spike Maven (`research/spike-java/`, chạy bằng JDK 21, target Java 17, Spring Boot 3.3.4). Chạy lại: `mvn -f docs/requests/2026-12-09-backend-template-standardization/research/spike-java/pom.xml clean test`. Spike là một module Maven nên chiều phụ thuộc giữa các module chưa được ép bằng Maven, chỉ bằng rule ArchUnit trên gói.
+Ví dụ trong file biên dịch trong spike Maven của request chuẩn hoá template (JDK 21, target Java 17, Spring Boot 3.3.4); spike nằm trong repo aip, không đi kèm plugin. `DateUtils.isWeekend` chỉ biên dịch và qua rule, chưa có test gọi. Spike là một module Maven nên chiều phụ thuộc giữa các module chưa được ép bằng Maven, chỉ bằng rule ArchUnit trên gói.
 
 ## Java
 
@@ -18,7 +18,7 @@ Ví dụ trong file chạy trong spike Maven (`research/spike-java/`, chạy b�
 
 - Các hằng số kỹ thuật, không mang tên nghiệp vụ.
 - Các util tĩnh (xem mục "Util tĩnh").
-- `KeyedException`, lớp nền của exception nghiệp vụ, cùng interface `ErrorKey`. `KeyedException` không có constructor nhận chuỗi thông báo, chỉ nhận key và tham số. Enum key cụ thể của BC (`BillingErrorKey`) ở `domain/exception`, không ở `shared`. Luồng dịch key thành câu chữ thuộc `exceptions-i18n.md`.
+- `KeyedException`, lớp nền của exception nghiệp vụ, cùng interface `ErrorKey`. `KeyedException` không có constructor nhận chuỗi thông báo, chỉ nhận key và tham số. Enum key cụ thể của BC (`BillingErrorKey`) ở `domain/exception`, không ở `shared`. Luồng dịch key thành câu chữ nằm ở `exceptions-i18n.md`.
 
 ### Không được chứa
 
@@ -27,7 +27,7 @@ Ví dụ trong file chạy trong spike Maven (`research/spike-java/`, chạy b�
 - Spring (`org.springframework..`) và JPA (`jakarta.persistence..`).
 - DTO contract và HTTP client: chỗ của chúng là `api-contract` và `feign-client` (`ARD.md` mục 6, "Cái bẫy lớn nhất").
 
-Rule `sharedDocLap` bắt `shared` phụ thuộc `..domain..`, `..application..`, `..infrastructure..`, `..webapi..`, `..entity..`, `..usecase..`, `..adapter..`, `..framework..`, `org.springframework..` hoặc `jakarta.persistence..`. Spike chạy rule trên hai fixture vi phạm (`ImportsDomain`, `ImportsSpring`), cả hai bị bắt, và trên khung tuân thủ thì xanh. Rule chỉ nhìn phụ thuộc: tên aggregate hay quy tắc nghiệp vụ đặt trong `shared` mà không import gì thì rule không bắt, cần review tay.
+Rule `sharedDocLap` bắt `shared` phụ thuộc `..domain..`, `..application..`, `..infrastructure..`, `..webapi..`, `..entity..`, `..usecase..`, `..adapter..`, `..framework..`, `org.springframework..` hoặc `jakarta.persistence..`. Spike chạy rule trên hai fixture vi phạm (`ImportsDomain`, `ImportsSpring`), cả hai bị bắt, và trên khung tuân thủ thì xanh. Rule chỉ nhìn phụ thuộc vào tầng BC, Spring và JPA: `shared` import `..contract..` hay `..feign..`, hoặc DTO và HTTP client đặt trong `shared`, không bị bắt, cần review tay. Tên aggregate hay quy tắc nghiệp vụ đặt trong `shared` mà không import gì thì rule không bắt, cần review tay.
 
 ### Util tĩnh
 
@@ -50,14 +50,14 @@ Rule `utilTinhFinalPrivateCtor` ép hai điều đầu: spike chạy trên `NonF
 
 ### Lên `common-*`
 
-`common-*` là artifact riêng dùng chung nhiều service (`common-web`, `common-core`); `ARD.md` mục 6 gọi chúng là tuỳ chọn, nhỏ, thuần kỹ thuật, không mang nghiệp vụ. Một lớp ở `shared` của BC chỉ lên `common-*` khi qua đủ phép thử của `ARD.md` mục 6: không biết quy tắc nghiệp vụ của context nào, không mang tên nghiệp vụ.
+`common-*` là artifact riêng dùng chung nhiều service (`common-web`, `common-core`); `ARD.md` mục 6 gọi chúng là tuỳ chọn, nhỏ, thuần kỹ thuật, không mang nghiệp vụ. Một lớp ở `shared` của BC chỉ lên `common-*` khi qua đủ phép thử của `ARD.md` mục 6: là tiện ích kỹ thuật không mang nghiệp vụ và không biết quy tắc nghiệp vụ của context nào.
 
 - `[Inference]` Thêm điều kiện: có ít nhất hai service cần đúng lớp đó. Một service dùng thì để ở `shared` của BC; điều kiện này không có trong `ARD.md`.
 - `[Inference]` Publish và semver theo `ARD.md` mục 6.1 như `api-contract`: mục đó viết cho contract, áp sang `common-*` là suy ra.
-- Chi phí đã nêu ở `ARD.md` mục 6: nâng version một jar dùng chung buộc mọi service redeploy cùng lúc. Chưa đủ điều kiện thì giữ lớp ở `shared`, không chép sang service khác.
+- `ARD.md` mục 6 ("Cái bẫy lớn nhất") nêu triệu chứng của jar dùng chung phình to, gồm việc nâng version buộc các service redeploy cùng lúc. Chưa đủ điều kiện thì giữ lớp ở `shared`, không chép sang service khác.
 
 ## Python
 
-Package `shared` nằm ở đáy contract `layers` của import-linter (quyết định của request này); `[Inference]` mục "Không được chứa" ở trên áp dụng tương tự (không tên nghiệp vụ, không framework); phần exception thuộc `exceptions-i18n.md`. Util là module hàm thuần, không giữ trạng thái module đổi được; Python không có tương đương `final` hay constructor `private`.
+Package `shared` sẽ nằm ở đáy contract `layers` của import-linter (quyết định của request này); `[Inference]` mục "Không được chứa" ở trên áp dụng tương tự (không tên nghiệp vụ, không framework); phần exception thuộc `exceptions-i18n.md`. Util là module hàm thuần, không giữ trạng thái module đổi được; Python không có tương đương `final` hay constructor `private`.
 
 `[Unverified]` Contract `forbidden` cho `shared` chưa có và chưa chạy; spike chưa có test Python nào (`not_run`).

@@ -84,8 +84,9 @@ export default async function run({ ok, ctx }) {
   if (exists(...sharedPath)) {
     const shared = read(...sharedPath);
     const has = (sec, words) => words.every((w) => sec.includes(w));
-    ok(has(section(shared, 'Được chứa'), ['hằng số', 'util tĩnh', 'KeyedException']), 'AC4.2: mục "Được chứa" nêu hằng số, util tĩnh, KeyedException');
-    ok(has(section(shared, 'Không được chứa'), ['aggregate', 'quy tắc nghiệp vụ', 'Spring']), 'AC4.2: mục "Không được chứa" nêu aggregate, quy tắc nghiệp vụ, Spring');
+    const bulletHas = (sec, words) => words.every((w) => sec.split('\n').some((l) => l.startsWith('- ') && l.toLowerCase().includes(w.toLowerCase())));
+    ok(bulletHas(section(shared, 'Được chứa'), ['hằng số', 'util tĩnh', 'KeyedException']), 'AC4.2: mục "Được chứa" nêu hằng số, util tĩnh, KeyedException');
+    ok(bulletHas(section(shared, 'Không được chứa'), ['aggregate', 'quy tắc nghiệp vụ', 'Spring']), 'AC4.2: mục "Không được chứa" nêu aggregate, quy tắc nghiệp vụ, Spring');
     ok(has(section(shared, 'Util tĩnh'), ['`final`', 'constructor `private`', 'trạng thái']), 'AC4.2: mục "Util tĩnh" nêu final, constructor private, không trạng thái');
     ok(has(section(shared, 'Lên `common-*`'), ['`ARD.md` mục 6', '`common-*`']), 'AC4.2: mục "Lên common-*" trỏ ARD.md mục 6');
     ok(shared.includes('sharedDocLap') && shared.includes('utilTinhFinalPrivateCtor'), 'AC4.2: nêu hai rule sharedDocLap và utilTinhFinalPrivateCtor');
@@ -108,7 +109,8 @@ export default async function run({ ok, ctx }) {
     ok(dec.includes('implements ErrorDecoder') && dec.includes('RemoteBillingException'), 'AC5.2: FEIGN-DECODER dịch lỗi HTTP thành RemoteBillingException');
     ok(!/KeyedException|\.shared\./.test(dec), 'AC5.1: FEIGN-DECODER không dùng KeyedException hay import shared');
     ok(feign.split('\n').some((l) => l.includes('HttpServiceProxyFactory') && l.includes('@FeignClient')), 'AC5.2: một dòng so sánh HttpServiceProxyFactory với @FeignClient');
-    ok(/GetExchange/.test(feign) && /\[Inference\]/.test(feign) && /\[Unverified\]/.test(feign), 'AC5.3: nêu kết luận @GetExchange kèm nhãn [Inference]/[Unverified]');
+    ok(/\[Inference\][^\n]*Feign không đọc `@GetExchange`/.test(feign) && /\[Unverified\][^\n]*HttpServiceProxyFactory/.test(feign),
+      'AC5.3: kết luận "Feign không đọc @GetExchange" có nhãn [Inference]; phần chưa thử có nhãn [Unverified]');
     ok(/## Python\n[\s\S]*Không áp dụng/.test(feign), 'AC5.2: phần Python ghi "Không áp dụng"');
     ok(feign.trimEnd().split('\n').length <= 150, 'AC5.2: feign-contract.md không quá 150 dòng');
     for (const id of ['FEIGN-CLIENT', 'FEIGN-DECODER', 'FEIGN-POM']) {

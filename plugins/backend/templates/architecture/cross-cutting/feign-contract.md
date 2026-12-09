@@ -1,10 +1,10 @@
 # Module Feign client
 
-`<bc>-feign-client` là module Maven tuỳ chọn, chỉ thêm khi BC publish API cho service khác gọi bằng Feign. Mặc định của project mới là không có (`backend-init` cập nhật ở Task 25).
+`<bc>-feign-client` là module Maven tuỳ chọn, chỉ thêm khi BC publish API cho service khác gọi bằng Feign. Mặc định của project mới là không có. `backend-init` hiện chưa hỏi việc này; request chuẩn hoá template này bổ sung.
 
-Module này thuộc nhãn N4 của `ARD.md` mục 9: AI không tự tạo khi implement, chỉ `backend-init` dựng lúc khởi tạo project hoặc người chốt.
+Module này thuộc nhãn N4 của `ARD.md` mục 9: AI không tự tạo khi implement, cần người chốt. `[Inference]` Quyết định của request này: `backend-init` dựng module lúc khởi tạo project (ARD không nêu ngoại lệ này).
 
-Mã mẫu đã chạy trong spike Maven (`research/spike-java/`, chạy bằng JDK 21, target Java 17, Spring Boot 3.3.4, Spring Cloud 2023.0.3 qua BOM): `BillingFeignClientTest` 4 ca xanh trên server giả của JDK, không gọi mạng ngoài. Chạy lại: `mvn -f docs/requests/2026-12-09-backend-template-standardization/research/spike-java/pom.xml clean test`. Spike là một module Maven nên không ép được ranh giới giữa các module; mọi khẳng định về chiều phụ thuộc dưới đây là thiết kế, chưa có build nhiều module nào chạy. Cặp Spring Boot và Spring Cloud này `[Unverified]` theo bảng tương thích chính thức.
+Mã mẫu đã chạy trong spike Maven của request chuẩn hoá template (JDK 21, target Java 17, Spring Boot 3.3.4, Spring Cloud 2023.0.3 qua BOM; spike nằm trong repo aip, không đi kèm plugin): `BillingFeignClientTest` 4 ca xanh trên server giả của JDK, không gọi mạng ngoài. Spike là một module Maven nên không ép được ranh giới giữa các module; mọi khẳng định về chiều phụ thuộc dưới đây là thiết kế, chưa có build nhiều module nào chạy. Cặp Spring Boot và Spring Cloud này `[Unverified]` theo bảng tương thích chính thức.
 
 ## Java
 
@@ -37,7 +37,7 @@ ordering-service/       consumer: chỉ infrastructure khai billing-feign-client
 
 ### Toạ độ và semver
 
-Toạ độ `com.acme.<bc>:<bc>-feign-client:<version>`, publish và semver theo góc nhìn consumer theo `ARD.md` mục 6.1: provider phát hành từ CI của mình, đổi hay bỏ field là MAJOR, thêm field optional là MINOR. `[Inference]` `ARD.md` mục 6.1 viết cho `<bc>-api-contract`; áp sang `feign-client` là suy ra. Client phụ thuộc contract, nên đổi MAJOR của contract kéo theo MAJOR của client.
+Toạ độ `com.acme.<bc>:<bc>-feign-client:<version>`, publish và semver theo góc nhìn consumer theo `ARD.md` mục 6.1: provider phát hành từ CI của mình, đổi hay bỏ field là MAJOR, thêm field optional là MINOR. `[Inference]` `ARD.md` mục 6.1 viết cho `<bc>-api-contract`; áp sang `feign-client` là suy ra. `[Inference]` Client phụ thuộc contract, nên đổi MAJOR của contract kéo theo MAJOR của client.
 
 ### Khai interface
 
@@ -65,11 +65,11 @@ public interface BillingFeignClient {
 
 ### Consumer bật client
 
-`@EnableFeignClients` chỉ ở consumer: đặt ở lớp cấu hình trong `infrastructure` của consumer, chỉ vào gói của client bằng `basePackageClasses = BillingFeignClient.class`; module `feign-client` không mang annotation này. Bean wiring ở `bootstrap` theo `ARD.md` mục 6.2 bước 4. Test dùng `@SpringBootTest(classes = …)` giới hạn phải có thêm `@EnableAutoConfiguration`; thiếu thì lỗi `No qualifying bean of type 'FeignClientFactory'` (lần chạy đầu của spike: 4 test đỏ).
+`@EnableFeignClients` chỉ ở consumer: `[Inference]` khuyến nghị thiết kế: đặt ở lớp cấu hình trong `infrastructure` của consumer (spike đặt ở lớp cấu hình của test), chỉ vào gói của client bằng `basePackageClasses = BillingFeignClient.class`; module `feign-client` không mang annotation này. Bean wiring ở `bootstrap` theo `ARD.md` mục 6.2 bước 4. Test dùng `@SpringBootTest(classes = …)` giới hạn phải có thêm `@EnableAutoConfiguration`; thiếu thì lỗi `No qualifying bean of type 'FeignClientFactory'` (lần chạy đầu của spike: 4 test đỏ).
 
 ### Base-url và timeout
 
-Giá trị đến từ lớp `*Properties` của consumer (record `@Validated`; khuôn ở `configuration.md`, thêm ở Task 9), không hardcode. Spike chỉ dùng placeholder `${billing.client.url:…}` trong annotation và đặt khoá bằng `@DynamicPropertySource`; chưa dùng lớp `*Properties`.
+Giá trị đến từ lớp `*Properties` của consumer (record `@Validated`; khuôn ở `configuration.md`), không hardcode. Spike chỉ dùng placeholder `${billing.client.url:…}` trong annotation và đặt khoá bằng `@DynamicPropertySource`; chưa dùng lớp `*Properties`.
 
 - `[Inference]` `BillingClientProperties` ở `infrastructure.config` của consumer khai prefix `billing.client` (url, timeout) để kiểm giá trị lúc khởi động; placeholder trong annotation đọc cùng khoá.
 - Mặc định `localhost` trong placeholder là của spike cho tiện test; `[Inference]` consumer thật nên bỏ mặc định để thiếu cấu hình thì lỗi sớm.
@@ -95,7 +95,7 @@ public class FeignErrorDecoder implements ErrorDecoder {
 }
 ```
 
-`RemoteBillingException` kế thừa `RuntimeException` và mang key dạng chuỗi cùng tham số. Decoder không ném `KeyedException`: `KeyedException` nằm ở `shared`, mà `feign-client` không được phụ thuộc `shared`. Consumer dịch lỗi này ở một `@ExceptionHandler(RemoteBillingException.class)` riêng, trả 502 với message theo locale (spike: `ApiExceptionHandler`, `ErrorMessageTest`). Bundle `messages_vi`/`messages_en` của consumer phải khai hai khoá `billing.remote.*`; test chống thiếu khoá của spike chưa kiểm hai khoá này. Quy tắc đặt key và luồng dịch thuộc `exceptions-i18n.md` (thêm ở Task 9).
+`RemoteBillingException` kế thừa `RuntimeException` và mang key dạng chuỗi cùng tham số. Decoder không ném `KeyedException`: `KeyedException` nằm ở `shared`, mà `feign-client` không được phụ thuộc `shared`. Consumer dịch lỗi này ở một `@ExceptionHandler(RemoteBillingException.class)` riêng, trả 502 với message theo locale (spike: `ApiExceptionHandler`, `ErrorMessageTest`). Bundle `messages_vi`/`messages_en` của consumer phải khai hai khoá `billing.remote.*`; test chống thiếu khoá của spike chưa kiểm hai khoá này. Quy tắc đặt key và luồng dịch nằm ở `exceptions-i18n.md`.
 
 `[Unverified]` Phương án chưa thử: chuyển `ErrorKey` và `KeyedException` sang `api-contract` để decoder ném `KeyedException` được. Phương án này đổi AC4 (nội dung `shared`) và AC5 (`api-contract` thêm kiểu không phải DTO), nên request này không chọn.
 
@@ -103,7 +103,7 @@ public class FeignErrorDecoder implements ErrorDecoder {
 
 So với `HttpServiceProxyFactory`: cách đó dùng lại interface `@HttpExchange` của `api-contract` mà không cần module client, còn `@FeignClient` cần `feign-client` khai interface riêng. Chọn cách nào ở consumer: `ARD.md` mục 6.2 bước 3; `ARD.md` mục 6 ghi Spring Cloud OpenFeign đang ở chế độ bảo trì.
 
-Kết quả spike về `@HttpExchange` (`BillingFeignClientTest.java:90-95`): với `Feign.builder().contract(new SpringMvcContract())`, interface dùng `@GetMapping` build được, interface cùng chữ ký dùng `@GetExchange` ném `IllegalStateException`. Feign không đọc `@GetExchange`.
+Kết quả spike về `@HttpExchange` (`BillingFeignClientTest.java:90-95`): với `Feign.builder().contract(new SpringMvcContract())`, interface dùng `@GetMapping` build được, interface cùng chữ ký dùng `@GetExchange` ném `IllegalStateException` (test chỉ kiểm kiểu exception, không kiểm thông điệp). `[Inference]` Feign không đọc `@GetExchange`.
 
 - `[Inference]` Một interface chỉ có `@HttpExchange` không dùng lại được cho Feign, nên `feign-client` khai `@FeignClient` + `@GetMapping` riêng.
 - `[Unverified]` Chưa thử interface mang cả hai annotation, chưa thử `HttpServiceProxyFactory`, chưa thử contract riêng cho `@HttpExchange`.
