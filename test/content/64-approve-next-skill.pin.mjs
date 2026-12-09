@@ -1,5 +1,5 @@
 // Pin request 2026-12-09-approve-then-next-skill: hàng G1 và G2 của ask-user.md nối skill chạy độc lập sang skill kế bằng đúng 4 lựa chọn.
-// Chỉ pin token, số lựa chọn, số ô và id skill có thật để sửa câu văn không làm test đỏ.
+// Pin nhãn lựa chọn (là token bấm được), số lựa chọn, số ô, id skill có thật và dòng trỏ của hai SKILL.md; không pin câu văn quanh chúng.
 
 export default async function run({ ok, ctx }) {
   const { fs, path, REPO_ROOT } = ctx;
@@ -28,7 +28,7 @@ export default async function run({ ok, ctx }) {
   ok(expect(choiceG2, 'Sửa plan'), 'AC1.2, AC3.1: hàng G2 có đúng 4 lựa chọn chạy độc lập theo thứ tự');
   ok(/`plan-execution` ngay/.test(choiceG2), 'AC1.2: hàng G2 nêu plan-execution là skill kế');
 
-  // Tham chiếu chết: mọi id skill trong backtick của ô lựa chọn phải là thư mục skill có thật; G1 phải nêu cả hai skill kế (cỡ dự án, cỡ thay đổi nhỏ).
+  // Đổi tên hay xoá skill không được để lại id chết trong bảng cổng.
   const idsOf = (cell) => [...new Set([...cell.matchAll(/`([a-z]+(?:-[a-z]+)*)`/g)].map((m) => m[1]))];
   const skillDirs = fs.readdirSync(path.join(REPO_ROOT, 'plugins'), { withFileTypes: true })
     .filter((d) => d.isDirectory() && !d.name.startsWith('_')).map((d) => path.join('plugins', d.name, 'skills'));
