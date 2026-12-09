@@ -271,6 +271,8 @@ workflow_result:
 
 `rulings` liệt kê nguyên văn mọi dòng `Ruling: <quyết định> — <lý do> — <chi phí nếu sai>` ghi trong ledger của lần chạy.
 
+`next_actions` không rỗng khi `status` khác `completed` hoặc khi request chưa `merged` (vd giữ nguyên nhánh, push + PR chờ merge). Session chính, người nói với người dùng, chép phần tử đầu thành dòng `Tiếp theo: <hành động>` ở tin nhắn cuối (cách hỏi theo `ask-user.md` của `plan-execution`). Agent worker ở chế độ nhúng không nói với người dùng nên không bị đòi dòng này.
+
 `misrouted` chỉ thuộc `workflow_result`: workflow dừng ở Bước 1 vì điều-kiện (kể cả `rủi-ro`), loại-việc hoặc phạm-vi của route không khớp việc thật; `summary` nêu lý do, `next_actions` nêu route gợi ý. Đây không phải lỗi, và `agent_result` không dùng giá trị này.
 
 ## Quy tắc chung

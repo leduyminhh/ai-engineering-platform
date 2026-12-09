@@ -195,13 +195,18 @@ export default async function run({ ok, ctx }) {
     // Ngân sách gộp: CLAUDE.md import cả AGENTS.md nên mỗi phiên nạp tổ hợp hai file, không phải từng file.
     const countChars = (s) => [...norm(s)].length;
     ok(countChars('é😀a\r\n') === 4, 'claude-md-template AC1.3: countChars đếm code point, không đếm byte và coi CRLF là một ký tự');
-    const MAX_AGENTS_CHARS = 11000;
-    ok(countChars(agents) <= MAX_AGENTS_CHARS, `claude-md-template AC1.3: AGENTS.template.md ≤ ${MAX_AGENTS_CHARS} ký tự (đo được ${countChars(agents)})`);
+    const MAX_AGENTS_CHARS = 11500;
+    ok(countChars(agents) <= MAX_AGENTS_CHARS, `claude-md-template AC1.3: AGENTS.template.md ≤ ${MAX_AGENTS_CHARS} ký tự (next-step-every-turn AC1.2 nâng trần từ 11.000; đo được ${countChars(agents)})`);
     for (const rel of CLAUDE_TEMPLATES) {
       const text = fs.readFileSync(path.join(REPO_ROOT, rel), 'utf8');
       ok(countLines(agents) + countLines(text) <= 200, `claude-md-template AC1.2: tổ hợp AGENTS.template.md + ${rel} ≤ 200 dòng (đo được ${countLines(agents) + countLines(text)})`);
-      ok(countChars(agents) + countChars(text) <= 12500, `claude-md-template AC1.3: tổ hợp AGENTS.template.md + ${rel} ≤ 12.500 ký tự (đo được ${countChars(agents) + countChars(text)})`);
+      ok(countChars(agents) + countChars(text) <= 13000, `claude-md-template AC1.3: tổ hợp AGENTS.template.md + ${rel} ≤ 13.000 ký tự (đo được ${countChars(agents) + countChars(text)})`);
     }
+
+    // Cuối mỗi việc phải nêu bước tiếp theo: rule 9 là nơi duy nhất của token đầu ra `Tiếp theo:` trong baseline.
+    const rule9 = /\n9\. [^\n]*(?:\n {3}[^\n]*)*/.exec(agents)?.[0] ?? '';
+    ok(agents.split('`Tiếp theo:').length === 2 && rule9.includes('`Tiếp theo:') && rule9.includes('skill `plan-execution`, `references/ask-user.md`'),
+      'next-step-every-turn AC1.1: `Tiếp theo:` xuất hiện đúng một lần trong baseline, ở rule 9 kèm dòng trỏ ask-user.md');
 
     // Cụm mơ hồ: luật không kiểm được; viết lại thành ví dụ hoặc ngưỡng cụ thể.
     const VAGUE = ['best practice', 'as appropriate', 'where appropriate', 'when appropriate', 'khi phù hợp', 'theo chuẩn chung', 'nếu cần thiết',

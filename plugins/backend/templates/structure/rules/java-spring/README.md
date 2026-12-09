@@ -32,4 +32,12 @@ interface `@Mapper(componentModel = "spring")` đặt cạnh adapter (không ở
 trong `infrastructure`; Hexagonal và Hexagonal/Clean+CQRS còn có mapper web ở `webapi`. Rule `mapperChiONgoai`
 trong mỗi file mẫu chặn mapper lọt ra ngoài các package adapter đó.
 
+Định nghĩa mapper và kiểu biên nằm ở `architecture/ARD.md` mục 5. Ba rule mapper trong mỗi file mẫu:
+
+- `kieuBienChiKhoiTaoTuMapper` (M1): kiểu ở `..webapi..dto..`, `..contract.dto..` và `..infrastructure..entity..` chỉ được khởi tạo (`new`) từ mapper. Ngoại lệ ghi ngay trong rule: lớp tên kết thúc `Mapper`/`MapperImpl` (MapStruct sinh `*MapperImpl` vào cùng gói `mapper`), gói `..advice..` (`@RestControllerAdvice` dựng error response) và `..read..` (adapter đọc CQRS dựng `*View` bằng SQL thuần). Bản Onion dùng `..infrastructure.web..dto..` vì controller Onion nằm trong `infrastructure`.
+- `mapperChiDichDuLieu` (M3): lớp trong `..mapper..` không phụ thuộc `..port.out..`, `..repository..`, `..service..`.
+- `mapperChiONgoai`: lớp tên `*Mapper` chỉ nằm ở adapter.
+
+[Inference] M1 chỉ thấy việc khởi tạo kiểu biên. Controller copy field bằng setter vào đối tượng có sẵn, hay service dựng `Map` để trả ra, không bị bắt; phần đó thuộc review Trục 2 của `backend-code-review`. Đã chạy `mvn test` thật (JDK 21, ArchUnit 1.3.0, MapStruct 1.5.5) trên fixture Hexagonal, CQRS và Onion: bố cục đúng xanh, controller `new` response trực tiếp thì M1 đỏ.
+
 Rule nào có thể chưa khớp lớp nào lúc khung còn rỗng (mapper, slices adapter) mang `allowEmptyShould(true)`: ArchUnit 1.x mặc định báo đỏ khi rule không kiểm được lớp nào. Rule của hướng phụ thuộc không cần cờ này.

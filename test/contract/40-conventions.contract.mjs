@@ -24,8 +24,8 @@ export default async function run({ ok, ctx }) {
       id: 'fx-a', title: 'A', description: 'Làm A. Chi tiết.', runsIn: 'execute', invoke: 'per-request', body: 'x',
       assets: [], fileAssets: [], dirAssets: [] }] }, { tool: 'Antigravity', base: 'fx', core: fxCore });
     const agMd24 = (ag24.find((f) => f.path === 'fx/AGENTS.md') || { content: '' }).content;
-    ok(!agMd24.includes('Pipeline & các giai đoạn') && !agMd24.includes('Thứ tự bắt buộc') && !agMd24.includes('Tiếp theo'),
-      'agentsFiles: không còn mục pipeline / "Tiếp theo"');
+    ok(!agMd24.includes('Pipeline & các giai đoạn') && !agMd24.includes('Thứ tự bắt buộc') && !agMd24.includes('**Tiếp theo:**'),
+      'agentsFiles: không còn mục pipeline / trường "**Tiếp theo:**" của skill (rule 9 của baseline dùng `Tiếp theo:` không in đậm)');
     ok(agMd24.includes('## Skill (gọi theo yêu cầu)') && agMd24.includes('### fx-a — A')
       && agMd24.includes('- **Khi nào dùng:** Làm A.'), 'agentsFiles: liệt kê skill trong một nhóm');
   }

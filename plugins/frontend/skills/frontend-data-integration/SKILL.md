@@ -118,10 +118,20 @@ presentational; presentational không biết đến hook hay HTTP.
 
 - `tsc --noEmit`, lint (gồm `eslint-plugin-boundaries` / Steiger của kiến trúc), build phải xanh.
 - Test bằng msw theo skill `frontend-testing`: mỗi container có test cho loading → success, lỗi 500 và trạng thái
-  rỗng. Handler đặt theo endpoint thật ở segment `api` của slice.
+  rỗng. Handler đặt theo endpoint thật ở segment `api` của slice. Dòng `Kiểm thử:` của prompt hoặc brief là
+  `không viết test`: bỏ test msw này, không tạo file test, vẫn chạy lệnh kiểm có sẵn.
 - Con người **duyệt diff** trước merge/push (protected branch: mỗi commit).
 
 **Đỏ khi:** một lệnh đỏ → sửa trong đúng phạm vi; không nới test để qua.
+
+### I6. Task TDD `có` (chỉ trong vòng task)
+
+Áp khi dòng `**TDD:**` đầu brief là `có` (task `FE-INT` có TDD hiệu lực `có`). Task `**TDD:** không` giữ nguyên I1–I5: test msw viết sau như trên.
+
+1. Bước 0 dò thêm vitest hoặc jest và msw; thiếu một trong hai → `status: blocked` kèm `questions[]`, không tự dựng khung test (cổng T1 của `frontend-testing`).
+2. Tạo chữ ký rỗng trước: hook hoặc container export đúng tên, trả giá trị ban đầu, để test biên dịch và chạy được.
+3. Viết test hook (`renderHook`) hoặc container (Testing Library) với handler msw của endpoint thật, tên test mang ID AC của `**Phủ AC:**`. Chạy một lệnh test hẹp (một file test) lấy từ dòng `Phạm vi` `fe` của `project-knowledge/quality-bar.md`, thiếu dòng thì dò theo `package.json`. Test phải đỏ vì assertion; đỏ vì lỗi import hay TypeScript thì sửa chữ ký rồi chạy lại. Ghi `tdd.red`: lệnh, `exit_code` khác 0, lý do đỏ.
+4. Viết code hook hoặc container cho xanh, chạy lại đúng lệnh đó: kết quả là `tdd.green` (`exit_code: 0`). Rồi I4 và I5 như cũ.
 
 ## Report trả về
 
@@ -139,6 +149,9 @@ result:
       status: passed       # passed | failed | not_run
       summary: "<số liệu>"
       reason: ""
+  tdd:                                     # chỉ task TDD có (I6)
+    red: { command: "<lệnh test hẹp>", exit_code: 1, status: failed, summary: "<đỏ vì assertion nào>" }
+    green: { command: "<cùng lệnh>", exit_code: 0, status: passed, summary: "<số liệu>" }
   remaining_risks: []
   next_actions: []
 ```

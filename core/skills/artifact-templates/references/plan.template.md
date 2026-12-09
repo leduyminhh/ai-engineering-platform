@@ -14,6 +14,7 @@ Bỏ khối này khi chép template ra dùng.
 **Architecture:** <...>
 **Tech Stack:** <...>
 **Spec:** design.md
+**Kiểm thử:** <TDD | không viết test — lý do>   <!-- tuỳ chọn; người dùng chốt trước khi lập plan; vắng = theo kind (BE = có, kind khác = không); không viết test thì mọi task không có TDD và không có test -->
 **Requirement:** <requirement.md | không có>
 
 ## Bản đồ file
@@ -28,7 +29,7 @@ Bỏ khối này khi chép template ra dùng.
 
 ### Task 1: <tên>
 **Kind:** <BE|FE-UI|FE-INT|E2E|DB|CT|DOCS|TOOLING>
-**TDD:** <có | không — lý do>   <!-- tuỳ chọn; thiếu thì BE = có, kind khác = không; có chỉ với BE/TOOLING -->
+**TDD:** <có | không — lý do>   <!-- tuỳ chọn; thiếu thì header TDD: BE, TOOLING, FE-INT = có, kind khác = không; header vắng: BE = có, kind khác = không; header "không viết test" thắng dòng này; có chỉ với BE/TOOLING/FE-INT -->
 **Phủ AC:** <AC1.1, AC1.2>
 **Files:**
 - Create: `<path>`

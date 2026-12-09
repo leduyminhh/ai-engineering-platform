@@ -54,6 +54,13 @@ giới tầng** — soát import ở đầu file trước:
 - **Map ở biên bằng mapper thủ công/riêng:** DTO web hay JPA entity **rò vào lõi** (aggregate mang annotation
   JPA, hoặc use case nhận thẳng DTO của controller); map tay inline trong adapter thay vì mapper riêng; dùng
   chung một class cho web-DTO + aggregate + entity. (Quy tắc mapper: `architecture/ARD.md` mục 5.)
+- **Vị trí và mapper:** soát tay ba tín hiệu mà máy không bắt đủ: (1) setter hàng loạt copy field vào kiểu biên
+  ngoài mapper; (2) controller/service dựng DTO biên bằng `Map` hoặc builder của kiểu biên thay vì mapper; (3) logic nghiệp vụ nằm
+  trong controller. Mức: **proven** (đọc được `file:line` có setter, `Map` hoặc logic thật) → `major`; **suspected**
+  (có mùi, chưa chứng minh được) → `minor`. Kết quả `check-placement` và ArchUnit/import-linter trong `agent_result`
+  của task là đầu vào cho bước này, không thay review. Chuyển đổi inline không khởi tạo kiểu biên thì không máy nào
+  bắt, nên review là lớp soát duy nhất; ACL map tay ở adapter ra là ngoại lệ có chủ ý (`architecture/ARD.md` mục 5),
+  không tính là vi phạm. Định nghĩa mapper và kiểu biên: `architecture/ARD.md` mục 5; quy tắc đặt file: mục 9.
 - **Repository/port đặt sai chỗ:** Onion — repository interface phải ở `domain`; Hexagonal — driven port ở
   `application/port/out`. Đặt lệch là mất đặc trưng kiến trúc đã chọn.
 - **Aggregate:** sửa entity con từ ngoài không qua aggregate root; tham chiếu aggregate khác bằng con trỏ

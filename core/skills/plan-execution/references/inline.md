@@ -22,7 +22,7 @@ trước `Task 1: start` (subagent part ghi `Ruling: cách chạy inline — sub
 1. Ghi BASE bằng `git rev-parse HEAD` và vào ledger `Task <n>: start (base <hash>)`; cắt brief bằng `scripts/task-brief.mjs`; chỉ đọc brief của task này.
 2. Làm theo step trong brief: task TDD `có` thì test đỏ (chạy, thấy đỏ đúng lý do) → code → test xanh; task `không` thì
    làm theo step của brief. Chỉ task `DOCS`/`TOOLING` thuộc diện `không` (không có test sản phẩm) mới dùng lệnh kiểm
-   chứng ghi trong task thay cho test.
+   chứng ghi trong task thay cho test. Plan `không viết test`: không tạo file test, lệnh kiểm có sẵn (build, lint, suite hiện có) là lệnh của `tests:` ở bước 6.
 3. Chạy lệnh test hẹp của task, đọc đủ output và exit code. Không chạy full suite ở từng task.
 4. Commit qua Skill `core:git-workflow` (gọi công cụ Skill trước commit đầu, gọi lại sau compact), một task ít nhất một commit. Task TDD `có`: commit test đỏ riêng trước
    (`test(<scope>): …`, chỉ stage file test), rồi commit code xanh. Hook pre-commit của repo chặn commit đỏ thì ghi `Ruling:` (nêu hook chặn) và gộp thành một commit; bằng chứng đỏ vẫn ghi vào dòng ledger ở bước 6.
@@ -30,7 +30,7 @@ trước `Task 1: start` (subagent part ghi `Ruling: cách chạy inline — sub
    ngoài danh sách là lệch plan, sửa bằng một commit mới (không amend) hoặc ghi `Ruling:`.
 6. Ghi ledger:
    `node <thư mục skill plan-execution>/scripts/ledger.mjs <plan.md> "Task <n>: complete (commits <a>..<b>, inline, tests: <lệnh> exit 0)"`.
-   Task TDD `có` ghi thêm bằng chứng đỏ ngay trước `tests:`: `red: <lệnh> exit <n khác 0>, tests: <lệnh> exit 0`.
+   Task có TDD hiệu lực `có` (dòng `**TDD:**` của brief) ghi thêm bằng chứng đỏ ngay trước `tests:`: `red: <lệnh> exit <n khác 0>, tests: <lệnh> exit 0`.
    `ledger.mjs` từ chối (exit 2, không ghi) dòng inline thiếu `tests: <lệnh> exit 0` hoặc kèm exit khác 0, và dòng có
    `red: … exit 0`. `ledger.mjs` đọc task trong plan và từ chối (exit 2) dòng inline thiếu `red: <lệnh> exit <n khác 0>` của task TDD `có`.
    Plan không đọc được hoặc task không có trong plan thì script không kiểm được `red:`: session chính tự kiểm dòng đã có
@@ -54,7 +54,7 @@ Khi tự nhận sai một bước (đã sửa hay chưa), ghi thêm `Sự cố: 
   không có góc nhìn thứ hai` vào ledger và đưa mục này vào `remaining_risks` khi trình người dùng. Finding `blocker`/`major`
   trong phạm vi tự tìm ra thì sửa một lượt rồi tự đọc lại đúng phần diff vừa sửa; không có làn sửa thứ hai.
 - Cả hai trường hợp: các dòng `Ruling:` đưa vào review cuối lấy bằng `ledger.mjs <plan.md> --rulings` (cờ và lệnh chạy lại), như vòng task thường.
-- Cả hai trường hợp: khoá `Review từng task` không có tác dụng ở inline (không có review từng task). Task thuộc sàn (đường dẫn nhạy cảm, `BE` có `**TDD:** có`) cũng không có lượt review riêng ở inline; review cuối đọc kỹ diff của chúng. Công cụ quét ở review cuối chạy như `task-loop.md`, mục "Review cuối và các điểm cố định".
+- Cả hai trường hợp: khoá `Review từng task` không có tác dụng ở inline (không có review từng task). Task thuộc sàn (đường dẫn nhạy cảm, task có TDD hiệu lực `có`) cũng không có lượt review riêng ở inline; review cuối đọc kỹ diff của chúng. Công cụ quét ở review cuối chạy như `task-loop.md`, mục "Review cuối và các điểm cố định".
 
 Sau đó kết thúc nhánh theo `finish.md` như thường: full suite một lần, G3 (rẽ theo khoá `mergeLocal`), `Plan: complete`.
 

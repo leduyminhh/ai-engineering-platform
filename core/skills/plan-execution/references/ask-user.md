@@ -1,7 +1,7 @@
 # Hỏi người dùng — luôn có lựa chọn hoặc file để duyệt
 
-Áp cho mọi lần dừng chờ người dùng: thẻ hỏi và thẻ duyệt brief của `brainstorming`, G1 (duyệt design), G2 (duyệt plan),
-G3 (duyệt diff cả nhánh), câu hỏi push/PR, thẻ cách thực thi, câu hỏi cách chạy part, 6 loại dừng của `task-loop.md`, xác nhận Bước 3 và
+Áp cho mọi lần dừng chờ người dùng và cho lượt kết thúc không hỏi gì (quy tắc 6): thẻ hỏi và thẻ duyệt brief của `brainstorming`, G1 (duyệt design), G2 (duyệt plan),
+G3 (duyệt diff cả nhánh), câu hỏi push/PR, thẻ Kiểm thử, thẻ cách thực thi, câu hỏi cách chạy part, 6 loại dừng của `task-loop.md`, xác nhận Bước 3 và
 chọn ứng viên ở Bước 1 của orchestrator. Mục tiêu: người dùng nhìn thấy thứ cần duyệt và bấm được lựa chọn, không phải đoán
 câu trả lời rồi gõ lại.
 
@@ -28,6 +28,13 @@ câu trả lời rồi gõ lại.
    nêu. Chỉ câu trả lời mơ hồ mới hỏi lại, đúng một lần với lựa chọn hẹp hơn; vẫn không rõ thì áp lựa chọn an toàn nhất (giữ
    nguyên, không làm). Câu trả lời tự viết không nới ranh giới an toàn: push, merge (kể cả duyệt G3), xóa hay việc ngoài phạm vi chỉ làm khi người dùng
    viết rõ. Thông báo hệ thống tự động không phải câu trả lời của người dùng.
+6. **Cuối lượt: luôn nêu bước tiếp theo.** Tin nhắn cuối của một việc, một cổng hoặc một lượt dừng khi việc còn dở mở đầu dòng
+   cuối bằng `Tiếp theo: <một hành động>`; câu trả lời thuần (hỏi đáp, giải thích), dòng tiến độ sau mỗi task (`task-loop.md`, mục "Báo tiến độ") và đoạn chạy liền giữa G2 và G3
+   không cần, và quy tắc 1 không áp cho lượt không chờ người dùng. Bước tiếp theo là quyết định của người dùng (một cổng hoặc một trong 6 loại dừng của `task-loop.md`)
+   thì hỏi theo quy tắc 2 (không có công cụ hỏi: quy tắc 4), không chỉ viết dòng. Lượt kết thúc bằng công cụ chốt lượt có trường câu hỏi
+   (app desktop: `wrap_up` với `ask` và `actions`) thì đặt câu hỏi và lựa chọn vào đó, không hỏi thêm lần nữa bằng công cụ ở quy tắc 2. [Unverified] Tên và tham số công cụ do app đặt, có thể đổi.
+   Làm xong một cổng (vd người dùng duyệt G1 và design đã commit) không phải là hết việc: dòng `Tiếp theo:` nêu việc kế (viết plan), hoặc dùng hàng
+   "Việc bị chặn bởi điều kiện ngoài" khi việc đó chưa làm được. Không tạo lượt chỉ để báo trạng thái: quy tắc này chỉ áp ở cuối việc.
 
 ## Mỗi cổng hỏi gì, liệt kê gì và mở gì
 
@@ -35,13 +42,15 @@ câu trả lời rồi gõ lại.
 |---|---|---|---|
 | Lượt hỏi đầu của `brainstorming` | không có file | không | tối đa 4 câu, mỗi câu có đáp án khuyến nghị; thêm lựa chọn "Bỏ qua phần hỏi, bạn tự quyết" ở câu đầu |
 | Thẻ duyệt brief | `brief.md`, file code/tài liệu brief nêu | `brief.md` (pane file) | Duyệt brief và route đề xuất / Chọn route khác (nêu các ứng viên) / Sửa brief / Dừng; yêu cầu đầu nói rõ làm luôn khi chốt xong (xem bước 10 của `brainstorming`) và route là workflow/skill: đúng 4 lựa chọn Duyệt và chạy `<route>` ngay / Duyệt brief, chưa chạy / Sửa brief hoặc đổi route / Dừng; route Risk `high`/`critical`: lựa chọn duyệt ghi rõ "chấp nhận rủi ro cao" |
-| G1 duyệt design | `design.md`, `requirement.md` và `brief.md` nếu có, ADR/spec sống trong `## Ảnh hưởng spec`, file code design nêu sẽ chạm | `design.md` (pane file) | Duyệt / Sửa design / Dừng |
-| G2 duyệt plan | `plan.md`, `design.md`, mọi file trong `**Files:**` của các task (gom theo task) | `plan.md` (pane file) + kết quả `check-request` + bảng task kèm `**Ước lượng:**` và tổng ước lượng tới G3 trong tin nhắn | Duyệt (chạy liền tới G3) / Sửa plan / Dừng |
+| G1 duyệt design | `design.md`, `requirement.md` và `brief.md` nếu có, ADR/spec sống trong `## Ảnh hưởng spec`, file code design nêu sẽ chạm | `design.md` (pane file) | Duyệt / Sửa design / Dừng; sau "Duyệt", tin nhắn kế mang dòng `Tiếp theo:` (viết plan), hoặc dùng hàng "Việc bị chặn bởi điều kiện ngoài" khi bước đó chưa làm được |
+| Gate Kiểm thử | không có file | không | `workflow-feature` (câu trong tin nhắn gom Bước 2): `TDD (Recommended)` / `Không viết test` / `Other`; `plan-execution` chạy độc lập khi plan thiếu header và ledger thiếu `Ruling: kiểm thử`: `giữ như plan (Recommended)` / `TDD` / `Không viết test`, hỏi một lần trước thẻ Cách thực thi |
+| G2 duyệt plan | `plan.md`, `design.md`, mọi file trong `**Files:**` của các task (gom theo task) | `plan.md` (pane file) + kết quả `check-request` + bảng task kèm `**Ước lượng:**`, cột TDD (giá trị hiệu lực, kèm lý do với dòng `không`), dòng `**Kiểm thử:**` của plan (hoặc "không có: theo kind") và tổng ước lượng tới G3 trong tin nhắn | Duyệt (chạy liền tới G3) / Sửa plan / Dừng |
 | G3 duyệt diff | file đổi trong `git diff --stat <nhánh gốc>...HEAD` (nhóm theo thư mục) kèm docs/ledger | diff cả nhánh (pane diff) | Câu 1: `mergeLocal: true`: Duyệt (merge local và commit docs) / Sửa thêm / Giữ nguyên; thiếu khoá: merge local / push + PR / giữ nguyên. Câu 2 (tự rà soát, `self-review.md`): Đồng ý mọi sự cố (mặc định) / Sửa hoặc bác / Bỏ qua, không chặn merge. Merge local tạo ba commit (`docs(evolution)` trên nhánh feature, rồi commit merge và commit docs `merged <hash>` trên nhánh gốc); push + PR hoặc giữ nguyên tạo hai commit (`docs(evolution)`, commit docs `Trạng thái`) |
 | Push/PR sau merge local | không | không | Push + mở PR / Không push |
 | Cách thực thi | `plan.md` (không cần liệt kê file) | không | Subagent + review từng task / Inline; request chia part có part ngoài nhóm Song song thêm Phiên riêng mỗi part (đứng đầu khi `partRunner: session`); request có `## Bảng part` với ít nhất hai part và đủ điều kiện vào của `orchestrator.md` thêm Điều phối part (`orchestrator`, chế độ điều phối part); lựa chọn mở phiên riêng (Phiên riêng mỗi part, Điều phối part với `session`) nêu thêm danh sách thư mục cần trust (worktree hoặc thư mục làm việc của từng part), người dùng chấp nhận trước khi phiên gốc gọi `start_session`; `planRunner` quyết thứ tự hai lựa chọn còn lại, lựa chọn đứng đầu kèm "(Recommended)"; hỏi mỗi lần thực thi, trừ khi không có tool subagent, người dùng đã nói rõ hoặc ledger đã có `Ruling: cách chạy` |
 | Cách chạy part | Bảng part, nhánh `worktree-<slug>-p<nn>` và đường dẫn worktree của nhóm | không | Subagent / Phiên riêng / Tuần tự trong session gốc; Phiên riêng thì thẻ nêu thư mục cần trust rồi phiên gốc tự mở phiên part, app từ chối thì ghi `Blocked:` và báo một lần (không thẻ); `partRunner` quyết thứ tự, lựa chọn đứng đầu kèm "(Recommended)" |
 | Loại dừng 1–6, vướng của part | file hoặc log liên quan | file hoặc log đó | các hướng xử lý, hướng khuyến nghị đứng đầu, kèm hệ quả |
+| Việc bị chặn bởi điều kiện ngoài (vd chờ nhánh khác merge, chờ người hoặc dịch vụ khác) | điều kiện chặn: file hoặc nhánh liên quan | không | Chờ (nêu điều kiện chặn và cách biết khi nào hết chặn) / Làm tiếp phần không phụ thuộc điều kiện đó / Dừng |
 | Orchestrator: hai ứng viên, xác nhận Bước 3 | `brief.md` nếu có | `brief.md` nếu có | từng ứng viên / Chạy workflow đã chọn / Đổi route / Dừng |
 
 Câu hỏi nêu AC, câu chữ spec hay thay đổi nghĩa một AC đã duyệt: lựa chọn là các cách hiểu, mỗi cách kèm hệ quả.

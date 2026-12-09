@@ -31,7 +31,7 @@ Ngưỡng dạng `exit 0`, `<chỉ số> >= <số>` hoặc `<chỉ số> <= <s�
 
 ## Review
 
-Giá trị hợp lệ (thấp → cao): `Review từng task` là `chỉ cuối`, `theo cỡ`, `mọi task`; `Auditor ở review cuối` là `tắt`, `bật`; `Công cụ quét ở review cuối` là `tắt` hoặc tên công cụ có lệnh trong `## Lệnh kiểm`; `Người duyệt diff G3` bắt đầu bằng `người dùng`, người phụ thêm sau dấu phẩy. Task đụng đường dẫn nhạy cảm hoặc `BE` có TDD vẫn được review từng task; review cuối toàn nhánh luôn chạy.
+Giá trị hợp lệ (thấp → cao): `Review từng task` là `chỉ cuối`, `theo cỡ`, `mọi task`; `Auditor ở review cuối` là `tắt`, `bật`; `Công cụ quét ở review cuối` là `tắt` hoặc tên công cụ có lệnh trong `## Lệnh kiểm`; `Người duyệt diff G3` bắt đầu bằng `người dùng`, người phụ thêm sau dấu phẩy. Task đụng đường dẫn nhạy cảm hoặc có TDD hiệu lực `có` vẫn được review từng task; review cuối toàn nhánh luôn chạy.
 
 | Khoá | Giá trị |
 |---|---|
