@@ -77,7 +77,7 @@ tầng, map rò kiểu ở biên) — review bám `architecture/ARD.md` mục "D
 - **Thiết kế & bám kiến trúc** — Dependency Rule (domain/application KHÔNG import hạ tầng), inbound KHÔNG gọi
   thẳng outbound, **một transaction một aggregate**, map ở biên bằng **mapper thủ công/riêng** (không rò DTO
   vào lõi), đặt logic đúng tầng (altitude).
-- **Vị trí file & mapper (Trục 2):** soát theo bullet "Vị trí và mapper" ở [references/review-dimensions.md](references/review-dimensions.md); quy tắc đặt file và gate vị trí ở [architecture/ARD.md](architecture/ARD.md) mục 9.
+- **Vị trí file & mapper (Trục 2):** soát theo bullet "Vị trí và mapper" ở [references/review-dimensions.md](references/review-dimensions.md); quy tắc đặt file và gate vị trí ở [architecture/ARD.md](architecture/ARD.md) mục 9. Project có `project-knowledge/structure.json` thì chạy lại G-A (`node tools/structure-tool.mjs check-placement project-knowledge/structure.json --root . --since <base>`; lệnh chỉ đọc): exit 1 là finding `major` kèm dòng lỗi, exit 2 là sai lệnh và ghi `not_run` kèm lý do; thiếu `structure.json` hoặc tool thì ghi `not_run`, không coi là lỗi.
 - **Đơn giản hoá & tái dùng** — trùng lặp, over-engineering, trừu tượng thừa, logic đặt sai tầng.
 - **Readability & naming** — theo `code-convention` của project (Ubiquitous Language, hậu tố tầng), không áp gu lạ.
 - **Performance** — N+1, query/HTTP trong vòng lặp, thiếu index cho điều kiện lọc/join/sắp xếp mới, tải eager
