@@ -419,7 +419,7 @@ Scaffold coi là đúng khi:
 - [ ] Thư mục test từng module khớp `cross-cutting/test-layout.md` (`*Test` ở surefire, `*IT` ở failsafe).
 - [ ] Controller (`InvoiceController`) nằm ở `billing-web-api`, chỉ map DTO ↔ command, không chứa quy tắc nghiệp vụ.
 - [ ] `billing-web-api` **không** khai dependency tới `billing-infrastructure` (Maven ép inbound↮outbound); `billing-infrastructure` **không** còn `spring-boot-starter-web` cho inbound.
-- [ ] Adapter JPA map thủ công aggregate ↔ entity; aggregate không có annotation JPA.
+- [ ] Adapter JPA delegate `InvoiceEntityMapper` (MapStruct) để map aggregate ↔ entity; aggregate không có annotation JPA.
 - [ ] Ranh giới transaction ở use case (`TransactionPort`/proxy), không ở adapter; một transaction một aggregate.
 - [ ] Mỗi driven port có đúng một điểm hiện thực ở `infrastructure/out`; lắp ráp ở `bootstrap`.
 

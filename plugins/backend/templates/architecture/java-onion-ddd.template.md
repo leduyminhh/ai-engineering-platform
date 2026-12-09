@@ -210,7 +210,7 @@ Khi `backend-init` chọn **stack Java + profile "FPT eGov platform"**, root pom
 
 ### Ép ranh giới TRONG module bằng ArchUnit
 
-Cô lập Maven chỉ chặn phụ thuộc **liên module**. Còn ranh giới **trong một module** — cycle giữa package, quy ước đặt tên, "web không gọi thẳng persistence", "repository interface phải ở `domain`" — thì compiler không thấy. Bổ sung một **ArchUnit test** chạy cùng `mvn test` làm fitness function (đối xứng với `import-linter` bên bản Python). Thêm `com.tngtech.archunit:archunit-junit5` scope test vào `billing-bootstrap` (module thấy mọi package):
+Cô lập Maven chỉ chặn phụ thuộc **liên module**. Còn ranh giới **trong một module** — cycle giữa package, quy ước đặt tên, "web không gọi thẳng persistence", "repository interface phải ở `domain`" — thì compiler không thấy. Bổ sung một **ArchUnit test** chạy cùng `mvn test` `[Unverified]` (chưa chạy rule Onion trên Maven) làm fitness function (đối xứng với `import-linter` bên bản Python). Thêm `com.tngtech.archunit:archunit-junit5` scope test vào `billing-bootstrap` (module thấy mọi package):
 
 Khối dưới là mẫu **minh hoạ** cho kiểu rule (tên rule, rule `repository_interface_o_domain` và `khong_cycle` trong đó không có trong file rule mẫu); file rule thật nêu ở cuối mục.
 
@@ -247,7 +247,7 @@ Hai file rule mẫu đặt ở `billing-bootstrap/src/test/.../architecture/`: `
 - `onion`: `onionArchitecture()` khai `domainModels` `..domain.model..`, `domainServices` `..domain.service..`, `applicationServices` `..application..` và hai adapter `persistence`, `web` ở `..infrastructure.persistence..`, `..infrastructure.web..`.
 - `domainDocKhongPhuThuocHaTang`: gói `..domain..` không phụ thuộc `..infrastructure..` và `..application..`.
 - `webKhongGoiThangInfrastructure`: tên rule như vậy nhưng điều nó chặn là `..infrastructure.web..` phụ thuộc `..infrastructure.persistence..`; controller đi qua use case.
-- `mapperChiONgoai`, `kieuBienChiKhoiTaoTuMapper`, `mapperChiDichDuLieu`: lớp `*Mapper` chỉ nằm ở gói adapter (`..infrastructure..`), kiểu biên (DTO của `contract.dto`, entity) chỉ khởi tạo từ mapper (miễn `..advice..`, nơi `ApiExceptionHandler` dựng error response), mapper không phụ thuộc `..port.out..`, `..repository..`, `..service..`.
+- `mapperChiONgoai`, `kieuBienChiKhoiTaoTuMapper`, `mapperChiDichDuLieu`: lớp `*Mapper` chỉ nằm ở gói adapter (`..infrastructure..`), kiểu biên (DTO của `..infrastructure.web..dto..` và `..contract.dto..`, entity ở `..infrastructure..entity..`) chỉ khởi tạo từ mapper (miễn lớp ở `..mapper..`, `..dto..`, `..entity..`, `..read..` và `..advice..`, nơi `ApiExceptionHandler` dựng error response), mapper không phụ thuộc `..port.out..`, `..repository..`, `..service..`.
 
 [Inference] `OnionArchitectureTest` không có rule đặt tên, cycle giữa package hay vị trí repository: đặt tên adapter/gateway, cycle và việc `InvoiceRepository` nằm ở `domain/repository` kiểm bằng review.
 
@@ -275,7 +275,7 @@ Mỗi chủ đề viết một lần ở `cross-cutting/`; dưới đây chỉ n
 - [Feign client](cross-cutting/feign-contract.md): `billing-feign-client` chỉ phụ thuộc `api-contract`; consumer khai nó ở `infrastructure` của mình, không ở `application` hay `domain`.
 - [Cấu hình](cross-cutting/configuration.md): `application.yml` chỉ ở `bootstrap`; `*Properties` ở `infrastructure.config` (web nằm trong `infrastructure` nên không có gói `webapi.config`), `BeanConfig` ở `bootstrap.config`; `domain` và `application` không đọc cấu hình, nhận giá trị qua constructor.
 - [Exception theo key](cross-cutting/exceptions-i18n.md): enum key `BillingErrorKey` ở `domain/exception`, `KeyedException` ở `shared`; `ApiExceptionHandler` (nơi duy nhất gọi `MessageSource`), `LocaleConfig` và bundle `i18n/` cùng nằm trong `billing-infrastructure`.
-- [Bố trí test](cross-cutting/test-layout.md): test đặt theo module; web slice và adapter persistence `*IT` cùng ở `billing-infrastructure` vì controller nằm ở đó; test kiến trúc (`*Test`) và test context toàn app (`*IT`) ở `billing-bootstrap`.
+- [Bố trí test](cross-cutting/test-layout.md): test đặt theo module; web slice (`*Test`) và adapter persistence (`*IT`) cùng ở `billing-infrastructure` vì controller nằm ở đó; test kiến trúc (`*Test`) và test context toàn app (`*IT`) ở `billing-bootstrap`.
 
 ## Implementation
 
@@ -355,14 +355,14 @@ Scaffold coi là đúng khi:
 - [ ] `PricingService` ở `domain` không import gì ngoài `domain`.
 - [ ] `IssueInvoiceService` không chứa if/else nghiệp vụ (chỉ điều phối).
 - [ ] [Unverified] `mvn test` xanh **không cần** DB (unit test lõi mock repository/gateway); adapter có **integration test** (Testcontainers) — "không cần DB" chỉ áp cho unit test lõi.
-- [ ] **ArchUnit test xanh:** `OnionArchitectureTest` (phụ thuộc trỏ vào trong, web↮persistence, mapper) và `CrossCuttingArchitectureTest` (Lombok, cấu hình, exception theo key, `shared`).
+- [ ] **ArchUnit test xanh:** `OnionArchitectureTest` (phụ thuộc trỏ vào trong, web↮persistence, mapper) và `CrossCuttingArchitectureTest` (Lombok, cấu hình, exception theo key, `shared`, util tĩnh).
 - [ ] Repository interface ở `domain/repository`, tên adapter/gateway đúng quy ước, không cycle giữa package: kiểm bằng review, [Inference] chưa có rule ArchUnit cho ba điều này.
 - [ ] Bảng "Chiều phụ thuộc" khớp pom: `domain` → `shared`; `application` → `domain`; `infrastructure` → `application`, `domain`, `api-contract`; `api-contract` không `shared`; `feign-client` chỉ `api-contract`.
 - [ ] `lombok.config` có `addLombokGeneratedAnnotation`; `domain` không `@Data`/`@Setter`.
 - [ ] `application.yml` chỉ ở `bootstrap`; `*Properties` ở `infrastructure/config/`; bundle `i18n/` có `messages.properties`, `messages_vi`, `messages_en` và đủ key của `BillingErrorKey`.
 - [ ] Thư mục test từng module khớp `cross-cutting/test-layout.md` (`*Test` ở surefire, `*IT` ở failsafe `[Unverified]`).
 - [ ] Ranh giới transaction ở use case (`TransactionPort`/proxy), không ở adapter; một transaction một aggregate.
-- [ ] Domain event phát **trong cùng transaction**; adapter JPA map thủ công aggregate ↔ entity.
+- [ ] Domain event phát **trong cùng transaction**; adapter JPA delegate `InvoiceEntityMapper` (MapStruct) để map aggregate ↔ entity.
 
 ## References
 

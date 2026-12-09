@@ -621,6 +621,7 @@ export default async function run({ ok, ctx }) {
 
     const dead = [...prose.matchAll(/\]\(([^)#\s]+)(?:#[^)]*)?\)/g)].map((m) => m[1]).filter((l) => !/^https?:/.test(l) && !exists(...ARCH, l));
     ok(dead.length === 0, `AC9.1: java-hexagonal-ddd không có link tương đối chết (${dead.join(', ') || 'không'})`);
+    ok(!/map thủ công/.test(t.slice(t.indexOf('Checklist'))), 'AC1.1: checklist java-hexagonal-ddd không bảo adapter JPA map thủ công (Java dùng MapStruct)');
   }
 
   // Template java-hexagonal-cqrs: cùng bộ kiểm với java-hexagonal-ddd, thêm hai phía ghi/đọc của persistence (đọc không entity/mapper/repository) và khối J-CQRS.
@@ -807,5 +808,8 @@ export default async function run({ ok, ctx }) {
 
     const dead = [...prose.matchAll(/\]\(([^)#\s]+)(?:#[^)]*)?\)/g)].map((m) => m[1]).filter((l) => !/^https?:/.test(l) && !exists(...ARCH, l));
     ok(dead.length === 0, `AC9.1: java-onion-ddd không có link tương đối chết (${dead.join(', ') || 'không'})`);
+    ok(/web slice \(`\*Test`\)/.test(t) && /Web slice[^|]*\|[^|]*\|\s*`\*Test`/.test(read(...ARCH, 'cross-cutting', 'test-layout.md').slice(read(...ARCH, 'cross-cutting', 'test-layout.md').indexOf('J-ONION'))), 'AC6.1: java-onion-ddd ghi web slice là *Test, khớp hàng Web slice của khối J-ONION');
+    ok(!/map thủ công/.test(t.slice(t.indexOf('Checklist'))), 'AC1.1: checklist java-onion-ddd không bảo adapter JPA map thủ công (Java dùng MapStruct)');
+    ok(/\*\*Ghi chú cây:\*\* \[Unverified\]/.test(t) && /billing-shared`\*\* \(tuỳ chọn\)/.test(t) && /billing-feign-client`\*\* \(tuỳ chọn\)/.test(t), 'AC4.1: java-onion-ddd giữ nhãn [Unverified] ở Ghi chú cây và "tuỳ chọn" ở bullet shared/feign-client');
   }
 }
