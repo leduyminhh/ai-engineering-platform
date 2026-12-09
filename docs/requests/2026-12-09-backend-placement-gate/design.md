@@ -1,6 +1,6 @@
 # Thiết kế: Rule mapper, gate đặt đúng tầng/package và quy tắc tạo package (backend)
 - Ngày: 2026-12-09
-- Trạng thái: approved — người dùng duyệt design và chấp nhận đúng đề xuất ở cả 5 câu mở ngày 2026-12-09; đã có plan và code trên nhánh `claude/be-placement-gate-b3d69d`, chờ G3
+- Trạng thái: merged 1bf4892e
 - Requirement: không có
 
 ## Vấn đề và lý do
