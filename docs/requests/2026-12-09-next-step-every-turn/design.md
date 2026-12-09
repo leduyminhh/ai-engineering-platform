@@ -89,7 +89,7 @@ Khối baseline mới chỉ tới project đích sau `aip update` và `aip init`
 | | Thuộc aip (sửa được ở repo này) | aip không với tới |
 |---|---|---|
 | Chữ rule | Baseline (rule 9), `ask-user.md`, `finish.md`, contract; test tĩnh kiểm chữ, ngưỡng, dòng trỏ | — |
-| Ô lựa chọn cuối lượt ở app desktop | Chỉ viết chữ khuyên đưa câu hỏi vào công cụ chốt lượt nếu có | Công cụ `wrap_up` và việc app vẽ ô chọn chỉ khi `wrap_up` có `ask`: do system prompt của app, không do plugin cấp. Lượt không có gì chờ thì app chỉ hiện recap (theo mô tả trong chỉ dẫn của app) |
+| Ô lựa chọn cuối lượt ở app desktop | Chỉ viết chữ khuyên đưa câu hỏi vào công cụ chốt lượt nếu có | [Unverified] Công cụ `wrap_up` và việc app vẽ ô chọn chỉ khi `wrap_up` có `ask`: do system prompt của app, không do plugin cấp. Lượt không có gì chờ thì app chỉ hiện recap (theo mô tả trong chỉ dẫn của app) |
 | Thứ tự ưu tiên | Priority của baseline đặt baseline trên chỉ dẫn tool/skill | [Inference] Chỉ dẫn của app nằm trên mọi file project; nếu nó nói khác thì rule 9 không thắng được |
 | Provider không có công cụ hỏi (Codex, Cursor, headless) | Quy tắc 4 của `ask-user.md`: danh sách đánh số, nêu lựa chọn khuyến nghị | — |
 | Tuân thủ của model | Eval và `rules-audit` để đo | [Inference] Mô hình đọc rule vẫn có thể bỏ qua; test tĩnh không chứng minh được điều ngược lại |

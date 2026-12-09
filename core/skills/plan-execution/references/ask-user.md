@@ -29,9 +29,10 @@ câu trả lời rồi gõ lại.
    nguyên, không làm). Câu trả lời tự viết không nới ranh giới an toàn: push, merge (kể cả duyệt G3), xóa hay việc ngoài phạm vi chỉ làm khi người dùng
    viết rõ. Thông báo hệ thống tự động không phải câu trả lời của người dùng.
 6. **Cuối lượt: luôn nêu bước tiếp theo.** Tin nhắn cuối của một việc, một cổng hoặc một lượt dừng khi việc còn dở mở đầu dòng
-   cuối bằng `Tiếp theo: <một hành động>`; câu trả lời thuần (hỏi đáp, giải thích) không cần. Bước tiếp theo là quyết định của người
-   dùng thì hỏi theo quy tắc 2 (không có công cụ hỏi: quy tắc 4), không chỉ viết dòng. Công cụ chốt lượt của môi trường có trường câu hỏi
-   (app desktop: `wrap_up` với `ask` và `actions`) thì đặt câu hỏi và lựa chọn vào đó. [Unverified] Tên và tham số công cụ do app đặt, có thể đổi.
+   cuối bằng `Tiếp theo: <một hành động>`; câu trả lời thuần (hỏi đáp, giải thích), dòng tiến độ sau mỗi task (`task-loop.md`, mục "Báo tiến độ") và đoạn chạy liền giữa G2 và G3
+   không cần, và quy tắc 1 không áp cho lượt không chờ người dùng. Bước tiếp theo là quyết định của người dùng (một cổng hoặc một trong 6 loại dừng của `task-loop.md`)
+   thì hỏi theo quy tắc 2 (không có công cụ hỏi: quy tắc 4), không chỉ viết dòng. Lượt kết thúc bằng công cụ chốt lượt có trường câu hỏi
+   (app desktop: `wrap_up` với `ask` và `actions`) thì đặt câu hỏi và lựa chọn vào đó, không hỏi thêm lần nữa bằng công cụ ở quy tắc 2. [Unverified] Tên và tham số công cụ do app đặt, có thể đổi.
    Làm xong một cổng (vd người dùng duyệt G1 và design đã commit) không phải là hết việc: dòng `Tiếp theo:` nêu việc kế (viết plan), hoặc dùng hàng
    "Việc bị chặn bởi điều kiện ngoài" khi việc đó chưa làm được. Không tạo lượt chỉ để báo trạng thái: quy tắc này chỉ áp ở cuối việc.
 
