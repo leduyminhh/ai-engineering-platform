@@ -284,14 +284,13 @@ const isDir = (p) => { try { return fs.statSync(p).isDirectory(); } catch { retu
 const subdirs = (d) => { try { return fs.readdirSync(d, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1)); } catch { return []; } };
 
 // Thư mục package gốc theo basePackage: Java là src/main/java/<basePackage> của từng module Maven (module = thư mục chứa src, sâu ≤ 6),
-// Python là <root>/<basePackage> hoặc <root>/src/<basePackage> (không có thì thử đoạn đầu của basePackage). mod là các thư mục từ root tới module, khớp node kind module của cây.
+// Python là <root>/<basePackage> hoặc <root>/src/<basePackage>. mod là các thư mục từ root tới module, khớp node kind module của cây.
 export function findSrcDirs(structure, root) {
   const rel = structure.basePackage.split('.');
   const out = [];
   if (structure.stack === 'python') {
     for (const base of [[], ['src']]) {
-      const full = path.join(root, ...base, ...rel);
-      const dir = isDir(full) ? full : path.join(root, ...base, rel[0]);
+      const dir = path.join(root, ...base, ...rel);
       if (isDir(dir)) out.push({ dir, mod: [] });
     }
     return out;
