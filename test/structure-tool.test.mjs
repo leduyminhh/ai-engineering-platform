@@ -226,6 +226,50 @@ try {
   ok(same(richAdded.limits, rich.limits) && same(richAdded.tree[0].children[0].holds, ['entity']), 'AC2.2 addNode giữ holds và limits');
   const richRenamed = P.renameNode(rich, ['domain', 'model'], 'aggregate');
   ok(same(richRenamed.limits, rich.limits) && same(richRenamed.tree[0].children[0].holds, ['entity']), 'AC2.2 renameNode giữ holds và limits');
+
+  // AC2.1 check-placement: PL1 (package chưa khai) và tìm thư mục nguồn; mỗi ca dựng một project tạm
+  let projSeq = 0;
+  const mkProj = (files) => {
+    const dir = path.join(tmp, `pl${projSeq++}`);
+    for (const f of files) { fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true }); fs.writeFileSync(path.join(dir, f), ''); }
+    fs.mkdirSync(dir, { recursive: true });
+    return dir;
+  };
+  const JB = 'src/main/java/com/acme/billing';
+  const place = (structure, files, extra = []) => {
+    const dir = mkProj(files);
+    return { dir, ...cli('check-placement', wr(`pl-${projSeq}.json`, JSON.stringify(structure)), '--root', dir, ...extra) };
+  };
+  const pyStructure = () => ({ ...good(), stack: 'python', basePackage: 'billing' });
+  const modStructure = () => ({ ...good(), tree: [{ name: 'billing-core', kind: 'module', children: good().tree }] });
+  // [mô tả, structure, file trong project, cờ thêm, exit mong đợi, chuỗi phải có trong stderr]
+  const PL1 = [
+    ['AC2.1a file ở package đã khai', good(), [`${JB}/domain/model/Invoice.java`], [], 0, ''],
+    ['AC2.1b file ở thư mục chưa khai', good(), [`${JB}/domain/order/Order.java`], [], 1, 'domain/order/Order.java'],
+    ['AC2.1b thư mục chưa khai ở tầng gốc', good(), [`${JB}/web/InvoiceController.java`], [], 1, 'web/InvoiceController.java'],
+    ['AC2.1i file ở gốc package, package-info.java', good(), [`${JB}/Application.java`, `${JB}/domain/package-info.java`], [], 0, ''],
+    ['AC2.1i target, build, generated-sources, node_modules, .git, src/test không bị quét', good(),
+      ['target/generated-sources/annotations/com/acme/billing/bogus/A.java', 'build/classes/com/acme/billing/bogus/B.java', `node_modules/x/${JB}/bogus/N.java`, `.git/${JB}/bogus/G.java`, 'src/test/java/com/acme/billing/bogus/CTest.java', `${JB}/domain/model/Invoice.java`], [], 0, ''],
+    ['AC2.1 --src chỉ thư mục package gốc, file hợp lệ', good(), [`${JB}/domain/model/Invoice.java`], ['--src', JB], 0, ''],
+    ['AC2.1b --src chỉ thư mục package gốc, file ở thư mục chưa khai', good(), [`${JB}/web/C.java`], ['--src', JB], 1, 'web/C.java'],
+    ['AC2.1 nhiều module Maven song song, kind module', modStructure(), [`billing-core/${JB}/domain/model/Invoice.java`, `billing-core/${JB}/application/UseCase.java`], [], 0, ''],
+    ['AC2.1b nhiều module: thư mục chưa khai trong module', modStructure(), [`billing-core/${JB}/web/C.java`], [], 1, 'billing-core/src/main/java/com/acme/billing/web/C.java'],
+    ['AC2.1 Python <root>/<đoạn đầu>', pyStructure(), ['billing/domain/model/x.py'], [], 0, ''],
+    ['AC2.1 Python <root>/src/<đoạn đầu>', pyStructure(), ['src/billing/domain/model/x.py'], [], 0, ''],
+    ['AC2.1b Python thư mục chưa khai', pyStructure(), ['src/billing/web/x.py'], [], 1, 'src/billing/web/x.py'],
+    ['AC2.1i Python __init__.py, __main__.py, __pycache__', pyStructure(), ['src/billing/__init__.py', 'src/billing/__main__.py', 'src/billing/domain/__init__.py', 'src/billing/domain/__pycache__/x.py', 'src/billing/domain/model/x.py'], [], 0, ''],
+  ];
+  for (const [name, st, files, extra, code, needle] of PL1) {
+    const r = place(st, files, extra);
+    ok(r.status === code && r.stderr.includes(needle), `${name} (exit ${r.status}, mong đợi ${code})`);
+  }
+  // AC2.1g thiếu đối số và không tìm thấy thư mục nguồn
+  ok(cli('check-placement').status === 2, 'AC2.1g check-placement thiếu <structure.json> exit 2');
+  ok(cli('check-placement', wr('pl-noroot.json', JSON.stringify(good()))).status === 2, 'AC2.1g check-placement thiếu --root exit 2');
+  const noSrc = place(good(), ['README.md']);
+  ok(noSrc.status === 2 && noSrc.stderr.includes('--src'), 'AC2.1g không tìm thấy thư mục nguồn exit 2 và gợi ý --src');
+  ok(place(good(), [`${JB}/domain/Invoice.java`], ['--src', 'khong-co']).status === 2, 'AC2.1g --src trỏ thư mục không có exit 2');
+  ok(cli('check-placement', wr('pl-bad.json', JSON.stringify({ version: 1 })), '--root', tmp).status === 1, 'AC2.1 check-placement từ chối structure.json sai');
 } finally {
   fs.rmSync(tmp, { recursive: true, force: true });
 }
