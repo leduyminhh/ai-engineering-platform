@@ -1,11 +1,11 @@
 #!/usr/bin/env node
-// Kiểm docs/requests/<ngày>-<slug>/: part cùng nhãn cột Song song của Bảng part không được ghi trùng file (P1), file chung (P2) hay Consumes thứ part cùng nhóm Produces (P4), Consumes/Produces có nội dung mà không tên nào trong backtick nên P4 không kiểm được (P5); plan còn **Song song:** cấp task thì báo P3 (đã bỏ). Part có Trạng thái `bỏ` không tham gia P1/P2/P4/P5.
+// Kiểm docs/requests/<ngày>-<slug>/: part cùng nhãn cột Song song của Bảng part không được ghi trùng file (P1), file chung (P2) hay Consumes thứ part cùng nhóm Produces (P4), Consumes/Produces có nội dung mà không tên nào trong backtick nên P4 không kiểm được (P5); plan còn **Song song:** cấp task thì báo P3 (đã bỏ); mọi part (không riêng nhóm Song song) có task Consumes tên do part khác Produces mà không Phụ thuộc part đó (kể cả bắc cầu) và task không có dòng **Chờ:** <tên part> thì báo P6. Part có Trạng thái `bỏ` không tham gia P1/P2/P4/P5; cột Repo tuỳ chọn (mặc định `.`) giới hạn phép so ở part cùng repo.
 // Cách dùng: <thư-mục-request> [--strict]. Chọn tham gia: request không có Bảng part và plan không có **Song song:** thì im. Chỉ cảnh báo; exit 1 chỉ khi --strict mà có cảnh báo, exit 2 khi sai đối số.
 // Chỉ dùng built-in của Node để chạy được ở project đích mà không cài thêm gì.
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { linesOf, parsePartTable } from './check-request.mjs';
+import { linesOf } from './check-request.mjs';
 
 const TASK_RE = /^(#{2,4})\s+Task\s+(\d+)\b[\s:.—–-]*(.*)$/;
 const GROUP_RE = /^\*\*Song song:\*\*(.*)$/;
@@ -45,7 +45,7 @@ export function parsePartition(planText) {
     if (h) {
       const t = l.match(TASK_RE);
       if (t) {
-        cur = { n: Number(t[2]), title: t[3].trim(), line: i + 1, group: null, groupLine: 0, files: [], consumes: new Set(), produces: new Set(), ifText: { consumes: '', produces: '' } };
+        cur = { n: Number(t[2]), title: t[3].trim(), line: i + 1, group: null, groupLine: 0, wait: '', files: [], consumes: new Set(), produces: new Set(), ifText: { consumes: '', produces: '' } };
         level = t[1].length;
         tasks.push(cur);
       } else if (h[1].length <= level) cur = null;
@@ -56,6 +56,7 @@ export function parsePartition(planText) {
     if (!cur) return;
     const g = l.match(GROUP_RE);
     if (g) { cur.group = g[1].trim().toLowerCase(); cur.groupLine = i + 1; inFiles = false; inIface = false; return; }
+    if (l.startsWith('**Chờ:**')) { cur.wait += ` ${l.slice(8)}`; inFiles = false; inIface = false; return; }
     if (l.startsWith('**Interfaces:**')) { inIface = true; mode = null; inFiles = false; return; }
     if (inIface) {
       const b = l.match(/^-\s+(Consumes|Produces):(.*)$/i);
@@ -81,6 +82,44 @@ export function parsePartition(planText) {
 
 const isShared = (p) => p.split('/').pop() === '.manifest.json' || p === 'plugins/_versions.lock.json' || p.startsWith('docs/specs/') || /^readme(_[a-z]+)?\.md$/.test(p);
 
+const normRepo = (v) => {
+  let s = (v ?? '').trim().replace(/\\/g, '/');
+  while (s.startsWith('./')) s = s.slice(2);
+  s = s.replace(/\/+$/, '');
+  return s === '' || s === '—' ? '.' : s;
+};
+
+// Bảng part đọc theo tên cột để cột Repo/Chạy đặt ở vị trí nào cũng được; cột không có tên khớp rơi về vị trí của bảng bốn cột cũ.
+// Chỉ lấy bảng đầu dưới H2 "Bảng part" (cùng luật với parsePartTable của check-request).
+export function parsePartRows(designText) {
+  const lines = linesOf(designText);
+  const bare = (v) => v.trim().replace(/^`+|`+$/g, '');
+  let state = 0;
+  let col = null;
+  const rows = [];
+  lines.forEach((l, i) => {
+    if (state === 2) return;
+    const h = l.match(/^(#{1,6})\s+(.*)$/);
+    if (h) {
+      if (state === 1) state = 2;
+      else if (h[1].length === 2 && /^bảng part\s*$/i.test(h[2])) state = 1;
+      return;
+    }
+    if (state !== 1) return;
+    if (!/^\s*\|/.test(l)) { if (col) state = 2; return; }
+    const cells = l.trim().replace(/^\||\|$/g, '').split('|').map(bare);
+    if (!col) {
+      const find = (re, fallback) => { const k = cells.findIndex((c) => re.test(c)); return k < 0 ? fallback : k; };
+      col = { part: find(/^part$/i, 0), deps: find(/^phụ thuộc$/i, 1), group: find(/^song song$/i, 2), status: find(/^trạng thái$/i, 3), repo: find(/^repo$/i, -1) };
+      return;
+    }
+    if (cells.every((c) => /^:?-+:?$/.test(c))) return;
+    const g = cells[col.group];
+    rows.push({ part: cells[col.part], deps: (cells[col.deps] ?? '').split(/[\s,;]+/).filter(Boolean), group: g && g !== '—' ? g : null, status: cells[col.status] ?? '', repo: normRepo(col.repo < 0 ? '' : cells[col.repo]), line: i + 1 });
+  });
+  return rows;
+}
+
 // Tập file/interface của part = hợp mọi task trong parts/<part>/plan.md; part thiếu plan.md có tập rỗng (W19 lo phần lệch thư mục).
 // bare = chiều (Consumes/Produces) có nội dung thật nhưng không tên nào trong backtick: P4 chỉ so tên trong backtick nên bỏ sót interface đó.
 const EMPTY_IFACE = /^[\s.]*(không có|—|–|-)?[\s.]*$/i;
@@ -88,7 +127,7 @@ const partInfo = (planText) => {
   const tasks = typeof planText === 'string' ? parsePartition(planText) : [];
   const union = (k) => [...new Set(tasks.flatMap((t) => [...t[k]]))];
   const bare = [...new Set(tasks.flatMap((t) => ['consumes', 'produces'].filter((k) => !t[k].size && !EMPTY_IFACE.test(t.ifText[k]))))];
-  return { files: union('files'), consumes: union('consumes'), produces: union('produces'), bare };
+  return { tasks, files: union('files'), consumes: union('consumes'), produces: union('produces'), bare };
 };
 
 // input: { design?, plan?, parts?: { '<nn>-<slug>': planText } } (text thô). Cảnh báo: { file, line, code, msg }.
@@ -101,10 +140,9 @@ export function checkPartition({ design, plan, parts = {} } = {}) {
       warnings.push({ file, line: t.groupLine, code: 'P3', msg: `Task ${t.n} còn dòng **Song song:** cấp task, đã bỏ; khai nhóm song song ở cột Song song của Bảng part` });
     }
   }
-  const table = typeof design === 'string' ? parsePartTable(design) : null;
   // Part bỏ không chạy nên không đụng ai; hàng trùng tên (W19 đã báo) chỉ lấy hàng đầu để part không bị so với chính nó.
   const seen = new Set();
-  const rows = (table?.rows ?? []).filter((r) => r.group && r.status !== 'bỏ' && !seen.has(r.part) && seen.add(r.part))
+  const rows = (typeof design === 'string' ? parsePartRows(design) : []).filter((r) => r.group && r.status !== 'bỏ' && !seen.has(r.part) && seen.add(r.part))
     .map((r) => ({ ...r, group: r.group.toLowerCase(), ...partInfo(parts[r.part]) }));
   const at = (r, code, msg) => warnings.push({ file: 'design.md', line: r.line, code, msg });
   for (const r of rows) {
@@ -114,7 +152,7 @@ export function checkPartition({ design, plan, parts = {} } = {}) {
     for (let j = i + 1; j < rows.length; j++) {
       const a = rows[i];
       const b = rows[j];
-      if (a.group !== b.group) continue;
+      if (a.group !== b.group || a.repo !== b.repo) continue;
       const hit = a.files.flatMap((x) => b.files.filter((y) => pathsOverlap(x, y)).map((y) => (x === y ? x : `${x} ↔ ${y}`)))[0];
       if (hit) at(b, 'P1', `Part ${a.part} và Part ${b.part} cùng nhóm ${a.group} nhưng ghi trùng file ${hit}; tách file hoặc đổi nhóm`);
       // Chỉ Consumes↔Produces: hai part cùng Consumes (hoặc cùng Produces) một tên chung như `string` không phải phụ thuộc.
@@ -125,6 +163,23 @@ export function checkPartition({ design, plan, parts = {} } = {}) {
     }
   }
   for (const r of rows) for (const k of r.bare) at(r, 'P5', `Part ${r.part} (nhóm ${r.group}) khai ${k === 'consumes' ? 'Consumes' : 'Produces'} không có tên trong backtick: P4 không kiểm được interface này; ghi tên trong backtick`);
+  // P6 áp cho mọi part, không riêng nhóm Song song: task dùng interface do part khác Produces phải chạy sau part đó (Phụ thuộc, kể cả bắc cầu) hoặc ghi **Chờ:** <part>.
+  const byName = new Map();
+  for (const r of typeof design === 'string' ? parsePartRows(design) : []) if (!byName.has(r.part)) byName.set(r.part, r);
+  const live = [...byName.values()].filter((r) => r.status !== 'bỏ' && typeof parts[r.part] === 'string').map((r) => ({ ...r, group: r.group?.toLowerCase() ?? null, ...partInfo(parts[r.part]) }));
+  const closure = (name, acc = new Set()) => { for (const d of byName.get(name)?.deps ?? []) if (!acc.has(d)) { acc.add(d); closure(d, acc); } return acc; };
+  const waits = (t, name) => new RegExp(`(?<![\\w-])${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w-])`, 'i').test(t.wait);
+  for (const c of live) {
+    const deps = closure(c.part);
+    for (const p of live) {
+      // Khác Repo thì cùng tên không phải cùng artifact; cùng nhóm Song song đã có P4 báo đúng cặp này.
+      if (p === c || deps.has(p.part) || p.repo !== c.repo || (c.group && c.group === p.group)) continue;
+      for (const t of c.tasks) {
+        const names = [...t.consumes].filter((x) => p.produces.includes(x) && !c.produces.includes(x));
+        if (names.length && !waits(t, p.part)) warnings.push({ file: `parts/${c.part}/plan.md`, line: t.line, code: 'P6', msg: `Part ${c.part} Task ${t.n} dùng ${names.map((x) => `\`${x}\``).join(', ')} do Part ${p.part} Produces mà không Phụ thuộc part đó; tách task sang part có Phụ thuộc ${p.part} hoặc ghi **Chờ:** ${p.part} ở task` });
+      }
+    }
+  }
   return warnings.sort((x, y) => (x.file === y.file ? x.line - y.line : x.file < y.file ? -1 : 1));
 }
 
