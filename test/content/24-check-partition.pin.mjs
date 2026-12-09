@@ -112,8 +112,27 @@ export default async function run({ ok, ctx }) {
   ok(p5(rows2('A', 'A'), rawIface('', '', '  `Z` ở dòng nối tiếp')).length === 0 && p5(rows2('A', 'A'), rawIface('', '', '  ở dòng nối tiếp')).length === 1, 'AC2.4: dòng nối tiếp tính vào cùng mục Consumes/Produces');
   ok(p5(rows2('—', 'A'), rawIface('x', 'y')).length === 0 && p5(st('bỏ', 'chưa làm'), rawIface('x', 'y')).length === 0, 'AC2.4: part không nhãn Song song hoặc part bỏ → không P5');
 
+  // AC6.1: P6 khi task Consumes tên do part khác Produces mà part đó không nằm trong chuỗi Phụ thuộc và task không có **Chờ:** <part>
+  const wtask = (n, { consumes, produces, wait } = {}) => [`### Task ${n}: x`, ...(wait === undefined ? [] : [`**Chờ:** ${wait}`]), '**Files:**', `- Modify: \`src/t${n}.js\``, '', '**Interfaces:**',
+    `- Consumes: ${consumes ? consumes.map((c) => `\`${c}\``).join(', ') : 'không có'}`, `- Produces: ${produces ? produces.map((c) => `\`${c}\``).join(', ') : 'không có'}`, ''].join('\n');
+  const p6 = (rows, a, b, c) => checkPartition(req(rows, { '01-a': plan(a), '02-b': plan(b), ...(c ? { '03-c': plan(c) } : {}) })).filter((w) => w.code === 'P6');
+  const prod = wtask(1, { produces: ['Foo'] });
+  const free = rows2('—', '—');
+  const hit6 = p6(free, prod, wtask(1, { consumes: ['Foo'] }));
+  ok(hit6.length === 1 && ['02-b', '01-a', 'Foo'].every((s) => hit6[0].msg.includes(s)) && hit6[0].file === 'parts/02-b/plan.md', 'AC6.1: part dùng interface của part khác không Phụ thuộc, task không Chờ → P6 nêu hai part và tên (không cần nhóm Song song)');
+  ok(p6([['01-a'], ['02-b', '01-a']], prod, wtask(1, { consumes: ['Foo'] })).length === 0, 'AC6.1: part dùng khai Phụ thuộc part sản xuất → không P6');
+  ok(p6([['01-a'], ['02-b', '01-a'], ['03-c', '02-b']], prod, wtask(1, { produces: ['Bar'] }), wtask(1, { consumes: ['Foo'] })).length === 0, 'AC6.1: part sản xuất nằm trong chuỗi Phụ thuộc bắc cầu → không P6');
+  ok(p6(free, prod, wtask(1, { consumes: ['Foo'], wait: '01-a' })).length === 0, 'AC6.1: task có **Chờ:** đúng tên part sản xuất → không P6');
+  ok(p6(free, prod, wtask(1, { consumes: ['Foo'], wait: 'artifact của part khác' })).length === 1, 'AC6.1: dòng **Chờ:** thiếu tên part → vẫn P6');
+  ok(p6(free, prod, wtask(1, { consumes: ['Foo'], wait: '03-c' })).length === 1, 'AC6.1: **Chờ:** ghi part khác với part sản xuất → vẫn P6');
+  const two = checkPartition(req(free, { '01-a': plan(prod), '02-b': plan(wtask(1, { consumes: ['Foo'], wait: '01-a' }), wtask(2, { consumes: ['Foo'] })) })).filter((w) => w.code === 'P6');
+  ok(two.length === 1 && /Task 2/.test(two[0].msg), 'AC6.1: **Chờ:** tính theo task; task không Chờ vẫn P6 và nêu số task');
+  ok(p6(free, prod, wtask(1, { produces: ['Foo'], consumes: ['Foo'] })).length === 0, 'AC6.1: part dùng interface của chính nó → không P6');
+  ok(p6([['01-a', '—', '—', 'bỏ'], ['02-b']], prod, wtask(1, { consumes: ['Foo'] })).length === 0, 'AC6.1: part sản xuất có trạng thái bỏ → không P6');
+  ok(p6(free, prod, wtask(1, { consumes: ['Other'] })).length === 0, 'AC6.1: tên khác nhau → không P6');
+
   // CLI
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'aip-partition-'));
+  const tmp =fs.mkdtempSync(path.join(os.tmpdir(), 'aip-partition-'));
   try {
     const run = (args) => {
       try { return { code: 0, out: execFileSync('node', [script, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }) }; }
