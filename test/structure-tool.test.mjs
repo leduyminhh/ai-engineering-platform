@@ -202,6 +202,29 @@ try {
   ok(pathsOf(good()).every((p) => P.toMarkdown(good()).includes(`\`${p}/\``)), 'AC4.2 toMarkdown chứa đường dẫn của mọi node');
   const unwired = [...pageHtml.matchAll(/<button id="(btn-[a-z-]+)"/g)].map((m) => m[1]).filter((id) => !pageHtml.includes(`getElementById('${id}')`));
   ok(unwired.length === 0, `AC4.2 mọi nút của trang đều có xử lý (thiếu: ${unwired.join(', ')})`);
+
+  // AC2.3 check-structure kiểm khoá optional holds (node) và limits (gốc)
+  const withHolds = (holds) => { const s = good(); s.tree[1].holds = holds; return s; };
+  const withLimits = (limits) => ({ ...good(), limits });
+  ok(t.checkStructure(withHolds(['mapper', 'entity'])).errors.length === 0 && t.checkStructure(good()).errors.length === 0, 'AC2.3 check-structure chấp nhận holds hợp lệ và vắng mặt holds');
+  ok(cli('check-structure', wr('holds-ok.json', JSON.stringify(withHolds(['dto'])))).status === 0, 'AC2.3 lệnh check-structure exit 0 với holds hợp lệ');
+  for (const bad of ['mapper', [1], ['service'], [['mapper']], {}, null]) {
+    const r = cli('check-structure', wr('holds-bad.json', JSON.stringify(withHolds(bad))));
+    ok(t.checkStructure(withHolds(bad)).errors.length > 0 && r.status === 1 && r.stderr.includes('application/'), `AC2.3 check-structure từ chối holds ${JSON.stringify(bad)} và nêu node`);
+  }
+  ok(t.checkStructure(withLimits({ maxFilesPerPackage: 5 })).errors.length === 0 && t.checkStructure(withLimits({})).errors.length === 0, 'AC2.3 check-structure chấp nhận limits hợp lệ');
+  for (const bad of [0, -1, '2', 1.5, null]) ok(t.checkStructure(withLimits({ maxFilesPerPackage: bad })).errors.length > 0, `AC2.3 check-structure từ chối limits.maxFilesPerPackage ${JSON.stringify(bad)}`);
+  for (const bad of [[], 'x', null]) ok(t.checkStructure(withLimits(bad)).errors.length > 0, `AC2.3 check-structure từ chối limits không phải object ${JSON.stringify(bad)}`);
+
+  // AC2.2 hai khoá holds và limits sống sót qua trang editor
+  const rich = good(); rich.limits = { maxFilesPerPackage: 20 }; rich.tree[0].children[0].holds = ['entity'];
+  const richTag = t.renderEditor(rich).match(/<script type="application\/json" id="aip-structure">([\s\S]*?)<\/script>/);
+  ok(!!richTag && same(JSON.parse(richTag[1]), rich), 'AC2.2 renderEditor giữ holds và limits trong dữ liệu trang');
+  ok(same(P.fromJson(P.toJson(rich)), rich), 'AC2.2 fromJson(toJson(x)) giữ holds và limits');
+  const richAdded = P.addNode(rich, ['application'], 'port');
+  ok(same(richAdded.limits, rich.limits) && same(richAdded.tree[0].children[0].holds, ['entity']), 'AC2.2 addNode giữ holds và limits');
+  const richRenamed = P.renameNode(rich, ['domain', 'model'], 'aggregate');
+  ok(same(richRenamed.limits, rich.limits) && same(richRenamed.tree[0].children[0].holds, ['entity']), 'AC2.2 renameNode giữ holds và limits');
 } finally {
   fs.rmSync(tmp, { recursive: true, force: true });
 }
