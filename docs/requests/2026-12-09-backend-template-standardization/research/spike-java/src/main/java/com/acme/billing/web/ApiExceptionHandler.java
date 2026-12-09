@@ -1,0 +1,35 @@
+package com.acme.billing.web;
+
+import com.acme.billing.domain.exception.InvoiceNotFoundException;
+import com.acme.billing.shared.KeyedException;
+import java.util.Map;
+import org.slf4j.MDC;
+import org.springframework.context.MessageSource;
+import org.springframework.context.i18n.LocaleContextHolder;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+
+/** Nơi duy nhất dịch key thành câu chữ: gọi MessageSource với locale của request. */
+@RestControllerAdvice
+public class ApiExceptionHandler {
+  private final MessageSource messages;
+
+  public ApiExceptionHandler(MessageSource messages) {
+    this.messages = messages;
+  }
+
+  @ExceptionHandler(KeyedException.class)
+  ResponseEntity<Map<String, String>> onKeyed(KeyedException e) {
+    String code = e.errorKey().key();
+    String message = messages.getMessage(code, e.args(), LocaleContextHolder.getLocale());
+    String traceId = String.valueOf(MDC.get("traceId"));
+    return ResponseEntity.status(statusOf(e)).body(Map.of("code", code, "message", message, "traceId", traceId));
+  }
+
+  // Trạng thái HTTP theo loại exception, không theo chuỗi key.
+  private static HttpStatus statusOf(KeyedException e) {
+    return e instanceof InvoiceNotFoundException ? HttpStatus.NOT_FOUND : HttpStatus.CONFLICT;
+  }
+}

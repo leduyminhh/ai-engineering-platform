@@ -27,11 +27,11 @@ Rule nguồn duy nhất: `plugins/backend/templates/structure/rules/java-spring/
 |---|---|
 | Lệnh | `mvn -q -f <pom> clean test` (đọc số test bằng bản không `-q`) |
 | Exit code | 0, `BUILD SUCCESS` |
-| Số test | 18: `MappingTest` 2, `FixtureRulesTest` 8, `CrossCuttingArchitectureTest` 8 (rule chạy trên khung tuân thủ `com.example.billing`), 0 lỗi, 0 skip |
+| Số test (sau vòng sửa review) | 20 ở Spike B: `MappingTest` 2, `FixtureRulesTest` 10, `CrossCuttingArchitectureTest` 8 (rule chạy trên khung tuân thủ `com.example.billing`), 0 lỗi, 0 skip |
 | Khung tuân thủ | `com.example.billing` trong `src/main`: aggregate chỉ `@Getter`, entity JPA `@Getter @Setter` không `@Data`, `@Value` chỉ ở gói `config`, `shared` không phụ thuộc domain/Spring, `DateUtils` final + constructor private, exception kế thừa `KeyedException` |
-| Fixture vi phạm | `com.fixture.*` trong `src/main` (ngoài gói `com.example` nên rule chính không quét): 8 lớp, mỗi rule có đúng một lớp vi phạm |
+| Fixture vi phạm | `com.fixture.*` trong `src/main` (ngoài gói `com.example` nên rule chính không quét): 10 lớp; `sharedDocLap` và `utilTinhFinalPrivateCtor` mỗi rule hai fixture, mỗi fixture chỉ vi phạm một nửa điều kiện |
 
-`FixtureRulesTest` gọi `rule.check` của từng rule trên gói fixture và đòi `AssertionError` nêu đúng tên lớp: `lombokDataSetterKhongODomain` bắt `OrderAggregate`, `lombokDataEqualsKhongOEntity` bắt `OrderEntity`, `valueChiTrongGoiConfig` bắt `ValueService`, `environmentChiTrongGoiConfig` bắt `EnvironmentService`, `getenvChiTrongGoiConfig` bắt `GetenvService`, `sharedDocLap` bắt `LeakyShared`, `utilTinhFinalPrivateCtor` bắt `TextUtils`, `exceptionPhaiCoKey` bắt `PlainBusinessException`. Cả tám đều bắt được (exit 0 nghĩa là mọi vi phạm đều bị phát hiện).
+`FixtureRulesTest` gọi `rule.check` của từng rule trên gói fixture và đòi `AssertionError` nêu đúng tên lớp: `lombokDataSetterKhongODomain` bắt `OrderAggregate`, `lombokDataEqualsKhongOEntity` bắt `OrderEntity`, `valueChiTrongGoiConfig` bắt `ValueService`, `environmentChiTrongGoiConfig` bắt `EnvironmentService`, `getenvChiTrongGoiConfig` bắt `GetenvService`, `sharedDocLap` bắt `ImportsDomain` và `ImportsSpring`, `utilTinhFinalPrivateCtor` bắt `NonFinalUtils` và `PublicCtorUtils`, `exceptionPhaiCoKey` bắt `PlainBusinessException`. Cả mười ca đều bắt được (exit 0 nghĩa là mọi vi phạm đều bị phát hiện).
 
 Cú pháp ArchUnit 1.3.0 đã xác minh chạy được: `noMethods().that().areDeclaredInClassesThat().resideInAPackage(..).and().haveNameMatching(..).should().beAnnotatedWith(..)`, `noFields()…beAnnotatedWith("…Value")`, `noClasses()…callMethodWhere(target(name("getenv")).and(target(owner(type(System.class)))))`, `haveFullyQualifiedName` cho `Environment`, `classes()…should().haveOnlyPrivateConstructors().andShould().haveModifier(FINAL)`, `beAssignableTo(simpleName("KeyedException"))`, `allowEmptyShould(true)`.
 
@@ -41,3 +41,22 @@ Phát hiện cần nhớ khi viết tài liệu:
 - Gói tên `config` làm một lớp ở `..config..` được miễn rule `@Value`/`Environment`/`getenv`: tên gói fixture không được chứa đoạn `config` (lần chạy đầu fixture đặt ở `com.fixture.config` nên ba rule báo không bắt được; đổi sang `cfg` thì xanh).
 - Hai rule Lombok chỉ nhắm gói `..domain..`; tầng lõi của Clean tên `entity` nên `CleanArchitectureTest` (Task 15) nhắc lại hai rule đó, vì `..entity..` cũng khớp entity JPA.
 - Chưa kiểm: `@Value` trên tham số constructor (rule chỉ xét field); chạy trên project Spring thật nhiều module.
+- Trên khung tuân thủ, `lombokDataSetterKhongODomain` không có method nào để xét (domain đúng chuẩn không có `set*`), nên xanh nhờ `allowEmptyShould(true)`; hiệu lực của nó chỉ được chứng minh bằng fixture `OrderAggregate`. `lombokDataEqualsKhongOEntity` có lớp thật để xét vì `InvoiceEntity` khai `equals`/`hashCode` viết tay theo id (hợp lệ, không bị báo nhầm).
+
+## Spike C — exception theo key và locale mặc định `vi`
+
+| Mục | Kết quả |
+|---|---|
+| Lệnh | `mvn -f <pom> clean test` |
+| Exit code | 0, `BUILD SUCCESS` |
+| Số test | 25 tổng; phần của Spike C: `ErrorMessageTest` 4, `MessageKeysTest` 1 |
+
+Cơ chế đã chạy: `KeyedException(ErrorKey, Object...)` ở `shared` (không có constructor nhận chuỗi thông báo), enum key `BillingErrorKey` ở `domain/exception`, `ApiExceptionHandler` là nơi duy nhất gọi `MessageSource` và trả `{code, message, traceId}`, trạng thái HTTP theo loại exception (`InvoiceNotFoundException` → 404, loại khác → 409), `LocaleConfig` đặt `AcceptHeaderLocaleResolver` mặc định `vi`, hỗ trợ `vi` và `en`, `application.yml` đặt `spring.messages.basename=i18n/messages`, `fallback-to-system-locale=false`.
+
+Kết quả từng ca (MockMvc, `@SpringBootTest`): không có `Accept-Language` → tiếng Việt; `en` → tiếng Anh; `fr` → tiếng Việt (rơi về mặc định); `InvoiceNotFoundException` → 404. `MessageKeysTest` đỏ khi xoá `billing.invoice.not-found` khỏi `messages_vi.properties` (thông báo nêu `thiếu key billing.invoice.not-found trong messages_vi`), xanh sau khi trả lại.
+
+Phát hiện cần nhớ khi viết tài liệu:
+
+- Spring Boot chỉ tạo `MessageSource` khi tồn tại `i18n/messages.properties` (bundle gốc không hậu tố locale). Chỉ có `messages_vi` và `messages_en` thì handler gọi `MessageSource` lỗi và exception lọt ra ngoài (lần chạy đầu 4 test đỏ với `Servlet Request processing failed`). Cách đã chạy xanh: thêm `messages.properties` gốc chỉ chứa comment. `[Inference]` nguyên nhân là điều kiện bundle của auto-configuration; chưa đọc mã nguồn Spring Boot để xác nhận, chỉ có hai lần chạy (thiếu file đỏ, thêm file xanh).
+- Bundle phải lưu UTF-8 và `spring.messages.encoding=UTF-8` để giữ dấu tiếng Việt (test so sánh chuỗi có dấu và xanh).
+- Chưa kiểm: `traceId` thật (test chỉ kiểm khoá có mặt; `MDC` rỗng trả chuỗi `null`), validation lỗi tham số, locale kiểu `vi-VN`.

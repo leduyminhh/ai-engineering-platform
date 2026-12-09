@@ -1,0 +1,6 @@
+spring:
+  messages:
+    basename: i18n/messages
+    encoding: UTF-8
+    # false: không rơi về locale hệ điều hành của máy chủ; thiếu bản dịch thì dùng messages.properties (không có) hoặc vi do LocaleResolver.
+    fallback-to-system-locale: false
