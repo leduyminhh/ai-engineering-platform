@@ -99,6 +99,76 @@ export default async function run({ ok, ctx }) {
     ok(tb.effectiveTdd('### Task 1: x\n**Kind:** BE\n').value === 'có' && tb.effectiveTdd('### Task 1: x\n').value === 'không',
       'AC5.2: thiếu dòng TDD → BE có, thiếu Kind → không');
     ok(tb.effectiveTdd('### Task 1: x\n**Kind:** BE\n```\n**TDD:** không — y\n```\n').defaulted === true, 'AC5.2: dòng TDD trong khối code không tính');
+
+    // Gate Kiểm thử (docs/requests/2026-12-09-tdd-choice, AC2.1–AC2.3): header **Kiểm thử:** của plan quyết TDD hiệu lực
+    {
+
+      // check-request (AC2.1, AC2.4, AC2.5): W30 header sai, W31 header "không viết test" cộng task TDD có, bỏ W7–W9 khi không viết test
+      {
+        const DESIGN = '# T\n## 3. Tiêu chí chấp nhận\n- [ ] **AC1.1** — Given a When b Then c\n';
+        const planOf = (hdr, task) => `# Plan\n**Goal:** x\n**Spec:** design.md\n${hdr}\n\n### Task 1: t\n${task}**Phủ AC:** AC1.1\n**Files:**\n- Modify: \`src/a.mjs\`\n- Test: \`test/a.test.mjs\`\n`;
+        const run = (hdr, task, extra) => cr.checkRequest({ 'design.md': DESIGN, 'plan.md': planOf(hdr, task) }, extra).map((w) => w.code);
+        const readTest = () => null;
+        const BE = '**Kind:** BE\n';
+        const NT = '**Kiểm thử:** không viết test — người dùng chọn';
+        for (const [hdr, want, why] of [
+          ['**Kiểm thử:** sau', true, 'giá trị lạ'], ['**Kiểm thử:**', true, 'rỗng'], ['**Kiểm thử:** tdd', true, 'sai hoa thường'],
+          ['**Kiểm thử:** không viết test', true, 'không viết test thiếu lý do'], ['**Kiểm thử:** không viết test —  ', true, 'lý do rỗng'],
+          ['**Kiểm thử:** TDD', false, 'TDD hợp lệ'], [NT, false, 'không viết test có lý do'], ['', false, 'header vắng'],
+        ]) ok(run(hdr, BE).includes('W30') === want, `AC2.4: header ${why} → ${want ? 'có' : 'không'} W30`);
+        ok(run(NT, `${BE}**TDD:** có\n`).includes('W31') && !run(NT, `${BE}**TDD:** có\n`).includes('W30'), 'AC2.4: không viết test + task **TDD:** có → W31, không W30');
+        ok(!run(NT, `${BE}**TDD:** không — x\n`).includes('W31') && !run(NT, BE).includes('W31'), 'AC2.4: không viết test + task không có TDD có → không W31');
+        ok(!run('**Kiểm thử:** TDD', `${BE}**TDD:** có\n`).includes('W31') && !run('', `${BE}**TDD:** có\n`).includes('W31'), 'AC2.4: W31 chỉ với header không viết test');
+        ok(!run('', BE).includes('W30') && !run('', BE).includes('W31'), 'AC2.4: plan không header → không W30, W31');
+        ok(!run('', '**Kind:** FE-INT\n**TDD:** có\n').includes('W21') && run('', '**Kind:** FE-UI\n**TDD:** có\n').includes('W21'), 'AC2.1: FE-INT TDD có không W21, FE-UI vẫn W21');
+        const noTestCodes = run(NT, BE, { readTest });
+        ok(!['W7', 'W8', 'W9'].some((c) => noTestCodes.includes(c)), 'AC2.5: plan không viết test + readTest → không W7, W8, W9');
+        ok(run('', BE, { readTest }).includes('W9'), 'AC2.5: đối chứng — plan không header vẫn W9 khi file test chưa có');
+        ok(!run(NT, BE, { readTest, override: ['test/none.mjs'] }).includes('W7'), 'AC2.5: plan không viết test + --tests → không W7');
+        ok(run('**Kiểm thử:** TDD', BE, { readTest }).includes('W9'), 'AC2.5: header TDD vẫn W9');
+      }
+
+      // Brief: đúng một dòng TDD hiệu lực; header "không viết test" thêm dòng Kiểm thử ngay sau heading; header vắng giữ nguyên byte
+      const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'aip-gate-'));
+      try {
+        const briefOf = (hdr, taskBody) => {
+          const planFile = path.join(dir, 'plan.md');
+          fs.writeFileSync(planFile, `# Plan\n**Goal:** x\n${hdr}\n\n### Task 1: t\n${taskBody}\n`);
+          const log = console.log;
+          console.log = () => {};
+          try { tb.main([planFile, '1', '--out', dir]); } finally { console.log = log; }
+          return fs.readFileSync(path.join(dir, 'task-1-brief.md'), 'utf8').split('\n**Quy tắc chạy lệnh')[0];
+        };
+        const count = (s) => (s.match(/^\*\*TDD:\*\*/gm) || []).length;
+        const legacy = briefOf('', '**Kind:** FE-INT\n**Phủ AC:** AC1.1\n').split('\n');
+        ok(legacy[1] === '**TDD:** không (mặc định theo kind)', 'AC2.2: header vắng, FE-INT → brief giữ chú thích cũ "(mặc định theo kind)"');
+        // Golden gõ cứng từ brief do master 3f98c908 sinh: plan không header phải giống từng byte
+        const goldPlan = path.join(dir, 'gold.md');
+        fs.writeFileSync(goldPlan, '# Plan\n**Goal:** x\n\n### Task 1: t\n**Kind:** BE\n**Phủ AC:** AC1.1\n\n### Task 2: t\n**Kind:** FE-INT\n**Phủ AC:** AC1.1\n\n'
+          + '### Task 3: t\n**Kind:** TOOLING\n**TDD:** có\n**Phủ AC:** AC1.1\n');
+        const gold = [
+          '### Task 1: t\n**TDD:** có (mặc định theo kind)\n**Kind:** BE\n**Phủ AC:** AC1.1\n',
+          '### Task 2: t\n**TDD:** không (mặc định theo kind)\n**Kind:** FE-INT\n**Phủ AC:** AC1.1\n',
+          '### Task 3: t\n**Kind:** TOOLING\n**TDD:** có\n**Phủ AC:** AC1.1\n',
+        ];
+        gold.forEach((want, i) => {
+          const log = console.log;
+          console.log = () => {};
+          try { tb.main([goldPlan, String(i + 1), '--out', dir]); } finally { console.log = log; }
+          const got = fs.readFileSync(path.join(dir, `task-${i + 1}-brief.md`), 'utf8').split('\n**Quy tắc chạy lệnh')[0];
+          ok(got === want, `AC2.2: brief plan không header giống byte master (task ${i + 1})`);
+        });
+        const viaT = briefOf('**Kiểm thử:** TDD', '**Kind:** FE-INT\n**Phủ AC:** AC1.1\n').split('\n');
+        ok(viaT[1] === '**TDD:** có (theo gate Kiểm thử)', 'AC2.3: header TDD, FE-INT → "có (theo gate Kiểm thử)"');
+        const keep = briefOf('**Kiểm thử:** TDD', '**Kind:** BE\n**TDD:** không — ngoại lệ\n**Phủ AC:** AC1.1\n');
+        ok(keep.includes('**TDD:** không — ngoại lệ') && count(keep) === 1 && !keep.includes('theo gate'), 'AC2.3: dòng task hợp lệ giữ nguyên văn dưới header TDD');
+        const noTest = briefOf('**Kiểm thử:** không viết test — người dùng chọn', '**Kind:** BE\n**TDD:** có\n**Phủ AC:** AC1.1\n').split('\n');
+        ok(noTest[1] === '**Kiểm thử:** không viết test' && noTest[2] === '**TDD:** không (theo gate Kiểm thử)' && count(noTest.join('\n')) === 1,
+          'AC2.3: header "không viết test" → dòng Kiểm thử + đúng một dòng TDD "không", bỏ dòng task "có"');
+      } finally {
+        fs.rmSync(dir, { recursive: true, force: true });
+      }
+    }
   }
 
   // AC5.3: ledger từ chối bằng chứng đỏ giả ("red: … exit 0") ở mọi dòng Task <n>: complete; dòng không có red: giữ hành vi cũ

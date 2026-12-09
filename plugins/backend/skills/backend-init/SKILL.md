@@ -6,13 +6,14 @@ title: "Backend Init — Khởi tạo cấu trúc backend project"
 runsIn: plan
 invoke: once
 disable-model-invocation: true
+sharedAssets: templates/architecture, templates/structure
 ---
 
 # Backend Init — Khởi tạo cấu trúc backend project
 
 Skill tạo bộ khung TÀI LIỆU nền (cầu nối Cowork→Code) cho một BACKEND project (REST API /
-service). Chạy MỘT LẦN khi bắt đầu project mới. CHỈ scaffold tài liệu — KHÔNG sinh code
-skeleton.
+service). Chạy MỘT LẦN khi bắt đầu project mới. Scaffold tài liệu và khung thư mục theo cấu
+trúc đã chốt (bước 2b) — KHÔNG sinh code nghiệp vụ; cho phép khung thư mục và test kiến trúc.
 
 ## Tiền đề
 - Project mới hoặc chưa có cấu trúc workflow. Nếu cấu trúc đã tồn tại: KHÔNG ghi đè — báo lại.
@@ -40,8 +41,24 @@ có thì giữ nguyên.
   tài liệu nền và HỎI người dùng trước khi mô tả layout `src/`.
 - Điền `project-knowledge/*` bằng PROSE theo lựa chọn: `architecture.md` + `source-structure.md`
   mô tả phân tầng đã chọn và Dependency Rule (tầng trên gọi tầng dưới; domain không biết hạ
-  tầng); `code-convention.md`, `tech-stack.yml` theo stack. KHÔNG copy skeleton code.
+  tầng); `code-convention.md`, `tech-stack.yml` theo stack. KHÔNG copy code mẫu.
 - Ghi ADR cho quyết định lớn (stack, kiến trúc) vào `docs/decisions/`.
+
+### 2b. Chốt cấu trúc và dựng khung
+Chi tiết từng bước: `references/new-project-structure.md`; công cụ và schema ở `structure/`,
+template kiến trúc ở `architecture/`, cùng cấp với file này (sharedAssets). Với stack Java/Python
+đã chọn kiến trúc:
+- Hỏi `basePackage` nếu chưa có; dựng bản nháp cây thư mục từ template kiến trúc, mở trang chỉnh
+  sửa (`render`) cho người dùng sửa, `check-structure`, rồi DỪNG chờ người dùng xác nhận trong
+  chat. Kiểu layered không có template và không có rule: dựng cây từ lựa chọn của người dùng,
+  bỏ qua chép rule và ghi `not_run` kèm lý do.
+- Ghi `project-knowledge/structure.json`, dựng thư mục theo cây (kèm `package-info.java`,
+  `__init__.py` hoặc `.gitkeep`; node `kind: module` của Java có `pom.xml` con tối giản).
+- Chép rule ArchUnit/import-linter từ `structure/rules/` (thay `basePackage`), chạy test kiến
+  trúc trên khung rỗng (không có Maven/`import-linter` thì ghi `not_run` kèm lý do).
+- Ghi khối cây vào `project-knowledge/source-structure.md` và khối chỉ dẫn ≤ 8 dòng vào
+  `CLAUDE.md` bằng `write-block`.
+Không ghi đè file có sẵn; không sinh code nghiệp vụ. Stack "Khác": bỏ qua bước này.
 
 ### 3. Tài liệu đặc thù backend (nhẹ)
 - `project-knowledge/data-model.md`: ERD bằng Mermaid (không ảnh).
@@ -53,12 +70,13 @@ có thì giữ nguyên.
 2. Hướng dẫn: mỗi yêu cầu mới copy `docs/requests/_TEMPLATE/` → `docs/requests/<yyyy-mm-dd>-<ten-ngan>/`;
    mỗi quyết định kiến trúc tạo ADR mới đánh số tiếp.
 3. Hỏi người dùng domain + mô hình dữ liệu để điền `project-knowledge/`.
-4. KHÔNG viết code thực thi — mới chỉ scaffold.
+4. KHÔNG viết code nghiệp vụ — mới chỉ scaffold tài liệu, khung thư mục và test kiến trúc.
 
 ## Ranh giới an toàn
 
 - Cấu trúc đã tồn tại → KHÔNG ghi đè, báo lại; khi copy `templates/` chỉ thêm file chưa có.
-- CHỈ scaffold tài liệu: KHÔNG sinh code skeleton, KHÔNG viết code thực thi.
+- KHÔNG sinh code nghiệp vụ (aggregate, use case, entity, controller nghiệp vụ); cho phép khung
+  thư mục, file đánh dấu package, `pom.xml` con tối giản và test kiến trúc.
 - Con người chốt phương án và duyệt diff trước merge/push (protected branch: mỗi commit).
 
 ## Ghi chú

@@ -1,0 +1,23 @@
+# Thay "myapp" bằng basePackage của project-knowledge/structure.json (mọi dòng bên dưới).
+[importlinter]
+root_package = myapp
+# Cần để contract forbidden thấy gói ngoài (sqlalchemy, fastapi).
+include_external_packages = True
+
+[importlinter:contract:onion-layers]
+name = Onion layers — domain innermost
+type = layers
+layers =
+    myapp.infrastructure
+    myapp.application
+    myapp.domain
+
+[importlinter:contract:domain-independent]
+name = Domain khong import framework/ha tang
+type = forbidden
+source_modules =
+    myapp.domain
+forbidden_modules =
+    myapp.infrastructure
+    sqlalchemy
+    fastapi

@@ -56,6 +56,8 @@ Dependency Rule của nó — refactor *trong* ranh giới, không dời ranh gi
 - Đọc `project-knowledge/` (`architecture.md` = **kiến trúc đã chốt**, `source-structure.md`,
   `code-convention.md`, `stack-profile`/`tech-stack`) + blueprint `architecture/<stack>-<kiểu>.template.md`
   + [architecture/ARD.md](architecture/ARD.md) để biết kiểu kiến trúc, ranh giới tầng, quy ước đặt tên.
+- Có `project-knowledge/structure.json` thì đọc: đó là cây thư mục đã chốt, nguồn sự thật về vị
+  trí file. Node chưa khai trong cây → HỎI người dùng trước khi tạo thư mục mới.
 - **Dò stack + lệnh THẬT** từ project (`pom.xml`/`build.gradle`/`pyproject.toml`/`requirements.txt`):
   Java/Spring hay Python; lệnh build/test/lint (vd `mvn verify`, `./gradlew build`, `pytest`, `ruff`);
   có ArchUnit/import-linter không.

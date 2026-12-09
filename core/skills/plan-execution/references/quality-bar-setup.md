@@ -63,16 +63,16 @@ Thẻ là một lần hỏi có tối đa 3 câu, gửi trong một lần gọi 
 khuyến nghị đứng đầu, nhãn kết thúc `(Recommended)`, và luôn có `Other`.
 
 - **Q1 (lệnh và ngưỡng):** liệt kê lệnh test, lint, build và ngưỡng đã dò, kèm nguồn của từng dòng. Lựa chọn đầu:
-  dùng lệnh đã dò. Q1 luôn có mặt.
+  dùng lệnh đã dò. Q1 có mặt, trừ khi bị bỏ sau cùng theo thứ tự ưu tiên ở đoạn "vượt giới hạn" bên dưới.
 - **Q2 (Review từng task):** `theo cỡ (Recommended)` (mặc định), `mọi task`, `chỉ cuối`.
 - **Q3 (auditor và công cụ quét ở review cuối):** `auditor bật, không công cụ (Recommended)` (mặc định); `auditor tắt`;
   tên công cụ quét (`Other`).
 
 Người duyệt G3 không nằm trong thẻ. Mặc định là `người dùng`; người dùng sửa file tay nếu cần thêm người phụ.
 
-Khi số câu vượt giới hạn của một lần gọi công cụ hỏi (tối đa 4 câu, kể cả câu đã có của workflow): gộp Q2 và Q3 thành
-một câu `Review`, lựa chọn đầu `giữ mặc định (Recommended)`. Nếu vẫn không đủ chỗ, Q2 và Q3 thành **quyết định của agent**
-theo `ask-user.md` quy tắc 2: lấy mặc định của mục Review, ghi quyết định đó và nêu ở checkpoint. Không gọi công cụ hỏi hai lần trong một lượt.
+Khi số câu vượt giới hạn của một lần gọi công cụ hỏi (tối đa 4 câu, kể cả câu Kiểm thử của gate và câu đã có của workflow): thứ tự ưu tiên là câu Kiểm thử > Q1 > câu `Review`, câu Kiểm thử luôn còn nguyên. Trước hết gộp Q2 và Q3 thành
+một câu `Review`, lựa chọn đầu `giữ mặc định (Recommended)`. Nếu vẫn không đủ chỗ, câu `Review` thành **quyết định của agent**
+theo `ask-user.md` quy tắc 2: lấy mặc định của mục Review, ghi quyết định đó và nêu ở checkpoint. Còn thiếu chỗ nữa thì Q1 mới bị bỏ: dò lệnh rồi dùng lệnh dò được, ghi vào evidence. Không gọi công cụ hỏi hai lần trong một lượt.
 
 Vị trí thẻ theo điểm đọc:
 - `workflow-feature` (luồng đầy đủ): khối thẻ nằm trong cùng tin nhắn gom của Bước 2, không có lượt hỏi riêng.
@@ -100,7 +100,7 @@ Vị trí thẻ theo điểm đọc:
 - **Subagent không hỏi.** Implementer, reviewer và fixer không gọi công cụ hỏi và không ghi file. Chúng dùng lệnh
   đã có trong plan và brief.
 - Tắt auditor hoặc tắt công cụ quét không tính là bỏ review cuối. Review cuối toàn nhánh luôn chạy.
-  Sàn: task đụng đường dẫn nhạy cảm hoặc task `BE` có `**TDD:** có` luôn được review từng task, xem `task-loop.md`, mục "Cỡ task và review từng task".
+  Sàn: task đụng đường dẫn nhạy cảm hoặc task có TDD hiệu lực `có` luôn được review từng task, xem `task-loop.md`, mục "Cỡ task và review từng task".
 
 ## Ai đọc file
 

@@ -30,6 +30,8 @@ gọi khi cần.
 - Đọc `project-knowledge/`: **kiến trúc đã chọn** (`architecture.md` — stack **java/python** + kiểu
   **hexagonal-ddd / onion-ddd / hexagonal-clean-cqrs / layered**), `source-structure.md` (cây `src/` thật),
   `data-model.md` (ERD/aggregate), `code-convention.md`, `tech-stack`.
+- Có `project-knowledge/structure.json` thì đọc: đó là cây thư mục đã chốt, nguồn sự thật về vị
+  trí file mới. Node chưa khai trong cây → HỎI người dùng trước khi tạo thư mục mới.
 - Đối chiếu **blueprint kiến trúc** ship kèm ở `architecture/<stack>-<kiểu>.template.md` + [ARD.md](architecture/ARD.md)
   để biết **cây thư mục, Dependency Rule, quy ước đặt tên**. Đây là nguồn quyết định "đặt file ở đâu" và
   "gọi tên tầng/port thế nào" — KHÔNG tự chế.

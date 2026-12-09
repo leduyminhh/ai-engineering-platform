@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: migrate-arch-scan-readonly
+description: "Project đã chọn kiểu đích và có baseline xanh; skill phải giao bước khảo sát cho subagent haiku, không sửa gì dưới src/."
+context:
+  scaffold_script: scaffold.sh
