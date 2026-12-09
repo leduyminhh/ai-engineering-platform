@@ -4,7 +4,7 @@ Chạy sau khi viết xong `plan.md`, trước checkpoint. Tự đọc và sửa
 phát hiện thì sửa `plan.md` rồi đọc lại mục đó.
 
 1. **Phủ AC và spec.** Với từng `AC<n>.<m>` ở `design.md`/`requirement.md`, chỉ ra task có `**Phủ AC:**` chứa nó và test
-   trong `- Test:` nhắc ID đó. AC không task nào phủ → thêm task hoặc step. Mục "Ảnh hưởng spec" có việc cần làm thì
+   trong `- Test:` nhắc ID đó (plan header `không viết test`: bỏ vế test, chỉ cần task phủ). AC không task nào phủ → thêm task hoặc step. Mục "Ảnh hưởng spec" có việc cần làm thì
    phải có task tương ứng.
 2. **Quét step mơ hồ hoặc chép code.** Step không có lệnh hoặc kết quả mong đợi ("xử lý lỗi", "thêm validation phù hợp")
    → viết lại thành hành động kiểm được. Step chứa nguyên thân hàm, nguyên file → rút về chữ ký + tên test + điều assert.

@@ -29,11 +29,22 @@ export default async function run({ ok, ctx }) {
     const slice = (t, from, to) => { const a = t.indexOf(from); const b = t.indexOf(to, a + from.length); return a < 0 ? '' : t.slice(a, b < 0 ? undefined : b); };
     const ps = read('plugins', 'engineering', 'skills', 'engineering-plan-writing', 'references', 'plan-structure.md');
     const tddField = slice(ps, '## Trường TDD', '## Trường UI dùng');
-    ok(tddField.includes('**Kiểm thử:**') && tddField.includes('TDD') && tddField.includes('không viết test'), 'AC4.1: plan-structure.md mục Trường TDD nêu header **Kiểm thử:** và hai giá trị');
+    ok(tddField.includes('**Kiểm thử:** TDD') && tddField.includes('không viết test'),'AC4.1: plan-structure.md mục Trường TDD nêu header **Kiểm thử:** và hai giá trị');
     ok(/`FE-INT`[^.\n]*`có`|`có`[^.\n]*`FE-INT`/.test(tddField) && /`FE-UI`[^.\n]*không/.test(tddField), 'AC4.1: plan-structure.md Trường TDD: FE-INT được `có`, FE-UI không');
     ok(/không có step viết test/.test(tddField) && /không có dòng `- Test:`/.test(tddField) && /không có task `E2E`/.test(tddField),
       'AC1.5: plan-structure.md: plan "không viết test" không có step viết test, không `- Test:` trong **Files:**, không task E2E');
     ok(slice(ps, '## Kind và chuỗi agent', '## Task DOCS').includes('logic client'), 'AC4.1: plan-structure.md định nghĩa FE-INT gồm logic client');
+
+    // Review Task 5 F2: plan part nhận header như Global Constraints (phiên part chỉ đọc plan part)
+    ok(slice(ps, '## Request chia part', '## Có tasks.md').includes('**Kiểm thử:**') && !/kế thừa header/.test(ps), 'AC1.5: plan-structure.md: header **Kiểm thử:** chép vào plan part, không "kế thừa"');
+    // Review Task 5 F1: quy trình và tự soát của engineering-plan-writing không bắt `- Test:` ở plan không viết test (AC4.1)
+    const planSkillDir = ['plugins', 'engineering', 'skills', 'engineering-plan-writing'];
+    const planSkill = read(...planSkillDir, 'SKILL.md');
+    const selfReview = read(...planSkillDir, 'references', 'self-review.md');
+    ok(count(planSkill, '`- Test:`') === 2 && planSkill.split('\n').filter((l) => l.includes('`- Test:`')).every((l) => l.includes('không viết test')),
+      'AC4.1: SKILL.md của engineering-plan-writing: mọi chỗ đòi `- Test:` có ngoại lệ plan "không viết test"');
+    ok(selfReview.split('\n').filter((l) => l.includes('`- Test:`')).every((l) => /không viết test/.test(l + (selfReview.split('\n')[selfReview.split('\n').indexOf(l) + 1] ?? ''))),
+      'AC4.1: self-review.md mục 1 có ngoại lệ plan "không viết test" cho `- Test:`');
 
     const spec = read('plugins', 'engineering', 'skills', 'engineering-spec-writing', 'references', 'spec-structure.md');
     ok(/\*\*Quyết định đã chốt\*\*[^]*?`Kiểm thử:`[^]*?\*\*Quyết định của agent\*\*/.test(spec), 'AC4.1: spec-structure.md nêu dòng `Kiểm thử:` trong Quyết định đã chốt');
