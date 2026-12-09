@@ -64,7 +64,7 @@ Test chạy được không cần Docker đặt `*Test` (Java) hay marker `unit`
 | Context toàn app | `billing-bootstrap/src/test/java/com/acme/billing/bootstrap/` | `*IT` | `mvn verify -pl billing-bootstrap -am` |
 
 ### `clean`
-`[Inference]` Chưa có template `clean`; tên module theo đề xuất bốn vòng, web và persistence cùng nằm trong `billing-adapter`.
+Tên module Clean theo `java-clean.template.md` (bốn vòng), web và persistence cùng nằm trong `billing-adapter`.
 <!-- block:J-CLEAN -->
 | Loại test | Module / thư mục | Hậu tố | Lệnh chạy |
 |---|---|---|---|

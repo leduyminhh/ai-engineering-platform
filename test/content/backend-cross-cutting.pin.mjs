@@ -342,4 +342,82 @@ export default async function run({ ok, ctx }) {
   ok(!/không có Python/.test(pyReadme) && !/Chưa chạy thật/.test(pyReadme), 'AC9.2: README Python không còn nói chưa chạy thật hay không có Python');
   ok(/\[Inference\][^\n]*vì nó dựng đồ thị từ câu lệnh import/.test(pyReadme), 'AC7.3: README gắn [Inference] cho lý do import-linter không bắt os.environ');
   ok(!/Hexagonal\/Clean/.test(pyReadme), 'AC10.3: README Python không còn Hexagonal/Clean');
+
+  // Template java-clean: H2 như template cùng bộ, thuật ngữ Clean có nhãn, bảng "Chiều phụ thuộc" đọc theo từng hàng module, rule ArchUnit khớp file nguồn.
+  const cleanPath = [...ARCH, 'java-clean.template.md'];
+  ok(exists(...cleanPath), 'AC9.1: java-clean.template.md tồn tại');
+  if (exists(...cleanPath)) {
+    const t = read(...cleanPath);
+    const prose = t.replace(/^```[\s\S]*?^```/gm, '');
+    const lines = t.trimEnd().split('\n').length;
+    ok(t.split('\n')[0] === '# Template: Java · Clean Architecture' && lines >= 200 && lines <= 400, `AC9.1: java-clean có tiêu đề "Java · Clean Architecture" và dài 200–400 dòng (đếm được ${lines})`);
+    ok(!/Hexagonal\/Clean|Clean ?\+ ?CQRS|hexagonal-clean-cqrs/i.test(t), 'AC10.3: java-clean không dùng tên cũ Hexagonal/Clean hay Clean + CQRS');
+    const H2 = ['Summary', 'Context', 'Problem', 'Solution', 'Architecture', 'Implementation', 'Standards', 'Best Practices', 'Anti-patterns', 'Examples', 'Checklist', 'References', 'Related'];
+    const gotH2 = [...prose.matchAll(/^## (.+)$/gm)].map((m) => m[1].trim());
+    ok(gotH2.join('|') === H2.join('|'), `AC9.1: java-clean có đúng 13 H2 theo thứ tự (đang có: ${gotH2.join(', ')})`);
+
+    // Thuật ngữ theo sách của Martin (research/clean-architecture.md, S4) chưa đọc: câu đầu tiên dùng từng thuật ngữ phải mang [Unverified].
+    const body = prose.split('\n').slice(1);
+    const firstSentence = (term) => {
+      const re = new RegExp(`\\b${term}\\b`);
+      const line = body.find((l) => re.test(l));
+      return line === undefined ? null : line.split(/(?<=[.!?])\s+/).find((s) => re.test(s));
+    };
+    for (const term of ['Input Boundary', 'Output Boundary', 'Presenter', 'ViewModel', 'Gateway', 'Main', 'Plugin']) {
+      const s = firstSentence(term);
+      ok(s != null && s.includes('[Unverified]'), `AC9.4: java-clean dùng "${term}" và câu đầu tiên dùng nó mang [Unverified]`);
+    }
+
+    const diff = block(t, 'CLEAN-DIFF').split('\n').filter((l) => l.startsWith('|')).length;
+    ok(diff >= 5 && diff <= 10, `AC9.1: bảng "Clean khác Hexagonal ở đâu" có 5–10 dòng kể cả tiêu đề (đếm được ${diff})`);
+
+    const tree = block(t, 'CLEAN-TREE');
+    const MODS = ['api-contract', 'entity', 'usecase', 'adapter', 'framework', 'bootstrap', 'shared', 'feign-client'];
+    const missingMod = MODS.filter((m) => !tree.includes(`billing-${m}/`));
+    ok(missingMod.length === 0 && tree.includes('src/main/java/com/acme/billing/'), `AC9.1: cây có đủ tám module billing-<tầng> dưới com/acme/billing (thiếu: ${missingMod.join(', ') || 'không'})`);
+    ok(/billing-shared\/[^\n]*tuỳ chọn/.test(tree) && /billing-feign-client\/[^\n]*tuỳ chọn/.test(tree), 'AC4.1: cây gắn nhãn "tuỳ chọn" cho billing-shared và billing-feign-client');
+    ok(['in/web/', 'in/presenter/', 'out/persistence/', 'mapper/', 'config/', 'i18n/'].every((d) => tree.includes(d)), 'AC9.1: cây adapter có in/web, in/presenter, out/persistence, mapper, config, i18n');
+    ok(!/\w+Port\.java/.test(tree), 'AC9.1: cây dùng tên lớp Gateway, không có lớp kết thúc Port');
+    const flow = block(t, 'CLEAN-FLOW');
+    const flowN = codeLines(flow);
+    ok(flowN > 0 && flowN <= 30 && ['InputBoundary', 'implements PlaceInvoiceOutputBoundary', 'new InvoiceViewModel'].every((s) => flow.includes(s)) && !/GatewayImpl/.test(flow),
+      `AC9.1: khối CLEAN-FLOW 1–30 dòng, có Input Boundary, Presenter implement Output Boundary, ViewModel, không gọi Gateway implementation (đếm được ${flowN})`);
+
+    // Bảng "Chiều phụ thuộc": mỗi hàng là một module, ô thứ hai chỉ nêu module phụ thuộc; lời phủ định để ngoài bảng.
+    const deps = block(t, 'CLEAN-DEPS');
+    const cell = (m) => (deps.split('\n').find((l) => l.startsWith(`| \`billing-${m}\` |`)) ?? '').split('|')[2] ?? '';
+    const names = (m) => [...cell(m).matchAll(/billing-[a-z-]+/g)].map((x) => x[0].slice('billing-'.length)).sort().join(',');
+    const rowsMissing = MODS.concat('bootstrap').filter((m) => cell(m) === '');
+    ok(rowsMissing.length === 0, `AC4.1: bảng Chiều phụ thuộc có hàng cho từng module (thiếu: ${rowsMissing.join(', ') || 'không'})`);
+    ok(names('entity') === 'shared', `AC4.1: entity phụ thuộc shared và không module BC nào khác (đang có: ${names('entity')})`);
+    ok(names('usecase') === 'entity', `AC4.1: usecase chỉ phụ thuộc entity (đang có: ${names('usecase')})`);
+    ok(!/adapter|framework|bootstrap|feign-client|shared/.test(names('adapter')) && names('adapter').includes('usecase'), `AC4.1: adapter phụ thuộc usecase, không framework, bootstrap, shared (đang có: ${names('adapter')})`);
+    ok(!/bootstrap/.test(names('framework')) && names('framework').includes('adapter'), `AC4.1: framework phụ thuộc adapter, không bootstrap (đang có: ${names('framework')})`);
+    ok(['entity', 'usecase', 'adapter', 'framework'].every((m) => names('bootstrap').includes(m)), `AC4.1: bootstrap lắp ráp đủ bốn vòng (đang có: ${names('bootstrap')})`);
+    ok(names('api-contract') === '', `AC4.1: api-contract không phụ thuộc module BC nào, kể cả shared (đang có: ${names('api-contract')})`);
+    ok(names('shared') === '' && !/spring-|org\.springframework/.test(cell('shared')) && /không[^|]*Spring/i.test(cell('shared')), 'AC4.1: shared không phụ thuộc module BC nào và không Spring');
+    ok(names('feign-client') === 'api-contract' && cell('feign-client').includes('spring-cloud-starter-openfeign'), `AC5.1: feign-client chỉ phụ thuộc api-contract và spring-cloud-starter-openfeign (đang có: ${names('feign-client')})`);
+
+    // Rule ArchUnit: tên trong template phải đúng bộ rule của file nguồn.
+    const rules = [...read('plugins', 'backend', 'templates', 'structure', 'rules', 'java-spring', 'CleanArchitectureTest.java').matchAll(/static final ArchRule (\w+)/g)].map((m) => m[1]);
+    const arch = section(t, 'Ép ranh giới');
+    const noRule = rules.filter((r) => !arch.includes(`\`${r}\``));
+    ok(rules.length === 9 && noRule.length === 0, `AC9.2: mục ArchUnit nêu đủ ${rules.length} rule của CleanArchitectureTest (thiếu: ${noRule.join(', ') || 'không'})`);
+    ok(['org.springframework', 'jakarta.persistence', 'com.fasterxml.jackson'].every((p) => arch.includes(p)) && /jakarta\.validation[^\n]*(chưa có rule|không có rule)/.test(arch),
+      'AC9.2: mục ArchUnit nêu ba gói bị chặn và nói jakarta.validation chỉ là quy ước, chưa có rule');
+
+    // Mục "Quy ước chung": mỗi file cross-cutting một dòng, có link thật và nêu điều áp riêng cho cây Clean.
+    const common = section(t, 'Quy ước chung áp vào cây này');
+    const CROSS = [['mapping', 'adapter'], ['lombok', 'entity'], ['shared-module', 'entity'], ['feign-contract', 'adapter'], ['configuration', 'framework'], ['exceptions-i18n', 'adapter'], ['test-layout', 'bootstrap']];
+    const badCross = CROSS.filter(([f, kw]) => {
+      const l = common.split('\n').find((x) => x.includes(`](cross-cutting/${f}.md)`));
+      return !(l && exists(...ARCH, 'cross-cutting', `${f}.md`) && l.replace(/\]\([^)]*\)/, '').length > 60 && l.includes(kw));
+    });
+    ok(badCross.length === 0, `AC9.1: mục "Quy ước chung áp vào cây này" có một dòng cho mỗi file cross-cutting, link tồn tại, nêu điều áp vào Clean (lệch: ${badCross.map((c) => c[0]).join(', ') || 'không'})`);
+
+    // Ràng buộc của file ship: mọi link tương đối trỏ file có thật, không nhắc request hay template chưa có.
+    const dead = [...prose.matchAll(/\]\(([^)#\s]+)(?:#[^)]*)?\)/g)].map((m) => m[1]).filter((l) => !/^https?:/.test(l) && !exists(...ARCH, l));
+    ok(dead.length === 0, `AC9.1: java-clean không có link tương đối chết (${dead.join(', ') || 'không'})`);
+    ok(!/docs\/requests|\bTask \d|chuẩn hoá template|python-clean\.template/.test(t), 'AC9.1: java-clean không nêu request, số task hay python-clean.template.md');
+  }
 }
