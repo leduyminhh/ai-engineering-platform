@@ -129,6 +129,7 @@ Nhóm song song khai ở cột Song song của Bảng part, không ở `**Song s
 - Interface dùng chung giữa part chỉ tạo ở `plan.md` gốc hoặc ở part mà part kia khai trong cột Phụ thuộc.
 - Trong một nhóm, part cùng nhóm Song song không `Consumes` thứ mà part cùng nhóm `Produces` (P4, so tên trong backtick); part dùng interface của part khác phải khai Phụ thuộc và chạy sau.
 - Tập file của part = hợp `**Files:**` mọi task của part; part cùng nhóm không ghi trùng file hay file chung (P1/P2).
+- Task chờ artifact của part khác (`Consumes` tên mà part khác `Produces`) nằm ở part riêng khai `Phụ thuộc` part đó, hoặc mang dòng `**Chờ:** <tên part>` (vd `**Chờ:** 02-dispatch-scripts`) ngay dưới tiêu đề task. Thiếu cả hai thì `check-partition` báo P6 (chỉ cảnh báo; chuỗi Phụ thuộc tính cả bắc cầu; dòng `**Chờ:**` không có tên part sản xuất không tắt P6).
 
 ## Có tasks.md
 

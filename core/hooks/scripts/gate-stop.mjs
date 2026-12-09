@@ -11,6 +11,7 @@ import { evolRemind } from './evol-remind.mjs';
 const EDIT_TOOLS = new Set(['Edit', 'Write', 'MultiEdit', 'NotebookEdit']);
 const SHELL_TOOLS = new Set(['Bash', 'PowerShell']);
 const DOC_FILE = /\.(md|mdx|txt|rst|adoc)$/i;
+const GITIGNORE_FILE = /(^|[\\/])\.gitignore$/;
 // Contract trong docs/contracts/ không có test nào chạy được; neo theo cwd để repo nằm trong thư mục tên "docs" vẫn bị chặn.
 const DOC_DIR = /^docs[\\/]contracts[\\/]/i;
 export const DEFAULT_EXEMPT_AGENTS = ['data-migration-writer'];
@@ -140,7 +141,7 @@ export function decide(input, deps = {}) {
         const inp = part.input;
         if (EDIT_TOOLS.has(part.name)) {
           const p = inp?.file_path ?? inp?.notebook_path;
-          if (typeof p !== 'string' || !p || DOC_FILE.test(p) || DOC_DIR.test(path.relative(cwd, path.resolve(cwd, p))) || classifyPath(p, cwd, roots, false) === 'outside') continue;
+          if (typeof p !== 'string' || !p || DOC_FILE.test(p) || GITIGNORE_FILE.test(p) || DOC_DIR.test(path.relative(cwd, path.resolve(cwd, p))) || classifyPath(p, cwd, roots, false) === 'outside') continue;
           lastEdit = pos;
           if (!edited.includes(p)) edited.push(p);
         } else if (SHELL_TOOLS.has(part.name) && typeof inp?.command === 'string' && isTestCommand(inp.command, extra)) {

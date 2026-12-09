@@ -1,7 +1,9 @@
 # ADR-0006: Phiên gốc tự mở phiên part khi người dùng chọn Phiên riêng
 
 - Trạng thái: Accepted (2026-12-08) — chủ repo chốt; đề xuất ngày 2026-11-10 ở nhánh `fix/plan-execution-root-routing`
-- Ngày: 2026-11-10; sửa 2026-11-16 khi merge vào master: giữ cách hỏi trước mỗi nhóm Song song của request [`2026-11-11-ask-execution-mode`](../requests/2026-11-11-ask-execution-mode/design.md), chỉ thêm phần tự mở phiên
+- Ngày: 2026-11-10; sửa 2026-11-16 khi merge vào master: giữ cách hỏi trước mỗi nhóm Song song của request [`2026-11-11-ask-execution-mode`](../requests/2026-11-11-ask-execution-mode/design.md), chỉ thêm phần tự mở phiên; sửa mục Bối cảnh 2026-12-09 theo tiền đề đã quan sát (request [`2026-12-08-orchestrator-mode-followup`](../requests/2026-12-08-orchestrator-mode-followup/design.md)), Quyết định và Trạng thái giữ nguyên
+
+Mục Quyết định (đường lui "thẻ một lần bấm") được [ADR-0008](0008-root-blocks-instead-of-one-click-card.md) đề xuất thay; ADR này giữ Accepted cho tới khi ADR-0008 được chốt.
 
 Nguồn quyết định: chạy thử request chia part cho thấy người dùng phải nhắn "Tự mở 3 phiên đi" thì phiên gốc mới mở phiên part; người dùng chốt đảo quyết định cũ.
 
@@ -12,7 +14,7 @@ Liên kết:
 ## Bối cảnh
 
 - Khi người dùng chọn Phiên riêng cho một nhóm Song song, phiên gốc chỉ in khối bàn giao rồi chờ người dùng dán vào phiên mới. Phiên gốc dừng ở mỗi bước chuyển (mở phiên, mở nhóm kế) và không đi tiếp cho tới khi người dùng nhắn.
-- Công cụ `start_session` của app Claude Code cho phép phiên gốc tự mở phiên. [Unverified] Ràng buộc của app: chỉ gọi được trong lượt của người dùng, hoặc trong chuỗi `<side-sessions-event>` ngay sau lượt đó; lượt do `SendMessage` của phiên part hay sự kiện tự động khác khởi động bị từ chối.
+- Công cụ `start_session` của app Claude Code cho phép phiên gốc tự mở phiên. Ràng buộc của app đã quan sát ở một lần chạy thật (báo cáo `docs/requests/2026-12-08-aip-run-review/assessment.md`, nhánh `claude/aip-run-review-c7d2ac`): chỉ gọi được trong lượt người dùng gõ; câu trả lời `AskUserQuestion`, `SendMessage` của phiên part và sự kiện tự động khác không tính là lượt đó và bị từ chối. Bản đầu của ADR này ghi ràng buộc là [Unverified] và cho rằng lượt trả lời câu hỏi của nhóm gọi được `start_session`; lần chạy thật cho thấy điều đó sai.
 
 ## Các lựa chọn đã cân nhắc
 

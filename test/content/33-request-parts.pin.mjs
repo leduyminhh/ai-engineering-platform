@@ -199,6 +199,15 @@ export default async function run({ ok, ctx }) {
     const long = `Task 1: complete (inline, red: ${'tests: '.repeat(2000)} exit 0`;
     const t0 = Date.now();
     ok(typeof validateLine(long) === 'string' && Date.now() - t0 < 500, 'AC5.3: dòng dài bị chặn bằng MAX_LINE, không lùi regex');
+
+    // orchestrator.md mục "Đa repo" bước 5 bảo root ghi dòng verified vào ledger root/
+    for (const [line, valid, name] of [
+      ['Part 02: verified abc1234', true, 'verified kèm hash'],
+      ['Part 02-web: verified', true, 'verified có slug, không hash'],
+      ['Part 02: merged abc1234', true, 'merged vẫn hợp lệ'],
+      ['Part 02: verified xyz', false, 'verified sai hash bị từ chối'],
+      ['Part 02: checked abc1234', false, 'động từ khác bị từ chối'],
+    ]) ok((validateLine(line) === null) === valid, `AC5.2: ledger root nhận dòng ${name}`);
   }
 
   // AC3.2, AC3.5: resolveWorkspace tính <gốc repo chính>/.aip/runs/<request>/<part>/; đường lui chỉ với lỗi quyền

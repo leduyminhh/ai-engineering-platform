@@ -1,7 +1,7 @@
 # Thiết kế: Chế độ điều phối part (orchestrator) từ phiên brainstorming
 
 - Ngày: 2026-12-08
-- Trạng thái: approved — design và plan đã duyệt ngày 2026-12-08, kèm các quyết định ở mục "Quyết định đã chốt" (đánh dấu **[người dùng chốt]**); chưa thực thi
+- Trạng thái: merged 58d702ff
 - Requirement: không có
 
 ## Vấn đề và lý do
@@ -81,11 +81,11 @@ Script mới `scripts/dispatch.mjs` (zero-dep Node, chỉ đọc file, trả JSO
 
 | Part | Phụ thuộc | Song song | Trạng thái |
 |---|---|---|---|
-| 05-status-unify | — | — | chưa làm |
-| 01-orchestrator-protocol | — | — | chưa làm |
-| 02-dispatch-scripts | 01-orchestrator-protocol, 05-status-unify | A | chưa làm |
-| 03-brainstorm-handoff | 01-orchestrator-protocol | A | chưa làm |
-| 04-wiring-and-pins | 02-dispatch-scripts, 03-brainstorm-handoff | — | chưa làm |
+| 05-status-unify | — | — | merged 58d702ff |
+| 01-orchestrator-protocol | — | — | merged 58d702ff |
+| 02-dispatch-scripts | 01-orchestrator-protocol, 05-status-unify | A | merged 58d702ff |
+| 03-brainstorm-handoff | 01-orchestrator-protocol | A | merged 58d702ff |
+| 04-wiring-and-pins | 02-dispatch-scripts, 03-brainstorm-handoff | — | merged 58d702ff |
 
 Ghi chú: nhóm A (02 và 03) ghi tập file rời nhau: 02 chỉ ghi `core/skills/plan-execution/scripts/dispatch.mjs` và test của nó; 03 chỉ ghi `core/skills/brainstorming/`. Cả hai đều phụ thuộc 01 nên không cùng nhóm với 01. Part 05 chạy trước 02 vì `dispatch.mjs` gọi `result-check.mjs` và phải nhận bộ `status` đã chuẩn hoá; 05 không thuộc nhóm nào vì sửa `result-check.mjs`, file mà 02 chỉ gọi.
 
