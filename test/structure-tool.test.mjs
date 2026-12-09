@@ -5,6 +5,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import vm from 'node:vm';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -165,6 +166,37 @@ try {
   ok(cli('render', wr('good3.json', JSON.stringify(good())), '--out', outHtml).status === 0 && fs.readFileSync(path.join(tmp, 'p', '.aip', '.gitignore'), 'utf8') === 'giữ\n', 'AC4.1 render không ghi đè .aip/.gitignore đã có');
   ok(cli('render', wr('bad3.json', JSON.stringify(withNode('..'))), '--out', path.join(tmp, 'never.html')).status === 1 && !fs.existsSync(path.join(tmp, 'never.html')), 'AC4.1 render từ chối structure.json sai và không ghi file');
   ok(cli('render', wr('good4.json', JSON.stringify(good()))).status === 2, 'AC4.1 render thiếu --out exit 2');
+
+  // AC4.2 hàm thuần của trang, nạp bằng node:vm từ chính HTML do render sinh
+  const pageOut = path.join(tmp, 'page.html');
+  cli('render', wr('page.json', JSON.stringify(good())), '--out', pageOut);
+  const pageHtml = fs.readFileSync(pageOut, 'utf8');
+  const fnSrc = (pageHtml.match(/\/\* aip:page-functions begin \*\/([\s\S]*?)\/\* aip:page-functions end \*\//) || [])[1] || '';
+  const P = vm.runInNewContext(`${fnSrc}\n;({ addNode, renameNode, removeNode, setRole, toJson, fromJson, toMarkdown, checkStructure })`);
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const pathsOf = (s) => { const out = []; const w = (ns, pre) => ns.forEach((n) => { out.push(pre + n.name); if (n.children) w(n.children, `${pre}${n.name}/`); }); w(s.tree, ''); return out; };
+  ok(typeof P.addNode === 'function' && typeof P.fromJson === 'function', 'AC4.2 trang nhúng đủ hàm thao tác cây');
+  const before = JSON.stringify(good());
+  const added = P.addNode(good(), ['domain', 'model'], 'order');
+  ok(pathsOf(added).includes('domain/model/order'), 'AC4.2 addNode thêm con đúng đường dẫn');
+  ok(pathsOf(P.addNode(good(), [], 'common')).includes('common'), 'AC4.2 addNode với đường dẫn cha rỗng thêm vào gốc');
+  const input = good(); P.addNode(input, ['domain'], 'x');
+  ok(JSON.stringify(input) === before, 'AC4.2 các hàm thao tác không sửa cấu trúc đầu vào');
+  let threw = false; try { P.addNode(good(), ['ghost'], 'x'); } catch { threw = true; }
+  ok(threw, 'AC4.2 addNode báo lỗi khi đường dẫn cha không tồn tại');
+  const renamed = P.renameNode(good(), ['domain'], 'core');
+  ok(pathsOf(renamed).includes('core/model') && !pathsOf(renamed).includes('domain'), 'AC4.2 renameNode giữ cây con');
+  ok(P.checkStructure(P.renameNode(good(), ['application'], 'domain')).errors.some((e) => e.includes('trùng')), 'AC4.2 đổi tên trùng anh em bị checkStructure của trang báo');
+  const removed = P.removeNode(good(), ['domain']);
+  ok(!pathsOf(removed).some((p) => p.startsWith('domain')) && pathsOf(removed).includes('application'), 'AC4.2 removeNode xoá kèm cây con');
+  ok(P.setRole(good(), ['application'], 'Mới').tree[1].role === 'Mới' && !('role' in P.setRole(good(), ['application'], '').tree[1]), 'AC4.2 setRole đặt và xoá ghi chú vai trò');
+  ok(same(P.fromJson(P.toJson(good())), good()), 'AC4.2 fromJson(toJson(x)) bằng x');
+  let badJson = false; try { P.fromJson('{không phải json'); } catch { badJson = true; }
+  ok(badJson, 'AC4.2 fromJson báo lỗi với JSON hỏng');
+  ok(P.toMarkdown(good()) === cli('markdown', wr('md.json', JSON.stringify(good()))).stdout, 'AC4.2 toMarkdown của trang bằng lệnh markdown');
+  ok(pathsOf(good()).every((p) => P.toMarkdown(good()).includes(`\`${p}/\``)), 'AC4.2 toMarkdown chứa đường dẫn của mọi node');
+  const unwired = [...pageHtml.matchAll(/<button id="(btn-[a-z-]+)"/g)].map((m) => m[1]).filter((id) => !pageHtml.includes(`getElementById('${id}')`));
+  ok(unwired.length === 0, `AC4.2 mọi nút của trang đều có xử lý (thiếu: ${unwired.join(', ')})`);
 } finally {
   fs.rmSync(tmp, { recursive: true, force: true });
 }
