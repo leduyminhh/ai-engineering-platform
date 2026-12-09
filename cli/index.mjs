@@ -241,6 +241,8 @@ LỆNH
                             Cấu hình: {"statusLine":{"type":"command","command":"aip statusline","refreshInterval":60}}
   status [<request>]        xem tiến trình request chia part, chỉ đọc (mặc định: request có ledger dở ghi gần nhất);
                             --json, --html (ghi .aip/runs/<request>/status.html), --watch (ghi lại mỗi 10 giây), --part <nn>;
+                            --ledger-root <thư mục> (lặp được): ledger part nằm ở repo khác (thư mục repo hay worktree); part không thấy ledger hiện "không rõ";
+                            tìm docs/requests từ thư mục hiện tại lên gốc git, rồi các thư mục con trực tiếp của gốc (vd be-iam-parent/);
                             --requests [--json]: liệt kê request trong docs/requests/ chưa merged/abandoned, đánh dấu
                             "nghi đã merge" khi nhánh feature/<slug> đã nằm trong HEAD
                             --review [--json|--html]: tổng quan bốn tab (cần bạn xử lý, đang dở, thay đổi spec 30 ngày, đã xong), thêm tab "Lỗi của aip" khi có evolution/clusters.md, chỉ đọc;
