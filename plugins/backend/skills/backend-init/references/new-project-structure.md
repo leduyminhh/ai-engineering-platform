@@ -1,0 +1,20 @@
+# Chốt cấu trúc và dựng khung (project mới)
+
+Tham chiếu cho bước 2b của `SKILL.md`. Công cụ là `structure/structure-tool.mjs` cạnh `SKILL.md`; schema ở `structure/structure-schema.md`; rule kiến trúc ở `structure/rules/`. Các lệnh chạy từ gốc project, thay `structure/` bằng đường dẫn thật của thư mục đó trong bản đã cài. Không có Node thì mọi lệnh `structure-tool.mjs` ghi `not_run` kèm lý do và kiểm tay theo `structure/structure-schema.md`.
+
+## Các bước
+
+1. **Điều kiện.** Đã có stack và kiểu kiến trúc (bước 2), đã hỏi `basePackage` (`com.acme.billing`, Python `billing`). Stack "Khác" thì dừng ở đây: chưa có template, không dựng khung.
+2. **Bản nháp.** Dựng `.aip/structure/draft.json` từ mục cấu trúc thư mục của `architecture/<stack>-<kiểu>.template.md` (thêm `.aip/.gitignore` nội dung `*` nếu chưa có). Java Hexagonal/Onion là Maven nhiều module: mỗi module một node gốc `kind: module` (tên như `billing-domain`, `billing-application`), cây package nằm dưới node đó. Python và Java layered là một cây package duy nhất tính từ `basePackage`.
+3. **Chốt.** `node structure/structure-tool.mjs render .aip/structure/draft.json --out .aip/structure/editor.html`, mở trang để người dùng sửa cây (thêm, đổi tên, xoá, ghi chú vai trò; `kind` chỉ đổi được bằng cách sửa JSON rồi Nhập JSON). Kết quả về `draft.json` qua Xuất JSON rồi Tải file (đổi tên thành `draft.json`) hoặc dán vào chat. Chạy `check-structure .aip/structure/draft.json`; exit 1 thì sửa, cảnh báo thì nêu cho người dùng. Chỉ lời xác nhận trong chat mới tính là chốt.
+4. **Ghi bản chốt.** Chép thành `project-knowledge/structure.json`; file đã có thì không đè, hỏi trước.
+5. **Dựng thư mục.** Mỗi node một thư mục dưới thư mục gốc của nó: Java `src/main/java/<basePackage đổi . thành />/<đường dẫn node>/` (trong thư mục của node `kind: module` nếu có), Python `src/<basePackage đổi . thành />/<đường dẫn node>/`. Kèm đúng một file đánh dấu: Java `package-info.java` (chỉ dòng `package …;`), Python `__init__.py` rỗng, thư mục khác `.gitkeep`. File đã có thì bỏ qua, nêu trong báo cáo.
+6. **Module Maven con.** Mỗi node `kind: module` có `pom.xml` tối giản (parent là `pom.xml` gốc, `artifactId` là tên node, packaging `jar`, không dependency); `pom.xml` gốc chỉ tạo khi chưa có, packaging `pom` liệt kê các module. Dependency giữa module và phiên bản framework theo `architecture/<stack>-<kiểu>.template.md`, không quyết ở bước này.
+7. **Chép rule.** Java: file `structure/rules/java-spring/<Kiểu>ArchitectureTest.java` vào `src/test/java/<basePackage>/architecture/` (với Maven nhiều module: module nhìn thấy mọi module khác, thường là bootstrap), đổi `com.example` thành `basePackage`, thêm dependency `archunit-junit5` như `structure/rules/java-spring/README.md`. Python: contract `structure/rules/python/<kiểu>.importlinter` vào `.importlinter` hoặc `pyproject.toml`, đổi `myapp` thành `basePackage`.
+8. **Chạy test kiến trúc trên khung rỗng.** Java: `mvn test` (không có Maven thì `not_run` kèm lý do). Python: `lint-imports` (không có `import-linter` thì `not_run`). Chưa chạy được công cụ nào trên khung rỗng thì nói rõ là chưa kiểm. [Inference] ArchUnit có thể đỏ vì lớp rỗng; nếu vậy ghi lại lỗi thật và hỏi người dùng trước khi nới rule.
+9. **Ghi tài liệu.** `node structure/structure-tool.mjs markdown project-knowledge/structure.json` ra file tạm, rồi `write-block project-knowledge/source-structure.md --block structure --from <file tạm>`. Khối chỉ dẫn vào `CLAUDE.md`, tối đa 8 dòng, bằng `write-block CLAUDE.md --block structure --from <file> --max-lines 8`, nội dung gồm: stack, kiến trúc, `basePackage`; `project-knowledge/structure.json` là nguồn sự thật về vị trí file mới; node chưa khai thì hỏi trước khi tạo thư mục; test kiến trúc phải xanh trước commit. Chạy lại không nhân đôi khối.
+
+## Ranh giới
+
+- Chỉ dựng thư mục, file đánh dấu, `pom.xml` tối giản, rule và tài liệu; không sinh class nghiệp vụ, controller, entity, cấu hình framework.
+- Không ghi đè file có sẵn; không push; commit qua `core:git-workflow`.
