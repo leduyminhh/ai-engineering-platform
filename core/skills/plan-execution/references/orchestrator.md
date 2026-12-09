@@ -8,6 +8,7 @@ Giao thức để phiên gốc (root) chia một request có `## Bảng part` th
 - Vòng giao và thu
 - Mở phiên part
 - Đa repo
+- Trạng thái và đánh thức
 - Cổng người duyệt
 - Vòng sửa và Blocked
 - Handoff
@@ -73,6 +74,16 @@ Bảng part có hai cột tuỳ chọn, `dispatch.mjs` và `check-partition.mjs`
 3. **Merge theo từng repo.** Root `merge --no-ff` part vào nhánh tích hợp của đúng repo đó, rồi ghi `Part <nn>: merged <hash>` vào ledger `root/` với `hash` của repo đó (khoá `hash` của `consume`), không dùng hash của repo chứa `design.md`.
 4. **Tài liệu ở một chỗ.** `design.md` và `plan.md` nằm ở checkout của phiên gốc; `brief` ghi đường dẫn tuyệt đối của chúng. Part chỉ đọc: không sửa, không chép vào worktree của part, kể cả khi part ở repo khác.
 5. **Part không có commit.** Part chỉ kiểm chứng (HEAD của repo bằng `--base`) thì `consume` trả `next` là `verify` kèm `verified` (HEAD của repo đó), không có `merge`. Root ghi `Part <nn>: verified <hash>` vào ledger `root/`, không ghi `merged`. Bảng part vẫn đặt `merged <hash>` (hash đó) vì `W19` của `check-request.mjs` và `dispatch.mjs` chỉ nhận `merged <hash>` là part đã xong để mở Phụ thuộc kế tiếp.
+
+## Trạng thái và đánh thức
+
+Áp khi root chờ worker nền hoặc phiên part. Một phiên part đang chờ thông báo subagent nền của chính nó không phải part vướng.
+
+1. **Tỉnh dậy thì đọc trạng thái.** Mỗi lần root được đánh thức (part báo xong, người dùng nhắn, lịch đánh thức), việc đầu tiên là `dispatch.mjs status <dir> [--stale-minutes <số>]`. Lệnh chỉ đọc, in JSON `{ok, parts, line}`; mỗi phần tử của `parts` có `part`, `repo`, `state`, `task`, `last_activity`, `waiting_on`, `report_user`. Root in `line` (một dòng: từng part chưa xong, task đang làm, hoạt động cuối, đang chờ part nào) trước bước kế (`next`, `consume`, mở phiên).
+2. **Trạng thái part.** `state` thuộc `merged`, `bỏ`, `chưa làm`, `đang làm`, `im lặng`. `im lặng` là part `đang làm` mà cả ledger của part lẫn commit mới nhất ở repo của part đều cũ hơn ngưỡng `--stale-minutes` (mặc định 30, cùng giá trị mặc định của khoá `statusStaleMinutes` mà `aip status` đọc; `dispatch.mjs status` không đọc khoá đó, nên root truyền `--stale-minutes` khi đã đặt giá trị khác). Part đã ghi `Part: complete` không bị coi là im lặng: đó là part chờ root merge. `waiting_on` liệt kê Phụ thuộc chưa `merged` của part `chưa làm`.
+3. **Chỉ báo khi `report_user`.** Chỉ `im lặng` mang `report_user: true`. Root báo người dùng về một part chỉ khi part đó có `report_user: true`: nêu part, task, thời điểm hoạt động cuối, rồi hỏi tiếp tục chờ hay xử lý theo "Part vướng" của `task-loop.md`. Mọi trường hợp khác (part `đang làm` còn hoạt động, part `chưa làm` chờ Phụ thuộc, root đang chờ thông báo subagent nền) root không nhắn "đang chờ" và không báo người dùng; kết thúc lượt trong im lặng.
+4. **Tạm dừng.** Root không còn việc làm được ngay thì ghi `Paused until <giờ>` vào ledger `root/progress.md` trước khi kết thúc lượt. Dòng này không có tiền tố sự kiện nào của `ledger.mjs` hay `aip status`, nên cả hai nhận mà không đổi trạng thái part (đã kiểm ở `validateLine` của `ledger.mjs` và `blockedReason` của `cli/lib/status.mjs`). Lần tỉnh dậy sau, root đọc dòng này cùng kết quả `dispatch.mjs status`.
+5. **Lịch đánh thức chỉ hỗ trợ.** Lịch đánh thức (lệnh lập lịch, vòng lặp, thông báo của app) chỉ giúp root tỉnh dậy sớm hơn; không coi nó là cơ chế bảo đảm vì lịch có thể không chạy. Trạng thái đúng nằm trong ledger root và Bảng part, root tỉnh dậy bằng cách nào cũng làm bước 1.
 
 ## Cổng người duyệt
 
