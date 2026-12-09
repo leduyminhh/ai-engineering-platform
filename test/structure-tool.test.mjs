@@ -208,6 +208,7 @@ try {
   const withLimits = (limits) => ({ ...good(), limits });
   ok(t.checkStructure(withHolds(['mapper', 'entity'])).errors.length === 0 && t.checkStructure(good()).errors.length === 0, 'AC2.3 check-structure chấp nhận holds hợp lệ và vắng mặt holds');
   ok(cli('check-structure', wr('holds-ok.json', JSON.stringify(withHolds(['dto'])))).status === 0, 'AC2.3 lệnh check-structure exit 0 với holds hợp lệ');
+  ok(t.HOLDS_KINDS.every((k) => t.checkStructure(withHolds([k])).errors.length === 0) && t.HOLDS_KINDS.length === 5, 'AC2.3 HOLDS_KINDS khớp tập loại mà checkStructure (bản nhúng trang) chấp nhận');
   for (const bad of ['mapper', [1], ['service'], [['mapper']], {}, null]) {
     const r = cli('check-structure', wr('holds-bad.json', JSON.stringify(withHolds(bad))));
     ok(t.checkStructure(withHolds(bad)).errors.length > 0 && r.status === 1 && r.stderr.includes('application/'), `AC2.3 check-structure từ chối holds ${JSON.stringify(bad)} và nêu node`);

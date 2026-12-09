@@ -31,6 +31,8 @@ Cấu trúc thư mục nguồn đã chốt của project backend, đặt ở `pr
 | `role` (node) | Chuỗi mô tả vai trò; tuỳ chọn |
 | `kind` (node) | `module` hoặc `package` (mặc định `package`); `module` là module Maven con có `pom.xml` riêng |
 | `children` (node) | Mảng node con; tuỳ chọn |
+| `holds` (node) | Mảng loại file node này được chứa, mỗi phần tử một trong `mapper`, `controller`, `entity`, `repository`, `dto`; tuỳ chọn. Có khoá thì `check-placement` kiểm hậu tố file (PL2); vắng khoá thì không kiểm |
+| `limits` (gốc) | Object; tuỳ chọn. `maxFilesPerPackage` là số nguyên dương: một package vượt số file này thì `check-placement` cảnh báo (PL3). Không có số mặc định |
 
 Giới hạn: độ sâu ≤ 8, tổng ≤ 500 node. Vi phạm là lỗi (exit 1). Thiếu hoặc đổi tên tầng gốc chuẩn của `arch` (`domain`, `application`, `infrastructure` với ba arch DDD/Hexagonal; tầng nằm ở gốc hoặc ngay dưới node `kind: module`) chỉ là cảnh báo, không chặn.
 

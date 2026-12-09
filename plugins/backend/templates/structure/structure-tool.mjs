@@ -7,7 +7,12 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 // Các hàm cây (checkStructure … fromJson) được trang editor nhúng bằng toString(): chúng tự chứa, không dùng hằng ở ngoài thân hàm.
+// Loại file mà `holds` của node được khai. Hàm checkStructure được nhúng nguyên văn vào trang editor nên phải tự chứa:
+// danh sách này lặp lại ở HOLDS bên trong checkStructure, test khoá hai bản bằng nhau.
+export const HOLDS_KINDS = ['mapper', 'controller', 'entity', 'repository', 'dto'];
+
 export function checkStructure(s) {
+  const HOLDS = ['mapper', 'controller', 'entity', 'repository', 'dto'];
   const STACKS = ['java', 'python'];
   const ARCHS = ['onion-ddd', 'hexagonal-ddd', 'hexagonal-clean-cqrs', 'layered'];
   const KINDS = ['module', 'package'];
@@ -33,6 +38,10 @@ export function checkStructure(s) {
     errors.push('tree phải là mảng node không rỗng');
     return { errors, warnings };
   }
+  if (s.limits !== undefined) {
+    if (!s.limits || typeof s.limits !== 'object' || Array.isArray(s.limits)) errors.push('limits phải là một object');
+    else if (s.limits.maxFilesPerPackage !== undefined && !(Number.isInteger(s.limits.maxFilesPerPackage) && s.limits.maxFilesPerPackage > 0)) errors.push('limits.maxFilesPerPackage phải là số nguyên dương');
+  }
   let count = 0;
   const walk = (nodes, depth, where) => {
     const seen = new Set();
@@ -45,6 +54,7 @@ export function checkStructure(s) {
       else seen.add(n.name);
       if (n.role !== undefined && typeof n.role !== 'string') errors.push(`${at}: role phải là chuỗi`);
       if (n.kind !== undefined && !KINDS.includes(n.kind)) errors.push(`${at}: kind phải là ${KINDS.join('|')}`);
+      if (n.holds !== undefined && (!Array.isArray(n.holds) || n.holds.some((h) => !HOLDS.includes(h)))) errors.push(`${at}: holds phải là mảng gồm ${HOLDS.join('|')}`);
       if (depth > MAX_DEPTH) errors.push(`${at}: độ sâu vượt ${MAX_DEPTH}`);
       if (n.children !== undefined) {
         if (!Array.isArray(n.children)) errors.push(`${at}: children phải là mảng`);
