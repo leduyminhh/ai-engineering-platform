@@ -1,6 +1,6 @@
 # Thiết kế: gate Kiểm thử chung (TDD hoặc không viết test) cho mỗi request
 - Ngày: 2026-12-09
-- Trạng thái: approved — người dùng duyệt G1 ngày 2026-12-09, gồm 10 quyết định của agent và đề xuất của 4 câu hỏi mở; plan viết sau đó
+- Trạng thái: merged fc6eece3
 - Requirement: không có
 
 ## Vấn đề và lý do
