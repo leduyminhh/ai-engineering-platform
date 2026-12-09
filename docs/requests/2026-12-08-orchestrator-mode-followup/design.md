@@ -1,7 +1,7 @@
 # Thiết kế: follow-up chế độ điều phối part từ lần chạy thật
 
 - Ngày: 2026-12-08
-- Trạng thái: approved — G1 đã duyệt. Chưa viết plan, chưa sửa request `2026-12-08-orchestrator-mode`.
+- Trạng thái: merged 55e71d46
 - Requirement: không có
 
 ## Vấn đề và lý do
