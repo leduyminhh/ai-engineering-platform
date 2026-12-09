@@ -138,6 +138,10 @@ try {
   ok(cli('check-mapping', mapFile(mapping([row(1, 1, 'd')]))).status === 1, 'AC2.2 check-mapping hành động ngoài a|b|c exit 1');
   ok(cli('check-mapping', mapFile(mapping(Array.from({ length: 16 }, (_, i) => row(i))))).status === 1, 'AC2.2 check-mapping lô 16 hàng exit 1');
   ok(cli('check-mapping', mapFile(mapping([...Array.from({ length: 15 }, (_, i) => row(i, 1)), ...Array.from({ length: 15 }, (_, i) => row(100 + i, 2))]))).status === 0, 'AC2.2 check-mapping tính hạn mức theo từng lô, không theo tổng');
+  const twoBlocks = (a, b) => `${mapping(a)}\n## Lô kế\n\n${HEAD}\n${SEP}\n${b.join('\n')}\n`;
+  ok(cli('check-mapping', mapFile(twoBlocks(Array.from({ length: 10 }, (_, i) => row(i)), Array.from({ length: 10 }, (_, i) => row(50 + i))))).status === 1, 'AC2.2 check-mapping gộp lô qua nhiều bảng: 20 hàng cùng lô exit 1');
+  ok(cli('check-mapping', mapFile(twoBlocks([row(1)], [row(2, 2, 'x')]))).status === 1, 'AC2.2 check-mapping kiểm hành động ở bảng thứ hai');
+  ok(cli('check-mapping', mapFile(twoBlocks([row(1, 1)], [row(2, 2)]))).status === 0, 'AC2.2 check-mapping chấp nhận hai bảng hợp lệ khác lô');
   ok(cli('check-mapping', mapFile('không có bảng nào')).status === 1, 'AC2.2 check-mapping không có bảng exit 1');
   ok(cli('check-mapping').status === 2, 'AC2.2 check-mapping thiếu đối số exit 2');
 } finally {

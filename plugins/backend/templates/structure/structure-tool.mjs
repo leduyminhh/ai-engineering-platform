@@ -141,23 +141,29 @@ export function checkMapping(text) {
   const errors = [];
   const cells = (l) => l.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map((c) => c.trim());
   const lines = text.replace(/\r\n/g, '\n').split('\n');
-  const start = lines.findIndex((l) => l.trim().startsWith('|'));
-  if (start === -1) return { errors: ['không tìm thấy bảng Markdown'] };
-  const table = [];
-  for (let i = start; i < lines.length && lines[i].trim().startsWith('|'); i++) table.push({ at: i + 1, c: cells(lines[i]) });
-  const head = table[0].c;
-  const missing = MAP_COLS.filter((c) => !head.includes(c));
-  if (missing.length || head.length !== MAP_COLS.length || MAP_COLS.some((c, i) => head[i] !== c)) {
-    errors.push(`bảng phải có đúng sáu cột theo thứ tự: ${MAP_COLS.join(' | ')}${missing.length ? ` (thiếu: ${missing.join(', ')})` : ''}`);
-    return { errors };
-  }
+  // Mọi khối dòng "|" đều là bảng mapping (mỗi lô có thể một bảng); lô được đếm gộp qua các khối để không né hạn mức.
+  const blocks = [];
+  lines.forEach((l, i) => {
+    if (!l.trim().startsWith('|')) return;
+    if (i === 0 || !lines[i - 1].trim().startsWith('|')) blocks.push([]);
+    blocks[blocks.length - 1].push({ at: i + 1, c: cells(l) });
+  });
+  if (!blocks.length) return { errors: ['không tìm thấy bảng Markdown'] };
   const perLot = new Map();
-  for (const { at, c } of table.slice(1)) {
-    if (c.every((x) => /^:?-+:?$/.test(x))) continue;
-    if (c.length !== MAP_COLS.length) { errors.push(`dòng ${at}: có ${c.length} cột, cần ${MAP_COLS.length}`); continue; }
-    if (!/^[abc]$/.test(c[2])) errors.push(`dòng ${at}: hành động phải là a, b hoặc c, nhận "${c[2]}"`);
-    if (!c[0] || !c[1] || !c[3]) errors.push(`dòng ${at}: cột Cũ, Mới và Lô không được để trống`);
-    perLot.set(c[3], (perLot.get(c[3]) || 0) + 1);
+  for (const table of blocks) {
+    const head = table[0].c;
+    const missing = MAP_COLS.filter((c) => !head.includes(c));
+    if (head.length !== MAP_COLS.length || MAP_COLS.some((c, i) => head[i] !== c)) {
+      errors.push(`dòng ${table[0].at}: bảng phải có đúng sáu cột theo thứ tự: ${MAP_COLS.join(' | ')}${missing.length ? ` (thiếu: ${missing.join(', ')})` : ''}`);
+      continue;
+    }
+    for (const { at, c } of table.slice(1)) {
+      if (c.every((x) => /^:?-+:?$/.test(x))) continue;
+      if (c.length !== MAP_COLS.length) { errors.push(`dòng ${at}: có ${c.length} cột, cần ${MAP_COLS.length}`); continue; }
+      if (!/^[abc]$/.test(c[2])) errors.push(`dòng ${at}: hành động phải là a, b hoặc c, nhận "${c[2]}"`);
+      if (!c[0] || !c[1] || !c[3]) errors.push(`dòng ${at}: cột Cũ, Mới và Lô không được để trống`);
+      perLot.set(c[3], (perLot.get(c[3]) || 0) + 1);
+    }
   }
   for (const [lot, n] of perLot) if (n > MAP_MAX_PER_LOT) errors.push(`lô "${lot}" có ${n} hàng, vượt ${MAP_MAX_PER_LOT}`);
   return { errors };
