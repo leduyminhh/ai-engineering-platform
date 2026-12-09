@@ -702,6 +702,10 @@ export default async function run({ ok, ctx }) {
     const missingRule = ruleFiles.filter((f) => !exists('plugins', 'backend', 'templates', 'structure', 'rules', 'java-spring', `${f}.java`));
     ok(ruleFiles.length >= 2 && ruleFiles.includes('CqrsArchitectureTest') && missingRule.length === 0, `AC9.1: java-hexagonal-cqrs chỉ nêu file rule ArchUnit có thật (${ruleFiles.length} file; thiếu: ${missingRule.join(', ') || 'không'})`);
     ok(/mẫu \*\*minh hoạ\*\*/.test(t), 'AC9.1: khối ArchUnit tự dựng trong java-hexagonal-cqrs được nêu là minh hoạ, không phải file rule thật');
+    ok(!/ArchUnit[^.\n]{0,30}\sép\s[^.\n]*query[^.\n]*aggregate/i.test(t), 'AC9.1: java-hexagonal-cqrs không khẳng định ArchUnit ép query không import aggregate (CqrsArchitectureTest không có rule đó)');
+    const egov = t.slice(t.indexOf('### Biến thể: nền tảng FPT eGov'));
+    ok(/spring-boot-starter-jdbc/.test(egov) && /spring-boot-starter-data-jpa/.test(egov), 'AC9.1: overlay eGov của java-hexagonal-cqrs còn hàng infrastructure với jdbc và jpa');
+    ok(t.split('\n').filter((l) => /bắc cầu|qua `domain`/.test(l) && /shared/.test(l)).every((l) => l.includes('[Inference]') || /^\|/.test(l)), 'AC9.1: câu nói shared đến qua domain/bắc cầu của java-hexagonal-cqrs mang [Inference] (trừ ô bảng)');
 
     const dead = [...prose.matchAll(/\]\(([^)#\s]+)(?:#[^)]*)?\)/g)].map((m) => m[1]).filter((l) => !/^https?:/.test(l) && !exists(...ARCH, l));
     ok(dead.length === 0, `AC9.1: java-hexagonal-cqrs không có link tương đối chết (${dead.join(', ') || 'không'})`);
