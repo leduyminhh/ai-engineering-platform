@@ -154,4 +154,6 @@ Khi người dùng đã chọn (hoặc duyệt G3 với `mergeLocal: true`) và 
 
 Với push + PR hoặc giữ nguyên, tin nhắn G3 và `workflow_result` (`next_actions`) nhắc: khi nhánh được merge tay hoặc qua PR, đặt `Trạng thái: merged <hash>` và xoá `plan.md`/`parts/*/plan.md` (W16 chỉ đòi xoá plan khi `merged`/`abandoned`).
 
+Tin nhắn cuối sau `Plan: complete` mở đầu dòng cuối bằng `Tiếp theo: <hành động>` lấy từ `next_actions` (merge local xong: push hay dọn; push + PR hoặc giữ nguyên: merge tay rồi đặt `merged`); không còn bước nào thì ghi `Tiếp theo: không còn bước nào trong request này`.
+
 Tự rà soát bỏ qua (câu 2 của G3 là "Bỏ qua", hoặc subagent bước 5 của `references/self-review.md` lỗi): `evol.jsonl` chỉ có dòng `measure` với `skipped: true`, không có `incident`; không chặn merge, không đổi lựa chọn ở G3.
