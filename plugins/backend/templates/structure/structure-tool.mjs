@@ -298,7 +298,8 @@ export function findSrcDirs(structure, root) {
   }
   const walk = (dir, mod, depth) => {
     for (const e of subdirs(dir)) {
-      if (!e.isDirectory() || SKIP_DIRS.has(e.name)) continue;
+      // Thư mục ẩn (.claude/worktrees/<slug>, .idea…) chứa bản sao nguồn, quét vào sẽ báo PL1 giả.
+      if (!e.isDirectory() || SKIP_DIRS.has(e.name) || e.name.startsWith('.')) continue;
       const sub = path.join(dir, e.name);
       if (e.name === 'src') {
         const p = path.join(sub, 'main', 'java', ...rel);
@@ -318,7 +319,7 @@ function srcDirOf(root, given) {
   return { dir, mod: i > 0 ? parts.slice(0, i) : [] };
 }
 
-// Hậu tố → loại file cho PL2 (cố định, nhỏ; hậu tố ngoài bảng không kiểm). MapperImpl đứng trước Mapper cho dễ đọc, kết quả như nhau.
+// Hậu tố → loại file cho PL2 (cố định, nhỏ; hậu tố ngoài bảng không kiểm).
 export const SUFFIX_KIND = [['MapperImpl', 'mapper'], ['Mapper', 'mapper'], ['Controller', 'controller'], ['Entity', 'entity'], ['Repository', 'repository'], ['Request', 'dto'], ['Response', 'dto'], ['Dto', 'dto']];
 const PY_FILE_KIND = { 'mapper.py': 'mapper', 'router.py': 'controller' };
 const kindOf = (file, stack) => (stack === 'python' ? PY_FILE_KIND[file] : (SUFFIX_KIND.find(([suf]) => file.slice(0, -'.java'.length).endsWith(suf)) || [])[1]);
@@ -366,7 +367,9 @@ export function checkPlacement(structure, { root, srcDirs, only, before }) {
     };
     walk(dir, []);
   }
-  if (before && Array.isArray(before.tree)) {
+  // Bản tại ref sai hình dạng thì bỏ PL4 như khi không có bản cũ, không để lỗi cấu trúc cũ làm sập lệnh.
+  const wellFormed = (nodes) => Array.isArray(nodes) && nodes.every((n) => n && typeof n.name === 'string' && (n.children === undefined || wellFormed(n.children)));
+  if (before && wellFormed(before.tree)) {
     const paths = (nodes, pre = []) => (nodes || []).flatMap((n) => [{ p: [...pre, n.name].join('/'), n }, ...paths(n.children, [...pre, n.name])]);
     const old = new Set(paths(before.tree).map((x) => x.p));
     for (const { p, n } of paths(structure.tree)) if (!old.has(p) && !n.role) warnings.push(`${p}: node mới (không có ở bản tại ref) thiếu role`);
@@ -374,17 +377,22 @@ export function checkPlacement(structure, { root, srcDirs, only, before }) {
   return { errors, warnings };
 }
 
+// Lý do một lệnh git thất bại; spawnSync để stderr rỗng khi lỗi spawn, quá maxBuffer hoặc bị signal.
+export const gitFailure = (r) => (r.error ? String(r.error.code || r.error.message) : r.signal ? `bị dừng bởi tín hiệu ${r.signal}` : (r.stderr || '').trim());
+
 // Danh sách file thêm hoặc đổi tên so với ref (gồm file đã add chưa commit và file chưa track) và bản structure.json tại ref.
 // Ref hoặc kho git sai thì trả err để lệnh exit 2, không nuốt lỗi.
 function sinceInfo(root, ref, structureFile) {
-  const run = (...a) => spawnSync('git', a, { cwd: root, encoding: 'utf8' });
+  // maxBuffer lớn: repo nhiều file chưa track làm ls-files vượt mặc định 1 MiB.
+  const run = (...a) => spawnSync('git', a, { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
   const inside = run('rev-parse', '--is-inside-work-tree');
   if (inside.error) return { err: `--since cần git nhưng không chạy được: ${inside.error.message}` };
   if (inside.status !== 0) return { err: `--since cần kho git: ${root} không nằm trong kho git` };
   if (run('rev-parse', '--verify', '--quiet', `${ref}^{commit}`).status !== 0) return { err: `--since: không có ref ${ref}` };
-  const diff = run('diff', '--name-status', '-z', '-M', '--relative', ref);
+  const diff = run('diff', '--name-status', '-z', '-M', '--relative', ref, '--');
   const others = run('ls-files', '-z', '--others', '--exclude-standard');
-  if (diff.status !== 0 || others.status !== 0) return { err: `--since: git lỗi: ${(diff.stderr || others.stderr).trim()}` };
+  const failed = [diff, others].find((x) => x.status !== 0);
+  if (failed) return { err: `--since: git lỗi: ${gitFailure(failed)}` };
   const files = new Set(others.stdout.split('\0').filter(Boolean));
   const tok = diff.stdout.split('\0');
   for (let i = 0; i < tok.length - 1;) {

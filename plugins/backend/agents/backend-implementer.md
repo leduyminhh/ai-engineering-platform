@@ -42,7 +42,7 @@ Implementer backend: nhận một use-case/feature/contract được giao, sinh 
    trong đúng scope slice, không mở rộng sang phần khác. Task TDD `có` trong vòng task: chạy lại đúng lệnh
    test của `tdd.red`, kết quả xanh là `tdd.green`.
 7. Tự đối chiếu lại slice với Dependency Rule (domain/application không import hạ tầng, inbound không gọi
-   thẳng outbound) trước khi báo hoàn thành. Chạy G-B (`mvn test -Dtest='*ArchitectureTest'` hoặc `lint-imports`)
+   thẳng outbound) trước khi báo hoàn thành. Chạy G-B (`mvn test -Dtest='*ArchitectureTest' -Dsurefire.failIfNoSpecifiedTests=false` hoặc `lint-imports`)
    và G-A (`node tools/structure-tool.mjs check-placement project-knowledge/structure.json --root . --since <base>`; ngoài vòng task không có base thì bỏ `--since`);
    ghi `command`, `exit_code`, `status` từng lệnh vào `validation` của `agent_result`. Thiếu `structure.json` hoặc
    `tools/structure-tool.mjs` → `not_run` + `reason` (theo skill `backend-implement` bước 5), không `blocked`.

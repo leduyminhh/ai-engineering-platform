@@ -254,6 +254,7 @@ try {
     ['AC2.1b --src chỉ thư mục package gốc, file ở thư mục chưa khai', good(), [`${JB}/web/C.java`], ['--src', JB], 1, 'web/C.java'],
     ['AC2.1 nhiều module Maven song song, kind module', modStructure(), [`billing-core/${JB}/domain/model/Invoice.java`, `billing-core/${JB}/application/UseCase.java`], [], 0, ''],
     ['AC2.1b nhiều module: thư mục chưa khai trong module', modStructure(), [`billing-core/${JB}/web/C.java`], [], 1, 'billing-core/src/main/java/com/acme/billing/web/C.java'],
+    ['AC2.1i thư mục ẩn (bản sao worktree) không bị dò thư mục nguồn', good(), [`.claude/worktrees/x/${JB}/undeclared/Foo.java`, `.claude/worktrees/x/billing-core/${JB}/undeclared/Bar.java`, `${JB}/domain/model/Invoice.java`], [], 0, ''],
     ['AC2.1 thư mục target/build trong package gốc không bị quét', good(), [`${JB}/domain/target/B.java`, `${JB}/domain/build/C.java`, `${JB}/domain/model/Invoice.java`], [], 0, ''],
     ['AC2.1 --src trong module Maven vẫn khớp node kind module', modStructure(), [`billing-core/${JB}/domain/model/Invoice.java`], ['--src', `billing-core/${JB}`], 0, ''],
     ['AC2.1b --src trong module Maven: thư mục chưa khai vẫn bị báo', modStructure(), [`billing-core/${JB}/web/C.java`], ['--src', `billing-core/${JB}`], 1, 'web/C.java'],
@@ -261,8 +262,8 @@ try {
     ['AC2.1b cây có node module: tầng khai ở gốc không cứu thư mục chưa khai trong module', { ...good(), tree: [{ name: 'domain' }, { name: 'm1', kind: 'module', children: [{ name: 'web' }] }] }, [`m1/${JB}/domain/A.java`], [], 1, 'm1/src/main/java/com/acme/billing/domain/A.java'],
     ['AC2.1i Python tests/ không bị quét', pyStructure(), ['src/billing/tests/test_a.py', 'src/billing/domain/test/test_b.py', 'src/billing/domain/model/x.py'], [], 0, ''],
     ['AC2.1 Python basePackage nhiều đoạn dùng đường dẫn đầy đủ', { ...pyStructure(), basePackage: 'acme.billing' }, ['src/acme/billing/domain/model/x.py'], [], 0, ''],
-    ['AC2.1 Python <root>/<đoạn đầu>', pyStructure(), ['billing/domain/model/x.py'], [], 0, ''],
-    ['AC2.1 Python <root>/src/<đoạn đầu>', pyStructure(), ['src/billing/domain/model/x.py'], [], 0, ''],
+    ['AC2.1 Python <root>/<basePackage>', pyStructure(), ['billing/domain/model/x.py'], [], 0, ''],
+    ['AC2.1 Python <root>/src/<basePackage>', pyStructure(), ['src/billing/domain/model/x.py'], [], 0, ''],
     ['AC2.1b Python thư mục chưa khai', pyStructure(), ['src/billing/web/x.py'], [], 1, 'src/billing/web/x.py'],
     ['AC2.1i Python __init__.py, __main__.py, __pycache__', pyStructure(), ['src/billing/__init__.py', 'src/billing/__main__.py', 'src/billing/domain/__init__.py', 'src/billing/domain/__pycache__/x.py', 'src/billing/domain/model/x.py'], [], 0, ''],
   ];
@@ -285,7 +286,7 @@ try {
     ['AC2.1d cùng file dưới node không có holds', good(), [`${JM}/InvoiceMapper.java`], 0, ''],
     ['AC2.1 file đúng loại trong holds', patchNode(good(), ['domain', 'model'], { holds: ['entity', 'mapper'] }), [`${JM}/InvoiceMapper.java`, `${JM}/InvoiceEntity.java`], 0, ''],
     ['AC2.1 hậu tố ngoài bảng không kiểm', patchNode(good(), ['domain', 'model'], { holds: ['entity'] }), [`${JM}/InvoiceService.java`, `${JM}/Invoice.java`], 0, ''],
-    ['AC2.1 Controller, Repository, Request, Response, Dto ánh xạ đúng loại', patchNode(good(), ['domain', 'model'], { holds: ['entity'] }), [`${JM}/OrderController.java`], 1, 'controller'],
+    ['AC2.1 OrderController.java dưới holds entity ánh xạ loại controller', patchNode(good(), ['domain', 'model'], { holds: ['entity'] }), [`${JM}/OrderController.java`], 1, 'controller'],
     ['AC2.1 Repository dưới holds entity', patchNode(good(), ['domain', 'model'], { holds: ['entity'] }), [`${JM}/OrderRepository.java`], 1, 'repository'],
     ['AC2.1 Request dưới holds entity', patchNode(good(), ['domain', 'model'], { holds: ['entity'] }), [`${JM}/OrderRequest.java`], 1, 'dto'],
     ['AC2.1 Response dưới holds entity', patchNode(good(), ['domain', 'model'], { holds: ['entity'] }), [`${JM}/OrderResponse.java`], 1, 'dto'],
@@ -370,6 +371,26 @@ try {
     ok(!since(dir, base, st).stderr.includes('CẢNH BÁO'), 'AC2.1f --since: package quá giới hạn nhưng không có file mới → không cảnh báo');
     put(dir, `${JB}/application/W.java`);
     ok(since(dir, base, st).stderr.includes('application'), 'AC2.1f --since: package quá giới hạn có file mới → cảnh báo');
+  }
+  { // ref trùng tên file ở gốc repo: có `--` thì git không báo mơ hồ
+    const { dir } = mkRepo([`${JB}/domain/model/A.java`], sinceBase);
+    put(dir, 'HEAD');
+    put(dir, `${JB}/web/New.java`);
+    const r = since(dir, 'HEAD', sinceBase);
+    ok(r.status === 1 && r.stderr.includes('web/New.java'), 'AC2.1e --since: ref trùng tên file ở gốc repo vẫn chạy bình thường');
+  }
+  { // structure.json tại ref sai hình dạng: bỏ PL4, không sập
+    const bads = [{ ...sinceBase, tree: [{ name: 'domain', children: 'bad' }] }, { ...sinceBase, tree: [{ role: 'x' }] }, { ...sinceBase, tree: [null] }];
+    for (const old of bads) {
+      const { dir, base } = mkRepo([`${JB}/domain/model/A.java`], old);
+      put(dir, `${JB}/order/Order.java`);
+      const r = since(dir, base, { ...sinceBase, tree: [...sinceBase.tree, { name: 'order' }] });
+      ok(r.status === 0 && !r.stderr.includes('CẢNH BÁO') && !r.stderr.includes('TypeError'), `AC3.2 structure.json tại ref sai hình dạng ${JSON.stringify(old.tree)} → bỏ PL4, exit 0`);
+    }
+  }
+  { // thông báo lỗi git nêu error.code hoặc signal khi stderr rỗng
+    const msg = (r) => (typeof t.gitFailure === 'function' ? t.gitFailure(r) : '');
+    ok(msg({ error: { code: 'ENOBUFS' }, stderr: '' }).includes('ENOBUFS') && msg({ signal: 'SIGKILL', stderr: '' }).includes('SIGKILL') && msg({ stderr: ' boom \n' }) === 'boom', 'AC2.1 gitFailure nêu error.code, signal hoặc stderr');
   }
   { // lỗi git: exit 2, không nuốt lỗi
     const { dir } = mkRepo([`${JB}/domain/model/A.java`], sinceBase);

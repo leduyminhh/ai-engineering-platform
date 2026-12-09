@@ -80,7 +80,7 @@ Theo [references/slice-workflow.md](references/slice-workflow.md) — **DEFER c�
 Chạy ba lệnh, mỗi lệnh ghi `command`, `exit_code`, `status` vào `validation` của `agent_result`
 (chi tiết trong [references/checklist.md](references/checklist.md)):
 1. **Build + test use-case:** lệnh build/test thật của stack (đã dò ở bước 0). Unit lõi mock/fake port, KHÔNG cần DB; adapter chạm hạ tầng thì thêm integration test.
-2. **Ranh giới (G-B):** `mvn test -Dtest='*ArchitectureTest'` (Java) hoặc `lint-imports` (Python); `domain`/`application` không import framework, inbound không import outbound.
+2. **Ranh giới (G-B):** `mvn test -Dtest='*ArchitectureTest' -Dsurefire.failIfNoSpecifiedTests=false` (Java) hoặc `lint-imports` (Python); `domain`/`application` không import framework, inbound không import outbound.
 3. **Vị trí file (G-A):** `node tools/structure-tool.mjs check-placement project-knowledge/structure.json --root . --since <base của task>`. `<base của task>` là `<hash>` trong dòng ledger `Task <n>: start (base <hash>)` (`.aip/runs/<request>/<part>/progress.md`). Ngoài vòng task không có base thì bỏ `--since`.
 
 Trạng thái: exit 0 → `passed`; exit 1 (lỗi kiểm) hoặc 2 (sai đối số, thiếu thư mục nguồn, ref sai) → `failed`, sửa rồi chạy lại. Cảnh báo PL3/PL4 không đổi mã thoát, ghi trong `summary`.

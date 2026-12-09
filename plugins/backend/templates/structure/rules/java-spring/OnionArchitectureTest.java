@@ -40,7 +40,7 @@ class OnionArchitectureTest {
 
     // M1: kiểu biên (dto của web, entity của infrastructure) chỉ được khởi tạo từ mapper. Controller Onion nằm ở
     // `..infrastructure.web..` nên dto web là `..infrastructure.web..dto..`.
-    // Ngoại lệ: lớp *Mapper/*MapperImpl (MapStruct sinh vào gói mapper) và `..advice..` (@RestControllerAdvice dựng error response).
+    // Ngoại lệ: lớp *Mapper/*MapperImpl (MapStruct sinh vào gói mapper), `..advice..` (@RestControllerAdvice dựng error response) và `..read..`.
     // Chỉ thấy việc khởi tạo, không thấy setter hàng loạt.
     @ArchTest
     static final ArchRule kieuBienChiKhoiTaoTuMapper = noClasses()

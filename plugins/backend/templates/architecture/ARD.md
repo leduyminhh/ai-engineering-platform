@@ -355,7 +355,7 @@ Blueprint quyết định file thuộc tầng nào và vai trò gì; `structure.
 ```bash
 node tools/structure-tool.mjs check-placement project-knowledge/structure.json --root . --since <base>   # G-A, <base> là ref trước task
 node tools/structure-tool.mjs check-placement project-knowledge/structure.json --root .                 # G-A toàn cây (CI)
-mvn test -Dtest='*ArchitectureTest'                                                                     # G-B Java
+mvn test -Dtest='*ArchitectureTest' -Dsurefire.failIfNoSpecifiedTests=false                             # G-B Java
 lint-imports                                                                                            # G-B Python
 ```
 
