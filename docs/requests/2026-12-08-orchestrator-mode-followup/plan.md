@@ -5,7 +5,7 @@
 **Tech Stack:** Node.js ESM, zero dependency, test kiểu pin trong `test/content/` và `test/contract/`.
 **Spec:** design.md
 **Requirement:** không có
-**Trạng thái:** chờ duyệt plan (G2); chưa thực thi
+**Trạng thái:** approved — người dùng duyệt plan ngày 2026-12-09; chưa thực thi
 
 Plan chia năm part trong `parts/`. Thứ tự và nhóm song song nằm ở `## Bảng part` của design.md. Plan này viết trên nhánh `claude/orchestrator-mode-32957f`; nhánh đó chưa có R36 và các thay đổi mới của `master` (engineering-standardize, runtime-signal-capture), nên trước khi thực thi cần gộp `master` vào nhánh làm việc để đường dẫn trong `**Files:**` khớp.
 
