@@ -55,7 +55,7 @@ Người dùng trả lời thẻ làm rõ ngày 2026-12-09:
 - **D7. Lombok (mục 3), chỉ Java + Spring Boot.** Phụ thuộc `lombok` scope `provided` ở mọi module (không kéo vào runtime của lõi, pom lõi vẫn không có Spring/JPA). Cho phép theo tầng; cấm `@Data` và `@Setter` ở `domain`, cấm `@Data` và `@EqualsAndHashCode` ở entity JPA (`[Inference]` kiến thức chung về equals/hashCode với Hibernate, chưa kiểm trong repo). `lombok.config` ở gốc. Thứ tự annotation processor: Lombok trước MapStruct, thêm `lombok-mapstruct-binding`.
 - **D8. Test (mục 6).** Bảng "loại test → module và thư mục → hậu tố → lệnh" cho từng kiến trúc ở `cross-cutting/test-layout.md`: `*Test` (surefire) cho unit, `*IT` (failsafe) cho integration, web slice ở module web, test kiến trúc ở `bootstrap`; Python `tests/unit`, `tests/integration` phản chiếu `src/<bc>/` và marker pytest `unit|integration`. `backend-init` bước 2b dựng thư mục test và cấu hình surefire/failsafe/pytest theo bảng. Lệnh kiểm vị trí test (`check-tests`) là phần cắt được (AC6.4).
 - **D9. Mâu thuẫn `ARD.md` mục 8.** Viết lại mục 8 theo đúng hành vi của skill: `backend-init` dựng khung (thư mục, pom/pyproject, rule, thư mục test, và hạ tầng kỹ thuật không nghiệp vụ: `lombok.config`, `application.yml` mẫu, lớp nền exception, bundle `messages_vi`, `MessageSource`). Example use case xuyên tầng chuyển thành việc của lượt `backend-implement` đầu tiên. Sửa `principles.md` mục "Khởi tạo & migration" cho khớp.
-- **D10. Module mới của Java là tuỳ chọn.** Cây template vẽ `<bc>-shared` và `<bc>-feign-client` kèm nhãn "tuỳ chọn"; `backend-init` hỏi một dòng, mặc định có `shared`, không `feign-client` (chỉ thêm khi BC publish API cho service khác). Hexagonal và CQRS: 6 → 8 module khi có cả hai; Onion 5 → 7; Clean: 4 vòng + `api-contract`, `shared`, `feign-client`.
+- **D10. Module mới của Java là tuỳ chọn.** Cây template vẽ `<bc>-shared` và `<bc>-feign-client` kèm nhãn "tuỳ chọn"; `backend-init` hỏi một dòng, mặc định có `shared`, không `feign-client` (chỉ thêm khi BC publish API cho service khác). Hexagonal và CQRS: 6 → 8 module khi có cả hai; Onion 5 → 7; Clean: 4 vòng + `bootstrap` + `api-contract`, `shared`, `feign-client`.
 
 ## Hướng đã xét
 | Hướng | Nội dung | Đánh đổi |
@@ -148,7 +148,7 @@ Tám file dưới `plugins/backend/templates/architecture/cross-cutting/`, mỗi
 |---|---|
 | `java-hexagonal-ddd`, `java-onion-ddd` | Cây thêm `shared`, `feign-client` (tuỳ chọn), `config/`, `i18n/`, thư mục test; bảng "Chiều phụ thuộc" cập nhật; mục "Quy ước chung áp vào cây này"; overlay eGov giữ nguyên |
 | `java-hexagonal-cqrs` (đổi tên) | Như trên; bỏ chữ "Clean" ở tiêu đề, `Summary`, `Context`; anti-pattern giữ |
-| `java-clean` (mới) | Bốn vòng; module `<bc>-entity`, `<bc>-usecase`, `<bc>-adapter`, `<bc>-framework` (+ `api-contract`, `shared`, `feign-client`); `InputBoundary`/`OutputBoundary`/Presenter; ArchUnit `CleanArchitectureTest` |
+| `java-clean` (mới) | Bốn vòng; module `<bc>-entity`, `<bc>-usecase`, `<bc>-adapter`, `<bc>-framework`, `<bc>-bootstrap` (chỉ lắp ráp và `application.yml`) (+ `api-contract`, `shared`, `feign-client`); `InputBoundary`/`OutputBoundary`/Presenter; ArchUnit `CleanArchitectureTest` |
 | `python-hexagonal-ddd`, `python-onion-ddd`, `python-hexagonal-cqrs` | Thêm `shared/`, `infrastructure/config/settings.py`, `i18n/`, `tests/`; contract mới trong `.importlinter` |
 | `python-clean` (mới) | Cây `src/<bc>/{entity,usecase,adapter,framework}`; `clean.importlinter` |
 

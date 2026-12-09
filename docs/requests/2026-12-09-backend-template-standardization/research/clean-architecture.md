@@ -8,7 +8,7 @@ Ngày đọc: 2026-12-09. Mục đích: template `java-clean` và `python-clean`
 |---|---|---|---|
 | S1 | Robert C. Martin, "The Clean Architecture", https://blog.cleancoder.com/uncle-bob/2012/08/13/the-clean-architecture.html | Nguồn chính | Đã đọc toàn văn bằng công cụ web (2026-12-09). Sơ đồ đồng tâm là ảnh nên `[Unverified]` nhãn trong ảnh |
 | S2 | Tom Hombergs, "Hexagonal Architecture with Java and Spring", https://reflectoring.io/spring-hexagonal/ (đề ngày 2019-11-03; mã mẫu BuckPal không mở) | Thực hành Java/Spring | Đã đọc toàn văn |
-| S3 | Percival và Gregory, "Architecture Patterns with Python", https://www.cosmicpython.com/book/ (đã đọc lời tựa, chương 2 và chương 4; chương 5, 6, 13 chưa đọc) | Thực hành Python | Đã đọc các chương nêu |
+| S3 | Percival và Gregory, "Architecture Patterns with Python", https://www.cosmicpython.com/book/ (đã đọc lời tựa, chương 2 và chương 4; chương 5 (TDD), 6 (Unit of Work), 13 (DI và bootstrap) chưa đọc) | Thực hành Python | Đã đọc các chương nêu |
 | S4 | Robert C. Martin, sách "Clean Architecture" (2017), phần Input/Output Boundary, Humble Object, Main component, Plugin | Nguồn gốc các thuật ngữ mà S1 không dùng | `[Unverified]` chưa đọc trong lần này; mọi dòng dựa vào S4 mang nhãn |
 | S5 | Baeldung "Clean Architecture with Spring Boot" | Thực hành Java/Spring (dự kiến) | Không đọc được: HTTP 403; không dùng |
 
@@ -23,10 +23,10 @@ Ngày đọc: 2026-12-09. Mục đích: template `java-clean` và `python-clean`
 | Khái niệm | Nguồn | Áp vào template ở đâu |
 |---|---|---|
 | Bốn vòng | S1 | Java: module `<bc>-entity`, `-usecase`, `-adapter`, `-framework`. Python: `src/<bc>/{entity,usecase,adapter,framework}`. Số vòng không cố định theo S1 nên bốn tầng là lựa chọn của template |
-| Entities (quy tắc toàn doanh nghiệp) | S1 | `entity`: aggregate, value object, domain service thuần; không import Spring, JPA, Jackson. Lombok `@Getter` được dùng, `@Data` bị cấm như các kiến trúc khác |
+| Entities (quy tắc toàn doanh nghiệp) | S1 (quy tắc doanh nghiệp); aggregate, value object là `[Inference]` của template | `entity`: aggregate, value object, domain service thuần; không import Spring, JPA, Jackson. Lombok `@Getter` được dùng, `@Data` bị cấm như các kiến trúc khác |
 | Use Cases (quy tắc riêng ứng dụng) | S1; S2 (`SendMoneyService`); S3 (`service_layer`) | `usecase`: interactor, Input Boundary, Output Boundary, Gateway interface, Command/Query. Không import `adapter`, `framework` |
-| Dependency Rule | S1 | ArchUnit `CleanArchitectureTest` (`framework` → `adapter` → `usecase` → `entity`, một chiều); Python `clean.importlinter` kiểu `layers` cùng thứ tự |
-| Input Boundary | S4 `[Unverified]`; S1/S2 gọi là use case input port (`SendMoneyUseCase`) | Interface ở `usecase.port.in`; controller trong `adapter` gọi nó, không gọi interactor trực tiếp |
+| Dependency Rule | S1 | ArchUnit `CleanArchitectureTest` (`framework` phụ thuộc `adapter`, `adapter` phụ thuộc `usecase`, `usecase` phụ thuộc `entity`; không có chiều ngược); Python `clean.importlinter` kiểu `layers` cùng thứ tự |
+| Input Boundary | S2 (input port, `SendMoneyUseCase`); tên "Input Boundary" theo S4 `[Unverified]` | Interface ở `usecase.port.in`; controller trong `adapter` gọi nó, không gọi interactor trực tiếp |
 | Output Boundary / Use Case Output Port | S1 (tên "Use Case Output Port"); tên "Output Boundary" theo S4 `[Unverified]` | Interface ở `usecase.port.out`; Presenter implement. Template chọn tên **Output Boundary**, ghi tên S1 trong chú thích |
 | Presenter | S1 (nằm ở Interface Adapters, implement port của use case) | `adapter.in.presenter`: nhận Output Data, dựng ViewModel; use case không biết định dạng HTTP |
 | ViewModel | S4 `[Unverified]`; S1 chỉ nói dữ liệu đi qua ranh giới là cấu trúc dữ liệu đơn giản (DTO) | `adapter.in.web.view`: record trả cho controller; không chứa logic |
@@ -36,7 +36,7 @@ Ngày đọc: 2026-12-09. Mục đích: template `java-clean` và `python-clean`
 | Main component / composition root | S4 `[Unverified]`; S3 chương 4 không có composition root riêng, hẹn ở chương 13 | `<bc>-bootstrap` (Java) và `main.py` (Python): chỉ lắp ráp, `application.yml`; template giữ mô hình đã có của ba kiến trúc kia |
 | Plugin (DB, web là chi tiết) | S4 `[Unverified]`; S1 nói database và web là chi tiết ở vòng ngoài | Persistence và web nằm ở `adapter` + `framework`, thay được mà không sửa `entity` và `usecase` |
 | DTO qua ranh giới | S1 | `usecase` có Command/Query và Output Data riêng; không dùng entity JPA hay request body của web làm kiểu của `usecase` |
-| Phụ thuộc cấm đi ra ngoài | S1: "no function, class, or variable name" của vòng ngoài được xuất hiện ở vòng trong | ArchUnit chặn `entity`/`usecase` import `jakarta.persistence`, `org.springframework..`; rule Lombok riêng cho `..entity..` (xem Spike B) |
+| Phụ thuộc cấm đi ra ngoài | S1 (diễn đạt lại): tên hàm, lớp, biến khai ở vòng ngoài không được xuất hiện trong mã vòng trong | ArchUnit chặn `entity`/`usecase` import `jakarta.persistence`, `org.springframework..`; rule Lombok riêng cho `..entity..` (xem Spike B) |
 
 ## Điểm template lệch nguồn và lý do
 
@@ -51,4 +51,4 @@ Ngày đọc: 2026-12-09. Mục đích: template `java-clean` và `python-clean`
 - `[Unverified]` các thuật ngữ Input/Output Boundary, ViewModel, Gateway, Main, Plugin theo S4 (chưa đọc sách).
 - `[Unverified]` nhãn trong sơ đồ bốn vòng của S1 (ảnh).
 - `[Unverified]` mã mẫu BuckPal (S2) tổ chức package thế nào.
-- Chưa đọc S3 chương 5, 6, 13 (Unit of Work, bootstrap, DI); `python-clean` có thể cần chỉnh khi đọc.
+- Chưa đọc S3 chương 5 (TDD), 6 (Unit of Work), 13 (DI và bootstrap); `python-clean` có thể cần chỉnh khi đọc.
