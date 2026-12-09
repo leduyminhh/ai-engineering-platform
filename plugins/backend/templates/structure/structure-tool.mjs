@@ -1,0 +1,171 @@
+#!/usr/bin/env node
+// Công cụ cho skill backend-migrate-architecture và backend-init: kiểm và xuất structure.json, ghi khối giữa marker.
+// Chỉ dùng built-in của Node để chạy được ở project đích; không import cli/lib/* (file này được chép nguyên vào project).
+// Dùng: structure-tool.mjs <check-structure|markdown|write-block> … (exit 0 xong, 1 vi phạm, 2 sai đối số).
+import fs from 'node:fs';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+const STACKS = ['java', 'python'];
+const ARCHS = ['onion-ddd', 'hexagonal-ddd', 'hexagonal-clean-cqrs', 'layered'];
+const KINDS = ['module', 'package'];
+const MAX_DEPTH = 8;
+const MAX_NODES = 500;
+const NAME_RE = /^[A-Za-z0-9._-]+$/;
+const PACKAGE_RE = /^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*$/;
+// Tầng gốc chuẩn của từng arch; thiếu hoặc đổi tên chỉ cảnh báo vì người dùng được phép tự chốt khác.
+const ROOT_LAYERS = {
+  'onion-ddd': ['domain', 'application', 'infrastructure'],
+  'hexagonal-ddd': ['domain', 'application', 'infrastructure'],
+  'hexagonal-clean-cqrs': ['domain', 'application', 'infrastructure'],
+  layered: [],
+};
+
+export function checkStructure(s) {
+  const errors = [];
+  const warnings = [];
+  if (!s || typeof s !== 'object' || Array.isArray(s)) return { errors: ['structure.json phải là một object'], warnings };
+  if (s.version !== 1) errors.push('version phải là 1');
+  if (!STACKS.includes(s.stack)) errors.push(`stack phải là một trong ${STACKS.join('|')}`);
+  if (!ARCHS.includes(s.arch)) errors.push(`arch phải là một trong ${ARCHS.join('|')}`);
+  if (typeof s.basePackage !== 'string' || !PACKAGE_RE.test(s.basePackage)) errors.push('basePackage phải khớp [a-z][a-z0-9_]* nối bằng dấu chấm');
+  if (!Array.isArray(s.tree) || s.tree.length === 0) {
+    errors.push('tree phải là mảng node không rỗng');
+    return { errors, warnings };
+  }
+  let count = 0;
+  const walk = (nodes, depth, where) => {
+    const seen = new Set();
+    for (const n of nodes) {
+      count++;
+      const at = `${where}${n && typeof n.name === 'string' ? n.name : '?'}/`;
+      if (!n || typeof n !== 'object') { errors.push(`${at}: node phải là object`); continue; }
+      if (typeof n.name !== 'string' || !NAME_RE.test(n.name) || /^\.+$/.test(n.name)) errors.push(`${at}: tên node chỉ gồm [A-Za-z0-9._-], một đoạn thư mục, không phải dấu chấm thuần`);
+      else if (seen.has(n.name)) errors.push(`${at}: trùng tên với node cùng cấp`);
+      else seen.add(n.name);
+      if (n.role !== undefined && typeof n.role !== 'string') errors.push(`${at}: role phải là chuỗi`);
+      if (n.kind !== undefined && !KINDS.includes(n.kind)) errors.push(`${at}: kind phải là ${KINDS.join('|')}`);
+      if (depth > MAX_DEPTH) errors.push(`${at}: độ sâu vượt ${MAX_DEPTH}`);
+      if (n.children !== undefined) {
+        if (!Array.isArray(n.children)) errors.push(`${at}: children phải là mảng`);
+        else if (depth <= MAX_DEPTH) walk(n.children, depth + 1, at);
+      }
+    }
+  };
+  walk(s.tree, 1, '');
+  if (count > MAX_NODES) errors.push(`tổng ${count} node vượt ${MAX_NODES}`);
+
+  const names = new Set();
+  for (const n of s.tree) {
+    if (!n || typeof n.name !== 'string') continue;
+    names.add(n.name);
+    if (n.kind === 'module' && Array.isArray(n.children)) for (const c of n.children) if (c && typeof c.name === 'string') names.add(c.name);
+  }
+  for (const layer of ROOT_LAYERS[s.arch] || []) {
+    if (!names.has(layer)) warnings.push(`thiếu tầng gốc chuẩn "${layer}" của ${s.arch}`);
+  }
+  return { errors, warnings };
+}
+
+export function toMarkdown(s) {
+  const rows = [];
+  const walk = (nodes, prefix) => {
+    for (const n of nodes) {
+      const p = `${prefix}${n.name}/`;
+      rows.push(`| \`${p}\` | ${String(n.role ?? '').replace(/\|/g, '\\|').replace(/\s*\n\s*/g, ' ')} |`);
+      if (Array.isArray(n.children)) walk(n.children, p);
+    }
+  };
+  walk(s.tree, '');
+  return [
+    `**Stack:** ${s.stack} · **Kiến trúc:** ${s.arch} · **Base package:** \`${s.basePackage}\``,
+    '',
+    '| Đường dẫn | Vai trò |',
+    '|---|---|',
+    ...rows,
+    '',
+  ].join('\n');
+}
+
+export function writeBlock(file, blockName, text) {
+  if (!/^[a-z][a-z0-9-]*$/.test(blockName)) throw new Error(`tên khối không hợp lệ: ${blockName}`);
+  const begin = `<!-- aip:${blockName} begin -->`;
+  const end = `<!-- aip:${blockName} end -->`;
+  const block = `${begin}\n${text.replace(/\r\n/g, '\n').replace(/\n+$/, '')}\n${end}`;
+  const old = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '';
+  const b = old.indexOf(begin);
+  const e = old.indexOf(end);
+  let out;
+  if (b === -1 && e === -1) {
+    out = old === '' ? `${block}\n` : `${old.endsWith('\n') ? old : `${old}\n`}\n${block}\n`;
+  } else if (b === -1 || e === -1 || e < b || old.indexOf(begin, b + 1) !== -1 || old.indexOf(end, e + 1) !== -1) {
+    throw new Error(`marker của khối "${blockName}" trong ${file} bị hỏng (thiếu, trùng hoặc sai thứ tự); sửa tay rồi chạy lại`);
+  } else {
+    out = old.slice(0, b) + block + old.slice(e + end.length);
+  }
+  fs.mkdirSync(path.dirname(path.resolve(file)), { recursive: true });
+  fs.writeFileSync(file, out);
+}
+
+function readJson(file) {
+  let raw;
+  try { raw = fs.readFileSync(file, 'utf8'); } catch (e) { return { usage: `không đọc được ${file}: ${e.message}` }; }
+  try { return { value: JSON.parse(raw) }; } catch (e) { return { invalid: `${file} không phải JSON hợp lệ: ${e.message}` }; }
+}
+
+function flag(args, name) {
+  const i = args.indexOf(name);
+  return i === -1 ? undefined : args[i + 1];
+}
+
+const COMMANDS = {
+  'check-structure'(args) {
+    if (!args[0]) return { code: 2, err: 'dùng: check-structure <structure.json>' };
+    const r = readJson(args[0]);
+    if (r.usage) return { code: 2, err: r.usage };
+    if (r.invalid) return { code: 1, err: r.invalid };
+    const { errors, warnings } = checkStructure(r.value);
+    const err = [...errors.map((x) => `LỖI ${x}`), ...warnings.map((x) => `CẢNH BÁO ${x}`)].join('\n');
+    return errors.length ? { code: 1, err } : { code: 0, out: 'structure.json hợp lệ\n', err };
+  },
+  markdown(args) {
+    if (!args[0]) return { code: 2, err: 'dùng: markdown <structure.json>' };
+    const r = readJson(args[0]);
+    if (r.usage) return { code: 2, err: r.usage };
+    if (r.invalid) return { code: 1, err: r.invalid };
+    const { errors } = checkStructure(r.value);
+    if (errors.length) return { code: 1, err: errors.map((x) => `LỖI ${x}`).join('\n') };
+    return { code: 0, out: toMarkdown(r.value) };
+  },
+  'write-block'(args) {
+    const [file] = args;
+    const name = flag(args, '--block');
+    const from = flag(args, '--from');
+    if (!file || file.startsWith('--') || !name || !from) return { code: 2, err: 'dùng: write-block <file> --block <tên> --from <file nội dung> [--max-lines <n>]' };
+    let text;
+    try { text = fs.readFileSync(from, 'utf8'); } catch (e) { return { code: 2, err: `không đọc được ${from}: ${e.message}` }; }
+    const max = flag(args, '--max-lines');
+    if (max !== undefined) {
+      const lines = text.replace(/\r\n/g, '\n').replace(/\n+$/, '').split('\n').length;
+      if (!(Number(max) > 0)) return { code: 2, err: '--max-lines phải là số dương' };
+      if (lines > Number(max)) return { code: 1, err: `khối có ${lines} dòng, vượt ${max}` };
+    }
+    try { writeBlock(file, name, text); } catch (e) { return { code: 1, err: e.message }; }
+    return { code: 0, out: `đã ghi khối "${name}" vào ${file}\n` };
+  },
+};
+
+function main(argv) {
+  const [cmd, ...args] = argv;
+  const run = COMMANDS[cmd];
+  if (!run) {
+    process.stderr.write(`dùng: structure-tool.mjs <${Object.keys(COMMANDS).join('|')}> …\n`);
+    return 2;
+  }
+  const r = run(args);
+  if (r.out) process.stdout.write(r.out);
+  if (r.err) process.stderr.write(`${r.err}\n`);
+  return r.code;
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) process.exitCode = main(process.argv.slice(2));
