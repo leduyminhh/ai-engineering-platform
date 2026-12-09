@@ -166,13 +166,14 @@ export function checkPartition({ design, plan, parts = {} } = {}) {
   // P6 áp cho mọi part, không riêng nhóm Song song: task dùng interface do part khác Produces phải chạy sau part đó (Phụ thuộc, kể cả bắc cầu) hoặc ghi **Chờ:** <part>.
   const byName = new Map();
   for (const r of typeof design === 'string' ? parsePartRows(design) : []) if (!byName.has(r.part)) byName.set(r.part, r);
-  const live = [...byName.values()].filter((r) => r.status !== 'bỏ' && typeof parts[r.part] === 'string').map((r) => ({ ...r, ...partInfo(parts[r.part]) }));
+  const live = [...byName.values()].filter((r) => r.status !== 'bỏ' && typeof parts[r.part] === 'string').map((r) => ({ ...r, group: r.group?.toLowerCase() ?? null, ...partInfo(parts[r.part]) }));
   const closure = (name, acc = new Set()) => { for (const d of byName.get(name)?.deps ?? []) if (!acc.has(d)) { acc.add(d); closure(d, acc); } return acc; };
   const waits = (t, name) => new RegExp(`(?<![\\w-])${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w-])`, 'i').test(t.wait);
   for (const c of live) {
     const deps = closure(c.part);
     for (const p of live) {
-      if (p === c || deps.has(p.part)) continue;
+      // Khác Repo thì cùng tên không phải cùng artifact; cùng nhóm Song song đã có P4 báo đúng cặp này.
+      if (p === c || deps.has(p.part) || p.repo !== c.repo || (c.group && c.group === p.group)) continue;
       for (const t of c.tasks) {
         const names = [...t.consumes].filter((x) => p.produces.includes(x) && !c.produces.includes(x));
         if (names.length && !waits(t, p.part)) warnings.push({ file: `parts/${c.part}/plan.md`, line: t.line, code: 'P6', msg: `Part ${c.part} Task ${t.n} dùng ${names.map((x) => `\`${x}\``).join(', ')} do Part ${p.part} Produces mà không Phụ thuộc part đó; tách task sang part có Phụ thuộc ${p.part} hoặc ghi **Chờ:** ${p.part} ở task` });

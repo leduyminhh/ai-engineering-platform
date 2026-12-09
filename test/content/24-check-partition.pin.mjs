@@ -129,6 +129,8 @@ export default async function run({ ok, ctx }) {
   ok(two.length === 1 && /Task 2/.test(two[0].msg), 'AC6.1: **Chờ:** tính theo task; task không Chờ vẫn P6 và nêu số task');
   ok(p6(free, prod, wtask(1, { produces: ['Foo'], consumes: ['Foo'] })).length === 0, 'AC6.1: part dùng interface của chính nó → không P6');
   ok(p6([['01-a', '—', '—', 'bỏ'], ['02-b']], prod, wtask(1, { consumes: ['Foo'] })).length === 0, 'AC6.1: part sản xuất có trạng thái bỏ → không P6');
+  ok(p6(rows2('A', 'A'), prod, wtask(1, { consumes: ['Foo'] })).length === 0, 'AC6.1: hai part cùng nhóm Song song đã có P4 → không báo thêm P6');
+  ok(p6(rows2('A', 'B'), prod, wtask(1, { consumes: ['Foo'] })).length === 1, 'AC6.1: hai part khác nhóm Song song → P6');
   ok(p6(free, prod, wtask(1, { consumes: ['Other'] })).length === 0, 'AC6.1: tên khác nhau → không P6');
 
   // CLI
