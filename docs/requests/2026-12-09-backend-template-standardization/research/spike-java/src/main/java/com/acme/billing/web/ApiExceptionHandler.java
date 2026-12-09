@@ -1,6 +1,7 @@
 package com.acme.billing.web;
 
 import com.acme.billing.domain.exception.InvoiceNotFoundException;
+import com.acme.billing.feign.RemoteBillingException;
 import com.acme.billing.shared.KeyedException;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -33,6 +34,13 @@ public class ApiExceptionHandler {
       body.put("traceId", MDC.get("traceId"));
     }
     return ResponseEntity.status(statusOf(e)).body(body);
+  }
+
+  // Consumer dịch lỗi của feign-client: key là chuỗi vì module đó không phụ thuộc `shared`.
+  @ExceptionHandler(RemoteBillingException.class)
+  ResponseEntity<Map<String, String>> onRemote(RemoteBillingException e) {
+    String message = messages.getMessage(e.key(), e.args(), LocaleContextHolder.getLocale());
+    return ResponseEntity.status(HttpStatus.BAD_GATEWAY).body(Map.of("code", e.key(), "message", message));
   }
 
   // Trạng thái HTTP theo loại exception, không theo chuỗi key.

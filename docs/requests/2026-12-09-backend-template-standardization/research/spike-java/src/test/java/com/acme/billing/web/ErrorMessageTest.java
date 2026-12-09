@@ -37,6 +37,14 @@ class ErrorMessageTest {
   }
 
   @Test
+  void loiTuFeignClientDuocConsumerDichThanhTiengViet() throws Exception {
+    mvc.perform(get("/probe/remote"))
+        .andExpect(status().isBadGateway())
+        .andExpect(jsonPath("$.code").value("billing.remote.not-found"))
+        .andExpect(jsonPath("$.message").value("Dịch vụ billing không có tài nguyên INV-7."));
+  }
+
+  @Test
   void trangThaiTheoLoaiExceptionVaBoTraceIdKhiMdcRong() throws Exception {
     mvc.perform(get("/probe/not-found"))
         .andExpect(status().isNotFound())

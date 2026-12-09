@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.acme.billing.contract.InvoiceResponse;
-import com.acme.billing.shared.KeyedException;
 import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
 import java.net.InetSocketAddress;
@@ -71,12 +70,12 @@ class BillingFeignClientTest {
   }
 
   @Test
-  void loi404ThanhKeyedExceptionCoKey() {
+  void loi404ThanhExceptionCoKey() {
     assertThatThrownBy(() -> client.get("INV-404"))
         .isInstanceOfSatisfying(
-            KeyedException.class,
+            RemoteBillingException.class,
             e -> {
-              assertThat(e.errorKey().key()).isEqualTo("billing.remote.not-found");
+              assertThat(e.key()).isEqualTo(RemoteBillingException.NOT_FOUND);
               assertThat(e.args()).containsExactly("INV-404");
             });
   }
@@ -85,17 +84,17 @@ class BillingFeignClientTest {
   void loi500ThanhKeyFailed() {
     assertThatThrownBy(() -> client.get("INV-500"))
         .isInstanceOfSatisfying(
-            KeyedException.class, e -> assertThat(e.errorKey().key()).isEqualTo("billing.remote.failed"));
+            RemoteBillingException.class, e -> assertThat(e.key()).isEqualTo(RemoteBillingException.FAILED));
   }
 
+  // Hai ca dùng cùng builder và chữ ký method, chỉ khác annotation: ca đối chứng build được, ca @GetExchange thì không.
   @Test
-  void feignKhongHieuHttpExchange() {
-    assertThatThrownBy(
-            () ->
-                feign.Feign.builder()
-                    .contract(new SpringMvcContract())
-                    .target(HttpExchangeProbe.class, "http://127.0.0.1:1"))
-        .isInstanceOf(IllegalStateException.class)
-        .hasMessageContaining("HTTP method");
+  void feignDocDuocGetMappingNhungKhongDocDuocGetExchange() {
+    assertThat(build(GetMappingProbe.class)).isNotNull();
+    assertThatThrownBy(() -> build(HttpExchangeProbe.class)).isInstanceOf(IllegalStateException.class);
+  }
+
+  private static <T> T build(Class<T> type) {
+    return feign.Feign.builder().contract(new SpringMvcContract()).target(type, "http://127.0.0.1:1");
   }
 }

@@ -1,28 +1,27 @@
 package com.acme.billing.feign;
 
-import com.acme.billing.shared.ErrorKey;
-import com.acme.billing.shared.KeyedException;
+/**
+ * Lỗi khi gọi billing từ xa. Không kế thừa KeyedException: module feign-client không phụ thuộc `shared`
+ * (AC5.1), nên mang key dạng chuỗi và để consumer dịch ở handler của mình.
+ */
+public class RemoteBillingException extends RuntimeException {
+  public static final String NOT_FOUND = "billing.remote.not-found";
+  public static final String FAILED = "billing.remote.failed";
 
-/** Lỗi khi gọi billing từ xa; key nằm trong module feign-client vì consumer không import domain của provider. */
-public class RemoteBillingException extends KeyedException {
+  private final transient String key;
+  private final transient Object[] args;
 
-  public enum Key implements ErrorKey {
-    NOT_FOUND("billing.remote.not-found"),
-    FAILED("billing.remote.failed");
-
-    private final String key;
-
-    Key(String key) {
-      this.key = key;
-    }
-
-    @Override
-    public String key() {
-      return key;
-    }
+  public RemoteBillingException(String key, Object... args) {
+    super(key);
+    this.key = key;
+    this.args = args.clone();
   }
 
-  public RemoteBillingException(Key key, Object... args) {
-    super(key, args);
+  public String key() {
+    return key;
+  }
+
+  public Object[] args() {
+    return args.clone();
   }
 }

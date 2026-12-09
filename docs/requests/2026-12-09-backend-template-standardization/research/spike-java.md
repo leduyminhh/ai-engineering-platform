@@ -69,16 +69,18 @@ Phát hiện cần nhớ khi viết tài liệu:
 |---|---|
 | Lệnh | `mvn -f <pom> clean test` |
 | Exit code | 0, `BUILD SUCCESS` |
-| Số test | 29 tổng; phần của Spike D: `BillingFeignClientTest` 4 |
-| Phiên bản | Spring Cloud 2023.0.3 (BOM) trên Spring Boot 3.3.4, `spring-cloud-starter-openfeign` |
+| Số test (snapshot khi chạy xong Spike D, sẽ tăng ở task sau) | 31 tổng; phần của Spike D: `BillingFeignClientTest` 4 và một ca của `ErrorMessageTest` |
+| Phiên bản | Spring Cloud 2023.0.3 (BOM) trên Spring Boot 3.3.4, `spring-cloud-starter-openfeign`. `[Unverified]` cặp này có trong bảng tương thích chính thức; test chạy xanh nhưng chưa đối chiếu bảng |
 
-Cơ chế đã chạy: DTO `InvoiceResponse` ở gói `contract` (vai trò `billing-api-contract`), `@FeignClient(url = "${billing.client.url:…}")` với `@GetMapping` ở `BillingFeignClient`, `FeignErrorDecoder` đổi trạng thái HTTP thành `RemoteBillingException` (kế thừa `KeyedException`; 404 → `billing.remote.not-found`, trạng thái khác → `billing.remote.failed`, tham số là đoạn cuối của URL). Server giả là `com.sun.net.httpserver.HttpServer` của JDK (không thêm dependency test). Bốn test: gọi thành công trả đúng DTO, 404, 500, và `@HttpExchange`.
+Cơ chế đã chạy: DTO `InvoiceResponse` ở gói `contract` (vai trò `billing-api-contract`), `@FeignClient(url = "${billing.client.url:…}")` với `@GetMapping` ở `BillingFeignClient`, `FeignErrorDecoder` đổi trạng thái HTTP thành `RemoteBillingException` (404 → `billing.remote.not-found`, trạng thái khác → `billing.remote.failed`, tham số là đoạn cuối của path; giả định URL không có query). Server giả là `com.sun.net.httpserver.HttpServer` của JDK (không thêm dependency test). Consumer dịch lỗi này ở `ApiExceptionHandler` (502, message theo locale; `ErrorMessageTest` kiểm).
 
-Kết luận về `@HttpExchange` (giả định `[Unverified]` trong design): Feign với `SpringMvcContract` **không hiểu** `@GetExchange`; dựng client bằng `Feign.builder().contract(new SpringMvcContract()).target(...)` ném `IllegalStateException` có chữ "HTTP method" (xác minh bằng `hasMessageContaining`). Một interface không dùng lại được cho cả hai: provider/consumer phải chọn một kiểu khai báo, nên module `feign-client` dùng `@FeignClient` + `@GetMapping`. Chưa thử Feign với contract riêng cho `@HttpExchange`, và chưa thử `@HttpExchange` qua `HttpServiceProxyFactory` (đây là hướng thay thế, không thuộc AC5).
+Kết luận về `@HttpExchange` (giả định `[Unverified]` trong design): với `Feign.builder().contract(new SpringMvcContract())`, interface dùng `@GetMapping` build được còn interface cùng chữ ký dùng `@GetExchange` ném `IllegalStateException` (hai ca đối chứng trong `feignDocDuocGetMappingNhungKhongDocDuocGetExchange`). Vậy Feign **không đọc** `@GetExchange`. `[Inference]` do đó một interface chỉ có `@HttpExchange` không dùng lại được cho Feign, nên module `feign-client` khai `@FeignClient` + `@GetMapping` riêng; chưa thử interface mang cả hai annotation, chưa thử `HttpServiceProxyFactory`, chưa thử contract riêng cho `@HttpExchange` (ngoài AC5).
+
+Xung đột AC5.1 đã xử lý trong spike: `feign-client` không được phụ thuộc `shared`, mà `KeyedException` nằm ở `shared`. Spike là một module Maven nên không ép được ranh giới này. Cách đã chạy: `RemoteBillingException` kế thừa `RuntimeException`, mang key dạng chuỗi và tham số, không import `shared`; consumer có thêm một `@ExceptionHandler` riêng. Phương án khác (chuyển `ErrorKey`/`KeyedException` sang `api-contract`) chưa thử và đổi AC4/AC5, nên không chọn ở đây; nêu để `feign-contract.md` (Task 14) quyết.
 
 Phát hiện cần nhớ khi viết tài liệu:
 
-- Class `configuration` của `@FeignClient` không được gắn `@Configuration`; nếu component scan quét được, `ErrorDecoder` áp cho mọi Feign client. `BillingFeignConfig` để trần và có comment lý do.
+- `[Inference]` class `configuration` của `@FeignClient` không nên gắn `@Configuration`: nếu component scan quét được thì `ErrorDecoder` áp cho mọi Feign client. Chưa thử quét thật; `BillingFeignConfig` để trần kèm comment.
 - Test cần `@EnableAutoConfiguration` cùng `@EnableFeignClients` khi dùng `@SpringBootTest(classes = …)` giới hạn; thiếu thì lỗi `No qualifying bean of type 'FeignClientFactory'` (lần chạy đầu 4 test đỏ).
-- Key lỗi của client (`RemoteBillingException.Key`) nằm trong `feign-client`, không dùng enum của domain provider vì consumer không phụ thuộc domain đó. Bundle `messages_vi`/`messages_en` của consumer phải khai hai key `billing.remote.*`; `MessageKeysTest` hiện chỉ kiểm `BillingErrorKey`, chưa kiểm enum này.
-- Chưa kiểm: timeout, retry, Resilience4j/CircuitBreaker, truyền header `Accept-Language`/`traceId` sang provider, nhiều module Maven thật (spike chạy trong một module).
+- Bundle `messages_vi`/`messages_en` của consumer phải khai hai key `billing.remote.*`; `MessageKeysTest` chỉ kiểm `BillingErrorKey`, chưa kiểm hai key này.
+- Chưa kiểm: timeout, retry, Resilience4j/CircuitBreaker, truyền header `Accept-Language`/`traceId` sang provider, đóng body trong decoder, nhiều module Maven thật.

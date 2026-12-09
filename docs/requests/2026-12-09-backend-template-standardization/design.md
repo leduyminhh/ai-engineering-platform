@@ -217,7 +217,7 @@ Test mới đặt ở tầng thấp nhất bắt được lỗi; test nội dung
 - `be-placement-gate` đã merge: xung đột đã giải quyết ở lần gộp master vào nhánh. Rủi ro còn lại là request khác sửa cùng file backend rồi merge trước request này; giảm bằng cách gộp lại master trước Task 1 và trước bump version, đặt nội dung chung vào `cross-cutting/` thay vì sửa lan.
 - Tăng module làm khung Java nặng hơn (Hexagonal tới 8 module). Giảm bằng nhãn "tuỳ chọn" (D10); mặc định chỉ thêm `shared`.
 - Không có Python: contract import-linter mới chưa từng chạy thật `[Unverified]`; có thể sai cú pháp wildcard như đã gặp ở request trước.
-- `[Unverified]` Spring Cloud OpenFeign không đọc `@HttpExchange`; nếu sai, module Feign đơn giản hơn nhưng AC5.3 vẫn đo bằng spike.
+- `[Unverified]` Spring Cloud OpenFeign không đọc `@HttpExchange` — đã chạy ở `research/spike-java.md` Spike D: Feign với `SpringMvcContract` không đọc `@GetExchange` (ca đối chứng `@GetMapping` build được); chưa thử interface mang cả hai annotation và `HttpServiceProxyFactory`. AC5.3 đo bằng spike.
 - Phạm vi rộng (10 mục × 2 stack): plan nên chia task nhỏ theo chủ đề, rule và test nội dung chạy sau mỗi chủ đề để không gom lỗi cuối.
 - Hexagonal/CQRS đổi tên có thể làm gãy `structure.json` đã ghi trên project dùng tên cũ: đã giảm bằng alias có cảnh báo (D2), nhưng skill `backend-migrate-architecture` và `backend-init` ngoài repo này (project đã cài bản cũ) vẫn đọc tên cũ cho tới khi `aip update`.
 
