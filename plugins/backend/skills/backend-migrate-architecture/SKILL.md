@@ -52,7 +52,9 @@ từng bước, commit message, comment trong file sinh ra — viết **tiếng 
 ## Quy trình (trung tính stack)
 
 ### 1. Nạp context + xác lập baseline — CỔNG G1
-Đọc CLAUDE.md, `project-knowledge/`, `stack-profile.md`. Chạy build + FULL test hiện trạng
+Đọc CLAUDE.md, `project-knowledge/`, `stack-profile.md`. Dùng một `Glob` kiểm có file nguồn nghiệp
+vụ chưa; chưa có (chỉ `pom.xml`/`pyproject.toml`, thư mục rỗng) thì không có baseline để chạy:
+làm theo bước 2b ngay, nêu `backend-init` là bước kế. Chạy build + FULL test hiện trạng
 (vd Maven `mvn verify`, Gradle `./gradlew build`, Python `pytest` + lint). **Phải XANH mới đi
 tiếp** — đây là mốc so sánh hồi quy. Ghi lại lệnh + kết quả THẬT. Baseline đỏ → DỪNG, báo, đề
 xuất sửa trước khi migrate.
