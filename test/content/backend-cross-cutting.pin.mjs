@@ -421,7 +421,7 @@ export default async function run({ ok, ctx }) {
     ok(!/docs\/requests|\bTask \d|chuẩn hoá template/.test(t), 'AC9.1: java-clean không nêu request hay số task');
   }
 
-  // Template python-clean: cùng bộ H2 và thuật ngữ như java-clean; tầng, chỗ đặt config, contract và thư mục test đọc từ clean.importlinter và test-layout.md, không hard-code.
+  // Template python-clean: cùng bộ 13 H2 đã chốt (danh sách cứng) và thuật ngữ như java-clean; tầng, chỗ đặt config, contract và thư mục test đọc từ clean.importlinter và test-layout.md, không hard-code.
   const pyCleanPath = [...ARCH, 'python-clean.template.md'];
   ok(exists(...pyCleanPath), 'AC9.1: python-clean.template.md tồn tại');
   if (exists(...pyCleanPath)) {

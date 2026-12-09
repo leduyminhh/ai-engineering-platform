@@ -161,7 +161,7 @@ Mũi tên chỉ trỏ **vào trong**, về phía `shared` ở đáy; ép bằng 
 <!-- block:CLEAN-DIFF -->
 | Điểm | Hexagonal (`python-hexagonal-ddd`) | Clean (template này) |
 |------|------------------------------------|----------------------|
-| Số vòng | `domain`, `application`, `infrastructure` | `entity`, `usecase`, `adapter`, `framework` |
+| Số vòng | `domain`, `application`, `infrastructure` (cộng `bootstrap` lắp ráp) | `entity`, `usecase`, `adapter`, `framework` (`main.py` lắp ráp) |
 | Cửa vào lõi | port vào ở `application/ports/inbound.py` | Input Boundary ở `usecase/port/input_boundary.py`, Interactor hiện thực |
 | Trả kết quả | use case trả giá trị cho router | use case gọi Output Boundary; Presenter dựng ViewModel |
 | Interface lưu trữ | `<X>Port` ở `application/ports/outbound.py` | `<X>Gateway` ở `usecase/port/gateway.py` |
@@ -219,7 +219,7 @@ def create_app(session_factory: Callable[[], Session]) -> FastAPI:
     return app
 ```
 
-Đã chạy trên một khung tối thiểu ngoài repo (FastAPI `TestClient`, SQLAlchemy với SQLite trong bộ nhớ): luồng `POST /invoices` ở trên trả ViewModel và dòng được lưu; `DomainError` ra `409` với câu `vi` hoặc `en` theo `Accept-Language`. `[Unverified]` Chưa chạy `BillingSettings` (máy thử không có `pydantic-settings`), `session_factory` thật trỏ DB server, ranh giới transaction và `uvicorn src.main:app`.
+Đã chạy một lần trên một khung tối thiểu dựng riêng, không đi kèm plugin nên người đọc không tái lập được từ template (FastAPI `TestClient`, SQLAlchemy với SQLite trong bộ nhớ): luồng `POST /invoices` ở trên trả ViewModel và dòng được lưu; `DomainError` ra `409` với câu `vi` hoặc `en` theo `Accept-Language`. `[Unverified]` Chưa chạy `BillingSettings` (máy thử không có `pydantic-settings`), `session_factory` thật trỏ DB server, ranh giới transaction và `uvicorn src.main:app`.
 
 ### Ép ranh giới bằng import-linter
 
@@ -270,7 +270,7 @@ Khi hiện thực (entity, interactor, boundary, adapter, wiring), giữ ba đi�
 - **Mapper:** module hàm thuần `mapper.py` cạnh adapter dùng nó (`adapter/web/`, `adapter/persistence/`); không codegen, không thư viện mapping.
 - **DTO qua ranh giới:** Command và Output Data là kiểu của `usecase`; `InvoiceRow` và request schema của web không bao giờ là kiểu của `usecase`.
 - **Exception:** lỗi nghiệp vụ kế thừa `DomainError`, mang key và tham số, không mang câu chữ; dịch ở `adapter/web/error_handler.py` (`cross-cutting/exceptions-i18n.md`).
-- **Cấu hình:** `BillingSettings` ở `framework/config/`, dựng một lần ở `create_app`/`main.py`, truyền giá trị cho lõi qua constructor.
+- **Cấu hình:** `BillingSettings` ở `framework/config/`, dựng một lần trong `create_app` (khối ví dụ trên bỏ bước này cho gọn), truyền giá trị cho lõi qua constructor.
 - **Naming + ranh giới ép bằng import-linter:** xem bảng sáu contract ở mục import-linter; file `.py` snake_case.
 - Đặt tên theo **Ubiquitous Language** của nghiệp vụ, không theo thuật ngữ kỹ thuật.
 
