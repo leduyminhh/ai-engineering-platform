@@ -1,7 +1,7 @@
 # Thiết kế: mỗi việc kết thúc phải nói bước tiếp theo
 
 - Ngày: 2026-12-09
-- Trạng thái: approved — G1 duyệt 2026-12-09 theo khuyến nghị Q1–Q4
+- Trạng thái: merged 1d73c305
 - Requirement: không có
 
 ## Vấn đề và lý do
