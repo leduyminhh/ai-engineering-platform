@@ -41,9 +41,9 @@ Lý do Q4: [Inference] một Stop hook không phân biệt được lượt "k�
 - [ ] **AC4.1** — Given các thay đổi trên, When đọc `## Ranh giới aip và app` của design này, Then nêu rõ phần rule thuộc aip (chữ trong baseline, reference, contract, test tĩnh) và phần aip không với tới (công cụ chốt lượt của app desktop, quyết định hiện ô chọn của app, hành vi tuân thủ của model).
 - [ ] **AC5.1** — Given nội dung chiếu đổi, When bump `core/.manifest.json`, chạy `npm run build` rồi `node cli/lib/versions.mjs --lock`, Then `node test/validate.mjs --build --only versions` 0 fail và `hooks/baseline.json` trong build mang sha256 của khối baseline mới.
 - [ ] **AC5.2** — Given toàn bộ thay đổi, When chạy `npm test` một lần ở cuối trên cây đã build, Then không có test đỏ mới so với số đo ở mục "Baseline" bên dưới.
-- [ ] **AC6.1** — Given tồn tại case eval `evals/core/next-step-line/` (prompt + graders), When chạy `node test/validate.mjs --only 95-evals`, Then 0 fail. Phần chạy thật (`node scripts/eval-run.mjs --plugin core --case next-step-line --max-cost-usd <usd>`) tốn tiền model, không nằm trong AC này và chỉ chạy khi người dùng duyệt chi phí.
+Đã bỏ AC6.1 (case eval `evals/core/next-step-line/`) khỏi request này khi duyệt G2 ngày 2026-12-09: contract `95-evals` đòi mỗi case có đúng một tag `skill-<id>` hoặc `hook-policy`, mà rule 9 ở baseline không phải skill hay hook; chuyển sang follow-up (xem "Ngoài phạm vi").
 
-Các AC trên chứng minh chữ có mặt và trong ngưỡng, **không** chứng minh agent tuân thủ khi chạy thật. Tuân thủ thật chỉ đo được bằng eval (AC6.1, phần chạy thật) hoặc `rules-audit` trên transcript, cả hai ngoài `npm test`.
+Các AC trên chứng minh chữ có mặt và trong ngưỡng, **không** chứng minh agent tuân thủ khi chạy thật. Tuân thủ thật chỉ đo được bằng eval hoặc `rules-audit` trên transcript, cả hai ngoài `npm test`.
 
 ## Baseline
 
@@ -102,6 +102,7 @@ Khối baseline mới chỉ tới project đích sau `aip update` và `aip init`
 ## Ngoài phạm vi và anti-goal
 
 - Stop hook ép dòng `Tiếp theo:` (Q4); thêm chỉ số vào `scripts/rules-audit.mjs` (follow-up sau khi rule chạy một thời gian).
+- Case eval đo tuân thủ thật (từng là AC6.1): cần chốt cách gắn tag cho case không thuộc skill hay hook (đổi contract `95-evals` hoặc tag `skill-using-aip`) và ghi mốc bằng `eval-baseline`; chạy thật tốn tiền model, cần người dùng duyệt chi phí.
 - Đổi cách app desktop vẽ ô chọn hay sửa công cụ `wrap_up`.
 - Sửa nội dung design của request khác (kể cả `2026-12-09-backend-placement-gate`) hay worktree của nhánh `claude/be-migrate-arch-1efd7e`.
 - Không thêm báo trạng thái giữa chừng: rule chỉ áp ở cuối việc, không tạo lượt chỉ để báo; giữ "không nhắn chỉ để báo".
@@ -117,16 +118,15 @@ Khối baseline mới chỉ tới project đích sau `aip update` và `aip init`
 
 - AC1.1–AC1.3: `test/contract/30-templates.contract.mjs` (đổi hằng số trần, thêm một ca: đúng một rule chứa `Tiếp theo:`); các ca sẵn có (drift, `AC2.5`, emphasis, rule 8) giữ nguyên làm lưới.
 - AC2.1–AC3.2: một file pin `test/content/<số>-next-step.pin.mjs` kiểm token đầu ra `Tiếp theo:` ở bốn file và tên hàng bảng mới; không ghim câu văn khác, theo `AGENTS.md` mục Testing.
-- AC5.1: `--only versions`. AC6.1: `--only 95-evals`.
+- AC5.1: `--only versions`.
 
 ## Để builder quyết
 
 - `test/contract/30-templates.contract.mjs` cắt rule 8 bằng `split('\n\n')[0]` từ `\n8. `, nên rule 9 đứng ngay sau rule 8 sẽ nằm trong lát cắt đó. Hoặc chèn dòng trống giữa hai rule (đổi cách đánh số danh sách), hoặc đổi cách cắt của contract; chọn cách nhỏ hơn và chạy lại `baseline-wording AC1.1`.
 - Số phiên bản `core` (patch hay minor).
-- Nội dung chính xác của prompt và graders eval `next-step-line`.
 
 ## Rủi ro và câu hỏi mở
 
 - Nâng trần Q2 là quyết định về ngân sách baseline đã được chốt có chủ đích ở `2026-11-03-baseline-slim` và `2026-12-04-claude-md-template`; cần người dùng chấp nhận ở G1.
-- [Inference] Rule một dòng ở baseline có thể không đủ khiến mô hình nêu bước tiếp theo đều đặn; đó là lý do giữ AC6.1 và đo bằng `rules-audit` thay vì tin vào test tĩnh.
+- [Inference] Rule một dòng ở baseline có thể không đủ khiến mô hình nêu bước tiếp theo đều đặn; đó là lý do cần đo bằng eval hoặc `rules-audit` (follow-up) thay vì tin vào test tĩnh.
 - Ca gốc còn hai việc ngoài aip: app cần `wrap_up` kèm câu hỏi để vẽ ô chọn, và phiên đó cần được nhắc làm vậy; chưa có cách để plugin ép.
