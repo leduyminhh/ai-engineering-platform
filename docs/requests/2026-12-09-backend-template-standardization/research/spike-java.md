@@ -84,3 +84,25 @@ Phát hiện cần nhớ khi viết tài liệu:
 - Test cần `@EnableAutoConfiguration` cùng `@EnableFeignClients` khi dùng `@SpringBootTest(classes = …)` giới hạn; thiếu thì lỗi `No qualifying bean of type 'FeignClientFactory'` (lần chạy đầu 4 test đỏ).
 - Bundle `messages_vi`/`messages_en` của consumer phải khai hai key `billing.remote.*`; `MessageKeysTest` chỉ kiểm `BillingErrorKey`, chưa kiểm hai key này.
 - Chưa kiểm: timeout, retry, Resilience4j/CircuitBreaker, truyền header `Accept-Language`/`traceId` sang provider, đóng body trong decoder, nhiều module Maven thật.
+
+## Rule Clean
+
+Project riêng `research/spike-java/fixtures-clean/` (pom riêng, cùng Spring Boot 3.3.4 và ArchUnit 1.3.0; bỏ Spring Cloud/OpenFeign vì rule Clean không cần). Chi tiết lệnh và bảng fixture: `fixtures-clean/run.md`. Rule nguồn duy nhất: `plugins/backend/templates/structure/rules/java-spring/CleanArchitectureTest.java`, biên dịch thẳng vào test bằng build-helper.
+
+| Mục | Kết quả |
+|---|---|
+| Lệnh | `mvn -q -f <pom> test` |
+| Exit code | 0 |
+| Số test | `CleanArchitectureTest` 9 (9 rule trên khung tuân thủ `com.example.billing`), `CleanFixtureTest` 12 (1 skip khi không có `-Dclean.fixture`), tổng 21, 0 lỗi |
+| Chưa có rule | `mvn -q test-compile` exit 0: khung và 10 fixture biên dịch được |
+| Từng fixture | 10 fixture, mỗi fixture chạy `-Dclean.fixture=<tên>` cho exit 1 và thông báo nêu đúng lớp vi phạm |
+
+Chín rule: `dependencyRule` (`layeredArchitecture`: `framework` → `adapter` → `usecase` → `entity`), `loiKhongPhuThuocFramework` (`entity`/`usecase` không import Spring, JPA), `adapterVaoKhongGoiAdapterRa` và `adapterRaKhongGoiAdapterVao` (`adapter.in` ↮ `adapter.out`, nên controller không import gateway implementation), `usecaseKhongVongTron`, `lombokSetterKhongOVongLoi` và ba rule mapper `mapperChiONgoai`, `kieuBienChiKhoiTaoTuMapper` (M1), `mapperChiDichDuLieu` (M3) viết theo gói Clean. Fixture của AC9.2 (`entitytousecase`, `usecasetoadapter`, `webtopersistence`) và fixture M1 (`newresponse`) đều bị bắt; sáu fixture còn lại chứng minh sáu rule còn lại.
+
+Phát hiện cần nhớ khi viết tài liệu:
+
+- Gói `..entity..` khớp cả entity JPA ở `adapter.out.persistence.entity`, nên Entity layer định nghĩa bằng predicate `..entity..` và ngoài `..adapter..`, `..framework..`; rule Lombok setter dùng cùng predicate (entity JPA cần setter). Entity JPA `InvoiceEntity` của khung có `@Setter` và rule setter vẫn xanh (đã chạy `mvn test` sau khi thêm `@Setter`: exit 0, 21 test); `[Inference]` `setId` mang `@lombok.Generated` như ở Spike B nên nếu predicate không loại gói adapter thì rule đã đỏ, chưa thử bỏ predicate để xác nhận.
+- `layeredArchitecture` có layer rỗng thì đỏ ở lần chạy đầu: 10 fixture đều đỏ ở `dependencyRule` kể cả fixture không dính tầng. Thêm `withOptionalLayers(true)` và `allowEmptyShould(true)` thì xanh, `khungRongXanh` (tập lớp rỗng) xanh và mỗi fixture chỉ đỏ ở rule của nó. `[Inference]` nguyên nhân là layer rỗng; chưa đọc mã ArchUnit.
+- Controller không import gateway implementation và `adapter.in.web` ↮ `adapter.out.persistence` là cùng một phụ thuộc; rule viết rộng hơn ở mức `adapter.in` ↮ `adapter.out` (gồm `presenter`) cả hai chiều.
+- `CrossCuttingArchitectureTest.lombokDataEqualsKhongOEntity` nhắm theo `@Entity` nên chạy đúng ở Clean, không cần nhắc lại; chỉ rule setter (nhắm `..domain..`) cần bản Clean.
+- Chưa kiểm: `[Unverified]` Clean với module `bootstrap` thật (bootstrap không thuộc vòng nào nên được phép phụ thuộc mọi vòng, chưa thử); `[Unverified]` nhiều module Maven (spike là một module nên ranh giới Maven không được ép); `[Unverified]` rule trong MapStruct (`*MapperImpl`) vì khung dùng mapper viết tay; Python `clean.importlinter` không thuộc spike này (không có Python trên máy).
