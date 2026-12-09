@@ -172,8 +172,8 @@ export function checkPartition({ design, plan, parts = {} } = {}) {
   for (const c of live) {
     const deps = closure(c.part);
     for (const p of live) {
-      // Khác Repo thì cùng tên không phải cùng artifact; cùng nhóm Song song đã có P4 báo đúng cặp này.
-      if (p === c || deps.has(p.part) || p.repo !== c.repo || (c.group && c.group === p.group)) continue;
+      // Cùng nhóm Song song và cùng Repo đã có P4 báo đúng cặp này; khác Repo P4 im nên P6 vẫn báo.
+      if (p === c || deps.has(p.part) || (c.group && c.group === p.group && c.repo === p.repo)) continue;
       for (const t of c.tasks) {
         const names = [...t.consumes].filter((x) => p.produces.includes(x) && !c.produces.includes(x));
         if (names.length && !waits(t, p.part)) warnings.push({ file: `parts/${c.part}/plan.md`, line: t.line, code: 'P6', msg: `Part ${c.part} Task ${t.n} dùng ${names.map((x) => `\`${x}\``).join(', ')} do Part ${p.part} Produces mà không Phụ thuộc part đó; tách task sang part có Phụ thuộc ${p.part} hoặc ghi **Chờ:** ${p.part} ở task` });
