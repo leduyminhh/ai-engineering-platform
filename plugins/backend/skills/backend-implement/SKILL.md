@@ -6,7 +6,7 @@ title: "Backend Implement — Sinh vertical slice từ use-case/contract"
 runsIn: execute
 invoke: per-request
 argument-hint: "[use case | đường dẫn contract]"
-sharedAssets: templates/architecture, templates/robustness
+sharedAssets: templates/architecture, templates/robustness, templates/structure
 ---
 
 # Backend Implement — Sinh vertical slice từ use-case (recipe on-demand)
@@ -31,7 +31,7 @@ gọi khi cần.
   **hexagonal-ddd / onion-ddd / hexagonal-clean-cqrs / layered**), `source-structure.md` (cây `src/` thật),
   `data-model.md` (ERD/aggregate), `code-convention.md`, `tech-stack`.
 - Có `project-knowledge/structure.json` thì đọc: đó là cây thư mục đã chốt, nguồn sự thật về vị
-  trí file mới. Node chưa khai trong cây → HỎI người dùng trước khi tạo thư mục mới.
+  trí file mới. Node chưa khai trong cây → tra [ARD.md](architecture/ARD.md) mục 9 (thuật toán đặt file và điều kiện tạo package) trước khi tạo thư mục; package mới mà không hỏi được → xem bước 5.
 - Đối chiếu **blueprint kiến trúc** ship kèm ở `architecture/<stack>-<kiểu>.template.md` + [ARD.md](architecture/ARD.md)
   để biết **cây thư mục, Dependency Rule, quy ước đặt tên**. Đây là nguồn quyết định "đặt file ở đâu" và
   "gọi tên tầng/port thế nào" — KHÔNG tự chế.
@@ -69,7 +69,7 @@ Theo [references/slice-workflow.md](references/slice-workflow.md) — **DEFER c�
 - **Đặt file đúng tầng/module** theo blueprint `<stack>-<kiểu>` đã chọn (không chép cây ở đây — đọc template).
 - **Tôn trọng Dependency Rule:** `domain`/`application` thuần, **không import** framework/ORM/web; inbound
   adapter **không gọi thẳng** outbound adapter (đi qua use-case/port).
-- **Map ở biên bằng mapper thủ công:** DTO↔command ở inbound adapter/mapper; aggregate↔row ở persistence
+- **Chuyển đổi ở biên chỉ qua mapper** (định nghĩa: [ARD.md](architecture/ARD.md) mục 5): DTO↔command ở inbound adapter/mapper; aggregate↔row ở persistence
   mapper (Java: MapStruct riêng cạnh adapter; Python: module hàm thuần). KHÔNG map inline, KHÔNG "thư viện ma
   thuật" trộn model.
 - **Đặt driven port đúng chỗ theo kiểu:** Onion → `domain/repository`; Hexagonal/CQRS → `application/port(s)/out(bound)`.
@@ -77,12 +77,22 @@ Theo [references/slice-workflow.md](references/slice-workflow.md) — **DEFER c�
 - Tuân thủ `code-convention.md` + quy ước đặt tên của template **tuyệt đối**.
 
 ### 5. Verify (Definition of Done)
-Theo [references/checklist.md](references/checklist.md):
-- **Build xanh** + **test use-case xanh** (unit lõi mock/fake port, KHÔNG cần DB; adapter chạm hạ tầng thì
-  thêm integration test).
-- **Ranh giới xanh:** ArchUnit (Java) / import-linter (Python) — `domain`/`application` không import
-  framework; inbound không import outbound.
-- **Đúng một aggregate/use-case** (không phình); map thủ công ở biên; đặt tên theo convention.
+Chạy ba lệnh, mỗi lệnh ghi `command`, `exit_code`, `status` vào `validation` của `agent_result`
+(chi tiết trong [references/checklist.md](references/checklist.md)):
+1. **Build + test use-case:** lệnh build/test thật của stack (đã dò ở bước 0). Unit lõi mock/fake port, KHÔNG cần DB; adapter chạm hạ tầng thì thêm integration test.
+2. **Ranh giới (G-B):** `mvn test -Dtest='*ArchitectureTest'` (Java) hoặc `lint-imports` (Python); `domain`/`application` không import framework, inbound không import outbound.
+3. **Vị trí file (G-A):** `node tools/structure-tool.mjs check-placement project-knowledge/structure.json --root . --since <base của task>`. `<base của task>` là `<hash>` trong dòng ledger `Task <n>: start (base <hash>)` (`.aip/runs/<request>/<part>/progress.md`). Ngoài vòng task không có base thì bỏ `--since`.
+
+Trạng thái: exit 0 → `passed`; exit 1 (lỗi kiểm) hoặc 2 (sai đối số, thiếu thư mục nguồn, ref sai) → `failed`, sửa rồi chạy lại. Cảnh báo PL3/PL4 không đổi mã thoát, ghi trong `summary`.
+
+Thiếu điều kiện tiên quyết: kiểm file tồn tại TRƯỚC khi chạy lệnh 3 (thiếu `structure.json` thì công cụ thoát 2, không phải "chưa chạy"):
+- thiếu `project-knowledge/structure.json` → `status: not_run`, `reason: no_structure_json`;
+- thiếu `tools/structure-tool.mjs` → `status: not_run`, `reason: no_tool`;
+- cả hai ghi thêm mục vào `remaining_risks`. Không `blocked`, không tính là lệnh đỏ.
+
+Cần package mới mà không hỏi được (chế độ nhúng) → `status: blocked` + `questions[]`, không tự tạo package (ARD mục 9).
+
+- **Đúng một aggregate/use-case** (không phình); chuyển đổi ở biên chỉ qua mapper; đặt tên theo convention.
 - Nêu rõ phần **bỏ qua / giả định** (fail-loud). Con người **duyệt diff** trước merge/push
   (protected branch: mỗi commit).
 

@@ -18,6 +18,7 @@ thành thật phần bỏ qua/giả định. Ngôn ngữ đo được — mỗi 
   - **Python:** **import-linter** (`lint-imports`) — `domain`/`application` KHÔNG `import fastapi`/`sqlalchemy`;
     contract `forbidden` inbound → outbound.
   - Kiểu **layered** không có công cụ ép → nêu rõ đã kiểm bằng mắt/review (fail-loud).
+- [ ] **Vị trí file xanh (G-A):** `node tools/structure-tool.mjs check-placement project-knowledge/structure.json --root . --since <base>` exit 0 (`<base>` = hash trong dòng ledger `Task <n>: start (base <hash>)`). Thiếu `structure.json` hoặc `tools/structure-tool.mjs` → `not_run` + `reason` (`no_structure_json` / `no_tool`), xem SKILL.md bước 5; không tính là đỏ.
 
 ## Đúng phạm vi slice (không phình)
 
@@ -30,9 +31,11 @@ thành thật phần bỏ qua/giả định. Ngôn ngữ đo được — mỗi 
 ## Đúng kiến trúc + convention
 
 - [ ] File đặt **đúng tầng/module** theo blueprint `<stack>-<kiểu>.template.md` (không tự chế cây/naming).
-- [ ] **Map thủ công ở biên:** DTO↔command (inbound), aggregate↔row (persistence) qua mapper RIÊNG cạnh
-      adapter (Java: MapStruct; Python: module hàm); ACL map tay. KHÔNG map inline, KHÔNG trộn một class cho
-      DTO/aggregate/row.
+- [ ] **Chuyển đổi ở biên chỉ qua mapper** (định nghĩa: [ARD.md](../architecture/ARD.md)
+      mục 5): DTO↔command (inbound), aggregate↔row (persistence)
+      qua mapper RIÊNG cạnh adapter (Java: MapStruct; Python: module hàm); ACL map tay. Rule M1 (G-B) bắt
+      chỗ khởi tạo kiểu biên ngoài mapper; M3 bắt mapper chứa logic nghiệp vụ; G-A xác nhận file mapper nằm
+      đúng package đã khai trong `structure.json`. KHÔNG map inline, KHÔNG trộn một class cho DTO/aggregate/row.
 - [ ] Entity/row RIÊNG khỏi aggregate; aggregate KHÔNG mang annotation ORM.
 - [ ] **Đặt tên** theo `code-convention.md` + danh xưng của template (`*Repository`/`*Port`/`*Gateway`/
       `*Adapter`/`*Command`/`*View`…); dùng Ubiquitous Language, không thuật ngữ kỹ thuật.
