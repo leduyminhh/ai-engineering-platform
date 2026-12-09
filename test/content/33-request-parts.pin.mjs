@@ -143,6 +143,22 @@ export default async function run({ ok, ctx }) {
         const count = (s) => (s.match(/^\*\*TDD:\*\*/gm) || []).length;
         const legacy = briefOf('', '**Kind:** FE-INT\n**Phủ AC:** AC1.1\n').split('\n');
         ok(legacy[1] === '**TDD:** không (mặc định theo kind)', 'AC2.2: header vắng, FE-INT → brief giữ chú thích cũ "(mặc định theo kind)"');
+        // Golden gõ cứng từ brief do master 3f98c908 sinh: plan không header phải giống từng byte
+        const goldPlan = path.join(dir, 'gold.md');
+        fs.writeFileSync(goldPlan, '# Plan\n**Goal:** x\n\n### Task 1: t\n**Kind:** BE\n**Phủ AC:** AC1.1\n\n### Task 2: t\n**Kind:** FE-INT\n**Phủ AC:** AC1.1\n\n'
+          + '### Task 3: t\n**Kind:** TOOLING\n**TDD:** có\n**Phủ AC:** AC1.1\n');
+        const gold = [
+          '### Task 1: t\n**TDD:** có (mặc định theo kind)\n**Kind:** BE\n**Phủ AC:** AC1.1\n',
+          '### Task 2: t\n**TDD:** không (mặc định theo kind)\n**Kind:** FE-INT\n**Phủ AC:** AC1.1\n',
+          '### Task 3: t\n**Kind:** TOOLING\n**TDD:** có\n**Phủ AC:** AC1.1\n',
+        ];
+        gold.forEach((want, i) => {
+          const log = console.log;
+          console.log = () => {};
+          try { tb.main([goldPlan, String(i + 1), '--out', dir]); } finally { console.log = log; }
+          const got = fs.readFileSync(path.join(dir, `task-${i + 1}-brief.md`), 'utf8').split('\n**Quy tắc chạy lệnh')[0];
+          ok(got === want, `AC2.2: brief plan không header giống byte master (task ${i + 1})`);
+        });
         const viaT = briefOf('**Kiểm thử:** TDD', '**Kind:** FE-INT\n**Phủ AC:** AC1.1\n').split('\n');
         ok(viaT[1] === '**TDD:** có (theo gate Kiểm thử)', 'AC2.3: header TDD, FE-INT → "có (theo gate Kiểm thử)"');
         const keep = briefOf('**Kiểm thử:** TDD', '**Kind:** BE\n**TDD:** không — ngoại lệ\n**Phủ AC:** AC1.1\n');

@@ -62,7 +62,7 @@ export function taskField(taskText, name) {
 // TDD hiệu lực của task. Header `không viết test` thắng mọi dòng task; còn lại dòng plan ghi thắng nếu hợp lệ với kind, ngược lại mặc định:
 // header TDD → kind logic (TDD_KINDS) = có; header vắng → chỉ BE = có.
 export function effectiveTdd(taskText, mode) {
-  if (mode === MODE_NO_TEST) return { value: 'không', defaulted: true, mode };
+  if (mode === MODE_NO_TEST) return { value: 'không', defaulted: true };
   const kind = taskField(taskText, 'Kind');
   const raw = taskField(taskText, 'TDD');
   const m = raw?.match(/^(có|không(?:\s*—\s*(\S.*))?)$/);
@@ -70,7 +70,7 @@ export function effectiveTdd(taskText, mode) {
     return m[1] === 'có' ? { value: 'có', defaulted: false } : { value: 'không', reason: m[2].trim(), defaulted: false };
   }
   const logic = mode === MODE_TDD ? TDD_KINDS.includes(kind) : kind === 'BE';
-  return { value: logic ? 'có' : 'không', defaulted: true, mode };
+  return { value: logic ? 'có' : 'không', defaulted: true };
 }
 
 // Brief luôn có đúng một dòng TDD hiệu lực: dòng hợp lệ giữ tại chỗ; thiếu hoặc sai thì bỏ dòng sai và chèn mặc định
