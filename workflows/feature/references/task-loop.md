@@ -45,7 +45,7 @@ Chi tiết Bước 5. Gate, Ràng buộc và Khi fail đầy đủ của bước
 ## Gate
 
 - **Gate:** mọi task có dòng `Task <n>: complete` kèm evidence test (lệnh + exit code); có part thì mọi part `merged <hash>` hoặc `bỏ` trong Bảng part; mỗi acceptance criterion ≥ 1 test
-  (miễn khi plan `không viết test`, kèm `remaining_risks`: `không có test mới theo gate Kiểm thử`; e2e `not_run` vì thiếu môi trường là hợp lệ, ghi vào `remaining_risks`); task TDD `có` có `tdd.red` và `tdd.green`; không
+  (miễn khi `không viết test`, kèm `remaining_risks`: `không có test mới theo gate Kiểm thử`; e2e `not_run` vì thiếu môi trường là hợp lệ, ghi vào `remaining_risks`); task TDD `có` có `tdd.red` và `tdd.green`; không
   còn finding `blocker` mở mà chưa có `Ruling:`; build/`tsc`/lint của phía có đụng xanh; task `FE-INT`: type khớp contract; mọi file đổi của task nằm trong
   `**Files:**`; so với trạng thái ghi lại
   ở đầu bước test (`git status --porcelain` trước lượt của `frontend-test-writer` hoặc `frontend-e2e-test-writer`), các

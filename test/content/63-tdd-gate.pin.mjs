@@ -172,7 +172,7 @@ export default async function run({ ok, ctx }) {
     ok(dod.includes('mỗi AC ≥1 test') && dod.includes('không viết test'), 'AC4.2: WORKFLOW.md Definition of Done: "mỗi AC ≥1 test" có ngoại lệ không viết test');
     const cp = read(...WF, 'references', 'checkpoints.md').split('\n').find((l) => l.includes('Mỗi acceptance criterion có ≥1 test')) ?? '';
     ok(cp.includes('không viết test'), 'AC4.2: checkpoints.md DoD: "Mỗi acceptance criterion có ≥1 test" có ngoại lệ không viết test');
-    ok(!gate5.includes('plan `không viết test`') && !loop.includes('miễn khi plan `không viết test`'), 'AC4.2: ngoại lệ gate gắn với `không viết test`, không gắn "plan" (thay đổi nhỏ không có plan.md)');
+    ok(!gate5.includes('plan `không viết test`') && !read(...WF, 'references', 'task-loop.md').includes('miễn khi plan `không viết test`'), 'AC4.2: ngoại lệ gate gắn với `không viết test`, không gắn "plan" (thay đổi nhỏ không có plan.md)');
     ok(/`Kiểm thử:`[^\n]*`requirement\.md`|`requirement\.md`[^\n]*`Kiểm thử:`/.test(clarify), 'AC1.1: clarify.md: thay đổi nhỏ ghi dòng `Kiểm thử:` vào requirement.md');
 
     const loop = read(...WF, 'references', 'task-loop.md');

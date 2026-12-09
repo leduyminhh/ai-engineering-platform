@@ -31,7 +31,7 @@ Thiếu điều kiện nào → dừng, báo thiếu gì, không tự tạo thay
 
 Mỗi bước có đủ 8 trường. Bước kết thúc bằng checkpoint người duyệt thì gắn ⏸ cuối tên bước.
 
-Ở workflow này ⏸ Bước 2 là điểm hỏi làm rõ, không phải cổng; cổng là G1 (Bước 3), G2 (Bước 4), G3 (Bước 7).
+Ở workflow này ⏸ Bước 2 là điểm hỏi làm rõ, không phải cổng (cổng: bảng Checkpoint).
 
 ### Bước 1 — Baseline build/test
 
@@ -48,7 +48,7 @@ Mỗi bước có đủ 8 trường. Bước kết thúc bằng checkpoint ngư�
 
 - **Thực hiện:** session chính, theo skill `engineering-spec-writing` (không giao agent hỏi người dùng)
 - **Đầu vào:** yêu cầu + baseline
-- **Hành động:** đọc `brief.md` (nếu có), làm rõ gom một tin nhắn (luồng đầy đủ: câu Kiểm thử, thiếu file thì thêm thẻ quality-bar, cùng tin nhắn gom); đề xuất hướng, xếp cỡ việc (rõ và nhỏ → làm thẳng), chọn phạm vi (`phạm-vi` brief `code-be`/`code-fe`/`fullstack`; `data` → chạy `data-db-migration`, chưa verify thì dừng); FE thì lập bảng e2e, thiếu `project-knowledge/ui-inventory.md` thì đề nghị `frontend-ui-inventory`; hỏi có tách task không. Có brief, FE hoặc tách task → đọc `references/clarify.md`, mục Hành động (`references/task-breakdown.md`).
+- **Hành động:** đọc `brief.md` (nếu có), làm rõ gom một tin nhắn (luồng đầy đủ: câu Kiểm thử (clarify.md), thiếu file thì thêm thẻ quality-bar, cùng tin nhắn gom); đề xuất hướng, xếp cỡ việc (rõ và nhỏ → làm thẳng), chọn phạm vi (`phạm-vi` brief `code-be`/`code-fe`/`fullstack`; `data` → chạy `data-db-migration`, chưa verify thì dừng); FE thì lập bảng e2e, thiếu `project-knowledge/ui-inventory.md` thì đề nghị `frontend-ui-inventory`; hỏi có tách task không. Có brief, FE hoặc tách task → đọc `references/clarify.md`, mục Hành động (`references/task-breakdown.md`).
 - **Ràng buộc:** hỏi theo `ask-user.md`; không bịa yêu cầu (`[giả định]`); chưa ghi tài liệu.
 - **Đầu ra:** tóm tắt trong chat (duyệt ở G1).
 - **Gate:** câu làm rõ đã trả lời; phạm vi ∈ {backend, frontend, fullstack}; không đổi schema; có FE thì có bảng e2e hoặc ghi không có.
@@ -84,7 +84,7 @@ Mỗi bước có đủ 8 trường. Bước kết thúc bằng checkpoint ngư�
 - **Hành động:** chạy `plan-execution` (`task-loop.md`): thẻ Cách thực thi trước Task 1, `Task <n>: start` trước khi giao agent; giao theo `**Kind:**`, commit qua `git-workflow` không dừng; review từng task (cỡ Nhỏ chỉ review cuối), sửa tối đa 3 vòng rồi `Ruling:`. Chuỗi agent, part, `tasks.md` → `references/task-loop.md`, mục Hành động (`references/task-breakdown.md`); FE có màn hình → `references/ui-check.md`.
 - **Ràng buộc:** chỉ sửa file trong `**Files:**`; không sửa code production để "cho test xanh", không nới test; không giả lập data ẩn; agent không commit, không push (ngoại lệ: subagent part theo `inline.md`); e2e và lượt kiểm giao diện thật chỉ chạy trên local/test, không tự dựng hạ tầng, không tự cài Playwright/công cụ; lệch contract → dừng, quay lại Bước 3. Giao integrator, e2e hoặc test-writer → đọc `references/task-loop.md`, mục Ràng buộc.
 - **Đầu ra:** code + test, ≥ 1 commit mỗi task, ledger.
-- **Gate:** mọi task `Task <n>: complete` kèm evidence test; có part thì mọi part `merged <hash>` hoặc `bỏ`; mỗi AC ≥ 1 test (trừ plan `không viết test`; e2e `not_run` hợp lệ: `remaining_risks`); TDD `có` có `tdd.red`/`tdd.green`; không còn `blocker` mở chưa có `Ruling:`; build/lint xanh, `FE-INT` type khớp contract; file đổi nằm trong `**Files:**`; FE có màn hình có `ui-check.md` hoặc dòng bỏ qua. Gate test-writer/e2e → `references/task-loop.md`, mục Gate.
+- **Gate:** mọi task `Task <n>: complete` kèm evidence test; có part thì mọi part `merged <hash>` hoặc `bỏ`; mỗi AC ≥ 1 test (trừ `không viết test`; e2e `not_run` hợp lệ: `remaining_risks`); TDD `có` có `tdd.red`/`tdd.green`; không còn `blocker` mở chưa có `Ruling:`; build/lint xanh, `FE-INT` type khớp contract; file đổi nằm trong `**Files:**`; FE có màn hình có `ui-check.md` hoặc dòng bỏ qua. Gate test-writer/e2e → `references/task-loop.md`, mục Gate.
 - **Khi fail:** `agent_result` hỏng → giao lại, tối đa 2 lần rồi hỏi người dùng; test đỏ hoặc finding review → vòng sửa, tối đa 3 vòng rồi `Ruling:`; agent `blocked` → hỏi người dùng khi thuộc loại dừng; contract lệch → quay lại Bước 3; thiếu codegen/thư viện data, hoặc plan hỏng → hỏi người dùng.
 - **Evidence:** ledger, `git log`, build/test + exit code, `tdd.*`.
 
@@ -136,7 +136,7 @@ Tình huống khác (merge local lỗi, thiếu trình duyệt…) → đọc `r
 ## Definition of Done
 
 - [ ] Baseline đã đo; hướng, cỡ việc, phạm vi xác nhận; AC đo được; tài liệu, plan duyệt (cỡ nhỏ: không plan) — evidence: Bước 1–4
-- [ ] Mọi task `complete`, có commit, qua review; mỗi AC ≥1 test — evidence: Bước 5
+- [ ] Mọi task `complete`, có commit, qua review; mỗi AC ≥1 test (trừ `không viết test`) — evidence: Bước 5
 - [ ] Review cuối 0 `blocker`, 0 drift contract; docs/spec sống cập nhật; full suite xanh; G3 đã duyệt — evidence: Bước 6–7
 
 ## Report cuối
