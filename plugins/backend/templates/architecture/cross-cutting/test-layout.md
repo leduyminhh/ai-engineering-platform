@@ -2,11 +2,11 @@
 
 Mỗi bảng chốt test nằm ở module và thư mục nào, đặt tên ra sao, chạy bằng lệnh gì. Chọn loại test cho một hành vi thì theo skill `backend-testing`; file này chỉ chốt chỗ đặt.
 
-Test chạy được không cần Docker đặt `*Test` (Java) hay marker `unit` (Python). Test cần container (Testcontainers, DB hay broker thật) đặt `*IT` hay marker `integration`. Nhờ vậy `mvn test` và `pytest -m unit` xanh trên máy không có Docker.
+Test chạy được không cần Docker đặt `*Test` (Java) hay marker `unit` (Python). Test cần container (Testcontainers, DB hay broker thật) đặt `*IT` hay marker `integration`. `[Unverified]` Thiết kế kỳ vọng `mvn test` và `pytest -m unit` xanh trên máy không có Docker; chưa chạy trên máy như vậy.
 
 ## Java
 
-`[Unverified]` failsafe chưa chạy trong spike Maven của aip; đoạn pom dưới đây chỉ chạy thử trên reactor hai module tạm (Spring Boot 3.3.4, JDK 17), chưa chạy với Testcontainers. Đặt trong `<build>` của pom cha; Spring Boot parent đã quản version, project không kế thừa nó thì thêm `<version>`.
+`[Unverified]` failsafe chưa chạy trong spike Maven của aip; spike là một module và không có failsafe. Đoạn pom dưới đây chỉ chạy thử trên một reactor hai module tạm ngoài repo (Spring Boot 3.3.4, không kèm Testcontainers); người đọc không tái lập được từ spike. Đặt trong `<build>` của pom cha; Spring Boot parent đã quản version, project không kế thừa nó thì thêm `<version>`.
 
 <!-- block:J-POM -->
 ```xml
@@ -25,7 +25,7 @@ Test chạy được không cần Docker đặt `*Test` (Java) hay marker `unit`
 </plugins>
 ```
 
-`mvn test` chạy surefire (`*Test`); `mvn verify` chạy surefire rồi failsafe (`*IT`). `-pl <module> -am` build cả module phụ thuộc và chạy luôn test của chúng. Rule ArchUnit chạy ở surefire; lệnh ở hàng "Kiến trúc" đã chạy xanh `CrossCuttingArchitectureTest` trên spike.
+`mvn test` chạy surefire (`*Test`); `mvn verify` chạy surefire rồi failsafe (`*IT`). `-pl <module> -am` build cả module phụ thuộc và chạy luôn test của chúng. Rule ArchUnit chạy ở surefire; lệnh ở hàng "Kiến trúc" đã chạy trên spike (`CrossCuttingArchitectureTest`, 8 test xanh). `<includes>` thay danh sách mặc định của surefire nên chỉ `*Test.java` được chạy. Đổi `package` và `packages` của rule thành base package của project (`structure/rules/java-spring/README.md`).
 
 ### `onion-ddd`
 <!-- block:J-ONION -->
@@ -82,7 +82,7 @@ Test chạy được không cần Docker đặt `*Test` (Java) hay marker `unit`
 
 ## Python
 
-`[Unverified]` Máy dựng template không có Python: mọi dòng dưới đây chưa chạy. `tests/` phản chiếu `src/billing/`; đầu mỗi module test gán `pytestmark = pytest.mark.unit` (hay `integration`). `payment` là ví dụ adapter client ra, đổi theo adapter thật.
+`[Unverified]` Máy dựng template không có Python: mọi dòng dưới đây chưa chạy. `tests/` phản chiếu `src/billing/`; đầu mỗi module test gán `pytestmark = pytest.mark.unit` (hay `integration`). `payment` là ví dụ adapter client ra, đổi theo adapter thật. Skill `backend-testing` chạy unit bằng `pytest -m "not integration"`; marker `unit` ở đây chọn cùng tập khi mọi test không phải integration đều gắn `unit`. Python dùng `test_*.py` và marker thay cho hậu tố `*Test`/`*IT`.
 
 <!-- block:P-PYTEST -->
 ```toml
@@ -132,7 +132,7 @@ markers = [
 | Context toàn app | `tests/integration/billing/bootstrap/` (`TestClient(app)` với wiring thật) | `test_*.py`, marker `integration` | `pytest -m integration tests/integration/billing/bootstrap` |
 
 ### `clean`
-`[Inference]` Chưa có template `clean`: cây `src/billing/{entity,usecase,adapter,framework}` theo đề xuất, wiring đặt ở `framework`.
+`[Inference]` Chưa có template `clean`: cây `src/billing/{entity,usecase,adapter,framework}` theo đề xuất, wiring đặt ở `framework`. Adapter client ra và Web slice cùng thư mục `adapter/`, phân biệt bằng tên file.
 <!-- block:P-CLEAN -->
 | Loại test | Module / thư mục | Hậu tố | Lệnh chạy |
 |---|---|---|---|
