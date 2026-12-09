@@ -185,4 +185,82 @@ export default async function run({ ok, ctx }) {
     ok(/## Python\n[\s\S]*vi\.json[\s\S]*en\.json/.test(exc) && /## Python\n[\s\S]*\[Unverified\]/.test(exc), 'AC8.1: phần Python nêu vi.json, en.json và nhãn [Unverified]');
     ok(exc.trimEnd().split('\n').length <= 150, 'AC8.1: exceptions-i18n.md không quá 150 dòng');
   }
+
+  const layoutPath = [...CC, 'test-layout.md'];
+  ok(exists(...layoutPath), 'AC6.1: cross-cutting/test-layout.md tồn tại');
+  if (exists(...layoutPath)) {
+    const tl = read(...layoutPath);
+    const HEAD = '| Loại test | Module / thư mục | Hậu tố | Lệnh chạy |';
+    const LOAI = ['Unit lõi', 'Use case mock port', 'Adapter persistence', 'Adapter client ra', 'Web slice', 'Kiến trúc', 'Context toàn app'];
+    const ARCHS = [['ONION', 'onion-ddd'], ['HEXAGONAL', 'hexagonal-ddd'], ['CQRS', 'hexagonal-cqrs'], ['CLEAN', 'clean']];
+    const cells = (l) => l.split('|').slice(1, -1).map((c) => c.trim());
+    // Mỗi bảng: tiêu đề đúng chữ, dòng phân cách, đúng 7 hàng theo thứ tự LOAI, mỗi hàng đủ 4 ô không rỗng.
+    const body = (b, label) => {
+      const lines = b.split('\n').filter((l) => l.startsWith('|'));
+      const rows = lines.slice(2).map(cells);
+      const shape = lines[0]?.trim() === HEAD && /^\|[-| ]+\|$/.test(lines[1] ?? '') && rows.length === 7
+        && rows.every((r, i) => r.length === 4 && r.every((c) => c !== '') && r[0] === LOAI[i]);
+      ok(shape, `AC6.1: ${label} có tiêu đề "| Loại test |", 7 hàng đúng thứ tự, mỗi hàng đủ 4 ô`);
+      return shape ? rows : null;
+    };
+    const [javaPart = '', pyPart = ''] = tl.split(/^## Python$/m);
+
+    const JAVA_MOD = {
+      ONION: ['domain', 'application', 'infrastructure', 'infrastructure', 'infrastructure', 'bootstrap', 'bootstrap'],
+      HEXAGONAL: ['domain', 'application', 'infrastructure', 'infrastructure', 'web-api', 'bootstrap', 'bootstrap'],
+      CQRS: ['domain', 'application', 'infrastructure', 'infrastructure', 'web-api', 'bootstrap', 'bootstrap'],
+      CLEAN: ['entity', 'usecase', 'adapter', 'adapter', 'adapter', 'bootstrap', 'bootstrap'],
+    };
+    const JAVA_SUFFIX = ['*Test', '*Test', '*IT', '*Test', '*Test', '*Test', '*IT'];
+    const STD = ['unit/billing/domain', 'unit/billing/application', 'integration/billing/infrastructure/outbound/persistence',
+      'unit/billing/infrastructure/outbound/payment', 'unit/billing/infrastructure/inbound/web', null, 'integration/billing/bootstrap'];
+    const PY_PATH = { ONION: STD, HEXAGONAL: STD, CQRS: STD,
+      CLEAN: ['unit/billing/entity', 'unit/billing/usecase', 'integration/billing/adapter', 'unit/billing/adapter', 'unit/billing/adapter', null, 'integration/billing/framework'] };
+
+    for (const [id, arch] of ARCHS) {
+      ok(javaPart.includes(`### \`${arch}\``) && pyPart.includes(`### \`${arch}\``), `AC6.1: cả Java và Python có mục "### ${arch}"`);
+
+      const j = body(block(javaPart, `J-${id}`), `bảng Java ${arch}`);
+      if (j) {
+        const bad = j.flatMap((r, i) => {
+          const mod = r[1].match(/^`(billing-[a-z-]+)\/src\/test\/java\/com\/acme\/billing\//)?.[1];
+          const suffix = r[2].match(/^`(\*(?:Test|IT))`/)?.[1];
+          const cmd = i === 5 ? /-Dtest='\*ArchitectureTest'/.test(r[3])
+            : new RegExp(`^\`mvn ${suffix === '*IT' ? 'verify' : 'test'} -pl ${mod}( -am)?\``).test(r[3]);
+          return mod === `billing-${JAVA_MOD[id][i]}` && suffix === JAVA_SUFFIX[i] && cmd ? [] : [r[0]];
+        });
+        ok(bad.length === 0, `AC6.1: Java ${arch}: module, hậu tố (*IT cho persistence và context; *Test cho còn lại) và lệnh (verify cho *IT) khớp từng hàng (lệch: ${bad.join(', ') || 'không'})`);
+      }
+
+      const p = body(block(pyPart, `P-${id}`), `bảng Python ${arch}`);
+      if (p) {
+        const bad = p.flatMap((r, i) => {
+          const dir = PY_PATH[id][i];
+          if (dir === null) return /importlinter/.test(r[1]) && /không áp dụng/.test(r[2]) && /^`lint-imports`/.test(r[3]) ? [] : [r[0]];
+          const marker = dir.startsWith('unit/') ? 'unit' : 'integration';
+          return r[1].startsWith(`\`tests/${dir}/\``) && r[2].includes('`test_*.py`') && r[2].includes(`marker \`${marker}\``)
+            && r[3] === `\`pytest -m ${marker} tests/${dir}\`` ? [] : [r[0]];
+        });
+        ok(bad.length === 0, `AC6.1: Python ${arch}: thư mục tests/, marker unit|integration và lệnh pytest khớp từng hàng (lệch: ${bad.join(', ') || 'không'})`);
+      }
+    }
+
+    const pom = block(javaPart, 'J-POM');
+    const [sure = '', fail = ''] = pom.split('maven-failsafe-plugin');
+    ok(/surefire[\s\S]*\*\*\/\*Test\.java/.test(sure) && !sure.includes('IT.java'), 'AC6.2: pom đặt surefire chạy *Test và không chạy *IT');
+    ok(fail.includes('**/*IT.java') && fail.includes('<goal>integration-test</goal>') && fail.includes('<goal>verify</goal>'), 'AC6.2: pom đặt failsafe chạy *IT với goal integration-test và verify');
+    const pyCfg = block(pyPart, 'P-PYTEST');
+    ok(/addopts = "[^"]*--strict-markers/.test(pyCfg) && /"unit:/.test(pyCfg) && /"integration:/.test(pyCfg), 'AC6.2: cấu hình pytest khai marker unit, integration và --strict-markers');
+    for (const [id, text] of [['J-POM', pom], ['P-PYTEST', pyCfg]]) {
+      const n = codeLines(text);
+      ok(n > 0 && n <= 30, `AC6.1: khối ${id} có 1–30 dòng không rỗng (đếm được ${n})`);
+    }
+
+    // Điều chưa có file/chưa chạy phải mang nhãn ngay trong dòng nêu nó.
+    const unlabeled = tl.split('\n').filter((l) => /CleanArchitectureTest|clean\.importlinter/.test(l) && !/\[(Inference|Unverified)\]/.test(l));
+    ok(unlabeled.length === 0, `AC6.1: dòng nêu CleanArchitectureTest/clean.importlinter đều có [Inference] hoặc [Unverified] (thiếu nhãn ${unlabeled.length} dòng)`);
+    ok(/\[Unverified\][^\n]*failsafe/.test(javaPart) && /\[Unverified\]/.test(pyPart), 'AC6.1: failsafe (Java) và toàn phần Python có nhãn [Unverified]');
+    ok(/`backend-testing`/.test(tl) && !/docs\/requests|Task \d|chuẩn hoá template/.test(tl), 'AC6.3: trỏ skill backend-testing, không nêu request hay số task');
+    ok(tl.trimEnd().split('\n').length <= 150, 'AC6.1: test-layout.md không quá 150 dòng');
+  }
 }
