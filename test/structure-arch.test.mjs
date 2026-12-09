@@ -52,7 +52,7 @@ try {
   ok(aliasMissing.warnings.some((w) => w.includes('"infrastructure"')), 'AC9.3 hexagonal-clean-cqrs thiếu tầng vẫn bị cảnh báo theo bộ tầng hexagonal-cqrs');
 
   // AC9.3 arch lạ vẫn là lỗi, kể cả tên gần giống
-  for (const bad of ['hexagonal-clean', 'clean-cqrs', 'spaghetti', 'Clean', '']) {
+  for (const bad of ['hexagonal-clean', 'clean-cqrs', 'spaghetti', 'Clean', '', '__proto__', 'constructor', 'toString', ['hexagonal-clean-cqrs'], ['clean'], null, 5]) {
     ok(t.checkStructure(make(bad, CORE3)).errors.some((e) => e.startsWith('arch phải là')), `AC9.3 arch ${JSON.stringify(bad)} là lỗi`);
   }
 

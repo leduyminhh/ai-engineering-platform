@@ -36,7 +36,7 @@ export function checkStructure(s) {
   if (!s || typeof s !== 'object' || Array.isArray(s)) return { errors: ['structure.json phải là một object'], warnings };
   if (s.version !== 1) errors.push('version phải là 1');
   if (!STACKS.includes(s.stack)) errors.push(`stack phải là một trong ${STACKS.join('|')}`);
-  const alias = Object.hasOwn(ALIASES, s.arch) ? ALIASES[s.arch] : null;
+  const alias = typeof s.arch === 'string' && Object.hasOwn(ALIASES, s.arch) ? ALIASES[s.arch] : null;
   if (alias) warnings.push(`arch "${s.arch}" đã đổi tên thành ${alias}`);
   else if (!ARCHS.includes(s.arch)) errors.push(`arch phải là một trong ${ARCHS.join('|')}`);
   if (typeof s.basePackage !== 'string' || !PACKAGE_RE.test(s.basePackage)) errors.push('basePackage phải khớp [a-z][a-z0-9_]* nối bằng dấu chấm');
