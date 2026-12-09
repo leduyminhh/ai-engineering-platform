@@ -1,6 +1,6 @@
 # Thiết kế: Rule mapper, gate đặt đúng tầng/package và quy tắc tạo package (backend)
 - Ngày: 2026-12-09
-- Trạng thái: approved — người dùng duyệt design và chấp nhận đúng đề xuất ở cả 5 câu mở ngày 2026-12-09; chưa có plan, chưa code; code chỉ bắt đầu sau khi nhánh `claude/be-migrate-arch-1efd7e` merge
+- Trạng thái: approved — người dùng duyệt design và chấp nhận đúng đề xuất ở cả 5 câu mở ngày 2026-12-09; đã có plan và code trên nhánh `claude/be-placement-gate-b3d69d`, chờ G3
 - Requirement: không có
 
 ## Vấn đề và lý do
@@ -60,7 +60,7 @@ Chọn A vì B bỏ nửa câu hỏi 2 (đúng package), C vượt phạm vi.
 | M1 kiểu biên chỉ được khởi tạo từ mapper | `noClasses()` ngoài `..mapper..`, `..dto..`, `..entity..` `should().callConstructorWhere(` đích thuộc `..dto..`/`..entity..` `)`; lớp `*MapperImpl` do MapStruct sinh nằm cùng gói `mapper` nên qua `[Unverified]` (S1) | không diễn đạt được "ai khởi tạo"; thay bằng P-M1 |
 | P-M1 lõi không biết kiểu biên | đã có một phần qua `loiKhongPhuThuocAdapter`; thêm nếu thiếu | `forbidden`: `application`, `domain` không import `web`, `persistence` (mô-đun schema/row) |
 | M2 inbound không chạm outbound (Python) | Hexagonal/CQRS đã có `webKhongGoiThangInfrastructure`; Onion thêm theo gói `web` | `forbidden`/`independence` giữa `infrastructure.web` và `infrastructure.persistence`; hiện contract `layers` coi cả `infrastructure` là một tầng nên không bắt |
-| M3 mapper chỉ dịch | `noClasses()` trong `..mapper..` không phụ thuộc `..port.out..`, `..repository..`, `..service..` | `forbidden`: module `mapper` không import `application`/`domain` service, port |
+| M3 mapper chỉ dịch | `noClasses()` trong `..mapper..` không phụ thuộc `..port.out..`, `..repository..`, `..service..` | không có: `mapper.py` chưa có ở khung rỗng nên `forbidden` trỏ vào nó làm `lint-imports` báo module không tồn tại; review Trục 2 soát |
 | `mapperChiONgoai` (đã có) | giữ; sửa để chấp nhận `webapi` và `infrastructure` thống nhất ở cả ba kiểu | giữ |
 
 **Ngoại lệ của M1** (đọc từ template và từ báo cáo builder check; nằm ngay trong rule, kèm comment lý do): bên gọi là lớp có tên kết thúc `Mapper`/`MapperImpl` (gồm `RowMapper` phía đọc CQRS, J2) dù nằm ở gói nào; lớp ở `..advice..` (`@RestControllerAdvice` dựng error response); lớp ở `..read..` (adapter đọc CQRS dựng `*View` bằng SQL thuần, template không dùng MapStruct ở phía đọc). Ba ngoại lệ này là giả định từ template `[Unverified]` cho tới khi chạy fixture CQRS thật (AC1.1).
@@ -78,7 +78,7 @@ Giới hạn nói thẳng `[Inference]`: M1 chỉ thấy việc **khởi tạo**
 | Gate | Chạy khi | Lệnh | Mức | Chứng minh | Không chứng minh |
 |---|---|---|---|---|---|
 | G-A `check-placement` (mới) | cuối mỗi task BE trong vòng task; reviewer chạy lại; CI | `node tools/structure-tool.mjs check-placement project-knowledge/structure.json --root . --since <base>` (CI không có `--since`) | cứng: lỗi → exit 1 | file mới nằm ở package đã khai trong `structure.json`; file có hậu tố nhận diện nằm ở node cho phép loại đó (nếu node khai `holds`) | lớp có đúng nghiệp vụ; logic đặt đúng tầng |
-| G-B ArchUnit / import-linter | cùng chỗ với G-A; migrate G4; CI | `mvn test -Dtest=*ArchitectureTest` / `lint-imports` | cứng | hướng phụ thuộc, M1–M3 | file nằm đúng package con; Python inline copy |
+| G-B ArchUnit / import-linter | cùng chỗ với G-A; migrate G4; CI | `mvn test -Dtest=*ArchitectureTest -Dsurefire.failIfNoSpecifiedTests=false` / `lint-imports` | cứng | hướng phụ thuộc, M1–M3 | file nằm đúng package con; Python inline copy |
 | G-C diff của `structure.json` | G3, duyệt diff cả nhánh (người) | `git diff -- project-knowledge/structure.json` | cứng (người) | package mới là có chủ ý, kèm `role` giải thích | package đặt tên hợp lý hay chưa |
 | G-D review Trục 2 mới | review từng task và review cuối (`backend-reviewer`) | đọc diff theo bullet | mềm: proven → `major`, suspected → `minor` | chuyển đổi nằm ngoài mapper mà M1 không thấy; logic nghiệp vụ trong controller | không có tính tuyệt đối, theo `review-dimensions.md` |
 | G-E quét toàn bộ trong CI project đích | mỗi PR của project đích | G-A không `--since` + G-B | cứng, chỉ khi project bật | trạng thái cả cây | repo aip không chạy (không có JDK/Python trong `.github/`) |
@@ -87,7 +87,7 @@ Giới hạn nói thẳng `[Inference]`: M1 chỉ thấy việc **khởi tạo**
 
 **`check-placement` — đặc tả** (thêm vào `COMMANDS` của `structure-tool.mjs`, cùng kiểu mã thoát):
 - PL1 (lỗi): mọi thư mục **con** của package gốc có chứa file nguồn (`.java`/`.py`) phải ứng với một node trong `tree` (so khớp đường dẫn tương đối từ package gốc; node `kind: module` tính trong module). Thông báo: `LỖI <file>: package chưa khai trong structure.json`. Bỏ qua (D10): file nằm thẳng ở thư mục package gốc (`Application.java`, `main.py`); `package-info.java`, `__init__.py`, `__main__.py`; thư mục test (`src/test`, `tests`), `target`, `build`, `generated-sources`, `node_modules`, `.git`. Thư mục như `config`, `common` chưa khai vẫn là lỗi: khai vào `structure.json` là cách đúng.
-- Thư mục nguồn: Java tìm mọi `src/main/java/<basePackage đổi dấu chấm thành />` dưới `--root` (nhiều module Maven song song được); Python tìm `<root>/<đoạn đầu của basePackage>` hoặc `<root>/src/<đoạn đầu>`; không tìm thấy thư mục nào thì exit 2 kèm gợi ý cờ `--src <thư mục>` (lặp được).
+- Thư mục nguồn: Java tìm mọi `src/main/java/<basePackage đổi dấu chấm thành />` dưới `--root` (nhiều module Maven song song được); Python tìm `<root>/<basePackage>` hoặc `<root>/src/<basePackage>` (basePackage đầy đủ; thử đoạn đầu quét cả namespace và báo giả gói anh em); thư mục có tên bắt đầu bằng dấu chấm bị bỏ qua khi dò; không tìm thấy thư mục nào thì exit 2 kèm gợi ý cờ `--src <thư mục>` (lặp được).
 - PL2 (lỗi): node có `holds` (mảng tên loại) thì file có hậu tố nhận diện phải thuộc loại nằm trong `holds`. Bảng hậu tố cố định, nhỏ: Java `Mapper`/`MapperImpl` → `mapper`, `Controller` → `controller`, `Entity` → `entity`, `Repository` → `repository`, `Request`/`Response`/`Dto` → `dto`; Python `mapper.py` → `mapper`, `router.py` → `controller`. Node không có `holds` thì không kiểm PL2 (opt-in, project cũ không vỡ). Hậu tố ngoài bảng: không kiểm.
 - PL3 (cảnh báo): `limits.maxFilesPerPackage` do project khai; không có khoá thì không cảnh báo. Không đặt số mặc định vì chưa có số đo.
 - PL4 (cảnh báo, chỉ khi có `--since`): node có mặt trong `structure.json` hiện tại nhưng không có ở bản tại `<ref>` (`git show <ref>:<đường dẫn structure.json>`) mà thiếu `role` (package mới phải nói vì sao tồn tại). Bản tại `<ref>` không có `structure.json` thì bỏ PL4. Không `--since` thì không chạy PL4, để project cũ thiếu `role` hàng loạt không bị nhiễu.
