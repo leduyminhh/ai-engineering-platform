@@ -13,4 +13,17 @@ export default async function run({ ok, ctx }) {
   ok(['Chờ', 'Làm tiếp phần không phụ thuộc', 'Dừng'].every((k) => blockedRow.includes(k)),
     'AC2.2: ask-user.md có hàng "Việc bị chặn bởi điều kiện ngoài" với ba lựa chọn Chờ, Làm tiếp phần không phụ thuộc, Dừng');
   ok(g1Row.includes('Tiếp theo:'), 'AC2.2: hàng G1 nhắc tin nhắn sau "Duyệt" mang dòng `Tiếp theo:`');
+
+  const sectionOf = (text, heading) => {
+    const at = text.indexOf(`\n${heading}\n`);
+    if (at < 0) return '';
+    const rest = text.slice(at + 1);
+    const next = rest.indexOf('\n## ', heading.length);
+    return next < 0 ? rest : rest.slice(0, next);
+  };
+  const contract = sectionOf(read('core', 'principles', 'workflow-output-contract.md'), '## Result contract');
+  ok(contract.includes('Tiếp theo:') && contract.includes('next_actions'),
+    'AC3.1: contract mục "Result contract" nêu next_actions được chép thành dòng `Tiếp theo:`');
+  const recordSection = sectionOf(read('core', 'skills', 'plan-execution', 'references', 'finish.md'), '## Ghi nhận');
+  ok(recordSection.includes('Tiếp theo:'), 'AC3.2: finish.md mục "Ghi nhận" nêu dòng `Tiếp theo:` ở tin nhắn cuối');
 }
