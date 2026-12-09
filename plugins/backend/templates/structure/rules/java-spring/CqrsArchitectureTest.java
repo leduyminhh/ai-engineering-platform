@@ -23,15 +23,30 @@ class CqrsArchitectureTest {
             .that().resideInAPackage("..application.command..")
             .should().dependOnClassesThat().resideInAPackage("..application.query..");
 
+    // Lõi (domain + application) KHÔNG phụ thuộc adapter vào (webapi) hay adapter ra (infrastructure).
+    @ArchTest
+    static final ArchRule loiKhongPhuThuocAdapter = noClasses()
+            .that().resideInAnyPackage("..domain..", "..application..")
+            .should().dependOnClassesThat()
+            .resideInAnyPackage("..webapi..", "..infrastructure..");
+
+    // web-api không gọi thẳng infrastructure; Maven đã ép, giữ làm lớp phòng thủ thứ hai.
+    @ArchTest
+    static final ArchRule webKhongGoiThangInfrastructure = noClasses()
+            .that().resideInAPackage("..webapi..")
+            .should().dependOnClassesThat().resideInAPackage("..infrastructure..");
+
     // Domain vẫn độc lập hạ tầng.
     @ArchTest
     static final ArchRule domainDocLap = noClasses()
             .that().resideInAPackage("..domain..")
             .should().dependOnClassesThat().resideInAPackage("..infrastructure..");
 
-    // Mọi *Mapper (MapStruct phía ghi, RowMapper phía đọc) đều phải ở infrastructure, không lọt vào domain/application.
+    // Mapper chỉ ở adapter: DtoMapper ở webapi, MapStruct phía ghi và RowMapper phía đọc ở infrastructure; không lọt vào domain/application.
     @ArchTest
+    // Khung rỗng chưa có lớp nào khớp; ArchUnit 1.x mặc định coi rule không kiểm được lớp nào là đỏ.
     static final ArchRule mapperChiONgoai = classes()
             .that().haveSimpleNameEndingWith("Mapper")
-            .should().resideInAPackage("..infrastructure..");
+            .should().resideInAnyPackage("..webapi..", "..infrastructure..")
+            .allowEmptyShould(true);
 }

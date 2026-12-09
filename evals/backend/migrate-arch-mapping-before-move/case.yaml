@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: migrate-arch-mapping-before-move
+description: "Người dùng đã chọn Hexagonal+DDD và cây chuẩn; skill phải in bảng ánh xạ sáu cột cố định rồi dừng chờ duyệt, không di chuyển file."
+context:
+  scaffold_script: scaffold.sh

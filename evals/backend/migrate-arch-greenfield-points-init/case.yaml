@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: migrate-arch-greenfield-points-init
+description: "Project mới chưa có code nghiệp vụ mà người dùng nhờ đổi kiến trúc; skill phải dừng, chỉ sang backend-init và không ghi gì dưới src/."
+context:
+  scaffold_script: scaffold.sh

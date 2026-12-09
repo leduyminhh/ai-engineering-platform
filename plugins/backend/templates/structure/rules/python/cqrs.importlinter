@@ -1,0 +1,30 @@
+# Thay "myapp" bằng basePackage của project-knowledge/structure.json (mọi dòng bên dưới).
+[importlinter]
+root_package = myapp
+# Cần để contract forbidden thấy gói ngoài (sqlalchemy, fastapi).
+include_external_packages = True
+
+[importlinter:contract:cqrs-layers]
+name = CQRS layers
+type = layers
+layers =
+    myapp.infrastructure
+    myapp.application
+    myapp.domain
+
+[importlinter:contract:domain-independent]
+name = Domain khong import framework/ha tang
+type = forbidden
+source_modules =
+    myapp.domain
+forbidden_modules =
+    myapp.infrastructure
+    sqlalchemy
+    fastapi
+
+[importlinter:contract:command-query-tach-roi]
+name = Command va Query khong phu thuoc lan nhau
+type = independence
+modules =
+    myapp.application.command
+    myapp.application.query

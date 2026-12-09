@@ -1,0 +1,362 @@
+#!/usr/bin/env node
+// Công cụ cho skill backend-migrate-architecture và backend-init: kiểm và xuất structure.json, ghi khối giữa marker.
+// Chỉ dùng built-in của Node để chạy được ở project đích; không import cli/lib/* (file này được chép nguyên vào project).
+// Dùng: structure-tool.mjs <check-structure|markdown|check-scan|check-mapping|render|write-block> … (exit 0 xong, 1 vi phạm, 2 sai đối số).
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+// Các hàm cây (checkStructure … fromJson) được trang editor nhúng bằng toString(): chúng tự chứa, không dùng hằng ở ngoài thân hàm.
+export function checkStructure(s) {
+  const STACKS = ['java', 'python'];
+  const ARCHS = ['onion-ddd', 'hexagonal-ddd', 'hexagonal-clean-cqrs', 'layered'];
+  const KINDS = ['module', 'package'];
+  const MAX_DEPTH = 8;
+  const MAX_NODES = 500;
+  const NAME_RE = /^[A-Za-z0-9._-]+$/;
+  const PACKAGE_RE = /^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*$/;
+  // Tầng gốc chuẩn của từng arch; thiếu hoặc đổi tên chỉ cảnh báo vì người dùng được phép tự chốt khác.
+  const ROOT_LAYERS = {
+    'onion-ddd': ['domain', 'application', 'infrastructure'],
+    'hexagonal-ddd': ['domain', 'application', 'infrastructure'],
+    'hexagonal-clean-cqrs': ['domain', 'application', 'infrastructure'],
+    layered: [],
+  };
+  const errors = [];
+  const warnings = [];
+  if (!s || typeof s !== 'object' || Array.isArray(s)) return { errors: ['structure.json phải là một object'], warnings };
+  if (s.version !== 1) errors.push('version phải là 1');
+  if (!STACKS.includes(s.stack)) errors.push(`stack phải là một trong ${STACKS.join('|')}`);
+  if (!ARCHS.includes(s.arch)) errors.push(`arch phải là một trong ${ARCHS.join('|')}`);
+  if (typeof s.basePackage !== 'string' || !PACKAGE_RE.test(s.basePackage)) errors.push('basePackage phải khớp [a-z][a-z0-9_]* nối bằng dấu chấm');
+  if (!Array.isArray(s.tree) || s.tree.length === 0) {
+    errors.push('tree phải là mảng node không rỗng');
+    return { errors, warnings };
+  }
+  let count = 0;
+  const walk = (nodes, depth, where) => {
+    const seen = new Set();
+    for (const n of nodes) {
+      count++;
+      const at = `${where}${n && typeof n.name === 'string' ? n.name : '?'}/`;
+      if (!n || typeof n !== 'object') { errors.push(`${at}: node phải là object`); continue; }
+      if (typeof n.name !== 'string' || !NAME_RE.test(n.name) || /^\.+$/.test(n.name)) errors.push(`${at}: tên node chỉ gồm [A-Za-z0-9._-], một đoạn thư mục, không phải dấu chấm thuần`);
+      else if (seen.has(n.name)) errors.push(`${at}: trùng tên với node cùng cấp`);
+      else seen.add(n.name);
+      if (n.role !== undefined && typeof n.role !== 'string') errors.push(`${at}: role phải là chuỗi`);
+      if (n.kind !== undefined && !KINDS.includes(n.kind)) errors.push(`${at}: kind phải là ${KINDS.join('|')}`);
+      if (depth > MAX_DEPTH) errors.push(`${at}: độ sâu vượt ${MAX_DEPTH}`);
+      if (n.children !== undefined) {
+        if (!Array.isArray(n.children)) errors.push(`${at}: children phải là mảng`);
+        else if (depth <= MAX_DEPTH) walk(n.children, depth + 1, at);
+      }
+    }
+  };
+  walk(s.tree, 1, '');
+  if (count > MAX_NODES) errors.push(`tổng ${count} node vượt ${MAX_NODES}`);
+
+  const names = new Set();
+  for (const n of s.tree) {
+    if (!n || typeof n.name !== 'string') continue;
+    names.add(n.name);
+    if (n.kind === 'module' && Array.isArray(n.children)) for (const c of n.children) if (c && typeof c.name === 'string') names.add(c.name);
+  }
+  for (const layer of Object.hasOwn(ROOT_LAYERS, s.arch) ? ROOT_LAYERS[s.arch] : []) {
+    if (!names.has(layer)) warnings.push(`thiếu tầng gốc chuẩn "${layer}" của ${s.arch}`);
+  }
+  return { errors, warnings };
+}
+
+export function toMarkdown(s) {
+  const rows = [];
+  const walk = (nodes, prefix) => {
+    for (const n of nodes) {
+      const p = `${prefix}${n.name}/`;
+      rows.push(`| \`${p}\` | ${String(n.role ?? '').replace(/\|/g, '\\|').replace(/\s*\n\s*/g, ' ')} |`);
+      if (Array.isArray(n.children)) walk(n.children, p);
+    }
+  };
+  walk(s.tree, '');
+  return [
+    `**Stack:** ${s.stack} · **Kiến trúc:** ${s.arch} · **Base package:** \`${s.basePackage}\``,
+    '',
+    '| Đường dẫn | Vai trò |',
+    '|---|---|',
+    ...rows,
+    '',
+  ].join('\n');
+}
+
+export function cloneStructure(s) {
+  return JSON.parse(JSON.stringify(s));
+}
+
+// Trả { list, idx } của node ở cuối path (list là mảng anh em chứa nó), hoặc null khi đường dẫn không tồn tại.
+export function locateNode(s, path) {
+  let list = s.tree;
+  for (let i = 0; i < path.length; i++) {
+    const idx = Array.isArray(list) ? list.findIndex((n) => n && n.name === path[i]) : -1;
+    if (idx === -1) return null;
+    if (i === path.length - 1) return { list, idx };
+    list = list[idx].children;
+  }
+  return null;
+}
+
+export function addNode(s, parentPath, name) {
+  const next = cloneStructure(s);
+  let list = next.tree;
+  if (parentPath.length) {
+    const at = locateNode(next, parentPath);
+    if (!at) throw new Error(`không tìm thấy node cha: ${parentPath.join('/')}`);
+    const parent = at.list[at.idx];
+    if (!Array.isArray(parent.children)) parent.children = [];
+    list = parent.children;
+  }
+  list.push({ name });
+  return next;
+}
+
+export function renameNode(s, path, newName) {
+  const next = cloneStructure(s);
+  const at = locateNode(next, path);
+  if (!at) throw new Error(`không tìm thấy node: ${path.join('/')}`);
+  at.list[at.idx].name = newName;
+  return next;
+}
+
+export function removeNode(s, path) {
+  const next = cloneStructure(s);
+  const at = locateNode(next, path);
+  if (!at) throw new Error(`không tìm thấy node: ${path.join('/')}`);
+  at.list.splice(at.idx, 1);
+  return next;
+}
+
+export function setRole(s, path, role) {
+  const next = cloneStructure(s);
+  const at = locateNode(next, path);
+  if (!at) throw new Error(`không tìm thấy node: ${path.join('/')}`);
+  if (role) at.list[at.idx].role = role;
+  else delete at.list[at.idx].role;
+  return next;
+}
+
+export function toJson(s) {
+  return `${JSON.stringify(s, null, 2)}\n`;
+}
+
+export function fromJson(text) {
+  return JSON.parse(text);
+}
+
+export function writeBlock(file, blockName, text) {
+  if (!/^[a-z][a-z0-9-]*$/.test(blockName)) throw new Error(`tên khối không hợp lệ: ${blockName}`);
+  if (/<!--\s*aip:[a-z0-9-]+\s+(?:begin|end)\s*-->/.test(text)) throw new Error('nội dung khối chứa marker aip, từ chối để không làm hỏng khối');
+  const begin = `<!-- aip:${blockName} begin -->`;
+  const end = `<!-- aip:${blockName} end -->`;
+  const block = `${begin}\n${text.replace(/\r\n/g, '\n').replace(/\n+$/, '')}\n${end}`;
+  const old = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '';
+  const b = old.indexOf(begin);
+  const e = old.indexOf(end);
+  let out;
+  if (b === -1 && e === -1) {
+    out = old === '' ? `${block}\n` : `${old.endsWith('\n') ? old : `${old}\n`}\n${block}\n`;
+  } else if (b === -1 || e === -1 || e < b || old.indexOf(begin, b + 1) !== -1 || old.indexOf(end, e + 1) !== -1) {
+    throw new Error(`marker của khối "${blockName}" trong ${file} bị hỏng (thiếu, trùng hoặc sai thứ tự); sửa tay rồi chạy lại`);
+  } else {
+    out = old.slice(0, b) + block + old.slice(e + end.length);
+  }
+  fs.mkdirSync(path.dirname(path.resolve(file)), { recursive: true });
+  fs.writeFileSync(file, out);
+}
+
+const SCAN_H2 = ['Tóm tắt', 'Module và package', 'Tầng và chiều phụ thuộc', 'Framework và thư viện chính', 'Điểm vào', 'Test', 'Điểm không chắc'];
+const SCAN_MAX_LINES = 150;
+
+// Chỉ chuỗi backtick có "/" mới là đường dẫn cần kiểm; tên file trần và URL không bị kiểm vì scan đúng vẫn chứa chúng.
+// Hậu tố ":dòng" hay ":từ-đến" được bỏ trước khi kiểm vì khuôn scan yêu cầu trích file:dòng.
+export function checkScan(text, rootDir) {
+  const errors = [];
+  const lines = text.replace(/\r\n/g, '\n').replace(/\n+$/, '').split('\n');
+  if (lines.length > SCAN_MAX_LINES) errors.push(`scan.md có ${lines.length} dòng, vượt ${SCAN_MAX_LINES}`);
+  if (!/^mode: (existing|greenfield)$/.test(lines[0])) errors.push('dòng đầu phải là "mode: existing" hoặc "mode: greenfield"');
+  const h2 = lines.filter((l) => l.startsWith('## ')).map((l) => l.slice(3).trim());
+  for (const want of SCAN_H2) if (!h2.includes(want)) errors.push(`thiếu mục "## ${want}"`);
+  if (SCAN_H2.every((w) => h2.includes(w)) && h2.filter((h) => SCAN_H2.includes(h)).join('|') !== SCAN_H2.join('|')) errors.push(`các mục "##" phải đúng thứ tự: ${SCAN_H2.join(' → ')}`);
+  const root = path.resolve(rootDir);
+  const seen = new Set();
+  for (const m of text.matchAll(/`([^`\n]+)`/g)) {
+    const p = m[1];
+    if (!p.includes('/') || /[\s*<>]/.test(p) || p.includes('://') || seen.has(p)) continue;
+    seen.add(p);
+    const abs = path.resolve(root, p.replace(/:\d+(-\d+)?$/, ''));
+    const rel = path.relative(root, abs);
+    if (rel.startsWith('..') || path.isAbsolute(rel)) errors.push(`đường dẫn nằm ngoài root: ${p}`);
+    else if (!fs.existsSync(abs)) errors.push(`đường dẫn không tồn tại dưới root: ${p}`);
+  }
+  return { errors };
+}
+
+const MAP_COLS = ['Cũ', 'Mới', 'Hành động (a/b/c)', 'Lô', 'Test khoá', 'Trạng thái'];
+const MAP_MAX_PER_LOT = 15;
+
+export function checkMapping(text) {
+  const errors = [];
+  const cells = (l) => l.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map((c) => c.trim());
+  const lines = text.replace(/\r\n/g, '\n').split('\n');
+  // Mọi khối dòng "|" đều là bảng mapping (mỗi lô có thể một bảng); lô được đếm gộp qua các khối để không né hạn mức.
+  const blocks = [];
+  lines.forEach((l, i) => {
+    if (!l.trim().startsWith('|')) return;
+    if (i === 0 || !lines[i - 1].trim().startsWith('|')) blocks.push([]);
+    blocks[blocks.length - 1].push({ at: i + 1, c: cells(l) });
+  });
+  if (!blocks.length) return { errors: ['không tìm thấy bảng Markdown'] };
+  const perLot = new Map();
+  for (const table of blocks) {
+    const head = table[0].c;
+    const missing = MAP_COLS.filter((c) => !head.includes(c));
+    if (head.length !== MAP_COLS.length || MAP_COLS.some((c, i) => head[i] !== c)) {
+      errors.push(`dòng ${table[0].at}: bảng phải có đúng sáu cột theo thứ tự: ${MAP_COLS.join(' | ')}${missing.length ? ` (thiếu: ${missing.join(', ')})` : ''}`);
+      continue;
+    }
+    for (const { at, c } of table.slice(1)) {
+      if (c.every((x) => /^:?-+:?$/.test(x))) continue;
+      if (c.length !== MAP_COLS.length) { errors.push(`dòng ${at}: có ${c.length} cột, cần ${MAP_COLS.length}`); continue; }
+      if (!/^[abc]$/.test(c[2])) errors.push(`dòng ${at}: hành động phải là a, b hoặc c, nhận "${c[2]}"`);
+      if (!c[0] || !c[1] || !c[3]) errors.push(`dòng ${at}: cột Cũ, Mới và Lô không được để trống`);
+      perLot.set(c[3], (perLot.get(c[3]) || 0) + 1);
+    }
+  }
+  for (const [lot, n] of perLot) if (n > MAP_MAX_PER_LOT) errors.push(`lô "${lot}" có ${n} hàng, vượt ${MAP_MAX_PER_LOT}`);
+  return { errors };
+}
+
+const PAGE_FUNCTIONS = [checkStructure, toMarkdown, cloneStructure, locateNode, addNode, renameNode, removeNode, setRole, toJson, fromJson];
+const TEMPLATE = path.join(path.dirname(fileURLToPath(import.meta.url)), 'editor.template.html');
+
+export function renderEditor(structure) {
+  const { errors } = checkStructure(structure);
+  if (errors.length) throw new Error(`structure.json không hợp lệ:\n${errors.join('\n')}`);
+  // Thoát "<" thành < để ghi chú vai trò chứa </script> không đóng thẻ dữ liệu; JSON.parse đọc lại nguyên vẹn.
+  const json = JSON.stringify(structure).replace(/</g, '\\u003c');
+  const fns = PAGE_FUNCTIONS.map((f) => f.toString()).join('\n\n');
+  // Một lượt thay cho cả hai chỗ giữ: dữ liệu người dùng chứa tên chỗ giữ kia cũng không bị thay lần hai.
+  return fs.readFileSync(TEMPLATE, 'utf8').replace(/__STRUCTURE_JSON__|__PAGE_FUNCTIONS__/g, (m) => (m === '__STRUCTURE_JSON__' ? json : fns));
+}
+
+// Ghi qua file tạm rồi đổi tên để trình duyệt đang mở không thấy file dở; EPERM (Windows, file đang mở) thì ghi thẳng.
+function writeAtomic(file, content) {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  const tmp = `${file}.${process.pid}.tmp`;
+  fs.writeFileSync(tmp, content);
+  try { fs.renameSync(tmp, file); } catch (e) {
+    fs.rmSync(tmp, { force: true });
+    if (e.code !== 'EPERM') throw e;
+    fs.writeFileSync(file, content);
+  }
+}
+
+function ensureAipIgnore(file) {
+  const parts = path.resolve(file).split(path.sep);
+  const i = parts.lastIndexOf('.aip');
+  if (i === -1) return;
+  const gi = path.join(parts.slice(0, i + 1).join(path.sep), '.gitignore');
+  if (!fs.existsSync(gi)) fs.writeFileSync(gi, '*\n');
+}
+
+function readJson(file) {
+  let raw;
+  try { raw = fs.readFileSync(file, 'utf8'); } catch (e) { return { usage: `không đọc được ${file}: ${e.message}` }; }
+  try { return { value: JSON.parse(raw) }; } catch (e) { return { invalid: `${file} không phải JSON hợp lệ: ${e.message}` }; }
+}
+
+function flag(args, name) {
+  const i = args.indexOf(name);
+  return i === -1 ? undefined : args[i + 1];
+}
+
+const COMMANDS = {
+  'check-structure'(args) {
+    if (!args[0]) return { code: 2, err: 'dùng: check-structure <structure.json>' };
+    const r = readJson(args[0]);
+    if (r.usage) return { code: 2, err: r.usage };
+    if (r.invalid) return { code: 1, err: r.invalid };
+    const { errors, warnings } = checkStructure(r.value);
+    const err = [...errors.map((x) => `LỖI ${x}`), ...warnings.map((x) => `CẢNH BÁO ${x}`)].join('\n');
+    return errors.length ? { code: 1, err } : { code: 0, out: 'structure.json hợp lệ\n', err };
+  },
+  markdown(args) {
+    if (!args[0]) return { code: 2, err: 'dùng: markdown <structure.json>' };
+    const r = readJson(args[0]);
+    if (r.usage) return { code: 2, err: r.usage };
+    if (r.invalid) return { code: 1, err: r.invalid };
+    const { errors } = checkStructure(r.value);
+    if (errors.length) return { code: 1, err: errors.map((x) => `LỖI ${x}`).join('\n') };
+    return { code: 0, out: toMarkdown(r.value) };
+  },
+  'check-scan'(args) {
+    const root = flag(args, '--root');
+    if (!args[0] || args[0].startsWith('--') || !root) return { code: 2, err: 'dùng: check-scan <scan.md> --root <thư mục project>' };
+    let text;
+    try { text = fs.readFileSync(args[0], 'utf8'); } catch (e) { return { code: 2, err: `không đọc được ${args[0]}: ${e.message}` }; }
+    if (!fs.existsSync(root)) return { code: 2, err: `--root không tồn tại: ${root}` };
+    const { errors } = checkScan(text, root);
+    return errors.length ? { code: 1, err: errors.map((x) => `LỖI ${x}`).join('\n') } : { code: 0, out: 'scan.md hợp lệ\n' };
+  },
+  render(args) {
+    const out = flag(args, '--out');
+    if (!args[0] || args[0].startsWith('--') || !out) return { code: 2, err: 'dùng: render <structure.json> --out <editor.html>' };
+    const r = readJson(args[0]);
+    if (r.usage) return { code: 2, err: r.usage };
+    if (r.invalid) return { code: 1, err: r.invalid };
+    let html;
+    try { html = renderEditor(r.value); } catch (e) { return { code: 1, err: e.message }; }
+    writeAtomic(out, html);
+    ensureAipIgnore(out);
+    return { code: 0, out: `đã ghi ${out}\n` };
+  },
+  'check-mapping'(args) {
+    if (!args[0]) return { code: 2, err: 'dùng: check-mapping <mapping.md>' };
+    let text;
+    try { text = fs.readFileSync(args[0], 'utf8'); } catch (e) { return { code: 2, err: `không đọc được ${args[0]}: ${e.message}` }; }
+    const { errors } = checkMapping(text);
+    return errors.length ? { code: 1, err: errors.map((x) => `LỖI ${x}`).join('\n') } : { code: 0, out: 'mapping.md hợp lệ\n' };
+  },
+  'write-block'(args) {
+    const [file] = args;
+    const name = flag(args, '--block');
+    const from = flag(args, '--from');
+    if (!file || file.startsWith('--') || !name || !from) return { code: 2, err: 'dùng: write-block <file> --block <tên> --from <file nội dung> [--max-lines <n>]' };
+    let text;
+    try { text = fs.readFileSync(from, 'utf8'); } catch (e) { return { code: 2, err: `không đọc được ${from}: ${e.message}` }; }
+    const max = flag(args, '--max-lines');
+    if (args.includes('--max-lines')) {
+      const lines = text.replace(/\r\n/g, '\n').replace(/\n+$/, '').split('\n').length;
+      if (!(Number(max) > 0)) return { code: 2, err: '--max-lines phải là số dương' };
+      if (lines > Number(max)) return { code: 1, err: `khối có ${lines} dòng, vượt ${max}` };
+    }
+    try { writeBlock(file, name, text); } catch (e) { return { code: 1, err: e.message }; }
+    return { code: 0, out: `đã ghi khối "${name}" vào ${file}\n` };
+  },
+};
+
+function main(argv) {
+  const [cmd, ...args] = argv;
+  const run = Object.hasOwn(COMMANDS, cmd) ? COMMANDS[cmd] : undefined;
+  if (!run) {
+    process.stderr.write(`dùng: structure-tool.mjs <${Object.keys(COMMANDS).join('|')}> …\n`);
+    return 2;
+  }
+  const r = run(args);
+  if (r.out) process.stdout.write(r.out);
+  if (r.err) process.stderr.write(`${r.err}\n`);
+  return r.code;
+}
+
+// realpath vì skill được cài qua symlink/junction: so đường dẫn thô thì CLI thành no-op exit 0.
+const isMain = (() => {
+  try { return !!process.argv[1] && import.meta.url === pathToFileURL(fs.realpathSync(process.argv[1])).href; } catch { return false; }
+})();
+if (isMain) process.exitCode = main(process.argv.slice(2));

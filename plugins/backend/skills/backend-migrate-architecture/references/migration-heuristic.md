@@ -23,7 +23,9 @@ với mục "Vai trò & ranh giới từng module" của đúng `architecture/<s
 chọn để lấy **CHÍNH XÁC tên thư mục/module** — tên khác nhau giữa Onion/Hexagonal/CQRS và giữa
 Java/Python (vd `domain/service` vs `domain/services`, `application/port/out` vs
 `application/ports`). Ánh xạ đi từ tầng cấp 1 (domain/application/infrastructure/bootstrap)
-**xuống tới khái niệm cụ thể bên trong** — dừng ở tầng cấp 1 là CHƯA đủ.
+**xuống tới khái niệm cụ thể bên trong** — dừng ở tầng cấp 1 là CHƯA đủ. Đích cuối cùng là cây
+người dùng đã chốt ở `project-knowledge/structure.json` (bản nháp `.aip/structure/draft.json` trước bước 6):
+cột `Mới` của `mapping.md` lấy từ đó, bảng dưới chỉ gợi ý khi cây còn thiếu node.
 
 ### B1. Domain (tầng lõi) — gói theo AGGREGATE trước, rồi theo khái niệm
 

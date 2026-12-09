@@ -1,0 +1,214 @@
+#!/usr/bin/env node
+// Test cho structure-tool.mjs (shared asset plugins/backend/templates/structure): kiểm structure.json, xuất Markdown,
+// ghi khối giữa marker, kiểm scan.md và mapping.md, render trang HTML, thao tác cây. Fixture là chuỗi/thư mục tạm.
+// Chạy: node test/structure-tool.test.mjs
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import vm from 'node:vm';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const SCRIPT = path.join(ROOT, 'plugins', 'backend', 'templates', 'structure', 'structure-tool.mjs');
+let pass = 0;
+const fails = [];
+const ok = (c, m) => { if (c) pass++; else fails.push(m); };
+
+let t;
+try {
+  t = await import(pathToFileURL(SCRIPT).href);
+} catch (e) {
+  console.error(`FAIL: không nạp được ${SCRIPT}: ${e.message}`);
+  process.exit(1);
+}
+
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'structure-tool-'));
+const cli = (...args) => spawnSync(process.execPath, [SCRIPT, ...args], { encoding: 'utf8' });
+const wr = (name, text) => { const p = path.join(tmp, name); fs.writeFileSync(p, text); return p; };
+
+const good = () => ({
+  version: 1,
+  stack: 'java',
+  arch: 'onion-ddd',
+  basePackage: 'com.acme.billing',
+  tree: [
+    { name: 'domain', role: 'Mô hình nghiệp vụ', children: [{ name: 'model', role: 'Aggregate' }] },
+    { name: 'application', role: 'Use case' },
+    { name: 'infrastructure', role: 'Adapter' },
+  ],
+});
+const withNode = (name) => { const s = good(); s.tree[1].children = [{ name, role: 'x' }]; return s; };
+
+try {
+  // AC4.4 check-structure chấp nhận JSON hợp lệ
+  ok(t.checkStructure(good()).errors.length === 0, 'AC4.4 check-structure chấp nhận JSON hợp lệ');
+  ok(cli('check-structure', wr('good.json', JSON.stringify(good()))).status === 0, 'AC4.4 lệnh check-structure exit 0 với JSON hợp lệ');
+
+  // AC4.4 check-structure từ chối tên node nguy hiểm (tham số hoá)
+  for (const bad of ['..', '.', 'a/b', 'a\\b', 'a b', 'tên', '']) {
+    ok(t.checkStructure(withNode(bad)).errors.length > 0, `AC4.4 check-structure từ chối tên node ${JSON.stringify(bad)}`);
+  }
+  let deep = { name: 'n0', role: 'x' };
+  const root = deep;
+  for (let i = 1; i <= 8; i++) { const c = { name: `n${i}`, role: 'x' }; deep.children = [c]; deep = c; }
+  const deepStruct = good(); deepStruct.tree = [root]; // độ sâu 9
+  ok(t.checkStructure(deepStruct).errors.length > 0, 'AC4.4 check-structure từ chối độ sâu 9');
+  const wide = good(); wide.tree = [{ name: 'domain', role: 'x', children: Array.from({ length: 501 }, (_, i) => ({ name: `p${i}`, role: 'x' })) }];
+  ok(t.checkStructure(wide).errors.length > 0, 'AC4.4 check-structure từ chối quá 500 node');
+  const badEnum = good(); badEnum.arch = 'spaghetti';
+  ok(t.checkStructure(badEnum).errors.length > 0, 'AC4.4 check-structure từ chối arch ngoài tập');
+  const badPkg = good(); badPkg.basePackage = 'Com..Acme';
+  ok(t.checkStructure(badPkg).errors.length > 0, 'AC4.4 check-structure từ chối basePackage sai khuôn');
+  ok(cli('check-structure', wr('bad.json', JSON.stringify(withNode('..')))).status === 1, 'AC4.4 lệnh check-structure exit 1 với tên node nguy hiểm');
+  ok(cli('check-structure').status === 2, 'AC4.4 check-structure thiếu đối số exit 2');
+
+  // Cảnh báo (không chặn) khi thiếu tầng gốc chuẩn của arch
+  const noDomain = good(); noDomain.tree = noDomain.tree.filter((n) => n.name !== 'domain');
+  const w = t.checkStructure(noDomain);
+  ok(w.errors.length === 0 && w.warnings.some((x) => x.includes('domain')), 'check-structure cảnh báo (không chặn) khi thiếu tầng gốc chuẩn của arch');
+
+  // AC4.4 chạy qua symlink/junction (cách cài mặc định) vẫn kiểm thật, không exit 0 im lặng
+  const link = path.join(tmp, 'linked');
+  let linked = true;
+  try { fs.symlinkSync(path.dirname(SCRIPT), link, 'junction'); } catch { linked = false; }
+  if (linked) {
+    const viaLink = spawnSync(process.execPath, [path.join(link, 'structure-tool.mjs'), 'check-structure', wr('bad2.json', '{"version":1}')], { encoding: 'utf8' });
+    ok(viaLink.status === 1, 'AC4.4 check-structure chạy qua junction/symlink vẫn exit 1 với JSON sai');
+  }
+
+  // AC4.3 toMarkdown chứa đường dẫn mọi node
+  const md = t.toMarkdown(good());
+  for (const p of ['domain/', 'domain/model/', 'application/', 'infrastructure/']) ok(md.includes(p), `AC4.3 toMarkdown chứa đường dẫn ${p}`);
+  ok(md.includes('Aggregate'), 'AC4.3 toMarkdown chứa ghi chú vai trò');
+  const mdCli = cli('markdown', wr('good2.json', JSON.stringify(good())));
+  ok(mdCli.status === 0 && mdCli.stdout === md, 'AC4.3 lệnh markdown in đúng toMarkdown');
+
+  // AC3.3 write-block idempotent
+  const fx = path.join(tmp, 'CLAUDE.md');
+  fs.writeFileSync(fx, '# Dự án\n\nNội dung cũ.\n');
+  t.writeBlock(fx, 'structure', 'dòng một\ndòng hai');
+  const once = fs.readFileSync(fx, 'utf8');
+  t.writeBlock(fx, 'structure', 'dòng một\ndòng hai');
+  ok(fs.readFileSync(fx, 'utf8') === once, 'AC3.3 write-block idempotent (chạy hai lần, file không đổi)');
+  ok(once.startsWith('# Dự án\n\nNội dung cũ.\n') && once.includes('<!-- aip:structure begin -->') && once.includes('<!-- aip:structure end -->'), 'AC3.3 write-block thêm khối cuối file, giữ nguyên nội dung ngoài marker');
+  t.writeBlock(fx, 'structure', 'đổi');
+  const changed = fs.readFileSync(fx, 'utf8');
+  ok(changed.includes('đổi') && !changed.includes('dòng hai') && changed.startsWith('# Dự án\n\nNội dung cũ.\n'), 'AC3.3 write-block thay nội dung trong marker, ngoài marker giữ nguyên');
+  const fresh = path.join(tmp, 'sub', 'source-structure.md');
+  t.writeBlock(fresh, 'structure', 'mới');
+  ok(fs.existsSync(fresh) && fs.readFileSync(fresh, 'utf8').includes('mới'), 'AC3.3 write-block tạo file chưa tồn tại');
+  const broken = wr('broken.md', 'a\n<!-- aip:structure begin -->\nb\n');
+  ok(!fs.readFileSync(broken, 'utf8').includes('end') && (() => { try { t.writeBlock(broken, 'structure', 'x'); return false; } catch { return true; } })(), 'AC3.3 write-block từ chối marker hỏng (thiếu end)');
+  const src = wr('block.txt', 'từ file');
+  const target = path.join(tmp, 'cli-target.md');
+  ok(cli('write-block', target, '--block', 'structure', '--from', src).status === 0 && fs.readFileSync(target, 'utf8').includes('từ file'), 'AC3.3 lệnh write-block exit 0 và ghi khối');
+  ok(cli('write-block', target, '--block', 'structure', '--from', wr('long.txt', '1\n2\n3\n4\n5\n6\n7\n8\n9\n'), '--max-lines', '8').status === 1, 'AC3.3 write-block --max-lines từ chối khối vượt giới hạn');
+
+  const noValue = path.join(tmp, 'no-value.md');
+  ok(cli('write-block', noValue, '--block', 'structure', '--from', wr('long2.txt', '1\n2\n3\n4\n5\n6\n7\n8\n9\n'), '--max-lines').status === 2 && !fs.existsSync(noValue), 'AC3.3 write-block --max-lines thiếu giá trị exit 2, không ghi file');
+  ok((() => { try { t.writeBlock(path.join(tmp, 'marker.md'), 'structure', 'x\n<!-- aip:structure end -->'); return false; } catch { return true; } })() && !fs.existsSync(path.join(tmp, 'marker.md')), 'write-block từ chối nội dung chứa marker aip, không ghi file');
+  ok(['constructor', '__proto__', 'toString'].every((k) => !cli('check-structure', wr('proto.json', JSON.stringify({ ...good(), arch: k }))).stderr.includes('TypeError')), 'check-structure: arch là khoá prototype báo lỗi bình thường, không văng TypeError');
+
+  // AC1.2 check-scan
+  const proj = path.join(tmp, 'proj');
+  fs.mkdirSync(path.join(proj, 'src', 'billing'), { recursive: true });
+  fs.writeFileSync(path.join(proj, 'src', 'billing', 'routes.py'), '');
+  const H2 = ['Tóm tắt', 'Module và package', 'Tầng và chiều phụ thuộc', 'Framework và thư viện chính', 'Điểm vào', 'Test', 'Điểm không chắc'];
+  const scan = ({ mode = 'mode: existing', h2 = H2, extra = '' } = {}) => [mode, '', ...h2.flatMap((h) => [`## ${h}`, `nội dung ${extra}`, ''])].join('\n');
+  const scanFile = (text) => wr('scan.md', text);
+  ok(t.checkScan(scan({ extra: '`src/billing/routes.py` và `routes.py`' }), proj).errors.length === 0, 'AC1.2 check-scan chấp nhận scan hợp lệ (tên file trần không bị kiểm)');
+  ok(cli('check-scan', scanFile(scan({ extra: '`src/billing/`' })), '--root', proj).status === 0, 'AC1.2 lệnh check-scan exit 0 với scan hợp lệ');
+  ok(cli('check-scan', scanFile(scan({ extra: '`src/billing/routes.py:12` và `src/billing/routes.py:12-15`' })), '--root', proj).status === 0, 'AC1.2 check-scan chấp nhận hậu tố :dòng sau đường dẫn có thật (khuôn yêu cầu file:dòng)');
+  ok(cli('check-scan', scanFile(scan({ extra: '`src/ghost/Nothing.java:12`' })), '--root', proj).status === 1, 'AC1.2 check-scan vẫn báo đường dẫn giả khi có hậu tố :dòng');
+  ok(cli('check-scan', scanFile(scan({ mode: 'mode: greenfield' })), '--root', proj).status === 0, 'AC1.2 check-scan chấp nhận mode: greenfield');
+  ok(cli('check-scan', scanFile(scan({ h2: H2.filter((h) => h !== 'Test') })), '--root', proj).status === 1, 'AC1.2 check-scan thiếu H2 exit 1');
+  ok(cli('check-scan', scanFile(scan({ h2: [...H2.slice(1), H2[0]] })), '--root', proj).status === 1, 'AC1.2 check-scan sai thứ tự H2 exit 1');
+  ok(cli('check-scan', scanFile(scan({ mode: 'mode: maybe' })), '--root', proj).status === 1, 'AC1.2 check-scan mode ngoài existing|greenfield exit 1');
+  const ghost = cli('check-scan', scanFile(scan({ extra: '`src/ghost/Nothing.java`' })), '--root', proj);
+  ok(ghost.status === 1 && ghost.stderr.includes('src/ghost/Nothing.java'), 'AC1.2 check-scan đường dẫn giả exit 1 và nêu đường dẫn');
+  ok(cli('check-scan', scanFile(scan({ extra: '`../outside/x.py`' })), '--root', proj).status === 1, 'AC1.2 check-scan đường dẫn trỏ ra ngoài root exit 1');
+  ok(cli('check-scan', scanFile(`${scan()}\n${'x\n'.repeat(150)}`), '--root', proj).status === 1, 'AC1.2 check-scan vượt 150 dòng exit 1');
+  ok(cli('check-scan', scanFile(scan()), '--root', proj).status === 0 && cli('check-scan', scanFile(scan())).status === 2, 'AC1.2 check-scan thiếu --root exit 2');
+
+  // AC2.2 check-mapping
+  const HEAD = '| Cũ | Mới | Hành động (a/b/c) | Lô | Test khoá | Trạng thái |';
+  const SEP = '|---|---|---|---|---|---|';
+  const row = (i, lot = 1, action = 'a') => `| \`src/old/P${i}\` | \`src/billing/P${i}\` | ${action} | ${lot} | \`P${i}Test\` | chưa |`;
+  const mapping = (rows, head = HEAD) => ['# Bảng ánh xạ', '', head, SEP, ...rows, ''].join('\n');
+  const mapFile = (text) => wr('mapping.md', text);
+  ok(t.checkMapping(mapping([row(1), row(2, 2, 'b'), row(3, 2, 'c')])).errors.length === 0, 'AC2.2 check-mapping chấp nhận bảng hợp lệ');
+  ok(cli('check-mapping', mapFile(mapping([row(1)]))).status === 0, 'AC2.2 lệnh check-mapping exit 0 với bảng hợp lệ');
+  ok(cli('check-mapping', mapFile(mapping(Array.from({ length: 15 }, (_, i) => row(i))))).status === 0, 'AC2.2 check-mapping chấp nhận lô đúng 15 hàng');
+  ok(cli('check-mapping', mapFile(mapping([row(1)], '| Cũ | Mới | Hành động (a/b/c) | Lô | Trạng thái |'))).status === 1, 'AC2.2 check-mapping thiếu cột exit 1');
+  ok(cli('check-mapping', mapFile(mapping([row(1, 1, 'd')]))).status === 1, 'AC2.2 check-mapping hành động ngoài a|b|c exit 1');
+  ok(cli('check-mapping', mapFile(mapping(Array.from({ length: 16 }, (_, i) => row(i))))).status === 1, 'AC2.2 check-mapping lô 16 hàng exit 1');
+  ok(cli('check-mapping', mapFile(mapping([...Array.from({ length: 15 }, (_, i) => row(i, 1)), ...Array.from({ length: 15 }, (_, i) => row(100 + i, 2))]))).status === 0, 'AC2.2 check-mapping tính hạn mức theo từng lô, không theo tổng');
+  const twoBlocks = (a, b) => `${mapping(a)}\n## Lô kế\n\n${HEAD}\n${SEP}\n${b.join('\n')}\n`;
+  ok(cli('check-mapping', mapFile(twoBlocks(Array.from({ length: 10 }, (_, i) => row(i)), Array.from({ length: 10 }, (_, i) => row(50 + i))))).status === 1, 'AC2.2 check-mapping gộp lô qua nhiều bảng: 20 hàng cùng lô exit 1');
+  ok(cli('check-mapping', mapFile(twoBlocks([row(1)], [row(2, 2, 'x')]))).status === 1, 'AC2.2 check-mapping kiểm hành động ở bảng thứ hai');
+  ok(cli('check-mapping', mapFile(twoBlocks([row(1, 1)], [row(2, 2)]))).status === 0, 'AC2.2 check-mapping chấp nhận hai bảng hợp lệ khác lô');
+  ok(cli('check-mapping', mapFile('không có bảng nào')).status === 1, 'AC2.2 check-mapping không có bảng exit 1');
+  ok(cli('check-mapping').status === 2, 'AC2.2 check-mapping thiếu đối số exit 2');
+
+  // AC4.1 render trang HTML tự chứa
+  const risky = good();
+  risky.tree[0].role = 'ghi chú có </script><script>alert(1)</script> và <b>thẻ</b> & "nháy"';
+  const outHtml = path.join(tmp, 'p', '.aip', 'structure', 'editor.html');
+  const rendered = cli('render', wr('risky.json', JSON.stringify(risky)), '--out', outHtml);
+  ok(rendered.status === 0 && fs.existsSync(outHtml), 'AC4.1 lệnh render exit 0 và ghi file');
+  const html = fs.existsSync(outHtml) ? fs.readFileSync(outHtml, 'utf8') : '';
+  ok(!/(src|href)\s*=\s*["']?https?:\/\//i.test(html), 'AC4.1 render không có http(s):// trong src/href');
+  for (const banned of ['<link', '@import', 'fetch(', 'XMLHttpRequest']) ok(!html.includes(banned), `AC4.1 render tự chứa: không có ${banned}`);
+  ok(/<meta http-equiv="Content-Security-Policy"[^>]*default-src 'none'/.test(html), 'AC4.1 render có CSP default-src none');
+  const dataTag = html.match(/<script type="application\/json" id="aip-structure">([\s\S]*?)<\/script>/);
+  ok(!!dataTag && !dataTag[1].includes('<'), 'AC4.1 render thoát < trong thẻ dữ liệu JSON');
+  ok(!!dataTag && JSON.stringify(JSON.parse(dataTag[1])) === JSON.stringify(risky), 'AC4.1 render giữ nguyên dữ liệu khi ghi chú chứa </script>');
+  ok((html.match(/<\/script>/g) || []).length === 2, 'AC4.1 render: ghi chú chứa </script> không tạo thẻ script thừa (đúng 2 thẻ: dữ liệu và mã)');
+  ok(!html.includes('innerHTML'), 'AC4.1 render: mã trang không dùng innerHTML (tên node qua textContent)');
+  ok(fs.readFileSync(path.join(tmp, 'p', '.aip', '.gitignore'), 'utf8').trim() === '*', 'AC4.1 render tạo .aip/.gitignore nội dung *');
+  fs.writeFileSync(path.join(tmp, 'p', '.aip', '.gitignore'), 'giữ\n');
+  ok(cli('render', wr('good3.json', JSON.stringify(good())), '--out', outHtml).status === 0 && fs.readFileSync(path.join(tmp, 'p', '.aip', '.gitignore'), 'utf8') === 'giữ\n', 'AC4.1 render không ghi đè .aip/.gitignore đã có');
+  ok(cli('render', wr('bad3.json', JSON.stringify(withNode('..'))), '--out', path.join(tmp, 'never.html')).status === 1 && !fs.existsSync(path.join(tmp, 'never.html')), 'AC4.1 render từ chối structure.json sai và không ghi file');
+  ok(cli('render', wr('good4.json', JSON.stringify(good()))).status === 2, 'AC4.1 render thiếu --out exit 2');
+
+  // AC4.2 hàm thuần của trang, nạp bằng node:vm từ chính HTML do render sinh
+  const pageOut = path.join(tmp, 'page.html');
+  cli('render', wr('page.json', JSON.stringify(good())), '--out', pageOut);
+  const pageHtml = fs.readFileSync(pageOut, 'utf8');
+  const fnSrc = (pageHtml.match(/\/\* aip:page-functions begin \*\/([\s\S]*?)\/\* aip:page-functions end \*\//) || [])[1] || '';
+  const P = vm.runInNewContext(`${fnSrc}\n;({ addNode, renameNode, removeNode, setRole, toJson, fromJson, toMarkdown, checkStructure })`);
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const pathsOf = (s) => { const out = []; const w = (ns, pre) => ns.forEach((n) => { out.push(pre + n.name); if (n.children) w(n.children, `${pre}${n.name}/`); }); w(s.tree, ''); return out; };
+  ok(typeof P.addNode === 'function' && typeof P.fromJson === 'function', 'AC4.2 trang nhúng đủ hàm thao tác cây');
+  const before = JSON.stringify(good());
+  const added = P.addNode(good(), ['domain', 'model'], 'order');
+  ok(pathsOf(added).includes('domain/model/order'), 'AC4.2 addNode thêm con đúng đường dẫn');
+  ok(pathsOf(P.addNode(good(), [], 'common')).includes('common'), 'AC4.2 addNode với đường dẫn cha rỗng thêm vào gốc');
+  const input = good(); P.addNode(input, ['domain'], 'x');
+  ok(JSON.stringify(input) === before, 'AC4.2 các hàm thao tác không sửa cấu trúc đầu vào');
+  let threw = false; try { P.addNode(good(), ['ghost'], 'x'); } catch { threw = true; }
+  ok(threw, 'AC4.2 addNode báo lỗi khi đường dẫn cha không tồn tại');
+  const renamed = P.renameNode(good(), ['domain'], 'core');
+  ok(pathsOf(renamed).includes('core/model') && !pathsOf(renamed).includes('domain'), 'AC4.2 renameNode giữ cây con');
+  ok(P.checkStructure(P.renameNode(good(), ['application'], 'domain')).errors.some((e) => e.includes('trùng')), 'AC4.2 đổi tên trùng anh em bị checkStructure của trang báo');
+  const removed = P.removeNode(good(), ['domain']);
+  ok(!pathsOf(removed).some((p) => p.startsWith('domain')) && pathsOf(removed).includes('application'), 'AC4.2 removeNode xoá kèm cây con');
+  ok(P.setRole(good(), ['application'], 'Mới').tree[1].role === 'Mới' && !('role' in P.setRole(good(), ['application'], '').tree[1]), 'AC4.2 setRole đặt và xoá ghi chú vai trò');
+  ok(same(P.fromJson(P.toJson(good())), good()), 'AC4.2 fromJson(toJson(x)) bằng x');
+  let badJson = false; try { P.fromJson('{không phải json'); } catch { badJson = true; }
+  ok(badJson, 'AC4.2 fromJson báo lỗi với JSON hỏng');
+  ok(P.toMarkdown(good()) === cli('markdown', wr('md.json', JSON.stringify(good()))).stdout, 'AC4.2 toMarkdown của trang bằng lệnh markdown');
+  ok(pathsOf(good()).every((p) => P.toMarkdown(good()).includes(`\`${p}/\``)), 'AC4.2 toMarkdown chứa đường dẫn của mọi node');
+  const unwired = [...pageHtml.matchAll(/<button id="(btn-[a-z-]+)"/g)].map((m) => m[1]).filter((id) => !pageHtml.includes(`getElementById('${id}')`));
+  ok(unwired.length === 0, `AC4.2 mọi nút của trang đều có xử lý (thiếu: ${unwired.join(', ')})`);
+} finally {
+  fs.rmSync(tmp, { recursive: true, force: true });
+}
+
+if (fails.length) {
+  console.error(`FAIL (${fails.length}/${pass + fails.length}):`);
+  for (const f of fails) console.error(`  - ${f}`);
+  process.exit(1);
+}
+console.log(`PASS: ${pass} kiểm tra`);
