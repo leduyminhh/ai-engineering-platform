@@ -69,4 +69,51 @@ export default async function run({ ok, ctx }) {
     ok(sourceRows.length >= 3, `AC9.4: research nêu ≥ 3 nguồn (đếm được ${sourceRows.length})`);
     ok(research.trimEnd().split('\n').length <= 120, 'AC9.4: research không quá 120 dòng');
   }
+
+  // Trả nội dung mục (H2–H4) có tiêu đề bắt đầu bằng `title`, tới tiêu đề kế tiếp; '' khi thiếu mục.
+  const section = (text, title) => {
+    const m = text.match(new RegExp(`^#{2,4} ${title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}[^\\n]*\\n`, 'm'));
+    if (!m) return '';
+    const rest = text.slice(m.index + m[0].length);
+    const next = rest.search(/^#{2,4} /m);
+    return next < 0 ? rest : rest.slice(0, next);
+  };
+
+  const sharedPath = [...CC, 'shared-module.md'];
+  ok(exists(...sharedPath), 'AC4.2: cross-cutting/shared-module.md tồn tại');
+  if (exists(...sharedPath)) {
+    const shared = read(...sharedPath);
+    const has = (sec, words) => words.every((w) => sec.includes(w));
+    ok(has(section(shared, 'Được chứa'), ['hằng số', 'util tĩnh', 'KeyedException']), 'AC4.2: mục "Được chứa" nêu hằng số, util tĩnh, KeyedException');
+    ok(has(section(shared, 'Không được chứa'), ['aggregate', 'quy tắc nghiệp vụ', 'Spring']), 'AC4.2: mục "Không được chứa" nêu aggregate, quy tắc nghiệp vụ, Spring');
+    ok(has(section(shared, 'Util tĩnh'), ['`final`', 'constructor `private`', 'trạng thái']), 'AC4.2: mục "Util tĩnh" nêu final, constructor private, không trạng thái');
+    ok(has(section(shared, 'Lên `common-*`'), ['`ARD.md` mục 6', '`common-*`']), 'AC4.2: mục "Lên common-*" trỏ ARD.md mục 6');
+    ok(shared.includes('sharedDocLap') && shared.includes('utilTinhFinalPrivateCtor'), 'AC4.2: nêu hai rule sharedDocLap và utilTinhFinalPrivateCtor');
+    ok(/N4/.test(shared), 'AC4.2: ghi shared là module mới thuộc nhãn N4 (backend-init dựng)');
+    ok(shared.trimEnd().split('\n').length <= 150, 'AC4.2: shared-module.md không quá 150 dòng');
+  }
+
+  const feignPath = [...CC, 'feign-contract.md'];
+  ok(exists(...feignPath), 'AC5.2: cross-cutting/feign-contract.md tồn tại');
+  if (exists(...feignPath)) {
+    const feign = read(...feignPath);
+    ok(/Cấu trúc module/.test(feign), 'AC5.2: có mục cấu trúc module');
+    const pom = block(feign, 'FEIGN-POM');
+    ok(pom.includes('billing-api-contract') && pom.includes('spring-cloud-starter-openfeign'), 'AC5.1: FEIGN-POM khai billing-api-contract và spring-cloud-starter-openfeign');
+    ok(!/billing-(domain|application|infrastructure|shared)/.test(pom), 'AC5.1: FEIGN-POM không khai domain, application, infrastructure, shared');
+    ok(/`ARD\.md` mục 6\.1/.test(section(feign, 'Toạ độ')) && /semver/.test(section(feign, 'Toạ độ')), 'AC5.2: mục toạ độ + semver trỏ ARD.md mục 6.1');
+    ok(/`@EnableFeignClients` chỉ ở consumer/.test(feign), 'AC5.2: @EnableFeignClients chỉ ở consumer');
+    ok(/`\*Properties`/.test(feign), 'AC5.2: base-url/timeout đọc từ *Properties');
+    const dec = block(feign, 'FEIGN-DECODER');
+    ok(dec.includes('implements ErrorDecoder') && dec.includes('RemoteBillingException'), 'AC5.2: FEIGN-DECODER dịch lỗi HTTP thành RemoteBillingException');
+    ok(!/KeyedException|\.shared\./.test(dec), 'AC5.1: FEIGN-DECODER không dùng KeyedException hay import shared');
+    ok(feign.split('\n').some((l) => l.includes('HttpServiceProxyFactory') && l.includes('@FeignClient')), 'AC5.2: một dòng so sánh HttpServiceProxyFactory với @FeignClient');
+    ok(/GetExchange/.test(feign) && /\[Inference\]/.test(feign) && /\[Unverified\]/.test(feign), 'AC5.3: nêu kết luận @GetExchange kèm nhãn [Inference]/[Unverified]');
+    ok(/## Python\n[\s\S]*Không áp dụng/.test(feign), 'AC5.2: phần Python ghi "Không áp dụng"');
+    ok(feign.trimEnd().split('\n').length <= 150, 'AC5.2: feign-contract.md không quá 150 dòng');
+    for (const id of ['FEIGN-CLIENT', 'FEIGN-DECODER', 'FEIGN-POM']) {
+      const n = codeLines(block(feign, id));
+      ok(n > 0 && n <= 30, `AC5.2: khối ${id} có 1–30 dòng không rỗng (đếm được ${n})`);
+    }
+  }
 }
