@@ -1,10 +1,11 @@
 #!/usr/bin/env node
-// Điều phối part (references/orchestrator.md): plan | next | brief | consume. Chỉ đọc file, in JSON, không ghi file.
+// Điều phối part (references/orchestrator.md): plan | next | brief | consume | status. Chỉ đọc file, in JSON, không ghi file.
 // Cách dùng:
 //   dispatch.mjs plan <dir>                                  thứ tự part, nhóm Song song, open_now/park_until, kết quả check-partition
 //   dispatch.mjs next <dir>                                  part kế (đang làm trước, rồi chưa làm có Phụ thuộc đã merged)
 //   dispatch.mjs brief <dir> <part> [--ci | --session]       brief năm mục; --ci thêm ci_command cho claude -p; --session in {model,cwd,name,prompt} cho start_session
 //   dispatch.mjs consume <dir> <part> <report.md> --base <ref> [--line "<aip-report …>"]   in thêm hash; HEAD bằng --base → next verify + verified
+//   dispatch.mjs status <dir> [--stale-minutes <số>]         trạng thái từng part + dòng tổng; im lặng = ledger và commit cùng cũ hơn ngưỡng (mặc định 30)
 // Bảng part đọc theo tên cột; cột Repo (đường dẫn từ gốc repo chứa design.md, mặc định .) và Chạy (session | subagent | inline) tuỳ chọn; mọi lệnh git chạy bằng git -C <repo>.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -17,7 +18,7 @@ const RESULT_CHECK = path.join(HERE, 'result-check.mjs');
 const CI_ALLOWED_TOOLS = 'Read,Edit,Write,Bash,Grep,Glob';
 const CI_MAX_TURNS = 40;
 const CI_MAX_BUDGET_USD = 3;
-const USAGE = 'cách dùng: dispatch.mjs plan <dir> | next <dir> | brief <dir> <part> [--ci | --session] | consume <dir> <part> <report.md> --base <ref> [--line "<aip-report …>"]';
+const USAGE = 'cách dùng: dispatch.mjs plan <dir> | next <dir> | brief <dir> <part> [--ci | --session] | consume <dir> <part> <report.md> --base <ref> [--line "<aip-report …>"] | status <dir> [--stale-minutes <số>]';
 const DASH = new Set(['—', '-', '']);
 const RUNNERS = new Set(['session', 'subagent', 'inline']);
 const isMerged = (status) => /^merged\s+\S+$/.test(status);
@@ -271,6 +272,59 @@ function consumeCmd(dir, part, report, base, line) {
   };
 }
 
+// Gốc chứa .aip/runs của repo: ledger nằm ở repo chính, kể cả khi `root` là worktree.
+function mainRootOf(root) {
+  const common = spawnSync('git', ['-C', root, 'rev-parse', '--path-format=absolute', '--git-common-dir'], { encoding: 'utf8' }).stdout.trim();
+  return common && path.basename(common) === '.git' ? path.dirname(common) : root;
+}
+
+const ctOf = (root, ref) => {
+  const r = spawnSync('git', ['-C', root, 'log', '-1', '--format=%ct', ref, '--'], { encoding: 'utf8' });
+  return r.status === 0 ? (Number(r.stdout.trim()) || 0) * 1000 : 0;
+};
+
+// Chỉ đọc. Hoạt động cuối = max(mtime ledger part, commit mới nhất của nhánh part, hoặc HEAD khi part commit thẳng lên nhánh gốc).
+// HEAD có thể bị commit của chính phiên gốc làm mới: chỉ làm lỡ một lần báo im lặng, không báo nhầm.
+function statusCmd(dir, staleMinutes) {
+  const stale = staleMinutes === undefined ? 30 : Number(staleMinutes);
+  if (!Number.isFinite(stale) || stale <= 0) throw new UsageError('--stale-minutes cần số dương');
+  const parts = readPartTable(dir);
+  const request = path.basename(path.resolve(dir));
+  const slug = request.replace(/^\d{4}-\d{2}-\d{2}-/, '');
+  const byName = new Map(parts.map((p) => [p.part, p]));
+  const now = Date.now();
+  const done = new Set();
+  const out = parts.map((p) => {
+    const base = { part: p.part, repo: p.repo, task: null, last_activity: null, waiting_on: [], report_user: false };
+    if (isMerged(p.status)) return { ...base, state: 'merged' };
+    if (p.status === 'bỏ') return { ...base, state: 'bỏ' };
+    if (p.status === 'chưa làm') return { ...base, state: 'chưa làm', waiting_on: p.deps.filter((d) => byName.has(d) && !isMerged(byName.get(d).status)) };
+    const root = repoRoot(dir, p.repo) || path.resolve(dir);
+    const file = path.join(mainRootOf(root), '.aip', 'runs', request, p.part, 'progress.md');
+    let mtime = 0;
+    let lines = [];
+    try { mtime = fs.statSync(file).mtimeMs; lines = fs.readFileSync(file, 'utf8').split(/\r?\n/); } catch { /* chưa có ledger: chỉ còn commit để tính */ }
+    const last = Math.max(mtime, ctOf(root, `worktree-${slug}-p${p.part.split('-')[0]}`) || ctOf(root, 'HEAD'));
+    const completed = new Set(lines.map((l) => l.match(/^Task (\d+): complete\b/)?.[1]).filter(Boolean));
+    const started = lines.map((l) => l.match(/^Task (\d+): start\b/)?.[1]).filter((n) => n && !completed.has(n));
+    const finished = lines.some((l) => /^Part: complete\b/.test(l));
+    if (finished) done.add(p.part);
+    const silent = !finished && last > 0 && now - last > stale * 60_000;
+    return {
+      ...base, state: silent ? 'im lặng' : 'đang làm', report_user: silent,
+      task: finished || !started.length ? null : Number(started.at(-1)),
+      last_activity: last > 0 ? new Date(last).toISOString() : null,
+    };
+  });
+  const text = (p) => {
+    const ago = p.last_activity ? ` (${Math.floor((now - Date.parse(p.last_activity)) / 60_000)} phút trước)` : '';
+    if (p.state === 'chưa làm') return p.waiting_on.length ? `${p.part} chờ ${p.waiting_on.join(', ')}` : `${p.part} chưa làm`;
+    return `${p.part} ${p.state}${done.has(p.part) ? ' xong, chờ merge' : p.task === null ? '' : ` Task ${p.task}`}${ago}`;
+  };
+  const open = out.filter((p) => p.state !== 'merged' && p.state !== 'bỏ');
+  return { ok: true, parts: out, line: open.length ? open.map(text).join('; ') : 'mọi part đã merged hoặc bỏ' };
+}
+
 function main(argv) {
   const [cmd, ...args] = argv;
   const flag = (name) => { const i = args.indexOf(name); return i < 0 ? undefined : args[i + 1]; };
@@ -284,6 +338,7 @@ function main(argv) {
     case 'plan': return planCmd(positional[0]);
     case 'next': return nextCmd(positional[0]);
     case 'brief': return briefCmd(positional[0], positional[1], args.includes('--ci'), args.includes('--session'));
+    case 'status': return statusCmd(positional[0], flag('--stale-minutes'));
     case 'consume': return consumeCmd(positional[0], positional[1], positional[2], flag('--base'), flag('--line'));
     default: throw new UsageError(USAGE);
   }
