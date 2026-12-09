@@ -144,6 +144,27 @@ try {
   ok(cli('check-mapping', mapFile(twoBlocks([row(1, 1)], [row(2, 2)]))).status === 0, 'AC2.2 check-mapping chấp nhận hai bảng hợp lệ khác lô');
   ok(cli('check-mapping', mapFile('không có bảng nào')).status === 1, 'AC2.2 check-mapping không có bảng exit 1');
   ok(cli('check-mapping').status === 2, 'AC2.2 check-mapping thiếu đối số exit 2');
+
+  // AC4.1 render trang HTML tự chứa
+  const risky = good();
+  risky.tree[0].role = 'ghi chú có </script><script>alert(1)</script> và <b>thẻ</b> & "nháy"';
+  const outHtml = path.join(tmp, 'p', '.aip', 'structure', 'editor.html');
+  const rendered = cli('render', wr('risky.json', JSON.stringify(risky)), '--out', outHtml);
+  ok(rendered.status === 0 && fs.existsSync(outHtml), 'AC4.1 lệnh render exit 0 và ghi file');
+  const html = fs.existsSync(outHtml) ? fs.readFileSync(outHtml, 'utf8') : '';
+  ok(!/(src|href)\s*=\s*["']?https?:\/\//i.test(html), 'AC4.1 render không có http(s):// trong src/href');
+  for (const banned of ['<link', '@import', 'fetch(', 'XMLHttpRequest']) ok(!html.includes(banned), `AC4.1 render tự chứa: không có ${banned}`);
+  ok(/<meta http-equiv="Content-Security-Policy"[^>]*default-src 'none'/.test(html), 'AC4.1 render có CSP default-src none');
+  const dataTag = html.match(/<script type="application\/json" id="aip-structure">([\s\S]*?)<\/script>/);
+  ok(!!dataTag && !dataTag[1].includes('<'), 'AC4.1 render thoát < trong thẻ dữ liệu JSON');
+  ok(!!dataTag && JSON.stringify(JSON.parse(dataTag[1])) === JSON.stringify(risky), 'AC4.1 render giữ nguyên dữ liệu khi ghi chú chứa </script>');
+  ok((html.match(/<\/script>/g) || []).length === 2, 'AC4.1 render: ghi chú chứa </script> không tạo thẻ script thừa (đúng 2 thẻ: dữ liệu và mã)');
+  ok(!html.includes('innerHTML'), 'AC4.1 render: mã trang không dùng innerHTML (tên node qua textContent)');
+  ok(fs.readFileSync(path.join(tmp, 'p', '.aip', '.gitignore'), 'utf8').trim() === '*', 'AC4.1 render tạo .aip/.gitignore nội dung *');
+  fs.writeFileSync(path.join(tmp, 'p', '.aip', '.gitignore'), 'giữ\n');
+  ok(cli('render', wr('good3.json', JSON.stringify(good())), '--out', outHtml).status === 0 && fs.readFileSync(path.join(tmp, 'p', '.aip', '.gitignore'), 'utf8') === 'giữ\n', 'AC4.1 render không ghi đè .aip/.gitignore đã có');
+  ok(cli('render', wr('bad3.json', JSON.stringify(withNode('..'))), '--out', path.join(tmp, 'never.html')).status === 1 && !fs.existsSync(path.join(tmp, 'never.html')), 'AC4.1 render từ chối structure.json sai và không ghi file');
+  ok(cli('render', wr('good4.json', JSON.stringify(good()))).status === 2, 'AC4.1 render thiếu --out exit 2');
 } finally {
   fs.rmSync(tmp, { recursive: true, force: true });
 }
