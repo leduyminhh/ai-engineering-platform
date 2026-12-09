@@ -112,4 +112,25 @@ export default async function run({ ok, ctx }) {
     const step4 = loop.split('\n').find((l) => l.includes('Nhận `agent_result`') || l.includes('Task TDD `có` (dòng `**TDD:**` trong brief')) ?? '';
     ok(/Kiểm thử:/.test(step4) && /FE-INT/.test(step4), 'AC1.1: task-loop.md bước 4: brief thiếu dòng TDD thì theo `Kiểm thử:` của prompt (BE, TOOLING, FE-INT khi TDD)');
   }
+
+  // Task 8, AC1.1, AC1.2, AC1.4, AC5.1: thẻ Kiểm thử của plan-execution chạy độc lập và hàng ask-user.md
+  {
+    const PE = ['core', 'skills', 'plan-execution'];
+    const skill = read(...PE, 'SKILL.md');
+    const step1 = skill.slice(skill.indexOf('1. **Chuẩn bị.**'), skill.indexOf('2. **Vòng task**'));
+    const card = step1.indexOf('thẻ Kiểm thử');
+    const run = step1.indexOf('Rồi hỏi thẻ Cách thực thi');
+    ok(card >= 0 && run > card, 'AC1.4: SKILL.md bước 1: thẻ Kiểm thử hỏi trước thẻ Cách thực thi');
+    ok(step1.includes('^Ruling: kiểm thử') && step1.includes('Ruling: kiểm thử — giữ như plan'), 'AC1.4: SKILL.md bước 1: chỉ hỏi khi plan thiếu header và ledger thiếu `^Ruling: kiểm thử`; chọn giữ như plan thì ghi Ruling');
+    ok(step1.includes('giữ như plan (Recommended)') && step1.includes('`TDD`') && step1.includes('`Không viết test`'), 'AC1.4: SKILL.md bước 1: ba lựa chọn giữ như plan (Recommended), TDD, Không viết test');
+    ok(/header `\*\*Kiểm thử:\*\*/.test(step1) && step1.includes('docs(plan)'), 'AC1.4: SKILL.md bước 1: chọn TDD hoặc Không viết test thì ghi header vào plan.md rồi commit docs(plan)');
+
+    const rows = read(...PE, 'references', 'ask-user.md').split('\n').filter((l) => l.startsWith('| '));
+    const at = (prefix) => rows.findIndex((l) => l.startsWith(prefix));
+    const g1 = at('| G1 duyệt design'); const gate = at('| Gate Kiểm thử'); const g2 = at('| G2 duyệt plan');
+    ok(g1 >= 0 && gate === g1 + 1 && g2 === gate + 1, 'AC1.1: ask-user.md có hàng "Gate Kiểm thử" ngay sau G1 và trước G2');
+    ok(rows[gate]?.includes('TDD (Recommended)') && rows[gate]?.includes('giữ như plan (Recommended)'), 'AC1.1: hàng Gate Kiểm thử nêu hai bộ lựa chọn (workflow-feature và plan-execution độc lập)');
+    ok(rows[g2]?.includes('cột TDD') && rows[g2]?.includes('**Kiểm thử:**'), 'AC5.1: hàng G2 nêu cột TDD của bảng task và trích dòng **Kiểm thử:**');
+    ok(!(rows[at('| Cách thực thi')] ?? 'Kiểm thử').includes('Kiểm thử'), 'AC1.4: hàng Cách thực thi không đổi (không nhắc Kiểm thử)');
+  }
 }
