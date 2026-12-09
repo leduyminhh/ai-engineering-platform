@@ -29,7 +29,7 @@ Bỏ khối này khi chép template ra dùng.
 
 ### Task 1: <tên>
 **Kind:** <BE|FE-UI|FE-INT|E2E|DB|CT|DOCS|TOOLING>
-**TDD:** <có | không — lý do>   <!-- tuỳ chọn; thiếu thì theo header Kiểm thử (TDD: BE, TOOLING, FE-INT = có) hoặc BE = có, kind khác = không; có chỉ với BE/TOOLING/FE-INT -->
+**TDD:** <có | không — lý do>   <!-- tuỳ chọn; thiếu thì header TDD: BE, TOOLING, FE-INT = có, kind khác = không; header vắng: BE = có, kind khác = không; header "không viết test" thắng dòng này; có chỉ với BE/TOOLING/FE-INT -->
 **Phủ AC:** <AC1.1, AC1.2>
 **Files:**
 - Create: `<path>`
