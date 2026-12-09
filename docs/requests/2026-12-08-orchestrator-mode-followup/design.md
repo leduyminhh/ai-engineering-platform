@@ -64,8 +64,8 @@ Gom 13 đề xuất của báo cáo theo nhóm. Số trong ngoặc là số đ�
 |---|---|---|---|
 | 01-session-open | — | A | merged 6df958e3 |
 | 02-gate-stop-gitignore | — | A | merged d18ca0bb |
-| 03-multi-repo | 01-session-open | — | đang làm |
-| 04-status-wake | 03-multi-repo | B | chưa làm |
+| 03-multi-repo | 01-session-open | — | merged 4f8956a0 |
+| 04-status-wake | 03-multi-repo | B | đang làm |
 | 05-artifact-wait | 03-multi-repo | B | chưa làm |
 
 Ghi chú: ánh xạ nhóm của mục Thiết kế sang part: A (mở phiên và kích hoạt, cộng đề xuất 13) là part 01; E phần gate-stop (đề xuất 11) là part 02; B là part 03; C là part 04; D là part 05. Part 03 chạy sau part 01 vì cùng sửa `dispatch.mjs` và `orchestrator.md`; part 04 và 05 chạy sau part 03 vì part 04 sửa tiếp hai file đó và part 05 sửa tiếp `check-partition.mjs`. Nhóm A (01 và 02) và nhóm B (04 và 05) ghi tập file rời nhau.
