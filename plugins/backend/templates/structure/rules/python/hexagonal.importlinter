@@ -1,5 +1,8 @@
+# Thay "myapp" bằng basePackage của project-knowledge/structure.json (mọi dòng bên dưới).
 [importlinter]
 root_package = myapp
+# Cần để contract forbidden thấy gói ngoài (sqlalchemy, fastapi).
+include_external_packages = True
 
 [importlinter:contract:hexagonal-layers]
 name = Hexagonal layers — core khong phu thuoc adapter
