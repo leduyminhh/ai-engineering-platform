@@ -19,7 +19,7 @@ Bỏ khối này khi chép template ra dùng.
 ## Thiết kế
 <...>
 ## Bảng part
-<tuỳ chọn, bỏ mục này nếu request không chia part; mỗi part có parts/<nn>-<part-slug>/plan.md; Phụ thuộc = danh sách part hoặc —; Song song = nhãn nhóm hoặc —; Trạng thái ∈ chưa làm | đang làm | merged <hash> | bỏ>
+<tuỳ chọn, bỏ mục này nếu request không chia part; mỗi part có parts/<nn>-<part-slug>/plan.md; Phụ thuộc = danh sách part hoặc —; Song song = nhãn nhóm hoặc —; Trạng thái ∈ chưa làm | đang làm | merged <hash> | bỏ; hai cột tuỳ chọn Repo (đường dẫn repo của part từ gốc repo chứa design.md, mặc định .) và Chạy (session | subagent | inline); đặt sau bốn cột đầu vì check-request.mjs đọc bốn cột đầu theo vị trí; dạng đủ cột: `| Part | Phụ thuộc | Song song | Trạng thái | Repo | Chạy |` với dòng `| 01-<part-slug> | — | — | chưa làm | . | — |`; bỏ hai cột này khi mọi part ở một repo và cách chạy hỏi ở thẻ Cách thực thi>
 | Part | Phụ thuộc | Song song | Trạng thái |
 |---|---|---|---|
 | 01-<part-slug> | — | — | chưa làm |

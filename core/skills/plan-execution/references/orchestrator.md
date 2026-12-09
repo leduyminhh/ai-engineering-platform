@@ -7,9 +7,11 @@ Giao thức để phiên gốc (root) chia một request có `## Bảng part` th
 - Điều kiện vào
 - Vòng giao và thu
 - Mở phiên part
+- Đa repo
 - Cổng người duyệt
 - Vòng sửa và Blocked
 - Handoff
+- Model
 
 ## Điều kiện vào
 
@@ -42,8 +44,8 @@ Root lặp theo thứ tự `node <thư mục skill plan-execution>/scripts/dispa
    - `result-check.mjs --line` đạt trên dòng `aip-report`, khi root truyền `--line`;
    - `status` trong `agent_result` là `completed` (worker `blocked` hay `failed` không đi nhánh merge);
    - `git diff --name-only <base>..HEAD` là tập con của `**Files:**` của part.
-   Kết quả là JSON `{ok, worker_status, result_check, line_check, out_of_scope, next}`, với `next` là `merge`, `retry` hoặc `blocked`. Script chỉ in ra, không ghi file.
-7. **Đạt.** Root chạy lệnh kiểm của task và tự lấy `hash` bằng `git rev-parse`; không dùng `hash` hay `tests` do worker ghi. Commit (nếu worker chưa commit, theo `inline.md`), rồi `merge --no-ff` vào `feature/<slug>`, ghi `Part <nn>: merged <hash>` vào ledger `root/` và `merged <hash>` vào Bảng part, commit (dòng `Part: complete <hash>` là của worker, theo `inline.md`).
+   Kết quả là JSON `{ok, worker_status, result_check, line_check, out_of_scope, hash, next}`, với `next` là `merge`, `verify`, `retry` hoặc `blocked`; `verify` kèm khoá `verified` (mục "Đa repo"). Script chỉ in ra, không ghi file.
+7. **Đạt.** Root chạy lệnh kiểm của task và tự lấy `hash` bằng `git rev-parse` ở repo của part (khoá `hash` của `consume` đã là giá trị đó); không dùng `hash` hay `tests` do worker ghi. `next` là `verify` thì không merge: làm theo mục "Đa repo". Commit (nếu worker chưa commit, theo `inline.md`), rồi `merge --no-ff` vào `feature/<slug>`, ghi `Part <nn>: merged <hash>` vào ledger `root/` và `merged <hash>` vào Bảng part, commit (dòng `Part: complete <hash>` là của worker, theo `inline.md`).
 8. **Không đạt.** Đầu ra hỏng (vi phạm mục 6) giao lại cho chính worker, tối đa 2 lần. Hết 2 lần thì ghi `Blocked:` (mục "Vòng sửa và Blocked").
 
 Định dạng báo cáo: dùng `agent_result` (`status: completed | failed | blocked`) và dòng `aip-report v1 from=part-<nn> status=<completed|blocked|failed> ...` như `workflow-output-contract.md`, mục "Báo cáo giữa phiên (aip-report)". Không định dạng nào khác. Khi root ghi dòng `aip-report` cho ledger, giá trị `status` lấy đúng từ `agent_result`.
@@ -61,6 +63,16 @@ Sau nhóm cuối, root chạy review cuối toàn nhánh theo `prompts/final-rev
 5. **Part trong `park_until`.** Root mở sẵn phiên của chúng ở bước 3 với prompt mở đầu bằng "chờ tin kích hoạt của phiên gốc, chưa làm gì". Khi mọi Phụ thuộc của part đã `merged`, root tạo worktree rồi kích hoạt phiên đó bằng `SendMessage` (nêu đường dẫn worktree, tuyệt đối). Root không gọi `start_session` từ lượt sự kiện, vì lượt đó bị từ chối.
 6. **`start_session` bị từ chối.** Root ghi `Blocked: chờ lượt người dùng để mở phiên part <nn>` vào ledger `root/progress.md`, báo người dùng đúng một lần (cần một tin nhắn bất kỳ để mở phiên) và không nhắn lặp lại, không hỏi lại cách chạy. Khi người dùng nhắn, root đọc ledger, thấy `Blocked:` thì ghi `Unblocked:` rồi mở lại theo bước 3.
 7. **Quyền đọc của subagent.** Trước khi giao subagent đọc, root kiểm project có khối `permissions` trong `.claude/settings.json` (`aip init --full` ghi khối này; chi tiết ở `docs/aip-gate.md`, không chép khối vào đây). Thiếu thì báo người dùng đúng một lần; root không tự ghi file đó.
+
+## Đa repo
+
+Bảng part có hai cột tuỳ chọn, `dispatch.mjs` và `check-partition.mjs` đọc theo tên cột, nhưng đặt chúng sau bốn cột đầu vì `check-request.mjs` đọc bốn cột đầu theo vị trí: `Repo` (đường dẫn repo của part, tính từ gốc repo chứa `design.md`, mặc định `.`) và `Chạy` (`session`, `subagent` hoặc `inline`; giá trị khác thì `dispatch.mjs` thoát 2). Thiếu cột thì bảng bốn cột chạy y như cũ: không có cột `Chạy` thì cách chạy vẫn hỏi ở thẻ Cách thực thi.
+
+1. **Tính theo repo.** `dispatch.mjs plan` trả `repos` và `runners` (chỉ khi bảng có cột tương ứng), `next` trả `repo` và `runner` của part. `check-partition.mjs` chỉ so P1, P2, P4, P5 giữa part cùng nhóm Song song và cùng `Repo`: hai part ghi cùng đường dẫn file ở hai repo khác nhau không bị P1. Hệ quả: Consumes/Produces xuyên repo không được P4 kiểm, nên part dùng interface của repo khác khai Phụ thuộc thay vì dựa vào P4.
+2. **Nhánh theo repo.** Repo nào có part thì có nhánh tích hợp `feature/<slug>` riêng; worktree `.claude/worktrees/<slug>-p<nn>/` và nhánh part cắt trong repo của part. `brief` ghi ledger part ở `<repo>/.aip/runs/<request>/<part>/`, `brief --session` đặt `cwd` ở gốc repo của part, `consume` chạy `git -C <repo>`.
+3. **Merge theo từng repo.** Root `merge --no-ff` part vào nhánh tích hợp của đúng repo đó, rồi ghi `Part <nn>: merged <hash>` vào ledger `root/` với `hash` của repo đó (khoá `hash` của `consume`), không dùng hash của repo chứa `design.md`.
+4. **Tài liệu ở một chỗ.** `design.md` và `plan.md` nằm ở checkout của phiên gốc; `brief` ghi đường dẫn tuyệt đối của chúng. Part chỉ đọc: không sửa, không chép vào worktree của part, kể cả khi part ở repo khác.
+5. **Part không có commit.** Part chỉ kiểm chứng (HEAD của repo bằng `--base`) thì `consume` trả `next` là `verify` kèm `verified` (HEAD của repo đó), không có `merge`. Root ghi `Part <nn>: verified <hash>` vào ledger `root/`, không ghi `merged`. Bảng part vẫn đặt `merged <hash>` (hash đó) vì `W19` của `check-request.mjs` và `dispatch.mjs` chỉ nhận `merged <hash>` là part đã xong để mở Phụ thuộc kế tiếp.
 
 ## Cổng người duyệt
 
