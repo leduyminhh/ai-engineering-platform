@@ -18,3 +18,26 @@ Project Maven tạm ở `research/spike-java/` (Spring Boot 3.3.4, Java 17 targe
 - J2 là `final class` không import Spring hay MapStruct, đủ cho dòng SQL thuần (`Object[]`).
 
 Chưa chứng minh: chạy MapStruct trong ngữ cảnh Spring thật (`@Autowired` mapper); spike dùng `Mappers.getMapper`.
+
+## Spike B — rule chung Lombok, config, exception, shared
+
+Rule nguồn duy nhất: `plugins/backend/templates/structure/rules/java-spring/CrossCuttingArchitectureTest.java`. Pom spike biên dịch thẳng file đó vào test (build-helper `add-test-source` + `testIncludes`), không chép bản sao.
+
+| Mục | Kết quả |
+|---|---|
+| Lệnh | `mvn -q -f <pom> clean test` (đọc số test bằng bản không `-q`) |
+| Exit code | 0, `BUILD SUCCESS` |
+| Số test | 18: `MappingTest` 2, `FixtureRulesTest` 8, `CrossCuttingArchitectureTest` 8 (rule chạy trên khung tuân thủ `com.example.billing`), 0 lỗi, 0 skip |
+| Khung tuân thủ | `com.example.billing` trong `src/main`: aggregate chỉ `@Getter`, entity JPA `@Getter @Setter` không `@Data`, `@Value` chỉ ở gói `config`, `shared` không phụ thuộc domain/Spring, `DateUtils` final + constructor private, exception kế thừa `KeyedException` |
+| Fixture vi phạm | `com.fixture.*` trong `src/main` (ngoài gói `com.example` nên rule chính không quét): 8 lớp, mỗi rule có đúng một lớp vi phạm |
+
+`FixtureRulesTest` gọi `rule.check` của từng rule trên gói fixture và đòi `AssertionError` nêu đúng tên lớp: `lombokDataSetterKhongODomain` bắt `OrderAggregate`, `lombokDataEqualsKhongOEntity` bắt `OrderEntity`, `valueChiTrongGoiConfig` bắt `ValueService`, `environmentChiTrongGoiConfig` bắt `EnvironmentService`, `getenvChiTrongGoiConfig` bắt `GetenvService`, `sharedDocLap` bắt `LeakyShared`, `utilTinhFinalPrivateCtor` bắt `TextUtils`, `exceptionPhaiCoKey` bắt `PlainBusinessException`. Cả tám đều bắt được (exit 0 nghĩa là mọi vi phạm đều bị phát hiện).
+
+Cú pháp ArchUnit 1.3.0 đã xác minh chạy được: `noMethods().that().areDeclaredInClassesThat().resideInAPackage(..).and().haveNameMatching(..).should().beAnnotatedWith(..)`, `noFields()…beAnnotatedWith("…Value")`, `noClasses()…callMethodWhere(target(name("getenv")).and(target(owner(type(System.class)))))`, `haveFullyQualifiedName` cho `Environment`, `classes()…should().haveOnlyPrivateConstructors().andShould().haveModifier(FINAL)`, `beAssignableTo(simpleName("KeyedException"))`, `allowEmptyShould(true)`.
+
+Phát hiện cần nhớ khi viết tài liệu:
+
+- `@Data`/`@Setter` có retention SOURCE nên ArchUnit không đọc được chúng; rule dựa vào `@lombok.Generated` trên method sinh ra (`javap -v` trên `OrderAggregate` thấy `RuntimeInvisibleAnnotations: lombok.Generated` ở `setId`). Với Lombok 1.18.34 (bản Spring Boot 3.3.4 quản lý) annotation này có mặt kể cả khi bỏ `lombok.config` (chạy lại 8 fixture không có `lombok.addLombokGeneratedAnnotation` vẫn bắt đủ). `[Unverified]` với bản Lombok khác; mẫu `lombok.config` vẫn ghi dòng này để rule không phụ thuộc mặc định.
+- Gói tên `config` làm một lớp ở `..config..` được miễn rule `@Value`/`Environment`/`getenv`: tên gói fixture không được chứa đoạn `config` (lần chạy đầu fixture đặt ở `com.fixture.config` nên ba rule báo không bắt được; đổi sang `cfg` thì xanh).
+- Hai rule Lombok chỉ nhắm gói `..domain..`; tầng lõi của Clean tên `entity` nên `CleanArchitectureTest` (Task 15) nhắc lại hai rule đó, vì `..entity..` cũng khớp entity JPA.
+- Chưa kiểm: `@Value` trên tham số constructor (rule chỉ xét field); chạy trên project Spring thật nhiều module.
