@@ -284,7 +284,7 @@ export default async function run({ ok, ctx }) {
   for (const f of ['ARD.md', 'architecture-guide.html']) {
     const t = read(...ARCH, f);
     ok(!/clean-cqrs|Hexagonal\/Clean/.test(t), `AC10.3: ${f} không còn clean-cqrs hay "Hexagonal/Clean"`);
-    ok(!/Clean \+ CQRS/.test(t), `AC10.3: ${f} không còn "Clean + CQRS"`);
+    ok(!/Clean \+ CQRS/i.test(t),`AC10.3: ${f} không còn "Clean + CQRS"`);
   }
   const ard12 = read(...ARCH, 'ARD.md');
   ok(ard12.includes('java-hexagonal-cqrs.template.md') && ard12.includes('python-hexagonal-cqrs.template.md') && ard12.includes('`<stack>-hexagonal-cqrs`'), 'AC10.3: ARD.md trỏ hai template hexagonal-cqrs và nêu `<stack>-hexagonal-cqrs`');
