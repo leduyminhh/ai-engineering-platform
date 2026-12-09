@@ -3,6 +3,8 @@
 - Trạng thái: Accepted (2026-12-08) — chủ repo chốt; đề xuất ngày 2026-11-10 ở nhánh `fix/plan-execution-root-routing`
 - Ngày: 2026-11-10; sửa 2026-11-16 khi merge vào master: giữ cách hỏi trước mỗi nhóm Song song của request [`2026-11-11-ask-execution-mode`](../requests/2026-11-11-ask-execution-mode/design.md), chỉ thêm phần tự mở phiên; sửa mục Bối cảnh 2026-12-09 theo tiền đề đã quan sát (request [`2026-12-08-orchestrator-mode-followup`](../requests/2026-12-08-orchestrator-mode-followup/design.md)), Quyết định và Trạng thái giữ nguyên
 
+Mục Quyết định (đường lui "thẻ một lần bấm") được [ADR-0008](0008-root-blocks-instead-of-one-click-card.md) đề xuất thay; ADR này giữ Accepted cho tới khi ADR-0008 được chốt.
+
 Nguồn quyết định: chạy thử request chia part cho thấy người dùng phải nhắn "Tự mở 3 phiên đi" thì phiên gốc mới mở phiên part; người dùng chốt đảo quyết định cũ.
 
 Liên kết:

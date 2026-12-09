@@ -37,4 +37,16 @@ export default async function run({ ok, ctx }) {
 
   ok(adr.includes('chỉ gọi được trong lượt người dùng gõ') && adr.includes('đã quan sát') && !adr.includes('[Unverified] Ràng buộc của app: chỉ gọi được trong lượt của người dùng, hoặc trong chuỗi'),
     'AC2.1: ADR-0006 mục Bối cảnh nêu tiền đề "chỉ gọi được trong lượt người dùng gõ" là điều đã quan sát');
+
+  // docs/requests/2026-12-09-orchestrator-followup-fixes
+  const adrDir = path.join(REPO_ROOT, 'docs', 'decisions');
+  const adr8File = fs.readdirSync(adrDir).find((f) => f.startsWith('0008-'));
+  const adr8 = adr8File ? fs.readFileSync(path.join(adrDir, adr8File), 'utf8') : '';
+  ok(/^- Trạng thái: Proposed/m.test(adr8) && /Blocked:/.test(adr8) && /chờ lượt người dùng/.test(adr8) && /ADR-0006/.test(adr8) && (adr8.match(/^\d+\. \*\*[A-Z]\./gm) ?? []).length >= 3,
+    'AC1.1: ADR-0008 Proposed, ghi Blocked: (chờ lượt người dùng), nêu ADR-0006 và ít nhất hai phương án đã loại');
+  ok(/^- Trạng thái: Accepted/m.test(adr) && adr.includes('0008-') && !/Superseded/.test(adr),
+    'AC1.1: ADR-0006 trỏ tới ADR-0008 và giữ Status Accepted');
+  const step7 = orch.split('\n').find((l) => /^7\. \*\*Đạt\.\*\*/.test(l)) ?? '';
+  ok(/song song/.test(step7) && /tuần tự/.test(step7) && /không có merge commit/.test(step7) && /task cuối/.test(step7),
+    'AC4.1: orchestrator.md bước 7 tách hash merged của part song song (HEAD sau merge) và part tuần tự (HEAD sau commit task cuối)');
 }

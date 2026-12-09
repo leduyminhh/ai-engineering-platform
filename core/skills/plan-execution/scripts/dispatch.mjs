@@ -244,15 +244,30 @@ function reportStatus(file) {
   } catch { return null; }
 }
 
+function worktreeOf(top, branch) {
+  const list = spawnSync('git', ['-C', top, 'worktree', 'list', '--porcelain'], { encoding: 'utf8' }).stdout;
+  const block = list.split(/\r?\n\r?\n/).find((b) => b.split(/\r?\n/).includes(`branch refs/heads/${branch}`));
+  return block?.match(/^worktree (.+)$/m)?.[1] ?? null;
+}
+
+// Nhánh part chỉ đáng đọc khi còn là nơi worker làm việc: xuất phát từ `base` và (chưa merge vào HEAD, hoặc bằng `base` mà một worktree còn giữ để đọc file chưa commit).
+// Nhánh sót (đã merge, từ lần chạy trước, hoặc bằng `base` không còn worktree) làm bỏ qua commit mới trên HEAD, nên rơi về HEAD.
+function partHeadRef(top, branch, base) {
+  if (!partBranchExists(top, branch)) return 'HEAD';
+  const rev = (r) => spawnSync('git', ['-C', top, 'rev-parse', r], { encoding: 'utf8' }).stdout.trim();
+  const ancestor = (a, b) => spawnSync('git', ['-C', top, 'merge-base', '--is-ancestor', a, b]).status === 0;
+  if (!ancestor(base, branch)) return 'HEAD';
+  if (rev(branch) === rev(base)) return worktreeOf(top, branch) ? branch : 'HEAD';
+  return ancestor(branch, 'HEAD') ? 'HEAD' : branch;
+}
+
 // File chưa commit ở nơi `head` đang được checkout (worktree của nhánh part, hoặc repo khi head là HEAD); nhánh không worktree nào giữ thì sạch.
 // Bỏ thư mục chứa request (docs/requests): design/plan/report chưa commit của root và request khác không phải việc của part.
 function uncommittedFiles(top, head, requestDir) {
   const requestsDir = path.dirname(path.resolve(requestDir));
   let cwd = top;
   if (head !== 'HEAD') {
-    const list = spawnSync('git', ['-C', top, 'worktree', 'list', '--porcelain'], { encoding: 'utf8' }).stdout;
-    const block = list.split(/\r?\n\r?\n/).find((b) => b.split(/\r?\n/).includes(`branch refs/heads/${head}`));
-    const wt = block?.match(/^worktree (.+)$/m)?.[1];
+    const wt = worktreeOf(top, head);
     if (!wt) return [];
     cwd = wt;
   }
@@ -281,7 +296,7 @@ function consumeCmd(dir, part, report, base, line) {
   const lc = line === undefined ? null : runJson(RESULT_CHECK, ['--line', line]);
   const top = repoRoot(dir, row.repo);
   // Part song song commit trên nhánh part trong worktree riêng; HEAD của checkout gốc chưa có commit đó.
-  const head = partBranchExists(top, partBranch(dir, part)) ? partBranch(dir, part) : 'HEAD';
+  const head = partHeadRef(top, partBranch(dir, part), base);
   const diff = spawnSync('git', ['-C', top || dir, 'diff', '--name-only', `${base}..${head}`], { encoding: 'utf8' });
   if (diff.status !== 0) return { ok: false, error: `git diff lỗi: ${diff.stderr.trim()}`, repo: top };
   const rev = (r) => spawnSync('git', ['-C', top, 'rev-parse', r], { encoding: 'utf8' }).stdout.trim();
