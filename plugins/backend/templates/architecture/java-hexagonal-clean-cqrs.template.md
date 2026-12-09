@@ -279,7 +279,7 @@ Khi hiện thực (pom, DTO, aggregate, handler, port, adapter, wiring), giữ r
 - Dùng chung một repository port cho cả ghi lẫn đọc (mất điểm tách CQRS).
 - Dùng chung một class cho write model, read view và JPA entity (rò rỉ + anemic model).
 - Gắn annotation JPA (`@Entity`, `@Table`) lên aggregate `Invoice` — trộn model nghiệp vụ với model lưu trữ.
-- Đặt mapper (`*Mapper`) ở `domain`/`application` — mapper là mối quan tâm biên, chỉ được sống trong `infrastructure`.
+- Đặt mapper (`*Mapper`) ở `domain`/`application` là sai — mapper thuộc adapter, nằm ở `webapi` hoặc `infrastructure` theo `ARD.md` mục 5 và 9.
 - Dùng MapStruct cho phía ĐỌC (`InvoiceReadPersistenceAdapter`) thay vì giữ `RowMapper` — phía đọc SQL thuần không cần/không dùng MapStruct.
 - Để MapStruct map thẳng DTO của service ngoài, bỏ qua dịch ngữ nghĩa của ACL (nếu có Anti-Corruption Layer, phần dịch ngữ nghĩa vẫn phải code tay).
 - Đặt `@Service`/`@Transactional` lên handler ở `application` (kéo Spring vào lõi — trái điểm lệch ở trên).
