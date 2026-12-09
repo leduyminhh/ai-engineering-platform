@@ -229,6 +229,7 @@ Ba câu dưới từ builder check (2026-12-09); mỗi câu đoán sai làm đ�
 - AC4.5 viết nhánh `feature/*` nhưng bước 6 của migrate tạo `refactor/architecture-<kiểu-đích>`; reference ghi `structure.json` khi đang ở nhánh của bước 6 (không phải main/master/dev/develop). Người duyệt chọn sửa chữ AC4.5 hoặc đổi tên nhánh ở bước 6.
 - AC3.4: `backend-init` vẫn mâu thuẫn `principles.md:29-32` và `ARD.md` mục 8 (nói init ship skeleton hạ tầng chạy được; `ARD.md:267` còn nhắc "bước 0c"); hai file đó ngoài danh sách file của design nên không sửa (xem F5).
 - Task 16: mở rộng `**Files:**` sang 3 file rule ArchUnit, README rule và `new-project-structure.md`; chạy tay AC3.2 (`mvn test`, JDK 21, Maven 3.9.9, ArchUnit 1.3.0) cho thấy rule mapper và slices đỏ trên khung rỗng vì `failOnEmptyShould`, nên thêm `allowEmptyShould(true)` cho hai rule đó. Nếu sai: hai rule mất kiểm khi gõ nhầm tên package, bù bằng test đỏ khi có lớp thật.
+- Tự rà soát 4b: quét độc lập tìm 5 nghi vấn; 2 tái hiện được và đã sửa ở `212006eb` (backend 1.19.2): `write-block --max-lines` đứng cuối thiếu giá trị bỏ qua giới hạn, và bảng điểm vào thứ hai làm `check-mapping` thoát 1. 3 nghi vấn không sửa: `/api/orders` trong backtick báo "ngoài root" (trùng F2), virtualenv chưa gitignore làm phép thử greenfield sai (chưa tái hiện), `window.confirm` bị chặn trong iframe sandbox làm nút Xoá im lặng (chưa tái hiện).
 - Review cuối: một lượt sửa duy nhất (commit `b2063c3d`) và một re-review có phạm vi, 8/8 ADDRESSED, 0 new_breakage. F2 (check-scan báo giả với route trong backtick) chọn sửa prompt quét, không đổi AC1.2; chạy lại: `node plugins/backend/templates/structure/structure-tool.mjs check-scan <scan.md> --root <project>`.
 
 ## Minor đã phân loại (2026-12-09)
@@ -252,6 +253,7 @@ Ba câu dưới từ builder check (2026-12-09); mỗi câu đoán sai làm đ�
 - new-project-structure.md: billing-web-api làm ví dụ chung cho cả ba kiểu; principles.md:29-32 và ARD.md mục 8 mâu thuẫn — task 11 — gộp follow-up F5 (mâu thuẫn tài liệu cần người dùng quyết)
 - comment allowEmptyShould lặp 4 lần trong 3 file rule; new-project-structure.md bước 8 gắn ngày và phiên bản ArchUnit — task 16 — bỏ: nit comment và dữ liệu chủ ý (kèm bằng chứng chạy thật)
 - template Hexagonal :330 và CQRS :282 viết mapper chỉ ở infrastructure; câu viết kèm động từ ở scan-format chưa nói rõ ngoài backtick — review cuối — gộp follow-up F5 (mâu thuẫn tài liệu cần người dùng quyết); test hồi quy chưa phủ vế COMMANDS: bỏ (đã có test cho ROOT_LAYERS cùng cơ chế)
+- check-mapping không kiểm sự có mặt của danh sách điểm vào; dòng 110 SKILL.md dài hơn các dòng quanh — tự rà soát bước 3 — gộp follow-up F2 (check-scan và check-mapping); phần dòng dài: bỏ (nit định dạng, không đổi hành vi)
 
 ## Minor còn mở
 Không còn: mọi minor đã phân loại ở trên. Auditor hoãn thêm: `--out`/`--from` không bị chặn đường dẫn ngoài root và ReDoS ở `toMarkdown` với role rất dài — gộp follow-up F1; `allowEmptyShould` che việc đổi tên package, Python `root_package` khác template (`src`) chưa kiểm — gộp follow-up F4.
