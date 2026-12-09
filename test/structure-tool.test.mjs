@@ -103,6 +103,25 @@ try {
   const target = path.join(tmp, 'cli-target.md');
   ok(cli('write-block', target, '--block', 'structure', '--from', src).status === 0 && fs.readFileSync(target, 'utf8').includes('từ file'), 'AC3.3 lệnh write-block exit 0 và ghi khối');
   ok(cli('write-block', target, '--block', 'structure', '--from', wr('long.txt', '1\n2\n3\n4\n5\n6\n7\n8\n9\n'), '--max-lines', '8').status === 1, 'AC3.3 write-block --max-lines từ chối khối vượt giới hạn');
+
+  // AC1.2 check-scan
+  const proj = path.join(tmp, 'proj');
+  fs.mkdirSync(path.join(proj, 'src', 'billing'), { recursive: true });
+  fs.writeFileSync(path.join(proj, 'src', 'billing', 'routes.py'), '');
+  const H2 = ['Tóm tắt', 'Module và package', 'Tầng và chiều phụ thuộc', 'Framework và thư viện chính', 'Điểm vào', 'Test', 'Điểm không chắc'];
+  const scan = ({ mode = 'mode: existing', h2 = H2, extra = '' } = {}) => [mode, '', ...h2.flatMap((h) => [`## ${h}`, `nội dung ${extra}`, ''])].join('\n');
+  const scanFile = (text) => wr('scan.md', text);
+  ok(t.checkScan(scan({ extra: '`src/billing/routes.py` và `routes.py`' }), proj).errors.length === 0, 'AC1.2 check-scan chấp nhận scan hợp lệ (tên file trần không bị kiểm)');
+  ok(cli('check-scan', scanFile(scan({ extra: '`src/billing/`' })), '--root', proj).status === 0, 'AC1.2 lệnh check-scan exit 0 với scan hợp lệ');
+  ok(cli('check-scan', scanFile(scan({ mode: 'mode: greenfield' })), '--root', proj).status === 0, 'AC1.2 check-scan chấp nhận mode: greenfield');
+  ok(cli('check-scan', scanFile(scan({ h2: H2.filter((h) => h !== 'Test') })), '--root', proj).status === 1, 'AC1.2 check-scan thiếu H2 exit 1');
+  ok(cli('check-scan', scanFile(scan({ h2: [...H2.slice(1), H2[0]] })), '--root', proj).status === 1, 'AC1.2 check-scan sai thứ tự H2 exit 1');
+  ok(cli('check-scan', scanFile(scan({ mode: 'mode: maybe' })), '--root', proj).status === 1, 'AC1.2 check-scan mode ngoài existing|greenfield exit 1');
+  const ghost = cli('check-scan', scanFile(scan({ extra: '`src/ghost/Nothing.java`' })), '--root', proj);
+  ok(ghost.status === 1 && ghost.stderr.includes('src/ghost/Nothing.java'), 'AC1.2 check-scan đường dẫn giả exit 1 và nêu đường dẫn');
+  ok(cli('check-scan', scanFile(scan({ extra: '`../outside/x.py`' })), '--root', proj).status === 1, 'AC1.2 check-scan đường dẫn trỏ ra ngoài root exit 1');
+  ok(cli('check-scan', scanFile(`${scan()}\n${'x\n'.repeat(150)}`), '--root', proj).status === 1, 'AC1.2 check-scan vượt 150 dòng exit 1');
+  ok(cli('check-scan', scanFile(scan()), '--root', proj).status === 0 && cli('check-scan', scanFile(scan())).status === 2, 'AC1.2 check-scan thiếu --root exit 2');
 } finally {
   fs.rmSync(tmp, { recursive: true, force: true });
 }
