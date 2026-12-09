@@ -107,6 +107,32 @@ export function writeBlock(file, blockName, text) {
   fs.writeFileSync(file, out);
 }
 
+const SCAN_H2 = ['Tóm tắt', 'Module và package', 'Tầng và chiều phụ thuộc', 'Framework và thư viện chính', 'Điểm vào', 'Test', 'Điểm không chắc'];
+const SCAN_MAX_LINES = 150;
+
+// Chỉ chuỗi backtick có "/" mới là đường dẫn cần kiểm; tên file trần và URL không bị kiểm vì scan đúng vẫn chứa chúng.
+export function checkScan(text, rootDir) {
+  const errors = [];
+  const lines = text.replace(/\r\n/g, '\n').replace(/\n+$/, '').split('\n');
+  if (lines.length > SCAN_MAX_LINES) errors.push(`scan.md có ${lines.length} dòng, vượt ${SCAN_MAX_LINES}`);
+  if (!/^mode: (existing|greenfield)$/.test(lines[0])) errors.push('dòng đầu phải là "mode: existing" hoặc "mode: greenfield"');
+  const h2 = lines.filter((l) => l.startsWith('## ')).map((l) => l.slice(3).trim());
+  for (const want of SCAN_H2) if (!h2.includes(want)) errors.push(`thiếu mục "## ${want}"`);
+  if (SCAN_H2.every((w) => h2.includes(w)) && h2.filter((h) => SCAN_H2.includes(h)).join('|') !== SCAN_H2.join('|')) errors.push(`các mục "##" phải đúng thứ tự: ${SCAN_H2.join(' → ')}`);
+  const root = path.resolve(rootDir);
+  const seen = new Set();
+  for (const m of text.matchAll(/`([^`\n]+)`/g)) {
+    const p = m[1];
+    if (!p.includes('/') || /[\s*<>]/.test(p) || p.includes('://') || seen.has(p)) continue;
+    seen.add(p);
+    const abs = path.resolve(root, p);
+    const rel = path.relative(root, abs);
+    if (rel.startsWith('..') || path.isAbsolute(rel)) errors.push(`đường dẫn nằm ngoài root: ${p}`);
+    else if (!fs.existsSync(abs)) errors.push(`đường dẫn không tồn tại dưới root: ${p}`);
+  }
+  return { errors };
+}
+
 function readJson(file) {
   let raw;
   try { raw = fs.readFileSync(file, 'utf8'); } catch (e) { return { usage: `không đọc được ${file}: ${e.message}` }; }
@@ -136,6 +162,15 @@ const COMMANDS = {
     const { errors } = checkStructure(r.value);
     if (errors.length) return { code: 1, err: errors.map((x) => `LỖI ${x}`).join('\n') };
     return { code: 0, out: toMarkdown(r.value) };
+  },
+  'check-scan'(args) {
+    const root = flag(args, '--root');
+    if (!args[0] || args[0].startsWith('--') || !root) return { code: 2, err: 'dùng: check-scan <scan.md> --root <thư mục project>' };
+    let text;
+    try { text = fs.readFileSync(args[0], 'utf8'); } catch (e) { return { code: 2, err: `không đọc được ${args[0]}: ${e.message}` }; }
+    if (!fs.existsSync(root)) return { code: 2, err: `--root không tồn tại: ${root}` };
+    const { errors } = checkScan(text, root);
+    return errors.length ? { code: 1, err: errors.map((x) => `LỖI ${x}`).join('\n') } : { code: 0, out: 'scan.md hợp lệ\n' };
   },
   'write-block'(args) {
     const [file] = args;
