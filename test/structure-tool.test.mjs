@@ -306,6 +306,80 @@ try {
   ok(!place(lim(3), threeFiles).stderr.includes('CẢNH BÁO') && !place(good(), threeFiles).stderr.includes('CẢNH BÁO'), 'AC2.1f đủ giới hạn hoặc không khai limits: không cảnh báo');
   ok(!place(lim(2), [`${JM}/A.java`, `${JM}/B.java`, `${JM}/package-info.java`, `${JM}/sub/C.java`]).stderr.includes('CẢNH BÁO'), 'AC2.1f package-info và file ở thư mục con không tính vào số file của package');
 
+  // AC2.1e, AC3.2 --since và PL4: kho git tạm
+  const git = (dir, ...a) => spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', ...a], { cwd: dir, encoding: 'utf8' });
+  const put = (dir, f, text = '') => { fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true }); fs.writeFileSync(path.join(dir, f), text); };
+  const SJ = 'project-knowledge/structure.json';
+  const withRoles = (s) => { const c = JSON.parse(JSON.stringify(s)); const w = (ns) => ns.forEach((n) => { n.role ??= 'vai trò'; if (n.children) w(n.children); }); w(c.tree); return c; };
+  const mkRepo = (files, structure) => {
+    const dir = path.join(tmp, `repo${projSeq++}`);
+    fs.mkdirSync(dir, { recursive: true });
+    git(dir, 'init', '-q');
+    for (const f of files) put(dir, f);
+    if (structure) put(dir, SJ, JSON.stringify(structure));
+    git(dir, 'add', '-A');
+    git(dir, 'commit', '-q', '-m', 'base');
+    return { dir, base: git(dir, 'rev-parse', 'HEAD').stdout.trim() };
+  };
+  const since = (dir, base, structure, ...extra) => { put(dir, SJ, JSON.stringify(structure)); return cli('check-placement', path.join(dir, SJ), '--root', dir, '--since', base, ...extra); };
+  const OLD = `${JB}/web/Old.java`;
+  const sinceBase = withRoles(good());
+  { // file cũ vi phạm giữ nguyên, file mới hợp lệ → 0; không --since → kiểm cả cây → 1
+    const { dir, base } = mkRepo([OLD, `${JB}/domain/model/Invoice.java`], sinceBase);
+    put(dir, `${JB}/domain/model/New.java`);
+    ok(since(dir, base, sinceBase).status === 0, 'AC2.1e --since: file cũ vi phạm giữ nguyên, file mới hợp lệ → exit 0');
+    ok(cli('check-placement', path.join(dir, SJ), '--root', dir).status === 1, 'AC2.1e không --since: kiểm cả cây, file cũ vi phạm → exit 1');
+    put(dir, OLD, 'đã sửa');
+    ok(since(dir, base, sinceBase).status === 0, 'AC2.1e --since: file cũ vi phạm bị sửa (không thêm, không đổi tên) vẫn không bị kiểm');
+  }
+  { // file mới vi phạm: đã commit, đã add chưa commit, chưa track
+    for (const [mode, name] of [['commit', 'đã commit'], ['add', 'đã add chưa commit'], ['untracked', 'chưa track']]) {
+      const { dir, base } = mkRepo([OLD], sinceBase);
+      put(dir, `${JB}/web/New.java`);
+      if (mode !== 'untracked') git(dir, 'add', '-A');
+      if (mode === 'commit') git(dir, 'commit', '-q', '-m', 'new');
+      const r = since(dir, base, sinceBase);
+      ok(r.status === 1 && r.stderr.includes('web/New.java') && !r.stderr.includes('web/Old.java'), `AC2.1e --since: file mới vi phạm ${name} → exit 1, chỉ nêu file mới`);
+    }
+    const { dir, base } = mkRepo([`${JB}/domain/model/Invoice.java`], sinceBase);
+    fs.mkdirSync(path.join(dir, JB, 'web'), { recursive: true });
+    git(dir, 'mv', `${JB}/domain/model/Invoice.java`, `${JB}/web/Invoice.java`);
+    ok(since(dir, base, sinceBase).status === 1, 'AC2.1e --since: file đổi tên sang thư mục chưa khai → exit 1');
+  }
+  { // PL4: node mới thiếu role
+    const noRole = (n) => ({ ...sinceBase, tree: [...sinceBase.tree, { name: 'order', ...(n ? { role: n } : {}) }] });
+    const files = [`${JB}/domain/model/Invoice.java`];
+    const run = (st, mk = () => mkRepo(files, sinceBase), newFile = `${JB}/order/Order.java`) => { const { dir, base } = mk(); put(dir, newFile); return since(dir, base, st); };
+    const withRole = run(noRole('Đơn hàng'));
+    ok(withRole.status === 0 && !withRole.stderr.includes('CẢNH BÁO'), 'AC3.2 node mới có role → exit 0, không cảnh báo PL4');
+    const missing = run(noRole(''));
+    ok(missing.status === 0 && missing.stderr.includes('CẢNH BÁO') && missing.stderr.includes('order'), 'AC3.2 node mới thiếu role → exit 0 kèm CẢNH BÁO nêu node');
+    const oldBare = withRoles(good()); delete oldBare.tree[2].role;
+    const keep = run(oldBare, () => mkRepo(files, oldBare), `${JB}/infrastructure/Adapter.java`);
+    ok(keep.status === 0 && !keep.stderr.includes('CẢNH BÁO'), 'AC3.2 node cũ thiếu role → không cảnh báo');
+    const noOld = run(noRole(''), () => mkRepo(files, null));
+    ok(noOld.status === 0 && !noOld.stderr.includes('CẢNH BÁO'), 'AC3.2 bản tại ref không có structure.json → bỏ PL4');
+    const { dir } = mkRepo(files, sinceBase); put(dir, `${JB}/order/Order.java`); put(dir, SJ, JSON.stringify(noRole('')));
+    const plain = cli('check-placement', path.join(dir, SJ), '--root', dir);
+    ok(plain.status === 0 && !plain.stderr.includes('CẢNH BÁO'), 'AC3.2 không --since → không chạy PL4');
+  }
+  { // PL3 dưới --since chỉ cảnh báo package có file mới
+    const st = { ...sinceBase, limits: { maxFilesPerPackage: 1 } };
+    const { dir, base } = mkRepo([`${JB}/domain/model/A.java`, `${JB}/domain/model/B.java`, `${JB}/application/X.java`, `${JB}/application/Y.java`], st);
+    put(dir, `${JB}/infrastructure/Z.java`);
+    ok(!since(dir, base, st).stderr.includes('CẢNH BÁO'), 'AC2.1f --since: package quá giới hạn nhưng không có file mới → không cảnh báo');
+    put(dir, `${JB}/application/W.java`);
+    ok(since(dir, base, st).stderr.includes('application'), 'AC2.1f --since: package quá giới hạn có file mới → cảnh báo');
+  }
+  { // lỗi git: exit 2, không nuốt lỗi
+    const { dir } = mkRepo([`${JB}/domain/model/A.java`], sinceBase);
+    const bad = since(dir, 'khong-co-ref-nay', sinceBase);
+    ok(bad.status === 2 && bad.stderr.length > 0, 'AC2.1 --since với ref sai → exit 2 kèm lý do');
+    const plain = path.join(tmp, `plain${projSeq++}`); put(plain, `${JB}/domain/model/A.java`); put(plain, SJ, JSON.stringify(sinceBase));
+    ok(cli('check-placement', path.join(plain, SJ), '--root', plain, '--since', 'HEAD').status === 2, 'AC2.1 --since ngoài kho git → exit 2');
+    ok(cli('check-placement', path.join(dir, SJ), '--root', dir, '--since').status === 2, 'AC2.1 --since thiếu giá trị → exit 2');
+  }
+
   // AC2.1g thiếu đối số và không tìm thấy thư mục nguồn
   ok(cli('check-placement').status === 2, 'AC2.1g check-placement thiếu <structure.json> exit 2');
   ok(cli('check-placement', wr('pl-noroot.json', JSON.stringify(good()))).status === 2, 'AC2.1g check-placement thiếu --root exit 2');
