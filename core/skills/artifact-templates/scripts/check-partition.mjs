@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Kiểm docs/requests/<ngày>-<slug>/: part cùng nhãn cột Song song của Bảng part không được ghi trùng file (P1), file chung (P2) hay Consumes thứ part cùng nhóm Produces (P4), Consumes/Produces có nội dung mà không tên nào trong backtick nên P4 không kiểm được (P5); plan còn **Song song:** cấp task thì báo P3 (đã bỏ). Part có Trạng thái `bỏ` không tham gia P1/P2/P4/P5; cột Repo tuỳ chọn (mặc định `.`) giới hạn phép so ở part cùng repo.
+// Kiểm docs/requests/<ngày>-<slug>/: part cùng nhãn cột Song song của Bảng part không được ghi trùng file (P1), file chung (P2) hay Consumes thứ part cùng nhóm Produces (P4), Consumes/Produces có nội dung mà không tên nào trong backtick nên P4 không kiểm được (P5); plan còn **Song song:** cấp task thì báo P3 (đã bỏ); mọi part (không riêng nhóm Song song) có task Consumes tên do part khác Produces mà không Phụ thuộc part đó (kể cả bắc cầu) và task không có dòng **Chờ:** <tên part> thì báo P6. Part có Trạng thái `bỏ` không tham gia P1/P2/P4/P5; cột Repo tuỳ chọn (mặc định `.`) giới hạn phép so ở part cùng repo.
 // Cách dùng: <thư-mục-request> [--strict]. Chọn tham gia: request không có Bảng part và plan không có **Song song:** thì im. Chỉ cảnh báo; exit 1 chỉ khi --strict mà có cảnh báo, exit 2 khi sai đối số.
 // Chỉ dùng built-in của Node để chạy được ở project đích mà không cài thêm gì.
 import fs from 'node:fs';
@@ -45,7 +45,7 @@ export function parsePartition(planText) {
     if (h) {
       const t = l.match(TASK_RE);
       if (t) {
-        cur = { n: Number(t[2]), title: t[3].trim(), line: i + 1, group: null, groupLine: 0, files: [], consumes: new Set(), produces: new Set(), ifText: { consumes: '', produces: '' } };
+        cur = { n: Number(t[2]), title: t[3].trim(), line: i + 1, group: null, groupLine: 0, wait: '', files: [], consumes: new Set(), produces: new Set(), ifText: { consumes: '', produces: '' } };
         level = t[1].length;
         tasks.push(cur);
       } else if (h[1].length <= level) cur = null;
@@ -56,6 +56,7 @@ export function parsePartition(planText) {
     if (!cur) return;
     const g = l.match(GROUP_RE);
     if (g) { cur.group = g[1].trim().toLowerCase(); cur.groupLine = i + 1; inFiles = false; inIface = false; return; }
+    if (l.startsWith('**Chờ:**')) { cur.wait += ` ${l.slice(8)}`; inFiles = false; inIface = false; return; }
     if (l.startsWith('**Interfaces:**')) { inIface = true; mode = null; inFiles = false; return; }
     if (inIface) {
       const b = l.match(/^-\s+(Consumes|Produces):(.*)$/i);
@@ -109,12 +110,12 @@ export function parsePartRows(designText) {
     const cells = l.trim().replace(/^\||\|$/g, '').split('|').map(bare);
     if (!col) {
       const find = (re, fallback) => { const k = cells.findIndex((c) => re.test(c)); return k < 0 ? fallback : k; };
-      col = { part: find(/^part$/i, 0), group: find(/^song song$/i, 2), status: find(/^trạng thái$/i, 3), repo: find(/^repo$/i, -1) };
+      col = { part: find(/^part$/i, 0), deps: find(/^phụ thuộc$/i, 1), group: find(/^song song$/i, 2), status: find(/^trạng thái$/i, 3), repo: find(/^repo$/i, -1) };
       return;
     }
     if (cells.every((c) => /^:?-+:?$/.test(c))) return;
     const g = cells[col.group];
-    rows.push({ part: cells[col.part], group: g && g !== '—' ? g : null, status: cells[col.status] ?? '', repo: normRepo(col.repo < 0 ? '' : cells[col.repo]), line: i + 1 });
+    rows.push({ part: cells[col.part], deps: (cells[col.deps] ?? '').split(/[\s,;]+/).filter(Boolean), group: g && g !== '—' ? g : null, status: cells[col.status] ?? '', repo: normRepo(col.repo < 0 ? '' : cells[col.repo]), line: i + 1 });
   });
   return rows;
 }
@@ -126,7 +127,7 @@ const partInfo = (planText) => {
   const tasks = typeof planText === 'string' ? parsePartition(planText) : [];
   const union = (k) => [...new Set(tasks.flatMap((t) => [...t[k]]))];
   const bare = [...new Set(tasks.flatMap((t) => ['consumes', 'produces'].filter((k) => !t[k].size && !EMPTY_IFACE.test(t.ifText[k]))))];
-  return { files: union('files'), consumes: union('consumes'), produces: union('produces'), bare };
+  return { tasks, files: union('files'), consumes: union('consumes'), produces: union('produces'), bare };
 };
 
 // input: { design?, plan?, parts?: { '<nn>-<slug>': planText } } (text thô). Cảnh báo: { file, line, code, msg }.
@@ -162,6 +163,22 @@ export function checkPartition({ design, plan, parts = {} } = {}) {
     }
   }
   for (const r of rows) for (const k of r.bare) at(r, 'P5', `Part ${r.part} (nhóm ${r.group}) khai ${k === 'consumes' ? 'Consumes' : 'Produces'} không có tên trong backtick: P4 không kiểm được interface này; ghi tên trong backtick`);
+  // P6 áp cho mọi part, không riêng nhóm Song song: task dùng interface do part khác Produces phải chạy sau part đó (Phụ thuộc, kể cả bắc cầu) hoặc ghi **Chờ:** <part>.
+  const byName = new Map();
+  for (const r of typeof design === 'string' ? parsePartRows(design) : []) if (!byName.has(r.part)) byName.set(r.part, r);
+  const live = [...byName.values()].filter((r) => r.status !== 'bỏ' && typeof parts[r.part] === 'string').map((r) => ({ ...r, ...partInfo(parts[r.part]) }));
+  const closure = (name, acc = new Set()) => { for (const d of byName.get(name)?.deps ?? []) if (!acc.has(d)) { acc.add(d); closure(d, acc); } return acc; };
+  const waits = (t, name) => new RegExp(`(?<![\\w-])${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w-])`, 'i').test(t.wait);
+  for (const c of live) {
+    const deps = closure(c.part);
+    for (const p of live) {
+      if (p === c || deps.has(p.part)) continue;
+      for (const t of c.tasks) {
+        const names = [...t.consumes].filter((x) => p.produces.includes(x) && !c.produces.includes(x));
+        if (names.length && !waits(t, p.part)) warnings.push({ file: `parts/${c.part}/plan.md`, line: t.line, code: 'P6', msg: `Part ${c.part} Task ${t.n} dùng ${names.map((x) => `\`${x}\``).join(', ')} do Part ${p.part} Produces mà không Phụ thuộc part đó; tách task sang part có Phụ thuộc ${p.part} hoặc ghi **Chờ:** ${p.part} ở task` });
+      }
+    }
+  }
   return warnings.sort((x, y) => (x.file === y.file ? x.line - y.line : x.file < y.file ? -1 : 1));
 }
 
