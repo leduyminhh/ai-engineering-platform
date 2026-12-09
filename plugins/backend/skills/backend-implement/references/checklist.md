@@ -34,7 +34,7 @@ thành thật phần bỏ qua/giả định. Ngôn ngữ đo được — mỗi 
 - [ ] **Chuyển đổi ở biên chỉ qua mapper** (định nghĩa: [ARD.md](../architecture/ARD.md)
       mục 5): DTO↔command (inbound), aggregate↔row (persistence)
       qua mapper RIÊNG cạnh adapter (Java: MapStruct; Python: module hàm); ACL map tay. Rule M1 (G-B) bắt
-      chỗ khởi tạo kiểu biên ngoài mapper; M3 bắt mapper chứa logic nghiệp vụ; G-A xác nhận file mapper nằm
+      chỗ khởi tạo kiểu biên ngoài mapper; M3 bắt mapper chứa logic nghiệp vụ (Java; Python chỉ có P-M1 và M2); G-A xác nhận file mapper nằm
       đúng package đã khai trong `structure.json`. KHÔNG map inline, KHÔNG trộn một class cho DTO/aggregate/row.
 - [ ] Entity/row RIÊNG khỏi aggregate; aggregate KHÔNG mang annotation ORM.
 - [ ] **Đặt tên** theo `code-convention.md` + danh xưng của template (`*Repository`/`*Port`/`*Gateway`/

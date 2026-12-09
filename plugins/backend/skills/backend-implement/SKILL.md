@@ -88,9 +88,11 @@ Trạng thái: exit 0 → `passed`; exit 1 (lỗi kiểm) hoặc 2 (sai đối s
 Thiếu điều kiện tiên quyết: kiểm file tồn tại TRƯỚC khi chạy lệnh 3 (thiếu `structure.json` thì công cụ thoát 2, không phải "chưa chạy"):
 - thiếu `project-knowledge/structure.json` → `status: not_run`, `reason: no_structure_json`;
 - thiếu `tools/structure-tool.mjs` → `status: not_run`, `reason: no_tool`;
-- cả hai ghi thêm mục vào `remaining_risks`. Không `blocked`, không tính là lệnh đỏ.
+- cả hai ghi thêm mục vào `remaining_risks`. Không `blocked`, không tính là lệnh đỏ; `status` tổng của `agent_result` vẫn là `completed` (ngoại lệ có chủ ý so với quy tắc "mục bắt buộc `not_run` thì `blocked`" của contract đầu ra).
+- `mvn` hoặc `lint-imports` không có trên PATH → lệnh 2 cũng `not_run`, `reason` nêu lệnh thiếu.
+- Chạy toàn cây (không `--since`): lỗi nằm ngoài file của task thì ghi vào `remaining_risks`, không tính `failed`.
 
-Cần package mới mà không hỏi được (chế độ nhúng) → `status: blocked` + `questions[]`, không tự tạo package (ARD mục 9).
+Cần package mới mà không hỏi được (chế độ nhúng) → `status: blocked` + `questions[]`, không tự tạo package (ARD mục 9). Phiên tương tác thì hỏi người dùng khi cần tách package vì lớn hoặc thêm tầng/module mới.
 
 - **Đúng một aggregate/use-case** (không phình); chuyển đổi ở biên chỉ qua mapper; đặt tên theo convention.
 - Nêu rõ phần **bỏ qua / giả định** (fail-loud). Con người **duyệt diff** trước merge/push
