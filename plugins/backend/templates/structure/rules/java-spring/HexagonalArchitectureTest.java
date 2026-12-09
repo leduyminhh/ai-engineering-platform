@@ -5,6 +5,9 @@ import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
 import com.tngtech.archunit.lang.ArchRule;
 
+import static com.tngtech.archunit.core.domain.JavaCall.Predicates.target;
+import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAnyPackage;
+import static com.tngtech.archunit.core.domain.properties.HasOwner.Predicates.With.owner;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
@@ -43,5 +46,25 @@ class HexagonalArchitectureTest {
     static final ArchRule mapperChiONgoai = classes()
             .that().haveSimpleNameEndingWith("Mapper")
             .should().resideInAnyPackage("..webapi..", "..infrastructure..")
+            .allowEmptyShould(true);
+
+    // M1: kiểu biên (dto của webapi/contract, entity của infrastructure) chỉ được khởi tạo từ mapper.
+    // Ngoại lệ: lớp *Mapper/*MapperImpl (MapStruct sinh vào gói mapper), `..advice..` (@RestControllerAdvice dựng error response)
+    // và `..read..` (adapter đọc CQRS dựng *View bằng SQL thuần). Chỉ thấy việc khởi tạo, không thấy setter hàng loạt.
+    @ArchTest
+    static final ArchRule kieuBienChiKhoiTaoTuMapper = noClasses()
+            .that().resideOutsideOfPackages("..mapper..", "..dto..", "..entity..", "..advice..", "..read..")
+            .and().haveSimpleNameNotEndingWith("Mapper")
+            .and().haveSimpleNameNotEndingWith("MapperImpl")
+            .should().callConstructorWhere(target(owner(resideInAnyPackage(
+                    "..webapi..dto..", "..contract.dto..", "..infrastructure..entity.."))))
+            .allowEmptyShould(true);
+
+    // M3: mapper chỉ dịch dữ liệu, không phụ thuộc port ra, repository hay service.
+    @ArchTest
+    static final ArchRule mapperChiDichDuLieu = noClasses()
+            .that().resideInAPackage("..mapper..")
+            .should().dependOnClassesThat()
+            .resideInAnyPackage("..port.out..", "..repository..", "..service..")
             .allowEmptyShould(true);
 }
