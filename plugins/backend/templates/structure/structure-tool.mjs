@@ -168,4 +168,8 @@ function main(argv) {
   return r.code;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) process.exitCode = main(process.argv.slice(2));
+// realpath vì skill được cài qua symlink/junction: so đường dẫn thô thì CLI thành no-op exit 0.
+const isMain = (() => {
+  try { return !!process.argv[1] && import.meta.url === pathToFileURL(fs.realpathSync(process.argv[1])).href; } catch { return false; }
+})();
+if (isMain) process.exitCode = main(process.argv.slice(2));

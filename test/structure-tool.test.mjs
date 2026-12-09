@@ -67,6 +67,15 @@ try {
   const w = t.checkStructure(noDomain);
   ok(w.errors.length === 0 && w.warnings.some((x) => x.includes('domain')), 'check-structure cảnh báo (không chặn) khi thiếu tầng gốc chuẩn của arch');
 
+  // AC4.4 chạy qua symlink/junction (cách cài mặc định) vẫn kiểm thật, không exit 0 im lặng
+  const link = path.join(tmp, 'linked');
+  let linked = true;
+  try { fs.symlinkSync(path.dirname(SCRIPT), link, 'junction'); } catch { linked = false; }
+  if (linked) {
+    const viaLink = spawnSync(process.execPath, [path.join(link, 'structure-tool.mjs'), 'check-structure', wr('bad2.json', '{"version":1}')], { encoding: 'utf8' });
+    ok(viaLink.status === 1, 'AC4.4 check-structure chạy qua junction/symlink vẫn exit 1 với JSON sai');
+  }
+
   // AC4.3 toMarkdown chứa đường dẫn mọi node
   const md = t.toMarkdown(good());
   for (const p of ['domain/', 'domain/model/', 'application/', 'infrastructure/']) ok(md.includes(p), `AC4.3 toMarkdown chứa đường dẫn ${p}`);
