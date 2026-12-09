@@ -24,7 +24,7 @@ Cấu trúc thư mục nguồn đã chốt của project backend, đặt ở `pr
 |---|---|
 | `version` | `1` |
 | `stack` | `java` hoặc `python` |
-| `arch` | `onion-ddd`, `hexagonal-ddd`, `hexagonal-clean-cqrs` hoặc `layered` |
+| `arch` | `onion-ddd`, `hexagonal-ddd`, `hexagonal-cqrs`, `clean` hoặc `layered`. Tên cũ `hexagonal-clean-cqrs` vẫn nhận, kèm cảnh báo "đã đổi tên thành hexagonal-cqrs"; tầng gốc chuẩn của `clean` là `entity`, `usecase`, `adapter`, `framework` |
 | `basePackage` | `[a-z][a-z0-9_]*` nối bằng dấu chấm (`com.acme.billing`, `billing`) |
 | `tree` | Mảng node gốc, không rỗng; cây tính từ thư mục package gốc |
 | `name` (node) | Một đoạn thư mục, chỉ `[A-Za-z0-9._-]`, không phải dấu chấm thuần, không trùng tên anh em |

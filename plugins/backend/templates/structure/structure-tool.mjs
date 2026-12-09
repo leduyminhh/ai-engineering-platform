@@ -15,7 +15,9 @@ export const HOLDS_KINDS = ['mapper', 'controller', 'entity', 'repository', 'dto
 export function checkStructure(s) {
   const HOLDS = ['mapper', 'controller', 'entity', 'repository', 'dto'];
   const STACKS = ['java', 'python'];
-  const ARCHS = ['onion-ddd', 'hexagonal-ddd', 'hexagonal-clean-cqrs', 'layered'];
+  const ARCHS = ['onion-ddd', 'hexagonal-ddd', 'hexagonal-cqrs', 'clean', 'layered'];
+  // Tên cũ còn nhận để structure.json đã ghi không hỏng; bộ tầng kiểm theo tên mới.
+  const ALIASES = { 'hexagonal-clean-cqrs': 'hexagonal-cqrs' };
   const KINDS = ['module', 'package'];
   const MAX_DEPTH = 8;
   const MAX_NODES = 500;
@@ -25,7 +27,8 @@ export function checkStructure(s) {
   const ROOT_LAYERS = {
     'onion-ddd': ['domain', 'application', 'infrastructure'],
     'hexagonal-ddd': ['domain', 'application', 'infrastructure'],
-    'hexagonal-clean-cqrs': ['domain', 'application', 'infrastructure'],
+    'hexagonal-cqrs': ['domain', 'application', 'infrastructure'],
+    clean: ['entity', 'usecase', 'adapter', 'framework'],
     layered: [],
   };
   const errors = [];
@@ -33,7 +36,9 @@ export function checkStructure(s) {
   if (!s || typeof s !== 'object' || Array.isArray(s)) return { errors: ['structure.json phải là một object'], warnings };
   if (s.version !== 1) errors.push('version phải là 1');
   if (!STACKS.includes(s.stack)) errors.push(`stack phải là một trong ${STACKS.join('|')}`);
-  if (!ARCHS.includes(s.arch)) errors.push(`arch phải là một trong ${ARCHS.join('|')}`);
+  const alias = Object.hasOwn(ALIASES, s.arch) ? ALIASES[s.arch] : null;
+  if (alias) warnings.push(`arch "${s.arch}" đã đổi tên thành ${alias}`);
+  else if (!ARCHS.includes(s.arch)) errors.push(`arch phải là một trong ${ARCHS.join('|')}`);
   if (typeof s.basePackage !== 'string' || !PACKAGE_RE.test(s.basePackage)) errors.push('basePackage phải khớp [a-z][a-z0-9_]* nối bằng dấu chấm');
   if (!Array.isArray(s.tree) || s.tree.length === 0) {
     errors.push('tree phải là mảng node không rỗng');
@@ -72,8 +77,9 @@ export function checkStructure(s) {
     names.add(n.name);
     if (n.kind === 'module' && Array.isArray(n.children)) for (const c of n.children) if (c && typeof c.name === 'string') names.add(c.name);
   }
-  for (const layer of Object.hasOwn(ROOT_LAYERS, s.arch) ? ROOT_LAYERS[s.arch] : []) {
-    if (!names.has(layer)) warnings.push(`thiếu tầng gốc chuẩn "${layer}" của ${s.arch}`);
+  const archKey = alias ?? s.arch;
+  for (const layer of Object.hasOwn(ROOT_LAYERS, archKey) ? ROOT_LAYERS[archKey] : []) {
+    if (!names.has(layer)) warnings.push(`thiếu tầng gốc chuẩn "${layer}" của ${archKey}`);
   }
   return { errors, warnings };
 }
