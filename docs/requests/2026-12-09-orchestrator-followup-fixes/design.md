@@ -1,7 +1,7 @@
 # Thiết kế: sửa các điểm mở sau follow-up chế độ điều phối part
 
 - Ngày: 2026-12-09
-- Trạng thái: approved — phiên gốc giao việc ngày 2026-12-09 theo hai quyết định của người dùng (ADR thay ADR-0006; P6 báo cả cặp khác `Repo`); chờ G3
+- Trạng thái: merged d3bacad3
 - Requirement: không có
 
 ## Vấn đề và lý do
