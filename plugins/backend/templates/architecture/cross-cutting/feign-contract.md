@@ -1,10 +1,10 @@
 # Module Feign client
 
-`<bc>-feign-client` là module Maven tuỳ chọn, chỉ thêm khi BC publish API cho service khác gọi bằng Feign. Mặc định của project mới là không có. `backend-init` hiện chưa hỏi việc này; request chuẩn hoá template này bổ sung.
+`<bc>-feign-client` là module Maven tuỳ chọn, chỉ thêm khi BC publish API cho service khác gọi bằng Feign. Mặc định của project mới là không có. `backend-init` hiện chưa hỏi việc này.
 
 Module này thuộc nhãn N4 của `ARD.md` mục 9: AI không tự tạo khi implement, cần người chốt. `[Inference]` Quyết định của request này: `backend-init` dựng module lúc khởi tạo project (ARD không nêu ngoại lệ này).
 
-Mã mẫu đã chạy trong spike Maven của request chuẩn hoá template (JDK 21, target Java 17, Spring Boot 3.3.4, Spring Cloud 2023.0.3 qua BOM; spike nằm trong repo aip, không đi kèm plugin): `BillingFeignClientTest` 4 ca xanh trên server giả của JDK, không gọi mạng ngoài. Spike là một module Maven nên không ép được ranh giới giữa các module; mọi khẳng định về chiều phụ thuộc dưới đây là thiết kế, chưa có build nhiều module nào chạy. Cặp Spring Boot và Spring Cloud này `[Unverified]` theo bảng tương thích chính thức.
+Mã mẫu đã chạy trong spike Maven (JDK 21, target Java 17, Spring Boot 3.3.4, Spring Cloud 2023.0.3 qua BOM; spike nằm trong repo aip, không đi kèm plugin): `BillingFeignClientTest` 4 ca xanh trên server giả của JDK, không gọi mạng ngoài. Spike là một module Maven nên không ép được ranh giới giữa các module; mọi khẳng định về chiều phụ thuộc dưới đây là thiết kế, chưa có build nhiều module nào chạy. Cặp Spring Boot và Spring Cloud này `[Unverified]` theo bảng tương thích chính thức.
 
 ## Java
 
@@ -71,7 +71,7 @@ public interface BillingFeignClient {
 
 Giá trị đến từ lớp `*Properties` của consumer (record `@Validated`; khuôn ở `configuration.md`), không hardcode. Spike chỉ dùng placeholder `${billing.client.url:…}` trong annotation và đặt khoá bằng `@DynamicPropertySource`; chưa dùng lớp `*Properties`.
 
-- `[Inference]` `BillingClientProperties` ở `infrastructure.config` của consumer khai prefix `app.billing.client` (url, timeout) theo quy ước `app.<nhóm>.<khoá>` của `configuration.md`, để kiểm giá trị lúc khởi động; placeholder trong annotation đọc cùng khoá (`${app.billing.client.url}`). Spike dùng khoá `billing.client.url` không có tiền tố `app.`.
+- `[Inference]` `BillingClientProperties` ở `infrastructure.config` của consumer khai prefix `app.billing-client` (url, timeout) theo quy ước `app.<nhóm>.<khoá>` của `configuration.md`, để kiểm giá trị lúc khởi động; placeholder trong annotation đọc cùng khoá (`${app.billing-client.url}`). Spike dùng khoá `billing.client.url` không có tiền tố `app.`.
 - Mặc định `localhost` trong placeholder là của spike cho tiện test; `[Inference]` consumer thật nên bỏ mặc định để thiếu cấu hình thì lỗi sớm.
 - `[Unverified]` Timeout: spike chưa chạy; cách áp giá trị timeout vào client chưa thử.
 

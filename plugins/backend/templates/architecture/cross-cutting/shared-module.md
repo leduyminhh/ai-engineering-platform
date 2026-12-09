@@ -1,10 +1,10 @@
 # Module shared
 
-`shared` giữ phần kỹ thuật thuần mà mọi tầng của một Bounded Context cùng dùng: hằng số, util tĩnh, lớp nền của exception. Module này tuỳ chọn; mặc định của project mới là có `shared`. `backend-init` hiện chưa hỏi việc này; request chuẩn hoá template này bổ sung.
+`shared` giữ phần kỹ thuật thuần mà mọi tầng của một Bounded Context cùng dùng: hằng số, util tĩnh, lớp nền của exception. Module này tuỳ chọn; mặc định của project mới là có `shared`. `backend-init` hiện chưa hỏi việc này.
 
 `shared` là module Maven mới thuộc nhãn N4 của `ARD.md` mục 9: AI không tự tạo khi implement, cần người chốt. `[Inference]` Quyết định của request này: `backend-init` dựng `shared` lúc khởi tạo project (ARD không nêu ngoại lệ này). Rule ArchUnit nằm ở `structure/rules/java-spring/CrossCuttingArchitectureTest.java`; file này không chép lại rule.
 
-Ví dụ trong file biên dịch trong spike Maven của request chuẩn hoá template (JDK 21, target Java 17, Spring Boot 3.3.4); spike nằm trong repo aip, không đi kèm plugin. `DateUtils.isWeekend` chỉ biên dịch và qua rule, chưa có test gọi. Spike là một module Maven nên chiều phụ thuộc giữa các module chưa được ép bằng Maven, chỉ bằng rule ArchUnit trên gói.
+Ví dụ trong file biên dịch trong spike Maven (JDK 21, target Java 17, Spring Boot 3.3.4); spike nằm trong repo aip, không đi kèm plugin. `DateUtils.isWeekend` chỉ biên dịch và qua rule, chưa có test gọi. Spike là một module Maven nên chiều phụ thuộc giữa các module chưa được ép bằng Maven, chỉ bằng rule ArchUnit trên gói.
 
 ## Java
 

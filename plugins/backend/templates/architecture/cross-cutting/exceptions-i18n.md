@@ -1,6 +1,6 @@
 # Exception theo key và ngôn ngữ
 
-Mọi exception nghiệp vụ mang một key và tham số, không mang câu chữ người đọc. Câu chữ chỉ sinh ở một chỗ, `ApiExceptionHandler`, theo locale của request. Ví dụ Java đã chạy trong spike Maven của request chuẩn hoá template (JDK 21, target Java 17, Spring Boot 3.3.4; spike nằm trong repo aip, không đi kèm plugin): `ErrorMessageTest` 5 ca và `MessageKeysTest` 2 ca xanh qua MockMvc. Khối mã là bản rút gọn: bỏ import và comment.
+Mọi exception nghiệp vụ mang một key và tham số, không mang câu chữ người đọc. Câu chữ chỉ sinh ở một chỗ, `ApiExceptionHandler`, theo locale của request. Ví dụ Java đã chạy trong spike Maven (JDK 21, target Java 17, Spring Boot 3.3.4; spike nằm trong repo aip, không đi kèm plugin): `ErrorMessageTest` 5 ca xanh qua MockMvc, `MessageKeysTest` 2 ca xanh (đọc bundle trực tiếp). Khối mã là bản rút gọn: bỏ import và comment; `HANDLER` gộp `statusOf` thành một dòng và bỏ handler của lỗi feign.
 
 ## Java
 
@@ -87,10 +87,11 @@ public class LocaleConfig {
 }
 ```
 
-`application.yml` đặt `spring.messages.basename: i18n/messages`, `spring.messages.fallback-to-system-locale: false` (không rơi về locale hệ điều hành của máy chủ) và `spring.messages.encoding: UTF-8`. `[Unverified]` `encoding: UTF-8` bắt buộc: spike giữ bundle UTF-8 và test so chuỗi có dấu xanh, chưa chạy bản bỏ khoá này. Bundle nằm ở `i18n/` trong resources của module web (`webapi`; Onion: `infrastructure`; Clean: `adapter`).
+`application.yml` đặt `spring.messages.basename: i18n/messages`, `spring.messages.fallback-to-system-locale: false` (`[Inference]` không rơi về locale hệ điều hành của máy chủ; spike chưa thử) và `spring.messages.encoding: UTF-8`. `[Unverified]` `encoding: UTF-8` bắt buộc: spike giữ bundle UTF-8 và test so chuỗi có dấu xanh, chưa chạy bản bỏ khoá này. Bundle nằm ở `i18n/` trong resources của module web (`webapi`; Onion: `infrastructure`; Clean: `adapter`); `ApiExceptionHandler` và `LocaleConfig` đặt cùng module đó.
 
 <!-- block:BUNDLE -->
 ```properties
+# i18n/messages.properties: file gốc, chỉ comment
 # i18n/messages_vi.properties
 billing.invoice.not-draft=Hóa đơn {0} không còn ở trạng thái nháp.
 # i18n/messages_en.properties
@@ -127,7 +128,7 @@ void moiKeyCoTrongBundle(String lang) throws Exception {
 
 `[Unverified]` Mọi đoạn dưới đây chưa chạy: máy không có Python (`not_run`).
 
-`[Inference]` Tương đương Java: `DomainError(key, **params)` ở package `shared`, key khai bằng một `Enum` của BC ở `domain/exceptions`, catalog `i18n/vi.json` và `i18n/en.json` ánh xạ key sang câu có tham số tên `{id}`, handler FastAPI ở web adapter đọc `Accept-Language`, mặc định `vi`. `CATALOG` là dict `{"vi": …, "en": …}` nạp từ hai file JSON lúc khởi động. Parse header chỉ lấy hai ký tự đầu, không xét `q`. Test chống thiếu key bản Python tham số hoá theo `vi` và `en`, đọc từng file JSON và đòi mọi `value` của enum có trong đó.
+`[Inference]` Tương đương Java: `DomainError(key, **params)` ở package `shared`, key khai bằng một `Enum` của BC ở `domain/exceptions`, catalog `i18n/vi.json` và `i18n/en.json` ánh xạ key sang câu có tham số tên `{id}`, handler FastAPI ở web adapter đọc `Accept-Language`, mặc định `vi`. `CATALOG` là dict `{"vi": …, "en": …}` nạp từ hai file JSON lúc khởi động. Parse header chỉ lấy hai ký tự đầu, không xét `q`. Status 409 trong khối dưới chỉ là mặc định minh hoạ, cần ánh xạ theo từng loại `DomainError`. Test chống thiếu key bản Python tham số hoá theo `vi` và `en`, đọc từng file JSON và đòi mọi `value` của enum có trong đó.
 
 <!-- block:PY-ERROR -->
 ```python

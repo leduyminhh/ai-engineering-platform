@@ -139,12 +139,14 @@ export default async function run({ ok, ctx }) {
     ok(/^app:/m.test(yml) && /\$\{[A-Z][A-Z0-9_]*:[^}]*\}/.test(yml), 'AC7.1: application.yml mẫu dưới app: dùng ${ENV_NAME:giá-trị-mặc-định}');
     const env = block(cfg, 'ENV').split('\n').filter((l) => l.trim() !== '' && !l.startsWith('```') && !l.startsWith('#'));
     ok(env.length > 0 && env.every((l) => /^[A-Z][A-Z0-9_]*=/.test(l)), 'AC7.1: .env.example chỉ gồm dòng TÊN_BIẾN=giá-trị');
-    ok(cfg.includes('.env.example') && /\.env[^\n]*\.gitignore|\.gitignore[^\n]*\.env/.test(cfg), 'AC7.1: .env.example được commit, .env nằm trong .gitignore');
+    ok(cfg.includes('.env.example') && /`\.env` thật nằm trong `\.gitignore`/.test(cfg), 'AC7.1: .env.example được commit, .env nằm trong .gitignore');
     const py = block(cfg, 'PY-SETTINGS');
     ok(py.includes('BaseSettings') && py.includes('pydantic_settings') && py.includes('env_prefix'), 'AC7.1: PY-SETTINGS dùng BaseSettings từ pydantic_settings với env_prefix');
     ok(['valueChiTrongGoiConfig', 'environmentChiTrongGoiConfig', 'getenvChiTrongGoiConfig'].every((r) => cfg.includes(r)), 'AC7.2: nêu ba rule config của ArchUnit');
-    ok(/\[Inference\][^\n]*constructor[^\n]*(không bắt|chỉ xét field)/.test(cfg), 'AC7.2: giới hạn @Value trên tham số constructor có nhãn [Inference]');
-    ok(cfg.includes('grep -rnE "os\\.(environ|getenv)" src --include=*.py') && /import-linter[\s\S]{0,300}không bắt/.test(cfg), 'AC7.3: nêu lệnh grep os.environ và import-linter không bắt được');
+    ok(/\[Inference\][^\n]*tham số constructor không bị bắt[^\n]*chỉ xét field/.test(cfg), 'AC7.2: giới hạn @Value trên tham số constructor có nhãn [Inference]');
+    ok(cfg.includes('grep -rnE "os\\.(environ|getenv)" src --include=*.py --exclude-dir=config') && /import-linter[\s\S]{0,300}không bắt/.test(cfg), 'AC7.3: nêu lệnh grep os.environ và import-linter không bắt được');
+    ok(/forbidden_modules =\n\s+pydantic_settings\n\s+dotenv/.test(cfg) && /ignore_imports =\n\s+\S+ -> pydantic_settings\n\s+\S+ -> dotenv/.test(cfg),
+      'AC7.3: contract import-linter cấm pydantic_settings và dotenv, ngoại lệ cho cả hai ở gói config');
     ok(/## Python\n[\s\S]*\[(Unverified|Inference)\]/.test(cfg), 'AC7.1: phần Python có nhãn [Unverified]/[Inference]');
     ok(cfg.trimEnd().split('\n').length <= 150, 'AC7.1: configuration.md không quá 150 dòng');
   }
@@ -173,7 +175,7 @@ export default async function run({ ok, ctx }) {
     ok(bundle.includes('messages_vi.properties') && bundle.includes('messages_en.properties') && (bundle.match(/^billing\.invoice\.not-draft=/gm) || []).length === 2, 'AC8.1: BUNDLE có messages_vi và messages_en, mỗi bundle một dòng billing.invoice.not-draft');
     ok(/\[Inference\][^\n]*`i18n\/messages\.properties`/.test(exc), 'AC8.1: bundle gốc messages.properties có nhãn [Inference]');
     ok(/Key thiếu ở bundle `en` không rơi về `vi`/.test(exc) && /`traceId` chỉ có khi MDC có giá trị/.test(exc), 'AC8.1: key thiếu ở en không rơi về vi; traceId chỉ có khi MDC có giá trị');
-    ok(/Trạng thái HTTP theo loại exception[^\n]*409[^\n]*mặc định của spike[^\n]*404/.test(exc) && /Spike trả 502/.test(exc) && exc.includes('RemoteBillingException'), 'AC8.1: status 409 là mặc định của spike, 404 theo loại exception, lỗi feign-client trả 502');
+    ok(/Trạng thái HTTP theo loại exception[^\n]*409[^\n]*mặc định của spike[^\n]*404 chỉ cho `InvoiceNotFoundException`/.test(exc) && /Spike trả 502/.test(exc) && exc.includes('RemoteBillingException'), 'AC8.1: status 409 là mặc định của spike, 404 theo loại exception, lỗi feign-client trả 502');
     const kt = block(exc, 'KEYS-TEST');
     ok(kt.includes('BillingErrorKey.values()') && /"vi",\s*"en"/.test(kt) && kt.includes('thiếu key'), 'AC8.3: KEYS-TEST kiểm mọi giá trị enum ở cả hai bundle và nêu key thiếu');
     ok(/exceptionPhaiCoKey[\s\S]{0,500}không bắt/.test(exc), 'AC8.4: nêu rule exceptionPhaiCoKey kèm giới hạn "không bắt"');
