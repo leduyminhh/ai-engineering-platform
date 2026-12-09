@@ -1,10 +1,10 @@
 # Thiết kế: Nâng cấp skill `backend-migrate-architecture`
 - Ngày: 2026-12-09
-- Trạng thái: approved — người dùng duyệt ngày 2026-12-09 (7 câu mở đã chốt; câu 8–10 từ builder check làm theo phương án đề xuất, người dùng xem lại ở bước duyệt plan); chưa sửa `plugins/`
+- Trạng thái: approved — người dùng duyệt ngày 2026-12-09 (7 câu mở đã chốt; câu 8–10 từ builder check làm theo phương án đề xuất, người dùng xem lại ở bước duyệt plan); đã thực thi 16 task trên nhánh `claude/be-migrate-arch-1efd7e`, chờ duyệt diff G3 (backend 1.19.1)
 - Requirement: không có
 
 ## Vấn đề và lý do
-Bảng điểm ở [assessment.md](assessment.md) cho skill 7,0/10. Ba chỗ cần nâng, đều chạm yêu cầu của người dùng:
+Bảng điểm ở [assessment.md](research/assessment.md) cho skill 7,0/10. Ba chỗ cần nâng, đều chạm yêu cầu của người dùng:
 
 1. **Không có bước quét riêng.** Bước 2 và 4 của skill (`SKILL.md:52-57`, `64-70`) bắt session chính đọc cả cây code và tự lập bảng. Việc đọc rộng này thuộc tầng "Mechanical subagent" (`haiku`) trong bảng model routing của `AGENTS.md`.
 2. **Project mới không có đường đi.** `backend-init` đã có nhưng chỉ scaffold tài liệu, không đặt cây thư mục thật hay test kiến trúc (`backend-init/SKILL.md:13-15,61`), và mâu thuẫn với `principles.md:29-32` và `ARD.md:265-270` (hai nơi này nói init sinh skeleton chạy được).
@@ -221,3 +221,37 @@ Ba câu dưới từ builder check (2026-12-09); mỗi câu đoán sai làm đ�
 8. Khung Java có dựng Maven đa module không? Template Java Hexagonal là 6 module Maven, Onion 5 (`java-hexagonal-ddd.template.md:5,11,36`), mỗi module một `pom.xml`, còn schema ở AC4.3 chỉ có cây node. AC3.2 đòi "test kiến trúc xanh trên khung rỗng" nên cần build file. Đề xuất: node có thêm `kind` ∈ `module|package` (mặc định `package`); Java hexagonal/onion sinh node `kind: module` kèm `pom.xml` con tối giản (parent + dependency theo template, không code nghiệp vụ); AC3.2 chạy `mvn -q test` nếu có Maven, không có thì `not_run`. Phương án khác: chỉ dựng cây package trong một module, lệch template. `[Unverified]` ArchUnit 1.x có thể báo đỏ khi rule không có class nào để kiểm; cần tra tài liệu ArchUnit trước khi chốt AC3.2.
 9. Rule G4 sinh theo `structure.json` hay chép tĩnh? Người dùng được đổi tên, thêm, xoá node tầng trên trang HTML, còn file trong `structure/rules/` cố định theo tầng của template. Đề xuất: chép tĩnh theo `arch`, chỉ thay `basePackage`; `check-structure` cảnh báo (không chặn) khi cây thiếu hoặc đổi tên tầng gốc chuẩn của `arch`; thêm hoặc đổi node con dưới tầng thì tự do. Phương án khác: sinh rule từ cây (cần bộ sinh cho cả ArchUnit và import-linter, ngoài phạm vi request này). Nếu sai: G4 đỏ oan với cây hợp lệ, hoặc xanh dù vi phạm cây người dùng chốt.
 10. AC2.1 (`migrate-arch-asks-target` từ 1/3 lên ≥ 2/3) không có thay đổi nào ở bước 3 đỡ cho nó: luồng ghi bước 3 là "giữ". Đề xuất: đổi AC2.1 thành "không tụt dưới mốc 1/3 và case không báo hồi quy"; ≥ 2/3 là mục tiêu theo dõi, không phải điều kiện hoàn tất (eval tốn phí, chạy sau merge, Q6). Phương án khác: thêm vào `SKILL.md` một thay đổi cụ thể ở bước 3 (cổng dừng chờ chọn, nêu rõ không đọc tiếp khi chưa có lựa chọn) rồi giữ ≥ 2/3.
+
+## Ruling đã phán khi thực thi
+- Task 1 AC4.7: command/query hiểu là con trực tiếp của node application (cách A); cây Maven nhiều module có node trung gian chỉ bị WARN nhiễu, không chặn.
+- Nhánh: phiên chạy trên `claude/be-migrate-arch-1efd7e` thay cho `feature/<slug>` (không phải nhánh protected).
+- Mapper web: `java-hexagonal-ddd.template.md:330` và `java-hexagonal-clean-cqrs.template.md:282` viết mapper chỉ sống ở infrastructure, lệch DtoMapper ở `webapi` của chính template (:93, :290; CQRS :89-98); rule ArchUnit Hexagonal và CQRS theo `webapi` hoặc `infrastructure`, template chưa sửa (xem F5). Nếu sai: rule đỏ giả hoặc lỏng ở mapper web.
+- AC4.5 viết nhánh `feature/*` nhưng bước 6 của migrate tạo `refactor/architecture-<kiểu-đích>`; reference ghi `structure.json` khi đang ở nhánh của bước 6 (không phải main/master/dev/develop). Người duyệt chọn sửa chữ AC4.5 hoặc đổi tên nhánh ở bước 6.
+- AC3.4: `backend-init` vẫn mâu thuẫn `principles.md:29-32` và `ARD.md` mục 8 (nói init ship skeleton hạ tầng chạy được; `ARD.md:267` còn nhắc "bước 0c"); hai file đó ngoài danh sách file của design nên không sửa (xem F5).
+- Task 16: mở rộng `**Files:**` sang 3 file rule ArchUnit, README rule và `new-project-structure.md`; chạy tay AC3.2 (`mvn test`, JDK 21, Maven 3.9.9, ArchUnit 1.3.0) cho thấy rule mapper và slices đỏ trên khung rỗng vì `failOnEmptyShould`, nên thêm `allowEmptyShould(true)` cho hai rule đó. Nếu sai: hai rule mất kiểm khi gõ nhầm tên package, bù bằng test đỏ khi có lớp thật.
+- Review cuối: một lượt sửa duy nhất (commit `b2063c3d`) và một re-review có phạm vi, 8/8 ADDRESSED, 0 new_breakage. F2 (check-scan báo giả với route trong backtick) chọn sửa prompt quét, không đổi AC1.2; chạy lại: `node plugins/backend/templates/structure/structure-tool.mjs check-scan <scan.md> --root <project>`.
+
+## Minor đã phân loại (2026-12-09)
+- structure-tool.mjs tra ROOT_LAYERS/COMMANDS theo prototype — task 1 — sửa ngay (đã sửa b2063c3d)
+- NAME_RE chưa chặn tên kết thúc bằng dấu chấm, tên thiết bị Windows, trùng tên khác hoa thường (Domain/domain) — task 1 — gộp follow-up F1 (structure-tool.mjs: chặn đầu vào và ghi file)
+- writeBlock từ chối text chứa marker — task 1 — sửa ngay (đã sửa b2063c3d); phần ghi không qua file tạm và trộn CRLF/LF — gộp follow-up F1 (structure-tool.mjs: chặn đầu vào và ghi file)
+- test structure-tool thiếu ca biên (độ sâu 8, đúng 500 node), needle yếu, comment đầu file test nói quá phạm vi, structure-schema.md chưa ghi chữ ký và mã thoát — task 1 — bỏ: chỉ đòi thêm ca test hoặc mô tả, không nêu đầu vào làm mã sai
+- test junction bỏ qua im lặng khi không tạo được junction; isMain fail-open khi realpathSync lỗi — task 1 — gộp follow-up F1 (structure-tool.mjs: chặn đầu vào và ghi file)
+- Task 1 F2 tên node, F4 đệ quy sâu RangeError, F5 markdown tự validate — task 1 — gộp follow-up F1 (structure-tool.mjs: chặn đầu vào và ghi file); phần ca biên test: bỏ như dòng trên
+- check-scan báo giả với route/MIME trần trong backtick, H2 thừa sau 7 mục chuẩn, --root không tồn tại, dấu  và thư mục bắt đầu .. — task 2 — gộp follow-up F2 (check-scan và check-mapping); phần prompt dặn tránh route trần: sửa ngay (đã sửa b2063c3d)
+- scan-format chỉ nêu :dòng và :dòng-dòng, dạng :L12 và :12,15 vẫn báo giả; seen dùng chuỗi gốc có hậu tố — task 2 — gộp follow-up F2 (check-scan và check-mapping)
+- editor: đổi tên trùng anh em, node mới không tự chọn, nhãn role, focus-visible, aria-label, nút Sao chép/Tải chưa thử tay trên máy thật, ô JSON là nguồn của Sao chép/Tải — task 2 — gộp follow-up F3 (editor HTML: bàn phím, trạng thái, kiểm tay)
+- check-mapping tách ô bằng split('|') không xét backtick, bảng rỗng vẫn exit 0, khoá lô chưa chuẩn hoá (1 và 01) — task 3 — gộp follow-up F2 (check-scan và check-mapping)
+- render không bọc writeAtomic/ensureAipIgnore bằng try/catch, ensureAipIgnore chạy sau writeAtomic, lastIndexOf('.aip') không khớp .AIP — task 4 — gộp follow-up F1 (structure-tool.mjs: chặn đầu vào và ghi file)
+- editor: state.closed theo đường dẫn mất khi đổi tên, node lá chưa chọn được bằng bàn phím, chưa đặt kind module trên trang, thiếu test render với role dài — task 5 — gộp follow-up F3 (editor HTML: bàn phím, trạng thái, kiểm tay)
+- OnionArchitectureTest/CqrsArchitectureTest mapperChiONgoai chưa đối chiếu template; ArchUnit chưa chạy thật — task 6 — sửa ngay (đã sửa b2063c3d): Cqrs theo webapi và ArchUnit chạy thật ở Task 16 (71931429)
+- backend-migrate-architecture/README.md còn nói references/ chứa ArchUnit — task 7 — sửa ngay (đã sửa ở Task 10)
+- lint-imports chưa chạy thật (không Python), include_external_packages dựa trên tài liệu import-linter — task 7 — gộp follow-up F4 (chạy thật lint-imports trên máy có Python)
+- scan-and-mapping.md cột Mới ghi "theo structure.json" — task 8 — sửa ngay (đã sửa, grep không còn); AC4.5 lệch nhánh feature/* — gộp follow-up F5 (mâu thuẫn tài liệu cần người dùng quyết)
+- SKILL.md bước 1 greenfield dừng ở G1 mà không nêu backend-init — task 9 — sửa ngay (đã sửa 9884a697)
+- new-project-structure.md: billing-web-api làm ví dụ chung cho cả ba kiểu; principles.md:29-32 và ARD.md mục 8 mâu thuẫn — task 11 — gộp follow-up F5 (mâu thuẫn tài liệu cần người dùng quyết)
+- comment allowEmptyShould lặp 4 lần trong 3 file rule; new-project-structure.md bước 8 gắn ngày và phiên bản ArchUnit — task 16 — bỏ: nit comment và dữ liệu chủ ý (kèm bằng chứng chạy thật)
+- template Hexagonal :330 và CQRS :282 viết mapper chỉ ở infrastructure; câu viết kèm động từ ở scan-format chưa nói rõ ngoài backtick — review cuối — gộp follow-up F5 (mâu thuẫn tài liệu cần người dùng quyết); test hồi quy chưa phủ vế COMMANDS: bỏ (đã có test cho ROOT_LAYERS cùng cơ chế)
+
+## Minor còn mở
+Không còn: mọi minor đã phân loại ở trên. Auditor hoãn thêm: `--out`/`--from` không bị chặn đường dẫn ngoài root và ReDoS ở `toMarkdown` với role rất dài — gộp follow-up F1; `allowEmptyShould` che việc đổi tên package, Python `root_package` khác template (`src`) chưa kiểm — gộp follow-up F4.
