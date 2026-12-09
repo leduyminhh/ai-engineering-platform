@@ -38,8 +38,8 @@ Phân rã story/task chi tiết → `engineering-task-breakdown`; viết `plan.m
   thì nêu trong báo cáo và gợi ý cập nhật, KHÔNG ghi đè; `design.md`/`plan.md` theo template core khi `_TEMPLATE` cũ
   không có `design.md` (skill `artifact-templates`, `references/docs-conventions.md`; chi tiết ở references/spec-structure.md).
 - Defer `project-knowledge/` + `code-convention.md` (skill init lo); docs-only, không đụng CLI/adapter/engine.
-- Con người **duyệt** spec trước khi dùng làm nguồn cho plan/triển khai (hỏi theo tài liệu `ask-user.md` của skill `plan-execution` (bản cài plugin: `core:plan-execution`): mở `requirement.md`/`design.md` ở pane rồi hỏi bằng lựa chọn bấm được theo hàng G1 của bảng cổng, chạy độc lập thì có thêm lựa chọn chạy skill kế); mỗi file (`requirement.md`, `design.md`,
-  `plan.md`) một gate duyệt riêng.
+- Con người **duyệt** spec trước khi dùng làm nguồn cho plan/triển khai (hỏi theo tài liệu `ask-user.md` của skill `plan-execution` (bản cài plugin: `core:plan-execution`): mở `requirement.md`/`design.md` ở pane rồi hỏi bằng lựa chọn bấm được theo hàng G1 của bảng cổng, chạy độc lập thì có thêm lựa chọn chạy skill kế); `requirement.md` và `design.md` chung một thẻ G1,
+  `plan.md` có thẻ G2 riêng.
 
 ## Quy trình — làm rõ rồi viết spec
 
@@ -80,7 +80,7 @@ Phân rã story/task chi tiết → `engineering-task-breakdown`; viết `plan.m
 6. **Xếp cỡ việc** (xác nhận lại ở đây; nếu việc lớn lên giữa chừng thì dừng, nâng cỡ).
    - **Việc rõ và nhỏ** → không chạy workflow (đã xử lý ở bước 2).
    - **Thay đổi nhỏ** → chỉ `requirement.md` (AC nằm ở đây) + checkpoint trong chat; không có `design.md`, không có `plan.md`.
-   - **Dự án** → `requirement.md` + `design.md` + `plan.md`, mỗi file một gate người duyệt.
+   - **Dự án** → `requirement.md` + `design.md` + `plan.md`; `requirement.md` và `design.md` chung một gate người duyệt, `plan.md` một gate riêng.
    - **Dự án lớn, nhiều chức năng độc lập** (mỗi chức năng đủ lớn để có plan riêng) → vẫn một thư mục request; chia part ở
      `parts/<nn>-<part-slug>/` và thêm mục `## Bảng part` vào `design.md` gốc (template `design.template.md`). AC chỉ khai ở gốc.
      Không tách thành nhiều thư mục request; request không chia part thì bỏ mục này.
