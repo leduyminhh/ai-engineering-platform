@@ -7,7 +7,7 @@
 **Tech Stack:** Node.js ESM, zero dependency, test kiểu pin trong `test/content/` và `test/contract/`.
 **Spec:** design.md
 **Requirement:** không có
-**Trạng thái:** draft — chờ người dùng duyệt G2
+**Trạng thái:** approved — G2 duyệt 2026-12-09; đã thực thi đủ 11 task
 
 Plan viết trên nhánh `claude/tdd-choice-2042c7`, chạy tuần tự (không chia part). Tổng ước lượng 259 phút (25 + 20 + 28 + 20 + 22 + 24 + 25 + 20 + 22 + 28 + 25), tới G3. Task 1–7 chỉ chạy test hẹp; Task 8 bump version, lock và chạy full suite.
 

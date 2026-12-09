@@ -200,3 +200,56 @@ Câu hỏi mở (đã chốt ở G1 ngày 2026-12-09: người dùng duyệt des
 2. **Plan cũ chạy độc lập có hỏi thẻ Kiểm thử không?** Đề xuất: hỏi một lần, `giữ như plan (Recommended)` ghi `Ruling: kiểm thử` vào ledger (Quyết định của agent, dòng 7). Phương án khác: không hỏi, plan cũ luôn chạy như cũ.
 3. **`TOOLING` có thuộc nhóm TDD khi chọn `TDD` không?** Đề xuất: có (ledger đã đòi `red:` cho `TOOLING` TDD `có`, nên không thêm cơ chế). Phương án khác: giữ `TOOLING` = không vì do session chính làm.
 4. **Lý do của `không viết test` khi người dùng chỉ bấm lựa chọn:** đề xuất ghi lý do mặc định "người dùng chọn không viết test ở gate Kiểm thử (<ngày>)". Phương án khác: bắt người dùng nhập lý do qua `Other`.
+
+## Quyết định bổ sung khi thực thi (Ruling, 2026-12-09)
+Chép từ ledger `.aip/runs/2026-12-09-tdd-choice/root/progress.md` (git-ignore); chạy lại bằng `node core/skills/plan-execution/scripts/ledger.mjs docs/requests/2026-12-09-tdd-choice/plan.md --rulings`.
+- Repo aip không có `project-knowledge/` nên thẻ quality-bar không hỏi; lệnh kiểm dò được: `npm test`, `node test/validate.mjs --only <substr>`, `npm run build`. Sai thì người dùng sửa ở G3.
+- Cách chạy: subagent theo chọn của người dùng. Task 1 (TOOLING) do session chính tự làm; review từng task vẫn do subagent độc lập.
+- Task 1 mở rộng `**Files:**` sang `check-request.mjs` (`FE-INT` vào `TDD_ALLOWED_KINDS`) và `test/contract/35`, vì task-brief và check-request đồng bộ bằng vector chung ở test 33 (phần này vốn ở Task 3).
+- Task 4 mở rộng sang `README.md`, `README_VI.md`, `docs-conventions.md` và `test/content/62`: nhãn dải cảnh báo `W1–W29` thành `W1–W31`, pin 62 đòi nhãn đồng nhất ở cả 5 file.
+- Task 5 mở rộng sang `engineering-plan-writing/SKILL.md` và `references/self-review.md`: AC4.1 đòi plan `không viết test` không có `- Test:`, mà quy trình lập plan vẫn bắt dòng đó.
+- Task 10 mở rộng sang `workflows/feature/references/checkpoints.md`: DoD cần ngoại lệ `không viết test` để không mâu thuẫn Gate Bước 5. Ngân sách ký tự `workflow-feature`: 14.991 trước, 14.976 sau (trần 14.999); cắt dòng "DoD chi tiết → checkpoints.md" và rút câu về các cổng ở mục Các bước (còn bảng Checkpoint).
+- Task 11 bump thêm `backend` 1.18.5→1.19.0 vì template `plan.md`/`design.md` trong `backend-init` đổi theo core. Sau review cuối thêm bump patch: core 1.46.1, engineering 2.21.1, frontend 1.19.1, workflows 3.24.1, vì nội dung build đổi sau lần lock đầu. Số version tạm: master đang ở core 1.46.2, backend 1.18.6, nên merge phải bump lại và chạy `node cli/lib/versions.mjs --lock`.
+- Sau review cuối có thêm commit `3116f16b` ngoài làn sửa duy nhất: re-review thấy diff sửa F1 làm đỏ pin 56 và còn ba khe cùng họ F1 (cỡ thay đổi nhỏ không có plan). Hành vi mã không đổi; cần thêm một vòng review cho commit này ở G3 nếu người dùng muốn.
+
+## Minor đã phân loại (2026-12-09)
+Đếm: bỏ 9 · sửa ngay 11 · gộp follow-up 11 (nhóm F1–F8). Hash sửa ngay: `fd306a53` (review cuối), `f0605b10` (commit gom).
+- testMode chưa ghim ca dòng đầu sai rồi dòng sau hợp lệ và khối `~~~` — task 1 — bỏ: bổ sung độ phủ, first-wins đã thống nhất với check-request
+- W21 chỉ có ca FE-UI chưa lặp qua E2E/DB/CT/DOCS ở contract 35 — task 3 — bỏ: bổ sung độ phủ; vòng `TASK_KINDS` ở test 33 đã phủ
+- check-request và testMode lệch ở heading `Task 1a` (thiếu `\b`) và header NFD (`linesOf` chuẩn hoá NFC, `testMode` không) — task 3 — gộp follow-up F1 (hợp đồng đọc header ở script)
+- testMode không chuẩn hoá NFC: header NFD thì brief/result-check/ledger coi vắng còn check-request báo W31 — task 11 (auditor) — gộp follow-up F1 (hợp đồng đọc header ở script)
+- regex `^\*\*Kiểm thử:\*\*\s*(.*)$` ở testMode và check-request backtrack bậc hai với dòng dài kèm U+2028 (mẫu có sẵn ở `taskField`) — task 11 (auditor) — gộp follow-up F1 (hợp đồng đọc header ở script)
+- pin 63 ghim số lần xuất hiện chuỗi trong prose (dòng `- Test:`, `plan không viết test`) — task 11 (auditor) — bỏ: kiểu pin nội dung có sẵn của repo
+- `FE-INT` ghi `**TDD:** có` với header vắng nay được công nhận (khớp AC2.4, lệch chữ AC2.2 "đầu ra giống trước") — task 11 (auditor, review cuối) — gộp follow-up F6 (sửa chữ AC2.2 cho khớp AC2.4)
+- plan-structure.md mục Review Focus và self-review.md mục 4 còn nói test chủ cho plan không viết test — task 5 — sửa ngay (đã sửa f0605b10)
+- task-template-frontend.md của engineering-task-breakdown định nghĩa `FE-INT` chỉ là nối API — task 5 — gộp follow-up F2 (định nghĩa `FE-INT` ở engineering-task-breakdown, file ngoài nhánh)
+- final-review.md bước 10 nói dòng ledger vẫn có `tests:` cho mọi task, `ledger.mjs` chỉ đòi ở task inline hoặc TDD có — task 6 — bỏ: task-loop.md đã ghi rõ phạm vi bắt buộc của `ledger.mjs`, câu bước 10 là quy ước ghi thêm
+- implementer.md mục 3 lặp cụm "kind khác là không" — task 6 — bỏ: nit
+- pin 63 khối Task 6 có ca trùng pin 31 — task 6 — gộp follow-up F7 (dọn pin trùng giữa 63, 31)
+- task-loop.md bước 4 chưa nêu prompt `Kiểm thử: không viết test` mà brief thiếu dòng TDD — task 7 — sửa ngay (đã sửa fd306a53)
+- inline.md bước 2 câu "Chỉ task DOCS/TOOLING" đứng liền câu plan không viết test — task 7 — bỏ: nit
+- SKILL.md bước 1 thẻ Kiểm thử chưa nói grep cả ledger `root/` — task 8 — sửa ngay (đã sửa f0605b10)
+- thẻ Kiểm thử và thẻ quality-bar là hai lần gọi hay gộp một lần khi plan-execution chạy độc lập — task 8 — gộp follow-up F3 (gom lượt hỏi gate và quality-bar)
+- pin 63 khối Task 8 chưa ghim điều kiện không hỏi (workflow, part, subagent) — task 8 — bỏ: bổ sung độ phủ
+- ask-user.md dòng 3–6 chưa liệt kê thẻ Kiểm thử — task 8 — sửa ngay (đã sửa f0605b10)
+- mẫu `Ruling: kiểm thử` 4 đoạn — task 8 — bỏ: định dạng hợp lệ
+- pin 63 khối Task 9 vế skill của ca khoá `tdd` luôn sai (regex `^tdd:` không khớp yaml thụt) — task 9 — sửa ngay (đã sửa f0605b10)
+- pin 63 khối Task 9 ca `import|TypeScript` lỏng — task 9 — bỏ: bổ sung độ phủ
+- Report yaml của frontend-data-integration thiếu `status` trong `tdd.red`/`tdd.green` — task 9 — sửa ngay (đã sửa f0605b10)
+- frontend-data-integrator bước 6 chưa nói bước 5 vẫn chạy — task 9 — sửa ngay (đã sửa f0605b10)
+- `remaining_risks` "chưa có test msw" chưa phân biệt TDD có và không; test 500/rỗng của I5 chưa nói ai viết — task 9 — gộp follow-up F4 (câu chữ frontend-data-integration)
+- bảng Checkpoint của WORKFLOW.md không còn câu "Bước 2 không phải cổng" (checkpoints.md vẫn nói) — task 10 — gộp follow-up F5 (ngân sách ký tự `workflow-feature`)
+- câu workflow task-loop.md về `FE-INT` TDD chưa nêu dòng task `**TDD:** có` khi header vắng — task 10 — sửa ngay (đã sửa f0605b10)
+- DoD đã cắt dòng trỏ `checkpoints.md` "Definition of Done đầy đủ" (mất lối dẫn, không mất yêu cầu) — task 10 — gộp follow-up F5 (ngân sách ký tự `workflow-feature`)
+- frontend-data-integrator: mục Phạm vi "Được" thiếu việc tạo file test của task TDD có — task 11 (review cuối F3) — sửa ngay (đã sửa f0605b10)
+- plan-writing quên chép dòng `Kiểm thử:` từ design sang header plan thì lựa chọn mất mà không có cảnh báo — task 11 (review cuối F4) — gộp follow-up F8 (cảnh báo W32 header design↔plan, đổi hành vi nên đi thẻ G3)
+- README.md và README_VI.md liệt kê dải cảnh báo tới W29, thiếu W30, W31 — task 11 (review cuối F5) — sửa ngay (đã sửa f0605b10)
+- plan.md ghi "draft — chờ người dùng duyệt G2" dù đã thực thi — task 11 (review cuối F6) — sửa ngay (đã sửa trong commit docs kết thúc nhánh)
+
+## Còn lại khi kết thúc nhánh (remaining_risks)
+- Spec sống `docs/specs/workflows/spec.md` (đổi R7, R21, R33, thêm R39) và `docs/specs/artifact-templates/spec.md` (đổi R11, thêm R24) chưa cập nhật: design đã duyệt hoãn tới bước gộp vì master đã dùng R37, R38 của `workflows`; cấp lại số R khi gộp. `check-request.mjs --base master` báo W13 cho `artifact-templates` vì lý do này.
+- W7 báo AC6.1 và AC6.3: hai AC kiểm bằng lệnh (`versions.mjs --lock`, `npm test`), không có test nhắc ID AC.
+- Chưa trial hội thoại cho hai chế độ (TDD và không viết test): hành vi hỏi gate, bỏ `frontend-test-writer`, `FE-INT` đỏ trước là [Unverified] cho tới khi chạy `workflow-feature` trên project thử.
+- Số version tạm (core 1.46.1, engineering 2.21.1, frontend 1.19.1, workflows 3.24.1, backend 1.19.0); master đang ở core 1.46.2, backend 1.18.6: gộp phải bump lại và `--lock`. Ngân sách ký tự `workflow-feature` còn 23.
+- `npm test` ở worktree đỏ đúng một ca có sẵn (P4e AC1.3, do `.claude/aip-gate.json` cục bộ); clone sạch của nhánh xanh.
+- Chưa quét SAST/SCA bằng công cụ (không có cấu hình quality-bar).
