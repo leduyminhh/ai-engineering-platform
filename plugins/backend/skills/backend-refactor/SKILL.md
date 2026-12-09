@@ -57,7 +57,7 @@ Dependency Rule của nó — refactor *trong* ranh giới, không dời ranh gi
   `code-convention.md`, `stack-profile`/`tech-stack`) + blueprint `architecture/<stack>-<kiểu>.template.md`
   + [architecture/ARD.md](architecture/ARD.md) để biết kiểu kiến trúc, ranh giới tầng, quy ước đặt tên.
 - Có `project-knowledge/structure.json` thì đọc: đó là cây thư mục đã chốt, nguồn sự thật về vị
-  trí file. Node chưa khai trong cây → chỉ tạo package mới khi khớp quy tắc ở [architecture/ARD.md](architecture/ARD.md) mục 9; package mới mà không hỏi được người dùng (chế độ nhúng) → `status: blocked` + `questions[]`, không tự tạo.
+  trí file. Node chưa khai trong cây → tra [architecture/ARD.md](architecture/ARD.md) mục 9 trước khi tạo package mới.
 - **Dò stack + lệnh THẬT** từ project (`pom.xml`/`build.gradle`/`pyproject.toml`/`requirements.txt`):
   Java/Spring hay Python; lệnh build/test/lint (vd `mvn verify`, `./gradlew build`, `pytest`, `ruff`);
   có ArchUnit/import-linter không.
@@ -99,8 +99,8 @@ giữ dữ liệu)… Ưu tiên move gỡ được nhiều phức tạp/trùng l
   DỪNG, phân tích, sửa; KHÔNG tuyên bố hoàn tất khi suite chưa xanh.
 - Có ArchUnit/import-linter → chạy để chứng minh boundary vẫn nguyên (refactor không rò tầng).
 - Có `project-knowledge/structure.json` và `tools/structure-tool.mjs`: chạy `node tools/structure-tool.mjs check-placement project-knowledge/structure.json --root . --since <base>`
-  cùng test kiến trúc ở bullet trên (`<base>` là ref trước đợt refactor; không có thì bỏ `--since` để quét toàn cây). Exit 0 → xanh; exit 1 hoặc 2 → đỏ,
-  sửa rồi chạy lại. Refactor KHÔNG được đẩy `check-placement` từ xanh sang đỏ so với trước khi refactor. Thiếu
+  cùng test kiến trúc ở bullet trên (`<base>` là `git rev-parse HEAD` lấy ngay trước đợt refactor, ghi vào `agent_result`; không lấy được thì bỏ `--since` để quét toàn cây và ghi lỗi có sẵn ngoài file đã đổi vào `remaining_risks`). Exit 0 → xanh; exit 1 là vi phạm,
+  sửa code rồi chạy lại; exit 2 là lệnh hoặc đối số sai (thiếu thư mục nguồn, ref sai), sửa lệnh rồi chạy lại. Refactor KHÔNG được đẩy `check-placement` từ xanh sang đỏ so với trước khi refactor. Thiếu
   `structure.json` → `not_run` + `reason: no_structure_json`; thiếu tool → `not_run` + `reason: no_tool`; ghi vào
   `remaining_risks`, không tính là `blocked`.
 - So sánh với characterization test: hành vi quan sát được KHÔNG đổi.
