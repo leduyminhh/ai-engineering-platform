@@ -6,22 +6,22 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-const STACKS = ['java', 'python'];
-const ARCHS = ['onion-ddd', 'hexagonal-ddd', 'hexagonal-clean-cqrs', 'layered'];
-const KINDS = ['module', 'package'];
-const MAX_DEPTH = 8;
-const MAX_NODES = 500;
-const NAME_RE = /^[A-Za-z0-9._-]+$/;
-const PACKAGE_RE = /^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*$/;
-// Tầng gốc chuẩn của từng arch; thiếu hoặc đổi tên chỉ cảnh báo vì người dùng được phép tự chốt khác.
-const ROOT_LAYERS = {
-  'onion-ddd': ['domain', 'application', 'infrastructure'],
-  'hexagonal-ddd': ['domain', 'application', 'infrastructure'],
-  'hexagonal-clean-cqrs': ['domain', 'application', 'infrastructure'],
-  layered: [],
-};
-
+// Các hàm cây (checkStructure … fromJson) được trang editor nhúng bằng toString(): chúng tự chứa, không dùng hằng ở ngoài thân hàm.
 export function checkStructure(s) {
+  const STACKS = ['java', 'python'];
+  const ARCHS = ['onion-ddd', 'hexagonal-ddd', 'hexagonal-clean-cqrs', 'layered'];
+  const KINDS = ['module', 'package'];
+  const MAX_DEPTH = 8;
+  const MAX_NODES = 500;
+  const NAME_RE = /^[A-Za-z0-9._-]+$/;
+  const PACKAGE_RE = /^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*$/;
+  // Tầng gốc chuẩn của từng arch; thiếu hoặc đổi tên chỉ cảnh báo vì người dùng được phép tự chốt khác.
+  const ROOT_LAYERS = {
+    'onion-ddd': ['domain', 'application', 'infrastructure'],
+    'hexagonal-ddd': ['domain', 'application', 'infrastructure'],
+    'hexagonal-clean-cqrs': ['domain', 'application', 'infrastructure'],
+    layered: [],
+  };
   const errors = [];
   const warnings = [];
   if (!s || typeof s !== 'object' || Array.isArray(s)) return { errors: ['structure.json phải là một object'], warnings };
@@ -85,6 +85,69 @@ export function toMarkdown(s) {
     ...rows,
     '',
   ].join('\n');
+}
+
+export function cloneStructure(s) {
+  return JSON.parse(JSON.stringify(s));
+}
+
+// Trả { list, idx } của node ở cuối path (list là mảng anh em chứa nó), hoặc null khi đường dẫn không tồn tại.
+export function locateNode(s, path) {
+  let list = s.tree;
+  for (let i = 0; i < path.length; i++) {
+    const idx = Array.isArray(list) ? list.findIndex((n) => n && n.name === path[i]) : -1;
+    if (idx === -1) return null;
+    if (i === path.length - 1) return { list, idx };
+    list = list[idx].children;
+  }
+  return null;
+}
+
+export function addNode(s, parentPath, name) {
+  const next = cloneStructure(s);
+  let list = next.tree;
+  if (parentPath.length) {
+    const at = locateNode(next, parentPath);
+    if (!at) throw new Error(`không tìm thấy node cha: ${parentPath.join('/')}`);
+    const parent = at.list[at.idx];
+    if (!Array.isArray(parent.children)) parent.children = [];
+    list = parent.children;
+  }
+  list.push({ name });
+  return next;
+}
+
+export function renameNode(s, path, newName) {
+  const next = cloneStructure(s);
+  const at = locateNode(next, path);
+  if (!at) throw new Error(`không tìm thấy node: ${path.join('/')}`);
+  at.list[at.idx].name = newName;
+  return next;
+}
+
+export function removeNode(s, path) {
+  const next = cloneStructure(s);
+  const at = locateNode(next, path);
+  if (!at) throw new Error(`không tìm thấy node: ${path.join('/')}`);
+  at.list.splice(at.idx, 1);
+  return next;
+}
+
+export function setRole(s, path, role) {
+  const next = cloneStructure(s);
+  const at = locateNode(next, path);
+  if (!at) throw new Error(`không tìm thấy node: ${path.join('/')}`);
+  if (role) at.list[at.idx].role = role;
+  else delete at.list[at.idx].role;
+  return next;
+}
+
+export function toJson(s) {
+  return `${JSON.stringify(s, null, 2)}\n`;
+}
+
+export function fromJson(text) {
+  return JSON.parse(text);
 }
 
 export function writeBlock(file, blockName, text) {
@@ -169,6 +232,7 @@ export function checkMapping(text) {
   return { errors };
 }
 
+const PAGE_FUNCTIONS = [checkStructure, toMarkdown, cloneStructure, locateNode, addNode, renameNode, removeNode, setRole, toJson, fromJson];
 const TEMPLATE = path.join(path.dirname(fileURLToPath(import.meta.url)), 'editor.template.html');
 
 export function renderEditor(structure) {
@@ -176,7 +240,9 @@ export function renderEditor(structure) {
   if (errors.length) throw new Error(`structure.json không hợp lệ:\n${errors.join('\n')}`);
   // Thoát "<" thành < để ghi chú vai trò chứa </script> không đóng thẻ dữ liệu; JSON.parse đọc lại nguyên vẹn.
   const json = JSON.stringify(structure).replace(/</g, '\\u003c');
-  return fs.readFileSync(TEMPLATE, 'utf8').replace('__STRUCTURE_JSON__', () => json);
+  const fns = PAGE_FUNCTIONS.map((f) => f.toString()).join('\n\n');
+  // Một lượt thay cho cả hai chỗ giữ: dữ liệu người dùng chứa tên chỗ giữ kia cũng không bị thay lần hai.
+  return fs.readFileSync(TEMPLATE, 'utf8').replace(/__STRUCTURE_JSON__|__PAGE_FUNCTIONS__/g, (m) => (m === '__STRUCTURE_JSON__' ? json : fns));
 }
 
 // Ghi qua file tạm rồi đổi tên để trình duyệt đang mở không thấy file dở; EPERM (Windows, file đang mở) thì ghi thẳng.
