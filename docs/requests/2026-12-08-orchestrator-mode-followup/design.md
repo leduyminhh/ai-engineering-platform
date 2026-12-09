@@ -106,6 +106,33 @@ Câu hỏi đã gửi người dùng, gom chung với G3 của request `2026-12-
 
 Rủi ro: follow-up phụ thuộc vào kết quả trial thật của request hiện tại; nếu trial lộ thêm lỗi, phạm vi có thể đổi.
 
+## Ruling trong lúc chạy
+
+Chép từ ledger `.aip/runs/2026-12-08-orchestrator-mode-followup/` (git-ignore), lệnh chạy lại ghi kèm khi có.
+
+- Cách chạy: người dùng chọn Subagent; không lưu `planRunner` vào `.claude/aip-gate.json` vì đó là file cấu hình quyền của người dùng. Mọi part chạy bằng subagent part (inline), không có review từng task; review cuối toàn nhánh bắt lỗi (đã bắt F1 và M1 bên dưới).
+- Part 01 và 02 chạy tuần tự trong worktree của phiên gốc: hook `guard-files` chặn ghi sang worktree khác, nên không dùng worktree part và không đổi quyền. Hệ quả: bảng khai nhóm Song song nhưng thực tế chạy nối tiếp (chậm hơn, quyền giữ nguyên).
+- `open_now` của `dispatch.mjs plan` là part chưa làm có mọi `Phụ thuộc` đã `merged` (gồm part không có `Phụ thuộc`); khác chữ của Review Focus part 01 chỉ nói "không có Phụ thuộc". Hai cách trùng khi chưa part nào merged. Chạy lại: `node test/validate.mjs --only orchestrator-session`.
+- Vòng sửa sau review cuối: `consume` đọc nhánh `worktree-<slug>-p<nn>` khi tồn tại (không thì `HEAD`) và `brief` in đường dẫn tuyệt đối cho report và ledger (commit `bafbf528`, `74c09d15`). Chọn sửa script thay vì đổi tài liệu vì trái mục "Tài liệu ở một chỗ". Chạy lại: `node test/validate.mjs --only orchestrator-multirepo-dispatch`.
+- Rủi ro re-review không sửa (plan chỉ một vòng sửa; [Inference], chưa chạy thử): nhánh part còn sót chưa xoá thì `consume` đọc nhánh cũ dù worker part inline commit trên `HEAD`; `partBranch` bỏ tiền tố ngày nên hai request cùng slug dùng chung tên nhánh. Nêu ở G3.
+- P6 chỉ so part cùng `Repo` và bỏ cặp cùng nhóm `Song song` (P4 đã báo): lệch Global Constraints của part 05 ("P6 áp cho mọi part"); P6 im với cặp khác Repo, tức kịch bản chờ artifact xuyên repo. Nêu ở G3. Chạy lại: `node test/validate.mjs --only 24-check-partition`.
+
+## Minor đã phân loại (2026-12-09)
+
+- P6 so tên trong backtick theo từng ký tự nên báo dương tính giả khi hai part cùng nhắc một tên công cụ (request này có 2 cảnh báo như vậy); thêm điều kiện bỏ qua khi part sản xuất là hậu duệ của part tiêu thụ — task 10 — gộp follow-up F2 (check-partition)
+- P6 bỏ cặp khác `Repo` dù kịch bản gốc nhóm D là chờ artifact xuyên repo; CLAUDE.md mô tả P6 không nêu giới hạn cùng repo và cùng nhóm — task 10 — gộp follow-up F2 (check-partition), cần người dùng quyết
+- `parsePartRows` tách `Phụ thuộc` theo `/[s,;]+/` không bóc backtick từng phần tử; `check-partition` chỉ coi `''` và `—` là `.` còn `dispatch` coi cả `-`; hai bên tách `Phụ thuộc` khác nhau — task 10 — gộp follow-up F2 (check-partition)
+- `Repo` nhận đường dẫn tuyệt đối và UNC (`git -C` trên Windows có thể kích hoạt đăng nhập NTLM tới máy lạ), tên part không kiểm `^d{2}-[a-z0-9-]+$`, `--base` nhận `--output=<file>` (option injection của `git diff`), `repoRoot` trả rỗng khi design ngoài repo git, một part có `Repo` không phải repo git làm hỏng cả `status` — task 1, 5, 7 — gộp follow-up F3 (dispatch: kiểm đầu vào)
+- `aip status` nhiều repo: chưa có trần số repo, chưa có test junction hoặc symlink, `--watch` lặp quét mỗi 10 giây, ghi `.aip/.gitignore` và `status.html` vào thư mục chạy kể cả khi không có ledger, tên thư mục in thẳng vào text — task 8 — gộp follow-up F4 (aip status nhiều repo)
+- `dispatch.mjs status` lấy mốc hoạt động cuối từ commit nhánh part và rơi về `HEAD` khi nhánh không tồn tại (commit của chính phiên gốc làm mới mốc, bỏ lỡ một lần báo im lặng), ngưỡng 30 phút là hằng không đọc `statusStaleMinutes` — task 7 — gộp follow-up F5 (dispatch status)
+- `consume` đọc nhánh part còn sót thay vì `HEAD`; nhánh part đã merge nhưng khác base báo `merge` thay vì `verify`; `partBranch` va chạm tên giữa hai request cùng slug — task 5 — gộp follow-up F5 (dispatch status), cần người dùng quyết hướng
+- ADR-0006 (Accepted) mục Quyết định và lựa chọn B còn ghi "đưa thẻ một lần bấm" trong khi mục Bối cảnh đã sửa là quan sát thực tế; cần ADR mới thay thế hoặc chủ repo sửa mục Quyết định — task 2 — gộp follow-up F1 (ADR-0006), cần người dùng quyết
+- Spec sống chưa có R36 đổi, R37, R38 (W13) — task 11 — sửa ngay (đã sửa 1ac40fc5)
+- Dòng Trạng thái của design và plan còn chữ "Chưa viết plan"; `orchestrator.md` mục Đa repo ghi "P1, P2, P4, P5 cùng Repo" trong khi P2 và P5 tính theo từng part — task 11 — bỏ: Trạng thái do commit docs của G3 ghi (bước 7 của finish.md); câu P2/P5 chỉ lệch cách nói, không đổi cách dùng
+- `test/content/24-check-partition.pin.mjs:137` thiếu một khoảng trắng (`const tmp =fs.mkdtempSync`) — task 10 — bỏ: nit định dạng, không đổi hành vi
+- `brief --session --ci` bỏ `ci_command` âm thầm và in đường dẫn tuyệt đối của máy vào prompt — task 1 — bỏ: dùng cục bộ, đã chấp nhận; chỉ lưu ý khi ghi vào log CI chung
+- `GITIGNORE_FILE` thử trên đường dẫn thô: symlink tên `.gitignore` trỏ vào file code sẽ được miễn — task 3 — bỏ: hook fail-open, đã chấp nhận ở mức nit; `foo.gitignore` vẫn bị tính là code
+
 ## Minor còn mở
 
 Không có.
