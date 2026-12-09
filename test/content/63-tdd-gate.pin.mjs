@@ -166,7 +166,13 @@ export default async function run({ ok, ctx }) {
     const clarify = read(...WF, 'references', 'clarify.md');
     ok(clarify.includes('câu Kiểm thử') && clarify.includes('`TDD (Recommended)`') && clarify.includes('`Không viết test`') && clarify.includes('`Other`'), 'AC1.1: clarify.md mô tả câu Kiểm thử với TDD (Recommended), Không viết test, Other');
     ok(/quality-bar\.md[^\n]*(đã có|đã tồn tại)[^\n]*(vẫn hỏi|vẫn có)|(vẫn hỏi|vẫn có)[^\n]*quality-bar\.md/.test(clarify), 'AC1.1: clarify.md: câu Kiểm thử vẫn hỏi kể cả khi quality-bar.md đã có');
-    ok(/rõ và nhỏ[^\n]*không hỏi[^\n]*Kiểm thử|Kiểm thử[^\n]*rõ và nhỏ/.test(clarify), 'AC1.3: clarify.md: việc rõ và nhỏ không hỏi câu Kiểm thử');
+    ok(/Không hỏi ở việc rõ và nhỏ/.test(clarify) && clarify.split('\n').some((l) => l.includes('câu Kiểm thử') && l.includes('Không hỏi ở việc rõ và nhỏ')), 'AC1.3: clarify.md: việc rõ và nhỏ không hỏi câu Kiểm thử');
+    ok(/câu Kiểm thử \(`?clarify\.md`?\)/.test(step2), 'AC1.1: WORKFLOW.md Bước 2 dẫn clarify.md cho câu Kiểm thử (ca thay đổi nhỏ ghi vào requirement.md)');
+    const dod = wf.split('\n').find((l) => l.startsWith('- [ ] Mọi task `complete`')) ?? '';
+    ok(dod.includes('mỗi AC ≥1 test') && dod.includes('không viết test'), 'AC4.2: WORKFLOW.md Definition of Done: "mỗi AC ≥1 test" có ngoại lệ không viết test');
+    const cp = read(...WF, 'references', 'checkpoints.md').split('\n').find((l) => l.includes('Mỗi acceptance criterion có ≥1 test')) ?? '';
+    ok(cp.includes('không viết test'), 'AC4.2: checkpoints.md DoD: "Mỗi acceptance criterion có ≥1 test" có ngoại lệ không viết test');
+    ok(!gate5.includes('plan `không viết test`') && !loop.includes('miễn khi plan `không viết test`'), 'AC4.2: ngoại lệ gate gắn với `không viết test`, không gắn "plan" (thay đổi nhỏ không có plan.md)');
     ok(/`Kiểm thử:`[^\n]*`requirement\.md`|`requirement\.md`[^\n]*`Kiểm thử:`/.test(clarify), 'AC1.1: clarify.md: thay đổi nhỏ ghi dòng `Kiểm thử:` vào requirement.md');
 
     const loop = read(...WF, 'references', 'task-loop.md');
