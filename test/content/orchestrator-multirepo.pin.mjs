@@ -25,8 +25,15 @@ export default async function run({ ok, ctx }) {
 
   // P4 và P5/P2 tính theo repo
   const ifaces = { '01-a': plan(['src/x.js'], { produces: 'X' }), '02-b': plan(['src/y.js'], { consumes: 'X' }) };
-  ok(codes(withRepo([['01-a', 'api', 'A'], ['02-b', 'web', 'A']]), ifaces).length === 0, 'AC3.1: Consumes↔Produces khác Repo → không P4');
+  ok(codes(withRepo([['01-a', 'api', 'A'], ['02-b', 'web', 'A']]), ifaces).join() === 'P6', 'AC2.2: cùng nhóm khác Repo: P4 im, P6 báo đúng cặp');
   ok(codes(withRepo([['01-a', 'api', 'A'], ['02-b', 'api', 'A']]), ifaces).join() === 'P4', 'AC3.1: Consumes↔Produces cùng Repo → P4');
+
+  // P6 áp cả cặp part khác Repo
+  ok(codes(withRepo([['01-a', 'api', '—'], ['02-b', 'web', '—']]), ifaces).join() === 'P6', 'AC2.1: Consumes↔Produces khác Repo, không Phụ thuộc → P6');
+  const waited = { ...ifaces, '02-b': ifaces['02-b'].replace('### Task 1: x', '### Task 1: x\n**Chờ:** 01-a') };
+  ok(codes(withRepo([['01-a', 'api', '—'], ['02-b', 'web', '—']]), waited).length === 0, 'AC2.1: khác Repo có **Chờ:** đúng part → không P6');
+  const dep = table(['Part', 'Repo', 'Phụ thuộc', 'Song song', 'Trạng thái'], [['01-a', 'api', '—', '—', 'chưa làm'], ['02-b', 'web', '01-a', '—', 'chưa làm']]);
+  ok(codes(dep, ifaces).length === 0, 'AC2.1: khác Repo có Phụ thuộc part sản xuất → không P6');
   const shared = { '01-a': plan(['README.md']) };
   ok(codes(withRepo([['01-a', 'api', 'A']]), shared).join() === 'P2', 'AC3.1: P2 file chung vẫn báo ở part có Repo');
 }

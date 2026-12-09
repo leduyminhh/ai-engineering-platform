@@ -166,6 +166,36 @@ export default async function run({ ok, ctx }) {
     ok(seqRes?.ok === true && seqRes.next === 'merge' && seqRes.uncommitted === true && !('verified' in seqRes),
       'AC5.2: không có nhánh part, HEAD bằng --base nhưng file chưa commit trong Files → next merge, uncommitted true');
 
+    // nhánh part còn sót (đã merge, không xuất phát từ --base, bằng --base mà không còn worktree): worker part inline commit trên HEAD, consume phải đọc HEAD
+    const stale = (name, setup) => {
+      const repo = init(name);
+      const c0 = commit(repo, 'src/base.mjs', 'export {};\n');
+      const base = setup.base?.(repo, c0) ?? c0;
+      setup.leftover(repo);
+      const design = request(api, ['Part', 'Repo', 'Phụ thuộc', 'Song song', 'Trạng thái', 'Chạy'],
+        [['02-b', `../${name}`, '—', '—', 'đang làm', 'inline']], [['02-b', ['src/b.mjs']]], name);
+      const head = commit(repo, 'src/b.mjs', 'export const b = 9;\n');
+      return { res: cli(['consume', design, '02-b', report, '--base', base]).json, head };
+    };
+    const branchName = (n) => `worktree-${n}-p02`;
+    const staleMerged = stale('stalem', { leftover: (r) => {
+      git(r, ['checkout', '-q', '-b', branchName('stalem')]);
+      commit(r, 'src/b.mjs', 'export const b = 1;\n');
+      git(r, ['checkout', '-q', '-']);
+      git(r, ['merge', '-q', '--no-ff', '-m', 'merge part', branchName('stalem')]);
+    } });
+    ok(staleMerged.res?.ok === true && staleMerged.res.next === 'merge' && staleMerged.res.hash === staleMerged.head,
+      'AC3.1: nhánh part sót đã merge vào HEAD, worker commit mới trên HEAD → consume đọc HEAD');
+    const foreign = stale('stalef', {
+      base: (r) => commit(r, 'src/other.mjs', 'export const o = 1;\n'),
+      leftover: (r) => git(r, ['branch', branchName('stalef'), 'HEAD~1']),
+    });
+    ok(foreign.res?.ok === true && foreign.res.next === 'merge' && foreign.res.hash === foreign.head,
+      'AC3.2: nhánh part không xuất phát từ --base → consume đọc HEAD');
+    const idleNoWt = stale('stalen', { leftover: (r) => git(r, ['branch', branchName('stalen')]) });
+    ok(idleNoWt.res?.ok === true && idleNoWt.res.next === 'merge' && idleNoWt.res.hash === idleNoWt.head,
+      'AC3.3: nhánh part bằng --base và không còn worktree → consume đọc HEAD');
+
     // bảng bốn cột: consume mang hash và verified như nhau
     const four2 = cli(['consume', four, '01-a', report, '--base', apiHead]).json;
     ok(four2?.next === 'verify' && four2.verified === apiHead && four2.hash === apiHead, 'AC5.2: bảng bốn cột không commit cũng verify bằng HEAD của repo chứa design.md');
