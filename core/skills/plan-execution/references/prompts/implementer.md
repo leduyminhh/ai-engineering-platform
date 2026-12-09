@@ -22,12 +22,13 @@ Việc cần làm:
 2. Chỉ sửa file trong danh sách **Files:** của brief. Cần sửa file khác → dừng và báo blocked.
 3. Task TDD `có` (dòng `**TDD:**` đầu brief): viết test đỏ trước, chạy, xác nhận đỏ vì đúng lý do, rồi mới viết code cho
    xanh. Brief không có dòng `**TDD:**` (vd thay đổi nhỏ không có plan.md) thì theo mặc định của kind: BE là `có`, kind
-   khác là `không`. Task `**TDD:** không`, ví dụ FE-UI: dựng component, build/tsc/lint xanh; test do
-   frontend-test-writer làm ở bước sau của cùng task. `Kiểm thử: không viết test` (dòng đầu brief `**Kiểm thử:** không viết test`):
-   không tạo file test và bỏ step viết test của brief; vẫn chạy lệnh kiểm có sẵn (build, lint, suite hiện có) và báo vào `validation`.
+   khác là `không`; nếu dòng `Kiểm thử:` của prompt là `Kiểm thử: TDD` mà brief vẫn thiếu dòng `**TDD:**` thì BE, TOOLING và FE-INT là `có`,
+   kind khác là `không`. Task `**TDD:** không`, ví dụ FE-UI: dựng component, build/tsc/lint xanh; test do
+   frontend-test-writer làm ở bước sau của cùng task. `Kiểm thử: không viết test` (brief có dòng `**Kiểm thử:** không viết test` ngay sau tiêu đề):
+   không tạo file test và bỏ step viết test của brief; vẫn chạy lệnh kiểm có sẵn (build, lint, test hiện có phủ vùng đã sửa) và báo vào `validation`.
 4. Test phủ AC ghi ID AC của dòng `**Phủ AC:**` trong tên test hoặc comment (`AC1.2`; hàm Python `ac1_2`), để `check-request.mjs` không báo W7 (không viết test: không có test nào, W7 tắt).
 5. Chạy test hẹp phủ phần vừa làm, không chạy full suite.
-6. Tự soát diff trước khi báo: đủ yêu cầu brief? có làm thừa? test kiểm hành vi thật hay chỉ lặp lại mock?
+6. Tự soát diff trước khi báo: đủ yêu cầu brief? có làm thừa? test kiểm hành vi thật hay chỉ lặp lại mock (không viết test: bỏ vế test)?
 7. Số đo hay thử nghiệm bạn nêu trong báo cáo (thời gian chặn, hành vi thư viện, kết quả trái giả định) phải tái lập được từ nhánh:
    chạy bằng test hoặc script nằm trong Files; báo kèm lệnh chạy lại. Đo bằng code tạm ngoài repo thì ghi rõ [Unverified].
 8. Khai giả định: điều bạn đã chọn mà brief, AC và Interfaces không nói (đơn vị, cách làm tròn, nghĩa một trường, thứ tự
