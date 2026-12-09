@@ -113,4 +113,30 @@ Thay phần ngoặc liệt kê "Duyệt / Sửa / Dừng" bằng một cụm tr�
 
 - Câu hỏi của người dùng ở G1: lựa chọn đứng đầu (Q3) và gắn thẻ vào cả bộ spec (Q4) có đúng ý không.
 - [Inference] Agent có thể bỏ qua hàng bảng khi chạy skill độc lập, vì dòng trỏ nằm trong `SKILL.md` chứ không phải bước bắt buộc. Cách giảm đã chọn là dòng trỏ nằm ngay tại câu checkpoint; chưa có cách ép bằng hook.
-- Hai thẻ liền nhau ở G2: "Duyệt và chạy `plan-execution`" rồi thẻ Cách thực thi của chính skill đó. Chấp nhận, vì mỗi thẻ hỏi một việc khác; gộp hai thẻ là đổi `plan-execution`, ngoài phạm vi.
+- Hai thẻ liền nhau ở G2: "Duyệt và chạy `plan-execution`" rồi thẻ của chính skill đó (thẻ Kiểm thử khi plan thiếu header `**Kiểm thử:**`, nếu không thì thẻ Cách thực thi). Chấp nhận, vì mỗi thẻ hỏi một việc khác; gộp hai thẻ là đổi `plan-execution`, ngoài phạm vi. Hàng G2 không nêu thẻ nào trong hai thẻ đó (review cuối F2).
+
+## Kết quả thực hiện (2026-12-09)
+
+- Số phiên bản thực tế: core 1.47.4 và engineering 2.21.3 (mỗi bản đã bump hai lần: lần đầu 1.47.3 / 2.21.2, lần hai sau vòng sửa review cuối). Không plugin nào khác ship bản sao `ask-user.md`: `--only versions` 39 pass, lock chỉ đổi hai plugin này.
+- Baseline `npm test` 12321 pass, 1 fail (`P4e AC1.3`, có sẵn). Sau cùng: `validate --build` 12331 pass, 1 fail (cùng ca đó), tăng 10 assert là 10 assert của pin 64; 20 suite còn lại 0 fail (số ở bước full suite của finish).
+- Review cuối (opus) tìm F1 (major): `engineering-spec-writing/SKILL.md` dòng 41-42 và 83 còn "mỗi file một gate", trái Q4; nguồn lỗi là `plan.md` Task 2 Step 2 bảo giữ nguyên văn câu đó. Đã sửa, kèm assert hồi quy ở pin 64.
+
+## Ruling (chép từ ledger)
+
+- Cách chạy subagent: người dùng chọn (nếu sai: chạy lại phần còn lại ở chế độ inline).
+- Baseline 12321 pass, 1 fail (`P4e AC1.3`, ca có sẵn phụ thuộc `mode` ở `aip-gate.json` cục bộ; `npm test` dừng ở suite đầu nên 20 suite sau chạy riêng ở Task 3), mốc so cho AC4.2. Chạy lại: `node test/validate.mjs --build --only 94-permission-modes`.
+- Nâng finding a3 của pin 64 từ minor lên major: plan Step 2 ghi đếm đúng 4 lựa chọn mà regex chỉ khớp một đoạn liên tiếp (nếu sai: thêm một vòng sửa không cần thiết).
+- Sửa F1 của review cuối theo hướng Q4 và sửa kèm F2 (bỏ mệnh đề "dẫn tới thẻ Cách thực thi" ở hàng G2) trong một vòng sửa, không đổi AC (nếu sai: hoàn tác một commit).
+
+## Minor đã phân loại (2026-12-09)
+
+- hàng G2 thêm mệnh đề "dẫn tới thẻ Cách thực thi" ngoài Global Constraints; dạng do workflow điều phối ở G1/G2 chưa có pin (mệnh đề đã bỏ ở vòng sửa review cuối, phần pin chỉ là độ phủ) — task 1 — sửa ngay (đã sửa 371ed6c1)
+- pin 64 không đếm lựa chọn thứ 5 nối bằng dấu phẩy hoặc chấm phẩy sau "Dừng" và không ràng buộc skill ở G1 với quy tắc cỡ — task 1 — bỏ: chỉ đòi thêm độ phủ cho pin, không nêu đầu vào làm mã sai
+- auditor: comment đầu pin 64 nói sửa câu văn không làm test đỏ nhưng pin ghim nhãn Duyệt, chưa chạy, Sửa design, Sửa plan, Dừng và chuỗi hàng G1, hàng G2 — task 1 — sửa ngay (đã sửa dae36d52)
+- auditor: nhóm (Recommended) tuỳ chọn trong pin 64 nên Q3 không được ghim; câu Tiếp theo: skill kế ở G2 không có pin; hai comment pin dòng 31 và 41 chỉ lặp lại assert — task 1 — bỏ: nhãn (Recommended) cố ý để tự do, `Tiếp theo:` ở G2 theo design chỉ đọc diff, comment là nit (comment dòng 31 đã rút gọn ở dae36d52)
+
+## Follow-up ghi nhận
+
+- `engineering-task-breakdown/SKILL.md:34` còn "Duyệt / Sửa / Dừng" (ngoài phạm vi, design dòng 79): request riêng nếu muốn nối skill kế.
+- Nhãn "Sửa design" cũng hiện ở cỡ thay đổi nhỏ chỉ có `requirement.md` (review cuối F3, nit): đổi nhãn là đổi chữ AC1.1, để người dùng quyết.
+- Chưa đo agent có hiện thẻ 4 lựa chọn khi chạy thật; cần eval hoặc transcript (tốn chi phí model), người dùng duyệt chi phí.
