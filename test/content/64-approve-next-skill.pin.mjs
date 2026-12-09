@@ -12,27 +12,29 @@ export default async function run({ ok, ctx }) {
   const cells = (row) => row.split('|').slice(1, -1).map((c) => c.trim());
 
   ok(cells(g1).length === 4 && cells(g2).length === 4, 'AC1.1, AC1.2: hàng G1 và G2 vẫn đúng 4 ô');
-  const [, , , choiceG1] = cells(g1);
-  const [, , , choiceG2] = cells(g2);
+  const choiceG1 = cells(g1)[3] ?? '';
+  const choiceG2 = cells(g2)[3] ?? '';
 
-  ok(['Duyệt và chạy', 'Duyệt, chưa chạy', 'Sửa design', 'Dừng', 'engineering-plan-writing', 'plan-execution'].every((k) => choiceG1?.includes(k)),
-    'AC1.1: hàng G1 nêu 4 lựa chọn chạy độc lập và hai skill kế (cỡ dự án, cỡ thay đổi nhỏ)');
-  ok(['Duyệt và chạy `plan-execution` ngay', 'Duyệt, chưa chạy', 'Sửa plan', 'Dừng'].every((k) => choiceG2?.includes(k)),
-    'AC1.2: hàng G2 nêu 4 lựa chọn chạy độc lập');
-  // AskUserQuestion nhận tối đa 4 lựa chọn (trial 2026-11-02, pin 36): mỗi hàng đúng một chuỗi 4 lựa chọn tách bằng " / ".
-  ok(/Duyệt và chạy `[^`]+` ngay(?: \(Recommended\))? \/ Duyệt, chưa chạy \/ Sửa design \/ Dừng/.test(choiceG1 ?? ''), 'AC3.1: hàng G1 có chuỗi đúng 4 lựa chọn');
-  ok(/Duyệt và chạy `plan-execution` ngay(?: \(Recommended\))? \/ Duyệt, chưa chạy \/ Sửa plan \/ Dừng/.test(choiceG2 ?? ''), 'AC3.1: hàng G2 có chuỗi đúng 4 lựa chọn');
+  // AskUserQuestion nhận tối đa 4 lựa chọn (trial 2026-11-02, pin 36): đoạn chạy độc lập đứng sau ": " và kết thúc ở "Dừng" + "," hoặc ";",
+  // nên một lựa chọn thứ 5 ở đầu hay cuối đoạn làm số lựa chọn khác 4.
+  const standalone = (cell) => /: (Duyệt và chạy .+? Dừng)(?=[,;]|$)/.exec(cell)?.[1].split(' / ') ?? [];
+  const expect = (cell, edit) => {
+    const parts = standalone(cell);
+    return parts.length === 4
+      && /^Duyệt và chạy `[^`]+` ngay( \(Recommended\))?$/.test(parts[0])
+      && parts[1] === 'Duyệt, chưa chạy' && parts[2] === edit && parts[3] === 'Dừng';
+  };
+  ok(expect(choiceG1, 'Sửa design'), 'AC1.1, AC3.1: hàng G1 có đúng 4 lựa chọn chạy độc lập theo thứ tự');
+  ok(expect(choiceG2, 'Sửa plan'), 'AC1.2, AC3.1: hàng G2 có đúng 4 lựa chọn chạy độc lập theo thứ tự');
+  ok(/`plan-execution` ngay/.test(choiceG2), 'AC1.2: hàng G2 nêu plan-execution là skill kế');
 
-  // Tham chiếu chết: mọi id skill trong backtick của hai hàng phải là thư mục skill có thật.
-  const ids = [...new Set([...`${g1} ${g2}`.matchAll(/`([a-z]+(?:-[a-z]+)+)`/g)].map((m) => m[1]))]
-    .filter((id) => !id.startsWith('check-') && !id.includes('.'));
+  // Tham chiếu chết: mọi id skill trong backtick của ô lựa chọn phải là thư mục skill có thật; G1 phải nêu cả hai skill kế (cỡ dự án, cỡ thay đổi nhỏ).
+  const idsOf = (cell) => [...new Set([...cell.matchAll(/`([a-z]+(?:-[a-z]+)*)`/g)].map((m) => m[1]))];
   const skillDirs = fs.readdirSync(path.join(REPO_ROOT, 'plugins'), { withFileTypes: true })
     .filter((d) => d.isDirectory() && !d.name.startsWith('_')).map((d) => path.join('plugins', d.name, 'skills'));
-  for (const id of ['engineering-plan-writing', 'plan-execution']) {
-    ok(ids.includes(id), `AC3.1: hàng G1 hoặc G2 nêu id skill ${id} trong backtick`);
-  }
-  for (const id of ids) {
-    const found = exists('core', 'skills', id) || skillDirs.some((d) => exists(d, id));
-    ok(found, `AC3.1: id \`${id}\` ở hàng G1/G2 là thư mục skill có thật`);
+  ok(['engineering-plan-writing', 'plan-execution'].every((id) => idsOf(choiceG1).includes(id)),
+    'AC1.1: hàng G1 nêu engineering-plan-writing (cỡ dự án) và plan-execution (cỡ thay đổi nhỏ) trong backtick');
+  for (const id of new Set([...idsOf(choiceG1), ...idsOf(choiceG2)])) {
+    ok(exists('core', 'skills', id) || skillDirs.some((d) => exists(d, id)), `AC3.1: id \`${id}\` ở hàng G1/G2 là thư mục skill có thật`);
   }
 }
