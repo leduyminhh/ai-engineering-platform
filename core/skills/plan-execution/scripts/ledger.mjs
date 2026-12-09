@@ -11,7 +11,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { resolveWorkspace, workspaceDirs } from './workspace.mjs';
 import { scrub } from './secret-scrub.mjs';
-import { extractTask, effectiveTdd, taskField } from './task-brief.mjs';
+import { extractTask, effectiveTdd, taskField, testMode } from './task-brief.mjs';
 
 const DONE_RE = /^Plan: complete\s*$/m;
 // Chế độ inline không có review từng task, nên dòng complete là bằng chứng duy nhất: bắt buộc mang lệnh test và exit 0.
@@ -180,8 +180,9 @@ function taskCtx(planArg, line) {
   if (!n) return undefined;
   try {
     const plan = fs.statSync(planArg).isDirectory() ? path.join(planArg, 'plan.md') : planArg;
-    const task = extractTask(fs.readFileSync(plan, 'utf8'), Number(n));
-    return task ? { tdd: effectiveTdd(task).value, kind: taskField(task, 'Kind') } : undefined;
+    const planText = fs.readFileSync(plan, 'utf8');
+    const task = extractTask(planText, Number(n));
+    return task ? { tdd: effectiveTdd(task, testMode(planText)).value, kind: taskField(task, 'Kind') } : undefined;
   } catch { return undefined; }
 }
 

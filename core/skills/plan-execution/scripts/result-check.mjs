@@ -3,7 +3,7 @@
 // Chỉ đọc; in JSON { ok, violations, not_run }; exit 0 đạt, 1 vi phạm, 2 sai đối số hoặc không đọc được file.
 import fs from 'node:fs';
 import { pathToFileURL } from 'node:url';
-import { extractTask, effectiveTdd } from './task-brief.mjs';
+import { extractTask, effectiveTdd, testMode } from './task-brief.mjs';
 
 export const ROLES = ['implementer', 'task-review', 're-review', 'final-review', 'worker'];
 
@@ -336,7 +336,7 @@ export function checkAgentResult(parsed, opts = {}) {
       if (outside.length) add('changes-in-files', `file ngoài **Files:** của Task ${task}: ${outside.join(', ')}`);
     } else skip('changes-in-files', 'cần --plan và --task');
 
-    const needTdd = opts.tdd || (taskText !== undefined && effectiveTdd(taskText).value === 'có');
+    const needTdd = opts.tdd || (taskText !== undefined && effectiveTdd(taskText, testMode(planText)).value === 'có');
     if (needTdd && (!filled(parsed.tdd?.red) || !filled(parsed.tdd?.green))) add('tdd-required', 'task TDD có nhưng thiếu tdd.red hoặc tdd.green');
   }
 
