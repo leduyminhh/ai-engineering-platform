@@ -44,4 +44,8 @@ export default async function run({ ok, ctx }) {
     ok(text.includes('ask-user.md') && text.includes(row) && !text.includes('Duyệt / Sửa'),
       `AC2.1: ${skill}/SKILL.md trỏ ${row} của ask-user.md và không chép danh sách Duyệt / Sửa`);
   }
+
+  // Q4: requirement.md và design.md chung một thẻ G1; câu "mỗi file một gate" làm agent hiện thẻ riêng cho requirement.md.
+  ok(!/mỗi file[\s\S]{0,80}một gate/.test(read('plugins', 'engineering', 'skills', 'engineering-spec-writing', 'SKILL.md')),
+    'Q4: engineering-spec-writing/SKILL.md không còn câu "mỗi file một gate"');
 }
