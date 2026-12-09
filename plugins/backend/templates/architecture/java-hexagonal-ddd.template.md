@@ -327,7 +327,7 @@ Domain event: aggregate `Invoice` ghi event nội bộ (`pullDomainEvents()`); *
 - Gắn annotation JPA (`@Entity`, `@Table`) lên aggregate `Invoice` — trộn model nghiệp vụ với model lưu trữ.
 - Dùng chung một class cho web-DTO, aggregate và JPA-entity (rò rỉ + anemic model).
 - Để DTO của payment service trôi thẳng vào lõi (thiếu Anti-Corruption Layer).
-- Đặt mapper (`*Mapper`) ở `domain`/`application` — mapper là mối quan tâm biên, chỉ được sống trong `infrastructure`.
+- Đặt mapper (`*Mapper`) ở `domain`/`application` — mapper là mối quan tâm biên, chỉ được sống ở adapter: `webapi` (DtoMapper của kênh web) hoặc `infrastructure`.
 - Để MapStruct map thẳng DTO của service ngoài, bỏ qua dịch ngữ nghĩa của ACL (`PaymentGatewayAdapter` phải giữ code tay).
 - `billing-api-contract` phụ thuộc `billing-domain` hoặc chứa logic.
 - Phát domain event ngay trong lõi thay vì để service/adapter phát sau khi lưu.
