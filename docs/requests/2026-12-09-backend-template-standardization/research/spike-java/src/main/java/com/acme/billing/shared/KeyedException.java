@@ -16,6 +16,6 @@ public abstract class KeyedException extends RuntimeException {
   }
 
   public Object[] args() {
-    return args;
+    return args.clone();
   }
 }

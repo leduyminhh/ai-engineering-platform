@@ -49,7 +49,7 @@ Phát hiện cần nhớ khi viết tài liệu:
 |---|---|
 | Lệnh | `mvn -f <pom> clean test` |
 | Exit code | 0, `BUILD SUCCESS` |
-| Số test | 25 tổng; phần của Spike C: `ErrorMessageTest` 4, `MessageKeysTest` 1 |
+| Số test | 25 tổng; phần của Spike C: `ErrorMessageTest` 4, `MessageKeysTest` 2 (`vi`, `en`) |
 
 Cơ chế đã chạy: `KeyedException(ErrorKey, Object...)` ở `shared` (không có constructor nhận chuỗi thông báo), enum key `BillingErrorKey` ở `domain/exception`, `ApiExceptionHandler` là nơi duy nhất gọi `MessageSource` và trả `{code, message, traceId}`, trạng thái HTTP theo loại exception (`InvoiceNotFoundException` → 404, loại khác → 409), `LocaleConfig` đặt `AcceptHeaderLocaleResolver` mặc định `vi`, hỗ trợ `vi` và `en`, `application.yml` đặt `spring.messages.basename=i18n/messages`, `fallback-to-system-locale=false`.
 
@@ -57,9 +57,11 @@ Kết quả từng ca (MockMvc, `@SpringBootTest`): không có `Accept-Language`
 
 Phát hiện cần nhớ khi viết tài liệu:
 
-- Spring Boot chỉ tạo `MessageSource` khi tồn tại `i18n/messages.properties` (bundle gốc không hậu tố locale). Chỉ có `messages_vi` và `messages_en` thì handler gọi `MessageSource` lỗi và exception lọt ra ngoài (lần chạy đầu 4 test đỏ với `Servlet Request processing failed`). Cách đã chạy xanh: thêm `messages.properties` gốc chỉ chứa comment. `[Inference]` nguyên nhân là điều kiện bundle của auto-configuration; chưa đọc mã nguồn Spring Boot để xác nhận, chỉ có hai lần chạy (thiếu file đỏ, thêm file xanh).
-- Bundle phải lưu UTF-8 và `spring.messages.encoding=UTF-8` để giữ dấu tiếng Việt (test so sánh chuỗi có dấu và xanh).
-- Chưa kiểm: `traceId` thật (test chỉ kiểm khoá có mặt; `MDC` rỗng trả chuỗi `null`), validation lỗi tham số, locale kiểu `vi-VN`.
+- [Inference] Spring Boot chỉ tạo `MessageSource` khi tồn tại `i18n/messages.properties` (bundle gốc không hậu tố locale). Chỉ có `messages_vi` và `messages_en` thì handler gọi `MessageSource` lỗi và exception lọt ra ngoài (lần chạy đầu 4 test đỏ với `Servlet Request processing failed`). Cách đã chạy xanh: thêm `messages.properties` gốc chỉ chứa comment. `[Inference]` nguyên nhân là điều kiện bundle của auto-configuration; chưa đọc mã nguồn Spring Boot để xác nhận, chỉ có hai lần chạy (thiếu file đỏ, thêm file xanh).
+- Bundle lưu UTF-8 kèm `spring.messages.encoding=UTF-8`; test so sánh chuỗi có dấu và xanh. [Unverified] việc đặt `encoding` là bắt buộc: chưa chạy thử bản bỏ khoá này.
+- Chưa kiểm: validation lỗi tham số, locale kiểu `vi-VN`. `traceId` chỉ có mặt khi MDC có giá trị; khi rỗng thì bỏ khoá (test `doesNotExist`), chưa kiểm khi có MDC thật.
+- Key thiếu ở bundle của locale được yêu cầu KHÔNG rơi về `vi`: xoá `billing.invoice.not-draft` khỏi `messages_en` rồi gọi với `Accept-Language: en` thì handler ném `NoSuchMessageException` (đã chạy, đỏ; đã trả lại file). `MessageKeysTest` vì vậy kiểm cả hai bundle.
+- Trạng thái HTTP: spike mặc định 409 cho mọi `KeyedException` trừ `InvoiceNotFoundException` (404); template phải ghi đây là mặc định của spike hoặc ánh xạ tường minh từng loại, chỉ hai ca (404, 409) được kiểm.
 
 ## Spike D — module Feign client
 

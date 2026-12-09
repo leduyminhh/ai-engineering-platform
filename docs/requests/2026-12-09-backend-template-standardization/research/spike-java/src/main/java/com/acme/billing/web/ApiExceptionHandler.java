@@ -2,6 +2,7 @@ package com.acme.billing.web;
 
 import com.acme.billing.domain.exception.InvoiceNotFoundException;
 import com.acme.billing.shared.KeyedException;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import org.slf4j.MDC;
 import org.springframework.context.MessageSource;
@@ -24,8 +25,14 @@ public class ApiExceptionHandler {
   ResponseEntity<Map<String, String>> onKeyed(KeyedException e) {
     String code = e.errorKey().key();
     String message = messages.getMessage(code, e.args(), LocaleContextHolder.getLocale());
-    String traceId = String.valueOf(MDC.get("traceId"));
-    return ResponseEntity.status(statusOf(e)).body(Map.of("code", code, "message", message, "traceId", traceId));
+    Map<String, String> body = new LinkedHashMap<>();
+    body.put("code", code);
+    body.put("message", message);
+    // Không có traceId trong MDC thì bỏ khoá, tránh trả chuỗi "null".
+    if (MDC.get("traceId") != null) {
+      body.put("traceId", MDC.get("traceId"));
+    }
+    return ResponseEntity.status(statusOf(e)).body(body);
   }
 
   // Trạng thái HTTP theo loại exception, không theo chuỗi key.

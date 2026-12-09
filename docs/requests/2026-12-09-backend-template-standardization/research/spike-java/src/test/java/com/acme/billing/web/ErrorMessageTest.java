@@ -37,9 +37,9 @@ class ErrorMessageTest {
   }
 
   @Test
-  void trangThaiTheoLoaiException() throws Exception {
+  void trangThaiTheoLoaiExceptionVaBoTraceIdKhiMdcRong() throws Exception {
     mvc.perform(get("/probe/not-found"))
         .andExpect(status().isNotFound())
-        .andExpect(jsonPath("$.traceId").exists());
+        .andExpect(jsonPath("$.traceId").doesNotExist());
   }
 }
