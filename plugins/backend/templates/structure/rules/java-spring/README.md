@@ -24,10 +24,10 @@ là CỔNG G4 (bước 8) và ở lại repo làm gate thường trực. File ch
 - Hexagonal+DDD → `HexagonalArchitectureTest.java`
 - Hexagonal/Clean+CQRS → `CqrsArchitectureTest.java`
 
-Điều chỉnh tên package (`..domain..`, `..application..`, `..infrastructure..`) cho khớp
-`architecture/java-<kiểu>.template.md` của project.
+Điều chỉnh tên package (`..domain..`, `..application..`, `..infrastructure..`, và `..webapi..` ở
+Hexagonal) cho khớp `architecture/java-<kiểu>.template.md` của project.
 
 Mapper dùng MapStruct (`org.mapstruct:mapstruct` + annotation processor `mapstruct-processor`),
-interface `@Mapper(componentModel = "spring")` đặt cạnh adapter trong `infrastructure` (không ở
-domain/application). Rule `mapperChiONgoai` trong mỗi file mẫu chặn mapper lọt ra ngoài
-`infrastructure`.
+interface `@Mapper(componentModel = "spring")` đặt cạnh adapter (không ở domain/application):
+trong `infrastructure`, riêng Hexagonal còn có mapper web ở `webapi`. Rule `mapperChiONgoai`
+trong mỗi file mẫu chặn mapper lọt ra ngoài các package adapter đó.

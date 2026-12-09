@@ -10,8 +10,8 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
 
 // Mẫu ArchUnit cho Hexagonal (ports & adapters), khớp java-hexagonal-ddd.template.md:
-// adapter vào là package ..webapi.., adapter ra là ..infrastructure...
-// Thay "com.example" bằng basePackage của project-knowledge/structure.json.
+// adapter vào nằm ở package `..webapi..`, adapter ra ở `..infrastructure.out..`.
+// Thay "com.example" (dòng package và packages bên dưới) bằng basePackage của project-knowledge/structure.json.
 @AnalyzeClasses(packages = "com.example", importOptions = ImportOption.DoNotIncludeTests.class)
 class HexagonalArchitectureTest {
 
@@ -29,15 +29,15 @@ class HexagonalArchitectureTest {
             .should().dependOnClassesThat()
             .resideInAPackage("..infrastructure..");
 
-    // Adapter ra hiện thực port; các adapter trong infrastructure không phụ thuộc lẫn nhau.
+    // Adapter ra (persistence, messaging, ...) hiện thực port; mỗi nhóm adapter dưới infrastructure/out không phụ thuộc nhóm khác.
     @ArchTest
     static final ArchRule adapterKhongVongLan = slices()
-            .matching("..infrastructure.(*)..")
+            .matching("..infrastructure.out.(*)..")
             .should().notDependOnEachOther();
 
-    // Mapper (MapStruct) chỉ ở infrastructure, không lọt vào domain/application.
+    // Mapper (MapStruct) chỉ ở adapter (webapi hoặc infrastructure), không lọt vào domain/application.
     @ArchTest
     static final ArchRule mapperChiONgoai = classes()
             .that().haveSimpleNameEndingWith("Mapper")
-            .should().resideInAPackage("..infrastructure..");
+            .should().resideInAnyPackage("..webapi..", "..infrastructure..");
 }
