@@ -62,8 +62,8 @@ Gom 13 đề xuất của báo cáo theo nhóm. Số trong ngoặc là số đ�
 
 | Part | Phụ thuộc | Song song | Trạng thái |
 |---|---|---|---|
-| 01-session-open | — | A | chưa làm |
-| 02-gate-stop-gitignore | — | A | chưa làm |
+| 01-session-open | — | A | đang làm |
+| 02-gate-stop-gitignore | — | A | đang làm |
 | 03-multi-repo | 01-session-open | — | chưa làm |
 | 04-status-wake | 03-multi-repo | B | chưa làm |
 | 05-artifact-wait | 03-multi-repo | B | chưa làm |
