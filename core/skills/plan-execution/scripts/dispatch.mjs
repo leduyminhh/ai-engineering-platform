@@ -244,6 +244,32 @@ function reportStatus(file) {
   } catch { return null; }
 }
 
+// File chưa commit ở nơi `head` đang được checkout (worktree của nhánh part, hoặc repo khi head là HEAD); nhánh không worktree nào giữ thì sạch.
+// Bỏ thư mục chứa request (docs/requests): design/plan/report chưa commit của root và request khác không phải việc của part.
+function uncommittedFiles(top, head, requestDir) {
+  const requestsDir = path.dirname(path.resolve(requestDir));
+  let cwd = top;
+  if (head !== 'HEAD') {
+    const list = spawnSync('git', ['-C', top, 'worktree', 'list', '--porcelain'], { encoding: 'utf8' }).stdout;
+    const block = list.split(/\r?\n\r?\n/).find((b) => b.split(/\r?\n/).includes(`branch refs/heads/${head}`));
+    const wt = block?.match(/^worktree (.+)$/m)?.[1];
+    if (!wt) return [];
+    cwd = wt;
+  }
+  const st = spawnSync('git', ['-C', cwd, 'status', '--porcelain', '--untracked-files=all', '-z'], { encoding: 'utf8' });
+  if (st.status !== 0) return [];
+  const skip = path.relative(cwd, requestsDir).replace(/\\/g, '/');
+  const under = (f) => !skip.startsWith('..') && !path.isAbsolute(skip) && (f === skip || f.startsWith(`${skip}/`));
+  // -z: mỗi mục "XY <đường dẫn>"; mục đổi tên có thêm một mục đường dẫn cũ, bỏ qua vì đường dẫn mới đã đủ.
+  const entries = st.stdout.split('\0').filter(Boolean);
+  const files = [];
+  for (let i = 0; i < entries.length; i++) {
+    files.push(entries[i].slice(3));
+    if (/^R/.test(entries[i])) i++;
+  }
+  return files.filter((f) => !under(f));
+}
+
 function consumeCmd(dir, part, report, base, line) {
   if (!base) throw new UsageError('consume cần --base <ref>');
   const parts = readPartTable(dir);
@@ -260,8 +286,10 @@ function consumeCmd(dir, part, report, base, line) {
   if (diff.status !== 0) return { ok: false, error: `git diff lỗi: ${diff.stderr.trim()}`, repo: top };
   const rev = (r) => spawnSync('git', ['-C', top, 'rev-parse', r], { encoding: 'utf8' }).stdout.trim();
   const hash = rev(head);
-  const noCommit = hash === rev(base);
-  const changed = diff.stdout.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+  const uncommitted = uncommittedFiles(top, head, dir);
+  // Thay đổi chưa commit cũng tính vào phạm vi và vào `next`: không được coi là part chỉ kiểm chứng.
+  const noCommit = hash === rev(base) && uncommitted.length === 0;
+  const changed = [...new Set([...diff.stdout.split(/\r?\n/).map((s) => s.trim()).filter(Boolean), ...uncommitted])];
   const inScope = (f) => allowed.some((a) => (a.endsWith('/') ? f.startsWith(a) : f === a));
   const outOfScope = changed.filter((f) => !inScope(f));
   const status = reportStatus(report);
@@ -273,6 +301,7 @@ function consumeCmd(dir, part, report, base, line) {
     line_check: lc?.json ?? null,
     out_of_scope: outOfScope,
     hash,
+    ...(uncommitted.length ? { uncommitted: true } : {}),
     // Part không commit gì (chỉ kiểm chứng) không có gì để merge: ledger ghi `verified <hash>` thay cho `merged`.
     ...(ok && noCommit ? { verified: hash } : {}),
     next: ok ? (noCommit ? 'verify' : 'merge') : (status === 'blocked' ? 'blocked' : 'retry'),

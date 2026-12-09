@@ -35,10 +35,10 @@ const EVENT_FORMATS = [
   [/^\s*task \d+: review\b/i, /^Task \d+: review [1-9]\d* (?:compliant|issues|cannot_verify) \d+\/\d+\/\d+$/, 'Task <n>: review <vòng> <compliant|issues|cannot_verify> <blocker>/<major>/<minor>'],
   [/^\s*blocked:/i, /^Blocked: \S/, 'Blocked: <lý do>'],
   [/^\s*unblocked:/i, /^Unblocked: \S/, 'Unblocked: <cách giải>'],
-  // Hook session-start chỉ nhận đúng "Plan: complete" và "Part: complete"; aip status chỉ nhận "Part <nn>…: merged": sai chữ thì ledger bị nạp lại mãi và part kẹt ở chờ.
+  // Hook session-start chỉ nhận đúng "Plan: complete" và "Part: complete"; aip status chỉ nhận "Part <nn>…: merged" (verified là ghi chú, không làm part xong): sai chữ thì ledger bị nạp lại mãi và part kẹt ở chờ.
   [/^\s*plan:/i, /^Plan: complete$/, 'Plan: complete'],
   [/^\s*part:/i, /^Part: complete(?: [0-9a-f]{7,40})?$/, 'Part: complete [<hash>]'],
-  [/^\s*part \d/i, /^Part \d{2}\S*: merged(?: [0-9a-f]{7,40})?$/, 'Part <nn>[-<slug>]: merged [<hash>]'],
+  [/^\s*part \d/i, /^Part \d{2}\S*: (?:merged|verified)(?: [0-9a-f]{7,40})?$/, 'Part <nn>[-<slug>]: <merged|verified> [<hash>]'],
 ];
 
 // ctx = { tdd, kind } của task trong plan; thiếu ctx thì chỉ kiểm định dạng như trước.
