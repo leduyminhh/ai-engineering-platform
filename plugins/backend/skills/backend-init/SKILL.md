@@ -58,6 +58,10 @@ template kiến trúc ở `architecture/`, cùng cấp với file này (sharedAs
   trúc trên khung rỗng (không có Maven/`import-linter` thì ghi `not_run` kèm lý do).
 - Ghi khối cây vào `project-knowledge/source-structure.md` và khối chỉ dẫn ≤ 8 dòng vào
   `CLAUDE.md` bằng `write-block`.
+- Seed `holds` cho node mapper/entity/dto (Java) và web/persistence (Python); `check-placement`
+  trên khung rỗng phải exit 0; chép `structure-tool.mjs` vào `tools/` (không đè file có sẵn);
+  nêu hai lệnh G-A, G-B cho `project-knowledge/quality-bar.md` (init không ghi file đó). Chi tiết:
+  `references/new-project-structure.md` bước 2, 8, 10, 11.
 Không ghi đè file có sẵn; không sinh code nghiệp vụ. Stack "Khác": bỏ qua bước này.
 
 ### 3. Tài liệu đặc thù backend (nhẹ)

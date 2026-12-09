@@ -126,7 +126,7 @@ Characterization test ở lại repo làm tài sản.
 incremental. Nhánh B: đây cũng là nơi tạo tài liệu nền tối thiểu (xem "Hai nhánh đầu vào").
 Ngay sau khi ở nhánh này, ghi `project-knowledge/structure.json` từ bản nháp đã xác nhận ở 3b
 (chỉ khi `check-structure` exit 0, người dùng đã xác nhận và file chưa có; có rồi thì hỏi, không đè),
-commit cùng ADR. Mọi commit của migration nằm trên nhánh này; không push thẳng main.
+commit cùng ADR. Bản nháp đã seed `holds` cho node `mapper`/`entity`/`dto` (Java) và `web`/`persistence` (Python) theo `references/structure-editor.md` bước 1. Mọi commit của migration nằm trên nhánh này; không push thẳng main.
 
 ### 7. Thực thi theo LÔ, step-by-step — CỔNG G3 (vòng lặp chính)
 Chiến lược: **incremental, XANH sau mỗi bước.** Thứ tự an toàn mặc định: **lõi trước → ngoài
@@ -152,6 +152,7 @@ THỰC SỰ thành hình (không chỉ "đúng thư mục"):
   domain không phụ thuộc infrastructure/application, adapter chỉ phụ thuộc port...
 - **Python:** thêm contract import-linter theo `structure/rules/python/` (chọn theo kiểu đích;
   đổi `myapp` thành `basePackage`), chạy `lint-imports`.
+Cạnh test kiến trúc, chạy `node structure/structure-tool.mjs check-placement project-knowledge/structure.json --root .` (không `--since`, toàn cây; exit 0 là đạt, exit 1 là vi phạm; exit 2 là lỗi cấu hình như không tìm thấy thư mục nguồn: nêu lý do và dừng, không tính là đỏ kiến trúc; chạy cả với `layered`). Trước khi bàn giao, chép `structure/structure-tool.mjs` thành `tools/structure-tool.mjs` (file đã có thì không đè, hỏi trước; bản chép để CI và vòng task gọi một đường dẫn ổn định, chỉ dùng cho `check-placement`, `check-structure`, `markdown`) và nêu cho người dùng thêm hai lệnh G-A (`check-placement` ở trên) và G-B (`mvn test -Dtest='*ArchitectureTest' "-Dsurefire.failIfNoSpecifiedTests=false"` hoặc `lint-imports`) vào `## Lệnh kiểm` của `project-knowledge/quality-bar.md`; skill không ghi file đó.
 Đỏ (còn vi phạm) → kiến trúc CHƯA thành hình, quay lại bước 7 sửa, cũng tối đa 3 vòng mỗi lô
 rồi dừng và báo. Test/contract này ở lại repo làm gate thường trực. Kiểu đích `layered` chưa có
 rule ở `structure/rules/`: ghi `not_run` kèm lý do và hỏi người dùng có muốn viết rule tay không.

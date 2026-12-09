@@ -1,13 +1,19 @@
 #!/usr/bin/env node
 // Công cụ cho skill backend-migrate-architecture và backend-init: kiểm và xuất structure.json, ghi khối giữa marker.
 // Chỉ dùng built-in của Node để chạy được ở project đích; không import cli/lib/* (file này được chép nguyên vào project).
-// Dùng: structure-tool.mjs <check-structure|markdown|check-scan|check-mapping|render|write-block> … (exit 0 xong, 1 vi phạm, 2 sai đối số).
+// Dùng: structure-tool.mjs <check-structure|markdown|check-scan|check-mapping|check-placement|render|write-block> … (exit 0 xong, 1 vi phạm, 2 sai đối số).
 import fs from 'node:fs';
 import path from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 // Các hàm cây (checkStructure … fromJson) được trang editor nhúng bằng toString(): chúng tự chứa, không dùng hằng ở ngoài thân hàm.
+// Loại file mà `holds` của node được khai. Hàm checkStructure được nhúng nguyên văn vào trang editor nên phải tự chứa:
+// danh sách này lặp lại ở HOLDS bên trong checkStructure, test khoá hai bản bằng nhau.
+export const HOLDS_KINDS = ['mapper', 'controller', 'entity', 'repository', 'dto'];
+
 export function checkStructure(s) {
+  const HOLDS = ['mapper', 'controller', 'entity', 'repository', 'dto'];
   const STACKS = ['java', 'python'];
   const ARCHS = ['onion-ddd', 'hexagonal-ddd', 'hexagonal-clean-cqrs', 'layered'];
   const KINDS = ['module', 'package'];
@@ -33,6 +39,10 @@ export function checkStructure(s) {
     errors.push('tree phải là mảng node không rỗng');
     return { errors, warnings };
   }
+  if (s.limits !== undefined) {
+    if (!s.limits || typeof s.limits !== 'object' || Array.isArray(s.limits)) errors.push('limits phải là một object');
+    else if (s.limits.maxFilesPerPackage !== undefined && !(Number.isInteger(s.limits.maxFilesPerPackage) && s.limits.maxFilesPerPackage > 0)) errors.push('limits.maxFilesPerPackage phải là số nguyên dương');
+  }
   let count = 0;
   const walk = (nodes, depth, where) => {
     const seen = new Set();
@@ -45,6 +55,7 @@ export function checkStructure(s) {
       else seen.add(n.name);
       if (n.role !== undefined && typeof n.role !== 'string') errors.push(`${at}: role phải là chuỗi`);
       if (n.kind !== undefined && !KINDS.includes(n.kind)) errors.push(`${at}: kind phải là ${KINDS.join('|')}`);
+      if (n.holds !== undefined && (!Array.isArray(n.holds) || n.holds.some((h) => !HOLDS.includes(h)))) errors.push(`${at}: holds phải là mảng gồm ${HOLDS.join('|')}`);
       if (depth > MAX_DEPTH) errors.push(`${at}: độ sâu vượt ${MAX_DEPTH}`);
       if (n.children !== undefined) {
         if (!Array.isArray(n.children)) errors.push(`${at}: children phải là mảng`);
@@ -266,6 +277,139 @@ function ensureAipIgnore(file) {
   if (!fs.existsSync(gi)) fs.writeFileSync(gi, '*\n');
 }
 
+const SKIP_DIRS = new Set(['target', 'build', 'generated-sources', 'node_modules', '.git', '__pycache__', 'venv', '.venv']);
+// Thư mục test trong package gốc (Python để tests cạnh code); Java chỉ quét src/main/java nên ít gặp.
+const TEST_DIRS = new Set(['test', 'tests']);
+const SKIP_FILES = new Set(['package-info.java', '__init__.py', '__main__.py']);
+const isDir = (p) => { try { return fs.statSync(p).isDirectory(); } catch { return false; } };
+const subdirs = (d) => { try { return fs.readdirSync(d, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1)); } catch { return []; } };
+
+// Thư mục package gốc theo basePackage: Java là src/main/java/<basePackage> của từng module Maven (module = thư mục chứa src, sâu ≤ 6),
+// Python là <root>/<basePackage> hoặc <root>/src/<basePackage>. mod là các thư mục từ root tới module, khớp node kind module của cây.
+export function findSrcDirs(structure, root) {
+  const rel = structure.basePackage.split('.');
+  const out = [];
+  if (structure.stack === 'python') {
+    for (const base of [[], ['src']]) {
+      const dir = path.join(root, ...base, ...rel);
+      if (isDir(dir)) out.push({ dir, mod: [] });
+    }
+    return out;
+  }
+  const walk = (dir, mod, depth) => {
+    for (const e of subdirs(dir)) {
+      // Thư mục ẩn (.claude/worktrees/<slug>, .idea…) chứa bản sao nguồn, quét vào sẽ báo PL1 giả.
+      if (!e.isDirectory() || SKIP_DIRS.has(e.name) || e.name.startsWith('.')) continue;
+      const sub = path.join(dir, e.name);
+      if (e.name === 'src') {
+        const p = path.join(sub, 'main', 'java', ...rel);
+        if (isDir(p)) out.push({ dir: p, mod });
+      } else if (depth < 6) walk(sub, [...mod, e.name], depth + 1);
+    }
+  };
+  walk(root, [], 0);
+  return out;
+}
+
+// --src: nếu đường dẫn nằm trong <module>/src/main/java thì module là các đoạn trước `src`, để node kind module vẫn khớp.
+function srcDirOf(root, given) {
+  const dir = path.resolve(root, given);
+  const parts = path.relative(root, dir).split(path.sep);
+  const i = parts.findIndex((p, k) => p === 'src' && parts[k + 1] === 'main' && parts[k + 2] === 'java');
+  return { dir, mod: i > 0 ? parts.slice(0, i) : [] };
+}
+
+// Hậu tố → loại file cho PL2 (cố định, nhỏ; hậu tố ngoài bảng không kiểm).
+export const SUFFIX_KIND = [['MapperImpl', 'mapper'], ['Mapper', 'mapper'], ['Controller', 'controller'], ['Entity', 'entity'], ['Repository', 'repository'], ['Request', 'dto'], ['Response', 'dto'], ['Dto', 'dto']];
+const PY_FILE_KIND = { 'mapper.py': 'mapper', 'router.py': 'controller' };
+const kindOf = (file, stack) => (stack === 'python' ? PY_FILE_KIND[file] : (SUFFIX_KIND.find(([suf]) => file.slice(0, -'.java'.length).endsWith(suf)) || [])[1]);
+
+// PL1 (lỗi): thư mục con của package gốc có file nguồn phải ứng với một node; file ở gốc package không bị kiểm.
+// PL2 (lỗi): node có holds thì loại file nhận diện được theo hậu tố phải nằm trong holds. PL3 (cảnh báo): số file của một package vượt limits.maxFilesPerPackage.
+// only (tập đường dẫn tương đối từ root) giới hạn PL1–PL3 vào file đó; before là structure.json tại ref để PL4 (cảnh báo node mới thiếu role) tìm node mới.
+export function checkPlacement(structure, { root, srcDirs, only, before }) {
+  const errors = [];
+  const warnings = [];
+  const ext = structure.stack === 'python' ? '.py' : '.java';
+  const max = structure.limits && structure.limits.maxFilesPerPackage;
+  const find = (segs) => {
+    let nodes = structure.tree;
+    let n = null;
+    for (const name of segs) {
+      n = (nodes || []).find((x) => x.name === name);
+      if (!n) return null;
+      nodes = n.children;
+    }
+    return n;
+  };
+  const rel = (p) => path.relative(root, p).split(path.sep).join('/');
+  const mods = structure.tree.filter((n) => n.kind === 'module');
+  for (const { dir, mod } of srcDirs) {
+    // Cây không có node module thì tầng khai ở gốc dù đĩa chia module; project một module ở gốc mà cây bọc trong node module thì thử từng module.
+    const nodeOf = (segs) => find([...mod, ...segs])
+      || (!mods.length && find(segs))
+      || (!mod.length && mods.map((m) => find([m.name, ...segs])).find(Boolean))
+      || null;
+    const walk = (d, segs) => {
+      const entries = subdirs(d);
+      const files = entries.filter((e) => !e.isDirectory() && e.name.endsWith(ext) && !SKIP_FILES.has(e.name));
+      const checked = only ? files.filter((e) => only.has(rel(path.join(d, e.name)))) : files;
+      if (segs.length && checked.length) {
+        const node = nodeOf(segs);
+        for (const e of checked) {
+          if (!node) { errors.push(`${rel(path.join(d, e.name))}: package chưa khai trong structure.json`); continue; }
+          const kind = node.holds && kindOf(e.name, structure.stack);
+          if (kind && !node.holds.includes(kind)) errors.push(`${rel(path.join(d, e.name))}: loại ${kind} không nằm trong holds [${node.holds.join(', ')}] của node ${segs.join('/')}`);
+        }
+        if (node && max && files.length > max) warnings.push(`${rel(d)}: ${files.length} file vượt limits.maxFilesPerPackage ${max} (calc: ${files.length} - ${max} = ${files.length - max} file vượt)`);
+      }
+      for (const e of entries) if (e.isDirectory() && !SKIP_DIRS.has(e.name) && !TEST_DIRS.has(e.name)) walk(path.join(d, e.name), [...segs, e.name]);
+    };
+    walk(dir, []);
+  }
+  // Bản tại ref sai hình dạng thì bỏ PL4 như khi không có bản cũ, không để lỗi cấu trúc cũ làm sập lệnh.
+  const wellFormed = (nodes) => Array.isArray(nodes) && nodes.every((n) => n && typeof n.name === 'string' && (n.children === undefined || wellFormed(n.children)));
+  if (before && wellFormed(before.tree)) {
+    const paths = (nodes, pre = []) => (nodes || []).flatMap((n) => [{ p: [...pre, n.name].join('/'), n }, ...paths(n.children, [...pre, n.name])]);
+    const old = new Set(paths(before.tree).map((x) => x.p));
+    for (const { p, n } of paths(structure.tree)) if (!old.has(p) && !n.role) warnings.push(`${p}: node mới (không có ở bản tại ref) thiếu role`);
+  }
+  return { errors, warnings };
+}
+
+// Lý do một lệnh git thất bại; spawnSync để stderr rỗng khi lỗi spawn, quá maxBuffer hoặc bị signal.
+export const gitFailure = (r) => (r.error ? String(r.error.code || r.error.message) : r.signal ? `bị dừng bởi tín hiệu ${r.signal}` : (r.stderr || '').trim());
+
+// Danh sách file thêm hoặc đổi tên so với ref (gồm file đã add chưa commit và file chưa track) và bản structure.json tại ref.
+// Ref hoặc kho git sai thì trả err để lệnh exit 2, không nuốt lỗi.
+function sinceInfo(root, ref, structureFile) {
+  // maxBuffer lớn: repo nhiều file chưa track làm ls-files vượt mặc định 1 MiB.
+  const run = (...a) => spawnSync('git', a, { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  const inside = run('rev-parse', '--is-inside-work-tree');
+  if (inside.error) return { err: `--since cần git nhưng không chạy được: ${inside.error.message}` };
+  if (inside.status !== 0) return { err: `--since cần kho git: ${root} không nằm trong kho git` };
+  if (run('rev-parse', '--verify', '--quiet', `${ref}^{commit}`).status !== 0) return { err: `--since: không có ref ${ref}` };
+  const diff = run('diff', '--name-status', '-z', '-M', '--relative', ref, '--');
+  const others = run('ls-files', '-z', '--others', '--exclude-standard');
+  const failed = [diff, others].find((x) => x.status !== 0);
+  if (failed) return { err: `--since: git lỗi: ${gitFailure(failed)}` };
+  const files = new Set(others.stdout.split('\0').filter(Boolean));
+  const tok = diff.stdout.split('\0');
+  for (let i = 0; i < tok.length - 1;) {
+    const st = tok[i];
+    const two = st[0] === 'R' || st[0] === 'C';
+    if (st[0] === 'A' || two) files.add(tok[i + (two ? 2 : 1)]);
+    i += two ? 3 : 2;
+  }
+  let before = null;
+  const rel = path.relative(path.resolve(root), path.resolve(structureFile)).split(path.sep).join('/');
+  if (!rel.startsWith('..')) {
+    const shown = run('show', `${ref}:${run('rev-parse', '--show-prefix').stdout.trim()}${rel}`);
+    if (shown.status === 0) { try { before = JSON.parse(shown.stdout); } catch { before = null; } }
+  }
+  return { files, before };
+}
+
 function readJson(file) {
   let raw;
   try { raw = fs.readFileSync(file, 'utf8'); } catch (e) { return { usage: `không đọc được ${file}: ${e.message}` }; }
@@ -295,6 +439,39 @@ const COMMANDS = {
     const { errors } = checkStructure(r.value);
     if (errors.length) return { code: 1, err: errors.map((x) => `LỖI ${x}`).join('\n') };
     return { code: 0, out: toMarkdown(r.value) };
+  },
+  'check-placement'(args) {
+    const root = flag(args, '--root');
+    const usage = 'dùng: check-placement <structure.json> --root <thư mục project> [--src <thư mục package gốc>]… [--since <ref>]';
+    if (!args[0] || args[0].startsWith('--') || !root) return { code: 2, err: usage };
+    const r = readJson(args[0]);
+    if (r.usage) return { code: 2, err: r.usage };
+    if (r.invalid) return { code: 1, err: r.invalid };
+    const bad = checkStructure(r.value).errors;
+    if (bad.length) return { code: 1, err: bad.map((x) => `LỖI ${x}`).join('\n') };
+    if (!isDir(root)) return { code: 2, err: `--root không tồn tại: ${root}` };
+    const given = [];
+    for (let i = 0; i < args.length; i++) {
+      if (args[i] !== '--src') continue;
+      if (!args[i + 1] || args[i + 1].startsWith('--')) return { code: 2, err: usage };
+      given.push(args[++i]);
+    }
+    const srcDirs = given.length ? given.map((x) => srcDirOf(root, x)) : findSrcDirs(r.value, root);
+    const missing = srcDirs.find((x) => !isDir(x.dir));
+    if (missing) return { code: 2, err: `--src không phải thư mục: ${missing.dir}` };
+    if (!srcDirs.length) return { code: 2, err: `không tìm thấy thư mục nguồn của ${r.value.basePackage} dưới ${root}; chỉ định bằng --src <thư mục package gốc>` };
+    let only;
+    let before;
+    const at = args.indexOf('--since');
+    if (at !== -1) {
+      if (!args[at + 1] || args[at + 1].startsWith('--')) return { code: 2, err: usage };
+      const info = sinceInfo(root, args[at + 1], args[0]);
+      if (info.err) return { code: 2, err: info.err };
+      ({ files: only, before } = info);
+    }
+    const { errors, warnings } = checkPlacement(r.value, { root, srcDirs, only, before });
+    const err = [...errors.map((x) => `LỖI ${x}`), ...warnings.map((x) => `CẢNH BÁO ${x}`)].join('\n');
+    return errors.length ? { code: 1, err } : { code: 0, out: 'vị trí file hợp lệ\n', err };
   },
   'check-scan'(args) {
     const root = flag(args, '--root');
