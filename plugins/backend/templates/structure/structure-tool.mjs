@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Công cụ cho skill backend-migrate-architecture và backend-init: kiểm và xuất structure.json, ghi khối giữa marker.
 // Chỉ dùng built-in của Node để chạy được ở project đích; không import cli/lib/* (file này được chép nguyên vào project).
-// Dùng: structure-tool.mjs <check-structure|markdown|check-scan|check-mapping|render|write-block> … (exit 0 xong, 1 vi phạm, 2 sai đối số).
+// Dùng: structure-tool.mjs <check-structure|markdown|check-scan|check-mapping|check-placement|render|write-block> … (exit 0 xong, 1 vi phạm, 2 sai đối số).
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -276,6 +276,62 @@ function ensureAipIgnore(file) {
   if (!fs.existsSync(gi)) fs.writeFileSync(gi, '*\n');
 }
 
+const SKIP_DIRS = new Set(['target', 'build', 'generated-sources', 'node_modules', '.git', '__pycache__', 'venv', '.venv']);
+const SKIP_FILES = new Set(['package-info.java', '__init__.py', '__main__.py']);
+const isDir = (p) => { try { return fs.statSync(p).isDirectory(); } catch { return false; } };
+const subdirs = (d) => { try { return fs.readdirSync(d, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1)); } catch { return []; } };
+
+// Thư mục package gốc theo basePackage: Java là src/main/java/<basePackage> của từng module Maven (module = thư mục chứa src, sâu ≤ 6),
+// Python là <root>/<basePackage> hoặc <root>/src/<basePackage>. mod là các thư mục từ root tới module, khớp node kind module của cây.
+export function findSrcDirs(structure, root) {
+  const rel = structure.basePackage.split('.');
+  const out = [];
+  if (structure.stack === 'python') {
+    for (const base of [[], ['src']]) {
+      const dir = path.join(root, ...base, ...rel);
+      if (isDir(dir)) out.push({ dir, mod: [] });
+    }
+    return out;
+  }
+  const walk = (dir, mod, depth) => {
+    for (const e of subdirs(dir)) {
+      if (!e.isDirectory() || SKIP_DIRS.has(e.name)) continue;
+      const sub = path.join(dir, e.name);
+      if (e.name === 'src') {
+        const p = path.join(sub, 'main', 'java', ...rel);
+        if (isDir(p)) out.push({ dir: p, mod });
+      } else if (depth < 6) walk(sub, [...mod, e.name], depth + 1);
+    }
+  };
+  walk(root, [], 0);
+  return out;
+}
+
+// PL1: mỗi thư mục con của package gốc có file nguồn phải ứng với một node của cây. File ở gốc package không bị kiểm.
+export function checkPlacement(structure, { root, srcDirs }) {
+  const errors = [];
+  const warnings = [];
+  const ext = structure.stack === 'python' ? '.py' : '.java';
+  const declared = (nodes, segs) => segs.every((name) => {
+    const n = (nodes || []).find((x) => x.name === name);
+    nodes = n && n.children;
+    return !!n;
+  });
+  for (const { dir, mod } of srcDirs) {
+    // Cây có thể khai tầng ngay ở gốc dù đĩa chia module; thử cả hai cách nối.
+    const known = (segs) => declared(structure.tree, [...mod, ...segs]) || declared(structure.tree, segs);
+    const walk = (d, segs) => {
+      for (const e of subdirs(d)) {
+        if (e.isDirectory()) { if (!SKIP_DIRS.has(e.name)) walk(path.join(d, e.name), [...segs, e.name]); continue; }
+        if (!e.name.endsWith(ext) || SKIP_FILES.has(e.name) || !segs.length) continue;
+        if (!known(segs)) errors.push(`${path.relative(root, path.join(d, e.name)).split(path.sep).join('/')}: package chưa khai trong structure.json`);
+      }
+    };
+    walk(dir, []);
+  }
+  return { errors, warnings };
+}
+
 function readJson(file) {
   let raw;
   try { raw = fs.readFileSync(file, 'utf8'); } catch (e) { return { usage: `không đọc được ${file}: ${e.message}` }; }
@@ -305,6 +361,25 @@ const COMMANDS = {
     const { errors } = checkStructure(r.value);
     if (errors.length) return { code: 1, err: errors.map((x) => `LỖI ${x}`).join('\n') };
     return { code: 0, out: toMarkdown(r.value) };
+  },
+  'check-placement'(args) {
+    const root = flag(args, '--root');
+    const usage = 'dùng: check-placement <structure.json> --root <thư mục project> [--src <thư mục package gốc>]…';
+    if (!args[0] || args[0].startsWith('--') || !root) return { code: 2, err: usage };
+    const r = readJson(args[0]);
+    if (r.usage) return { code: 2, err: r.usage };
+    if (r.invalid) return { code: 1, err: r.invalid };
+    const bad = checkStructure(r.value).errors;
+    if (bad.length) return { code: 1, err: bad.map((x) => `LỖI ${x}`).join('\n') };
+    if (!isDir(root)) return { code: 2, err: `--root không tồn tại: ${root}` };
+    const given = args.flatMap((a, i) => (a === '--src' && args[i + 1] ? [args[i + 1]] : []));
+    const srcDirs = given.length ? given.map((x) => ({ dir: path.resolve(root, x), mod: [] })) : findSrcDirs(r.value, root);
+    const missing = srcDirs.find((x) => !isDir(x.dir));
+    if (missing) return { code: 2, err: `--src không phải thư mục: ${missing.dir}` };
+    if (!srcDirs.length) return { code: 2, err: `không tìm thấy thư mục nguồn của ${r.value.basePackage} dưới ${root}; chỉ định bằng --src <thư mục package gốc>` };
+    const { errors, warnings } = checkPlacement(r.value, { root, srcDirs });
+    const err = [...errors.map((x) => `LỖI ${x}`), ...warnings.map((x) => `CẢNH BÁO ${x}`)].join('\n');
+    return errors.length ? { code: 1, err } : { code: 0, out: 'vị trí file hợp lệ\n', err };
   },
   'check-scan'(args) {
     const root = flag(args, '--root');
