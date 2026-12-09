@@ -151,6 +151,21 @@ export default async function run({ ok, ctx }) {
     ok(!rules(check('status: completed\nsummary: "x"\nchanges: { modified: [docs/y.md] }', { planText: PLAN, task: 2 })).includes('tdd-required'),
       'AC3.4: task **TDD:** không — <lý do> không đòi tdd');
 
+    // Gate Kiểm thử (docs/requests/2026-12-09-tdd-choice, AC2.2, AC2.3): header của plan quyết tdd-required
+    {
+      const WITH = (hdr, body) => `# P\n${hdr}\n\n${body}\n`;
+      const noTddReport = 'status: completed\nsummary: "x"\nchanges: { modified: [core/x.mjs] }';
+      const BE_TDD = WITH('**Kiểm thử:** không viết test — người dùng chọn', '### Task 1: a\n**Kind:** BE\n**TDD:** có\n**Files:**\n- Modify: `core/x.mjs`\n');
+      ok(!rules(check(noTddReport, { planText: BE_TDD, task: 1 })).includes('tdd-required'),
+        'AC2.3: header "không viết test" thắng task BE **TDD:** có → không đòi tdd');
+      const FE_INT = WITH('**Kiểm thử:** TDD', '### Task 1: a\n**Kind:** FE-INT\n**Files:**\n- Modify: `core/x.mjs`\n');
+      ok(rules(check(noTddReport, { planText: FE_INT, task: 1 })).includes('tdd-required'),
+        'AC2.2: header TDD, task FE-INT không dòng TDD, report không tdd → tdd-required');
+      const FE_INT_LEGACY = WITH('', '### Task 1: a\n**Kind:** FE-INT\n**Files:**\n- Modify: `core/x.mjs`\n');
+      ok(!rules(check(noTddReport, { planText: FE_INT_LEGACY, task: 1 })).includes('tdd-required'),
+        'AC2.2: header vắng, task FE-INT không dòng TDD → không đòi tdd (như cũ)');
+    }
+
     // AC3.5: block và flow cho cùng kết quả; khối trong ```yaml; giá trị có ": " và "# "
     const FLOW = 'status: completed\nsummary: "x"\nchanges: { added: [a.mjs], modified: [] }\nvalidation: [{ command: "t", exit_code: 1, status: failed }]\nfindings: [{ location: "", evidence: "e" }]';
     const BLOCK = 'status: completed\nsummary: "x"\nchanges:\n  added:\n    - a.mjs\n  modified: []\nvalidation:\n  - command: "t"\n    exit_code: 1\n    status: failed\nfindings:\n  - location: ""\n    evidence: "e"';

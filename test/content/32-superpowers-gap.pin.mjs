@@ -116,6 +116,25 @@ export default async function run({ ok, ctx }) {
         const wrote = (fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '') !== before;
         ok(rc === want && wrote === (want === 0), why);
       }
+
+      // AC2.2, AC2.3 (docs/requests/2026-12-09-tdd-choice): header Kiểm thử của plan quyết có đòi red: hay không
+      const gated = (hdr, tasks) => { fs.writeFileSync(path.join(tmp, 'plan.md'), `# P\n${hdr}\n\n${tasks}\n`); };
+      for (const [hdr, tasks, line, want, why] of [
+        ['**Kiểm thử:** không viết test — người dùng chọn', '### Task 1: a\n**Kind:** TOOLING\n**TDD:** có\n', `Task 1: complete (commits a..b, review clean, ${tests})`, 0,
+          'AC2.3: header "không viết test" thắng task TOOLING **TDD:** có → không đòi red:'],
+        ['**Kiểm thử:** TDD', '### Task 1: a\n**Kind:** TOOLING\n', `Task 1: complete (commits a..b, review clean, ${tests})`, 2,
+          'AC2.2: header TDD, TOOLING không dòng TDD, thiếu red: → từ chối'],
+        ['**Kiểm thử:** TDD', '### Task 1: a\n**Kind:** TOOLING\n', `Task 1: complete (commits a..b, review clean, ${red}, ${tests})`, 0,
+          'AC2.2: header TDD, TOOLING kèm red: → ghi'],
+      ]) {
+        gated(hdr, tasks);
+        const before = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '';
+        console.error = () => {};
+        console.log = () => {};
+        try { rc = lg.main([tmp, line], deps); } finally { console.error = realError; console.log = logged; }
+        const wrote = (fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '') !== before;
+        ok(rc === want && wrote === (want === 0), why);
+      }
     } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
   }
 
