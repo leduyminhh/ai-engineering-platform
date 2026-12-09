@@ -57,7 +57,7 @@ Dependency Rule của nó — refactor *trong* ranh giới, không dời ranh gi
   `code-convention.md`, `stack-profile`/`tech-stack`) + blueprint `architecture/<stack>-<kiểu>.template.md`
   + [architecture/ARD.md](architecture/ARD.md) để biết kiểu kiến trúc, ranh giới tầng, quy ước đặt tên.
 - Có `project-knowledge/structure.json` thì đọc: đó là cây thư mục đã chốt, nguồn sự thật về vị
-  trí file. Node chưa khai trong cây → HỎI người dùng trước khi tạo thư mục mới.
+  trí file. Node chưa khai trong cây → chỉ tạo package mới khi khớp quy tắc ở [architecture/ARD.md](architecture/ARD.md) mục 9; package mới mà không hỏi được người dùng (chế độ nhúng) → `status: blocked` + `questions[]`, không tự tạo.
 - **Dò stack + lệnh THẬT** từ project (`pom.xml`/`build.gradle`/`pyproject.toml`/`requirements.txt`):
   Java/Spring hay Python; lệnh build/test/lint (vd `mvn verify`, `./gradlew build`, `pytest`, `ruff`);
   có ArchUnit/import-linter không.
@@ -98,6 +98,11 @@ giữ dữ liệu)… Ưu tiên move gỡ được nhiều phức tạp/trùng l
 - Chạy lại FULL build + test + lint, SO với baseline bước 1 (số pass/fail, lệnh THẬT). Có fail →
   DỪNG, phân tích, sửa; KHÔNG tuyên bố hoàn tất khi suite chưa xanh.
 - Có ArchUnit/import-linter → chạy để chứng minh boundary vẫn nguyên (refactor không rò tầng).
+- Có `project-knowledge/structure.json` và `tools/structure-tool.mjs`: chạy `node tools/structure-tool.mjs check-placement project-knowledge/structure.json --root . --since <base>`
+  cùng test kiến trúc ở bullet trên (`<base>` là ref trước đợt refactor; không có thì bỏ `--since` để quét toàn cây). Exit 0 → xanh; exit 1 hoặc 2 → đỏ,
+  sửa rồi chạy lại. Refactor KHÔNG được đẩy `check-placement` từ xanh sang đỏ so với trước khi refactor. Thiếu
+  `structure.json` → `not_run` + `reason: no_structure_json`; thiếu tool → `not_run` + `reason: no_tool`; ghi vào
+  `remaining_risks`, không tính là `blocked`.
 - So sánh với characterization test: hành vi quan sát được KHÔNG đổi.
 - Con người **duyệt diff** trước merge/push (protected branch: mỗi commit). Nêu residual risk + phần chưa soát.
 
@@ -107,7 +112,7 @@ giữ dữ liệu)… Ưu tiên move gỡ được nhiều phức tạp/trùng l
 | G1 | Baseline build/test/lint XANH; vùng thiếu test có characterization khoá hành vi | 1 | DỪNG, không refactor trên nền gãy / chưa có lưới an toàn |
 | G2 | Mỗi bước giữ hành vi + build/test/lint XANH; dời tách trước, đổi hành vi tách riêng | 3 | Sửa/revert bước đó, không đi tiếp |
 | G3 | Pattern chỉ khi gỡ phức tạp thật; HỎI duyệt trước pattern lớn; báo cáo pattern + lý do | 4 | Bỏ pattern, chọn move đơn giản hơn |
-| G4 | Hồi quy so baseline + boundary check (ArchUnit/import-linter) XANH; con người duyệt diff | 5 | Không tuyên bố hoàn tất |
+| G4 | Hồi quy so baseline + boundary check (ArchUnit/import-linter + `check-placement`) XANH; con người duyệt diff | 5 | Không tuyên bố hoàn tất |
 | G5 | 1 bước = 1 commit, duyệt diff trước merge/push, không push main; giữ boundary/kiểu kiến trúc | Xuyên suốt | — |
 
 ## Dấu hiệu đang tự biện minh
