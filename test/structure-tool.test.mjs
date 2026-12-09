@@ -105,6 +105,8 @@ try {
   ok(cli('write-block', target, '--block', 'structure', '--from', src).status === 0 && fs.readFileSync(target, 'utf8').includes('từ file'), 'AC3.3 lệnh write-block exit 0 và ghi khối');
   ok(cli('write-block', target, '--block', 'structure', '--from', wr('long.txt', '1\n2\n3\n4\n5\n6\n7\n8\n9\n'), '--max-lines', '8').status === 1, 'AC3.3 write-block --max-lines từ chối khối vượt giới hạn');
 
+  const noValue = path.join(tmp, 'no-value.md');
+  ok(cli('write-block', noValue, '--block', 'structure', '--from', wr('long2.txt', '1\n2\n3\n4\n5\n6\n7\n8\n9\n'), '--max-lines').status === 2 && !fs.existsSync(noValue), 'AC3.3 write-block --max-lines thiếu giá trị exit 2, không ghi file');
   ok((() => { try { t.writeBlock(path.join(tmp, 'marker.md'), 'structure', 'x\n<!-- aip:structure end -->'); return false; } catch { return true; } })() && !fs.existsSync(path.join(tmp, 'marker.md')), 'write-block từ chối nội dung chứa marker aip, không ghi file');
   ok(['constructor', '__proto__', 'toString'].every((k) => !cli('check-structure', wr('proto.json', JSON.stringify({ ...good(), arch: k }))).stderr.includes('TypeError')), 'check-structure: arch là khoá prototype báo lỗi bình thường, không văng TypeError');
 

@@ -106,8 +106,8 @@ Lập bảng ở `.aip/runs/migrate-<slug>/mapping.md` theo cấu trúc đã ch�
 `references/scan-and-mapping.md`). Mỗi hàng đánh dấu: **(a) chỉ DỜI** (đổi vị trí + import),
 **(b) TÁCH interface/đảo phụ thuộc** (vd đưa repository interface vào domain, impl xuống
 infrastructure), **(c) VI PHẠM chiều phụ thuộc** cần sửa (domain đang import hạ tầng...). Mỗi
-lô tối đa 15 hàng. Liệt kê các "điểm vào" (API endpoint/service công khai) làm mốc khóa hành
-vi ở bước 5. Quy tắc ánh xạ: `references/migration-heuristic.md`. Chạy
+lô tối đa 15 hàng. Liệt kê các "điểm vào" (API endpoint/service công khai) bằng danh sách gạch
+đầu dòng (không dùng bảng) ngay dưới bảng ánh xạ trong mapping.md, làm mốc khóa hành vi ở bước 5. Quy tắc ánh xạ: `references/migration-heuristic.md`. Chạy
 `node structure/structure-tool.mjs check-mapping .aip/runs/migrate-<slug>/mapping.md` (exit 0)
 rồi IN BẢNG cho người dùng rà soát TRƯỚC khi động code.
 

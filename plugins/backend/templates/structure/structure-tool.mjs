@@ -332,7 +332,7 @@ const COMMANDS = {
     let text;
     try { text = fs.readFileSync(from, 'utf8'); } catch (e) { return { code: 2, err: `không đọc được ${from}: ${e.message}` }; }
     const max = flag(args, '--max-lines');
-    if (max !== undefined) {
+    if (args.includes('--max-lines')) {
       const lines = text.replace(/\r\n/g, '\n').replace(/\n+$/, '').split('\n').length;
       if (!(Number(max) > 0)) return { code: 2, err: '--max-lines phải là số dương' };
       if (lines > Number(max)) return { code: 1, err: `khối có ${lines} dòng, vượt ${max}` };
