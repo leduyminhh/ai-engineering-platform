@@ -254,6 +254,14 @@ try {
     ['AC2.1b --src chỉ thư mục package gốc, file ở thư mục chưa khai', good(), [`${JB}/web/C.java`], ['--src', JB], 1, 'web/C.java'],
     ['AC2.1 nhiều module Maven song song, kind module', modStructure(), [`billing-core/${JB}/domain/model/Invoice.java`, `billing-core/${JB}/application/UseCase.java`], [], 0, ''],
     ['AC2.1b nhiều module: thư mục chưa khai trong module', modStructure(), [`billing-core/${JB}/web/C.java`], [], 1, 'billing-core/src/main/java/com/acme/billing/web/C.java'],
+    ['AC2.1 thư mục target/build trong package gốc không bị quét', good(), [`${JB}/domain/target/B.java`, `${JB}/domain/build/C.java`, `${JB}/domain/model/Invoice.java`], [], 0, ''],
+    ['AC2.1 --src trong module Maven vẫn khớp node kind module', modStructure(), [`billing-core/${JB}/domain/model/Invoice.java`], ['--src', `billing-core/${JB}`], 0, ''],
+    ['AC2.1b --src trong module Maven: thư mục chưa khai vẫn bị báo', modStructure(), [`billing-core/${JB}/web/C.java`], ['--src', `billing-core/${JB}`], 1, 'web/C.java'],
+    ['AC2.1 project một module ở gốc, cây bọc trong node module', modStructure(), [`${JB}/domain/model/Invoice.java`], [], 0, ''],
+    ['AC2.1b cây có node module: tầng khai ở gốc không cứu thư mục chưa khai trong module', { ...good(), tree: [{ name: 'domain' }, { name: 'm1', kind: 'module', children: [{ name: 'web' }] }] }, [`m1/${JB}/domain/A.java`], [], 1, 'm1/src/main/java/com/acme/billing/domain/A.java'],
+    ['AC2.1i Python tests/ không bị quét', pyStructure(), ['src/billing/tests/test_a.py', 'src/billing/domain/test/test_b.py', 'src/billing/domain/model/x.py'], [], 0, ''],
+    ['AC2.1 Python basePackage nhiều đoạn: thư mục đầy đủ', { ...pyStructure(), basePackage: 'acme.billing' }, ['src/acme/billing/domain/model/x.py'], [], 0, ''],
+    ['AC2.1 Python basePackage nhiều đoạn: chỉ có thư mục đoạn đầu', { ...pyStructure(), basePackage: 'acme.billing' }, ['src/acme/domain/model/x.py'], [], 0, ''],
     ['AC2.1 Python <root>/<đoạn đầu>', pyStructure(), ['billing/domain/model/x.py'], [], 0, ''],
     ['AC2.1 Python <root>/src/<đoạn đầu>', pyStructure(), ['src/billing/domain/model/x.py'], [], 0, ''],
     ['AC2.1b Python thư mục chưa khai', pyStructure(), ['src/billing/web/x.py'], [], 1, 'src/billing/web/x.py'],
@@ -269,6 +277,7 @@ try {
   const noSrc = place(good(), ['README.md']);
   ok(noSrc.status === 2 && noSrc.stderr.includes('--src'), 'AC2.1g không tìm thấy thư mục nguồn exit 2 và gợi ý --src');
   ok(place(good(), [`${JB}/domain/Invoice.java`], ['--src', 'khong-co']).status === 2, 'AC2.1g --src trỏ thư mục không có exit 2');
+  ok(place(good(), [`${JB}/domain/model/Invoice.java`], ['--src']).status === 2, 'AC2.1g --src thiếu giá trị exit 2');
   ok(cli('check-placement', wr('pl-bad.json', JSON.stringify({ version: 1 })), '--root', tmp).status === 1, 'AC2.1 check-placement từ chối structure.json sai');
 } finally {
   fs.rmSync(tmp, { recursive: true, force: true });
