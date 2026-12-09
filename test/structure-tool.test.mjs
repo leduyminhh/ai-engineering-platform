@@ -124,6 +124,22 @@ try {
   ok(cli('check-scan', scanFile(scan({ extra: '`../outside/x.py`' })), '--root', proj).status === 1, 'AC1.2 check-scan đường dẫn trỏ ra ngoài root exit 1');
   ok(cli('check-scan', scanFile(`${scan()}\n${'x\n'.repeat(150)}`), '--root', proj).status === 1, 'AC1.2 check-scan vượt 150 dòng exit 1');
   ok(cli('check-scan', scanFile(scan()), '--root', proj).status === 0 && cli('check-scan', scanFile(scan())).status === 2, 'AC1.2 check-scan thiếu --root exit 2');
+
+  // AC2.2 check-mapping
+  const HEAD = '| Cũ | Mới | Hành động (a/b/c) | Lô | Test khoá | Trạng thái |';
+  const SEP = '|---|---|---|---|---|---|';
+  const row = (i, lot = 1, action = 'a') => `| \`src/old/P${i}\` | \`src/billing/P${i}\` | ${action} | ${lot} | \`P${i}Test\` | chưa |`;
+  const mapping = (rows, head = HEAD) => ['# Bảng ánh xạ', '', head, SEP, ...rows, ''].join('\n');
+  const mapFile = (text) => wr('mapping.md', text);
+  ok(t.checkMapping(mapping([row(1), row(2, 2, 'b'), row(3, 2, 'c')])).errors.length === 0, 'AC2.2 check-mapping chấp nhận bảng hợp lệ');
+  ok(cli('check-mapping', mapFile(mapping([row(1)]))).status === 0, 'AC2.2 lệnh check-mapping exit 0 với bảng hợp lệ');
+  ok(cli('check-mapping', mapFile(mapping(Array.from({ length: 15 }, (_, i) => row(i))))).status === 0, 'AC2.2 check-mapping chấp nhận lô đúng 15 hàng');
+  ok(cli('check-mapping', mapFile(mapping([row(1)], '| Cũ | Mới | Hành động (a/b/c) | Lô | Trạng thái |'))).status === 1, 'AC2.2 check-mapping thiếu cột exit 1');
+  ok(cli('check-mapping', mapFile(mapping([row(1, 1, 'd')]))).status === 1, 'AC2.2 check-mapping hành động ngoài a|b|c exit 1');
+  ok(cli('check-mapping', mapFile(mapping(Array.from({ length: 16 }, (_, i) => row(i))))).status === 1, 'AC2.2 check-mapping lô 16 hàng exit 1');
+  ok(cli('check-mapping', mapFile(mapping([...Array.from({ length: 15 }, (_, i) => row(i, 1)), ...Array.from({ length: 15 }, (_, i) => row(100 + i, 2))]))).status === 0, 'AC2.2 check-mapping tính hạn mức theo từng lô, không theo tổng');
+  ok(cli('check-mapping', mapFile('không có bảng nào')).status === 1, 'AC2.2 check-mapping không có bảng exit 1');
+  ok(cli('check-mapping').status === 2, 'AC2.2 check-mapping thiếu đối số exit 2');
 } finally {
   fs.rmSync(tmp, { recursive: true, force: true });
 }
