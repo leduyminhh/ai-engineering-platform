@@ -20,7 +20,7 @@ Annotation đánh dấu `(đã chạy)` có trong khung tuân thủ của spike 
 | `bootstrap` | `@RequiredArgsConstructor` | — |
 | `api-contract` | Ưu tiên `record`, không cần Lombok `[Inference]` | — |
 
-Dấu `—` nghĩa là chưa có rule riêng, không phải được phép tự do. Hai điều cấm có rule: `lombokDataSetterKhongODomain` (không có `set*` do Lombok sinh trong `..domain..`) và `lombokDataEqualsKhongOEntity` (entity JPA không có `equals`/`hashCode` do Lombok sinh). Lý do cấm ở entity là proxy lazy và trường đổi được của Hibernate làm hai hàm này sai `[Inference]`, chưa kiểm trong repo. Tầng lõi của Clean tên `entity` nhưng thuộc hàng `domain`; `CleanArchitectureTest` (chưa có, thêm ở Task 15) sẽ nhắc lại hai rule vì `..entity..` cũng khớp entity JPA.
+Dấu `—` nghĩa là chưa có rule riêng, không phải được phép tự do. Hai điều cấm có rule: `lombokDataSetterKhongODomain` (không có `set*` do Lombok sinh trong `..domain..`) và `lombokDataEqualsKhongOEntity` (entity JPA không có `equals`/`hashCode` do Lombok sinh). Lý do cấm ở entity là proxy lazy và trường đổi được của Hibernate làm hai hàm này sai `[Inference]`, chưa kiểm trong repo. Tầng lõi của Clean tên `entity` nhưng thuộc hàng `domain`; `CleanArchitectureTest` nhắc lại rule setter cho gói `..entity..`; rule `equals`/`hashCode` nhắm theo `@Entity` nên Clean dùng thẳng bản của `CrossCuttingArchitectureTest`.
 
 ### lombok.config
 

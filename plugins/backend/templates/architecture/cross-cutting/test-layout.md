@@ -73,7 +73,7 @@ Test chạy được không cần Docker đặt `*Test` (Java) hay marker `unit`
 | Adapter persistence | `billing-adapter/src/test/java/com/acme/billing/adapter/` | `*IT` | `mvn verify -pl billing-adapter -am` |
 | Adapter client ra | `billing-adapter/src/test/java/com/acme/billing/adapter/` | `*Test` | `mvn test -pl billing-adapter -am` |
 | Web slice | `billing-adapter/src/test/java/com/acme/billing/adapter/` | `*Test` | `mvn test -pl billing-adapter -am` |
-| Kiến trúc | `billing-bootstrap/src/test/java/com/acme/billing/architecture/` (`CrossCuttingArchitectureTest`; `[Inference]` `CleanArchitectureTest` chưa có file) | `*Test` | `mvn test -Dtest='*ArchitectureTest' "-Dsurefire.failIfNoSpecifiedTests=false"` |
+| Kiến trúc | `billing-bootstrap/src/test/java/com/acme/billing/architecture/` (`CrossCuttingArchitectureTest` cho cả bốn kiến trúc, cộng `CleanArchitectureTest` hoặc rule kiến trúc tương ứng) | `*Test` | `mvn test -Dtest='*ArchitectureTest' "-Dsurefire.failIfNoSpecifiedTests=false"` |
 | Context toàn app | `billing-bootstrap/src/test/java/com/acme/billing/bootstrap/` | `*IT` | `mvn verify -pl billing-bootstrap -am` |
 
 - Web slice: Onion đặt ở `billing-infrastructure` vì controller nằm ở đó; Hexagonal và CQRS có module riêng `billing-web-api` (package `webapi`); Clean đặt ở `billing-adapter`.
@@ -141,5 +141,5 @@ markers = [
 | Adapter persistence | `tests/integration/billing/adapter/` | `test_*.py`, marker `integration` | `pytest -m integration tests/integration/billing/adapter` |
 | Adapter client ra | `tests/unit/billing/adapter/` | `test_*.py`, marker `unit` | `pytest -m unit tests/unit/billing/adapter` |
 | Web slice | `tests/unit/billing/adapter/` | `test_*.py`, marker `unit` | `pytest -m unit tests/unit/billing/adapter` |
-| Kiến trúc | `[Inference]` `clean.importlinter` chưa có file | không áp dụng | `lint-imports` |
+| Kiến trúc | `clean.importlinter` cho Clean, ba file còn lại cho kiến trúc khác | không áp dụng | `lint-imports` |
 | Context toàn app | `tests/integration/billing/framework/` (`TestClient(app)` với wiring thật) | `test_*.py`, marker `integration` | `pytest -m integration tests/integration/billing/framework` |

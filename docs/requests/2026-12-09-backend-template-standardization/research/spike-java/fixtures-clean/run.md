@@ -47,4 +47,4 @@ Bốn fixture đầu là bốn ca của AC9.2 (`entity` → `usecase`, `usecase`
 
 ## Một lỗi gặp khi viết rule
 
-Lần chạy đầu, `dependencyRule` không có `withOptionalLayers(true)`: cả 10 fixture đều đỏ ở rule này (kể cả fixture không liên quan tới tầng, ví dụ `newresponse`). `[Inference]` nguyên nhân là layer rỗng (fixture không có đủ bốn tầng); chưa đọc mã ArchUnit, chỉ có hai lần chạy (không có cờ: 10 fixture đều đỏ ở `dependencyRule`; có cờ: fixture chỉ đỏ ở rule thuộc về nó, và `khungRongXanh` xanh). Với cờ này, một dự án mới chưa có tầng nào cũng xanh.
+Lần chạy đầu, `dependencyRule` không có `withOptionalLayers(true)` và không có `allowEmptyShould(true)` (review sau đó chạy lại từng cờ riêng: mỗi cờ đủ một mình, `[Inference]` ArchUnit 1.3.0): cả 10 fixture đều đỏ ở rule này (kể cả fixture không liên quan tới tầng, ví dụ `newresponse`). `[Inference]` nguyên nhân là layer rỗng (fixture không có đủ bốn tầng); chưa đọc mã ArchUnit, chỉ có hai lần chạy (không có cờ: 10 fixture đều đỏ ở `dependencyRule`; có cờ: fixture chỉ đỏ ở rule thuộc về nó, và `khungRongXanh` xanh). Với cờ này, một dự án mới chưa có tầng nào cũng xanh.

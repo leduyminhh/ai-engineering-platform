@@ -44,12 +44,12 @@ class CleanArchitectureTest {
             .whereLayer("Entity").mayOnlyBeAccessedByLayers("Usecase", "Adapter", "Framework")
             .allowEmptyShould(true);
 
-    // Vòng lõi (entity, usecase) không biết Spring hay JPA: framework và cơ sở dữ liệu là chi tiết ở vòng ngoài.
+    // Vòng lõi (entity, usecase) không biết Spring, JPA hay Jackson: framework và cơ sở dữ liệu là chi tiết ở vòng ngoài. Validation chưa bị chặn.
     @ArchTest
     // Khung rỗng chưa có lớp nào khớp; ArchUnit 1.x mặc định coi rule không kiểm được lớp nào là đỏ.
     static final ArchRule loiKhongPhuThuocFramework = noClasses()
             .that(VONG_LOI.or(resideInAPackage("..usecase..")))
-            .should().dependOnClassesThat().resideInAnyPackage("org.springframework..", "jakarta.persistence..")
+            .should().dependOnClassesThat().resideInAnyPackage("org.springframework..", "jakarta.persistence..", "com.fasterxml.jackson..")
             .allowEmptyShould(true);
 
     // Controller (adapter vào) đi qua Input Boundary; không gọi thẳng Gateway implementation của adapter ra, và ngược lại.

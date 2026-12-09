@@ -21,7 +21,7 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noMethods;
 // Thay "com.example" (dòng package và packages bên dưới) bằng basePackage của project-knowledge/structure.json.
 // Lombok: @Data/@Setter có retention SOURCE nên ArchUnit không thấy chúng trong bytecode. Rule dựa vào @lombok.Generated
 // trên method sinh ra, nên lombok.config của project phải có `lombok.addLombokGeneratedAnnotation = true` (mẫu ở cross-cutting/lombok.md).
-// Tầng lõi của Clean tên `entity`: CleanArchitectureTest nhắc lại hai rule Lombok cho gói đó vì `..entity..` cũng khớp entity JPA.
+// Tầng lõi của Clean tên `entity`: CleanArchitectureTest nhắc lại rule setter Lombok cho gói đó; rule equals/hashCode nhắm theo @Entity nên Clean dùng thẳng bản ở đây.
 @AnalyzeClasses(packages = "com.example", importOptions = ImportOption.DoNotIncludeTests.class)
 class CrossCuttingArchitectureTest {
 

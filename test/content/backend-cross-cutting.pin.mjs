@@ -256,9 +256,10 @@ export default async function run({ ok, ctx }) {
       ok(n > 0 && n <= 30, `AC6.1: khối ${id} có 1–30 dòng không rỗng (đếm được ${n})`);
     }
 
-    // Điều chưa có file/chưa chạy phải mang nhãn ngay trong dòng nêu nó.
-    const unlabeled = tl.split('\n').filter((l) => /CleanArchitectureTest|clean\.importlinter/.test(l) && !/\[(Inference|Unverified)\]/.test(l));
-    ok(unlabeled.length === 0, `AC6.1: dòng nêu CleanArchitectureTest/clean.importlinter đều có [Inference] hoặc [Unverified] (thiếu nhãn ${unlabeled.length} dòng)`);
+    // Hai file đã có: tài liệu không được nói "chưa có file" về chúng nữa.
+    const stale = tl.split('\n').filter((l) => /CleanArchitectureTest|clean\.importlinter/.test(l) && /chưa có file/.test(l));
+    ok(stale.length === 0 && exists('plugins/backend/templates/structure/rules/java-spring/CleanArchitectureTest.java') && exists('plugins/backend/templates/structure/rules/python/clean.importlinter'),
+      `AC6.1: test-layout không còn nói CleanArchitectureTest/clean.importlinter chưa có file (còn ${stale.length} dòng)`);
     ok(/\[Unverified\][^\n]*failsafe/.test(javaPart) && /\[Unverified\]/.test(pyPart), 'AC6.1: failsafe (Java) và toàn phần Python có nhãn [Unverified]');
     ok(/`backend-testing`/.test(tl) && !/docs\/requests|Task \d|chuẩn hoá template/.test(tl), 'AC6.3: trỏ skill backend-testing, không nêu request hay số task');
     ok(tl.trimEnd().split('\n').length <= 150, 'AC6.1: test-layout.md không quá 150 dòng');
