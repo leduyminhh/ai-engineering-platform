@@ -63,6 +63,7 @@ thành việc thêm test.
 
 ## Quan hệ với các skill khác
 
+- **Gate Kiểm thử** của request (header `**Kiểm thử:**` trong plan): do `plan-execution` và `workflow-feature` hỏi. Khi gọi trực tiếp skill này thì viết test, không hỏi gate Kiểm thử; trong vòng task thì làm theo `**TDD:**` hiệu lực của brief.
 - **`backend-testing`** / **`frontend-testing`**: cần chiến lược test, chọn tầng, độ phủ hay characterization cho code đã có
   → dùng skill đó.
 - **`workflow-bugfix`**: sửa lỗi hành vi đã có end-to-end → dùng workflow đó.

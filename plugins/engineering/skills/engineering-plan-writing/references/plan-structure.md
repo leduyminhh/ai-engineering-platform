@@ -54,6 +54,8 @@ của `self-review.md`); file thiếu ở đây làm implementer dừng `blocked
 W18 khi kind ngoài tập, W24 khi task FE-UI thiếu `**UI dùng:**` (mục "Trường UI dùng"). Kind quyết định chuỗi agent theo
 bảng ở `references/kinds.md` của skill `plan-execution` (bản cài plugin: `core:plan-execution`).
 
+`FE-INT` là logic client, kể cả nối API: hook, container, store, adapter gọi API (test được bằng Testing Library, `renderHook` và msw); `FE-UI` là phần trình bày thuần.
+
 Task trộn hai phía (vd BE + FE-UI) → tách thành hai task, mỗi task một kind.
 
 ## Task DOCS — đối chiếu khẳng định với code
@@ -67,9 +69,17 @@ Task `DOCS` luôn có một step bắt buộc, đặt sau step viết nội dung
 
 ## Trường TDD
 
+Header của plan: dòng `**Kiểm thử:** TDD` hoặc `**Kiểm thử:** không viết test — <lý do>` (dấu `—`, lý do không rỗng) sau `**Spec:**`,
+ghi đáp án người dùng chốt ở gate Kiểm thử trước khi lập plan (workflow-feature hỏi gom ở Bước 2; `design.md` ghi dòng `Kiểm thử:` ở
+"Quyết định đã chốt"). Vắng header thì chạy như cũ; giá trị khác hai giá trị trên là W30.
+
+- `TDD`: `BE`, `TOOLING` và `FE-INT` mặc định `có`; `FE-UI`, `E2E`, `DB`, `CT`, `DOCS` mặc định không (`FE-UI` giữ test viết sau). `FE-UI` ghi `có` vẫn là W21.
+- `không viết test`: mọi task không có TDD và dòng `**TDD:** có` của task bị bỏ qua (W31). Plan không có step viết test, không có dòng `- Test:` trong `**Files:**`, không có task `E2E`; chuỗi của task `FE-UI` là `frontend-implementer` → `frontend-reviewer`.
+- Gate không áp cho `workflow-bugfix` (test tái hiện đỏ là bằng chứng bug), phiên part và subagent (kế thừa header của plan).
+
 `**TDD:** có` hoặc `**TDD:** không — <lý do>` (dấu `—`, lý do không rỗng), đặt sau `**Kind:**`. Thiếu dòng thì mặc định theo
-kind: `BE` = có, kind khác = không (`FE-UI` giữ test viết sau). `có` chỉ hợp lệ với `BE` và `TOOLING`; ca khác hoặc dòng
-sai thì `check-request.mjs` cảnh báo W21. Dòng `**UI dùng:**` của task `FE-UI` có cảnh báo riêng W24 (mục "Trường UI dùng"). Task `có` bị đòi `tdd.red`/`tdd.green` (task `TOOLING` ghi `red:` vào dòng
+header (bảng trên) hoặc, khi header vắng, theo kind: `BE` = có, kind khác = không (`FE-UI` giữ test viết sau). `có` chỉ hợp lệ với
+`BE`, `TOOLING` và `FE-INT`; ca khác hoặc dòng sai thì `check-request.mjs` cảnh báo W21. Dòng `**UI dùng:**` của task `FE-UI` có cảnh báo riêng W24 (mục "Trường UI dùng"). Task `có` bị đòi `tdd.red`/`tdd.green` (task `TOOLING` ghi `red:` vào dòng
 ledger). `không — <lý do>` là ngoại lệ mà `engineering-tdd` yêu cầu người dùng đồng ý: plan được duyệt chính là sự đồng ý đó.
 
 Trong `workflow-feature` không tạo task kind `CT` hay `DB`: contract đã chốt ở Bước 3, đổi schema đã dừng ở Bước 2 để chạy
