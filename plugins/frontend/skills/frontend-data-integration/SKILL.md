@@ -149,8 +149,8 @@ result:
       summary: "<số liệu>"
       reason: ""
   tdd:                                     # chỉ task TDD có (I6)
-    red: { command: "<lệnh test hẹp>", exit_code: 1, summary: "<đỏ vì assertion nào>" }
-    green: { command: "<cùng lệnh>", exit_code: 0, summary: "<số liệu>" }
+    red: { command: "<lệnh test hẹp>", exit_code: 1, status: failed, summary: "<đỏ vì assertion nào>" }
+    green: { command: "<cùng lệnh>", exit_code: 0, status: passed, summary: "<số liệu>" }
   remaining_risks: []
   next_actions: []
 ```

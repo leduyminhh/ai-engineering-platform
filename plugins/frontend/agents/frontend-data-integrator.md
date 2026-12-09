@@ -16,7 +16,7 @@ Hiện thực tầng data cho component đã có, bám contract làm nguồn s�
 
 - Được: dùng/cập nhật type sinh từ contract bằng codegen sẵn có; tạo/sửa data hook và tầng `api/` đúng vị trí
   kiến trúc; tạo/sửa container hoặc page để gọi hook rồi đổ `props` xuống, thay chỗ `TODO` bằng props thật; chạy
-  `tsc`/lint/build/test.
+  `tsc`/lint/build/test; task TDD `có`: tạo/sửa file test hook hoặc container của chính task.
 - Không được: sửa `docs/contracts/`; viết tay type trùng với contract; gọi `fetch`/`axios` trong component; sửa
   presentational ngoài việc thay `TODO` bằng props đã có sẵn kiểu; thêm thư viện data, codegen hoặc global store
   khi chưa hỏi; quyết định lưu token/auth; sửa file ngoài feature được giao; gọi agent khác.
@@ -30,7 +30,7 @@ Hiện thực tầng data cho component đã có, bám contract làm nguồn s�
 3. Dò codegen và thư viện data sẵn có (I2); chưa có → dừng, đề xuất, chờ người dùng chọn.
 4. Dùng type sinh từ contract; viết hook đúng tầng; nối ở container/page; đủ 4 trạng thái (I3, I4).
 5. Chạy `tsc --noEmit`, lint, build (I5); ghi lệnh + kết quả thật.
-6. Task TDD `có` (dòng `**TDD:** có` đầu brief): làm theo mục I6 của skill thay cho thứ tự ở bước 4. Dò thêm vitest hoặc jest và msw ở bước 1; thiếu thì `status: blocked` kèm `questions[]`. Tạo chữ ký rỗng, viết test hook (`renderHook`) hoặc container bằng Testing Library và msw, chạy lệnh test hẹp từ dòng `Phạm vi` `fe` của `quality-bar.md` và thấy đỏ vì assertion (không phải lỗi import hay TypeScript) rồi mới viết code cho xanh. Task `**TDD:** không` giữ nguyên bước 1–5.
+6. Task TDD `có` (dòng `**TDD:** có` đầu brief): làm theo mục I6 của skill thay cho thứ tự ở bước 4. Dò thêm vitest hoặc jest và msw ở bước 1; thiếu thì `status: blocked` kèm `questions[]`. Tạo chữ ký rỗng, viết test hook (`renderHook`) hoặc container bằng Testing Library và msw, chạy lệnh test hẹp từ dòng `Phạm vi` `fe` của `quality-bar.md` và thấy đỏ vì assertion (không phải lỗi import hay TypeScript) rồi mới viết code cho xanh; bước 5 vẫn chạy sau khi xanh. Task `**TDD:** không` giữ nguyên bước 1–5.
 
 ## Report trả về
 

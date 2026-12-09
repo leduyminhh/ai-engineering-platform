@@ -118,7 +118,7 @@ quy tắc commit). Chép nguyên văn để implementer không phải đoán; đ
 
 Liệt kê tối đa 5 input hoặc failure mode mà design ngụ ý nhưng test của task có thể chưa phủ (vd chuỗi rỗng,
 trùng lặp, quyền truy cập, giá trị biên). Mỗi dòng nêu **test nào ở task nào** sẽ phủ nó; dòng không có test chủ → thêm
-test vào task phù hợp hoặc bỏ dòng.
+test vào task phù hợp hoặc bỏ dòng (plan `không viết test`: nêu lệnh kiểm có sẵn hoặc cách đọc diff thay cho test).
 
 ## Request chia part
 

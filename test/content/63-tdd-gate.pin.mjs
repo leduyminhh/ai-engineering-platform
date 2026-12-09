@@ -145,7 +145,7 @@ export default async function run({ ok, ctx }) {
       ok(/vitest|jest/.test(text) && text.includes('blocked') && text.includes('questions[]'), `AC3.2: ${name}: thiếu vitest/jest hoặc msw thì status blocked kèm questions[]`);
     }
     ok(skill.includes('`Phạm vi` `fe`') && skill.includes('quality-bar.md'), 'AC3.1: skill lấy lệnh test hẹp từ dòng `Phạm vi` `fe` của quality-bar.md');
-    ok(/^tdd:|\btdd: \{ ?red/m.test(skill) || /\btdd: \{ ?red/.test(agent), 'AC3.1: Report trả về có khoá tdd { red, green }');
+    ok(/^\s+tdd:/m.test(skill) || /\btdd: \{ ?red/.test(agent), 'AC3.1: Report trả về có khoá tdd { red, green }');
     ok(/Task `\*\*TDD:\*\* không`|TDD `không`/.test(agent), 'AC3.3: agent: task TDD `không` giữ quy trình cũ');
     const h2 = (skill.match(/^## .*$/gm) ?? []).join('|');
     ok(h2 === '## Tiền đề|## Ranh giới an toàn (CLAUDE.md)|## Quy trình|## Report trả về|## Rủi ro còn lại (luôn nêu)', `AC3.3: skill giữ nguyên các H2 (contract 80, 81): ${h2}`);

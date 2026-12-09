@@ -1,7 +1,7 @@
 # Hỏi người dùng — luôn có lựa chọn hoặc file để duyệt
 
 Áp cho mọi lần dừng chờ người dùng: thẻ hỏi và thẻ duyệt brief của `brainstorming`, G1 (duyệt design), G2 (duyệt plan),
-G3 (duyệt diff cả nhánh), câu hỏi push/PR, thẻ cách thực thi, câu hỏi cách chạy part, 6 loại dừng của `task-loop.md`, xác nhận Bước 3 và
+G3 (duyệt diff cả nhánh), câu hỏi push/PR, thẻ Kiểm thử, thẻ cách thực thi, câu hỏi cách chạy part, 6 loại dừng của `task-loop.md`, xác nhận Bước 3 và
 chọn ứng viên ở Bước 1 của orchestrator. Mục tiêu: người dùng nhìn thấy thứ cần duyệt và bấm được lựa chọn, không phải đoán
 câu trả lời rồi gõ lại.
 
