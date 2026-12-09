@@ -465,5 +465,36 @@ try {
   } finally { fs.rmSync(parent, { recursive: true, force: true }); }
 }
 
+// Regression 2026-12-08: docs ở thư mục con của gốc git (repo Maven be-iam/be-iam-parent/docs) từng không được đọc → chỉ còn hàng root.
+{
+  const r = fixture();
+  try {
+    fs.mkdirSync(path.join(r, 'sub'));
+    fs.renameSync(path.join(r, 'docs'), path.join(r, 'sub', 'docs'));
+    const run = (cwd) => { let o = ''; runStatus(parse(['status', REQ, '--json']), { cwd, out: (s) => { o = s; }, err: () => {}, git: fakeGit }); return JSON.parse(o); };
+    ok(run(r).parts.length === 8, 'docs ở thư mục con của gốc git: đọc đủ 8 part từ Bảng part');
+    ok(run(path.join(r, 'sub')).parts.length === 8, 'docs ở thư mục con: chạy từ ngay trong thư mục đó vẫn đọc đủ part');
+  } finally { fs.rmSync(r, { recursive: true, force: true }); }
+}
+
+// Regression 2026-12-08: request chạy trên nhiều repo, ledger part nằm ở .aip/ của repo khác; part không thấy ledger phải "không rõ", không phải "chưa làm".
+{
+  const r = fixture({ root: LEDGERS.root, '01-core': LEDGERS['01-core'] });
+  const other = fs.mkdtempSync(path.join(os.tmpdir(), 'aip-status-other-'));
+  try {
+    const dir = path.join(other, '.aip', 'runs', REQ, '03-ui');
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, 'progress.md'), `${START}\nTask 1: complete (commits a..b, review clean)\n`);
+    const run = (argv) => { let o = ''; runStatus(parse(['status', REQ, '--json', ...argv]), { cwd: r, out: (s) => { o = s; }, err: () => {}, git: fakeGit }); return JSON.parse(o); };
+    const m = run(['--ledger-root', other]);
+    const ui = m.parts.find((p) => p.id === '03-ui');
+    ok(ui.tasksDone === 1 && ui.state === 'active', `ledger ở repo khác: 03-ui đọc được task đã xong (nhận ${JSON.stringify(ui)})`);
+    const idle = m.parts.find((p) => p.id === '05-idle');
+    ok(idle.state === 'unknown' && idle.reason.includes(other) && m.needs.some((n) => n.part === '05-idle' && n.state === 'unknown'), `part không thấy ledger ở đâu → không rõ kèm lý do và vào needs (nhận ${JSON.stringify(idle)})`);
+    ok(m.parts.find((p) => p.id === '06-git').state === 'active', 'part có commit nhánh vẫn hiện đang làm dù thiếu ledger');
+    ok(run([]).parts.find((p) => p.id === '05-idle').state === 'todo', 'không có --ledger-root thì part không ledger vẫn là chưa làm như cũ');
+  } finally { fs.rmSync(r, { recursive: true, force: true }); fs.rmSync(other, { recursive: true, force: true }); }
+}
+
 if (fails.length) { console.error(`FAIL ${fails.length}:\n- ${fails.join('\n- ')}`); process.exit(1); }
 console.log(`status: ${pass} OK`);

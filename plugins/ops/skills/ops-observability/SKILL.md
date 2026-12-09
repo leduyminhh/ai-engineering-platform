@@ -51,7 +51,9 @@ hình monitoring/hạ tầng production** — con người giữ chốt và áp 
    Theo [references/three-pillars.md](references/three-pillars.md): phân vai **metrics** (xu hướng tổng hợp,
    rẻ để giữ lâu), **logs** (chi tiết một sự kiện, đắt), **traces** (đường đi một request qua nhiều
    service); chọn đúng trụ cột cho từng câu hỏi. Xác lập **structured logging** + **correlation id / trace
-   context** để nối ba trụ cột với nhau. Không lộ secret/PII trong log hay nhãn metric.
+   context** để nối ba trụ cột với nhau. Không lộ secret/PII trong log hay nhãn metric. Service Spring Boot
+   hoặc Python dùng OpenTelemetry: đề xuất cấu hình theo
+   [references/otel-spring-python.md](references/otel-spring-python.md).
 
 2. **Golden signals + SLI/SLO.**
    Theo [references/signals-and-slo.md](references/signals-and-slo.md): soi **4 golden signals** (latency,
@@ -91,6 +93,9 @@ Nạp đúng file khi cần, đừng nạp tất cả:
 - [references/three-pillars.md](references/three-pillars.md): **metrics vs logs vs traces** — dùng cái gì
   cho việc gì, **structured logging**, **correlation id / trace context** để nối ba trụ cột, và không lộ
   secret/PII.
+- [references/otel-spring-python.md](references/otel-spring-python.md): **chuẩn tracing + logging bằng
+  OpenTelemetry** cho Spring Boot (Java agent / Micrometer) và Python: resource attribute, propagation,
+  sampling, log JSON có `trace_id`, Collector mẫu, checklist kiểm sau khi áp dụng.
 - [references/signals-and-slo.md](references/signals-and-slo.md): **4 golden signals**, cách chọn **SLI**,
   đặt **SLO + error budget**, và **RED / USE method**.
 - [references/alerting-rules.md](references/alerting-rules.md): **symptom-based alerting**, đặt **ngưỡng
