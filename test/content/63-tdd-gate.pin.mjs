@@ -61,6 +61,8 @@ export default async function run({ ok, ctx }) {
     const step3 = impl.slice(impl.indexOf('3. Task TDD'), impl.indexOf('4. Test phủ AC'));
     ok(step3.includes('không viết test') && step3.includes('không tạo file test') && step3.includes('bỏ step viết test'),
       'AC4.2: implementer.md mục 3 có nhánh "không viết test": không tạo file test, bỏ step viết test của brief');
+    ok(/`Kiểm thử: TDD`[^\n]*(?:\n[^\n]*)?`\*\*TDD:\*\*`/.test(step3) && /BE, TOOLING(?: và|,) FE-INT/.test(step3),
+      'AC1.1: implementer.md mục 3: Kiểm thử TDD mà brief thiếu dòng **TDD:** thì BE, TOOLING, FE-INT là có (đường thay đổi nhỏ không plan)');
     ok(/^Kiểm thử:/m.test(impl), 'AC4.2: implementer.md có dòng "Kiểm thử:" trong prompt giao việc');
     ok(impl.includes('mặc định của kind: BE là `có`'), 'AC3.3: implementer.md giữ nhánh mặc định theo kind (pin 31)');
 
@@ -69,6 +71,8 @@ export default async function run({ ok, ctx }) {
     const fin = read(...PE, 'prompts', 'final-review.md');
     ok(fin.includes('không viết test') && fin.includes('mỗi AC ≥ 1 test') && fin.includes('không có test mới theo gate Kiểm thử'),
       'AC4.2: final-review.md miễn gate "mỗi AC ≥ 1 test" và ghi remaining_risks "không có test mới theo gate Kiểm thử"');
+
+    ok(fin.includes('không đòi test phủ'), 'AC4.2: final-review.md bước 10: Review Focus đối chiếu bằng đọc diff, không đòi test phủ khi không viết test');
 
     const kinds = read(...PE, 'kinds.md');
     // Bảng Kind giữ nguyên văn 8 dòng (pin 62-engineering-standardize), nên ghi chú TDD của FE-INT nằm ở đoạn dưới bảng
