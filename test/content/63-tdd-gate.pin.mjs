@@ -183,4 +183,47 @@ export default async function run({ ok, ctx }) {
     const mentions = bugfixFiles('workflows/bugfix').filter((f) => /gate Kiểm thử/i.test(fs.readFileSync(path.join(REPO_ROOT, f), 'utf8')));
     ok(mentions.length === 0, `AC1.3: workflows/bugfix/ không nhắc "gate Kiểm thử" (${mentions.join(', ') || 'sạch'})`);
   }
+  // AC2.1, AC2.3: TDD hiệu lực theo header Kiểm thử (8 kind × 3 trạng thái) và testMode; chạy bằng --only tdd-gate
+  {
+    const { pathToFileURL } = await import('node:url');
+    const tb = await import(pathToFileURL(path.join(REPO_ROOT, 'core', 'skills', 'plan-execution', 'scripts', 'task-brief.mjs')).href);
+    const cr = await import(pathToFileURL(path.join(REPO_ROOT, 'core', 'skills', 'artifact-templates', 'scripts', 'check-request.mjs')).href);
+    const T = 'TDD';
+    const N = 'không viết test';
+    const logic = ['BE', 'TOOLING', 'FE-INT'];
+    for (const kind of cr.TASK_KINDS) {
+      const want = [[undefined, kind === 'BE' ? 'có' : 'không'], [T, logic.includes(kind) ? 'có' : 'không'], [N, 'không']];
+      for (const [mode, value] of want) {
+        const e = tb.effectiveTdd(`### Task 1: x\n**Kind:** ${kind}\n`, mode);
+        ok(e.value === value && e.defaulted === true, `AC2.1: kind ${kind}, header ${mode ?? 'vắng'} → TDD ${value}`);
+      }
+    }
+    // Dòng task: hợp lệ thắng khi header vắng hoặc TDD; header "không viết test" thắng mọi dòng task
+    const line = (kind, tddLine, mode) => tb.effectiveTdd(`### Task 1: x\n**Kind:** ${kind}\n**TDD:** ${tddLine}\n`, mode);
+    ok(line('FE-INT', 'có', undefined).value === 'có' && !line('FE-INT', 'có', undefined).defaulted, 'AC2.1: FE-INT ghi "có", header vắng → công nhận');
+    ok(line('BE', 'không — ngoại lệ', T).value === 'không' && !line('BE', 'không — ngoại lệ', T).defaulted, 'AC2.1: header TDD, task "không — lý do" thắng');
+    ok(line('FE-UI', 'có', T).value === 'không' && line('FE-UI', 'có', T).defaulted, 'AC2.1: FE-UI ghi "có" vẫn không được công nhận ở header TDD');
+    ok(line('BE', 'có', N).value === 'không' && line('TOOLING', 'có', N).value === 'không', 'AC2.3: header "không viết test" thắng dòng task "có"');
+
+    // testMode: dòng đầu tiên ngoài khối code, trước ### Task đầu tiên; giá trị lạ hoặc thiếu lý do coi như vắng
+    const plan = (hdr) => `# Plan\n**Goal:** x\n${hdr}\n\n### Task 1: a\n**Kind:** BE\n`;
+    for (const [v, want] of [['TDD', T], ['không viết test — người dùng chọn', N], ['không viết test', undefined], ['không viết test —   ', undefined],
+      ['sau', undefined], ['', undefined], ['tdd', undefined]]) {
+      ok(tb.testMode?.(plan(`**Kiểm thử:** ${v}`)) === want, `AC2.1: testMode(${JSON.stringify(v)}) → ${want ?? 'vắng'}`);
+    }
+    ok(tb.testMode?.(plan('```\n**Kiểm thử:** TDD\n```')) === undefined, 'AC2.1: header trong khối code không tính');
+    ok(tb.testMode?.('# Plan\n### Task 1: a\n**Kiểm thử:** TDD\n') === undefined, 'AC2.1: header sau ### Task đầu tiên không tính');
+    ok(tb.testMode?.(plan('**Kiểm thử:** TDD\n**Kiểm thử:** không viết test — x')) === T, 'AC2.1: dòng header đầu tiên thắng');
+  }
+
+  // Review cuối F1 (AC1.1, AC4.2): cỡ thay đổi nhỏ không có plan.md, lựa chọn nằm ở dòng Kiểm thử: của requirement.md
+  {
+    const PE = ['core', 'skills', 'plan-execution', 'references'];
+    const loop4 = read(...PE, 'task-loop.md').split('\n').find((l) => l.startsWith('4. **Nhận `agent_result`**')) ?? '';
+    ok(/không viết test[^\n]*(mọi task|mọi kind)[^\n]*không/.test(loop4), 'AC4.2: task-loop.md bước 4: dòng Kiểm thử: không viết test → mọi task là không (không đòi tdd)');
+    const review = read(...PE, 'prompts', 'task-review.md').split('\n').filter((l) => l.includes('không viết test')).join(' ');
+    ok(review.includes('requirement.md') && review.includes('Kiểm thử:'), 'AC4.2: task-review.md miễn cả khi dòng Kiểm thử: nằm ở requirement.md hoặc prompt');
+    const fin = read(...PE, 'prompts', 'final-review.md').split('\n').find((l) => l.startsWith('10.')) ?? '';
+    ok(fin.includes('requirement.md') && fin.includes('không viết test'), 'AC4.2: final-review.md bước 10 miễn cả khi cỡ thay đổi nhỏ chọn không viết test (requirement.md)');
+  }
 }

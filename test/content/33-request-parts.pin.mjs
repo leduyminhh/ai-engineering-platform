@@ -102,32 +102,6 @@ export default async function run({ ok, ctx }) {
 
     // Gate Kiểm thử (docs/requests/2026-12-09-tdd-choice, AC2.1–AC2.3): header **Kiểm thử:** của plan quyết TDD hiệu lực
     {
-      const T = 'TDD';
-      const N = 'không viết test';
-      const logic = ['BE', 'TOOLING', 'FE-INT'];
-      for (const kind of cr.TASK_KINDS) {
-        const want = [[undefined, kind === 'BE' ? 'có' : 'không'], [T, logic.includes(kind) ? 'có' : 'không'], [N, 'không']];
-        for (const [mode, value] of want) {
-          const e = tb.effectiveTdd(`### Task 1: x\n**Kind:** ${kind}\n`, mode);
-          ok(e.value === value && e.defaulted === true, `AC2.1: kind ${kind}, header ${mode ?? 'vắng'} → TDD ${value}`);
-        }
-      }
-      // Dòng task: hợp lệ thắng khi header vắng hoặc TDD; header "không viết test" thắng mọi dòng task
-      const line = (kind, tddLine, mode) => tb.effectiveTdd(`### Task 1: x\n**Kind:** ${kind}\n**TDD:** ${tddLine}\n`, mode);
-      ok(line('FE-INT', 'có', undefined).value === 'có' && !line('FE-INT', 'có', undefined).defaulted, 'AC2.1: FE-INT ghi "có", header vắng → công nhận');
-      ok(line('BE', 'không — ngoại lệ', T).value === 'không' && !line('BE', 'không — ngoại lệ', T).defaulted, 'AC2.1: header TDD, task "không — lý do" thắng');
-      ok(line('FE-UI', 'có', T).value === 'không' && line('FE-UI', 'có', T).defaulted, 'AC2.1: FE-UI ghi "có" vẫn không được công nhận ở header TDD');
-      ok(line('BE', 'có', N).value === 'không' && line('TOOLING', 'có', N).value === 'không', 'AC2.3: header "không viết test" thắng dòng task "có"');
-
-      // testMode: dòng đầu tiên ngoài khối code, trước ### Task đầu tiên; giá trị lạ hoặc thiếu lý do coi như vắng
-      const plan = (hdr) => `# Plan\n**Goal:** x\n${hdr}\n\n### Task 1: a\n**Kind:** BE\n`;
-      for (const [v, want] of [['TDD', T], ['không viết test — người dùng chọn', N], ['không viết test', undefined], ['không viết test —   ', undefined],
-        ['sau', undefined], ['', undefined], ['tdd', undefined]]) {
-        ok(tb.testMode?.(plan(`**Kiểm thử:** ${v}`)) === want, `AC2.1: testMode(${JSON.stringify(v)}) → ${want ?? 'vắng'}`);
-      }
-      ok(tb.testMode?.(plan('```\n**Kiểm thử:** TDD\n```')) === undefined, 'AC2.1: header trong khối code không tính');
-      ok(tb.testMode?.('# Plan\n### Task 1: a\n**Kiểm thử:** TDD\n') === undefined, 'AC2.1: header sau ### Task đầu tiên không tính');
-      ok(tb.testMode?.(plan('**Kiểm thử:** TDD\n**Kiểm thử:** không viết test — x')) === T, 'AC2.1: dòng header đầu tiên thắng');
 
       // check-request (AC2.1, AC2.4, AC2.5): W30 header sai, W31 header "không viết test" cộng task TDD có, bỏ W7–W9 khi không viết test
       {
