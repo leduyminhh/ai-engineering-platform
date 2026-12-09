@@ -134,6 +134,35 @@ export function checkScan(text, rootDir) {
   return { errors };
 }
 
+const MAP_COLS = ['Cũ', 'Mới', 'Hành động (a/b/c)', 'Lô', 'Test khoá', 'Trạng thái'];
+const MAP_MAX_PER_LOT = 15;
+
+export function checkMapping(text) {
+  const errors = [];
+  const cells = (l) => l.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map((c) => c.trim());
+  const lines = text.replace(/\r\n/g, '\n').split('\n');
+  const start = lines.findIndex((l) => l.trim().startsWith('|'));
+  if (start === -1) return { errors: ['không tìm thấy bảng Markdown'] };
+  const table = [];
+  for (let i = start; i < lines.length && lines[i].trim().startsWith('|'); i++) table.push({ at: i + 1, c: cells(lines[i]) });
+  const head = table[0].c;
+  const missing = MAP_COLS.filter((c) => !head.includes(c));
+  if (missing.length || head.length !== MAP_COLS.length || MAP_COLS.some((c, i) => head[i] !== c)) {
+    errors.push(`bảng phải có đúng sáu cột theo thứ tự: ${MAP_COLS.join(' | ')}${missing.length ? ` (thiếu: ${missing.join(', ')})` : ''}`);
+    return { errors };
+  }
+  const perLot = new Map();
+  for (const { at, c } of table.slice(1)) {
+    if (c.every((x) => /^:?-+:?$/.test(x))) continue;
+    if (c.length !== MAP_COLS.length) { errors.push(`dòng ${at}: có ${c.length} cột, cần ${MAP_COLS.length}`); continue; }
+    if (!/^[abc]$/.test(c[2])) errors.push(`dòng ${at}: hành động phải là a, b hoặc c, nhận "${c[2]}"`);
+    if (!c[0] || !c[1] || !c[3]) errors.push(`dòng ${at}: cột Cũ, Mới và Lô không được để trống`);
+    perLot.set(c[3], (perLot.get(c[3]) || 0) + 1);
+  }
+  for (const [lot, n] of perLot) if (n > MAP_MAX_PER_LOT) errors.push(`lô "${lot}" có ${n} hàng, vượt ${MAP_MAX_PER_LOT}`);
+  return { errors };
+}
+
 function readJson(file) {
   let raw;
   try { raw = fs.readFileSync(file, 'utf8'); } catch (e) { return { usage: `không đọc được ${file}: ${e.message}` }; }
@@ -172,6 +201,13 @@ const COMMANDS = {
     if (!fs.existsSync(root)) return { code: 2, err: `--root không tồn tại: ${root}` };
     const { errors } = checkScan(text, root);
     return errors.length ? { code: 1, err: errors.map((x) => `LỖI ${x}`).join('\n') } : { code: 0, out: 'scan.md hợp lệ\n' };
+  },
+  'check-mapping'(args) {
+    if (!args[0]) return { code: 2, err: 'dùng: check-mapping <mapping.md>' };
+    let text;
+    try { text = fs.readFileSync(args[0], 'utf8'); } catch (e) { return { code: 2, err: `không đọc được ${args[0]}: ${e.message}` }; }
+    const { errors } = checkMapping(text);
+    return errors.length ? { code: 1, err: errors.map((x) => `LỖI ${x}`).join('\n') } : { code: 0, out: 'mapping.md hợp lệ\n' };
   },
   'write-block'(args) {
     const [file] = args;
