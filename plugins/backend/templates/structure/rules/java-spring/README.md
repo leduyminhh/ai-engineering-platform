@@ -13,9 +13,12 @@ Thêm dependency test (Maven):
 
 Gradle: `testImplementation 'com.tngtech.archunit:archunit-junit5:1.3.0'`.
 
-Copy file mẫu tương ứng kiểu đích vào `src/test/java/<base>/architecture/`, đổi
-`com.example` thành base package thật của project, rồi chạy trong test suite (`mvn verify` /
-`./gradlew test`). Test này là CỔNG G4 (bước 8) và ở lại repo làm gate thường trực.
+Các file nằm ở `structure/rules/java-spring/` cạnh `SKILL.md` (bản build chép kèm skill). Copy file
+mẫu tương ứng kiểu đích vào `src/test/java/<base>/architecture/`, đổi `com.example` thành
+`basePackage` trong `project-knowledge/structure.json` (project chưa có file này thì dùng base
+package thật của project), rồi chạy trong test suite (`mvn verify` / `./gradlew test`). Test này
+là CỔNG G4 (bước 8) và ở lại repo làm gate thường trực. File chép tĩnh theo kiểu đích; chỉ thay
+`basePackage`, không sinh lại.
 
 - Onion+DDD → `OnionArchitectureTest.java`
 - Hexagonal+DDD → `HexagonalArchitectureTest.java`

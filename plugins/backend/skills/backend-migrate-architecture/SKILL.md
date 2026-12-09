@@ -5,7 +5,7 @@ order: 7
 title: "Backend Migrate — Kiến trúc mã nguồn (recipe on-demand)"
 runsIn: execute
 invoke: per-request
-sharedAssets: templates/architecture
+sharedAssets: templates/architecture, templates/structure
 ---
 
 # Backend Migrate — Kiến trúc mã nguồn (recipe on-demand)
@@ -100,7 +100,7 @@ phạm phụ thuộc nhất và nêu lý do. Mỗi tầng là một/vài task; M
 ### 8. Kiểm chứng ranh giới kiến trúc — CỔNG G4 (đặc thù migrate)
 Sau khi dời xong, chạy CÔNG CỤ kiểm chiều phụ thuộc theo stack để chứng minh kiến trúc đích
 THỰC SỰ thành hình (không chỉ "đúng thư mục"):
-- **Java/Spring:** thêm test ArchUnit theo `references/java-spring/` (chọn file theo kiểu
+- **Java/Spring:** thêm test ArchUnit theo `structure/rules/java-spring/` (chọn file theo kiểu
   đích), chạy trong test suite — domain không phụ thuộc infrastructure/application, adapter
   chỉ phụ thuộc port...
 - **Python:** thêm contract import-linter theo `references/python/` (chọn theo kiểu đích),
