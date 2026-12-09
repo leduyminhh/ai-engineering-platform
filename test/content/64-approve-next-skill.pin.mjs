@@ -37,4 +37,11 @@ export default async function run({ ok, ctx }) {
   for (const id of new Set([...idsOf(choiceG1), ...idsOf(choiceG2)])) {
     ok(exists('core', 'skills', id) || skillDirs.some((d) => exists(d, id)), `AC3.1: id \`${id}\` ở hàng G1/G2 là thư mục skill có thật`);
   }
+
+  // Hai SKILL.md chỉ trỏ tới hàng của bảng cổng, không chép lại danh sách lựa chọn (một nguồn, tránh lệch như thẻ duyệt brief).
+  for (const [skill, row] of [['engineering-spec-writing', 'hàng G1'], ['engineering-plan-writing', 'hàng G2']]) {
+    const text = read('plugins', 'engineering', 'skills', skill, 'SKILL.md');
+    ok(text.includes('ask-user.md') && text.includes(row) && !text.includes('Duyệt / Sửa'),
+      `AC2.1: ${skill}/SKILL.md trỏ ${row} của ask-user.md và không chép danh sách Duyệt / Sửa`);
+  }
 }
