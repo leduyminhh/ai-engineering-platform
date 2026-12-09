@@ -32,6 +32,9 @@ and state the assumption.
    code already expresses; explain *why* only when the gate passes.
 8. **One Bash command per call.** No `&&` (the user reviews each step); use `git -C <dir> …`
    or an absolute path, never `cd X && …`.
+9. **Close each task with a next step.** End the final reply of a task, gate or stopped turn with one line `Tiếp theo: <action>`; a pure answer needs none.
+   If the next step is the user's choice, ask with options, recommended first; if something outside blocks it, name the blocker and offer
+   waiting or partial progress. Details: skill `plan-execution`, `references/ask-user.md`.
 
 > **Long / ambiguous tasks:** state the success condition (command + expected result) up front; checkpoint after
 > plan/edit/verify/publish; read narrowly (`grep`, line ranges).
