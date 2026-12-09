@@ -613,6 +613,12 @@ export default async function run({ ok, ctx }) {
     });
     ok(badCross.length === 0, `AC9.1: mục "Quy ước chung áp vào cây này" có một dòng cho mỗi file cross-cutting, link tồn tại, nêu điều áp vào cây Hexagonal (lệch: ${badCross.map((c) => c[0]).join(', ') || 'không'})`);
 
+    // Mọi file *ArchitectureTest.java nêu trong template phải có thật trong thư mục rule mẫu; khối ArchUnit tự dựng phải được gọi là minh hoạ.
+    const ruleFiles = [...new Set([...t.matchAll(/\b(\w+ArchitectureTest)\.java\b/g)].map((m) => m[1]))];
+    const missingRule = ruleFiles.filter((f) => !exists('plugins', 'backend', 'templates', 'structure', 'rules', 'java-spring', `${f}.java`));
+    ok(ruleFiles.length >= 2 && missingRule.length === 0, `AC9.1: java-hexagonal-ddd chỉ nêu file rule ArchUnit có thật (${ruleFiles.length} file; thiếu: ${missingRule.join(', ') || 'không'})`);
+    ok(/mẫu \*\*minh hoạ\*\*/.test(t),'AC9.1: khối ArchUnit tự dựng trong java-hexagonal-ddd được nêu là minh hoạ, không phải file rule thật');
+
     const dead = [...prose.matchAll(/\]\(([^)#\s]+)(?:#[^)]*)?\)/g)].map((m) => m[1]).filter((l) => !/^https?:/.test(l) && !exists(...ARCH, l));
     ok(dead.length === 0, `AC9.1: java-hexagonal-ddd không có link tương đối chết (${dead.join(', ') || 'không'})`);
   }

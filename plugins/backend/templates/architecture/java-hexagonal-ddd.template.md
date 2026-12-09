@@ -165,7 +165,7 @@ billing/                                              # Bounded Context minh ho�
 Sáu module Maven cố định cộng hai module tuỳ chọn (`shared`, `feign-client`), mỗi module một trách nhiệm; **ranh giới do trình biên dịch ép** (không khai báo dependency thì không import được).
 
 - **`billing-api-contract`** — hợp đồng gọi liên service: DTO phẳng ổn định + khai báo endpoint (`@HttpExchange`). **Chỉ hợp đồng, KHÔNG logic, KHÔNG domain, KHÔNG `shared`.** Là thứ service khác phụ thuộc để gọi bạn; đổi domain thoải mái, giữ contract ổn định.
-- **`billing-shared`** (tuỳ chọn) — phần kỹ thuật thuần mọi tầng cùng dùng: hằng số, util tĩnh, `KeyedException` + `ErrorKey`. Không tên aggregate, không quy tắc nghiệp vụ, không Spring/JPA. Chỉ `domain` kéo nó vào (`cross-cutting/shared-module.md`).
+- **`billing-shared`** (tuỳ chọn) — phần kỹ thuật thuần mọi tầng cùng dùng: hằng số, util tĩnh, `KeyedException` + `ErrorKey`. Không tên aggregate, không quy tắc nghiệp vụ, không Spring/JPA. `domain` khai nó trực tiếp; các module khác nhận qua bắc cầu `[Inference]` (chưa chạy Maven) (`cross-cutting/shared-module.md`).
 - **`billing-domain`** — LÕI nghiệp vụ: aggregate (`Invoice`), value object (`Money`), domain event, domain service, enum key lỗi của BC (`BillingErrorKey`) và exception nghiệp vụ kế thừa `KeyedException`. **POJO thuần, KHÔNG `import org.springframework.*` / `jakarta.persistence.*` / JDBC.** Đây là tầng trong cùng, không biết gì về hạ tầng; phụ thuộc duy nhất là `shared` (nếu có).
 - **`billing-application`** — điều phối use case (`IssueInvoiceService`) + **khai báo port** (interface). Không chứa quy tắc nghiệp vụ (ở `domain`), không chứa chi tiết hạ tầng (ở `infrastructure`). Vẫn là POJO thuần.
 - **`billing-web-api`** — **driving/inbound adapter (web)**, MODULE RIÊNG: REST controller (`InvoiceController`) hiện thực driving port của `application`, interface REST (`InvoiceApi`), DTO request/response của kênh web, `@RestControllerAdvice` (`ApiExceptionHandler`, nơi duy nhất dịch key lỗi thành câu chữ theo locale), `LocaleConfig`, bundle `i18n/`, `*Properties` của web và mapper DTO↔command (`InvoiceDtoMapper`). Phụ thuộc `application` (gọi use case) + `api-contract`, **KHÔNG** phụ thuộc `infrastructure` → không thể import adapter ra (Maven chặn). Nơi được đụng Spring Web (MVC). Thêm kênh vào khác (CLI/queue) = thêm module/adapter cùng loại, port không đổi.
@@ -275,6 +275,8 @@ Khi `backend-init` chọn **stack Java + profile "FPT eGov platform"**, root pom
 
 Cô lập Maven chặn phụ thuộc **liên module** (không khai báo dependency thì không import được) — nhờ tách `billing-web-api` thành module riêng, "inbound không gọi thẳng outbound" nay **do Maven ép** (web-api không phụ thuộc infrastructure nên không import được adapter ra). Còn ranh giới **trong một module** — cycle giữa package, quy ước đặt tên — thì compiler không thấy. Bổ sung một **ArchUnit test** chạy cùng `mvn test` làm fitness function (đối xứng với `import-linter` bên bản Python). Thêm `com.tngtech.archunit:archunit-junit5` scope test vào `billing-bootstrap` (module thấy mọi package):
 
+Khối dưới là mẫu **minh hoạ** cho kiểu rule (tên rule và quy ước đặt tên trong đó không có trong file rule mẫu); file rule thật nêu ở cuối mục.
+
 ```java
 // billing-bootstrap : src/test/java — kiểm thử kiến trúc, chạy cùng `mvn test`
 @AnalyzeClasses(packagesOf = BillingApplication.class)
@@ -307,7 +309,7 @@ class ArchitectureTest {
 
 Maven ép chiều **liên module** (gồm cả inbound↮outbound nhờ web-api tách module); ArchUnit ép các luật compiler không thấy (cycle, naming, layered) + giữ inbound↮outbound làm defense-in-depth. Hai lớp **bổ trợ**, không thay thế.
 
-Rule cho Lombok, cấu hình, exception theo key và `shared` nằm ở một file dùng chung cho cả bốn kiến trúc, đặt cạnh test trên ở `billing-bootstrap/src/test`. Rule mẫu dạng file: [HexagonalArchitectureTest.java](../structure/rules/java-spring/HexagonalArchitectureTest.java) và [CrossCuttingArchitectureTest.java](../structure/rules/java-spring/CrossCuttingArchitectureTest.java) (đổi base package thành của project).
+Hai file rule mẫu đặt ở `billing-bootstrap/src/test/.../architecture/`: `HexagonalArchitectureTest.java` (ranh giới Hexagonal: lõi không phụ thuộc adapter, web không gọi thẳng infrastructure, mapper) và `CrossCuttingArchitectureTest.java` (Lombok, cấu hình, exception theo key, `shared`; dùng chung cho cả bốn kiến trúc). Rule mẫu dạng file: [HexagonalArchitectureTest.java](../structure/rules/java-spring/HexagonalArchitectureTest.java) và [CrossCuttingArchitectureTest.java](../structure/rules/java-spring/CrossCuttingArchitectureTest.java) (đổi base package thành của project).
 
 ### Port — driving vs driven
 
@@ -332,7 +334,7 @@ Mỗi chủ đề viết một lần ở `cross-cutting/`; dưới đây chỉ n
 - [Feign client](cross-cutting/feign-contract.md): `billing-feign-client` chỉ phụ thuộc `api-contract`; consumer khai nó ở `infrastructure` của mình, không ở `application`, `domain` hay `web-api`.
 - [Cấu hình](cross-cutting/configuration.md): `application.yml` chỉ ở `bootstrap`; `*Properties` ở `infrastructure.config` (adapter ra dùng) hoặc `webapi.config` (web), `BeanConfig` ở `bootstrap.config`; `domain` và `application` không đọc cấu hình, nhận giá trị qua constructor.
 - [Exception theo key](cross-cutting/exceptions-i18n.md): enum key `BillingErrorKey` ở `domain/exception`, `KeyedException` ở `shared`; `ApiExceptionHandler` (nơi duy nhất gọi `MessageSource`), `LocaleConfig` và bundle `i18n/` cùng nằm trong `billing-web-api`.
-- [Bố trí test](cross-cutting/test-layout.md): test đặt theo module; web slice ở `billing-web-api`, adapter persistence `*IT` ở `infrastructure`; test kiến trúc và test context toàn app (`*IT`) ở `billing-bootstrap`.
+- [Bố trí test](cross-cutting/test-layout.md): test đặt theo module; web slice ở `billing-web-api`, adapter persistence `*IT` ở `infrastructure`; test kiến trúc (`*Test`) và test context toàn app (`*IT`) ở `billing-bootstrap`.
 
 ## Implementation
 
@@ -360,7 +362,7 @@ Domain event: aggregate `Invoice` ghi event nội bộ (`pullDomainEvents()`); *
 - **Quy tắc mapper (Java — BẮT BUỘC):** mỗi khi một adapter cần map giữa hai model, **TẠO folder `mapper/` cạnh adapter đó** + một **interface MapStruct RIÊNG** (`@Mapper(componentModel = "spring")`, `*DtoMapper` / `*EntityMapper`) — KHÔNG map tay inline trong adapter, KHÔNG gom mapper dùng chung. Vị trí: DTO↔command là `InvoiceDtoMapper` ở `billing-web-api/.../mapper/`; aggregate↔entity là `InvoiceEntityMapper` ở `persistence/mapper/`. Ngoại lệ: ACL (`PaymentGatewayAdapter`) map tay để dịch ngữ nghĩa.
 - **Package theo chiều port:** `port/in` (driving) và `port/out` (driven) ở `application`; adapter driving (web) ở module `billing-web-api` (package `webapi`), adapter driven ở `infrastructure/out`.
 - **Một transaction = một aggregate** (Vernon): mỗi use case ghi một aggregate instance; liên aggregate dùng eventual consistency, không nới transaction để ôm nhiều aggregate.
-- **Naming ép bằng ArchUnit:** adapter kết thúc `Adapter`, driven port kết thúc `Port`, driving port kết thúc `UseCase` — ArchUnit test fail nếu lệch (xem mục ArchUnit ở [Architecture](#architecture)).
+- **Naming:** adapter kết thúc `Adapter`, driven port kết thúc `Port`, driving port kết thúc `UseCase`; quy ước kiểm bằng review, file rule mẫu chưa có rule đặt tên `[Inference]` (xem mục ArchUnit ở [Architecture](#architecture)).
 - **Exception:** lỗi nghiệp vụ ở `domain` kế thừa `KeyedException`, mang key và tham số, không mang câu chữ; dịch ở `ApiExceptionHandler` ở `billing-web-api` (`cross-cutting/exceptions-i18n.md`).
 - **Cấu hình:** `domain` và `application` không đọc cấu hình; mọi giá trị đi qua lớp `*Properties` ở gói `config` rồi vào constructor (`cross-cutting/configuration.md`).
 - Đặt tên theo **Ubiquitous Language** của nghiệp vụ, không theo thuật ngữ kỹ thuật.
@@ -410,7 +412,7 @@ Scaffold coi là đúng khi:
 
 - [ ] pom của `billing-domain` và `billing-application` **không** có dependency Spring/JPA.
 - [ ] `mvn test` xanh **không cần** DB (unit test lõi mock port); adapter có **integration test** (Testcontainers) — "không cần DB" chỉ áp cho unit test lõi.
-- [ ] **ArchUnit test xanh:** phụ thuộc trỏ vào trong, inbound không gọi thẳng outbound, không cycle, naming đúng; `CrossCuttingArchitectureTest` xanh (Lombok, cấu hình, exception theo key, `shared`).
+- [ ] **ArchUnit test xanh:** lõi không phụ thuộc adapter, inbound không gọi thẳng outbound, adapter ra không vòng lẫn; `CrossCuttingArchitectureTest` xanh (Lombok, cấu hình, exception theo key, `shared`).
 - [ ] Bảng "Chiều phụ thuộc" khớp pom: `domain` → `shared`; `application` → `domain`; `web-api` → `application`, `api-contract`; `api-contract` không `shared`; `feign-client` chỉ `api-contract`.
 - [ ] `lombok.config` có `addLombokGeneratedAnnotation`; `domain` không `@Data`/`@Setter`.
 - [ ] `application.yml` chỉ ở `bootstrap`; `*Properties` ở gói `config`; bundle `i18n/` có `messages.properties`, `messages_vi`, `messages_en` và đủ key của `BillingErrorKey`.
