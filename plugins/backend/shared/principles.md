@@ -24,7 +24,7 @@ bổ sung prose validate/nghiệp vụ và trỏ tới `openapi.json`.
 
 ## Ranh giới an toàn — bổ sung backend
 - Không chạy migration / lệnh phá hủy dữ liệu khi chưa được duyệt.
-- Mọi chuyển đổi giữa mô hình ở ranh giới đi qua mapper; chi tiết ở `ARD.md` mục 5 và 9.
+- Mọi chuyển đổi giữa mô hình ở ranh giới đi qua mapper, trừ ACL map tay để dịch ngữ nghĩa; chi tiết ở `architecture/ARD.md` mục 5 và 9.
 
 ## Khởi tạo & migration — bổ sung backend
 - Init theo stack: stack có template đầy đủ (hiện tại Python/FastAPI) → init ship **skeleton HẠ TẦNG
