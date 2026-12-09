@@ -130,3 +130,28 @@ Khối baseline mới chỉ tới project đích sau `aip update` và `aip init`
 - Nâng trần Q2 là quyết định về ngân sách baseline đã được chốt có chủ đích ở `2026-11-03-baseline-slim` và `2026-12-04-claude-md-template`; cần người dùng chấp nhận ở G1.
 - [Inference] Rule một dòng ở baseline có thể không đủ khiến mô hình nêu bước tiếp theo đều đặn; đó là lý do cần đo bằng eval hoặc `rules-audit` (follow-up) thay vì tin vào test tĩnh.
 - Ca gốc còn hai việc ngoài aip: app cần `wrap_up` kèm câu hỏi để vẽ ô chọn, và phiên đó cần được nhắc làm vậy; chưa có cách để plugin ép.
+
+## Ruling đã ghi khi chạy plan
+
+- Cách chạy: subagent theo từng task, người dùng chọn.
+- Baseline `npm test` đỏ một ca có sẵn, P4e AC1.3 (12.129 pass, 1 fail trước khi sửa): ca phụ thuộc `mode` trong `.claude/aip-gate.json` cục bộ, không liên quan rule 9. Lệnh chạy lại đúng: `node test/validate.mjs --build --only 94-permission-modes` (lệnh `--only P4e` ghi trong ledger không khớp module nào, review cuối đã chỉ ra). Sau khi gộp master: 12.321 pass, cùng 1 fail đó. `npm test` dừng ở suite đầu nên 20 suite sau chạy riêng, đều 0 fail.
+- Task 4 bump thêm backend và frontend ngoài `**Files:**`: `backend-init` và `frontend-init` ship bản sao `AGENTS.template.md`, hash build của hai plugin đổi theo rule 9. Chạy lại: `node test/validate.mjs --build --only versions`. Plugin `data` không cần bump vì `data-init` còn là draft (ngoài vùng hash); publish `data-init` sau này thì phải bump `data`.
+- Task 4 sửa ca `agentsFiles` của `40-conventions` (cấm `**Tiếp theo:**` in đậm thay vì mọi chuỗi `Tiếp theo`). Chạy lại: `node test/validate.mjs --build --only 40-conventions`.
+- Gộp master (`d77ea23e`) vào nhánh, giải xung đột `ask-user.md` giữ cả phần TDD của master và phần bước tiếp theo; bump core 1.47.1, backend 1.19.5, frontend 1.19.3, sau đó core 1.47.2 cho lần sửa minor. Chạy lại: `node test/validate.mjs --build --only versions`.
+
+## Minor đã phân loại (2026-12-09)
+
+- lát cắt rule 8 của contract 30-templates (split rỗng đầu tiên) nuốt cả rule 9; giữ nguyên vì rule 9 cũng phải thoả không chữ long và không lệch ca nào — task 1 — bỏ: hành vi chủ ý, không ca nào lệch
+- quy tắc 1 của ask-user.md chưa nói lượt không chờ người dùng được miễn — task 2 — sửa ngay (đã sửa 83c802ec)
+- quy tắc 6 của ask-user.md chưa giới hạn hỏi vào cổng hoặc 6 loại dừng (nguy cơ hỏi sau mỗi task, hỏi hai lần với `wrap_up`, vướng dòng tiến độ của task-loop.md) — task 2 — sửa ngay (đã sửa 83c802ec)
+- ví dụ trong ngoặc của finish.md mục Ghi nhận nêu hai hành động trong khi dòng Tiếp theo đòi một — task 3 — sửa ngay (đã sửa 83c802ec)
+- ca agentsFiles của 40-conventions chỉ cấm `**Tiếp theo:**` in đậm, không bắt biến thể không in đậm — task 4 — bỏ: nit, loader đã chặn key `next`
+- câu về `wrap_up` ở bảng "Ranh giới aip và app" của design thiếu nhãn [Unverified] — task 2 — sửa ngay (đã sửa 83c802ec)
+- literal tiếng Việt `Tiếp theo:` trong baseline tiếng Anh chưa được ghi là ngoại lệ ở mục Language — task 1 — bỏ: token đầu ra có chủ đích, test `30-templates` pin nó
+- tên công cụ `wrap_up` chưa xác minh — task 2 — bỏ: đã gắn [Unverified] ở ask-user.md và design
+- baseline còn dư khoảng 56 ký tự dưới trần 11.500, request kế thêm vào baseline sẽ chạm trần — task 1 — gộp follow-up F1 (ngân sách baseline: rút gọn rule cũ hoặc đổi cách đo trước khi thêm rule 10)
+
+## Follow-up
+
+- F1 ngân sách baseline (xem trên).
+- Case eval đo tuân thủ thật dòng `Tiếp theo:` và chỉ số trong `scripts/rules-audit.mjs` (đã nêu ở "Ngoài phạm vi"): làm sau khi rule chạy một thời gian.

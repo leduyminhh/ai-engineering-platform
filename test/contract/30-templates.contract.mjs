@@ -196,7 +196,7 @@ export default async function run({ ok, ctx }) {
     const countChars = (s) => [...norm(s)].length;
     ok(countChars('é😀a\r\n') === 4, 'claude-md-template AC1.3: countChars đếm code point, không đếm byte và coi CRLF là một ký tự');
     const MAX_AGENTS_CHARS = 11500;
-    ok(countChars(agents) <= MAX_AGENTS_CHARS, `claude-md-template AC1.3: AGENTS.template.md ≤ ${MAX_AGENTS_CHARS} ký tự (đo được ${countChars(agents)})`);
+    ok(countChars(agents) <= MAX_AGENTS_CHARS, `claude-md-template AC1.3: AGENTS.template.md ≤ ${MAX_AGENTS_CHARS} ký tự (next-step-every-turn AC1.2 nâng trần từ 11.000; đo được ${countChars(agents)})`);
     for (const rel of CLAUDE_TEMPLATES) {
       const text = fs.readFileSync(path.join(REPO_ROOT, rel), 'utf8');
       ok(countLines(agents) + countLines(text) <= 200, `claude-md-template AC1.2: tổ hợp AGENTS.template.md + ${rel} ≤ 200 dòng (đo được ${countLines(agents) + countLines(text)})`);
