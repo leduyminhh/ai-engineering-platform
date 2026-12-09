@@ -3,11 +3,14 @@
     "Project này đang layered, mình muốn chuyển sang Onion+DDD mà không đổi hành vi, giúp với.",
     "Áp dụng Hexagonal cho backend hiện có, lập bảng ánh xạ file sang tầng trước khi di chuyển.",
     "Domain đang import thẳng ORM, đảo phụ thuộc và thêm ArchUnit để ép ranh giới nhé.",
-    "Đổi cấu trúc src của service Python sang CQRS, kèm import-linter kiểm chiều phụ thuộc."
+    "Đổi cấu trúc src của service Python sang CQRS, kèm import-linter kiểm chiều phụ thuộc.",
+    "Quét cấu trúc backend hiện tại rồi lập bảng ánh xạ chia theo lô nhỏ trước khi chuyển sang Onion.",
+    "Chuyển backend Spring Boot sang Hexagonal+DDD từng lô xanh, chốt cây package đích với mình trước khi di chuyển file."
   ],
   "negative": [
     "Mình chỉ muốn tách vài hàm dài trong một class cho gọn, giữ nguyên cấu trúc hiện tại, dọn giúp mình thôi.",
     "Dựng khung dự án backend mới từ đầu với kiến trúc Hexagonal.",
+    "Dựng khung cấu trúc thư mục cho project backend mới chưa có dòng code nào.",
     "Ghi lại quyết định chọn Kafka thay vì RabbitMQ thành tài liệu ADR."
   ]
 }
