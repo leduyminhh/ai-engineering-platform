@@ -6,7 +6,7 @@ khi cần — không thuộc chuỗi bắt buộc init→…→implement. Projec
 thì không migrate: skill dừng và chuyển sang `backend-init`.
 
 - Nguồn kiểu kiến trúc đích: `plugins/backend/templates/architecture/` (ship kèm qua
-  `sharedAssets`), dùng chung với `backend-init`.
+  `sharedAssets`).
 - `plugins/backend/templates/structure/` (ship kèm qua `sharedAssets`, thư mục `structure/` cạnh
   `SKILL.md`): `structure-tool.mjs` (kiểm scan, mapping, cấu trúc; dựng trang chốt cây thư mục),
   `scan-format.md`, `structure-schema.md` và `rules/` (ArchUnit cho Java/Spring, import-linter cho
