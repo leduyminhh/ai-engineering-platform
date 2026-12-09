@@ -83,9 +83,18 @@ export default async function run({ ok, ctx }) {
     // brief: ledger theo gốc repo của part; tài liệu ở checkout phiên gốc, chỉ đọc
     const brief = cli(['brief', multi, '02-b']).json?.brief ?? '';
     const docs = path.resolve(multi).replace(/\\/g, '/');
-    ok(brief.includes('../web/.aip/runs/2026-12-08-multi/02-b/progress.md'), 'AC3.1: brief ghi ledger theo repo của part');
+    const absOf = (text, label, repoDir, p, file) => {
+      const m = text.match(new RegExp(`${label}[^\\n]*? (\\S+/\\.aip/runs/2026-12-08-multi/${p}/${file})`));
+      if (!m || !path.isAbsolute(m[1])) return false;
+      return same(path.dirname(path.dirname(path.dirname(path.dirname(path.dirname(m[1]))))), repoDir);
+    };
+    ok(absOf(brief, 'Ledger part:', web, '02-b', 'progress.md'), 'AC3.1: brief ghi ledger part là đường dẫn tuyệt đối ở gốc repo của part');
+    ok(absOf(brief, 'agent_result vào', web, '02-b', 'report.md'), 'AC3.1: brief ghi report part là đường dẫn tuyệt đối ở gốc repo của part, không tương đối từ repo chứa design');
     ok(brief.includes(`${docs}/parts/02-b/plan.md`) && brief.includes(`${docs}/design.md`) && /chỉ đọc design\.md và plan\.md/.test(brief), 'AC5.1: brief ghi đường dẫn tuyệt đối tài liệu ở checkout phiên gốc kèm dòng chỉ đọc');
-    ok(cli(['brief', multi, '01-a']).json?.brief?.includes('- Ledger part: .aip/runs/2026-12-08-multi/01-a/progress.md'), 'AC3.1: part ở repo . giữ đường dẫn ledger tương đối cũ');
+    const briefA = cli(['brief', multi, '01-a']).json?.brief ?? '';
+    ok(absOf(briefA, 'Ledger part:', api, '01-a', 'progress.md') && absOf(briefA, 'agent_result vào', api, '01-a', 'report.md'), 'AC3.1: part ở repo . cũng ghi report và ledger tuyệt đối');
+    const sessionBrief = cli(['brief', multi, '02-b', '--session']).json?.prompt ?? '';
+    ok(absOf(sessionBrief, 'Ledger part:', web, '02-b', 'progress.md') && absOf(sessionBrief, 'agent_result vào', web, '02-b', 'report.md'), 'AC3.1: brief --session ghi report và ledger tuyệt đối (cwd là gốc repo của part)');
     const session = cli(['brief', multi, '02-b', '--session']).json;
     ok(session?.cwd && same(session.cwd, web), 'AC3.1: brief --session đặt cwd ở gốc repo của part');
 
@@ -102,6 +111,34 @@ export default async function run({ ok, ctx }) {
     // part không có commit: chỉ kiểm chứng
     const noCommit = cli(['consume', multi, '02-b', report, '--base', webHead]);
     ok(noCommit.code === 0 && noCommit.json?.next === 'verify' && noCommit.json.verified === webHead && noCommit.json.hash === webHead, 'AC5.2: HEAD bằng --base → next verify, verified là HEAD của repo part');
+
+    // part chạy song song commit trên nhánh worktree-<slug>-p<nn>; consume từ checkout gốc phải đọc nhánh đó, không đọc HEAD
+    const svc = init('svc');
+    const svcBase = commit(svc, 'src/base.mjs', 'export {};\n');
+    const onBranch = (branch, fn) => {
+      const exists = spawnSync('git', ['-C', svc, 'rev-parse', '--verify', '--quiet', `refs/heads/${branch}`]).status === 0;
+      git(svc, exists ? ['checkout', '-q', branch] : ['checkout', '-q', '-b', branch]);
+      try { return fn(); } finally { git(svc, ['checkout', '-q', '-']); }
+    };
+    const svcDesign = (name) => request(api, ['Part', 'Repo', 'Phụ thuộc', 'Song song', 'Trạng thái', 'Chạy'],
+      [['02-b', '../svc', '—', '—', 'đang làm', 'session']], [['02-b', ['src/b.mjs']]], name);
+    const par = svcDesign('par');
+    const partHead = onBranch('worktree-par-p02', () => commit(svc, 'src/b.mjs', 'export const b = 1;\n'));
+    const viaBranch = cli(['consume', par, '02-b', report, '--base', svcBase]);
+    ok(viaBranch.code === 0 && viaBranch.json?.ok === true && viaBranch.json.next === 'merge' && viaBranch.json.hash === partHead && partHead !== svcBase,
+      'AC5.2: nhánh part có commit trong Files, HEAD của checkout gốc bằng --base → next merge, hash là đầu nhánh part');
+    ok(git(svc, ['rev-parse', 'HEAD']) === svcBase && !('verified' in (viaBranch.json ?? {})), 'AC5.2: nhánh part có commit không mang verified');
+
+    const extraHead = onBranch('worktree-par-p02', () => commit(svc, 'src/extra.mjs', 'export const x = 1;\n'));
+    const outside = cli(['consume', par, '02-b', report, '--base', svcBase]).json;
+    ok(outside?.ok === false && outside.next === 'retry' && JSON.stringify(outside.out_of_scope) === JSON.stringify(['src/extra.mjs']) && outside.hash === extraHead,
+      'AC3.2: nhánh part có file ngoài Files → ok false, next retry, out_of_scope đúng, hash là đầu nhánh part');
+
+    const idle = svcDesign('idle');
+    onBranch('worktree-idle-p02', () => undefined);
+    const idleRes = cli(['consume', idle, '02-b', report, '--base', svcBase]).json;
+    ok(idleRes?.ok === true && idleRes.next === 'verify' && idleRes.verified === svcBase && idleRes.hash === svcBase,
+      'AC5.2: nhánh part tồn tại nhưng đầu nhánh bằng --base → next verify, verified là hash đó');
 
     // bảng bốn cột: consume mang hash và verified như nhau
     const four2 = cli(['consume', four, '01-a', report, '--base', apiHead]).json;
