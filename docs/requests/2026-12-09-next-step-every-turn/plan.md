@@ -114,6 +114,9 @@
 **Files:**
 - Modify: `core/.manifest.json`
 - Modify: `plugins/_versions.lock.json`
+- Modify: `plugins/backend/.manifest.json` (thêm khi chạy: `backend-init` ship bản sao `AGENTS.template.md`, xem Ruling trong ledger)
+- Modify: `plugins/frontend/.manifest.json` (thêm khi chạy: như trên với `frontend-init`)
+- Modify: `test/contract/40-conventions.contract.mjs` (thêm khi chạy: ca `agentsFiles` cấm mọi chuỗi `Tiếp theo`, đỏ vì rule 9)
 - Test: `test/validate.mjs`
 
 **Interfaces:**
@@ -122,6 +125,6 @@
 
 - [ ] **Step 1:** đổi `core/.manifest.json` `version` 1.46.2 → 1.47.0 (thêm rule hành vi mới; patch hay minor là việc builder quyết, ghi vào ledger). Chạy `npm run build`, rồi `node cli/lib/versions.mjs --lock`. Kết quả mong đợi: lock cập nhật, không từ chối.
 - [ ] **Step 2:** chạy `node test/validate.mjs --build --only versions`. Kết quả mong đợi: 0 fail; `build/claude/plugins/core/hooks/baseline.json` mang sha256 của khối baseline mới (đối chiếu bằng `node -e` gọi `baselineDigestOf` từ `core/hooks/scripts/session-start.mjs` trên `AGENTS.md`).
-- [ ] **Step 3:** kiểm AC4.1: `grep -c "## Ranh giới aip và app" docs/requests/2026-12-09-next-step-every-turn/design.md` trả 1; bảng nêu cả phần thuộc aip và phần aip không với tới.
+- [ ] **Step 3:** kiểm AC4.1: `grep -c "^## Ranh giới aip và app" docs/requests/2026-12-09-next-step-every-turn/design.md` trả 1; bảng nêu cả phần thuộc aip và phần aip không với tới.
 - [ ] **Step 4:** chạy `npm test` một lần, so với số mốc ở Task 1 Step 1. Kết quả mong đợi: không test đỏ mới; đỏ có sẵn nêu tên trong ledger.
 - [ ] **Step 5:** commit qua `core:git-workflow`: `chore(versions): bump core 1.47.0 after next-step rule`.
