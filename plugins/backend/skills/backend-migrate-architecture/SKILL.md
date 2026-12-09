@@ -103,7 +103,7 @@ THỰC SỰ thành hình (không chỉ "đúng thư mục"):
 - **Java/Spring:** thêm test ArchUnit theo `structure/rules/java-spring/` (chọn file theo kiểu
   đích), chạy trong test suite — domain không phụ thuộc infrastructure/application, adapter
   chỉ phụ thuộc port...
-- **Python:** thêm contract import-linter theo `references/python/` (chọn theo kiểu đích),
+- **Python:** thêm contract import-linter theo `structure/rules/python/` (chọn theo kiểu đích),
   chạy `lint-imports`.
 Đỏ (còn vi phạm) → kiến trúc CHƯA thành hình, quay lại bước 7 sửa. Test/contract này ở lại
 repo làm gate thường trực.
