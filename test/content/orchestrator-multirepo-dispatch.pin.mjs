@@ -39,8 +39,8 @@ export default async function run({ ok, ctx }) {
     git(dir, ['commit', '-q', '-m', file]);
     return git(dir, ['rev-parse', 'HEAD']);
   };
-  const request = (repoDir, header, rows, parts) => {
-    const dir = path.join(repoDir, 'docs', 'requests', '2026-12-08-fixture');
+  const request = (repoDir, header, rows, parts, name = 'fixture') => {
+    const dir = path.join(repoDir, 'docs', 'requests', `2026-12-08-${name}`);
     fs.mkdirSync(dir, { recursive: true });
     fs.writeFileSync(path.join(dir, 'design.md'), DESIGN(header, rows));
     for (const [p, files] of parts) {
@@ -67,7 +67,7 @@ export default async function run({ ok, ctx }) {
 
     // Hai repo: cột Repo là đường dẫn từ gốc repo chứa design.md; cột đặt ở vị trí lạ
     const multi = request(api, ['Part', 'Repo', 'Phụ thuộc', 'Song song', 'Trạng thái', 'Chạy'],
-      [['01-a', '.', '—', '—', 'merged abc1234', 'inline'], ['02-b', '../web', '01-a', '—', 'chưa làm', 'subagent'], ['03-c', '—', '01-a', '—', 'chưa làm', '—']], [...PARTS, ['03-c', ['src/c.mjs']]]);
+      [['01-a', '.', '—', '—', 'merged abc1234', 'inline'], ['02-b', '../web', '01-a', '—', 'chưa làm', 'subagent'], ['03-c', '—', '01-a', '—', 'chưa làm', '—']], [...PARTS, ['03-c', ['src/c.mjs']]], 'multi');
     const plan = cli(['plan', multi]).json;
     ok(plan?.ok === true && JSON.stringify(plan.repos) === JSON.stringify({ '01-a': '.', '02-b': '../web', '03-c': '.' }), 'AC3.1: plan gắn repo cho từng part (thiếu hoặc — là .)');
     ok(JSON.stringify(plan?.runners) === JSON.stringify({ '01-a': 'inline', '02-b': 'subagent', '03-c': null }) && JSON.stringify(plan?.order) === JSON.stringify(['01-a', '02-b', '03-c']),
@@ -75,7 +75,7 @@ export default async function run({ ok, ctx }) {
     const next = cli(['next', multi]).json;
     ok(next?.next === '02-b' && next.repo === '../web' && next.runner === 'subagent', 'AC3.1: next mang repo và runner của part');
 
-    const bad = request(api, ['Part', 'Phụ thuộc', 'Song song', 'Trạng thái', 'Chạy'], [['01-a', '—', '—', 'chưa làm', 'tmux']], PARTS);
+    const bad = request(api, ['Part', 'Phụ thuộc', 'Song song', 'Trạng thái', 'Chạy'], [['01-a', '—', '—', 'chưa làm', 'tmux']], PARTS, 'bad');
     ok(cli(['plan', bad]).code === 2 && cli(['next', bad]).code === 2, 'AC3.1: Chạy ngoài session|subagent|inline là lỗi dùng, exit 2');
     fs.writeFileSync(path.join(bad, 'design.md'), DESIGN(['Part', 'Phụ thuộc', 'Song song', 'Trạng thái', 'Chạy'], [['01-a', '—', '—', 'chưa làm', 'session']]));
     ok(cli(['plan', bad]).code === 0, 'AC3.1: Chạy session hợp lệ');
@@ -83,9 +83,9 @@ export default async function run({ ok, ctx }) {
     // brief: ledger theo gốc repo của part; tài liệu ở checkout phiên gốc, chỉ đọc
     const brief = cli(['brief', multi, '02-b']).json?.brief ?? '';
     const docs = path.resolve(multi).replace(/\\/g, '/');
-    ok(brief.includes('../web/.aip/runs/2026-12-08-fixture/02-b/progress.md'), 'AC3.1: brief ghi ledger theo repo của part');
+    ok(brief.includes('../web/.aip/runs/2026-12-08-multi/02-b/progress.md'), 'AC3.1: brief ghi ledger theo repo của part');
     ok(brief.includes(`${docs}/parts/02-b/plan.md`) && brief.includes(`${docs}/design.md`) && /chỉ đọc design\.md và plan\.md/.test(brief), 'AC5.1: brief ghi đường dẫn tuyệt đối tài liệu ở checkout phiên gốc kèm dòng chỉ đọc');
-    ok(cli(['brief', multi, '01-a']).json?.brief?.includes('- Ledger part: .aip/runs/2026-12-08-fixture/01-a/progress.md'), 'AC3.1: part ở repo . giữ đường dẫn ledger tương đối cũ');
+    ok(cli(['brief', multi, '01-a']).json?.brief?.includes('- Ledger part: .aip/runs/2026-12-08-multi/01-a/progress.md'), 'AC3.1: part ở repo . giữ đường dẫn ledger tương đối cũ');
     const session = cli(['brief', multi, '02-b', '--session']).json;
     ok(session?.cwd && same(session.cwd, web), 'AC3.1: brief --session đặt cwd ở gốc repo của part');
 
