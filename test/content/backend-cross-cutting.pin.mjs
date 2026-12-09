@@ -263,4 +263,20 @@ export default async function run({ ok, ctx }) {
     ok(/`backend-testing`/.test(tl) && !/docs\/requests|Task \d|chuẩn hoá template/.test(tl), 'AC6.3: trỏ skill backend-testing, không nêu request hay số task');
     ok(tl.trimEnd().split('\n').length <= 150, 'AC6.1: test-layout.md không quá 150 dòng');
   }
+
+  const ARCH = ['plugins', 'backend', 'templates', 'architecture'];
+  for (const stack of ['java', 'python']) {
+    ok(exists(...ARCH, `${stack}-hexagonal-cqrs.template.md`), `AC10.1: ${stack}-hexagonal-cqrs.template.md tồn tại`);
+    ok(!exists(...ARCH, `${stack}-hexagonal-clean-cqrs.template.md`), `AC10.1: ${stack}-hexagonal-clean-cqrs.template.md không còn`);
+  }
+  const stale = fs.readdirSync(path.join(REPO_ROOT, ...ARCH)).filter((f) => f.endsWith('.template.md') && read(...ARCH, f).includes('clean-cqrs.template.md'));
+  ok(stale.length === 0, `AC10.1: không template nào còn link clean-cqrs.template.md (còn: ${stale.join(', ') || 'không'})`);
+  for (const stack of ['java', 'python']) {
+    const f = [...ARCH, `${stack}-hexagonal-cqrs.template.md`];
+    if (!exists(...f)) continue;
+    const t = read(...f);
+    const head = [t.split('\n')[0], ...['Summary', 'Context', 'References', 'Related'].map((s) => section(t, s))].join('\n');
+    ok(t.startsWith('# Template: ') && t.split('\n')[0].endsWith('Hexagonal + CQRS'), `AC10.1: ${stack}-hexagonal-cqrs có tiêu đề "Hexagonal + CQRS"`);
+    ok(!/clean/i.test(head), `AC10.1: ${stack}-hexagonal-cqrs không còn chữ "Clean" ở tiêu đề, Summary, Context, References, Related`);
+  }
 }

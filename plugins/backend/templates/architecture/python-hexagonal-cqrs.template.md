@@ -1,13 +1,13 @@
-# Template: Python · Hexagonal/Clean + CQRS
+# Template: Python · Hexagonal + CQRS
 
 ## Summary
 
-Blueprint **cấu trúc** cho một Bounded Context viết bằng Python theo kiến trúc **Hexagonal/Clean + CQRS**, tổ chức thành một package `src/<bc>/` với ranh giới ép bằng **import-linter + `typing.Protocol`** (không có compiler như Maven). File mô tả cây thư mục, vai trò & ranh giới từng tầng, chiều phụ thuộc, và điểm cốt lõi của CQRS: **tách luồng GHI (Command) khỏi ĐỌC (Query)** — hai repository port, hai router, hai model. Cây thư mục **minh hoạ bằng domain `billing`** (aggregate `Invoice`) cho dễ hình dung — thay bằng domain thật theo bảng đối chiếu ở [Context](#context). **Không chứa code skeleton** — chỉ là blueprint cấu trúc để scaffold; code nghiệp vụ viết theo blueprint này.
+Blueprint **cấu trúc** cho một Bounded Context viết bằng Python theo kiến trúc **Hexagonal + CQRS**, tổ chức thành một package `src/<bc>/` với ranh giới ép bằng **import-linter + `typing.Protocol`** (không có compiler như Maven). File mô tả cây thư mục, vai trò & ranh giới từng tầng, chiều phụ thuộc, và điểm cốt lõi của CQRS: **tách luồng GHI (Command) khỏi ĐỌC (Query)** — hai repository port, hai router, hai model. Cây thư mục **minh hoạ bằng domain `billing`** (aggregate `Invoice`) cho dễ hình dung — thay bằng domain thật theo bảng đối chiếu ở [Context](#context). **Không chứa code skeleton** — chỉ là blueprint cấu trúc để scaffold; code nghiệp vụ viết theo blueprint này.
 
 ## Context
 
 - **Stack:** Python 3.11+ · FastAPI · SQLAlchemy 2.0 (async) · Pydantic v2 — khớp skeleton `stack/python/` mà backend-init đã scaffold. **CHỈ áp dụng stack Python.**
-- **Phạm vi file:** chỉ mô tả **CẤU TRÚC**. Nền tảng port/adapter + `import-linter` giống [python-hexagonal-ddd.template.md](python-hexagonal-ddd.template.md); quy tắc chung (Dependency Rule, DDD tactical, checklist review) xem [ARD.md](ARD.md); bản Java cùng kiến trúc: [java-hexagonal-clean-cqrs.template.md](java-hexagonal-clean-cqrs.template.md).
+- **Phạm vi file:** chỉ mô tả **CẤU TRÚC**. Nền tảng port/adapter + `import-linter` giống [python-hexagonal-ddd.template.md](python-hexagonal-ddd.template.md); quy tắc chung (Dependency Rule, DDD tactical, checklist review) xem [ARD.md](ARD.md); bản Java cùng kiến trúc: [java-hexagonal-cqrs.template.md](java-hexagonal-cqrs.template.md).
 - **Khi nào dùng:** đọc/ghi lệch nặng — read model khác hẳn write model, hoặc cần scale đọc/ghi độc lập.
 - **Khi nào KHÔNG:** đọc/ghi cùng shape, tải nhẹ → dùng thẳng [python-hexagonal-ddd.template.md](python-hexagonal-ddd.template.md); CQRS là thừa.
 - **Đối chiếu domain minh hoạ ↔ vai trò:** cây dùng domain `billing`; cột phải là "chỗ trống" cần thay khi áp cho domain của bạn.
@@ -224,6 +224,6 @@ Scaffold coi là đúng khi:
 
 ## Related
 
-- [java-hexagonal-clean-cqrs.template.md](java-hexagonal-clean-cqrs.template.md) — cùng kiến trúc Hexagonal/Clean + CQRS, stack Java (Maven multi-module).
+- [java-hexagonal-cqrs.template.md](java-hexagonal-cqrs.template.md) — cùng kiến trúc Hexagonal + CQRS, stack Java (Maven multi-module).
 - [python-hexagonal-ddd.template.md](python-hexagonal-ddd.template.md) — nền tảng Hexagonal + DDD (một model đọc/ghi); dùng khi đọc/ghi cùng shape.
 - [python-onion-ddd.template.md](python-onion-ddd.template.md) — biến thể Onion: repository `Protocol` ở `domain`, tách Domain Service khỏi Application Service.

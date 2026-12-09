@@ -1,13 +1,13 @@
-# Template: Java · Hexagonal/Clean + CQRS
+# Template: Java · Hexagonal + CQRS
 
 ## Summary
 
-Blueprint **cấu trúc** cho một Bounded Context viết bằng Java theo kiến trúc **Hexagonal/Clean + CQRS**, tổ chức thành 6 module Maven bị **trình biên dịch cô lập**. File mô tả cây thư mục, vai trò & ranh giới từng module, chiều phụ thuộc, và điểm cốt lõi của CQRS: **tách luồng GHI (Command) khỏi ĐỌC (Query)** — hai repository port, hai controller, hai model. Hai controller (command + query) nằm ở **module riêng `billing-web-api`** tách khỏi `billing-infrastructure` (chỉ còn adapter ra/driven), nên "inbound không gọi outbound" do **Maven ép cứng**. Cây thư mục **minh hoạ bằng domain `billing`** (aggregate `Invoice`) cho dễ hình dung — thay bằng domain thật theo bảng đối chiếu ở [Context](#context). **Không chứa code skeleton** — chỉ là blueprint cấu trúc để scaffold; code nghiệp vụ viết theo blueprint này.
+Blueprint **cấu trúc** cho một Bounded Context viết bằng Java theo kiến trúc **Hexagonal + CQRS**, tổ chức thành 6 module Maven bị **trình biên dịch cô lập**. File mô tả cây thư mục, vai trò & ranh giới từng module, chiều phụ thuộc, và điểm cốt lõi của CQRS: **tách luồng GHI (Command) khỏi ĐỌC (Query)** — hai repository port, hai controller, hai model. Hai controller (command + query) nằm ở **module riêng `billing-web-api`** tách khỏi `billing-infrastructure` (chỉ còn adapter ra/driven), nên "inbound không gọi outbound" do **Maven ép cứng**. Cây thư mục **minh hoạ bằng domain `billing`** (aggregate `Invoice`) cho dễ hình dung — thay bằng domain thật theo bảng đối chiếu ở [Context](#context). **Không chứa code skeleton** — chỉ là blueprint cấu trúc để scaffold; code nghiệp vụ viết theo blueprint này.
 
 ## Context
 
 - **Stack:** Maven multi-module · Java 17 · Spring Boot 3.3.x. **CHỈ áp dụng stack Java.**
-- **Phạm vi file:** chỉ mô tả **CẤU TRÚC**. Quy tắc chung (Dependency Rule, vai trò module, checklist review) xem [ARD.md](ARD.md); bản Python cùng kiến trúc: [python-hexagonal-clean-cqrs.template.md](python-hexagonal-clean-cqrs.template.md).
+- **Phạm vi file:** chỉ mô tả **CẤU TRÚC**. Quy tắc chung (Dependency Rule, vai trò module, checklist review) xem [ARD.md](ARD.md); bản Python cùng kiến trúc: [python-hexagonal-cqrs.template.md](python-hexagonal-cqrs.template.md).
 - **Biến thể 6 module so với baseline:** ARD mô tả baseline 5 module (web adapter trong `infrastructure/in/web`). Template này **tách hai controller (command+query) ra module riêng `billing-web-api`** → 6 module; `infrastructure` chỉ còn adapter ra (driven).
 - **Khi nào dùng:** đọc/ghi lệch nặng — read model khác hẳn write model, hoặc cần scale đọc/ghi độc lập.
 - **Khi nào KHÔNG:** đọc/ghi cùng shape, tải nhẹ → dùng thẳng [java-hexagonal-ddd.template.md](java-hexagonal-ddd.template.md); CQRS là thừa tầng.
@@ -34,7 +34,7 @@ Khi đọc và ghi lệch nhau nặng — màn hình đọc cần shape phẳng 
 
 ## Solution
 
-CQRS trên nền Hexagonal/Clean: **Command đi qua aggregate, trả id — KHÔNG trả read data. Query bỏ qua aggregate, đọc read model tối ưu.** Lõi (`domain` + `application`) là POJO thuần, giao tiếp với thế giới **chỉ qua port** (interface); mọi chi tiết kỹ thuật nằm ở adapter. Hai driven port tách riêng (`InvoiceWriteRepository` nhận aggregate, `InvoiceReadRepository` trả view), hai controller (command/query) ở module `billing-web-api`, hai driven adapter ở `billing-infrastructure` — ghi dùng JPA/ORM, đọc dùng SQL thuần (`JdbcTemplate`). Chia thành **6 module Maven** với **phụ thuộc chỉ trỏ vào trong** về phía `domain` — vi phạm là **lỗi biên dịch**, không cần review thủ công; adapter vào (web) và adapter ra ở hai module tách biệt nên inbound không thể import outbound.
+CQRS trên nền Hexagonal: **Command đi qua aggregate, trả id — KHÔNG trả read data. Query bỏ qua aggregate, đọc read model tối ưu.** Lõi (`domain` + `application`) là POJO thuần, giao tiếp với thế giới **chỉ qua port** (interface); mọi chi tiết kỹ thuật nằm ở adapter. Hai driven port tách riêng (`InvoiceWriteRepository` nhận aggregate, `InvoiceReadRepository` trả view), hai controller (command/query) ở module `billing-web-api`, hai driven adapter ở `billing-infrastructure` — ghi dùng JPA/ORM, đọc dùng SQL thuần (`JdbcTemplate`). Chia thành **6 module Maven** với **phụ thuộc chỉ trỏ vào trong** về phía `domain` — vi phạm là **lỗi biên dịch**, không cần review thủ công; adapter vào (web) và adapter ra ở hai module tách biệt nên inbound không thể import outbound.
 
 ## Architecture
 
@@ -321,6 +321,6 @@ Scaffold coi là đúng khi:
 
 ## Related
 
-- [python-hexagonal-clean-cqrs.template.md](python-hexagonal-clean-cqrs.template.md) — cùng kiến trúc Hexagonal/Clean + CQRS, stack Python.
+- [python-hexagonal-cqrs.template.md](python-hexagonal-cqrs.template.md) — cùng kiến trúc Hexagonal + CQRS, stack Python.
 - [java-hexagonal-ddd.template.md](java-hexagonal-ddd.template.md) — nền tảng Hexagonal + DDD (một model đọc/ghi); dùng khi đọc/ghi cùng shape.
 - [java-onion-ddd.template.md](java-onion-ddd.template.md) — biến thể Onion: repository interface ở `domain`, tách Domain Service khỏi Application Service.

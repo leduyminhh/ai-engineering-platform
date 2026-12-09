@@ -241,4 +241,4 @@ Scaffold coi là đúng khi:
 
 - [java-hexagonal-ddd.template.md](java-hexagonal-ddd.template.md) — cùng kiến trúc Hexagonal + DDD, stack Java (Maven multi-module).
 - [python-onion-ddd.template.md](python-onion-ddd.template.md) — biến thể Onion: repository `Protocol` ở `domain`, tách Domain Service khỏi Application Service.
-- [python-hexagonal-clean-cqrs.template.md](python-hexagonal-clean-cqrs.template.md) — thêm CQRS: tách luồng ghi (Command) khỏi đọc (Query).
+- [python-hexagonal-cqrs.template.md](python-hexagonal-cqrs.template.md) — thêm CQRS: tách luồng ghi (Command) khỏi đọc (Query).
