@@ -22,8 +22,10 @@ class FixtureRulesTest {
     "valueChiTrongGoiConfig,       com.fixture.cfg,        ValueService",
     "environmentChiTrongGoiConfig, com.fixture.cfg,        EnvironmentService",
     "getenvChiTrongGoiConfig,      com.fixture.cfg,        GetenvService",
-    "sharedDocLap,                 com.fixture.shared,     LeakyShared",
-    "utilTinhFinalPrivateCtor,     com.fixture.shared,     TextUtils",
+    "sharedDocLap,                 com.fixture.shared,     ImportsDomain",
+    "sharedDocLap,                 com.fixture.shared,     ImportsSpring",
+    "utilTinhFinalPrivateCtor,     com.fixture.shared,     NonFinalUtils",
+    "utilTinhFinalPrivateCtor,     com.fixture.shared,     PublicCtorUtils",
     "exceptionPhaiCoKey,           com.fixture.exc,        PlainBusinessException",
   })
   void ruleBatDuocFixture(String ruleName, String fixturePackage, String violator) throws Exception {
