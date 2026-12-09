@@ -253,3 +253,11 @@ Chép từ ledger `.aip/runs/2026-12-09-tdd-choice/root/progress.md` (git-ignore
 - Số version tạm (core 1.46.1, engineering 2.21.1, frontend 1.19.1, workflows 3.24.1, backend 1.19.0); master đang ở core 1.46.2, backend 1.18.6: gộp phải bump lại và `--lock`. Ngân sách ký tự `workflow-feature` còn 23.
 - `npm test` ở worktree đỏ đúng một ca có sẵn (P4e AC1.3, do `.claude/aip-gate.json` cục bộ); clone sạch của nhánh xanh.
 - Chưa quét SAST/SCA bằng công cụ (không có cấu hình quality-bar).
+
+## Minor từ lượt quét 4b (2026-12-09)
+- backend-implementer.md:35-36 và backend-implement/SKILL.md:60-61 chỉ bỏ bước test đỏ khi brief có `**TDD:** không — <lý do>`, không nhắc gate Kiểm thử; brief ở chế độ không viết test ghi `**TDD:** không (theo gate Kiểm thử)`. Prompt `implementer.md` đã bảo không tạo file test — task 11 (quét 4b) — gộp follow-up F9 (backend-implement và backend-implementer nêu gate Kiểm thử; design.md loại `backend-*` khỏi phạm vi nên cần người dùng quyết)
+- frontend-data-integration I5 và frontend-data-integrator vẫn bắt test msw ở chế độ không viết test — task 11 (quét 4b) — sửa ngay (đã sửa trong commit fix kế tiếp, frontend 1.19.2)
+- plan-execution SKILL.md:33 thẻ Kiểm thử commit `docs(plan)` chưa nói nhánh protected — task 11 (quét 4b) — bỏ: skill `git-workflow` bước 7 đã dừng trước mỗi commit ở nhánh protected
+- version thực tế khác bảng ở AC6.1 và Bản đồ file — task 11 (quét 4b) — bỏ: đã ghi lệch ở mục Quyết định bổ sung khi thực thi
+- thứ tự ưu tiên khi vượt 4 câu chưa tính câu làm rõ, tách task, ui-inventory của chính tin nhắn gom — task 11 (quét 4b) — gộp follow-up F3 (gom lượt hỏi gate và quality-bar)
+- `testMode` không chuẩn hoá NFC — task 11 (quét 4b) — gộp follow-up F1 (đã có)

@@ -118,7 +118,8 @@ presentational; presentational không biết đến hook hay HTTP.
 
 - `tsc --noEmit`, lint (gồm `eslint-plugin-boundaries` / Steiger của kiến trúc), build phải xanh.
 - Test bằng msw theo skill `frontend-testing`: mỗi container có test cho loading → success, lỗi 500 và trạng thái
-  rỗng. Handler đặt theo endpoint thật ở segment `api` của slice.
+  rỗng. Handler đặt theo endpoint thật ở segment `api` của slice. Dòng `Kiểm thử:` của prompt hoặc brief là
+  `không viết test`: bỏ test msw này, không tạo file test, vẫn chạy lệnh kiểm có sẵn.
 - Con người **duyệt diff** trước merge/push (protected branch: mỗi commit).
 
 **Đỏ khi:** một lệnh đỏ → sửa trong đúng phạm vi; không nới test để qua.

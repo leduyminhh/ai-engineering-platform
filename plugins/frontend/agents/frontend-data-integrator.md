@@ -28,7 +28,7 @@ Hiện thực tầng data cho component đã có, bám contract làm nguồn s�
 1. Đọc skill `frontend-data-integration`, `project-knowledge/architecture.md`, `project-knowledge/ui-inventory.md`, contract liên quan.
 2. Kiểm I1 (contract có và không drift) → không đạt thì dừng, báo.
 3. Dò codegen và thư viện data sẵn có (I2); chưa có → dừng, đề xuất, chờ người dùng chọn.
-4. Dùng type sinh từ contract; viết hook đúng tầng; nối ở container/page; đủ 4 trạng thái (I3, I4).
+4. Dùng type sinh từ contract; viết hook đúng tầng; nối ở container/page; đủ 4 trạng thái (I3, I4). Dòng `Kiểm thử:` của prompt là `không viết test`: không tạo file test, bỏ test msw của I5, vẫn chạy `tsc`/lint/build có sẵn.
 5. Chạy `tsc --noEmit`, lint, build (I5); ghi lệnh + kết quả thật.
 6. Task TDD `có` (dòng `**TDD:** có` đầu brief): làm theo mục I6 của skill thay cho thứ tự ở bước 4. Dò thêm vitest hoặc jest và msw ở bước 1; thiếu thì `status: blocked` kèm `questions[]`. Tạo chữ ký rỗng, viết test hook (`renderHook`) hoặc container bằng Testing Library và msw, chạy lệnh test hẹp từ dòng `Phạm vi` `fe` của `quality-bar.md` và thấy đỏ vì assertion (không phải lỗi import hay TypeScript) rồi mới viết code cho xanh; bước 5 vẫn chạy sau khi xanh. Task `**TDD:** không` giữ nguyên bước 1–5.
 

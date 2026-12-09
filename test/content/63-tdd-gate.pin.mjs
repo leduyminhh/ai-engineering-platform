@@ -216,6 +216,15 @@ export default async function run({ ok, ctx }) {
     ok(tb.testMode?.(plan('**Kiểm thử:** TDD\n**Kiểm thử:** không viết test — x')) === T, 'AC2.1: dòng header đầu tiên thắng');
   }
 
+  // Quét 4b (AC4.2): FE-INT ở chế độ không viết test bỏ test msw của I5, không tạo file test
+  {
+    const skill = read('plugins', 'frontend', 'skills', 'frontend-data-integration', 'SKILL.md');
+    const i5 = skill.slice(skill.indexOf('### I5.'), skill.indexOf('### I6.'));
+    ok(i5.includes('không viết test') && /bỏ[^\n]*msw|msw[^\n]*bỏ/.test(i5), 'AC4.2: frontend-data-integration I5: Kiểm thử không viết test thì bỏ test msw');
+    const agent = read('plugins', 'frontend', 'agents', 'frontend-data-integrator.md');
+    ok(/không viết test[^\n]*(không tạo|bỏ)[^\n]*test/.test(agent), 'AC4.2: frontend-data-integrator.md: Kiểm thử không viết test thì không tạo file test');
+  }
+
   // Review cuối F1 (AC1.1, AC4.2): cỡ thay đổi nhỏ không có plan.md, lựa chọn nằm ở dòng Kiểm thử: của requirement.md
   {
     const PE = ['core', 'skills', 'plan-execution', 'references'];
