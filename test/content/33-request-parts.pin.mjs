@@ -129,6 +129,31 @@ export default async function run({ ok, ctx }) {
       ok(tb.testMode?.('# Plan\n### Task 1: a\n**Kiểm thử:** TDD\n') === undefined, 'AC2.1: header sau ### Task đầu tiên không tính');
       ok(tb.testMode?.(plan('**Kiểm thử:** TDD\n**Kiểm thử:** không viết test — x')) === T, 'AC2.1: dòng header đầu tiên thắng');
 
+      // check-request (AC2.1, AC2.4, AC2.5): W30 header sai, W31 header "không viết test" cộng task TDD có, bỏ W7–W9 khi không viết test
+      {
+        const DESIGN = '# T\n## 3. Tiêu chí chấp nhận\n- [ ] **AC1.1** — Given a When b Then c\n';
+        const planOf = (hdr, task) => `# Plan\n**Goal:** x\n**Spec:** design.md\n${hdr}\n\n### Task 1: t\n${task}**Phủ AC:** AC1.1\n**Files:**\n- Modify: \`src/a.mjs\`\n- Test: \`test/a.test.mjs\`\n`;
+        const run = (hdr, task, extra) => cr.checkRequest({ 'design.md': DESIGN, 'plan.md': planOf(hdr, task) }, extra).map((w) => w.code);
+        const readTest = () => null;
+        const BE = '**Kind:** BE\n';
+        const NT = '**Kiểm thử:** không viết test — người dùng chọn';
+        for (const [hdr, want, why] of [
+          ['**Kiểm thử:** sau', true, 'giá trị lạ'], ['**Kiểm thử:**', true, 'rỗng'], ['**Kiểm thử:** tdd', true, 'sai hoa thường'],
+          ['**Kiểm thử:** không viết test', true, 'không viết test thiếu lý do'], ['**Kiểm thử:** không viết test —  ', true, 'lý do rỗng'],
+          ['**Kiểm thử:** TDD', false, 'TDD hợp lệ'], [NT, false, 'không viết test có lý do'], ['', false, 'header vắng'],
+        ]) ok(run(hdr, BE).includes('W30') === want, `AC2.4: header ${why} → ${want ? 'có' : 'không'} W30`);
+        ok(run(NT, `${BE}**TDD:** có\n`).includes('W31') && !run(NT, `${BE}**TDD:** có\n`).includes('W30'), 'AC2.4: không viết test + task **TDD:** có → W31, không W30');
+        ok(!run(NT, `${BE}**TDD:** không — x\n`).includes('W31') && !run(NT, BE).includes('W31'), 'AC2.4: không viết test + task không có TDD có → không W31');
+        ok(!run('**Kiểm thử:** TDD', `${BE}**TDD:** có\n`).includes('W31') && !run('', `${BE}**TDD:** có\n`).includes('W31'), 'AC2.4: W31 chỉ với header không viết test');
+        ok(!run('', BE).includes('W30') && !run('', BE).includes('W31'), 'AC2.4: plan không header → không W30, W31');
+        ok(!run('', '**Kind:** FE-INT\n**TDD:** có\n').includes('W21') && run('', '**Kind:** FE-UI\n**TDD:** có\n').includes('W21'), 'AC2.1: FE-INT TDD có không W21, FE-UI vẫn W21');
+        const noTestCodes = run(NT, BE, { readTest });
+        ok(!['W7', 'W8', 'W9'].some((c) => noTestCodes.includes(c)), 'AC2.5: plan không viết test + readTest → không W7, W8, W9');
+        ok(run('', BE, { readTest }).includes('W9'), 'AC2.5: đối chứng — plan không header vẫn W9 khi file test chưa có');
+        ok(!run(NT, BE, { readTest, override: ['test/none.mjs'] }).includes('W7'), 'AC2.5: plan không viết test + --tests → không W7');
+        ok(run('**Kiểm thử:** TDD', BE, { readTest }).includes('W9'), 'AC2.5: header TDD vẫn W9');
+      }
+
       // Brief: đúng một dòng TDD hiệu lực; header "không viết test" thêm dòng Kiểm thử ngay sau heading; header vắng giữ nguyên byte
       const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'aip-gate-'));
       try {
