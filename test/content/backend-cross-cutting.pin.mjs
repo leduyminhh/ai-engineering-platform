@@ -46,12 +46,17 @@ export default async function run({ ok, ctx }) {
     for (const layer of ['domain', 'application', 'webapi', 'infrastructure', 'bootstrap', 'api-contract']) {
       ok(table.includes(`| \`${layer}\` |`), `AC3.1: bảng annotation có tầng ${layer}`);
     }
+    const rowOf = (layer) => table.split('\n').find((l) => l.startsWith(`| \`${layer}\` |`)) ?? '';
+    const forbidden = (layer) => rowOf(layer).split('|')[3] ?? '';
+    ok(['@Data', '@Setter'].every((a) => forbidden('domain').includes(a)), 'AC3.1: ô Cấm của domain nêu @Data và @Setter');
+    ok(['@Data', '@EqualsAndHashCode'].every((a) => forbidden('infrastructure').includes(a)), 'AC3.1: ô Cấm của infrastructure nêu @Data và @EqualsAndHashCode');
     const cfg = block(lombok, 'LOMBOK-CONFIG');
     ok(cfg.includes('lombok.addLombokGeneratedAnnotation = true'), 'AC3.1: khối LOMBOK-CONFIG có addLombokGeneratedAnnotation');
     const pom = block(lombok, 'LOMBOK-POM');
     ok(pom.includes('<scope>provided</scope>'), 'AC3.1: đoạn pom đặt lombok scope provided');
-    const order = ['<artifactId>lombok</artifactId>', 'lombok-mapstruct-binding', 'mapstruct-processor'].map((s) => pom.indexOf(s, pom.indexOf('annotationProcessorPaths')));
-    ok(order.every((i) => i >= 0) && order[0] < order[1] && order[1] < order[2], 'AC3.1: annotationProcessorPaths theo thứ tự lombok, lombok-mapstruct-binding, mapstruct-processor');
+    const pathsAt = pom.indexOf('annotationProcessorPaths');
+    const order = ['<artifactId>lombok</artifactId>', 'lombok-mapstruct-binding', 'mapstruct-processor'].map((s) => pom.indexOf(s, pathsAt));
+    ok(pathsAt >= 0 && order.every((i) => i >= 0) && order[0] < order[1] && order[1] < order[2], 'AC3.1: annotationProcessorPaths theo thứ tự lombok, lombok-mapstruct-binding, mapstruct-processor');
     ok(/Chỉ áp dụng khi[^\n]*Spring Boot/.test(lombok), 'AC3.1: nêu chỉ áp dụng khi dùng Spring Boot');
     ok(lombok.trimEnd().split('\n').length <= 150, 'AC3.1: lombok.md không quá 150 dòng');
   }

@@ -10,7 +10,7 @@ J1 và J2 đã biên dịch và chạy trong spike Maven (`research/spike-java/`
 
 ### J1: interface MapStruct
 
-Dùng khi: hai model khớp tên field (aggregate ↔ entity JPA, DTO ↔ command). Thiếu field ở đích là lỗi biên dịch nhờ `unmappedTargetPolicy = ReportingPolicy.ERROR`.
+Dùng khi: hai model khớp tên field (aggregate ↔ entity JPA, DTO ↔ command). J1 cũng có thể là abstract class có `@Mapper` (định nghĩa ở `ARD.md` mục 5); mã mẫu dùng interface. `[Inference]` `unmappedTargetPolicy = ReportingPolicy.ERROR` biến field đích thiếu thành lỗi biên dịch theo tài liệu MapStruct; spike chưa có ca thiếu field để chạy.
 
 <!-- block:J1 -->
 ```java
@@ -65,4 +65,4 @@ def to_domain(row: InvoiceRow) -> Invoice:
     return Invoice(id=row.id, amount=row.amount)
 ```
 
-`[Unverified]` P1 chưa chạy: máy dựng spike không có Python, nên chưa có `py_compile` hay test nào.
+`[Unverified]` P1 chưa chạy: spike chưa có `py_compile` hay test Python nào (ghi `not_run` cho AC1.2 ở Task 31).

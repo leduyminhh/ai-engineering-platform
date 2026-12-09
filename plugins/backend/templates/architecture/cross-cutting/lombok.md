@@ -1,6 +1,6 @@
 # Lombok
 
-Chỉ áp dụng khi project Java dùng Spring Boot: `lombok.version` lấy từ `spring-boot-starter-parent`, và các ví dụ dưới đây chạy trên Spring Boot 3.3.4 (Lombok 1.18.34). Project không dùng Spring Boot thì bỏ qua file này.
+Chỉ áp dụng khi project Java dùng Spring Boot: `lombok.version` lấy từ `spring-boot-starter-parent`, và các ví dụ dưới đây chạy trên Spring Boot 3.3.4 (Lombok 1.18.34 theo `research/spike-java.md`; `[Unverified]` bằng `dependency:tree`). Project không dùng Spring Boot thì bỏ qua file này.
 
 Rule ArchUnit ép hai điều cấm của bảng nằm ở `structure/rules/java-spring/CrossCuttingArchitectureTest.java`; file này không chép lại rule đó.
 
@@ -20,11 +20,11 @@ Annotation đánh dấu `(đã chạy)` có trong khung tuân thủ của spike 
 | `bootstrap` | `@RequiredArgsConstructor` | — |
 | `api-contract` | Ưu tiên `record`, không cần Lombok `[Inference]` | — |
 
-Dấu `—` nghĩa là chưa có rule riêng, không phải được phép tự do. Hai điều cấm có rule: `lombokDataSetterKhongODomain` (không có `set*` do Lombok sinh trong `..domain..`) và `lombokDataEqualsKhongOEntity` (entity JPA không có `equals`/`hashCode` do Lombok sinh). Lý do cấm ở entity là proxy lazy và trường đổi được của Hibernate làm hai hàm này sai `[Inference]`, chưa kiểm trong repo. Tầng lõi của Clean tên `entity` nhưng thuộc hàng `domain`; `CleanArchitectureTest` nhắc lại hai rule vì `..entity..` cũng khớp entity JPA.
+Dấu `—` nghĩa là chưa có rule riêng, không phải được phép tự do. Hai điều cấm có rule: `lombokDataSetterKhongODomain` (không có `set*` do Lombok sinh trong `..domain..`) và `lombokDataEqualsKhongOEntity` (entity JPA không có `equals`/`hashCode` do Lombok sinh). Lý do cấm ở entity là proxy lazy và trường đổi được của Hibernate làm hai hàm này sai `[Inference]`, chưa kiểm trong repo. Tầng lõi của Clean tên `entity` nhưng thuộc hàng `domain`; `CleanArchitectureTest` (chưa có, thêm ở Task 15) sẽ nhắc lại hai rule vì `..entity..` cũng khớp entity JPA.
 
 ### lombok.config
 
-Đặt ở gốc project. Dòng `addLombokGeneratedAnnotation` để rule ArchUnit thấy method do Lombok sinh: `@Data` và `@Setter` có retention SOURCE nên chỉ còn `@lombok.Generated` trong bytecode. Với Lombok 1.18.34 annotation này có mặt kể cả khi bỏ dòng; `[Unverified]` với bản Lombok khác, nên cứ giữ dòng này.
+Đặt ở gốc project. Rule ArchUnit nhận method do Lombok sinh qua `@lombok.Generated`, vì `@Data` và `@Setter` có retention SOURCE nên không còn trong bytecode. Giữ dòng `addLombokGeneratedAnnotation` để rule không phụ thuộc mặc định của Lombok: spike đã chạy rule không có dòng này với Lombok 1.18.34 và vẫn bắt đủ (`research/spike-java.md`, Spike B), còn bản Lombok khác là `[Unverified]`.
 
 <!-- block:LOMBOK-CONFIG -->
 ```properties
@@ -36,7 +36,7 @@ lombok.addLombokGeneratedAnnotation = true
 
 Lombok scope `provided` để không vào runtime. Thứ tự processor bắt buộc: Lombok, rồi `lombok-mapstruct-binding`, rồi `mapstruct-processor`; đảo thứ tự thì MapStruct không thấy getter/setter do Lombok sinh `[Inference]` (spike chỉ chạy thứ tự đúng). `mapstruct` (không phải processor) vẫn là dependency riêng. Phiên bản đã chạy: `lombok-mapstruct-binding` 0.2.0, MapStruct 1.5.5.Final.
 
-Đặt đoạn này một lần ở pom cha cho module con dùng chung: `[Inference]`, spike chỉ có một module.
+Đặt đoạn này một lần ở pom cha cho module con dùng chung: `[Inference]`, spike chỉ có một module. Các property `${…version}` khai ở pom cha; khối dưới không kèm dependency `mapstruct` (nêu ở đoạn trên).
 
 <!-- block:LOMBOK-POM -->
 ```xml
