@@ -79,6 +79,7 @@ Một lượt đọc `plan.md` trước Task 1, ghi kết quả vào ledger bằ
    - task `TOOLING` TDD `có` do session chính làm: dòng có dạng
      `Task <n>: complete (commits <a>..<b>, review clean|<k> ruled, red: <lệnh> exit <n khác 0>, tests: <lệnh> exit 0)`.
      `ledger.mjs` từ chối (exit 2, không ghi) dòng của task này thiếu `red: <lệnh>` hoặc `tests: <lệnh> exit 0`, hay kèm exit khác 0 ngoài `red:`. Ở chế độ inline, dòng theo `inline.md` (bước 6).
+   - plan có header `**Kiểm thử:** không viết test`: chuỗi `FE-UI` bỏ `frontend-test-writer` (xem `kinds.md`), không task nào cần `red:`, và dòng `Task <n>: complete` ghi thêm `tests: <lệnh kiểm có sẵn> exit 0` (build, lint hoặc suite hiện có; `ledger.mjs` chỉ bắt buộc ở task inline).
 
 ## Nhận review
 
@@ -218,18 +219,18 @@ chưa trả lời thì không nhắc lại, vướng mới gộp vào cùng th�
 
 ## Cỡ task và review từng task
 
-Cỡ suy ra từ `**Kind:**`, `**TDD:**` và `**Files:**` của task, không cần trường mới trong plan. Lý do: task Nhỏ (giao diện thuần hoặc tooling, ít file, không TDD, không đường dẫn nhạy cảm) ít rủi ro hơn chi phí một lượt review riêng, nên dồn về review cuối toàn nhánh; cách đọc từng điều kiện nằm ở [task-size.md](task-size.md).
+Cỡ suy ra từ `**Kind:**`, TDD hiệu lực (dòng `**TDD:**` của brief, đã tính header `**Kiểm thử:**`) và `**Files:**` của task, không cần trường mới trong plan. Lý do: task Nhỏ (giao diện thuần hoặc tooling, ít file, không TDD, không đường dẫn nhạy cảm) ít rủi ro hơn chi phí một lượt review riêng, nên dồn về review cuối toàn nhánh; cách đọc từng điều kiện nằm ở [task-size.md](task-size.md).
 
-- **Nhỏ** khi đủ cả bốn: (1) `Kind` là `FE-UI` hoặc `TOOLING`; (2) `**TDD:** không`; (3) không quá 5 file production; (4) `**Files:**` không có đường dẫn migration, auth/phân quyền, secret/credential, CI hoặc hook, và task không đổi contract API hay schema.
-- **Lớn** là mọi task còn lại: `BE`, `DB`, `CT`, `FE-INT`, `E2E`, `DOCS`, mọi task `**TDD:** có`, hoặc task chạm đường dẫn nhạy cảm ở điều kiện (4). Task Lớn đi vòng đầy đủ như các mục trên (implementer, task review, vòng sửa).
+- **Nhỏ** khi đủ cả bốn: (1) `Kind` là `FE-UI` hoặc `TOOLING`; (2) TDD hiệu lực `không` (dòng `**TDD:** không` của brief); (3) không quá 5 file production; (4) `**Files:**` không có đường dẫn migration, auth/phân quyền, secret/credential, CI hoặc hook, và task không đổi contract API hay schema.
+- **Lớn** là mọi task còn lại: `BE`, `DB`, `CT`, `FE-INT`, `E2E`, `DOCS`, mọi task có TDD hiệu lực `có` (dòng `**TDD:** có` của brief), hoặc task chạm đường dẫn nhạy cảm ở điều kiện (4). Task Lớn đi vòng đầy đủ như các mục trên (implementer, task review, vòng sửa).
 - **Vừa** là các task cùng khuôn gom theo mục "Gom task nhỏ" bên dưới; cả cụm tính là Lớn nếu có một task Lớn; cụm gồm toàn task Nhỏ vẫn là Nhỏ (không review cụm, chỉ chịu review cuối).
 
 Khoá `Review từng task` trong mục `## Review` của `project-knowledge/quality-bar.md` (`chỉ cuối`, `theo cỡ`, `mọi task`; thiếu khoá thì lấy `theo cỡ`) đổi cách xếp cỡ:
 
 - **`theo cỡ`** (mặc định): xếp như các mục Nhỏ, Lớn và Vừa ở trên.
 - **`mọi task`**: mọi task là Lớn; không có cỡ Nhỏ, nên đối chiếu sau commit không áp dụng.
-- **`chỉ cuối`**: trước khi làm, chỉ sàn là Lớn; mọi task ngoài sàn xếp Nhỏ, không xét bốn điều kiện của Nhỏ (kể cả `DOCS` hay `BE` không TDD). Đối chiếu sau commit vẫn áp dụng: task Nhỏ có file ngoài `**Files:**` hoặc chạm đường dẫn nhạy cảm vẫn bị nâng lên Lớn.
-- **Sàn** (mọi giá trị, kể cả `chỉ cuối`): task đụng đường dẫn nhạy cảm ở điều kiện (4), hoặc task `BE` có `**TDD:** có`, luôn review từng task; `chỉ cuối` không hạ các task này xuống Nhỏ.
+- **`chỉ cuối`**: trước khi làm, chỉ sàn là Lớn; mọi task ngoài sàn xếp Nhỏ, không xét bốn điều kiện của Nhỏ (kể cả `DOCS` hay `BE` có TDD hiệu lực `không`). Đối chiếu sau commit vẫn áp dụng: task Nhỏ có file ngoài `**Files:**` hoặc chạm đường dẫn nhạy cảm vẫn bị nâng lên Lớn.
+- **Sàn** (mọi giá trị, kể cả `chỉ cuối`): task đụng đường dẫn nhạy cảm ở điều kiện (4), hoặc task có TDD hiệu lực `có`, luôn review từng task; `chỉ cuối` không hạ các task này xuống Nhỏ.
 
 Task cỡ Nhỏ bỏ task review và vòng sửa, chỉ chịu review cuối toàn nhánh; implementer, brief, commit và ledger giữ nguyên. Phạm vi: các chế độ còn review từng task (tuần tự không part; part chạy Phiên riêng (`partRunner: session`) hoặc Tuần tự trong session gốc). Chế độ inline và part chạy Subagent (`partRunner: subagent`) không đổi vì vốn đã bỏ review từng task. Ở hai chế độ này sàn không thêm lượt review từng task; review cuối toàn nhánh đọc kỹ diff các task thuộc sàn.
 
