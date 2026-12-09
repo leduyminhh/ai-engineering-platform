@@ -78,7 +78,7 @@ Giới hạn nói thẳng `[Inference]`: M1 chỉ thấy việc **khởi tạo**
 | Gate | Chạy khi | Lệnh | Mức | Chứng minh | Không chứng minh |
 |---|---|---|---|---|---|
 | G-A `check-placement` (mới) | cuối mỗi task BE trong vòng task; reviewer chạy lại; CI | `node tools/structure-tool.mjs check-placement project-knowledge/structure.json --root . --since <base>` (CI không có `--since`) | cứng: lỗi → exit 1 | file mới nằm ở package đã khai trong `structure.json`; file có hậu tố nhận diện nằm ở node cho phép loại đó (nếu node khai `holds`) | lớp có đúng nghiệp vụ; logic đặt đúng tầng |
-| G-B ArchUnit / import-linter | cùng chỗ với G-A; migrate G4; CI | `mvn test -Dtest=*ArchitectureTest -Dsurefire.failIfNoSpecifiedTests=false` / `lint-imports` | cứng | hướng phụ thuộc, M1–M3 | file nằm đúng package con; Python inline copy |
+| G-B ArchUnit / import-linter | cùng chỗ với G-A; migrate G4; CI | `mvn test -Dtest=*ArchitectureTest "-Dsurefire.failIfNoSpecifiedTests=false"` / `lint-imports` | cứng | hướng phụ thuộc, M1–M3 | file nằm đúng package con; Python inline copy |
 | G-C diff của `structure.json` | G3, duyệt diff cả nhánh (người) | `git diff -- project-knowledge/structure.json` | cứng (người) | package mới là có chủ ý, kèm `role` giải thích | package đặt tên hợp lý hay chưa |
 | G-D review Trục 2 mới | review từng task và review cuối (`backend-reviewer`) | đọc diff theo bullet | mềm: proven → `major`, suspected → `minor` | chuyển đổi nằm ngoài mapper mà M1 không thấy; logic nghiệp vụ trong controller | không có tính tuyệt đối, theo `review-dimensions.md` |
 | G-E quét toàn bộ trong CI project đích | mỗi PR của project đích | G-A không `--since` + G-B | cứng, chỉ khi project bật | trạng thái cả cây | repo aip không chạy (không có JDK/Python trong `.github/`) |
