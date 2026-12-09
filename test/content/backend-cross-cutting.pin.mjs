@@ -812,4 +812,144 @@ export default async function run({ ok, ctx }) {
     ok(!/map thủ công/.test(t.slice(t.indexOf('Checklist'))), 'AC1.1: checklist java-onion-ddd không bảo adapter JPA map thủ công (Java dùng MapStruct)');
     ok(/\*\*Ghi chú cây:\*\* \[Unverified\]/.test(t) && /billing-shared`\*\* \(tuỳ chọn\)/.test(t) && /billing-feign-client`\*\* \(tuỳ chọn\)/.test(t), 'AC4.1: java-onion-ddd giữ nhãn [Unverified] ở Ghi chú cây và "tuỳ chọn" ở bullet shared/feign-client');
   }
+
+  // Template python-hexagonal-ddd và python-onion-ddd: cùng bộ kiểm với python-clean; tầng, chỗ đặt config, contract, thư mục test đọc từ .importlinter, configuration.md và test-layout.md, không hard-code.
+  const PY_KINDS = [
+    { kind: 'hexagonal', file: 'python-hexagonal-ddd', title: 'Python · Hexagonal + DDD', up: 'HEXAGONAL', tl: 'P-HEXAGONAL', java: 'java-hexagonal-ddd', other: 'python-onion-ddd', special: ['application/ports/inbound.py', 'application/ports/outbound.py', 'infrastructure/outbound/payment/http_adapter.py'] },
+    { kind: 'onion', file: 'python-onion-ddd', title: 'Python · Onion + DDD', up: 'ONION', tl: 'P-ONION', java: 'java-onion-ddd', other: 'python-hexagonal-ddd', special: ['domain/repository/invoice_repository.py', 'application/ports/gateways.py', 'infrastructure/outbound/event/publisher.py'] },
+  ];
+  const stripPkg = (l) => l.replace(/^\(?myapp\./, '').replace(/\)$/, '');
+  for (const k of PY_KINDS) {
+    const f = [...ARCH, `${k.file}.template.md`];
+    ok(exists(...f), `AC4.1: ${k.file}.template.md tồn tại`);
+    if (!exists(...f)) continue;
+    const t = read(...f);
+    const prose = t.replace(/^```[\s\S]*?^```/gm, '');
+    const il = read(...PYR, `${k.kind}.importlinter`);
+    const H2 = ['Summary', 'Context', 'Problem', 'Solution', 'Architecture', 'Implementation', 'Standards', 'Best Practices', 'Anti-patterns', 'Examples', 'Checklist', 'References', 'Related'];
+    const gotH2 = [...prose.matchAll(/^## (.+)$/gm)].map((m) => m[1].trim());
+    ok(t.split('\n')[0] === `# Template: ${k.title}` && gotH2.join('|') === H2.join('|'), `AC9.1: ${k.file} giữ tiêu đề "${k.title}" và đúng 13 H2 theo thứ tự (đang có: ${gotH2.join(', ')})`);
+    ok(!/docs\/requests|\bTask \d|chuẩn hoá template|Hexagonal\/Clean|chưa có (template|file)/i.test(t), `AC9.1: ${k.file} không nêu request, số task, tên cũ Hexagonal/Clean hay file chưa có`);
+    ok(!/\[tool\.importlinter\]/.test(t) && t.includes(`](../structure/rules/python/${k.kind}.importlinter)`), `AC9.2: ${k.file} trỏ ${k.kind}.importlinter, không còn khối contract tự dựng trong pyproject.toml`);
+
+    // Tầng đọc từ contract layers: ngoài vào trong, `(myapp.shared)` ở đáy.
+    const layerNames = list(contract(il, LAYER_CONTRACT[k.kind]), 'layers').map(stripPkg);
+    ok(layerNames.length === 4 && layerNames[3] === 'shared', `AC4.1: ${k.kind} contract layers kết thúc bằng shared (đang có: ${layerNames.join(' > ')})`);
+
+    // Cây: mỗi dòng `├──`/`└──` thành một đường dẫn đầy đủ (thư mục có `/` cuối).
+    const tree = block(t, `${k.up}-TREE`);
+    const nodes = [];
+    const stack = [];
+    for (const l of tree.split('\n')) {
+      const m = l.match(/^((?:│   |    )*)[├└]── (\S+)/);
+      if (!m) continue;
+      const d = m[1].length / 4;
+      stack.length = d;
+      stack[d] = m[2];
+      nodes.push(stack.join(''));
+    }
+    const has = (p) => nodes.includes(p);
+    const BC = 'src/billing/';
+    const missingLayer = [...layerNames, 'bootstrap'].filter((n) => !has(`${BC}${n}/`));
+    ok(missingLayer.length === 0, `AC4.1: ${k.kind} cây có đủ tầng ${layerNames.join(', ')} và bootstrap dưới ${BC} (thiếu: ${missingLayer.join(', ') || 'không'})`);
+    ok(has('src/main.py') && has('pyproject.toml') && has('.importlinter') && has('.env.example'), `AC4.1: ${k.kind} cây có src/main.py, pyproject.toml, .importlinter và .env.example`);
+    ok(/\bshared\/[^\n]*tuỳ chọn/.test(tree) && /\bshared\/[^\n]*đáy/.test(tree) && has(`${BC}shared/exception.py`), `AC4.1: ${k.kind} cây gắn nhãn "tuỳ chọn" và "đáy" cho shared và có shared/exception.py`);
+    const cfgPkgs = [...new Set([...contract(il, 'config-chi-o-config').matchAll(/myapp\.(\w+)\.config\.\*\*/g)].map((m) => m[1]))];
+    const badCfg = cfgPkgs.filter((p) => !nodes.some((n) => n.startsWith(`${BC}${p}/config/`) && n.endsWith('.py')));
+    const cfgMd = read(...ARCH, 'cross-cutting', 'configuration.md');
+    const settings = cfgMd.match(/`(infrastructure\/config\/settings\.py)`/)?.[1];
+    ok(cfgPkgs.length === 1 && badCfg.length === 0 && settings !== undefined && has(`${BC}${settings}`), `AC7.3: ${k.kind} cây đặt config thành thư mục có settings.py ở gói contract cho phép (${cfgPkgs.join(', ')}; thiếu: ${badCfg.join(', ') || 'không'})`);
+
+    // Web, persistence và i18n: đường dẫn lấy từ contract independence.
+    const [web, persist] = list(contract(il, 'web-khong-goi-persistence'), 'modules').map((m) => `${BC}${stripPkg(m).replaceAll('.', '/')}/`);
+    const need = [`${web}router.py`, `${web}schemas.py`, `${web}mapper.py`, `${web}error_handler.py`, `${web}i18n/`, `${web}i18n/vi.json`, `${web}i18n/en.json`, `${persist}adapter.py`, `${persist}models.py`, `${persist}mapper.py`,
+      `${BC}domain/exceptions.py`, ...k.special.map((s) => `${BC}${s}`)];
+    const noNeed = need.filter((p) => !has(p));
+    ok(noNeed.length === 0, `AC8.1: ${k.kind} cây có web (router, schemas, mapper, error_handler, i18n/vi.json, en.json), persistence (adapter, models, mapper), domain/exceptions.py và phần đặc thù (thiếu: ${noNeed.join(', ') || 'không'})`);
+    const excMd = read(...ARCH, 'cross-cutting', 'exceptions-i18n.md');
+    ok(excMd.includes('`domain/exceptions`') && excMd.includes('`i18n/vi.json`'), 'AC8.1: exceptions-i18n.md vẫn đặt enum key ở domain/exceptions và catalog ở i18n/vi.json (chỗ đặt trong cây bám file đó)');
+    ok(tree.split('\n').filter((l) => /dịch|Accept-Language/.test(l)).length === 1 && /error_handler\.py[^\n]*(Accept-Language)/.test(tree), `AC8.1: ${k.kind} error_handler.py là dòng duy nhất trong cây nói tới dịch key theo Accept-Language`);
+
+    // Thư mục test lấy từ khối P-* của test-layout.md; mỗi thư mục có ít nhất một file test_*.py.
+    const testLayout = read(...ARCH, 'cross-cutting', 'test-layout.md');
+    const testDirs = [...new Set(block(testLayout, k.tl).split('\n').map((l) => (l.split('|')[2] ?? '').match(/^\s*`(tests\/[^`]+)`/)?.[1]).filter(Boolean))];
+    const noTestDir = testDirs.filter((d) => !has(d.endsWith('/') ? d : `${d}/`));
+    const noTestFile = testDirs.filter((d) => !nodes.some((n) => n.startsWith(d) && /\/test_\w+\.py$/.test(n)));
+    ok(testDirs.length === 6 && noTestDir.length === 0 && noTestFile.length === 0, `AC6.1: ${k.kind} cây có đủ ${testDirs.length} thư mục test của khối ${k.tl}, mỗi thư mục có test_*.py (thiếu: ${noTestDir.concat(noTestFile).join(', ') || 'không'})`);
+
+    // Khối lắp ráp: một create_app, không đụng BillingSettings (chưa chạy).
+    const wiring = block(t, `${k.up}-WIRING`);
+    const wireN = codeLines(wiring);
+    ok(wireN > 0 && wireN <= 30 && wiring.includes('def create_app') && wiring.includes('add_exception_handler(DomainError') && !/pydantic_settings|BillingSettings/.test(wiring), `AC9.1: ${k.kind} khối ${k.up}-WIRING 1–30 dòng, có create_app và handler DomainError, không dùng BillingSettings (đếm được ${wireN})`);
+
+    // Bảng "Chiều phụ thuộc": mỗi hàng một tầng; tên tầng ở ô thứ hai chỉ là tầng bên trong nó (kể cả liền kề); bootstrap lắp mọi tầng và nằm ngoài layers.
+    const deps = block(t, `${k.up}-DEPS`);
+    const cell = (m) => (deps.split('\n').find((l) => l.startsWith(`| \`${m}\` |`)) ?? '').split('|')[2] ?? '';
+    const layersIn = (m) => [...layerNames, 'bootstrap'].filter((n) => cell(m).includes(`\`${n}\``));
+    const noRow = [...layerNames, 'bootstrap'].filter((m) => cell(m) === '');
+    ok(noRow.length === 0, `AC4.1: ${k.kind} bảng Chiều phụ thuộc có hàng cho từng tầng và bootstrap (thiếu: ${noRow.join(', ') || 'không'})`);
+    layerNames.forEach((m, i) => {
+      const inner = layerNames.slice(i + 1);
+      const got = layersIn(m);
+      const right = got.every((g) => inner.includes(g)) && (inner.length === 0 ? got.length === 0 : got.includes(inner[0]));
+      ok(cell(m) !== '' && right, `AC4.1: ${k.kind} ${m} chỉ phụ thuộc tầng trong nó và gồm tầng liền kề (đang có: ${got.join(',') || 'không'}; cần ⊆ ${inner.join(',') || 'rỗng'})`);
+    });
+    ok(layerNames.every((n) => layersIn('bootstrap').includes(n)) && /ngoài[^|]*layers/.test(cell('bootstrap')), `AC4.1: ${k.kind} bootstrap lắp đủ mọi tầng và được nói là nằm ngoài contract layers`);
+    // Thư viện bị cấm: chỉ hàng của tầng là nguồn của contract mới được nói "không <lib>"; tầng không là nguồn thì phải nói là quy ước.
+    const diSources = list(contract(il, 'domain-independent'), 'source_modules').map(stripPkg);
+    const banned = (name) => list(contract(il, name), 'forbidden_modules').filter((m) => !m.startsWith('myapp.'));
+    for (const [layer, contractName] of [['domain', 'domain-independent'], ['shared', 'shared-doc-lap']]) {
+      const libs = banned(contractName);
+      const miss = libs.filter((lib) => !new RegExp(`không[^|]*${lib}`).test(cell(layer)));
+      ok(libs.length >= 2 && miss.length === 0, `AC4.3: ${k.kind} hàng ${layer} nêu không ${libs.join(', ')} theo contract ${contractName} (thiếu: ${miss.join(', ') || 'không'})`);
+    }
+    const noSource = ['application'].filter((n) => !diSources.includes(n));
+    ok(noSource.every((n) => /quy ước[^|]*(review|contract)|review[^|]*quy ước/.test(cell(n)) && banned('domain-independent').every((lib) => cell(n).includes(lib))), `AC9.2: ${k.kind} hàng application nói fastapi/sqlalchemy là quy ước giữ bằng review vì domain-independent chỉ có ${diSources.join(', ')} làm nguồn`);
+
+    // Contract import-linter: tên trong template phải đúng bộ contract của file nguồn; luật không có trong file chỉ được nói là review.
+    const names = [...il.matchAll(/^\[importlinter:contract:([\w-]+)\]/gm)].map((m) => m[1]);
+    const arch = section(t, 'Ép ranh giới');
+    const row = (n) => arch.split('\n').find((l) => l.startsWith(`| \`${n}\` |`)) ?? '';
+    const noName = names.filter((n) => row(n) === '');
+    ok(names.length === 6 && noName.length === 0, `AC9.2: ${k.kind} mục import-linter có một hàng bảng cho mỗi contract trong ${k.kind}.importlinter (đếm ${names.length}; thiếu: ${noName.join(', ') || 'không'})`);
+    const diRow = row('domain-independent');
+    const claimsApp = /`application`/.test(diRow) && !/`application`[^;|]*không phải nguồn/.test(diRow);
+    ok(diSources.every((s) => diRow.includes(`\`${s}\``)) && claimsApp === diSources.includes('application'), `AC9.2: ${k.kind} hàng domain-independent nêu đúng nguồn ${diSources.join(', ')} (application chỉ được nói là nguồn khi file có)`);
+    ok(['lint-imports', 'PYTHONUTF8=1', 'grep', 'os.environ'].every((s) => arch.includes(s)) && /\[Inference\][^\n]*(import|đồ thị)/.test(arch),
+      `AC9.2: ${k.kind} mục import-linter nêu lệnh lint-imports, PYTHONUTF8=1 và giới hạn os.environ (grep, [Inference])`);
+    ok(/application[^\n]*(fastapi|sqlalchemy)[^\n]*(review|quy ước)|(review|quy ước)[^\n]*application[^\n]*(fastapi|sqlalchemy)/.test(arch) && /đã chạy[^\n]*application[^\n]*sqlalchemy[^\n]*exit 0/i.test(arch),
+      `AC9.2: ${k.kind} nói application import fastapi/sqlalchemy chỉ giữ bằng review (contract không có) và đã chạy ca exit 0`);
+    // Nhãn: câu nói việc chưa chạy mang nhãn ngay trong câu; câu nói đã chạy nêu khung ngoài repo.
+    const lines = t.split('\n').filter((l) => !/^\|/.test(l));
+    const unrun = lines.filter((l) => /chưa chạy/i.test(l));
+    const ran = lines.filter((l) => /đã chạy/i.test(l));
+    ok(unrun.length >= 1 && unrun.every((l) => /\[(Unverified|Inference)\]/.test(l)), `AC9.1: ${k.kind} câu nói "chưa chạy" đều mang [Unverified]/[Inference] (thiếu nhãn: ${unrun.filter((l) => !/\[(Unverified|Inference)\]/.test(l)).length})`);
+    ok(ran.length >= 1 && t.includes('không đi kèm plugin') && ran.every((l) => /khung/.test(l)) && /\[Unverified\][^\n]*pydantic-settings/.test(t) && /\[Unverified\][^\n]*uvicorn/.test(t), `AC9.1: ${k.kind} câu "đã chạy" nêu khung, không đi kèm plugin; pydantic-settings và uvicorn là [Unverified]`);
+    ok(!/Testcontainers/.test(t) || lines.filter((l) => /Testcontainers/.test(l)).every((l) => /\[(Unverified|Inference)\]/.test(l)), `AC9.1: ${k.kind} câu nhắc Testcontainers (chưa chạy) mang nhãn`);
+
+    // Mục "Quy ước chung": một dòng cho mỗi file cross-cutting có phần Python; Lombok và Feign là Java nên không có.
+    const common = section(t, 'Quy ước chung áp vào cây này');
+    const CROSS = [['mapping', ['mapper.py', 'infrastructure']], ['shared-module', ['domain', 'đáy']], ['configuration', ['infrastructure/config', 'bootstrap']], ['exceptions-i18n', ['domain/exceptions', 'i18n/']], ['test-layout', ['tests/unit', 'tests/integration', 'bootstrap']]];
+    const badCross = CROSS.filter(([cf, kws]) => {
+      const l = common.split('\n').find((x) => x.includes(`](cross-cutting/${cf}.md)`));
+      return !(l && exists(...ARCH, 'cross-cutting', `${cf}.md`) && l.replace(/\]\([^)]*\)/, '').length > 60 && kws.every((kw) => l.includes(kw)));
+    });
+    ok(badCross.length === 0, `AC9.1: ${k.kind} mục "Quy ước chung áp vào cây này" có một dòng cho mỗi file cross-cutting Python, link tồn tại, nêu điều áp vào cây (lệch: ${badCross.map((c) => c[0]).join(', ') || 'không'})`);
+    ok(!/cross-cutting\/(lombok|feign-contract|README)/.test(t), `AC9.1: ${k.file} không trỏ file cross-cutting chỉ dành cho Java (lombok, feign-contract) hay README chưa có`);
+
+    // Ràng buộc của file ship: link tương đối trỏ file có thật; Related trỏ java cùng kiểu, hai template Python còn lại, python-clean và file rule.
+    const dead = [...prose.matchAll(/\]\(([^)#\s]+)(?:#[^)]*)?\)/g)].map((m) => m[1]).filter((l) => !/^https?:/.test(l) && !exists(...ARCH, l));
+    ok(dead.length === 0, `AC9.1: ${k.file} không có link tương đối chết (${dead.join(', ') || 'không'})`);
+    const related = section(t, 'Related');
+    const needRel = [k.java, k.other, 'python-hexagonal-cqrs', 'python-clean'].filter((n) => !related.includes(`](${n}.template.md)`));
+    ok(needRel.length === 0 && related.includes(`](../structure/rules/python/${k.kind}.importlinter)`), `AC9.1: ${k.file} mục Related trỏ ${k.java}, hai template Python khác và ${k.kind}.importlinter (thiếu: ${needRel.join(', ') || 'không'})`);
+    // Mỗi file rule nêu trong template phải có thật.
+    const ruleRefs = [...new Set([...t.matchAll(/\b([\w-]+\.importlinter)\b/g)].map((m) => m[1]))];
+    const noRule = ruleRefs.filter((r) => !exists(...PYR, r));
+    ok(ruleRefs.length >= 1 && noRule.length === 0, `AC9.2: ${k.file} chỉ nêu file .importlinter có thật (${ruleRefs.join(', ')}; thiếu: ${noRule.join(', ') || 'không'})`);
+    // Vai trò: một gạch đầu dòng cho mỗi tầng.
+    const roles = section(t, 'Vai trò & ranh giới');
+    const noRole = [...layerNames, 'bootstrap'].filter((n) => !roles.split('\n').some((l) => l.startsWith(`- **\`${n}\``)));
+    ok(noRole.length === 0, `AC4.1: ${k.kind} mục Vai trò có một gạch đầu dòng cho mỗi tầng (thiếu: ${noRole.join(', ') || 'không'})`);
+  }
 }

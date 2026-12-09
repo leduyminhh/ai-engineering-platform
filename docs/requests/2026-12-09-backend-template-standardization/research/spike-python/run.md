@@ -59,8 +59,45 @@ Ca `os.environ`: thêm `import os` và `os.environ.get(...)` vào một file c�
 
 Chưa chạy: `BillingSettings` và `PaymentSettings` (thiếu `pydantic-settings`), `uvicorn src.main:app` (`src/main.py` trong khung dùng SQLite, không dùng `BillingSettings`), DB server thật, ranh giới transaction ngoài một `commit` trong gateway.
 
+## Cây của `python-hexagonal-ddd.template.md` và `python-onion-ddd.template.md`
+
+Ngày chạy: 2026-12-09, cùng môi trường mục trước (`py` 3.13.14, `import-linter` 2.13, `pytest` 9.1.1, `fastapi` 0.139.2, `SQLAlchemy` 2.0.41, `pydantic` 2.13.4, `httpx` 0.28.1; không có `pydantic-settings`). Khung dựng ở thư mục tạm ngoài repo (`scratchpad/t21/hex` và `scratchpad/t21/onion`), session SQLAlchemy đồng bộ với SQLite `StaticPool`; script dựng khung (`gen_frames.py`), chạy ca vi phạm (`violate.py`) và so cây với khung (`tree-vs-frame.mjs`) không nằm trong repo nên không tái lập được từ template. Mỗi khung đúng cây của khối `HEXAGONAL-TREE`/`ONION-TREE`: 33 file (Hexagonal) và 36 file (Onion) trong cây đều có trong khung, mọi thư mục có `__init__.py`, `pyproject.toml` là khối `P-PYTEST` của `cross-cutting/test-layout.md`, `.importlinter` là `hexagonal.importlinter`/`onion.importlinter` với `myapp` đổi thành `billing`. Khung còn một file không có node trong cây là `domain/events/domain_event.py` (Onion; cây chỉ nhắc ở comment). Mã trong khung là bản đầy đủ của khối `*-WIRING` (`create_app`, router với `Depends`, service, repository SQLAlchemy, mapper `to_row`/`to_domain`, `error_handler` đọc `i18n/vi.json` và `en.json`); luồng `POST /invoices` không gọi `PaymentPort`/`PaymentGateway`, `PricingService`, `HighValueInvoiceSpec`. Mọi lệnh đặt `PYTHONUTF8=1` và `PYTHONPATH=<khung>/src`; `lint-imports` gọi qua `py -c "from importlinter.cli import lint_imports_command as m; m()" --config .importlinter`.
+
+| Lệnh | Hexagonal | Onion |
+|---|---|---|
+| `lint-imports` (khung đúng) | exit 0; `Analyzed 52 files, 59 dependencies`; `6 kept, 0 broken` | exit 0; `Analyzed 62 files, 67 dependencies`; `6 kept, 0 broken` |
+| `py -m pytest -q` (`--strict-markers`) | 10 passed | 10 passed |
+| `py -m pytest -m unit -q` | 8 passed, 2 deselected | 8 passed, 2 deselected |
+| `py -m pytest -m integration -q` | 2 passed, 8 deselected (`POST /invoices` qua `TestClient` và dòng `InvoiceRow` đã lưu; adapter lưu đọc lại đúng aggregate) | như Hexagonal |
+| `py -X utf8` compile khối ```` ```python ```` của template và mọi `.py` của khung | 1 khối + 47 file, compile ok (`settings.py` chỉ compile, `pydantic_settings` chưa cài) | 1 khối + 57 file, compile ok |
+| `grep -rnE "os\.(environ\|getenv)" src --include=*.py --exclude-dir=config` trên khung đúng | exit 1, không khớp dòng nào | exit 1, không khớp dòng nào |
+
+Ca vi phạm (thêm một dòng import vào file nêu, chạy `lint-imports`, hoàn lại). Cột "Vỡ" dùng id contract; một số ca vỡ thêm contract trùng một phần hoặc vỡ qua chuỗi import gián tiếp.
+
+| Ca | Thêm vào | Hexagonal vỡ | Onion vỡ |
+|---|---|---|---|
+| `domain` import `application` | `domain/model/invoice/invoice.py` import `billing.application` | `hexagonal-layers` | `onion-layers` |
+| `domain` import `infrastructure` | import `billing.infrastructure.outbound.persistence` | `hexagonal-layers`, `domain-independent`, `loi-khong-biet-kieu-bien`, `web-khong-goi-persistence` | như Hexagonal, `onion-layers` thay `hexagonal-layers` |
+| `domain` import `sqlalchemy` / `fastapi` | `import sqlalchemy` (và `import fastapi`) | `domain-independent` | `domain-independent` |
+| `application` import `infrastructure` | service import `billing.infrastructure.outbound.persistence` | `hexagonal-layers`, `loi-khong-biet-kieu-bien` | `onion-layers`, `loi-khong-biet-kieu-bien`, `web-khong-goi-persistence` (qua router import service) |
+| `application` import `sqlalchemy` | `import sqlalchemy` | **exit 0**, không contract nào vỡ | **exit 0** |
+| `web` import `persistence` | `web/mapper.py` import `billing.infrastructure.outbound.persistence` | `web-khong-goi-persistence` | `web-khong-goi-persistence` |
+| `pydantic_settings`/`dotenv` ngoài `config` | `application` import `pydantic_settings`; `inbound/web/schemas.py` import `dotenv`; `bootstrap/container.py` import `pydantic_settings` | `config-chi-o-config` (cả ba) | `config-chi-o-config` (cả ba) |
+| `shared` import `domain` | `shared/exception.py` import `billing.domain.model.invoice` | `hexagonal-layers`, `shared-doc-lap` | `onion-layers`, `shared-doc-lap` |
+| `shared` import `infrastructure` | import `billing.infrastructure.config` | `hexagonal-layers`, `domain-independent`, `shared-doc-lap` | như Hexagonal |
+| `shared` import `sqlalchemy` | `import sqlalchemy` | `domain-independent` (gián tiếp: `domain` import `shared`), `shared-doc-lap` | như Hexagonal |
+| `domain` import `bootstrap` | `import billing.bootstrap.container` | `hexagonal-layers`, `domain-independent`, `loi-khong-biet-kieu-bien`, `web-khong-goi-persistence` (qua `bootstrap` import `infrastructure`) | như Hexagonal |
+| `os.environ` trong `domain` | `import os` và `os.environ.get(...)` | **exit 0** (`6 kept`); `grep` ở trên khớp đúng dòng | như Hexagonal |
+| Onion: `application` import repository ở `domain` | `from billing.domain.repository import invoice_repository` | | exit 0 (đúng thiết kế) |
+
+Điều rút ra, đã ghi vào hai template: (1) `domain-independent` chỉ có `domain` làm nguồn nên `application` import `sqlalchemy`/`fastapi` không đỏ; bản template cũ nói contract chặn cả `application`, đã sửa thành "quy ước giữ bằng review"; (2) `bootstrap` không nằm trong `layers`, import vào nó chỉ bị bắt gián tiếp khi nó import `infrastructure` (`[Inference]` về trường hợp `bootstrap` không import `infrastructure`: chưa thử).
+
+Chưa chạy: `BillingSettings` (thiếu `pydantic-settings`), `uvicorn src.main:app`, session async, DB server thật, ranh giới transaction ngoài một `commit` trong adapter lưu, `HttpPaymentAdapter` với mạng thật (chỉ `httpx.MockTransport`).
+
+Đột biến trên pin (`test/content/backend-cross-cutting.pin.mjs`, bản copy ngoài repo `scratchpad/t21/mirror`, 21 ca kể cả baseline): baseline 406 pass, 0 fail; 20 đột biến đều làm pin đỏ ở assertion mới của hai template: tên contract sai (Hexagonal và Onion), bỏ nhãn `[Unverified]`, thêm dependency sai vào bảng (`application` → `infrastructure`), link chết, đổi thư mục test trong `test-layout.md`, bỏ nhãn "tuỳ chọn" của `shared`, nói `application` là nguồn của `domain-independent`, đổi `settings.py` thành `config.py`, bỏ câu "không đi kèm plugin", đổi tên contract hay bỏ `(myapp.shared)` trong file `.importlinter`, link `lombok.md`, đổi `en.json`, đổi tên file test, thêm khối `[tool.importlinter]`, bỏ link `python-clean`, câu "chưa chạy" không nhãn, nhắc request, bỏ hàng `bootstrap`, `BillingSettings` trong khối lắp ráp. Pin cũ chạy đỏ trước khi sửa hai template: 348 pass, 58 fail (29 mỗi template).
+
 ## Chưa kiểm
 
 - `[Unverified]` import-linter bản khác 2.13; project Python thật nhiều package; file `.importlinter` đặt trong `pyproject.toml`/`setup.cfg` thay vì file riêng.
 - `[Inference]` `os.environ`/`os.getenv` không bị import-linter bắt: chưa thử một file dùng `os.environ`; lệnh `grep` trong README chưa chạy trên cây thật.
-- Các đoạn mã Python khác của template (mapper, settings, error handler, pytest) chưa chạy: các mục trên chỉ chạy `lint-imports`; trừ khung của `python-clean` (mục trước), nơi mapper, error handler và pytest đã chạy, còn `pydantic-settings` thì chưa.
+- Các đoạn mã Python khác của template (mapper, settings, error handler, pytest) chưa chạy: các mục trên chỉ chạy `lint-imports`; trừ khung của `python-clean`, `python-hexagonal-ddd` và `python-onion-ddd` (các mục trên), nơi mapper, error handler và pytest đã chạy, còn `pydantic-settings` thì chưa.
