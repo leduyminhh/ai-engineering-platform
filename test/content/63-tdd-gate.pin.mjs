@@ -82,4 +82,32 @@ export default async function run({ ok, ctx }) {
       'AC4.1: kinds.md: chế độ không viết test, FE-UI = frontend-implementer → frontend-reviewer');
     ok(read('plugins', 'frontend', 'agents', 'frontend-implementer.md').includes('không cần `tdd`'), 'AC3.3: frontend-implementer.md vẫn nêu "không cần `tdd`"');
   }
+
+  // Task 7, AC1.2, AC4.2, AC4.3: sàn review, ledger, inline và thứ tự ưu tiên khi vượt 4 câu hỏi
+  {
+    const PE = ['core', 'skills', 'plan-execution', 'references'];
+    const slice = (t, from, to) => { const a = t.indexOf(from); const b = t.indexOf(to, a + from.length); return a < 0 ? '' : t.slice(a, b < 0 ? undefined : b); };
+    const loop = read(...PE, 'task-loop.md');
+    const size = read(...PE, 'task-size.md');
+    const inl = read(...PE, 'inline.md');
+    const qbs = read(...PE, 'quality-bar-setup.md');
+
+    const OLD = '`BE` có `**TDD:** có`';
+    for (const [name, text] of [['task-loop.md', loop], ['inline.md', inl], ['quality-bar-setup.md', qbs]]) {
+      ok(!text.includes(OLD), `AC4.3: ${name} không còn sàn "BE có **TDD:** có"`);
+    }
+    const sizeSec = slice(loop, '## Cỡ task và review từng task', '\n## ');
+    ok(sizeSec.includes('TDD hiệu lực `có`') && sizeSec.includes('TDD hiệu lực `không`'), 'AC4.3: task-loop.md mục Cỡ task đọc TDD hiệu lực `có`/`không`, không đọc thẳng dòng **TDD:**');
+    ok(size.includes('TDD hiệu lực'), 'AC4.3: task-size.md đọc điều kiện TDD theo TDD hiệu lực');
+    ok(inl.includes('TDD hiệu lực `có`'), 'AC4.3: inline.md: sàn và `red:` theo TDD hiệu lực `có`');
+    ok(qbs.includes('TDD hiệu lực `có`'), 'AC4.3: quality-bar-setup.md: sàn là task có TDD hiệu lực `có`');
+
+    ok(/không viết test[^\n]*frontend-test-writer|frontend-test-writer[^\n]*không viết test/.test(loop), 'AC4.2: task-loop.md nêu chế độ không viết test bỏ frontend-test-writer');
+    ok(/không viết test[^\n]*tests: <lệnh/.test(loop), 'AC4.2: task-loop.md: không viết test thì dòng ledger complete vẫn có `tests: <lệnh kiểm có sẵn> exit 0`');
+
+    const card = slice(qbs, '## Hỏi một thẻ', '## Ghi file và commit');
+    ok(/câu Kiểm thử > Q1 > câu `?Review`?/.test(card), 'AC1.2: quality-bar-setup.md: thứ tự ưu tiên câu Kiểm thử > Q1 > câu Review khi vượt 4 câu');
+    ok(count(qbs, 'Đã có file thì không hỏi') === 1 && count(qbs, 'tối đa 3 câu') === 1, 'AC1.2: quality-bar-setup.md giữ "Đã có file thì không hỏi" và "tối đa 3 câu" đúng một lần');
+    ok((qbs.match(/^## /gm) ?? []).length === 7, 'AC1.2: quality-bar-setup.md giữ 7 H2');
+  }
 }
