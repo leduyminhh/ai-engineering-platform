@@ -107,7 +107,9 @@ export default async function run({ ok, ctx }) {
 
     const card = slice(qbs, '## Hỏi một thẻ', '## Ghi file và commit');
     ok(/câu Kiểm thử > Q1 > câu `?Review`?/.test(card), 'AC1.2: quality-bar-setup.md: thứ tự ưu tiên câu Kiểm thử > Q1 > câu Review khi vượt 4 câu');
-    ok(count(qbs, 'Đã có file thì không hỏi') === 1 && count(qbs, 'tối đa 3 câu') === 1, 'AC1.2: quality-bar-setup.md giữ "Đã có file thì không hỏi" và "tối đa 3 câu" đúng một lần');
-    ok((qbs.match(/^## /gm) ?? []).length === 7, 'AC1.2: quality-bar-setup.md giữ 7 H2');
+    ok(!qbs.includes('Q1 luôn có mặt'), 'AC1.2: quality-bar-setup.md không còn "Q1 luôn có mặt" (Q1 bị bỏ sau cùng khi thiếu chỗ)');
+    ok(loop.split('\n').some((l) => l.includes('không viết test') && l.includes('cỡ nhỏ') && l.includes('tests:')), 'AC4.2: task-loop.md: plan không viết test, dòng complete cỡ nhỏ cũng có `tests:`');
+    const step4 = loop.split('\n').find((l) => l.includes('Nhận `agent_result`') || l.includes('Task TDD `có` (dòng `**TDD:**` trong brief')) ?? '';
+    ok(/Kiểm thử:/.test(step4) && /FE-INT/.test(step4), 'AC1.1: task-loop.md bước 4: brief thiếu dòng TDD thì theo `Kiểm thử:` của prompt (BE, TOOLING, FE-INT khi TDD)');
   }
 }
