@@ -30,10 +30,12 @@ Hiện thực tầng data cho component đã có, bám contract làm nguồn s�
 3. Dò codegen và thư viện data sẵn có (I2); chưa có → dừng, đề xuất, chờ người dùng chọn.
 4. Dùng type sinh từ contract; viết hook đúng tầng; nối ở container/page; đủ 4 trạng thái (I3, I4).
 5. Chạy `tsc --noEmit`, lint, build (I5); ghi lệnh + kết quả thật.
+6. Task TDD `có` (dòng `**TDD:** có` đầu brief): làm theo mục I6 của skill thay cho thứ tự ở bước 4. Dò thêm vitest hoặc jest và msw ở bước 1; thiếu thì `status: blocked` kèm `questions[]`. Tạo chữ ký rỗng, viết test hook (`renderHook`) hoặc container bằng Testing Library và msw, chạy lệnh test hẹp từ dòng `Phạm vi` `fe` của `quality-bar.md` và thấy đỏ vì assertion (không phải lỗi import hay TypeScript) rồi mới viết code cho xanh. Task `**TDD:** không` giữ nguyên bước 1–5.
 
 ## Report trả về
 
 - Trả khối `agent_result` theo contract đầu ra (`core:principles`); các ý dưới là nội dung riêng của agent này.
 - File đã thêm/sửa theo tầng; endpoint ↔ hook ↔ container.
 - Evidence theo contract đầu ra trong `core:principles`; phần không chạy được → `not_run` + `reason`.
+- Task TDD `có`: thêm `tdd: { red, green }`, `red` là lệnh + `exit_code` khác 0 + lý do đỏ đúng (`tdd.red`), `green` là cùng lệnh với `exit_code: 0` (`tdd.green`); thiếu một trong hai là đầu ra hỏng.
 - `remaining_risks`: endpoint chưa nối, trạng thái chưa có test msw, giả định về xử lý lỗi/auth.
