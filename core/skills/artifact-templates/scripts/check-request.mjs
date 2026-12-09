@@ -177,8 +177,8 @@ export function inProgressMergedInto({ designPath, git = defaultGit }) {
 // Loại task của plan.md; workflow vòng task dùng kind để chọn agent/skill (xem **Kind:** trong plan template).
 export const TASK_KINDS = ['BE', 'FE-UI', 'FE-INT', 'E2E', 'DB', 'CT', 'DOCS', 'TOOLING'];
 
-// TDD `có` chỉ cho kind có test đỏ-vì-hành-vi: FE-UI đỏ do thiếu import component, trái engineering-tdd.
-export const TDD_ALLOWED_KINDS = ['BE', 'TOOLING'];
+// TDD `có` chỉ cho kind có test đỏ-vì-hành-vi: FE-UI đỏ do thiếu import component, trái engineering-tdd. FE-INT (hook, nối data) đỏ bằng assertion.
+export const TDD_ALLOWED_KINDS = ['BE', 'TOOLING', 'FE-INT'];
 
 // Giá trị sau `**TDD:**`: `có` | `không — <lý do>`; trả { error } khi sai định dạng.
 export function parseTddLine(line) {

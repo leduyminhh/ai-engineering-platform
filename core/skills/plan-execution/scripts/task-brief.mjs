@@ -28,7 +28,25 @@ export function extractTask(planText, n) {
 }
 
 // Không import check-request.mjs vì khác skill; test 33-request-parts chạy chung bộ vector để hai bên không lệch.
-const TDD_KINDS = ['BE', 'TOOLING'];
+const TDD_KINDS = ['BE', 'TOOLING', 'FE-INT'];
+const MODE_TDD = 'TDD';
+const MODE_NO_TEST = 'không viết test';
+
+// Gate Kiểm thử của plan: dòng **Kiểm thử:** đầu tiên ngoài khối code và trước `### Task` đầu tiên; giá trị lạ hoặc thiếu lý do coi như vắng (check-request báo W30).
+export function testMode(planText) {
+  let fenced = false;
+  for (const l of planText.replace(/^﻿/, '').split(/\r?\n/)) {
+    if (/^\s*(```|~~~)/.test(l)) { fenced = !fenced; continue; }
+    if (fenced) continue;
+    if (/^###\s+Task\s+\d+\b/.test(l)) return undefined;
+    const m = l.match(/^\*\*Kiểm thử:\*\*\s*(.*)$/);
+    if (!m) continue;
+    const v = m[1].trim();
+    if (v === MODE_TDD) return MODE_TDD;
+    return /^không viết test\s*—\s*\S/.test(v) ? MODE_NO_TEST : undefined;
+  }
+  return undefined;
+}
 
 // Dòng **Kind:** / **TDD:** đầu tiên ngoài khối code (khớp cách check-request đọc plan).
 export function taskField(taskText, name) {
@@ -41,28 +59,32 @@ export function taskField(taskText, name) {
   return undefined;
 }
 
-// TDD hiệu lực của task: giá trị plan ghi nếu hợp lệ với kind, ngược lại mặc định theo kind (BE = có, còn lại = không).
-export function effectiveTdd(taskText) {
+// TDD hiệu lực của task. Header `không viết test` thắng mọi dòng task; còn lại dòng plan ghi thắng nếu hợp lệ với kind, ngược lại mặc định:
+// header TDD → kind logic (TDD_KINDS) = có; header vắng → chỉ BE = có.
+export function effectiveTdd(taskText, mode) {
+  if (mode === MODE_NO_TEST) return { value: 'không', defaulted: true, mode };
   const kind = taskField(taskText, 'Kind');
   const raw = taskField(taskText, 'TDD');
   const m = raw?.match(/^(có|không(?:\s*—\s*(\S.*))?)$/);
   if (m && (m[1] === 'có' ? TDD_KINDS.includes(kind) : m[2] !== undefined)) {
     return m[1] === 'có' ? { value: 'có', defaulted: false } : { value: 'không', reason: m[2].trim(), defaulted: false };
   }
-  return { value: kind === 'BE' ? 'có' : 'không', defaulted: true };
+  const logic = mode === MODE_TDD ? TDD_KINDS.includes(kind) : kind === 'BE';
+  return { value: logic ? 'có' : 'không', defaulted: true, mode };
 }
 
 // Brief luôn có đúng một dòng TDD hiệu lực: dòng hợp lệ giữ tại chỗ; thiếu hoặc sai thì bỏ dòng sai và chèn mặc định
 // ngay sau heading, để implementer không đọc phải dòng mâu thuẫn (W21 vẫn báo lỗi ở plan.md).
-function withTddLine(taskText) {
-  const eff = effectiveTdd(taskText);
+function withTddLine(taskText, mode) {
+  const eff = effectiveTdd(taskText, mode);
   if (!eff.defaulted) return taskText;
   let fenced = false;
   const [heading, ...rest] = taskText.split('\n').filter((l) => {
     if (/^\s*(```|~~~)/.test(l)) fenced = !fenced;
     return fenced || !l.startsWith('**TDD:**');
   });
-  return [heading, `**TDD:** ${eff.value} (mặc định theo kind)`, ...rest].join('\n');
+  const gate = mode === MODE_NO_TEST ? [`**Kiểm thử:** ${MODE_NO_TEST}`] : [];
+  return [heading, ...gate, `**TDD:** ${eff.value} ${mode ? '(theo gate Kiểm thử)' : '(mặc định theo kind)'}`, ...rest].join('\n');
 }
 
 // Tóm tắt rule 8 và git-workflow cho worker: brief là thứ duy nhất subagent đọc chắc chắn, nên rule phải nằm trong đó.
@@ -87,7 +109,8 @@ export function main(argv, deps) {
   }
   let planPath = planFile;
   try { if (fs.statSync(planFile).isDirectory()) planPath = path.join(planFile, 'plan.md'); } catch { /* readFileSync bên dưới báo lỗi */ }
-  const task = extractTask(fs.readFileSync(planPath, 'utf8'), n);
+  const planText = fs.readFileSync(planPath, 'utf8');
+  const task = extractTask(planText, n);
   if (task === null) {
     console.error(`Không có "### Task ${n}" trong ${planFile}`);
     return 1;
@@ -95,7 +118,7 @@ export function main(argv, deps) {
   const dir = outDir ?? resolveWorkspace(planFile, deps).dir;
   fs.mkdirSync(dir, { recursive: true });
   const out = path.join(dir, `task-${n}-brief.md`);
-  fs.writeFileSync(out, `${withTddLine(task)}\n${WORKER_RULES}`);
+  fs.writeFileSync(out, `${withTddLine(task, testMode(planText))}\n${WORKER_RULES}`);
   console.log(out);
   return 0;
 }
