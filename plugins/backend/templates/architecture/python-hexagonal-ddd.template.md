@@ -2,7 +2,7 @@
 
 ## Summary
 
-Blueprint **cấu trúc** cho một Bounded Context viết bằng Python theo kiến trúc **Hexagonal (Ports & Adapters) + DDD**, tổ chức thành một package `src/<bc>/` gồm ba tầng `domain` → `application` → `infrastructure`, cộng `bootstrap` lắp ráp và `shared` tuỳ chọn ở đáy; ranh giới ép bằng **import-linter (contract khai báo trong file `.importlinter`, mẫu `hexagonal.importlinter`) + `typing.Protocol`** — Python không có compiler cô lập như module Maven, nên ràng buộc là **fail build ở CI** thay cho lỗi biên dịch. File mô tả cây thư mục (gồm `shared`, `config`, catalog `i18n` và thư mục `tests`), vai trò & ranh giới từng package, chiều phụ thuộc, luồng một use case, quy tắc mapping và quy ước đặt tên. Cây thư mục **minh hoạ bằng domain `billing`** (aggregate `Invoice`) cho dễ hình dung — thay bằng domain thật theo bảng đối chiếu ở [Context](#context). **Không chứa code skeleton** — chỉ là blueprint cấu trúc để scaffold; code nghiệp vụ viết theo blueprint này.
+Blueprint **cấu trúc** cho một Bounded Context viết bằng Python theo kiến trúc **Hexagonal (Ports & Adapters) + DDD**, tổ chức thành một package `src/<bc>/` gồm ba tầng `domain` → `application` → `infrastructure`, cộng `bootstrap` lắp ráp và `shared` tuỳ chọn ở đáy; ranh giới ép bằng **import-linter (contract khai báo trong file `.importlinter`, mẫu `hexagonal.importlinter`) + `typing.Protocol`** — Python không có compiler cô lập như module Maven, nên ràng buộc là **fail build ở CI** thay cho lỗi biên dịch. File mô tả cây thư mục (gồm `shared`, `config`, catalog `i18n` và thư mục `tests`), vai trò & ranh giới từng package, chiều phụ thuộc, luồng một use case, quy tắc mapping và quy ước đặt tên. Cây thư mục **minh hoạ bằng domain `billing`** (aggregate `Invoice`) cho dễ hình dung — thay bằng domain thật theo bảng đối chiếu ở [Context](#context). **Không chứa code nghiệp vụ** — chỉ là blueprint cấu trúc kèm một khối lắp ráp mẫu để scaffold; code nghiệp vụ viết theo blueprint này.
 
 ## Context
 
@@ -179,7 +179,7 @@ def create_app(session_factory: Callable[[], Session]) -> FastAPI:
     return app
 ```
 
-Đã chạy một lần trên một khung tối thiểu dựng riêng, không đi kèm plugin nên người đọc không tái lập được từ template (FastAPI `TestClient`, SQLAlchemy với SQLite trong bộ nhớ, session đồng bộ): `POST /invoices` trả response và dòng được lưu; `DomainError` ra `409` với câu `vi` hoặc `en` theo `Accept-Language`; luồng của khung không gọi `PaymentPort` (`HttpPaymentAdapter` chỉ có unit test bằng `httpx.MockTransport`). `[Unverified]` Chưa chạy `BillingSettings` (máy thử không có `pydantic-settings`), session async, `session_factory` thật trỏ DB server, ranh giới transaction và `uvicorn src.main:app`.
+Đã chạy một lần trên một khung tối thiểu dựng riêng, không đi kèm plugin nên người đọc không tái lập được từ template (FastAPI `TestClient`, SQLAlchemy với SQLite trong bộ nhớ, session đồng bộ): `POST /invoices` trả response và dòng được lưu; `DomainError` ra `409` với câu `vi` hoặc `en` theo `Accept-Language`; luồng của khung không gọi `PaymentPort` (`HttpPaymentAdapter` chỉ có unit test bằng `httpx.MockTransport`). Khối lắp ráp trên bỏ `PaymentPort` cho gọn; project có thanh toán thêm tham số `HttpPaymentAdapter` vào `IssueInvoiceService` và container nối nó như các adapter khác. `[Unverified]` Chưa chạy `BillingSettings` (máy thử không có `pydantic-settings`), session async, `session_factory` thật trỏ DB server, ranh giới transaction và `uvicorn src.main:app`.
 
 ### Ép ranh giới bằng import-linter
 
