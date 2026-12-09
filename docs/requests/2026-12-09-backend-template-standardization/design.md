@@ -24,8 +24,8 @@ Hiện trạng đọc từ code (2026-12-09, master `f6e36ff8`):
 | 1 | Cây Java có `InvoiceEntityMapper`/`InvoiceDtoMapper` (MapStruct) và "Quy tắc mapper" (`ARD.md:161-164`); Python dùng module hàm `mapper.py` | Không có khuôn mã nào cho MapStruct hay class mapper Java thuần; chỉ có lời mô tả |
 | 2 | Mỗi template có cây riêng; `ARD.md:155-159` chỉ chuẩn hoá thư mục persistence | Không có bảng "loại file → thư mục" chung; Onion để web trong `infrastructure/in/web`, Hexagonal/CQRS ở `webapi` |
 | 3 | `lombok` chỉ xuất hiện ở overlay eGov (`java-hexagonal-ddd.template.md:213,226-230`) | Bản generic không nói; không có chính sách theo tầng, không có rule |
-| 4 | `common-web`/`common-core` tuỳ chọn ở mức nhiều service (`ARD.md:174-175`) | Trong một Bounded Context không có chỗ đặt hằng số, util tĩnh, base exception |
-| 5 | `<bc>-api-contract` chứa DTO + `@HttpExchange`; ghi chú Feign bảo trì (`ARD.md:192`); `PaymentClient` ở `infrastructure/out/payment` | Không có module Feign để provider publish cho consumer |
+| 4 | `common-web`/`common-core` tuỳ chọn ở mức nhiều service (`ARD.md:187-188`) | Trong một Bounded Context không có chỗ đặt hằng số, util tĩnh, base exception |
+| 5 | `<bc>-api-contract` chứa DTO + `@HttpExchange`; ghi chú Feign bảo trì (`ARD.md:205`); `PaymentClient` ở `infrastructure/out/payment` | Không có module Feign để provider publish cho consumer |
 | 6 | Cây có `src/test/...` rải rác; bảng test chung (`ARD.md:69-73`) | Không có bảng "loại test → module/thư mục → hậu tố → lệnh chạy" cho từng structure |
 | 7 | Chỉ nhắc `application.yml` ở `bootstrap` | Không có quy ước lớp `*Properties`, không rule chặn `@Value`/`Environment`/`System.getenv` |
 | 8 | Có `exception/InvoiceNotDraftException.java` và `ApiExceptionHandler` | Không có key ngôn ngữ, không bundle message, không locale mặc định |
@@ -33,7 +33,7 @@ Hiện trạng đọc từ code (2026-12-09, master `f6e36ff8`):
 
 Thêm hai điều ràng buộc cách làm:
 - Nhánh `claude/be-placement-gate-b3d69d` (request `2026-12-09-backend-placement-gate`, đã merge vào master `e7191072`) đã sửa ba file ArchUnit, ba file `.importlinter`, `structure-tool.mjs` (thêm `check-placement`), `ARD.md` mục 5 và mục 9, hai template Java và `plugins/backend/.manifest.json`. Nó định nghĩa mapper là J1 (MapStruct), J2 (class viết tay), P1 (module hàm Python) và kiểu biên. Request này **dựa vào** các định nghĩa đó, không định nghĩa lại.
-- Mâu thuẫn tài liệu còn lại từ request trước: `ARD.md` mục 8 viết rằng `backend-init` sinh example chạy được, còn `backend-init/SKILL.md:15-16,61,78` chỉ dựng khung và cấm code nghiệp vụ.
+- Mâu thuẫn tài liệu còn lại từ request trước: `ARD.md` mục 8 viết rằng `backend-init` sinh example chạy được, còn `backend-init/SKILL.md:14-16,58-65,77,82` chỉ dựng khung và cấm code nghiệp vụ.
 
 ## Quyết định đã chốt
 Người dùng trả lời thẻ làm rõ ngày 2026-12-09:
@@ -153,7 +153,7 @@ Tám file dưới `plugins/backend/templates/architecture/cross-cutting/`, mỗi
 | `python-clean` (mới) | Cây `src/<bc>/{entity,usecase,adapter,framework}`; `clean.importlinter` |
 
 ### `structure-tool.mjs` và schema
-`ARCHS` thêm `hexagonal-cqrs`, `clean`; `hexagonal-clean-cqrs` là alias có cảnh báo. `ROOT_LAYERS.clean = ['entity','usecase','adapter','framework']`, `ROOT_LAYERS['hexagonal-cqrs']` như hexagonal. `structure-schema.md` cập nhật bảng `arch`. Lệnh `check-tests` (AC6.4) thêm cuối, dùng cùng đọc `structure.json`. Trang `editor.template.html` nhúng các hàm cây bằng `toString()`: hàm nào sửa trong khối đó phải giữ tự chứa (`structure-tool.mjs:9`).
+`ARCHS` thêm `hexagonal-cqrs`, `clean`; `hexagonal-clean-cqrs` là alias có cảnh báo. `ROOT_LAYERS.clean = ['entity','usecase','adapter','framework']`, `ROOT_LAYERS['hexagonal-cqrs']` như hexagonal. `structure-schema.md` cập nhật bảng `arch`. Lệnh `check-tests` (AC6.4) thêm cuối, dùng cùng đọc `structure.json`. Trang `editor.template.html` nhúng các hàm cây bằng `toString()`: hàm nào sửa trong khối đó phải giữ tự chứa (`structure-tool.mjs:10`).
 
 ### Rule
 - Java: `CleanArchitectureTest.java` (mới), `CrossCuttingArchitectureTest.java` (mới, dùng cho cả 4); các test dùng `allowEmptyShould(true)` cho rule có thể rỗng trên khung (đã chốt ở request trước). README rule cập nhật bảng ánh xạ kiến trúc → file.
