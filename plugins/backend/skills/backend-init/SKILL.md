@@ -6,7 +6,7 @@ title: "Backend Init — Khởi tạo cấu trúc backend project"
 runsIn: plan
 invoke: once
 disable-model-invocation: true
-sharedAssets: templates/structure
+sharedAssets: templates/architecture, templates/structure
 ---
 
 # Backend Init — Khởi tạo cấu trúc backend project
@@ -41,14 +41,17 @@ có thì giữ nguyên.
   tài liệu nền và HỎI người dùng trước khi mô tả layout `src/`.
 - Điền `project-knowledge/*` bằng PROSE theo lựa chọn: `architecture.md` + `source-structure.md`
   mô tả phân tầng đã chọn và Dependency Rule (tầng trên gọi tầng dưới; domain không biết hạ
-  tầng); `code-convention.md`, `tech-stack.yml` theo stack. KHÔNG copy skeleton code.
+  tầng); `code-convention.md`, `tech-stack.yml` theo stack. KHÔNG copy code mẫu.
 - Ghi ADR cho quyết định lớn (stack, kiến trúc) vào `docs/decisions/`.
 
 ### 2b. Chốt cấu trúc và dựng khung
-Chi tiết từng bước: `references/new-project-structure.md`; công cụ và schema ở `structure/` cạnh
-file này (sharedAssets `templates/structure`). Với stack Java/Python đã chọn kiến trúc:
-- Dựng bản nháp cây thư mục từ template kiến trúc, mở trang chỉnh sửa (`render`) cho người dùng
-  sửa, `check-structure`, rồi DỪNG chờ người dùng xác nhận trong chat.
+Chi tiết từng bước: `references/new-project-structure.md`; công cụ và schema ở `structure/`,
+template kiến trúc ở `architecture/`, cùng cấp với file này (sharedAssets). Với stack Java/Python
+đã chọn kiến trúc:
+- Hỏi `basePackage` nếu chưa có; dựng bản nháp cây thư mục từ template kiến trúc, mở trang chỉnh
+  sửa (`render`) cho người dùng sửa, `check-structure`, rồi DỪNG chờ người dùng xác nhận trong
+  chat. Kiểu layered không có template và không có rule: dựng cây từ lựa chọn của người dùng,
+  bỏ qua chép rule và ghi `not_run` kèm lý do.
 - Ghi `project-knowledge/structure.json`, dựng thư mục theo cây (kèm `package-info.java`,
   `__init__.py` hoặc `.gitkeep`; node `kind: module` của Java có `pom.xml` con tối giản).
 - Chép rule ArchUnit/import-linter từ `structure/rules/` (thay `basePackage`), chạy test kiến
@@ -72,7 +75,7 @@ Không ghi đè file có sẵn; không sinh code nghiệp vụ. Stack "Khác": b
 ## Ranh giới an toàn
 
 - Cấu trúc đã tồn tại → KHÔNG ghi đè, báo lại; khi copy `templates/` chỉ thêm file chưa có.
-- KHÔNG sinh code nghiệp vụ (class, controller, entity, cấu hình framework); cho phép khung
+- KHÔNG sinh code nghiệp vụ (aggregate, use case, entity, controller nghiệp vụ); cho phép khung
   thư mục, file đánh dấu package, `pom.xml` con tối giản và test kiến trúc.
 - Con người chốt phương án và duyệt diff trước merge/push (protected branch: mỗi commit).
 
