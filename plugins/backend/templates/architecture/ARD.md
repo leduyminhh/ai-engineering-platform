@@ -163,6 +163,19 @@ adapter đó** + một **interface MapStruct RIÊNG** (`@Mapper(componentModel =
 tay inline trong adapter, KHÔNG gom mapper dùng chung (ngoại lệ: ACL map tay để dịch ngữ nghĩa). Bản
 Python cùng kiến trúc: mapper là **module hàm thuần** (không MapStruct) — xem file `python-*`.
 
+**Định nghĩa mapper và kiểu biên** (nguồn duy nhất; skill chỉ trỏ về đây):
+- *Mapper* là một trong ba dạng: **J1** interface hoặc abstract class có `@org.mapstruct.Mapper`; **J2** class viết tay tên `*Mapper` (ACL ở adapter ra, `RowMapper` phía đọc CQRS); **P1** module Python `mapper.py` gồm hàm thuần (`to_command`, `to_response`, `to_row`, `to_domain`) đặt cạnh adapter.
+- *Kiểu biên* là kiểu ở `..webapi..dto..` và `..contract.dto..` (request/response), và kiểu ở `..infrastructure..entity..` (JPA entity); Onion dùng `..infrastructure.web..dto..`. Python: schema Pydantic (`schemas.py`) và row SQLAlchemy. `dto`/`entity` của `domain`/`application` không tính.
+- *Logic chuyển đổi nằm ngoài mapper* khi một lớp không phải mapper khởi tạo kiểu biên (`new XResponse(...)`, `new XEntity(...)`), hoặc (Python) `application`/`domain` import kiểu biên.
+
+| Được | Không được |
+|---|---|
+| Mapper dịch field sang field, đổi kiểu dữ liệu | Mapper phụ thuộc port ra, repository, service |
+| Adapter gọi mapper để dựng kiểu biên | Controller hoặc service tự `new XResponse(...)`, dựng `Map` trả ra |
+| ACL map tay ở adapter ra (ngoại lệ có chủ ý) | Mapper chứa quy tắc nghiệp vụ |
+
+> [Inference] Rule Java M1 `kieuBienChiKhoiTaoTuMapper` là heuristic: chỉ thấy việc **khởi tạo** kiểu biên. Setter hàng loạt ngoài mapper hay `Map` dựng tay không bị bắt; phần này do review Trục 2 soát. M1 miễn lớp tên `*Mapper`/`*MapperImpl`, gói `..advice..` và `..read..` (cùng gói `mapper`, `dto`, `entity` là nơi được phép khởi tạo); đã chạy `mvn test` thật (ArchUnit 1.3.0) trên fixture Hexagonal có `*MapperImpl` do MapStruct sinh, và trên fixture CQRS, Onion; chưa chạy trên một project Spring thật [Unverified]. Rule Java M3 là `mapperChiDichDuLieu`. Python không có M1; chỉ có P-M1 (`loi-khong-biet-kieu-bien`) và M2 (`web-khong-goi-persistence`), chưa chạy `lint-imports` thật [Unverified].
+
 ## 6. Hệ nhiều service — contract · shared · ACL
 
 ```
@@ -228,6 +241,7 @@ Dán vào mô tả review. **Một mục fail nghĩa là ranh giới kiến trú
 - [ ] Mũi tên phụ thuộc luôn hướng vào trong — không vòng trong nào biết tên class ở vòng ngoài?
 - [ ] Repository/gateway là **interface** ở tầng trong, hiện thực (`@Repository`/`@Component`) ở tầng ngoài?
 - [ ] Đổi một adapter (DB, mail, HTTP client) có buộc sửa file trong `domain` không? → phải là **không**.
+- [ ] Chuyển đổi DTO/entity/domain chỉ nằm trong mapper, và file mới nằm ở package đã khai trong `structure.json`? → phải là **có**.
 
 **DDD**
 
@@ -311,6 +325,41 @@ Hợp đồng sinh (mọi stack + mọi kiến trúc):
 - **Đánh dấu rõ là EXAMPLE** (comment đầu file hoặc tên module ví dụ) để dễ thay bằng nghiệp vụ thật.
 
 Đây là bản minh hoạ *structure*, KHÔNG phải nghiệp vụ thật của dự án — bổ sung/thay ở giai đoạn implement.
+
+## 9. Đặt file và tạo package
+
+Blueprint quyết định file thuộc tầng nào và vai trò gì; `structure.json` là sổ cái package của từng project; `check-placement` đối chiếu file thật với sổ cái đó. Skill chỉ trỏ về mục này.
+
+**Thuật toán (AI làm theo):**
+
+1. Xác định **tầng** và **vai trò** của file từ cây thư mục của template `<stack>-<kiểu>` và quy ước folder ở mục 5.
+2. Tìm node đích trong `structure.json` khớp tầng và vai trò (thêm gói aggregate/tài nguyên nếu tầng đó chia theo aggregate). Có node → thêm file vào đó, không tạo package.
+3. Chỉ tạo package mới khi khớp đúng một trong bốn nhãn dưới đây, và thêm node kèm `role` vào `structure.json` trong cùng commit (`check-placement --since` cảnh báo node mới thiếu `role`):
+   - **N1** aggregate/tài nguyên mới ở tầng chia theo aggregate (ví dụ `domain/model/<aggregate>`, `webapi/<tài-nguyên>`). Tầng chia theo vai trò thì không tạo gói theo aggregate.
+   - **N2** vai trò mới mà blueprint đã đặt tên thư mục (ví dụ `mapper/` cạnh adapter, mục 5). Lấy tên từ blueprint.
+   - **N3** tách vì lớn: chỉ khi project khai `limits.maxFilesPerPackage`, gói vượt ngưỡng và có hai nhóm file khác lý do thay đổi. Mức cảnh báo, người quyết.
+   - **N4** tầng gốc hoặc module Maven mới: AI không tự tạo; đổi Dependency Rule cần ADR và người chốt.
+4. Không khớp nhãn nào: thêm vào gói sẵn có gần nhất theo vai trò. Quy tắc nghiệp vụ không đặt vào `shared`/`common`.
+5. Cần package mới mà agent chạy chế độ nhúng (không hỏi được): trả `status: blocked` kèm `questions[]`, không tự tạo.
+
+**Gate kiểm vị trí và kiến trúc:**
+
+| Gate | Chạy khi | Mức | Chứng minh | Không chứng minh |
+|---|---|---|---|---|
+| G-A `check-placement` | cuối mỗi task BE; reviewer chạy lại; CI | cứng | file mới nằm ở package đã khai; hậu tố nhận diện nằm trong `holds` của node | lớp đúng nghiệp vụ; logic đặt đúng tầng |
+| G-B ArchUnit / import-linter | cùng lúc G-A; migrate G4; CI | cứng | hướng phụ thuộc; M1–M3 (Python: P-M1, M2) | file nằm đúng package con; chuyển đổi inline không khởi tạo kiểu biên |
+| G-C diff `structure.json` | người duyệt diff cả nhánh | cứng (người duyệt) | package mới có chủ ý, có `role` | tên package hợp lý hay chưa |
+| G-D review Trục 2 | review từng task và review cuối | mềm: proven → `major`, suspected → `minor` | chuyển đổi ngoài mapper mà M1 không thấy; logic nghiệp vụ trong controller | tính tuyệt đối |
+| G-E quét toàn cây trong CI project đích | mỗi PR của project đích | cứng, khi project bật | trạng thái cả cây | repo aip không chạy (CI của aip không có JDK/Python) |
+
+```bash
+node tools/structure-tool.mjs check-placement project-knowledge/structure.json --root . --since <base>   # G-A, <base> là ref trước task
+node tools/structure-tool.mjs check-placement project-knowledge/structure.json --root .                 # G-A toàn cây (CI)
+mvn test -Dtest='*ArchitectureTest'                                                                     # G-B Java
+lint-imports                                                                                            # G-B Python
+```
+
+Không có gate kỹ thuật nào chặn ở thời điểm AI ghi file; mọi gate trên chạy sau khi file đã ghi. [Inference] Vòng task dùng exit code để không chấp nhận task khi lệnh đỏ, nhưng agent vẫn có thể bỏ qua lệnh.
 
 ---
 
