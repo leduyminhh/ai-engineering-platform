@@ -140,6 +140,32 @@ export default async function run({ ok, ctx }) {
     ok(idleRes?.ok === true && idleRes.next === 'verify' && idleRes.verified === svcBase && idleRes.hash === svcBase,
       'AC5.2: nhánh part tồn tại nhưng đầu nhánh bằng --base → next verify, verified là hash đó');
 
+    // worker để thay đổi chưa commit trong worktree của nhánh part: không phải "chỉ kiểm chứng"
+    const dirt = svcDesign('dirt');
+    git(svc, ['branch', 'worktree-dirt-p02']);
+    const wt = path.join(tmp, 'svc-wt');
+    git(svc, ['worktree', 'add', '-q', wt, 'worktree-dirt-p02']);
+    ok(!('uncommitted' in (cli(['consume', dirt, '02-b', report, '--base', svcBase]).json ?? {})) && cli(['consume', dirt, '02-b', report, '--base', svcBase]).json?.next === 'verify',
+      'AC5.2: worktree của nhánh part sạch → vẫn verify, không có khoá uncommitted');
+    fs.writeFileSync(path.join(wt, 'src', 'b.mjs'), 'export const b = 2;\n');
+    const dirty = cli(['consume', dirt, '02-b', report, '--base', svcBase]).json;
+    ok(dirty?.ok === true && dirty.next === 'merge' && dirty.uncommitted === true && !('verified' in dirty) && dirty.hash === svcBase,
+      'AC5.2: nhánh part bằng --base nhưng worktree có file chưa commit trong Files → next merge, uncommitted true, không verified');
+    fs.writeFileSync(path.join(wt, 'src', 'stray.mjs'), 'export const s = 1;\n');
+    const dirtyOut = cli(['consume', dirt, '02-b', report, '--base', svcBase]).json;
+    ok(dirtyOut?.ok === false && dirtyOut.next === 'retry' && dirtyOut.uncommitted === true && dirtyOut.out_of_scope.includes('src/stray.mjs'),
+      'AC5.2: file chưa commit ngoài Files → retry, out_of_scope nêu file đó');
+
+    // part commit thẳng lên nhánh gốc (không có nhánh part): thay đổi chưa commit ở checkout đang dùng
+    const seq = init('seq');
+    const seqBase = commit(seq, 'src/base.mjs', 'export {};\n');
+    const seqDesign = request(api, ['Part', 'Repo', 'Phụ thuộc', 'Song song', 'Trạng thái', 'Chạy'],
+      [['02-b', '../seq', '—', '—', 'đang làm', 'inline']], [['02-b', ['src/b.mjs']]], 'seq');
+    fs.writeFileSync(path.join(seq, 'src', 'b.mjs'), 'export const b = 3;\n');
+    const seqRes = cli(['consume', seqDesign, '02-b', report, '--base', seqBase]).json;
+    ok(seqRes?.ok === true && seqRes.next === 'merge' && seqRes.uncommitted === true && !('verified' in seqRes),
+      'AC5.2: không có nhánh part, HEAD bằng --base nhưng file chưa commit trong Files → next merge, uncommitted true');
+
     // bảng bốn cột: consume mang hash và verified như nhau
     const four2 = cli(['consume', four, '01-a', report, '--base', apiHead]).json;
     ok(four2?.next === 'verify' && four2.verified === apiHead && four2.hash === apiHead, 'AC5.2: bảng bốn cột không commit cũng verify bằng HEAD của repo chứa design.md');
