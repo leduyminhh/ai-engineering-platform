@@ -71,7 +71,7 @@ public interface BillingFeignClient {
 
 Giá trị đến từ lớp `*Properties` của consumer (record `@Validated`; khuôn ở `configuration.md`), không hardcode. Spike chỉ dùng placeholder `${billing.client.url:…}` trong annotation và đặt khoá bằng `@DynamicPropertySource`; chưa dùng lớp `*Properties`.
 
-- `[Inference]` `BillingClientProperties` ở `infrastructure.config` của consumer khai prefix `billing.client` (url, timeout) để kiểm giá trị lúc khởi động; placeholder trong annotation đọc cùng khoá.
+- `[Inference]` `BillingClientProperties` ở `infrastructure.config` của consumer khai prefix `app.billing.client` (url, timeout) theo quy ước `app.<nhóm>.<khoá>` của `configuration.md`, để kiểm giá trị lúc khởi động; placeholder trong annotation đọc cùng khoá (`${app.billing.client.url}`). Spike dùng khoá `billing.client.url` không có tiền tố `app.`.
 - Mặc định `localhost` trong placeholder là của spike cho tiện test; `[Inference]` consumer thật nên bỏ mặc định để thiếu cấu hình thì lỗi sớm.
 - `[Unverified]` Timeout: spike chưa chạy; cách áp giá trị timeout vào client chưa thử.
 

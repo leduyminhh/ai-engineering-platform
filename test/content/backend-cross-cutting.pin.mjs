@@ -118,4 +118,69 @@ export default async function run({ ok, ctx }) {
       ok(n > 0 && n <= 30, `AC5.2: khối ${id} có 1–30 dòng không rỗng (đếm được ${n})`);
     }
   }
+
+  const configPath = [...CC, 'configuration.md'];
+  ok(exists(...configPath), 'AC7.1: cross-cutting/configuration.md tồn tại');
+  if (exists(...configPath)) {
+    const cfg = read(...configPath);
+    for (const id of ['PROPS', 'PLACE', 'YML', 'ENV', 'PY-SETTINGS']) {
+      const n = codeLines(block(cfg, id));
+      ok(n > 0 && n <= 30, `AC7.1: khối ${id} có 1–30 dòng không rỗng (đếm được ${n})`);
+    }
+    const props = block(cfg, 'PROPS');
+    ok(props.includes('@Validated') && /\brecord\b/.test(props) && /@ConfigurationProperties\("app\.[a-z0-9-]+(\.[a-z0-9-]+)*"\)/.test(props),
+      'AC7.1: PROPS là record @Validated @ConfigurationProperties với prefix app.<nhóm>');
+    ok(cfg.includes('app.<nhóm>.<khoá>') && cfg.includes('backend-migrate-vault-consul'), 'AC7.1: nêu tiền tố app.<nhóm>.<khoá> khớp backend-migrate-vault-consul');
+    ok(/Lõi[^\n]*không đọc cấu hình/.test(cfg), 'AC7.1: nêu lõi không đọc cấu hình');
+    const place = block(cfg, 'PLACE');
+    ok(['onion-ddd', 'hexagonal-ddd', 'hexagonal-cqrs', 'clean'].every((a) => place.split('\n').some((l) => l.startsWith(`| \`${a}\` |`) && l.includes('config'))),
+      'AC7.1: bảng chỗ đặt có đủ bốn kiến trúc, mỗi hàng nêu gói config');
+    const yml = block(cfg, 'YML');
+    ok(/^app:/m.test(yml) && /\$\{[A-Z][A-Z0-9_]*:[^}]*\}/.test(yml), 'AC7.1: application.yml mẫu dưới app: dùng ${ENV_NAME:giá-trị-mặc-định}');
+    const env = block(cfg, 'ENV').split('\n').filter((l) => l.trim() !== '' && !l.startsWith('```') && !l.startsWith('#'));
+    ok(env.length > 0 && env.every((l) => /^[A-Z][A-Z0-9_]*=/.test(l)), 'AC7.1: .env.example chỉ gồm dòng TÊN_BIẾN=giá-trị');
+    ok(cfg.includes('.env.example') && /\.env[^\n]*\.gitignore|\.gitignore[^\n]*\.env/.test(cfg), 'AC7.1: .env.example được commit, .env nằm trong .gitignore');
+    const py = block(cfg, 'PY-SETTINGS');
+    ok(py.includes('BaseSettings') && py.includes('pydantic_settings') && py.includes('env_prefix'), 'AC7.1: PY-SETTINGS dùng BaseSettings từ pydantic_settings với env_prefix');
+    ok(['valueChiTrongGoiConfig', 'environmentChiTrongGoiConfig', 'getenvChiTrongGoiConfig'].every((r) => cfg.includes(r)), 'AC7.2: nêu ba rule config của ArchUnit');
+    ok(/\[Inference\][^\n]*constructor[^\n]*(không bắt|chỉ xét field)/.test(cfg), 'AC7.2: giới hạn @Value trên tham số constructor có nhãn [Inference]');
+    ok(cfg.includes('grep -rnE "os\\.(environ|getenv)" src --include=*.py') && /import-linter[\s\S]{0,300}không bắt/.test(cfg), 'AC7.3: nêu lệnh grep os.environ và import-linter không bắt được');
+    ok(/## Python\n[\s\S]*\[(Unverified|Inference)\]/.test(cfg), 'AC7.1: phần Python có nhãn [Unverified]/[Inference]');
+    ok(cfg.trimEnd().split('\n').length <= 150, 'AC7.1: configuration.md không quá 150 dòng');
+  }
+
+  const excPath = [...CC, 'exceptions-i18n.md'];
+  ok(exists(...excPath), 'AC8.1: cross-cutting/exceptions-i18n.md tồn tại');
+  if (exists(...excPath)) {
+    const exc = read(...excPath);
+    for (const id of ['KEYED', 'HANDLER', 'LOCALE', 'BUNDLE', 'KEYS-TEST', 'PY-ERROR']) {
+      const n = codeLines(block(exc, id));
+      ok(n > 0 && n <= 30, `AC8.1: khối ${id} có 1–30 dòng không rỗng (đếm được ${n})`);
+    }
+    const keyed = block(exc, 'KEYED');
+    ok(/abstract class KeyedException extends RuntimeException/.test(keyed) && keyed.includes('ErrorKey') && keyed.includes('Object... args') && !/KeyedException\(\s*String/.test(keyed),
+      'AC8.1: KEYED nhận ErrorKey và Object... args, không có constructor nhận String');
+    ok(/enum \w+ implements ErrorKey/.test(keyed), 'AC8.1: KEYED có enum key hiện thực ErrorKey');
+    const lits = [...keyed.matchAll(/"([^"]+)"/g)].map((m) => m[1]);
+    ok(lits.length >= 2 && lits.every((s) => /^[a-z0-9]+\.[a-z0-9]+\.[a-z0-9]+(-[a-z0-9]+)*$/.test(s)), `AC8.1: mọi key của enum dạng <bc>.<aggregate>.<lý-do> kebab (đếm được ${lits.length})`);
+    const handler = block(exc, 'HANDLER');
+    ok(['@RestControllerAdvice', 'MessageSource', 'LocaleContextHolder', '"code"', '"message"', '"traceId"', 'MDC'].every((s) => handler.includes(s)), 'AC8.1: HANDLER dịch key bằng MessageSource và trả code/message/traceId');
+    ok(exc.includes('{code, message, traceId}') && /nơi duy nhất[^\n]*MessageSource|MessageSource[^\n]*nơi duy nhất/.test(exc), 'AC8.1: nêu body {code, message, traceId} và handler là nơi duy nhất gọi MessageSource');
+    const loc = block(exc, 'LOCALE');
+    ok(loc.includes('AcceptHeaderLocaleResolver') && /setDefaultLocale\([^)]*"vi"/.test(loc) && loc.includes('setSupportedLocales'), 'AC8.1: LOCALE đặt AcceptHeaderLocaleResolver mặc định vi');
+    ok(/spring\.messages\.basename: i18n\/messages/.test(exc) && /spring\.messages\.fallback-to-system-locale: false/.test(exc), 'AC8.1: đặt spring.messages.basename i18n/messages và fallback-to-system-locale: false');
+    const bundle = block(exc, 'BUNDLE');
+    ok(bundle.includes('messages_vi.properties') && bundle.includes('messages_en.properties') && (bundle.match(/^billing\.invoice\.not-draft=/gm) || []).length === 2, 'AC8.1: BUNDLE có messages_vi và messages_en, mỗi bundle một dòng billing.invoice.not-draft');
+    ok(/\[Inference\][^\n]*`i18n\/messages\.properties`/.test(exc), 'AC8.1: bundle gốc messages.properties có nhãn [Inference]');
+    ok(/Key thiếu ở bundle `en` không rơi về `vi`/.test(exc) && /`traceId` chỉ có khi MDC có giá trị/.test(exc), 'AC8.1: key thiếu ở en không rơi về vi; traceId chỉ có khi MDC có giá trị');
+    ok(/Trạng thái HTTP theo loại exception[^\n]*409[^\n]*mặc định của spike[^\n]*404/.test(exc) && /Spike trả 502/.test(exc) && exc.includes('RemoteBillingException'), 'AC8.1: status 409 là mặc định của spike, 404 theo loại exception, lỗi feign-client trả 502');
+    const kt = block(exc, 'KEYS-TEST');
+    ok(kt.includes('BillingErrorKey.values()') && /"vi",\s*"en"/.test(kt) && kt.includes('thiếu key'), 'AC8.3: KEYS-TEST kiểm mọi giá trị enum ở cả hai bundle và nêu key thiếu');
+    ok(/exceptionPhaiCoKey[\s\S]{0,500}không bắt/.test(exc), 'AC8.4: nêu rule exceptionPhaiCoKey kèm giới hạn "không bắt"');
+    ok(/\[Unverified\][^\n]*platform-exception/.test(exc), 'AC8.1: overlay eGov dùng platform-exception là [Unverified]');
+    const pyExc = block(exc, 'PY-ERROR');
+    ok(/class DomainError/.test(pyExc) && pyExc.includes('Accept-Language') && /"vi"/.test(pyExc) && pyExc.includes('exception_handler'), 'AC8.1: PY-ERROR có DomainError, handler đọc Accept-Language, mặc định vi');
+    ok(/## Python\n[\s\S]*vi\.json[\s\S]*en\.json/.test(exc) && /## Python\n[\s\S]*\[Unverified\]/.test(exc), 'AC8.1: phần Python nêu vi.json, en.json và nhãn [Unverified]');
+    ok(exc.trimEnd().split('\n').length <= 150, 'AC8.1: exceptions-i18n.md không quá 150 dòng');
+  }
 }
