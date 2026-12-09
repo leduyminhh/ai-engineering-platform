@@ -63,7 +63,7 @@ Thẻ là một lần hỏi có tối đa 3 câu, gửi trong một lần gọi 
 khuyến nghị đứng đầu, nhãn kết thúc `(Recommended)`, và luôn có `Other`.
 
 - **Q1 (lệnh và ngưỡng):** liệt kê lệnh test, lint, build và ngưỡng đã dò, kèm nguồn của từng dòng. Lựa chọn đầu:
-  dùng lệnh đã dò. Q1 luôn có mặt.
+  dùng lệnh đã dò. Q1 có mặt, trừ khi bị bỏ sau cùng theo thứ tự ưu tiên ở đoạn "vượt giới hạn" bên dưới.
 - **Q2 (Review từng task):** `theo cỡ (Recommended)` (mặc định), `mọi task`, `chỉ cuối`.
 - **Q3 (auditor và công cụ quét ở review cuối):** `auditor bật, không công cụ (Recommended)` (mặc định); `auditor tắt`;
   tên công cụ quét (`Other`).
