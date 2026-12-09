@@ -18,7 +18,8 @@ Chi tiết Bước 5. Gate, Ràng buộc và Khi fail đầy đủ của bước
   `FE-UI` → `frontend-implementer` rồi `frontend-test-writer` viết test trong cùng task; `FE-INT` →
   `frontend-data-integrator` (sau `FE-UI`; type sinh từ contract, data hook đúng tầng, đủ 4 trạng thái); `E2E` →
   `frontend-e2e-test-writer` cho AC luồng UI đầu-cuối trong bảng ứng viên e2e (3–5 luồng, mỗi test map 1 AC, chạy
-  `--repeat-each=3`); `DOCS` → `general-purpose` (`model: haiku`); `TOOLING` → session chính tự làm. Plan không chứa task `CT`/`DB` (đã xử lý ở Bước 2–3: contract chốt ở
+  `--repeat-each=3`); `DOCS` → `general-purpose` (`model: haiku`); `TOOLING` → session chính tự làm.
+  Header plan `**Kiểm thử:** TDD`: `FE-INT` và `TOOLING` cũng TDD khi hiệu lực `có` (`FE-UI` vẫn viết test sau); header `**Kiểm thử:** không viết test`: bỏ `frontend-test-writer`, không có task `E2E`, chỉ chạy lệnh kiểm có sẵn (`kinds.md` của `plan-execution`). Plan không chứa task `CT`/`DB` (đã xử lý ở Bước 2–3: contract chốt ở
   Bước 3, đổi schema đã chạy `data-db-migration` ở Bước 2). Session chính kiểm `agent_result`, tự chạy test hẹp, rồi commit theo task qua `git-workflow` không dừng (agent
   không commit). Task cỡ Nhỏ (mục "Cỡ task và review từng task" của `task-loop.md`: `FE-UI`/`TOOLING`, không TDD, tối đa 5 file production, không đường dẫn nhạy cảm) bỏ task review và vòng sửa, chỉ chịu review cuối; mọi task khác review như sau. Task review: reviewer chế độ `task-review` (`model: sonnet`; task `DOCS`: `haiku`) trả `spec_verdict` + finding, không chạy lại suite. Finding
   `blocker`/`major` trong phạm vi hoặc `spec_verdict` khác `compliant` vào vòng sửa (finding ngoài AC xếp theo mục "Nhận review" của `task-loop.md` trong `plan-execution`), tối đa 3 vòng mỗi task (vòng 3 agent mới chạy
@@ -44,7 +45,7 @@ Chi tiết Bước 5. Gate, Ràng buộc và Khi fail đầy đủ của bước
 ## Gate
 
 - **Gate:** mọi task có dòng `Task <n>: complete` kèm evidence test (lệnh + exit code); có part thì mọi part `merged <hash>` hoặc `bỏ` trong Bảng part; mỗi acceptance criterion ≥ 1 test
-  (e2e `not_run` vì thiếu môi trường là hợp lệ, ghi vào `remaining_risks`); task TDD `có` có `tdd.red` và `tdd.green`; không
+  (miễn khi plan `không viết test`, kèm `remaining_risks`: `không có test mới theo gate Kiểm thử`; e2e `not_run` vì thiếu môi trường là hợp lệ, ghi vào `remaining_risks`); task TDD `có` có `tdd.red` và `tdd.green`; không
   còn finding `blocker` mở mà chưa có `Ruling:`; build/`tsc`/lint của phía có đụng xanh; task `FE-INT`: type khớp contract; mọi file đổi của task nằm trong
   `**Files:**`; so với trạng thái ghi lại
   ở đầu bước test (`git status --porcelain` trước lượt của `frontend-test-writer` hoặc `frontend-e2e-test-writer`), các
