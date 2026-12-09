@@ -1,6 +1,6 @@
 # Thiết kế: Nâng cấp skill `backend-migrate-architecture`
 - Ngày: 2026-12-09
-- Trạng thái: draft — chờ người dùng duyệt; chưa viết plan, chưa sửa `plugins/`
+- Trạng thái: draft — đã chốt 7 câu mở (2026-12-09), chờ xác nhận duyệt; chưa viết plan, chưa sửa `plugins/`
 - Requirement: không có
 
 ## Vấn đề và lý do
@@ -19,16 +19,29 @@ Từ yêu cầu của người dùng (bốn ý trong brief giao việc):
 - Sinh trang HTML cây thư mục để người dùng chỉnh sửa rồi chốt template.
 - Spec ở `docs/requests/2026-12-09-backend-migrate-architecture-upgrade/`; chưa viết plan; không push.
 
-### Quyết định của agent (người dùng chưa trả lời, sửa khi duyệt)
-Vì phiên này chạy theo brief và dừng ở cổng duyệt design, mọi lựa chọn dưới đây là quyết định của agent, không phải điều người dùng đã đồng ý. Mười câu cần người dùng quyết gom ở mục "Rủi ro và câu hỏi mở" (bảy câu đầu từ lúc viết design, ba câu 8–10 từ builder check).
+### Quyết định do người dùng chốt (2026-12-09)
+Người dùng trả lời bảy câu mở ban đầu bằng cách chấp nhận đúng phương án đề xuất ở cả bảy câu; nội dung đề xuất giữ nguyên bên dưới, phương án khác không chọn.
+
+- Q1. Bản chốt `structure.json` đặt ở đâu? Đề xuất: `project-knowledge/structure.json`, có commit. Phương án khác: `.aip/structure/approved.json`, không commit (nhưng phiên của người khác không thấy).
+- Q2. Trả bản chốt từ trang HTML về skill thế nào? Đề xuất: người dùng bấm "Tải JSON" rồi lưu đè `.aip/structure/draft.json`, hoặc dán vào chat làm đường dự phòng. Phương án khác: dùng File System Access API để trang ghi thẳng (chỉ Chromium, `[Unverified]` chạy trên `file://`).
+- Q3. Project mới nối qua `backend-init` và sửa câu "không sinh code skeleton" (D3, AC3.4)? Đề xuất: có. Phương án khác: giữ `backend-init` nguyên, project mới chỉ nhận khung tài liệu + `structure.json`, không dựng thư mục.
+- Q4. Chuyển 6 file rule sang `templates/structure/rules/` (D6)? Đề xuất: chuyển, một nguồn. Phương án khác: giữ ở `references/` và `backend-init` đọc từ skill migrate (hỏng khi chỉ cài `backend-init` ở skills-mode).
+- Q5. Giữ chốt dừng duyệt diff trước mỗi lô, kể cả feature branch (D5)? Đề xuất: giữ (chủ ý, có guard). Phương án khác: nới thành duyệt theo nhóm lô, cần sửa allowlist contract `30`.
+- Q6. Viết 3 case eval mới và chạy thật có phí? Đề xuất: viết trong request, chạy sau merge với trần 4 USD và ghi mốc. Phương án khác: chỉ viết case, chạy ở request sau.
+- Q7. Phạm vi "AI phiên sau theo cấu trúc chung": đề xuất `backend-implement` + `backend-refactor` đọc `structure.json` trong request này; `backend-code-review` và `engineering-convention-enforce` để follow-up. Phương án khác: làm luôn cả hai.
+
+Ghi chú Q4: người dùng nhấn mạnh việc chuyển rule là "refactor thành nguồn chung" (một nguồn cho `backend-init` và migrate), không nhân bản.
+
+### Quyết định của agent (sửa khi duyệt)
+D1, D2, D4 và D7–D12 vẫn là quyết định của agent, không phải điều người dùng đã đồng ý; D3, D5, D6 nay do người dùng chốt (Q3, Q5, Q4). Ba câu 8–10 từ builder check còn mở ở mục "Rủi ro và câu hỏi mở".
 
 - **D1. Một skill, không thêm skill mới.** Bước quét và hai hướng nằm trong `backend-migrate-architecture`; project mới đi qua `backend-init` (D3).
 - **D2. Công cụ là một script Node không phụ thuộc** `plugins/backend/templates/structure/structure-tool.mjs`, ship cho skill qua `sharedAssets` (thư mục đích `structure/` cạnh `SKILL.md`). Không thêm lệnh `aip structure` (đụng CLI, wizard, args: ngoài phạm vi).
-- **D3. Project mới gắn vào `backend-init`**, không mở rộng `description` của migrate. Lý do: `test/routing/backend-migrate-architecture.json:10` có negative "Dựng khung dự án backend mới…" phải không chọn migrate; nới description sẽ phá ca đó.
+- **D3 (người dùng chốt, Q3). Project mới gắn vào `backend-init`**, không mở rộng `description` của migrate. Lý do: `test/routing/backend-migrate-architecture.json:10` có negative "Dựng khung dự án backend mới…" phải không chọn migrate; nới description sẽ phá ca đó.
 - **D4. Không đánh số lại bước 1–9** của migrate (`references/java-spring/README.md` nhắc "G4 (bước 8)"). Bước quét là phần 2a, chốt cấu trúc là phần 3b.
-- **D5. Giữ nguyên chốt "dừng duyệt diff trước mỗi commit"** của skill (chủ ý, có allowlist ở `test/contract/30-templates.contract.mjs:225-229`).
+- **D5 (người dùng chốt, Q5). Giữ nguyên chốt "dừng duyệt diff trước mỗi commit"** của skill (chủ ý, có allowlist ở `test/contract/30-templates.contract.mjs:225-229`).
 - **D7–D12 (builder check, nhóm "nhỏ"; đã sửa thẳng vào AC).** D7: `subagent_type: "Explore"` cho bước quét, provider thiếu `Agent`/`model` thì session chính tự quét (AC1.1). D8: "đường dẫn" của `check-scan` là chuỗi backtick có `/` (AC1.2, có số đo). D9: kiểm `min(5, số cạnh)` (AC1.3). D10: schema thêm `basePackage`, `name` là một đoạn thư mục (AC4.3). D11: `structure.json` chỉ ghi vào cây làm việc sau bước 6, bản nháp ở `.aip/structure/` (AC4.5, luồng). D12: `greenfield` = không có file nguồn `.java`/`.py` ngoài `test/`, `package-info.java`, `__init__.py` rỗng (mục "Bước quét"). Ngoài ra AC5.2 thêm `calc:` và AC5.5 sửa đường dẫn theo kết quả kiểm adapter.
-- **D6. Chuyển 6 file rule** (`references/java-spring/*.java`, `references/python/*.importlinter`) sang shared asset `templates/structure/rules/` để `backend-init` và migrate dùng chung một nguồn, vì chỉ `SKILL.md:103,106` trỏ tới các đường dẫn cũ.
+- **D6 (người dùng chốt, Q4). Chuyển 6 file rule** (`references/java-spring/*.java`, `references/python/*.importlinter`) sang shared asset `templates/structure/rules/` để `backend-init` và migrate dùng chung một nguồn, vì chỉ `SKILL.md:103,106` trỏ tới các đường dẫn cũ.
 
 ## Hướng đã xét
 | Hướng | Nội dung | Đánh đổi |
@@ -200,17 +213,11 @@ Builder check đã chạy ngày 2026-12-09 (một subagent mới đọc `design.
 - Đổi tên package có thể lệch component scan, entity scan, tên class trong JSON (nêu ở assessment tiêu chí 4): chưa có bước kiểm ngoài test và boot; nên thêm ở một request riêng.
 - Sửa `backend-init` đổi hợp đồng "chỉ scaffold tài liệu": project đã cài bản cũ cần `aip update` để nhận.
 
-**Câu hỏi mở (gom một lượt; mỗi câu kèm phương án đề xuất)**
-1. Bản chốt `structure.json` đặt ở đâu? Đề xuất: `project-knowledge/structure.json`, có commit. Phương án khác: `.aip/structure/approved.json`, không commit (nhưng phiên của người khác không thấy).
-2. Trả bản chốt từ trang HTML về skill thế nào? Đề xuất: người dùng bấm "Tải JSON" rồi lưu đè `.aip/structure/draft.json`, hoặc dán vào chat làm đường dự phòng. Phương án khác: dùng File System Access API để trang ghi thẳng (chỉ Chromium, `[Unverified]` chạy trên `file://`).
-3. Project mới nối qua `backend-init` và sửa câu "không sinh code skeleton" (D3, AC3.4)? Đề xuất: có. Phương án khác: giữ `backend-init` nguyên, project mới chỉ nhận khung tài liệu + `structure.json`, không dựng thư mục.
-4. Chuyển 6 file rule sang `templates/structure/rules/` (D6)? Đề xuất: chuyển, một nguồn. Phương án khác: giữ ở `references/` và `backend-init` đọc từ skill migrate (hỏng khi chỉ cài `backend-init` ở skills-mode).
-5. Giữ chốt dừng duyệt diff trước mỗi lô, kể cả feature branch (D5)? Đề xuất: giữ (chủ ý, có guard). Phương án khác: nới thành duyệt theo nhóm lô, cần sửa allowlist contract `30`.
-6. Viết 3 case eval mới và chạy thật có phí? Đề xuất: viết trong request, chạy sau merge với trần 4 USD và ghi mốc. Phương án khác: chỉ viết case, chạy ở request sau.
-7. Phạm vi "AI phiên sau theo cấu trúc chung": đề xuất `backend-implement` + `backend-refactor` đọc `structure.json` trong request này; `backend-code-review` và `engineering-convention-enforce` để follow-up. Phương án khác: làm luôn cả hai.
+**Câu hỏi mở (gom một lượt; mỗi câu kèm phương án đề xuất; đánh số tiếp từ Q7)**
+Câu 1–7 đã được người dùng chốt ngày 2026-12-09 (xem Q1–Q7 ở mục "Quyết định đã chốt"); chỉ còn ba câu dưới.
 
 Ba câu dưới từ builder check (2026-12-09); mỗi câu đoán sai làm đổi AC hoặc phạm vi:
 
 8. Khung Java có dựng Maven đa module không? Template Java Hexagonal là 6 module Maven, Onion 5 (`java-hexagonal-ddd.template.md:5,11,36`), mỗi module một `pom.xml`, còn schema ở AC4.3 chỉ có cây node. AC3.2 đòi "test kiến trúc xanh trên khung rỗng" nên cần build file. Đề xuất: node có thêm `kind` ∈ `module|package` (mặc định `package`); Java hexagonal/onion sinh node `kind: module` kèm `pom.xml` con tối giản (parent + dependency theo template, không code nghiệp vụ); AC3.2 chạy `mvn -q test` nếu có Maven, không có thì `not_run`. Phương án khác: chỉ dựng cây package trong một module, lệch template. `[Unverified]` ArchUnit 1.x có thể báo đỏ khi rule không có class nào để kiểm; cần tra tài liệu ArchUnit trước khi chốt AC3.2.
 9. Rule G4 sinh theo `structure.json` hay chép tĩnh? Người dùng được đổi tên, thêm, xoá node tầng trên trang HTML, còn file trong `structure/rules/` cố định theo tầng của template. Đề xuất: chép tĩnh theo `arch`, chỉ thay `basePackage`; `check-structure` cảnh báo (không chặn) khi cây thiếu hoặc đổi tên tầng gốc chuẩn của `arch`; thêm hoặc đổi node con dưới tầng thì tự do. Phương án khác: sinh rule từ cây (cần bộ sinh cho cả ArchUnit và import-linter, ngoài phạm vi request này). Nếu sai: G4 đỏ oan với cây hợp lệ, hoặc xanh dù vi phạm cây người dùng chốt.
-10. AC2.1 (`migrate-arch-asks-target` từ 1/3 lên ≥ 2/3) không có thay đổi nào ở bước 3 đỡ cho nó: luồng ghi bước 3 là "giữ". Đề xuất: đổi AC2.1 thành "không tụt dưới mốc 1/3 và case không báo hồi quy"; ≥ 2/3 là mục tiêu theo dõi, không phải điều kiện hoàn tất (eval tốn phí, chạy sau merge, câu 6). Phương án khác: thêm vào `SKILL.md` một thay đổi cụ thể ở bước 3 (cổng dừng chờ chọn, nêu rõ không đọc tiếp khi chưa có lựa chọn) rồi giữ ≥ 2/3.
+10. AC2.1 (`migrate-arch-asks-target` từ 1/3 lên ≥ 2/3) không có thay đổi nào ở bước 3 đỡ cho nó: luồng ghi bước 3 là "giữ". Đề xuất: đổi AC2.1 thành "không tụt dưới mốc 1/3 và case không báo hồi quy"; ≥ 2/3 là mục tiêu theo dõi, không phải điều kiện hoàn tất (eval tốn phí, chạy sau merge, Q6). Phương án khác: thêm vào `SKILL.md` một thay đổi cụ thể ở bước 3 (cổng dừng chờ chọn, nêu rõ không đọc tiếp khi chưa có lựa chọn) rồi giữ ≥ 2/3.
