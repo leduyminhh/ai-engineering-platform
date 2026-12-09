@@ -270,6 +270,42 @@ try {
     const r = place(st, files, extra);
     ok(r.status === code && r.stderr.includes(needle), `${name} (exit ${r.status}, mong đợi ${code})`);
   }
+  // AC2.1 PL2 (holds) và PL3 (limits)
+  const patchNode = (st, nodePath, extra) => {
+    const s = JSON.parse(JSON.stringify(st));
+    let nodes = s.tree; let n;
+    for (const name of nodePath) { n = nodes.find((x) => x.name === name); nodes = n.children; }
+    Object.assign(n, extra);
+    return s;
+  };
+  const JM = `${JB}/domain/model`;
+  const PL2 = [
+    ['AC2.1c InvoiceMapper.java dưới node holds entity', patchNode(good(), ['domain', 'model'], { holds: ['entity'] }), [`${JM}/InvoiceMapper.java`], 1, `${JM}/InvoiceMapper.java`],
+    ['AC2.1c InvoiceMapperImpl.java cũng là mapper', patchNode(good(), ['domain', 'model'], { holds: ['entity'] }), [`${JM}/InvoiceMapperImpl.java`], 1, 'mapper'],
+    ['AC2.1d cùng file dưới node không có holds', good(), [`${JM}/InvoiceMapper.java`], 0, ''],
+    ['AC2.1 file đúng loại trong holds', patchNode(good(), ['domain', 'model'], { holds: ['entity', 'mapper'] }), [`${JM}/InvoiceMapper.java`, `${JM}/InvoiceEntity.java`], 0, ''],
+    ['AC2.1 hậu tố ngoài bảng không kiểm', patchNode(good(), ['domain', 'model'], { holds: ['entity'] }), [`${JM}/InvoiceService.java`, `${JM}/Invoice.java`], 0, ''],
+    ['AC2.1 Controller, Repository, Request, Response, Dto ánh xạ đúng loại', patchNode(good(), ['domain', 'model'], { holds: ['entity'] }), [`${JM}/OrderController.java`], 1, 'controller'],
+    ['AC2.1 Repository dưới holds entity', patchNode(good(), ['domain', 'model'], { holds: ['entity'] }), [`${JM}/OrderRepository.java`], 1, 'repository'],
+    ['AC2.1 Request dưới holds entity', patchNode(good(), ['domain', 'model'], { holds: ['entity'] }), [`${JM}/OrderRequest.java`], 1, 'dto'],
+    ['AC2.1 Response dưới holds entity', patchNode(good(), ['domain', 'model'], { holds: ['entity'] }), [`${JM}/OrderResponse.java`], 1, 'dto'],
+    ['AC2.1 Dto dưới holds entity', patchNode(good(), ['domain', 'model'], { holds: ['entity'] }), [`${JM}/OrderDto.java`], 1, 'dto'],
+    ['AC2.1 holds rỗng: mọi file có hậu tố trong bảng bị báo', patchNode(good(), ['domain', 'model'], { holds: [] }), [`${JM}/InvoiceEntity.java`], 1, 'entity'],
+    ['AC2.1h Python router.py dưới holds mapper', patchNode(pyStructure(), ['domain', 'model'], { holds: ['mapper'] }), ['src/billing/domain/model/router.py'], 1, 'router.py'],
+    ['AC2.1h Python router.py dưới holds controller, mapper', patchNode(pyStructure(), ['domain', 'model'], { holds: ['controller', 'mapper'] }), ['src/billing/domain/model/router.py', 'src/billing/domain/model/mapper.py'], 0, ''],
+    ['AC2.1 PL2 dùng node sâu nhất khớp thư mục (cha có holds, con không)', patchNode(good(), ['domain'], { holds: ['entity'] }), [`${JM}/InvoiceMapper.java`], 0, ''],
+  ];
+  for (const [name, st, files, code, needle] of PL2) {
+    const r = place(st, files);
+    ok(r.status === code && r.stderr.includes(needle), `${name} (exit ${r.status}, mong đợi ${code})`);
+  }
+  const lim = (n) => ({ ...good(), limits: { maxFilesPerPackage: n } });
+  const threeFiles = [`${JM}/A.java`, `${JM}/B.java`, `${JM}/C.java`];
+  const over = place(lim(2), threeFiles);
+  ok(over.status === 0 && over.stderr.includes('CẢNH BÁO') && over.stderr.includes('calc: 3 - 2 = 1') && over.stderr.includes('domain/model'), 'AC2.1f limits 2 với 3 file: exit 0 kèm CẢNH BÁO nêu số file vượt');
+  ok(!place(lim(3), threeFiles).stderr.includes('CẢNH BÁO') && !place(good(), threeFiles).stderr.includes('CẢNH BÁO'), 'AC2.1f đủ giới hạn hoặc không khai limits: không cảnh báo');
+  ok(!place(lim(2), [`${JM}/A.java`, `${JM}/B.java`, `${JM}/package-info.java`, `${JM}/sub/C.java`]).stderr.includes('CẢNH BÁO'), 'AC2.1f package-info và file ở thư mục con không tính vào số file của package');
+
   // AC2.1g thiếu đối số và không tìm thấy thư mục nguồn
   ok(cli('check-placement').status === 2, 'AC2.1g check-placement thiếu <structure.json> exit 2');
   ok(cli('check-placement', wr('pl-noroot.json', JSON.stringify(good()))).status === 2, 'AC2.1g check-placement thiếu --root exit 2');
