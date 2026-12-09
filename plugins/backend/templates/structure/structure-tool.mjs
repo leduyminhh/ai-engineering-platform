@@ -111,6 +111,7 @@ const SCAN_H2 = ['Tóm tắt', 'Module và package', 'Tầng và chiều phụ t
 const SCAN_MAX_LINES = 150;
 
 // Chỉ chuỗi backtick có "/" mới là đường dẫn cần kiểm; tên file trần và URL không bị kiểm vì scan đúng vẫn chứa chúng.
+// Hậu tố ":dòng" hay ":từ-đến" được bỏ trước khi kiểm vì khuôn scan yêu cầu trích file:dòng.
 export function checkScan(text, rootDir) {
   const errors = [];
   const lines = text.replace(/\r\n/g, '\n').replace(/\n+$/, '').split('\n');
@@ -125,7 +126,7 @@ export function checkScan(text, rootDir) {
     const p = m[1];
     if (!p.includes('/') || /[\s*<>]/.test(p) || p.includes('://') || seen.has(p)) continue;
     seen.add(p);
-    const abs = path.resolve(root, p);
+    const abs = path.resolve(root, p.replace(/:\d+(-\d+)?$/, ''));
     const rel = path.relative(root, abs);
     if (rel.startsWith('..') || path.isAbsolute(rel)) errors.push(`đường dẫn nằm ngoài root: ${p}`);
     else if (!fs.existsSync(abs)) errors.push(`đường dẫn không tồn tại dưới root: ${p}`);

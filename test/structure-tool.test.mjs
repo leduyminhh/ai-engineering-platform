@@ -113,6 +113,8 @@ try {
   const scanFile = (text) => wr('scan.md', text);
   ok(t.checkScan(scan({ extra: '`src/billing/routes.py` và `routes.py`' }), proj).errors.length === 0, 'AC1.2 check-scan chấp nhận scan hợp lệ (tên file trần không bị kiểm)');
   ok(cli('check-scan', scanFile(scan({ extra: '`src/billing/`' })), '--root', proj).status === 0, 'AC1.2 lệnh check-scan exit 0 với scan hợp lệ');
+  ok(cli('check-scan', scanFile(scan({ extra: '`src/billing/routes.py:12` và `src/billing/routes.py:12-15`' })), '--root', proj).status === 0, 'AC1.2 check-scan chấp nhận hậu tố :dòng sau đường dẫn có thật (khuôn yêu cầu file:dòng)');
+  ok(cli('check-scan', scanFile(scan({ extra: '`src/ghost/Nothing.java:12`' })), '--root', proj).status === 1, 'AC1.2 check-scan vẫn báo đường dẫn giả khi có hậu tố :dòng');
   ok(cli('check-scan', scanFile(scan({ mode: 'mode: greenfield' })), '--root', proj).status === 0, 'AC1.2 check-scan chấp nhận mode: greenfield');
   ok(cli('check-scan', scanFile(scan({ h2: H2.filter((h) => h !== 'Test') })), '--root', proj).status === 1, 'AC1.2 check-scan thiếu H2 exit 1');
   ok(cli('check-scan', scanFile(scan({ h2: [...H2.slice(1), H2[0]] })), '--root', proj).status === 1, 'AC1.2 check-scan sai thứ tự H2 exit 1');
