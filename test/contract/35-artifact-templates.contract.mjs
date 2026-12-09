@@ -503,6 +503,7 @@ export default async function run({ ok, ctx }) {
     const cases = [
       { name: 'BE + có → sạch', kind: 'BE', tdd: 'có', warns: false },
       { name: 'TOOLING + có → sạch', kind: 'TOOLING', tdd: 'có', warns: false },
+      { name: 'FE-INT + có → sạch', kind: 'FE-INT', tdd: 'có', warns: false },
       { name: 'FE-UI + có → W21', kind: 'FE-UI', tdd: 'có', warns: true },
       { name: 'không thiếu lý do → W21', kind: 'BE', tdd: 'không', warns: true },
       { name: 'không — để trống lý do → W21', kind: 'BE', tdd: 'không —', warns: true },
@@ -517,7 +518,7 @@ export default async function run({ ok, ctx }) {
       const w21 = cr.checkRequest({ 'design.md': design, 'plan.md': plan }).filter((w) => w.code === 'W21');
       ok(c.warns ? w21.length === 1 : w21.length === 0, `AC5.1: check-request TDD: ${c.name}`);
     }
-    ok(JSON.stringify(cr.TDD_ALLOWED_KINDS) === JSON.stringify(['BE', 'TOOLING']), 'AC5.1: TDD_ALLOWED_KINDS = BE, TOOLING');
+    ok(JSON.stringify(cr.TDD_ALLOWED_KINDS) === JSON.stringify(['BE', 'TOOLING', 'FE-INT']), 'AC5.1: TDD_ALLOWED_KINDS = BE, TOOLING, FE-INT');
   }
 
   // 8b. check-request.mjs: dòng **UI dùng:** của task FE-UI (W24), một hành vi nhiều đầu vào.

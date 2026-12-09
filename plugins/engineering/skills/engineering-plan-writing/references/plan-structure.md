@@ -27,7 +27,7 @@ của `self-review.md`); file thiếu ở đây làm implementer dừng `blocked
 
 ## Độ mịn task
 
-- Một task là đơn vị nhỏ nhất **có chu trình test riêng** và **đáng một lần review**. Setup hoặc docs cần cho task nào
+- Một task là đơn vị nhỏ nhất **có chu trình test riêng** (plan `không viết test`: chu trình là lệnh kiểm có sẵn, build/lint/suite hiện có) và **đáng một lần review**. Setup hoặc docs cần cho task nào
   thì gộp vào task đó, không tách thành task rỗng.
 - Task quá lớn để review một lần → tách; task chỉ là một dòng sửa không có test riêng → gộp vào task gần nhất.
 - Mỗi task có dòng `**Ước lượng:** <phút>'` sau `**TDD:**`: thời gian từ giao implementer tới review sạch, gồm cả chạy test
@@ -54,6 +54,8 @@ của `self-review.md`); file thiếu ở đây làm implementer dừng `blocked
 W18 khi kind ngoài tập, W24 khi task FE-UI thiếu `**UI dùng:**` (mục "Trường UI dùng"). Kind quyết định chuỗi agent theo
 bảng ở `references/kinds.md` của skill `plan-execution` (bản cài plugin: `core:plan-execution`).
 
+`FE-INT` là logic client, kể cả nối API: hook, store, util, container và adapter gọi API (test được bằng Testing Library, `renderHook` và msw); `FE-UI` là phần trình bày thuần.
+
 Task trộn hai phía (vd BE + FE-UI) → tách thành hai task, mỗi task một kind.
 
 ## Task DOCS — đối chiếu khẳng định với code
@@ -67,9 +69,17 @@ Task `DOCS` luôn có một step bắt buộc, đặt sau step viết nội dung
 
 ## Trường TDD
 
+Header của plan: dòng `**Kiểm thử:** TDD` hoặc `**Kiểm thử:** không viết test — <lý do>` (dấu `—`, lý do không rỗng) sau `**Spec:**`,
+ghi đáp án người dùng chốt ở gate Kiểm thử trước khi lập plan (workflow-feature hỏi gom ở Bước 2; `design.md` ghi dòng `Kiểm thử:` ở
+"Quyết định đã chốt"). Vắng header thì chạy như cũ; giá trị khác hai giá trị trên là W30.
+
+- `TDD`: `BE`, `TOOLING` và `FE-INT` mặc định `có`; `FE-UI`, `E2E`, `DB`, `CT`, `DOCS` mặc định không (`FE-UI` giữ test viết sau). `FE-UI` ghi `có` vẫn là W21.
+- `không viết test`: mọi task không có TDD và dòng `**TDD:** có` của task bị bỏ qua (W31). Plan không có step viết test, không có dòng `- Test:` trong `**Files:**`, không có task `E2E`; chuỗi của task `FE-UI` là `frontend-implementer` → `frontend-reviewer`.
+- Gate không áp cho `workflow-bugfix` (test tái hiện đỏ là bằng chứng bug), phiên part và subagent: phiên part đọc header trong plan part (mục "Request chia part"), subagent nhận qua brief.
+
 `**TDD:** có` hoặc `**TDD:** không — <lý do>` (dấu `—`, lý do không rỗng), đặt sau `**Kind:**`. Thiếu dòng thì mặc định theo
-kind: `BE` = có, kind khác = không (`FE-UI` giữ test viết sau). `có` chỉ hợp lệ với `BE` và `TOOLING`; ca khác hoặc dòng
-sai thì `check-request.mjs` cảnh báo W21. Dòng `**UI dùng:**` của task `FE-UI` có cảnh báo riêng W24 (mục "Trường UI dùng"). Task `có` bị đòi `tdd.red`/`tdd.green` (task `TOOLING` ghi `red:` vào dòng
+header (danh sách trên) hoặc, khi header vắng, theo kind: `BE` = có, kind khác = không (`FE-UI` giữ test viết sau). `có` chỉ hợp lệ với
+`BE`, `TOOLING` và `FE-INT`; ca khác hoặc dòng sai thì `check-request.mjs` cảnh báo W21. Dòng `**UI dùng:**` của task `FE-UI` có cảnh báo riêng W24 (mục "Trường UI dùng"). Task `có` bị đòi `tdd.red`/`tdd.green` (task `TOOLING` ghi `red:` vào dòng
 ledger). `không — <lý do>` là ngoại lệ mà `engineering-tdd` yêu cầu người dùng đồng ý: plan được duyệt chính là sự đồng ý đó.
 
 Trong `workflow-feature` không tạo task kind `CT` hay `DB`: contract đã chốt ở Bước 3, đổi schema đã dừng ở Bước 2 để chạy
@@ -108,11 +118,11 @@ quy tắc commit). Chép nguyên văn để implementer không phải đoán; đ
 
 Liệt kê tối đa 5 input hoặc failure mode mà design ngụ ý nhưng test của task có thể chưa phủ (vd chuỗi rỗng,
 trùng lặp, quyền truy cập, giá trị biên). Mỗi dòng nêu **test nào ở task nào** sẽ phủ nó; dòng không có test chủ → thêm
-test vào task phù hợp hoặc bỏ dòng.
+test vào task phù hợp hoặc bỏ dòng (plan `không viết test`: nêu lệnh kiểm có sẵn hoặc cách đọc diff thay cho test).
 
 ## Request chia part
 
-Chỉ khi `design.md` gốc có `## Bảng part`. Bố cục: `parts/<nn>-<part-slug>/plan.md`, mỗi part một plan đủ header (`**Goal:**`, `**Spec:**`, `**Phủ AC:**` theo task, `**Kind:**`, `**Files:**`, `**Interfaces:**`) như plan thường; `plan.md` gốc là phần nền (tuỳ chọn) và chạy trước. Mục Global Constraints và Review Focus của plan gốc chạm tới part thì chép vào plan part, vì phiên part và reviewer của nó chỉ đọc plan part. Part không có `design.md` riêng chứa AC: AC chỉ khai ở `requirement.md`/`design.md` gốc (W20).
+Chỉ khi `design.md` gốc có `## Bảng part`. Bố cục: `parts/<nn>-<part-slug>/plan.md`, mỗi part một plan đủ header (`**Goal:**`, `**Spec:**`, `**Phủ AC:**` theo task, `**Kind:**`, `**Files:**`, `**Interfaces:**`) như plan thường; `plan.md` gốc là phần nền (tuỳ chọn) và chạy trước. Dòng `**Kiểm thử:**` của plan gốc và mục Global Constraints, Review Focus chạm tới part thì chép vào plan part, vì phiên part và reviewer của nó chỉ đọc plan part (thiếu header ở plan part thì part chạy như plan không header). Part không có `design.md` riêng chứa AC: AC chỉ khai ở `requirement.md`/`design.md` gốc (W20).
 
 Nhóm song song khai ở cột Song song của Bảng part, không ở `**Song song:**` cấp task (P3). Luật interface giữa part:
 
