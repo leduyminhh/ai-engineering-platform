@@ -6,7 +6,7 @@
 >
 > - **Onion + DDD** — vòng đồng tâm, repository interface ở domain. **Mặc định của kit** (domain nhiều quy tắc, ít kênh I/O). → [java-onion-ddd.template.md](java-onion-ddd.template.md) · [python-onion-ddd.template.md](python-onion-ddd.template.md)
 > - **Hexagonal + DDD** — Ports & Adapters. Chọn khi có nhiều kênh vào/ra dùng chung một lõi. → [java-hexagonal-ddd.template.md](java-hexagonal-ddd.template.md) · [python-hexagonal-ddd.template.md](python-hexagonal-ddd.template.md)
-> - **Hexagonal/Clean + CQRS** — tách luồng ghi/đọc. → [java-hexagonal-clean-cqrs.template.md](java-hexagonal-clean-cqrs.template.md) · [python-hexagonal-clean-cqrs.template.md](python-hexagonal-clean-cqrs.template.md)
+> - **Hexagonal + CQRS** — tách luồng ghi/đọc. → [java-hexagonal-cqrs.template.md](java-hexagonal-cqrs.template.md) · [python-hexagonal-cqrs.template.md](python-hexagonal-cqrs.template.md)
 
 ## 1. Quy tắc nền — Dependency Rule
 
@@ -108,7 +108,7 @@ Cùng một class, ba tên gọi:
 | Domain nhiều quy tắc, ít kênh I/O | **Onion + DDD** | `<stack>-onion-ddd` |
 | Nhiều đầu vào/ra cùng một lõi | **Hexagonal + DDD** | `<stack>-hexagonal-ddd` |
 | Muốn khuôn mẫu tổng quát cả team theo | **Clean** với tầng use case đặt tên rõ | `<stack>-hexagonal-ddd` (đổi tên tầng) |
-| Đọc/ghi lệch nặng, read model khác hẳn write model | Thêm **CQRS** lên Hexagonal/Clean | `<stack>-hexagonal-clean-cqrs` |
+| Đọc/ghi lệch nặng, read model khác hẳn write model | Thêm **CQRS** lên Hexagonal | `<stack>-hexagonal-cqrs` |
 
 > Cột Template: `<stack>` = `java` hoặc `python` theo stack đã chọn ở bước 0b của backend-init.
 | Cần audit/replay trạng thái đầy đủ | **Event Sourcing** — nặng đô, chỉ khi thật cần | (chưa có) |
@@ -143,7 +143,7 @@ Vì sao tách:
 
 > **Inbound web — Onion vs Hexagonal (nguồn sự thật: "Cây thư mục" của template).** Bảng trên là
 > baseline 5 module. **Onion + DDD** giữ web controller trong `:infrastructure` (`infrastructure/in/web`).
-> **Hexagonal + DDD** và **Hexagonal/Clean + CQRS** (bản Java) **tách adapter web VÀO (driving) ra module
+> **Hexagonal + DDD** và **Hexagonal + CQRS** (bản Java) **tách adapter web VÀO (driving) ra module
 > riêng `:web-api`** (thư mục `<bc>-web-api`, package `webapi`) → 6 module; khi đó `:infrastructure` chỉ
 > còn adapter RA (driven), **KHÔNG** chứa controller và **KHÔNG** giữ `spring-boot-starter-web` cho inbound
 > (Maven ép inbound↮outbound). Bản Python mọi kiến trúc giữ inbound trong `infrastructure/inbound/web`.

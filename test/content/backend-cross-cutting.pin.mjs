@@ -279,4 +279,14 @@ export default async function run({ ok, ctx }) {
     ok(t.startsWith('# Template: ') && t.split('\n')[0].endsWith('Hexagonal + CQRS'), `AC10.1: ${stack}-hexagonal-cqrs có tiêu đề "Hexagonal + CQRS"`);
     ok(!/clean/i.test(head), `AC10.1: ${stack}-hexagonal-cqrs không còn chữ "Clean" ở tiêu đề, Summary, Context, References, Related`);
   }
+
+  // ARD và guide HTML: không còn tên cũ; CQRS gọi là "Hexagonal + CQRS" (hàng Clean mới thêm ở ARD sau).
+  for (const f of ['ARD.md', 'architecture-guide.html']) {
+    const t = read(...ARCH, f);
+    ok(!/clean-cqrs|Hexagonal\/Clean/.test(t), `AC10.3: ${f} không còn clean-cqrs hay "Hexagonal/Clean"`);
+    ok(!/Clean \+ CQRS/.test(t), `AC10.3: ${f} không còn "Clean + CQRS"`);
+  }
+  const ard12 = read(...ARCH, 'ARD.md');
+  ok(ard12.includes('java-hexagonal-cqrs.template.md') && ard12.includes('python-hexagonal-cqrs.template.md') && ard12.includes('`<stack>-hexagonal-cqrs`'), 'AC10.3: ARD.md trỏ hai template hexagonal-cqrs và nêu `<stack>-hexagonal-cqrs`');
+  ok((read(...ARCH, 'architecture-guide.html').match(/Hexagonal \+ CQRS/g) || []).length >= 4, 'AC10.3: architecture-guide.html có "Hexagonal + CQRS" ở mục lục, tab, bảng chọn và tiêu đề template');
 }

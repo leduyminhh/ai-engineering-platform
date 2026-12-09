@@ -160,7 +160,7 @@
       <a href="#review" class="section">Checklist review PR</a>
       <a href="#templates" class="section">Templates</a>
       <a href="#t-hexddd" class="sub">Hexagonal + DDD</a>
-      <a href="#t-cqrs" class="sub">Clean + CQRS</a>
+      <a href="#t-cqrs" class="sub">Hexagonal + CQRS</a>
       <a href="#t-onionddd" class="sub">Onion + DDD</a>
       <a href="#multiservice" class="section">Nhiều service</a>
     </nav>
@@ -266,7 +266,7 @@
         <li><strong>Domain nhiều quy tắc, ít kênh I/O</strong> → <em>Onion + DDD</em>: nhấn mạnh domain model, phân tầng tường minh.</li>
         <li><strong>Nhiều đầu vào/ra</strong> (REST + queue + cron + CLI cùng một lõi) → <em>Hexagonal + DDD</em>: ngôn ngữ port/adapter gọn nhất.</li>
         <li><strong>Muốn khuôn mẫu tổng quát để cả team theo</strong> → <em>Clean</em> với tầng use case đặt tên rõ.</li>
-        <li><strong>Đọc/ghi lệch nặng, read model khác hẳn write model</strong> → thêm <em>CQRS</em> lên trên Hexagonal/Clean.</li>
+        <li><strong>Đọc/ghi lệch nặng, read model khác hẳn write model</strong> → thêm <em>CQRS</em> lên trên Hexagonal.</li>
         <li><strong>Cần audit/replay trạng thái đầy đủ</strong> → cân nhắc <em>Event Sourcing</em> (nặng đô, chỉ khi thật cần).</li>
       </ul>
       <div class="card warn">
@@ -309,7 +309,7 @@
 
     <section id="templates">
       <h3>Templates — cấu trúc multi-module</h3>
-      <p>Các template dùng chung một cách chia module Maven, làm rõ ranh giới bằng chính trình biên dịch. <strong>Onion + DDD</strong> giữ <strong>5 module</strong> (web controller nằm trong <code>:infrastructure</code>); <strong>Hexagonal + DDD</strong> và <strong>Clean + CQRS</strong> tách adapter web vào ra module riêng <code>:web-api</code> thành <strong>6 module</strong>:</p>
+      <p>Các template dùng chung một cách chia module Maven, làm rõ ranh giới bằng chính trình biên dịch. <strong>Onion + DDD</strong> giữ <strong>5 module</strong> (web controller nằm trong <code>:infrastructure</code>); <strong>Hexagonal + DDD</strong> và <strong>Hexagonal + CQRS</strong> tách adapter web vào ra module riêng <code>:web-api</code> thành <strong>6 module</strong>:</p>
       <ul>
         <li><code>:domain</code> + <code>:application</code> — lõi POJO thuần, <strong>không</strong> khai báo dependency tới Spring.</li>
         <li><code>:web-api</code> — <strong>driving/inbound adapter (web)</strong>, module riêng (package <code>webapi</code>): controller + DTO kênh web + MapStruct <code>*DtoMapper</code>. <strong>Chỉ Hexagonal/CQRS</strong>; <strong>KHÔNG</strong> phụ thuộc <code>:infrastructure</code> nên Maven ép inbound↮outbound. (Onion: web controller nằm trong <code>:infrastructure</code>.)</li>
@@ -325,7 +325,7 @@
       <div class="tabs">
         <div class="tab-btns">
           <button class="tab-btn active">Hexagonal + DDD</button>
-          <button class="tab-btn">Clean + CQRS</button>
+          <button class="tab-btn">Hexagonal + CQRS</button>
           <button class="tab-btn">Onion + DDD</button>
         </div>
 
@@ -406,7 +406,7 @@
 
         <!-- ============ TAB 2: CLEAN + CQRS ============ -->
         <div class="tab-panel" id="t-cqrs">
-          <h4>Hexagonal/Clean + CQRS</h4>
+          <h4>Hexagonal + CQRS</h4>
           <p>Tách luồng GHI (Command) khỏi ĐỌC (Query). Command đi qua aggregate, trả id; Query bỏ qua aggregate, đọc read model tối ưu. Dùng khi đọc/ghi lệch nặng.</p>
           <pre><span class="c">ordering/</span>
   <span class="k">api-contract/</span>                        <span class="c"># DTO + endpoint chia sẻ</span>
