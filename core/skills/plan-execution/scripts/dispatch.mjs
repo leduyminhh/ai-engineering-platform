@@ -72,6 +72,10 @@ function repoRoot(dir, repo) {
   return r.stdout.trim();
 }
 
+// Nhánh part theo quy ước `brief --session`: worktree-<slug request bỏ ngày>-p<nn>.
+const partBranch = (dir, part) => `worktree-${path.basename(path.resolve(dir)).replace(/^\d{4}-\d{2}-\d{2}-/, '')}-p${part.split('-')[0]}`;
+const partBranchExists = (root, branch) => spawnSync('git', ['-C', root, 'rev-parse', '--verify', '--quiet', `refs/heads/${branch}`], { encoding: 'utf8' }).status === 0;
+
 // Thứ tự ổn định theo Bảng part; null khi có chu trình hoặc Phụ thuộc trỏ tới part không có.
 function topo(parts) {
   const names = new Set(parts.map((p) => p.part));
@@ -180,9 +184,10 @@ function briefCmd(dir, part, ci, session) {
   const commands = [...new Set(sections.flatMap(commandsOf))];
   const request = path.basename(dir);
   const partNum = part.split('-')[0];
-  const prefix = row.repo === '.' ? '' : `${row.repo}/`;
-  const report = `${prefix}.aip/runs/${request}/${part}/report.md`;
-  const ledger = `${prefix}.aip/runs/${request}/${part}/progress.md`;
+  // Tuyệt đối vì worker part đa repo có cwd ở gốc repo của part; ledger nằm ở repo chính kể cả khi cwd là worktree.
+  const runs = `${mainRootOf(repoRoot(dir, row.repo) || path.resolve(dir)).replace(/\\/g, '/')}/.aip/runs/${request}/${part}`;
+  const report = `${runs}/report.md`;
+  const ledger = `${runs}/progress.md`;
   const docs = path.resolve(dir).replace(/\\/g, '/');
   const brief = [
     `# Brief part ${part}`,
@@ -249,10 +254,12 @@ function consumeCmd(dir, part, report, base, line) {
   const rc = runJson(RESULT_CHECK, [report, '--role', 'worker']);
   const lc = line === undefined ? null : runJson(RESULT_CHECK, ['--line', line]);
   const top = repoRoot(dir, row.repo);
-  const diff = spawnSync('git', ['-C', top || dir, 'diff', '--name-only', `${base}..HEAD`], { encoding: 'utf8' });
+  // Part song song commit trên nhánh part trong worktree riêng; HEAD của checkout gốc chưa có commit đó.
+  const head = partBranchExists(top, partBranch(dir, part)) ? partBranch(dir, part) : 'HEAD';
+  const diff = spawnSync('git', ['-C', top || dir, 'diff', '--name-only', `${base}..${head}`], { encoding: 'utf8' });
   if (diff.status !== 0) return { ok: false, error: `git diff lỗi: ${diff.stderr.trim()}`, repo: top };
   const rev = (r) => spawnSync('git', ['-C', top, 'rev-parse', r], { encoding: 'utf8' }).stdout.trim();
-  const hash = rev('HEAD');
+  const hash = rev(head);
   const noCommit = hash === rev(base);
   const changed = diff.stdout.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
   const inScope = (f) => allowed.some((a) => (a.endsWith('/') ? f.startsWith(a) : f === a));
@@ -290,7 +297,6 @@ function statusCmd(dir, staleMinutes) {
   if (!Number.isFinite(stale) || stale <= 0) throw new UsageError('--stale-minutes cần số dương');
   const parts = readPartTable(dir);
   const request = path.basename(path.resolve(dir));
-  const slug = request.replace(/^\d{4}-\d{2}-\d{2}-/, '');
   const byName = new Map(parts.map((p) => [p.part, p]));
   const now = Date.now();
   const done = new Set();
@@ -304,7 +310,7 @@ function statusCmd(dir, staleMinutes) {
     let mtime = 0;
     let lines = [];
     try { mtime = fs.statSync(file).mtimeMs; lines = fs.readFileSync(file, 'utf8').split(/\r?\n/); } catch { /* chưa có ledger: chỉ còn commit để tính */ }
-    const last = Math.max(mtime, ctOf(root, `worktree-${slug}-p${p.part.split('-')[0]}`) || ctOf(root, 'HEAD'));
+    const last = Math.max(mtime, ctOf(root, partBranch(dir, p.part)) || ctOf(root, 'HEAD'));
     const completed = new Set(lines.map((l) => l.match(/^Task (\d+): complete\b/)?.[1]).filter(Boolean));
     const started = lines.map((l) => l.match(/^Task (\d+): start\b/)?.[1]).filter((n) => n && !completed.has(n));
     const finished = lines.some((l) => /^Part: complete\b/.test(l));
