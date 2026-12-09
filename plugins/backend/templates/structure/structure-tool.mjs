@@ -317,28 +317,49 @@ function srcDirOf(root, given) {
   return { dir, mod: i > 0 ? parts.slice(0, i) : [] };
 }
 
-// PL1: mỗi thư mục con của package gốc có file nguồn phải ứng với một node của cây. File ở gốc package không bị kiểm.
+// Hậu tố → loại file cho PL2 (cố định, nhỏ; hậu tố ngoài bảng không kiểm). MapperImpl đứng trước Mapper cho dễ đọc, kết quả như nhau.
+export const SUFFIX_KIND = [['MapperImpl', 'mapper'], ['Mapper', 'mapper'], ['Controller', 'controller'], ['Entity', 'entity'], ['Repository', 'repository'], ['Request', 'dto'], ['Response', 'dto'], ['Dto', 'dto']];
+const PY_FILE_KIND = { 'mapper.py': 'mapper', 'router.py': 'controller' };
+const kindOf = (file, stack) => (stack === 'python' ? PY_FILE_KIND[file] : (SUFFIX_KIND.find(([suf]) => file.slice(0, -'.java'.length).endsWith(suf)) || [])[1]);
+
+// PL1 (lỗi): thư mục con của package gốc có file nguồn phải ứng với một node; file ở gốc package không bị kiểm.
+// PL2 (lỗi): node có holds thì loại file nhận diện được theo hậu tố phải nằm trong holds. PL3 (cảnh báo): số file của một package vượt limits.maxFilesPerPackage.
 export function checkPlacement(structure, { root, srcDirs }) {
   const errors = [];
   const warnings = [];
   const ext = structure.stack === 'python' ? '.py' : '.java';
-  const declared = (nodes, segs) => segs.every((name) => {
-    const n = (nodes || []).find((x) => x.name === name);
-    nodes = n && n.children;
-    return !!n;
-  });
+  const max = structure.limits && structure.limits.maxFilesPerPackage;
+  const find = (segs) => {
+    let nodes = structure.tree;
+    let n = null;
+    for (const name of segs) {
+      n = (nodes || []).find((x) => x.name === name);
+      if (!n) return null;
+      nodes = n.children;
+    }
+    return n;
+  };
+  const rel = (p) => path.relative(root, p).split(path.sep).join('/');
+  const mods = structure.tree.filter((n) => n.kind === 'module');
   for (const { dir, mod } of srcDirs) {
     // Cây không có node module thì tầng khai ở gốc dù đĩa chia module; project một module ở gốc mà cây bọc trong node module thì thử từng module.
-    const mods = structure.tree.filter((n) => n.kind === 'module');
-    const known = (segs) => declared(structure.tree, [...mod, ...segs])
-      || (!mods.length && declared(structure.tree, segs))
-      || (!mod.length && mods.some((m) => declared(structure.tree, [m.name, ...segs])));
+    const nodeOf = (segs) => find([...mod, ...segs])
+      || (!mods.length && find(segs))
+      || (!mod.length && mods.map((m) => find([m.name, ...segs])).find(Boolean))
+      || null;
     const walk = (d, segs) => {
-      for (const e of subdirs(d)) {
-        if (e.isDirectory()) { if (!SKIP_DIRS.has(e.name) && !TEST_DIRS.has(e.name)) walk(path.join(d, e.name), [...segs, e.name]); continue; }
-        if (!e.name.endsWith(ext) || SKIP_FILES.has(e.name) || !segs.length) continue;
-        if (!known(segs)) errors.push(`${path.relative(root, path.join(d, e.name)).split(path.sep).join('/')}: package chưa khai trong structure.json`);
+      const entries = subdirs(d);
+      const files = entries.filter((e) => !e.isDirectory() && e.name.endsWith(ext) && !SKIP_FILES.has(e.name));
+      if (segs.length && files.length) {
+        const node = nodeOf(segs);
+        for (const e of files) {
+          if (!node) { errors.push(`${rel(path.join(d, e.name))}: package chưa khai trong structure.json`); continue; }
+          const kind = node.holds && kindOf(e.name, structure.stack);
+          if (kind && !node.holds.includes(kind)) errors.push(`${rel(path.join(d, e.name))}: loại ${kind} không nằm trong holds [${node.holds.join(', ')}] của node ${segs.join('/')}`);
+        }
+        if (node && max && files.length > max) warnings.push(`${rel(d)}: ${files.length} file vượt limits.maxFilesPerPackage ${max} (calc: ${files.length} - ${max} = ${files.length - max} file vượt)`);
       }
+      for (const e of entries) if (e.isDirectory() && !SKIP_DIRS.has(e.name) && !TEST_DIRS.has(e.name)) walk(path.join(d, e.name), [...segs, e.name]);
     };
     walk(dir, []);
   }
