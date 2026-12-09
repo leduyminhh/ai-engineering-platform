@@ -21,3 +21,22 @@ forbidden_modules =
     myapp.infrastructure
     sqlalchemy
     fastapi
+
+# P-M1: lõi không biết kiểu biên (schema web, row persistence). Trùng một phần với contract layers; giữ để thông báo lỗi nêu đúng ranh giới.
+[importlinter:contract:loi-khong-biet-kieu-bien]
+name = Loi khong biet kieu bien (schema web, row persistence)
+type = forbidden
+source_modules =
+    myapp.domain
+    myapp.application
+forbidden_modules =
+    myapp.infrastructure.inbound.web
+    myapp.infrastructure.outbound.persistence
+
+# M2: layers coi cả infrastructure là một tầng nên không bắt web gọi thẳng persistence; independence bắt.
+[importlinter:contract:web-khong-goi-persistence]
+name = Web adapter khong import persistence adapter
+type = independence
+modules =
+    myapp.infrastructure.inbound.web
+    myapp.infrastructure.outbound.persistence
