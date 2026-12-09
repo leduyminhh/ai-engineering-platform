@@ -99,6 +99,61 @@ export default async function run({ ok, ctx }) {
     ok(tb.effectiveTdd('### Task 1: x\n**Kind:** BE\n').value === 'có' && tb.effectiveTdd('### Task 1: x\n').value === 'không',
       'AC5.2: thiếu dòng TDD → BE có, thiếu Kind → không');
     ok(tb.effectiveTdd('### Task 1: x\n**Kind:** BE\n```\n**TDD:** không — y\n```\n').defaulted === true, 'AC5.2: dòng TDD trong khối code không tính');
+
+    // Gate Kiểm thử (docs/requests/2026-12-09-tdd-choice, AC2.1–AC2.3): header **Kiểm thử:** của plan quyết TDD hiệu lực
+    {
+      const T = 'TDD';
+      const N = 'không viết test';
+      const logic = ['BE', 'TOOLING', 'FE-INT'];
+      for (const kind of cr.TASK_KINDS) {
+        const want = [[undefined, kind === 'BE' ? 'có' : 'không'], [T, logic.includes(kind) ? 'có' : 'không'], [N, 'không']];
+        for (const [mode, value] of want) {
+          const e = tb.effectiveTdd(`### Task 1: x\n**Kind:** ${kind}\n`, mode);
+          ok(e.value === value && e.defaulted === true, `AC2.1: kind ${kind}, header ${mode ?? 'vắng'} → TDD ${value}`);
+        }
+      }
+      // Dòng task: hợp lệ thắng khi header vắng hoặc TDD; header "không viết test" thắng mọi dòng task
+      const line = (kind, tddLine, mode) => tb.effectiveTdd(`### Task 1: x\n**Kind:** ${kind}\n**TDD:** ${tddLine}\n`, mode);
+      ok(line('FE-INT', 'có', undefined).value === 'có' && !line('FE-INT', 'có', undefined).defaulted, 'AC2.1: FE-INT ghi "có", header vắng → công nhận');
+      ok(line('BE', 'không — ngoại lệ', T).value === 'không' && !line('BE', 'không — ngoại lệ', T).defaulted, 'AC2.1: header TDD, task "không — lý do" thắng');
+      ok(line('FE-UI', 'có', T).value === 'không' && line('FE-UI', 'có', T).defaulted, 'AC2.1: FE-UI ghi "có" vẫn không được công nhận ở header TDD');
+      ok(line('BE', 'có', N).value === 'không' && line('TOOLING', 'có', N).value === 'không', 'AC2.3: header "không viết test" thắng dòng task "có"');
+
+      // testMode: dòng đầu tiên ngoài khối code, trước ### Task đầu tiên; giá trị lạ hoặc thiếu lý do coi như vắng
+      const plan = (hdr) => `# Plan\n**Goal:** x\n${hdr}\n\n### Task 1: a\n**Kind:** BE\n`;
+      for (const [v, want] of [['TDD', T], ['không viết test — người dùng chọn', N], ['không viết test', undefined], ['không viết test —   ', undefined],
+        ['sau', undefined], ['', undefined], ['tdd', undefined]]) {
+        ok(tb.testMode?.(plan(`**Kiểm thử:** ${v}`)) === want, `AC2.1: testMode(${JSON.stringify(v)}) → ${want ?? 'vắng'}`);
+      }
+      ok(tb.testMode?.(plan('```\n**Kiểm thử:** TDD\n```')) === undefined, 'AC2.1: header trong khối code không tính');
+      ok(tb.testMode?.('# Plan\n### Task 1: a\n**Kiểm thử:** TDD\n') === undefined, 'AC2.1: header sau ### Task đầu tiên không tính');
+      ok(tb.testMode?.(plan('**Kiểm thử:** TDD\n**Kiểm thử:** không viết test — x')) === T, 'AC2.1: dòng header đầu tiên thắng');
+
+      // Brief: đúng một dòng TDD hiệu lực; header "không viết test" thêm dòng Kiểm thử ngay sau heading; header vắng giữ nguyên byte
+      const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'aip-gate-'));
+      try {
+        const briefOf = (hdr, taskBody) => {
+          const planFile = path.join(dir, 'plan.md');
+          fs.writeFileSync(planFile, `# Plan\n**Goal:** x\n${hdr}\n\n### Task 1: t\n${taskBody}\n`);
+          const log = console.log;
+          console.log = () => {};
+          try { tb.main([planFile, '1', '--out', dir]); } finally { console.log = log; }
+          return fs.readFileSync(path.join(dir, 'task-1-brief.md'), 'utf8').split('\n**Quy tắc chạy lệnh')[0];
+        };
+        const count = (s) => (s.match(/^\*\*TDD:\*\*/gm) || []).length;
+        const legacy = briefOf('', '**Kind:** FE-INT\n**Phủ AC:** AC1.1\n').split('\n');
+        ok(legacy[1] === '**TDD:** không (mặc định theo kind)', 'AC2.2: header vắng, FE-INT → brief giữ chú thích cũ "(mặc định theo kind)"');
+        const viaT = briefOf('**Kiểm thử:** TDD', '**Kind:** FE-INT\n**Phủ AC:** AC1.1\n').split('\n');
+        ok(viaT[1] === '**TDD:** có (theo gate Kiểm thử)', 'AC2.3: header TDD, FE-INT → "có (theo gate Kiểm thử)"');
+        const keep = briefOf('**Kiểm thử:** TDD', '**Kind:** BE\n**TDD:** không — ngoại lệ\n**Phủ AC:** AC1.1\n');
+        ok(keep.includes('**TDD:** không — ngoại lệ') && count(keep) === 1 && !keep.includes('theo gate'), 'AC2.3: dòng task hợp lệ giữ nguyên văn dưới header TDD');
+        const noTest = briefOf('**Kiểm thử:** không viết test — người dùng chọn', '**Kind:** BE\n**TDD:** có\n**Phủ AC:** AC1.1\n').split('\n');
+        ok(noTest[1] === '**Kiểm thử:** không viết test' && noTest[2] === '**TDD:** không (theo gate Kiểm thử)' && count(noTest.join('\n')) === 1,
+          'AC2.3: header "không viết test" → dòng Kiểm thử + đúng một dòng TDD "không", bỏ dòng task "có"');
+      } finally {
+        fs.rmSync(dir, { recursive: true, force: true });
+      }
+    }
   }
 
   // AC5.3: ledger từ chối bằng chứng đỏ giả ("red: … exit 0") ở mọi dòng Task <n>: complete; dòng không có red: giữ hành vi cũ
