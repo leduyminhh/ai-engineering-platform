@@ -73,7 +73,7 @@ Tên module Clean theo `java-clean.template.md` (bốn vòng), web và persisten
 | Adapter persistence | `billing-adapter/src/test/java/com/acme/billing/adapter/` | `*IT` | `mvn verify -pl billing-adapter -am` |
 | Adapter client ra | `billing-adapter/src/test/java/com/acme/billing/adapter/` | `*Test` | `mvn test -pl billing-adapter -am` |
 | Web slice | `billing-adapter/src/test/java/com/acme/billing/adapter/` | `*Test` | `mvn test -pl billing-adapter -am` |
-| Kiến trúc | `billing-bootstrap/src/test/java/com/acme/billing/architecture/` (`CrossCuttingArchitectureTest` cho cả bốn kiến trúc, cộng `CleanArchitectureTest` hoặc rule kiến trúc tương ứng) | `*Test` | `mvn test -Dtest='*ArchitectureTest' "-Dsurefire.failIfNoSpecifiedTests=false"` |
+| Kiến trúc | `billing-bootstrap/src/test/java/com/acme/billing/architecture/` (`CrossCuttingArchitectureTest` và `CleanArchitectureTest`) | `*Test` | `mvn test -Dtest='*ArchitectureTest' "-Dsurefire.failIfNoSpecifiedTests=false"` |
 | Context toàn app | `billing-bootstrap/src/test/java/com/acme/billing/bootstrap/` | `*IT` | `mvn verify -pl billing-bootstrap -am` |
 
 - Web slice: Onion đặt ở `billing-infrastructure` vì controller nằm ở đó; Hexagonal và CQRS có module riêng `billing-web-api` (package `webapi`); Clean đặt ở `billing-adapter`.

@@ -7,7 +7,7 @@ Blueprint **cấu trúc** cho một Bounded Context viết bằng Java theo **Cl
 ## Context
 
 - **Stack:** Maven multi-module · Java 17 · Spring Boot 3.3.x. **CHỈ áp dụng stack Java.**
-- **Phạm vi file:** chỉ mô tả **CẤU TRÚC**. Quy tắc chung (Dependency Rule, vai trò module, checklist review) xem [ARD.md](ARD.md). Bản Python tương ứng (cùng bốn vòng, ép bằng `import-linter`): [clean.importlinter](../structure/rules/python/clean.importlinter).
+- **Phạm vi file:** chỉ mô tả **CẤU TRÚC**. Quy tắc chung (Dependency Rule, vai trò module, checklist review) xem [ARD.md](ARD.md). Rule Python tương ứng (cùng bốn vòng, ép bằng `import-linter`): [clean.importlinter](../structure/rules/python/clean.importlinter); template Python cho Clean chưa có.
 - **Khi nào dùng:** team muốn một khung tổng quát có tầng use case đặt tên rõ và quen thuật ngữ của Martin; use case cần trả kết quả qua một ranh giới đầu ra thay vì trả thẳng giá trị về controller.
 - **Khi nào KHÔNG:** domain nhiều quy tắc, ít kênh I/O → [java-onion-ddd.template.md](java-onion-ddd.template.md); nhiều kênh vào/ra dùng chung một lõi → [java-hexagonal-ddd.template.md](java-hexagonal-ddd.template.md); đọc/ghi lệch nặng → [java-hexagonal-cqrs.template.md](java-hexagonal-cqrs.template.md) (Clean không có biến thể CQRS riêng).
 - **Nguồn và độ tin cậy:**
@@ -52,7 +52,7 @@ Bốn vòng đồng tâm, **phụ thuộc mã nguồn chỉ trỏ vào trong** (
 
 ### Cây thư mục
 
-Cây dưới minh hoạ domain `billing`. Mỗi vòng là **một module Maven** `billing-<vòng>`; package Java giữ `com.acme.billing.<vòng>` (rule ArchUnit mẫu dùng `com.example`, đổi thành `com.acme.billing` hay `basePackage` của project). Ở package lá chỉ nêu **một file tượng trưng**; `+ …` báo còn file cùng loại. Tên khớp khung tuân thủ đã chạy ArchUnit, trừ `persistence/adapter/` (xem ghi chú dưới cây).
+Cây dưới minh hoạ domain `billing`. Mỗi vòng là **một module Maven** `billing-<vòng>`; package Java giữ `com.acme.billing.<vòng>` (rule ArchUnit mẫu dùng `com.example`, đổi thành `com.acme.billing` hay `basePackage` của project). Ở package lá chỉ nêu **một file tượng trưng**; `+ …` báo còn file cùng loại. [Inference] Chỉ các lớp của luồng đặt hoá đơn (`Invoice`, `PlaceInvoiceInteractor`, `InvoiceController`, `InvoicePresenter`, `InvoiceViewModel`, `InvoiceGatewayImpl`, `InvoiceEntity`, `InvoiceEntityMapper`, `InvoiceWiring` và các interface Boundary/Gateway) có trong khung đã chạy ArchUnit; phần còn lại của cây là đề xuất, chưa chạy (xem ghi chú dưới cây).
 
 <!-- block:CLEAN-TREE -->
 ```
@@ -139,7 +139,7 @@ billing/                                                  # Bounded Context minh
         └── BillingApplicationIT.java                     #   context toàn app
 ```
 
-> **Ghi chú cây:** khung đã chạy ArchUnit đặt `InvoiceGatewayImpl` ngay dưới `out/persistence/`; template đặt nó vào `persistence/adapter/` cho khớp quy ước 4 folder của `ARD.md` mục 5. [Inference] Rule chỉ khớp theo `..adapter.out..` nên đổi này không ảnh hưởng, chưa chạy lại với cây đó. `BeanConfig` ở `bootstrap` còn `framework` giữ cấu hình dùng chung; cách chia `adapter.config` / `framework.config` là đề xuất theo vòng, rule chỉ đòi gói có đoạn tên `config` (`cross-cutting/configuration.md`).
+> **Ghi chú cây:** khung đã chạy ArchUnit đặt `InvoiceGatewayImpl` ngay dưới `out/persistence/`; template đặt nó vào `persistence/adapter/` cho khớp quy ước 4 folder của `ARD.md` mục 5. [Inference] Rule chỉ khớp theo `..adapter.out..` nên đổi này không ảnh hưởng, chưa chạy lại với cây đó. [Inference] `BeanConfig` ở `bootstrap` còn `framework` giữ cấu hình dùng chung, lệch với khung đã chạy (wiring nằm ở `framework.config/InvoiceWiring`); cách chia `adapter.config` / `framework.config` là đề xuất theo vòng, rule chỉ đòi gói có đoạn tên `config` (`cross-cutting/configuration.md`).
 
 ### Vai trò & ranh giới từng module
 
@@ -195,6 +195,7 @@ Controller gọi **Input Boundary** → Interactor chạy nghiệp vụ, gọi *
 
 <!-- block:CLEAN-FLOW -->
 ```java
+// Rút gọn: bỏ field, constructor, import và accessor viewModel() của Presenter.
 // adapter.in.web — controller gọi Input Boundary rồi đọc ViewModel từ Presenter
 @PostMapping
 public InvoiceViewModel place(@RequestBody PlaceInvoiceRequest request) {
@@ -240,7 +241,7 @@ Maven ép chiều **liên module**; ranh giới **trong** `adapter` (web ↮ per
 
 - Rule M3 nghĩa là mapper không nhận Output Data (nằm ở `usecase.port.out`): Output Data → ViewModel dựng trong Presenter, không qua mapper.
 - `jakarta.validation` chưa có rule: `usecase` không import nó chỉ là quy ước, giữ bằng review. Rule M1 chỉ thấy việc **khởi tạo** kiểu biên, không thấy setter hàng loạt (định nghĩa ở `ARD.md` mục 5).
-- Đã chạy `mvn test` thật trên khung tuân thủ một module Maven (JDK 21, ArchUnit 1.3.0; spike của aip, không đi kèm plugin): xanh; mười fixture vi phạm đều đỏ đúng rule. `[Unverified]` Chưa chạy trên project nhiều module Maven, có `bootstrap` thật hoặc `*MapperImpl` do MapStruct sinh.
+- Đã chạy `mvn test` thật trên khung tuân thủ một module Maven (JDK 21, ArchUnit 1.3.0): xanh; mười fixture vi phạm đều đỏ đúng rule. `[Unverified]` Chưa chạy trên project nhiều module Maven, có `bootstrap` thật hoặc `*MapperImpl` do MapStruct sinh.
 
 ### Quy ước chung áp vào cây này
 
@@ -264,11 +265,11 @@ Khi hiện thực (pom, entity, interactor, boundary, adapter, wiring), giữ ba
 | Output Data → ViewModel | `InvoicePresenter` (adapter vào) | Presenter nhận Output Data qua Output Boundary, dựng ViewModel; định dạng hiển thị (đơn vị tiền, ngày) ở đây, không ở use case. |
 | Entity ↔ JPA entity | `InvoiceGatewayImpl` (adapter ra) **delegate** `InvoiceEntityMapper` | `InvoiceEntity` **riêng** khỏi aggregate `Invoice`, aggregate KHÔNG mang annotation JPA; mapper sinh `toEntity`/`toDomain`. |
 
-> **Transaction:** đặt `@Transactional` ở Gateway implementation (adapter ra), không ở Interactor, để `usecase` không biết Spring. Chỉ nguyên tử khi use case ghi **đúng một** aggregate; ghi nhiều aggregate thì dùng Gateway `TransactionGateway` (Unit of Work) hoặc transactional proxy bọc Interactor ở `bootstrap`.
+> **Transaction:** [Inference] chưa chạy `@Transactional` trong khung. Đặt nó ở Gateway implementation (adapter ra), không ở Interactor, để `usecase` không biết Spring; khác `java-hexagonal-ddd.template.md`, nơi transaction bao quanh use case. Chỉ nguyên tử khi use case ghi **đúng một** aggregate; ghi nhiều aggregate thì dùng Gateway `TransactionGateway` (Unit of Work) hoặc transactional proxy bọc Interactor ở `bootstrap`.
 
 ## Standards
 
-- **Dependency Rule:** phụ thuộc chỉ trỏ vào trong; pom của `entity` và `usecase` **không** có dependency Spring/JPA/Jackson, vi phạm là lỗi compile.
+- **Dependency Rule:** phụ thuộc chỉ trỏ vào trong; pom của `entity` và `usecase` **không** có dependency Spring/JPA/Jackson: import chúng vào hai vòng này lỗi compile; thêm dependency vào pom thì không máy nào bắt, kiểm bằng review.
 - **Input Boundary:** `<UseCase>InputBoundary` ở `usecase/port/in`; Interactor `<UseCase>Interactor` ở `usecase/interactor`; controller gọi Input Boundary, **không** gọi Interactor trực tiếp.
 - **Output Boundary:** `<UseCase>OutputBoundary` và `<UseCase>OutputData` ở `usecase/port/out`; Presenter `<Aggregate>Presenter` ở `adapter/in/presenter` hiện thực; ViewModel `<Aggregate>ViewModel` ở `adapter/in/web/view`.
 - **Gateway:** `<Aggregate>Gateway` ở `usecase/port/out`; hiện thực `<Aggregate>GatewayImpl` ở `adapter/out/persistence/adapter/`. Tên lớp dùng `Gateway`, **không** `Port`.
@@ -345,4 +346,4 @@ Scaffold coi là đúng khi:
 - [java-hexagonal-ddd.template.md](java-hexagonal-ddd.template.md) — Hexagonal + DDD: cùng luật phụ thuộc, từ vựng port/adapter, web ở module `webapi` riêng.
 - [java-hexagonal-cqrs.template.md](java-hexagonal-cqrs.template.md) — Hexagonal + CQRS: dùng khi đọc/ghi lệch nặng.
 - [java-onion-ddd.template.md](java-onion-ddd.template.md) — Onion: repository interface ở `domain`, tách Domain Service khỏi Application Service.
-- [clean.importlinter](../structure/rules/python/clean.importlinter) — bản Python tương ứng: cùng bốn vòng, ép bằng `import-linter`.
+- [clean.importlinter](../structure/rules/python/clean.importlinter) — rule Python tương ứng: cùng bốn vòng, ép bằng `import-linter` (template Python cho Clean chưa có).
