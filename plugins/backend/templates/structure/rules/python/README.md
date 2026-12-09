@@ -35,16 +35,14 @@ không cần contract mới.
 
 Python không có tương đương rule M1 của ArchUnit (import-linter chỉ thấy import, không thấy ai gọi cái gì), và không có contract M3 (mapper chỉ dịch dữ liệu): `mapper.py` chưa có ở khung rỗng nên contract trỏ vào nó làm `lint-imports` báo module không tồn tại. Chuyển đổi nằm ngoài mapper và mapper chứa nghiệp vụ do review Trục 2 của `backend-code-review` soát. Sửa các đường dẫn `infrastructure.inbound.web` và `infrastructure.outbound.persistence` cho khớp `project-knowledge/structure.json` của project. `clean.importlinter` dùng `entity` và `usecase` làm nguồn, `adapter.web` và `adapter.persistence` làm đích (một gói `adapter` chứa cả hai).
 
-**Chưa chạy thật (2026-12-09):** máy dựng không có Python, nên hai contract mới chưa được chạy bằng `lint-imports`; kiểm lần đầu khi cài `import-linter` (fixture: `application` import module schema của `web` phải ra exit khác 0, `web` import `persistence` phải ra exit khác 0, khung đúng ra exit 0).
-
 ## Rule cấu hình và shared (`config-chi-o-config`, `shared-doc-lap`)
 
-Cả bốn file thêm hai contract; `myapp.shared` đứng cuối contract `layers` (xoá dòng này nếu project không có package `shared`):
+Cả bốn file thêm hai contract; `(myapp.shared)` đứng cuối contract `layers` trong ngoặc, là layer tuỳ chọn nên project chưa có package `shared` vẫn chạy được:
 
-- `config-chi-o-config`: `pydantic_settings` và `dotenv` chỉ được import ở gói `config` (`infrastructure.config`; Clean: `adapter.config` và `framework.config`). Dùng `ignore_imports` với ký tự `*`, kèm `unmatched_ignore_imports_alerting = none` để dòng không khớp (khung chưa import `dotenv`) không làm contract đỏ. `[Inference]` `*` chỉ thay một đoạn tên, nên `config` phải là thư mục có file con trực tiếp (`config/settings.py`); cú pháp `*`, tên khoá và hiệu lực của `none` chưa kiểm.
-- `shared-doc-lap`: `myapp.shared` không import tầng nghiệp vụ, `sqlalchemy`, `fastapi`.
+- `config-chi-o-config`: `pydantic_settings` và `dotenv` chỉ được import ở gói `config` (`infrastructure.config`; Clean: `adapter.config` và `framework.config`). Dùng `ignore_imports` với `**` (mọi module con của gói `config`), kèm `unmatched_ignore_imports_alerting = none`: bỏ dòng này thì dòng ignore không khớp (khung chưa import `dotenv`) làm contract báo lỗi. `config` phải là thư mục (`config/settings.py`); module đơn `config.py` không khớp `config.**` nên bị báo vi phạm.
+- `shared-doc-lap`: `myapp.shared` không import tầng nghiệp vụ, `sqlalchemy`, `fastapi`. Project không có package `shared` thì xoá contract này, nếu không `lint-imports` báo module không tồn tại.
 
-Giới hạn: `os.environ` và `os.getenv` import-linter không bắt được; `[Inference]` vì nó dựng đồ thị từ câu lệnh import. Kiểm bằng grep, kết quả phải rỗng:
+Giới hạn: `os.environ` và `os.getenv` import-linter không bắt được; `[Inference]` vì nó dựng đồ thị từ câu lệnh import (chưa thử một file dùng `os.environ` để xác nhận). Kiểm bằng grep, kết quả phải rỗng:
 
 ```bash
 grep -rnE "os\.(environ|getenv)" src --include=*.py --exclude-dir=config
@@ -52,4 +50,8 @@ grep -rnE "os\.(environ|getenv)" src --include=*.py --exclude-dir=config
 
 Regex không khớp `from os import environ` hay `getattr(os, "environ")`.
 
-**Chưa chạy thật (2026-12-09):** các contract này và `clean.importlinter` chưa được chạy bằng `lint-imports` (máy dựng không có Python). Fixture dự kiến: module ngoài `config` import `pydantic_settings` phải ra exit khác 0; `shared` import `domain` hoặc `sqlalchemy` phải ra exit khác 0; Clean: `entity` import `usecase` và `usecase` import `adapter` phải ra exit khác 0; khung đúng ra exit 0.
+**Đã chạy thật (2026-12-09)** bằng `lint-imports` 2.13 (Python 3.13) trên khung tối thiểu cho từng file `.importlinter`: khung đúng ra exit 0; mỗi vi phạm làm đúng contract của nó báo lỗi (Clean: `entity` import `usecase`, `usecase` import `adapter`, `web` import `persistence`, `usecase` import `sqlalchemy` hay `pydantic_settings`, `shared` import `entity`; ba file kia tương tự; CQRS thêm `command` import `query`). Chưa chạy trên project thật. Ba điều rút ra từ lần chạy:
+
+- Trên Windows, `lint-imports` đọc file cấu hình bằng codec hệ thống: comment tiếng Việt làm lệnh lỗi `'charmap' codec can't decode`. Đặt `PYTHONUTF8=1` (PowerShell: `$env:PYTHONUTF8 = "1"`) trước khi chạy.
+- `unmatched_ignore_imports_alerting = none` là bắt buộc ở `config-chi-o-config` (xem trên).
+- Hai gói `framework`/`adapter` của Clean và `infrastructure` của ba kiểu kia phải khớp tên gói thật trong project, nếu không contract báo module không tồn tại.

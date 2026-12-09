@@ -126,7 +126,7 @@ void moiKeyCoTrongBundle(String lang) throws Exception {
 
 ## Python
 
-`[Unverified]` Mọi đoạn dưới đây chưa chạy: máy không có Python (`not_run`).
+`[Unverified]` Mọi đoạn dưới đây chưa chạy: spike không có test Python (`not_run`).
 
 `[Inference]` Tương đương Java: `DomainError(key, **params)` ở package `shared`, key khai bằng một `Enum` của BC ở `domain/exceptions`, catalog `i18n/vi.json` và `i18n/en.json` ánh xạ key sang câu có tham số tên `{id}`, handler FastAPI ở web adapter đọc `Accept-Language`, mặc định `vi`. `CATALOG` là dict `{"vi": …, "en": …}` nạp từ hai file JSON lúc khởi động. Parse header chỉ lấy hai ký tự đầu, không xét `q`. Status 409 trong khối dưới chỉ là mặc định minh hoạ, cần ánh xạ theo từng loại `DomainError`. Test chống thiếu key bản Python tham số hoá theo `vi` và `en`, đọc từng file JSON và đòi mọi `value` của enum có trong đó.
 

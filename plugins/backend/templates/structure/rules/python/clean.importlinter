@@ -1,12 +1,12 @@
 # Thay "myapp" bằng basePackage của project-knowledge/structure.json (mọi dòng bên dưới).
 # Clean Architecture: framework > adapter > usecase > entity. Đổi `adapter.web` / `adapter.persistence` cho khớp structure.json.
-# [chưa chạy] bằng lint-imports: máy dựng không có Python, các contract dưới đây là khung theo cú pháp của ba file kia.
+# [đã chạy] lint-imports 2.13 (Python 3.13) trên khung tối thiểu, 2026-12-09: khung đúng exit 0, mỗi vi phạm đỏ đúng contract. Chưa chạy trên project thật.
 [importlinter]
 root_package = myapp
 # Cần để contract forbidden thấy gói ngoài (sqlalchemy, fastapi).
 include_external_packages = True
 
-# [chưa chạy] Thứ tự ngoài vào trong; shared ở đáy.
+# [đã chạy] Thứ tự ngoài vào trong; shared ở đáy.
 [importlinter:contract:clean-layers]
 name = Clean layers — entity innermost
 type = layers
@@ -15,9 +15,9 @@ layers =
     myapp.adapter
     myapp.usecase
     myapp.entity
-    myapp.shared
+    (myapp.shared)
 
-# [chưa chạy] Giữ tên contract domain-independent như ba file kia; nguồn là entity và usecase.
+# [đã chạy] Giữ tên contract domain-independent như ba file kia; nguồn là entity và usecase.
 [importlinter:contract:domain-independent]
 name = Entity va usecase khong import framework/ha tang
 type = forbidden
@@ -30,7 +30,7 @@ forbidden_modules =
     sqlalchemy
     fastapi
 
-# P-M1 [chưa chạy]: lõi không biết kiểu biên (schema web, row persistence). Trùng một phần với contract layers; giữ để thông báo lỗi nêu đúng ranh giới.
+# P-M1 [đã chạy]: lõi không biết kiểu biên (schema web, row persistence). Trùng một phần với contract layers; giữ để thông báo lỗi nêu đúng ranh giới.
 [importlinter:contract:loi-khong-biet-kieu-bien]
 name = Loi khong biet kieu bien (schema web, row persistence)
 type = forbidden
@@ -41,7 +41,7 @@ forbidden_modules =
     myapp.adapter.web
     myapp.adapter.persistence
 
-# M2 [chưa chạy]: Clean gộp web và persistence vào một gói adapter nên layers không bắt web gọi thẳng persistence; independence bắt.
+# M2 [đã chạy]: Clean gộp web và persistence vào một gói adapter nên layers không bắt web gọi thẳng persistence; independence bắt.
 [importlinter:contract:web-khong-goi-persistence]
 name = Web adapter khong import persistence adapter
 type = independence
@@ -50,8 +50,8 @@ modules =
     myapp.adapter.persistence
 
 # Cấu hình: thư viện đọc biến môi trường chỉ được import ở gói config của adapter hoặc framework. `os.environ`/`os.getenv` import-linter không thấy, kiểm bằng grep (README).
-# [chưa chạy] bằng lint-imports (máy dựng không có Python). [Inference] `unmatched_ignore_imports_alerting = none` để dòng ignore không khớp
-# (khung chưa import dotenv) không làm contract đỏ; tên khoá và hiệu lực chưa kiểm. `*` chỉ thay một đoạn tên: gói config phải là thư mục.
+# [đã chạy] lint-imports 2.13, 2026-12-09. `unmatched_ignore_imports_alerting = none` là bắt buộc: bỏ dòng này thì dòng ignore không khớp
+# (khung chưa import dotenv) làm contract báo lỗi. `**` khớp mọi module con của gói config; module đơn `config.py` không khớp, nên config phải là thư mục.
 [importlinter:contract:config-chi-o-config]
 name = Thu vien doc cau hinh chi o config
 type = forbidden
@@ -62,12 +62,12 @@ forbidden_modules =
     dotenv
 unmatched_ignore_imports_alerting = none
 ignore_imports =
-    myapp.adapter.config.* -> pydantic_settings
-    myapp.adapter.config.* -> dotenv
-    myapp.framework.config.* -> pydantic_settings
-    myapp.framework.config.* -> dotenv
+    myapp.adapter.config.** -> pydantic_settings
+    myapp.adapter.config.** -> dotenv
+    myapp.framework.config.** -> pydantic_settings
+    myapp.framework.config.** -> dotenv
 
-# shared: không biết tầng nghiệp vụ hay framework. [chưa chạy] bằng lint-imports. Bỏ `myapp.shared` khỏi layers và contract này nếu project không có package shared.
+# shared: không biết tầng nghiệp vụ hay framework. [đã chạy] lint-imports 2.13, 2026-12-09. `(myapp.shared)` là layer tuỳ chọn; project không có package shared thì xoá contract này, nếu không import-linter báo module không tồn tại.
 [importlinter:contract:shared-doc-lap]
 name = Shared doc lap voi tang nghiep vu va framework
 type = forbidden

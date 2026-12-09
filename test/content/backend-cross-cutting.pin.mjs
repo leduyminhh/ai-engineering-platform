@@ -291,7 +291,7 @@ export default async function run({ ok, ctx }) {
   ok(ard12.includes('java-hexagonal-cqrs.template.md') && ard12.includes('python-hexagonal-cqrs.template.md') && ard12.includes('`<stack>-hexagonal-cqrs`'), 'AC10.3: ARD.md trỏ hai template hexagonal-cqrs và nêu `<stack>-hexagonal-cqrs`');
   ok((read(...ARCH, 'architecture-guide.html').match(/Hexagonal \+ CQRS/g) || []).length >= 4, 'AC10.3: architecture-guide.html có "Hexagonal + CQRS" ở mục lục, tab, bảng chọn và tiêu đề template');
 
-  // Contract import-linter (Python). Máy không có Python để chạy lint-imports: pin khoá tên, nguồn, đích, thứ tự tầng và nhãn chưa chạy.
+  // Contract import-linter (Python). Đã chạy thật bằng lint-imports 2.13 (research/spike-python/run.md); pin khoá tên, nguồn, đích, thứ tự tầng và nhãn đã chạy.
   const PYR = ['plugins', 'backend', 'templates', 'structure', 'rules', 'python'];
   const contract = (text, name) => text.split(/^(?=\[)/m).find((p) => p.startsWith(`[importlinter:contract:${name}]`)) || '';
   const list = (body, key) => {
@@ -310,7 +310,7 @@ export default async function run({ ok, ctx }) {
     const il = read(...PYR, `${kind}.importlinter`);
     const cfgC = contract(il, 'config-chi-o-config');
     ok(/^type = forbidden$/m.test(cfgC) && list(cfgC, 'forbidden_modules').join() === 'pydantic_settings,dotenv', `AC7.3: ${kind} có contract forbidden config-chi-o-config cấm pydantic_settings và dotenv`);
-    const want = CFG_PKGS[kind].flatMap((l) => ['pydantic_settings', 'dotenv'].map((lib) => `myapp.${l}.config.* -> ${lib}`));
+    const want = CFG_PKGS[kind].flatMap((l) => ['pydantic_settings', 'dotenv'].map((lib) => `myapp.${l}.config.** -> ${lib}`));
     const got = list(cfgC, 'ignore_imports');
     ok(got.length === want.length && want.every((w) => got.includes(w)), `AC7.3: ${kind} chỉ miễn hai thư viện cho gói config (cần: ${want.join('; ')})`);
     const sh = contract(il, 'shared-doc-lap');
@@ -318,14 +318,14 @@ export default async function run({ ok, ctx }) {
     ok(/^type = forbidden$/m.test(sh) && list(sh, 'source_modules').join() === 'myapp.shared' && [...shNeed, 'sqlalchemy', 'fastapi'].every((m) => list(sh, 'forbidden_modules').includes(m)),
       `AC4.3: ${kind} có contract forbidden shared-doc-lap: myapp.shared không import tầng nghiệp vụ, sqlalchemy, fastapi`);
     const layers = list(contract(il, LAYER_CONTRACT[kind]), 'layers');
-    const wantLayers = kind === 'clean' ? ['myapp.framework', 'myapp.adapter', 'myapp.usecase', 'myapp.entity', 'myapp.shared'] : ['myapp.infrastructure', 'myapp.application', 'myapp.domain', 'myapp.shared'];
+    const wantLayers = kind === 'clean' ? ['myapp.framework', 'myapp.adapter', 'myapp.usecase', 'myapp.entity', '(myapp.shared)'] : ['myapp.infrastructure', 'myapp.application', 'myapp.domain', '(myapp.shared)'];
     ok(layers.join() === wantLayers.join(), `AC9.2: ${kind} contract layers theo thứ tự ngoài vào trong, shared ở đáy (đang có: ${layers.join(' > ') || 'không'})`);
     ok(list(cfgC, 'source_modules').join() === 'myapp' && /^unmatched_ignore_imports_alerting = none$/m.test(cfgC), `AC7.3: ${kind} config-chi-o-config xét cả gói myapp và tắt báo ignore không khớp`);
     // Nhãn nằm ở comment ngay trước từng contract mới, không chỉ ở một chỗ trong file.
     const before = (name) => il.slice(0, il.indexOf(`[importlinter:contract:${name}]`)).split('\n').slice(-6).join('\n');
     const labelled = ['config-chi-o-config', 'shared-doc-lap', ...(kind === 'clean' ? ['clean-layers', 'domain-independent', 'loi-khong-biet-kieu-bien', 'web-khong-goi-persistence'] : [])];
-    const noLabel = labelled.filter((n) => !/chưa chạy/i.test(before(n)));
-    ok(noLabel.length === 0, `AC7.3: ${kind}.importlinter: mỗi contract mới có nhãn "chưa chạy" ở comment liền trước (thiếu: ${noLabel.join(', ') || 'không'})`);
+    const noLabel = labelled.filter((n) => !/đã chạy/i.test(before(n)));
+    ok(noLabel.length === 0, `AC7.3: ${kind}.importlinter: mỗi contract mới có nhãn "đã chạy" ở comment liền trước (thiếu: ${noLabel.join(', ') || 'không'})`);
   }
   const cl = exists(...PYR, 'clean.importlinter') ? read(...PYR, 'clean.importlinter') : '';
   const clDom = contract(cl, 'domain-independent');
@@ -336,9 +336,10 @@ export default async function run({ ok, ctx }) {
   const pyReadme = read(...PYR, 'README.md');
   ok(pyReadme.includes('`os.environ`') && pyReadme.includes('grep -rnE "os\\.(environ|getenv)" src --include=*.py --exclude-dir=config') && /import-linter[^\n]*không bắt/.test(pyReadme),
     'AC7.3: README Python nêu os.environ không bắt được, lệnh grep và giới hạn');
-  const notRun = pyReadme.slice(pyReadme.lastIndexOf('**Chưa chạy thật'));
-  ok(pyReadme.includes('**Chưa chạy thật') && notRun.includes('clean.importlinter') && notRun.includes('pydantic_settings') && notRun.includes('`entity`') && /fixture dự kiến/i.test(notRun),
-    'AC9.2: đoạn "Chưa chạy thật" cuối README nêu clean.importlinter, fixture dự kiến cho config, shared và Clean');
+  const ran = pyReadme.slice(pyReadme.lastIndexOf('**Đã chạy thật'));
+  ok(pyReadme.includes('**Đã chạy thật') && ['lint-imports', 'PYTHONUTF8=1', 'unmatched_ignore_imports_alerting', '`entity`', 'Chưa chạy trên project thật'].every((s) => ran.includes(s)),
+    'AC9.2: đoạn "Đã chạy thật" cuối README nêu phiên bản đã chạy, PYTHONUTF8=1, unmatched_ignore_imports_alerting và phạm vi chưa chạy');
+  ok(!/không có Python/.test(pyReadme) && !/Chưa chạy thật/.test(pyReadme), 'AC9.2: README Python không còn nói chưa chạy thật hay không có Python');
   ok(/\[Inference\][^\n]*vì nó dựng đồ thị từ câu lệnh import/.test(pyReadme), 'AC7.3: README gắn [Inference] cho lý do import-linter không bắt os.environ');
   ok(!/Hexagonal\/Clean/.test(pyReadme), 'AC10.3: README Python không còn Hexagonal/Clean');
 }

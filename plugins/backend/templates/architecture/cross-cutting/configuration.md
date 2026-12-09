@@ -76,7 +76,7 @@ BILLING_API_KEY=
 
 ## Python
 
-`[Unverified]` Mọi khẳng định dưới đây chưa chạy: máy không có Python, spike không có test Python (`not_run`).
+`[Unverified]` Mọi khẳng định dưới đây chưa chạy: spike không có test Python (`not_run`).
 
 `pydantic-settings` `BaseSettings` đặt ở `infrastructure/config/settings.py` (Clean: `adapter/config` hoặc `framework/config`). Điểm lắp ráp dựng `BillingSettings()` một lần rồi truyền giá trị cho lõi qua constructor hoặc DI; lõi không import `pydantic_settings`.
 
@@ -97,7 +97,7 @@ Tên biến là `env_prefix` + tên field viết hoa (`BILLING_PAYMENT_TERM_DAYS
 
 ### Ép bằng công cụ
 
-`[Unverified]` Contract `forbidden` của import-linter: `pydantic_settings` và `dotenv` chỉ được import trong gói `config` (hai dòng `ignore_imports` dưới đây). Contract nằm trong các file `rules/python/*.importlinter`, chưa chạy `lint-imports`; `[Inference]` `*` chỉ thay một đoạn tên, nên gói `config` phải là thư mục.
+Contract `forbidden` của import-linter: `pydantic_settings` và `dotenv` chỉ được import trong gói `config` (hai dòng `ignore_imports` dưới đây). Contract nằm trong các file `rules/python/*.importlinter`; đã chạy bằng `lint-imports` 2.13 trên khung tối thiểu (2026-12-09), chưa chạy trên project thật. `config` phải là thư mục: module đơn `config.py` không khớp `config.**`.
 
 ```ini
 [importlinter:contract:config-chi-o-config]
@@ -108,8 +108,8 @@ forbidden_modules =
     dotenv
 unmatched_ignore_imports_alerting = none
 ignore_imports =
-    myapp.infrastructure.config.* -> pydantic_settings
-    myapp.infrastructure.config.* -> dotenv
+    myapp.infrastructure.config.** -> pydantic_settings
+    myapp.infrastructure.config.** -> dotenv
 ```
 
 `os.environ` và `os.getenv` import-linter không bắt được: `[Inference]` công cụ này dựng đồ thị từ câu lệnh import, còn `os.environ` chỉ là truy cập thuộc tính của `os`. Kiểm bằng grep, kết quả phải rỗng (ngoài thư mục `config`):

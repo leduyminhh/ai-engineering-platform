@@ -11,7 +11,7 @@ layers =
     myapp.infrastructure
     myapp.application
     myapp.domain
-    myapp.shared
+    (myapp.shared)
 
 [importlinter:contract:domain-independent]
 name = Domain khong import framework/ha tang
@@ -50,8 +50,8 @@ modules =
     myapp.infrastructure.outbound.persistence
 
 # Cấu hình: thư viện đọc biến môi trường chỉ được import ở gói config. `os.environ`/`os.getenv` import-linter không thấy, kiểm bằng grep (README).
-# [chưa chạy] bằng lint-imports (máy dựng không có Python). [Inference] `unmatched_ignore_imports_alerting = none` để dòng ignore không khớp
-# (khung chưa import dotenv) không làm contract đỏ; tên khoá và hiệu lực chưa kiểm. `*` chỉ thay một đoạn tên: gói config phải là thư mục.
+# [đã chạy] lint-imports 2.13, 2026-12-09. `unmatched_ignore_imports_alerting = none` là bắt buộc: bỏ dòng này thì dòng ignore không khớp
+# (khung chưa import dotenv) làm contract báo lỗi. `**` khớp mọi module con của gói config; module đơn `config.py` không khớp, nên config phải là thư mục.
 [importlinter:contract:config-chi-o-config]
 name = Thu vien doc cau hinh chi o infrastructure.config
 type = forbidden
@@ -62,10 +62,10 @@ forbidden_modules =
     dotenv
 unmatched_ignore_imports_alerting = none
 ignore_imports =
-    myapp.infrastructure.config.* -> pydantic_settings
-    myapp.infrastructure.config.* -> dotenv
+    myapp.infrastructure.config.** -> pydantic_settings
+    myapp.infrastructure.config.** -> dotenv
 
-# shared: không biết tầng nghiệp vụ hay framework. [chưa chạy] bằng lint-imports. Bỏ `myapp.shared` khỏi layers và contract này nếu project không có package shared.
+# shared: không biết tầng nghiệp vụ hay framework. [đã chạy] lint-imports 2.13, 2026-12-09. `(myapp.shared)` là layer tuỳ chọn; project không có package shared thì xoá contract này, nếu không import-linter báo module không tồn tại.
 [importlinter:contract:shared-doc-lap]
 name = Shared doc lap voi tang nghiep vu va framework
 type = forbidden

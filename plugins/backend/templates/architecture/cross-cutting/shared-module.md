@@ -60,4 +60,4 @@ Rule `utilTinhFinalPrivateCtor` ép hai điều đầu: spike chạy trên `NonF
 
 Package `shared` sẽ nằm ở đáy contract `layers` của import-linter (quyết định của request này); `[Inference]` mục "Không được chứa" ở trên áp dụng tương tự (không tên nghiệp vụ, không framework); phần exception thuộc `exceptions-i18n.md`. Util là module hàm thuần, không giữ trạng thái module đổi được; Python không có tương đương `final` hay constructor `private`.
 
-`[Unverified]` Contract `forbidden` cho `shared` chưa có và chưa chạy; spike chưa có test Python nào (`not_run`).
+Contract `forbidden` `shared-doc-lap` của `rules/python/*.importlinter` đã chạy bằng `lint-imports` 2.13 trên khung tối thiểu (2026-12-09), chưa chạy trên project thật; `[Unverified]` các đoạn mã Python khác của skill chưa chạy.
