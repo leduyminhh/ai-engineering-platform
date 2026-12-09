@@ -710,4 +710,102 @@ export default async function run({ ok, ctx }) {
     const dead = [...prose.matchAll(/\]\(([^)#\s]+)(?:#[^)]*)?\)/g)].map((m) => m[1]).filter((l) => !/^https?:/.test(l) && !exists(...ARCH, l));
     ok(dead.length === 0, `AC9.1: java-hexagonal-cqrs không có link tương đối chết (${dead.join(', ') || 'không'})`);
   }
+
+  // Template java-onion-ddd: cùng bộ kiểm với java-hexagonal-ddd nhưng web ở infrastructure (không có web-api), 5 → 7 module; rule ArchUnit khớp OnionArchitectureTest; overlay eGov giữ nguyên.
+  const onionPath = [...ARCH, 'java-onion-ddd.template.md'];
+  ok(exists(...onionPath), 'AC4.1: java-onion-ddd.template.md tồn tại');
+  if (exists(...onionPath)) {
+    const t = read(...onionPath);
+    const prose = t.replace(/^```[\s\S]*?^```/gm, '');
+    const H2 = ['Summary', 'Context', 'Problem', 'Solution', 'Architecture', 'Implementation', 'Standards', 'Best Practices', 'Anti-patterns', 'Examples', 'Checklist', 'References', 'Related'];
+    const gotH2 = [...prose.matchAll(/^## (.+)$/gm)].map((m) => m[1].trim());
+    ok(gotH2.join('|') === H2.join('|'), `AC9.1: java-onion-ddd giữ đúng 13 H2 theo thứ tự (đang có: ${gotH2.join(', ')})`);
+    ok(!/docs\/requests|\bTask \d|chuẩn hoá template|Hexagonal\/Clean|chưa có (template|file)/i.test(t), 'AC9.1: java-onion-ddd không nêu request, số task, tên cũ Hexagonal/Clean hay file chưa có');
+
+    const tree = block(t, 'ONION-TREE');
+    const nodes = [];
+    const stack = [];
+    for (const l of tree.split('\n')) {
+      const m = l.match(/^((?:│   |    )*)[├└]── (\S+)/);
+      if (!m) continue;
+      const d = m[1].length / 4;
+      stack.length = d;
+      stack[d] = m[2];
+      nodes.push(stack.join(''));
+    }
+    const has = (p) => nodes.includes(p);
+    const MODS = ['api-contract', 'domain', 'application', 'infrastructure', 'bootstrap', 'shared', 'feign-client'];
+    const missingMod = MODS.filter((m) => !has(`billing-${m}/`));
+    ok(missingMod.length === 0, `AC4.1: cây onion có đủ bảy module billing-<tầng> (thiếu: ${missingMod.join(', ') || 'không'})`);
+    ok(!/web-api|webapi/.test(tree) && !/web-api/.test(block(t, 'ONION-DEPS')), 'AC4.1: Onion không có module billing-web-api (web ở infrastructure), cả trong cây lẫn bảng phụ thuộc');
+    ok(/billing-shared\/[^\n]*tuỳ chọn/.test(tree) && /billing-feign-client\/[^\n]*tuỳ chọn/.test(tree), 'AC4.1: cây onion gắn nhãn "tuỳ chọn" cho billing-shared và billing-feign-client');
+    const MAIN = (m, pkg) => `billing-${m}/src/main/java/com/acme/billing/${pkg}`;
+    const needNodes = ['lombok.config', `${MAIN('shared', 'shared/')}exception/KeyedException.java`, `${MAIN('domain', 'domain/')}exception/BillingErrorKey.java`,
+      `${MAIN('infrastructure', 'infrastructure/')}config/LocaleConfig.java`, `${MAIN('infrastructure', 'infrastructure/')}config/`, `${MAIN('bootstrap', 'bootstrap/')}config/`,
+      'billing-infrastructure/src/main/resources/i18n/', 'billing-bootstrap/src/main/resources/application.yml', `${MAIN('feign-client', 'feign/')}BillingFeignClient.java`,
+      `${MAIN('infrastructure', 'infrastructure/')}web/InvoiceController.java`, `${MAIN('infrastructure', 'infrastructure/')}web/mapper/InvoiceDtoMapper.java`];
+    const noNode = needNodes.filter((p) => !has(p));
+    ok(noNode.length === 0, `AC4.1: cây onion có lombok.config, shared, enum key, config/ và i18n/ ở infrastructure, config/ và application.yml ở bootstrap, feign client, controller và mapper ở infrastructure/web (thiếu: ${noNode.join(', ') || 'không'})`);
+    const i18nLine = tree.split('\n').find((l) => l.includes('i18n/')) ?? '';
+    ok(['messages.properties', 'messages_vi', 'messages_en'].every((s) => i18nLine.includes(s)), 'AC8.1: onion: dòng i18n/ nêu messages.properties (gốc), messages_vi, messages_en');
+    const msgLines = tree.split('\n').filter((l) => l.includes('MessageSource'));
+    ok(msgLines.length === 1 && msgLines[0].includes('ApiExceptionHandler') && has(`${MAIN('infrastructure', 'infrastructure/')}web/advice/ApiExceptionHandler.java`), 'AC8.1: onion: ApiExceptionHandler ở infrastructure/web/advice là dòng duy nhất nói tới MessageSource');
+    const testLayout = read(...ARCH, 'cross-cutting', 'test-layout.md');
+    const testDirs = [...new Set(block(testLayout, 'J-ONION').split('\n').map((l) => (l.split('|')[2] ?? '').match(/^\s*`(billing-[a-z-]+\/src\/test\/java\/[^`]+\/)`/)?.[1]).filter(Boolean))];
+    const noTestDir = testDirs.filter((d) => !has(d));
+    ok(testDirs.length >= 5 && noTestDir.length === 0, `AC6.1: cây onion có đủ thư mục test của khối J-ONION (${testDirs.length} thư mục; thiếu: ${noTestDir.join(', ') || 'không'})`);
+
+    const deps = block(t, 'ONION-DEPS');
+    const cell = (m) => (deps.split('\n').find((l) => l.startsWith(`| \`billing-${m}\` |`)) ?? '').split('|')[2] ?? '';
+    const names = (m) => [...cell(m).matchAll(/billing-[a-z-]+/g)].map((x) => x[0].slice('billing-'.length)).sort().join(',');
+    const rowsMissing = MODS.filter((m) => cell(m) === '');
+    ok(rowsMissing.length === 0, `AC4.1: bảng Chiều phụ thuộc của onion có hàng cho từng module (thiếu: ${rowsMissing.join(', ') || 'không'})`);
+    ok(names('domain') === 'shared', `AC4.1: onion domain phụ thuộc shared và không module BC nào khác (đang có: ${names('domain')})`);
+    ok(names('application') === 'domain', `AC4.1: onion application chỉ phụ thuộc domain (đang có: ${names('application')})`);
+    ok(names('infrastructure') === 'api-contract,application,domain' && cell('infrastructure').includes('spring-boot-starter-web'), `AC5.1: onion infrastructure phụ thuộc application, domain, api-contract và có spring-boot-starter-web, không shared, feign-client, bootstrap (đang có: ${names('infrastructure')})`);
+    ok(['api-contract', 'application', 'domain', 'infrastructure'].every((m) => names('bootstrap').split(',').includes(m)) && !/feign-client|shared/.test(names('bootstrap')), `AC4.1: onion bootstrap lắp đủ bốn module, không feign-client, không shared trực tiếp (đang có: ${names('bootstrap')})`);
+    ok(names('api-contract') === '', `AC4.1: onion api-contract không phụ thuộc module BC nào, kể cả shared (đang có: ${names('api-contract')})`);
+    ok(names('shared') === '' && !/spring-|org\.springframework/.test(cell('shared')) && /không[^|]*Spring/i.test(cell('shared')), 'AC4.1: onion shared không phụ thuộc module BC nào và không Spring');
+    ok(names('feign-client') === 'api-contract' && cell('feign-client').includes('spring-cloud-starter-openfeign'), `AC5.1: onion feign-client chỉ phụ thuộc api-contract và spring-cloud-starter-openfeign (đang có: ${names('feign-client')})`);
+    const depsProse = section(t, 'Chiều phụ thuộc').split('\n').filter((l) => !l.startsWith('|')).join('\n');
+    ok(/`api-contract`[^\n]*không[^\n]*`shared`/.test(depsProse) && /feign-client[^\n]*không[^\n]*`shared`/.test(depsProse) && /consumer[^\n]*feign-client[^\n]*`infrastructure`/i.test(depsProse),
+      'AC5.1: onion: mục Chiều phụ thuộc nói api-contract và feign-client không phụ thuộc shared, consumer khai feign-client chỉ ở infrastructure');
+    const naming = t.split('\n').find((l) => l.startsWith('> **Tên module vs tầng:**')) ?? '';
+    ok(naming.includes('com.acme.billing.contract') && naming.includes('com.acme.billing.feign'), 'AC4.1: onion: dòng "Tên module vs tầng" liệt kê ngoại lệ tên package contract và feign');
+
+    const common = section(t, 'Quy ước chung áp vào cây này');
+    const CROSS = [['mapping', ['infrastructure', 'web/mapper', 'persistence/mapper']], ['lombok', ['domain']], ['shared-module', ['domain', 'billing-shared']], ['feign-contract', ['infrastructure']],
+      ['configuration', ['infrastructure.config', 'bootstrap']], ['exceptions-i18n', ['infrastructure', 'i18n/']], ['test-layout', ['infrastructure', 'bootstrap']]];
+    const badCross = CROSS.filter(([f, kws]) => {
+      const l = common.split('\n').find((x) => x.includes(`](cross-cutting/${f}.md)`));
+      return !(l && exists(...ARCH, 'cross-cutting', `${f}.md`) && l.replace(/\]\([^)]*\)/, '').length > 60 && kws.every((k) => l.includes(k)));
+    });
+    ok(badCross.length === 0, `AC9.1: onion: mục "Quy ước chung áp vào cây này" có một dòng cho mỗi file cross-cutting, link tồn tại, nêu điều áp vào cây Onion (lệch: ${badCross.map((c) => c[0]).join(', ') || 'không'})`);
+
+    // Rule ArchUnit nêu trong template phải là rule thật của OnionArchitectureTest; luật không có trong file (đặt tên, cycle, vị trí repository) chỉ được nói là kiểm bằng review.
+    const ruleFiles = [...new Set([...t.matchAll(/\b(\w+ArchitectureTest)\.java\b/g)].map((m) => m[1]))];
+    const missingRule = ruleFiles.filter((f) => !exists('plugins', 'backend', 'templates', 'structure', 'rules', 'java-spring', `${f}.java`));
+    ok(ruleFiles.includes('OnionArchitectureTest') && ruleFiles.includes('CrossCuttingArchitectureTest') && missingRule.length === 0, `AC9.1: java-onion-ddd chỉ nêu file rule ArchUnit có thật (${ruleFiles.length} file; thiếu: ${missingRule.join(', ') || 'không'})`);
+    ok(/mẫu \*\*minh hoạ\*\*/.test(t), 'AC9.1: khối ArchUnit tự dựng trong java-onion-ddd được nêu là minh hoạ, không phải file rule thật');
+    const onionRules = [...read('plugins', 'backend', 'templates', 'structure', 'rules', 'java-spring', 'OnionArchitectureTest.java').matchAll(/static final ArchRule (\w+)/g)].map((m) => m[1]);
+    const archSec = section(t, 'Ép ranh giới');
+    const noOnionRule = onionRules.filter((r) => !archSec.includes(`\`${r}\``));
+    ok(onionRules.length === 6 && noOnionRule.length === 0, `AC9.2: mục ArchUnit của onion nêu đủ ${onionRules.length} rule của OnionArchitectureTest (thiếu: ${noOnionRule.join(', ') || 'không'})`);
+    ok(!/Naming ép bằng ArchUnit|ArchUnit test fail/.test(prose) && !/ArchUnit[^.\n]*\sép\s[^.\n]*(cycle|naming|đặt tên|vị trí repository|repository ở)/i.test(prose), 'AC9.2: java-onion-ddd không khẳng định ArchUnit ép đặt tên, cycle hay vị trí repository (OnionArchitectureTest không có rule đó)');
+    ok(!/không cycle, naming đúng|repository ở `domain`, không cycle/.test(prose), 'AC9.2: Checklist của onion không đòi ArchUnit xanh cho cycle, naming, repository');
+    ok(/kiểm bằng review/.test(prose) && /\[Inference\][^\n]*(đặt tên|cycle)/.test(prose), 'AC9.2: onion nêu đặt tên, cycle, vị trí repository kiểm bằng review, có nhãn [Inference]');
+
+    // Câu khẳng định việc chưa chạy phải mang nhãn ngay trong câu (kể cả Checklist và Best Practices).
+    const unrun = t.split('\n').filter((l) => /failsafe|`mvn test` xanh|bắc cầu/.test(l) && !/^\|/.test(l));
+    ok(unrun.length >= 3 && unrun.every((l) => /\[(Unverified|Inference)\]|`\[(Unverified|Inference)\]`/.test(l)), `AC9.1: onion: câu nói failsafe, mvn test xanh, bắc cầu đều mang nhãn [Unverified]/[Inference] (thiếu nhãn: ${unrun.filter((l) => !/\[(Unverified|Inference)\]/.test(l)).length})`);
+    ok(t.split('\n').filter((l) => /bắc cầu|qua `domain`/.test(l) && /shared/.test(l)).every((l) => l.includes('[Inference]') || /^\|/.test(l)), 'AC9.1: câu nói shared đến qua domain/bắc cầu của java-onion-ddd mang [Inference] (trừ ô bảng)');
+
+    // Overlay eGov giữ nguyên: vẫn 5 module Onion, hàng infrastructure vẫn có platform-webapi-starter và starter-data-jpa.
+    const egov = t.slice(t.indexOf('### Biến thể: nền tảng FPT eGov'));
+    const egovInfra = egov.split('\n').find((l) => l.startsWith('| `billing-infrastructure` |')) ?? '';
+    ok(t.includes('### Biến thể: nền tảng FPT eGov') && /5 module Onion giữ nguyên/.test(egov) && egovInfra.includes('platform-webapi-starter') && egovInfra.includes('spring-boot-starter-data-jpa'), 'AC9.1: overlay eGov của java-onion-ddd còn 5 module Onion, hàng infrastructure có platform-webapi-starter và starter-data-jpa');
+
+    const dead = [...prose.matchAll(/\]\(([^)#\s]+)(?:#[^)]*)?\)/g)].map((m) => m[1]).filter((l) => !/^https?:/.test(l) && !exists(...ARCH, l));
+    ok(dead.length === 0, `AC9.1: java-onion-ddd không có link tương đối chết (${dead.join(', ') || 'không'})`);
+  }
 }
