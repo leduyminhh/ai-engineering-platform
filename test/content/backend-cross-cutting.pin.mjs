@@ -1305,4 +1305,87 @@ export default async function run({ ok, ctx }) {
     ok(/project thật/.test(unv) && /khung/.test(unv), 'AC9.1: checklist gắn [Unverified] cho câu import-linter mới chạy trên khung ngoài repo, chưa chạy trên project thật');
     ok(/\*\*ArchUnit\*\*/.test(bound) && /`lint-imports`/.test(bound), 'AC9.2: checklist mục Ranh giới xanh vẫn nêu ArchUnit (Java) và lint-imports (Python)');
   }
+
+  // backend-migrate-architecture: đích gồm onion-ddd, hexagonal-ddd, hexagonal-cqrs, clean, layered; bỏ tên cũ; ánh xạ đích → file rule khớp bảng của backend-init;
+  // description ≤ 500 ký tự và còn "Không dùng khi → backend-init"; heuristic có mục Clean khớp template; routing có positive "áp clean architecture".
+  {
+    const MIG = ['plugins', 'backend', 'skills', 'backend-migrate-architecture'];
+    const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]));
+    const files = walk(path.join(REPO_ROOT, ...MIG)).filter((f) => f.endsWith('.md'));
+    const flat = (s) => s.replace(/\s*\n\s*/g, ' ');
+    const skill = read(...MIG, 'SKILL.md');
+    const heur = read(...MIG, 'references', 'migration-heuristic.md');
+    const RULES = ['plugins', 'backend', 'templates', 'structure', 'rules'];
+
+    for (const f of files) {
+      const text = fs.readFileSync(f, 'utf8');
+      const name = path.relative(path.join(REPO_ROOT, ...MIG), f).replace(/\\/g, '/');
+      ok(!/hexagonal-clean-cqrs|Hexagonal\/Clean|Hexagonal ?\+ ?Clean|Hexagonal-Clean|Clean ?\+ ?CQRS|(?<!\d)4 (kiểu|chuẩn)/.test(text), `AC10.3: backend-migrate-architecture/${name} không còn tên cũ hexagonal-clean-cqrs, Hexagonal/Clean hay đếm "4 kiểu"`);
+      ok(!/^\| Loại (file|test) \|/m.test(text), `AC11.2: backend-migrate-architecture/${name} không chép tiêu đề bảng của cross-cutting`);
+      ok(!/\bTask \d|chuẩn hoá template|docs\/requests\/\d/.test(text), `AC11.2: backend-migrate-architecture/${name} không nêu số task hay thư mục request`);
+      const dead = [...text.matchAll(/cross-cutting\/([\w-]+\.md)/g)].map((m) => m[1]).filter((x) => !exists(...ARCH, 'cross-cutting', x));
+      ok(dead.length === 0, `AC11.2: backend-migrate-architecture/${name} chỉ trỏ file cross-cutting có thật (chết: ${dead.join(', ') || 'không'})`);
+    }
+    ok(/\]\(\.\.\/architecture\/cross-cutting\/mapping\.md\)/.test(heur) && /architecture\/cross-cutting\/README\.md/.test(skill), 'AC11.2: skill trỏ cross-cutting/README.md (mục lục) và heuristic trỏ mapping.md ở dòng mapper');
+    ok(/nhãn N4[^.]*`ARD\.md` mục 9/.test(flat(skill)) && /`shared`\/`feign-client`[^.]*người dùng chốt/.test(flat(skill)), 'AC4.2: skill nói module shared/feign-client chỉ có khi người dùng chốt (nhãn N4, ARD.md mục 9)');
+
+    // description: danh sách đích, ≤ 500 ký tự, giữ "Không dùng khi … → backend-init".
+    const descLine = skill.split('\n').find((l) => l.startsWith('description: ')) ?? '';
+    const desc = descLine ? JSON.parse(descLine.slice('description: '.length)) : '';
+    ok(desc.length > 0 && desc.length <= 500, `AC10.3: description của backend-migrate-architecture ≤ 500 ký tự (đếm được ${desc.length})`);
+    ok(/kiến trúc đích \(onion-ddd, hexagonal-ddd, hexagonal-cqrs, clean, layered\)/.test(desc), 'AC10.3: description liệt kê đích onion-ddd, hexagonal-ddd, hexagonal-cqrs, clean, layered');
+    ok(/Không dùng khi[^→]*→ backend-refactor; project mới chưa có code → backend-init\.$/.test(desc) && /"áp clean architecture"/.test(desc), 'AC11.4: description giữ "Không dùng khi … → backend-init" và cụm trigger "áp clean architecture"');
+
+    // Bước 3 liệt kê năm kiểu; Clean là template riêng bốn vòng, không có biến thể CQRS.
+    const KINDS = ['onion-ddd', 'hexagonal-ddd', 'hexagonal-cqrs', 'clean', 'layered'];
+    const s3 = flat(section(skill, '3. '));
+    const miss3 = KINDS.filter((k) => !s3.includes(`\`${k}\``));
+    ok(miss3.length === 0, `AC10.3: bước 3 trình bày đủ năm kiểu bằng tên mới (thiếu: ${miss3.join(', ') || 'không'})`);
+    ok(/`clean` là template riêng \(bốn vòng `entity`\/`usecase`\/`adapter`\/`framework`\), không quy về Hexagonal và không có biến thể CQRS/.test(s3), 'AC10.3: bước 3 nói clean là template riêng bốn vòng, không có biến thể CQRS');
+    ok(/`hexagonal-cqrs` \(Hexagonal \+ CQRS\)/.test(s3), 'AC10.3: bước 3 gọi hexagonal-cqrs là Hexagonal + CQRS');
+
+    // Bước 8: mỗi kiểu → file rule, khớp từng hàng của bảng ở backend-init và file có thật.
+    const s8 = flat(section(skill, '8. '));
+    const initRef = read('plugins', 'backend', 'skills', 'backend-init', 'references', 'new-project-structure.md');
+    const initRows = section(initRef, 'Kiểu → file rule').split('\n').filter((l) => l.startsWith('| `'));
+    const pairs = initRows.map((l) => ({ kind: l.match(/^\| `([^`]+)`/)[1], java: l.match(/`(\w+ArchitectureTest\.java)`/)?.[1], py: l.match(/`([\w.]+\.importlinter)`/)?.[1] })).filter((p) => p.java);
+    ok(pairs.length === 4, `AC10.3: bảng kiểu → file rule của backend-init có bốn hàng có file rule (đếm được ${pairs.length})`);
+    for (const { kind, java, py } of pairs) {
+      ok(s8.includes(`\`${kind}\` → \`${java}\``) && exists(...RULES, 'java-spring', java), `AC10.3: bước 8 ghi \`${kind}\` → \`${java}\` đúng bảng của backend-init, file có thật`);
+      ok(s8.includes(`\`${kind}\` → \`${py}\``) && exists(...RULES, 'python', py), `AC10.3: bước 8 ghi \`${kind}\` → \`${py}\` đúng bảng của backend-init, file có thật`);
+    }
+    ok(/`clean` → `CleanArchitectureTest\.java`/.test(s8) && /`clean` → `clean\.importlinter`/.test(s8) && /`hexagonal-cqrs` → `CqrsArchitectureTest\.java`/.test(s8) && /`hexagonal-cqrs` → `cqrs\.importlinter`/.test(s8), 'AC10.3: bước 8 ghi cặp clean và hexagonal-cqrs sang file rule mới');
+    ok(s8.includes('backend-init') && s8.includes('references/new-project-structure.md') && !/^\| Kiểu/m.test(skill), 'AC11.2: bước 8 trỏ bảng đầy đủ của backend-init thay vì chép bảng');
+    const readme = flat(read(...MIG, 'README.md'));
+    ok(/\(`onion-ddd`, `hexagonal-ddd`, `hexagonal-cqrs`, `clean`, `layered`\)/.test(readme), 'AC10.3: README liệt kê đích onion-ddd, hexagonal-ddd, hexagonal-cqrs, clean, layered');
+    ok(/kiểu `clean` dùng `CleanArchitectureTest\.java` và `clean\.importlinter`/.test(readme) && /kiểu `hexagonal-cqrs` dùng `CqrsArchitectureTest\.java` và `cqrs\.importlinter`/.test(readme), 'AC10.3: README nêu file rule của clean và hexagonal-cqrs');
+
+    // Heuristic: dòng nhận diện Clean và mục B5 đọc theo từng hàng; đường dẫn khớp hai template Clean.
+    ok(/\| Có tầng `entity`\/`usecase`\/`adapter`\/`framework`[^|]*\| Clean \(`clean`\)\. \[Inference\]/.test(heur), 'AC10.3: bảng nhận diện có dòng Clean (clean) gắn [Inference] cho tín hiệu rút từ tên template');
+    ok(/CQRS \(`hexagonal-cqrs`: overlay trên Hexagonal[^|]*Clean không có biến thể CQRS/.test(heur), 'AC10.3: dòng CQRS của bảng nhận diện là hexagonal-cqrs, overlay trên Hexagonal, Clean không có biến thể CQRS');
+    const b5 = section(heur, 'B5.');
+    const javaClean = read(...ARCH, 'java-clean.template.md');
+    const pyClean = read(...ARCH, 'python-clean.template.md');
+    const b5Rows = b5.split('\n').filter((l) => l.startsWith('| ')).slice(1).map((l) => l.split('|').slice(1, -1).map((c) => c.trim()));
+    ok(b5Rows.length === 9 && b5Rows.every((r) => r.length === 4), `AC10.3: mục B5 có bảng 9 hàng, mỗi hàng đủ 4 ô (đếm được ${b5Rows.length})`);
+    const ticks = (cell) => [...cell.matchAll(/`([^`]+)`/g)].map((m) => m[1]);
+    // Java: đoạn cuối của đường dẫn phải xuất hiện trong template java-clean dưới dạng a/b, a.b hoặc b/.
+    const javaOk = (p) => { const s = p.split('/'); const [a, b] = [s.at(-2), s.at(-1)]; return javaClean.includes(b) && (s.length === 1 || javaClean.includes(`${a}/${b}`) || javaClean.includes(`${a}.${b}`) || javaClean.includes(`${b}/`)); };
+    const pyOk = (p) => pyClean.includes(p.replace(/\/$/, '').split('/').at(-1));
+    const badJava = b5Rows.flatMap((r) => ticks(r[1]).filter((p) => !javaOk(p)));
+    const badPy = b5Rows.flatMap((r) => ticks(r[2]).filter((p) => !pyOk(p)));
+    ok(b5Rows.length > 0 && badJava.length === 0 && badPy.length === 0, `AC10.3: đường dẫn Java và Python của B5 đều có trong template java-clean/python-clean (lệch: ${[...badJava, ...badPy].join(', ') || 'không'})`);
+    const row = (key) => b5Rows.find((r) => r[0].startsWith(key)) ?? ['', '', '', ''];
+    ok(ticks(row('Interface cửa vào')[1]).join() === 'usecase/port/in' && ticks(row('Interface cửa ra')[1]).join() === 'usecase/port/out' && ticks(row('Interface lưu trữ')[1]).join() === 'usecase/port/out', 'AC10.3: B5 đặt Input Boundary ở usecase/port/in, Output Boundary và Gateway ở usecase/port/out');
+    ok(ticks(row('Controller')[1]).join() === 'adapter/in/web' && ticks(row('Presenter')[1]).join() === 'adapter/in/presenter' && ticks(row('Impl Gateway')[1]).join() === 'adapter/out/persistence', 'AC10.3: B5 đặt controller ở adapter/in/web, Presenter ở adapter/in/presenter, persistence ở adapter/out/persistence');
+    ok(ticks(row('Aggregate')[1]).join() === 'entity' && ticks(row('Điều phối')[1]).join() === 'usecase/interactor' && ticks(row('Cấu hình')[1]).join() === 'framework,bootstrap', 'AC10.3: B5 đặt aggregate ở entity, Interactor ở usecase/interactor, cấu hình ở framework và bootstrap');
+    ok(!/Port/.test(row('Interface lưu trữ')[1] + row('Interface lưu trữ')[2]) && /Gateway \(không đặt tên `\*Port`\)/.test(row('Interface lưu trữ')[3]), 'AC9.1: B5 gọi interface lưu trữ là Gateway, không đặt tên *Port');
+    ok(/\[Inference\] Controller[^]*?`clean`[^]*?characterization test/.test(b5) && /\[Unverified\][^\n]*chỗ đặt đúng[^\n]*`clean`/.test(flat(b5)), 'AC10.3: B5 gắn [Inference] cho việc tách Input Boundary + Presenter và [Unverified] cho chỗ domain service/specification/event');
+    ok(/`CleanArchitectureTest`/.test(b5) && javaClean.includes('..adapter.in..') && javaClean.includes('..adapter.out..'), 'AC10.3: B5 nói ranh giới in/out do CleanArchitectureTest ép, template java-clean có hai pattern ..adapter.in.. và ..adapter.out..');
+
+    // Routing: giữ mọi mẫu cũ, thêm ≥ 1 positive "áp clean architecture".
+    const routing = JSON.parse(read('test', 'routing', 'backend-migrate-architecture.json'));
+    ok(routing.positive.length >= 7 && routing.negative.length >= 4, `AC11.4: routing giữ 6 positive và 4 negative cũ, thêm positive mới (đếm được ${routing.positive.length}/${routing.negative.length})`);
+    ok(routing.positive.some((p) => /^Áp clean architecture/.test(p)), 'AC11.4: routing có positive "Áp clean architecture …"');
+  }
 }
