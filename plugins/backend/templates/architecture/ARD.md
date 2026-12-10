@@ -6,7 +6,8 @@
 >
 > - **Onion + DDD** — vòng đồng tâm, repository interface ở domain. **Mặc định của kit** (domain nhiều quy tắc, ít kênh I/O). → [java-onion-ddd.template.md](java-onion-ddd.template.md) · [python-onion-ddd.template.md](python-onion-ddd.template.md)
 > - **Hexagonal + DDD** — Ports & Adapters. Chọn khi có nhiều kênh vào/ra dùng chung một lõi. → [java-hexagonal-ddd.template.md](java-hexagonal-ddd.template.md) · [python-hexagonal-ddd.template.md](python-hexagonal-ddd.template.md)
-> - **Hexagonal/Clean + CQRS** — tách luồng ghi/đọc. → [java-hexagonal-clean-cqrs.template.md](java-hexagonal-clean-cqrs.template.md) · [python-hexagonal-clean-cqrs.template.md](python-hexagonal-clean-cqrs.template.md)
+> - **Hexagonal + CQRS** — tách luồng ghi/đọc. → [java-hexagonal-cqrs.template.md](java-hexagonal-cqrs.template.md) · [python-hexagonal-cqrs.template.md](python-hexagonal-cqrs.template.md)
+> - **Clean** — bốn vòng `entity` / `usecase` / `adapter` / `framework`, tầng use case có ranh giới vào/ra đặt tên riêng. → [java-clean.template.md](java-clean.template.md) · [python-clean.template.md](python-clean.template.md)
 
 ## 1. Quy tắc nền — Dependency Rule
 
@@ -98,7 +99,7 @@ Cùng một class, ba tên gọi:
 | Controller | UI vòng ngoài | Interface Adapter | Driving adapter |
 | JPA implementation | Infrastructure | Frameworks & Drivers | Driven adapter |
 
-> **Sự thật cần nhớ:** Ba cái này *không loại trừ nhau* — Clean tổng quát hoá hai cái kia. Thực tế người ta lấy port/adapter của Hexagonal đặt ranh giới, tổ chức lõi theo tactical pattern DDD, gọi tên tầng theo Clean. Đừng tranh cãi "cái nào đúng".
+> **Sự thật cần nhớ:** Ba cái này *không loại trừ nhau*: chung Dependency Rule và thường được trộn. Thực tế người ta lấy port/adapter của Hexagonal đặt ranh giới, tổ chức lõi theo tactical pattern DDD, gọi tên tầng theo Clean. Khi chọn khuôn đặt tên tầng theo Clean, dùng template `<stack>-clean` (mục 4), không phải bản Hexagonal đổi tên. Đừng tranh cãi "cái nào đúng".
 
 ## 4. Chọn kiến trúc nào
 
@@ -107,11 +108,11 @@ Cùng một class, ba tên gọi:
 | App CRUD nhỏ, đội ít người, tải nhẹ | **Layered thường** — mọi thứ khác là over-engineer | (không cần) |
 | Domain nhiều quy tắc, ít kênh I/O | **Onion + DDD** | `<stack>-onion-ddd` |
 | Nhiều đầu vào/ra cùng một lõi | **Hexagonal + DDD** | `<stack>-hexagonal-ddd` |
-| Muốn khuôn mẫu tổng quát cả team theo | **Clean** với tầng use case đặt tên rõ | `<stack>-hexagonal-ddd` (đổi tên tầng) |
-| Đọc/ghi lệch nặng, read model khác hẳn write model | Thêm **CQRS** lên Hexagonal/Clean | `<stack>-hexagonal-clean-cqrs` |
-
-> Cột Template: `<stack>` = `java` hoặc `python` theo stack đã chọn ở bước 0b của backend-init.
+| Muốn khuôn mẫu tổng quát cả team theo | **Clean** với tầng use case đặt tên rõ | `<stack>-clean` |
+| Đọc/ghi lệch nặng, read model khác hẳn write model | Thêm **CQRS** lên Hexagonal | `<stack>-hexagonal-cqrs` |
 | Cần audit/replay trạng thái đầy đủ | **Event Sourcing** — nặng đô, chỉ khi thật cần | (chưa có) |
+
+> Cột Template: `<stack>` = `java` hoặc `python` theo stack đã chọn ở bước 2 của `backend-init`. Clean là template riêng (bốn vòng, không quy về Hexagonal); Clean không có biến thể CQRS.
 
 **Tín hiệu nâng cấp** (bắt đầu đơn giản nhất, nâng khi có tín hiệu thật):
 
@@ -124,9 +125,9 @@ Cùng một class, ba tên gọi:
 
 **Quy trình chọn (cho lead):** liệt kê số quy tắc nghiệp vụ / số kênh I/O / tỉ lệ đọc-ghi / yêu cầu audit → đối chiếu bảng, chọn mức đơn giản nhất thoả mãn → ghi ADR kèm tín hiệu nâng cấp → scaffold từ template tương ứng.
 
-## 5. Quy ước module chung (cả ba template)
+## 5. Quy ước module chung (Onion, Hexagonal, CQRS)
 
-Chia module Maven để **trình biên dịch ép ranh giới**:
+Chia module Maven để **trình biên dịch ép ranh giới** (Clean đặt tên module theo vòng entity/usecase/adapter/framework: xem [java-clean.template.md](java-clean.template.md)):
 
 | Module | Vai trò | Được phụ thuộc gì |
 |--------|---------|-------------------|
@@ -135,6 +136,8 @@ Chia module Maven để **trình biên dịch ép ranh giới**:
 | `:infrastructure` | Adapter RA/driven: JPA, HTTP client, messaging. Web controller (inbound) ở đây với **Onion**; **Hexagonal (Java) tách sang `:web-api`** — xem lưu ý dưới bảng | `:application`, `:domain`, `:api-contract`, Spring |
 | `:api-contract` | DTO + khai báo endpoint mà service khác dùng để gọi. **Chỉ hợp đồng, không logic, không domain** | (độc lập, nhẹ) |
 | `:bootstrap` | `main()`, `@SpringBootApplication`, cấu hình, lắp ráp bean. **Module duy nhất "thấy" tất cả** | Tất cả |
+| `:shared` (tuỳ chọn, nhãn N4) | Phần kỹ thuật thuần mọi tầng của một Bounded Context cùng dùng: hằng số, util tĩnh, lớp nền exception. Không aggregate, không quy tắc nghiệp vụ, không Spring | Không gì cả |
+| `:feign-client` (tuỳ chọn, nhãn N4) | Interface Feign để provider publish cho consumer; chỉ thêm khi BC publish API cho service khác gọi bằng Feign (mục 6.2) | `:api-contract`, `spring-cloud-starter-openfeign` |
 
 Vì sao tách:
 
@@ -143,7 +146,7 @@ Vì sao tách:
 
 > **Inbound web — Onion vs Hexagonal (nguồn sự thật: "Cây thư mục" của template).** Bảng trên là
 > baseline 5 module. **Onion + DDD** giữ web controller trong `:infrastructure` (`infrastructure/in/web`).
-> **Hexagonal + DDD** và **Hexagonal/Clean + CQRS** (bản Java) **tách adapter web VÀO (driving) ra module
+> **Hexagonal + DDD** và **Hexagonal + CQRS** (bản Java) **tách adapter web VÀO (driving) ra module
 > riêng `:web-api`** (thư mục `<bc>-web-api`, package `webapi`) → 6 module; khi đó `:infrastructure` chỉ
 > còn adapter RA (driven), **KHÔNG** chứa controller và **KHÔNG** giữ `spring-boot-starter-web` cho inbound
 > (Maven ép inbound↮outbound). Bản Python mọi kiến trúc giữ inbound trong `infrastructure/inbound/web`.
@@ -202,7 +205,7 @@ Phép thử nhanh khi phân vân đặt class ở đâu:
 | Là *tiện ích kỹ thuật không mang nghiệp vụ*? | `shared` / `common-*` |
 | *Biết về quy tắc nghiệp vụ của một context*? | Ở lại trong service đó — **không bao giờ ra ngoài** |
 
-*Lưu ý Feign:* Spring Cloud OpenFeign đang ở chế độ bảo trì; Spring khuyến nghị HTTP Interface Clients (`@HttpExchange`). Cách tổ chức như nhau — chỉ đổi cách khai báo interface client. Khi hai service tích hợp, thêm consumer-driven contract test (Spring Cloud Contract) ở CI.
+*Lưu ý Feign:* Spring Cloud OpenFeign đang ở chế độ bảo trì; Spring khuyến nghị HTTP Interface Clients (`@HttpExchange`). Chọn Feign thì thêm module `<bc>-feign-client` (mục 6.2 bước 3); cách tổ chức còn lại như nhau. Khi hai service tích hợp, thêm consumer-driven contract test (Spring Cloud Contract) ở CI.
 
 ### 6.1 Publish & versioning contract (chia sẻ liên-repo)
 
@@ -213,13 +216,13 @@ Module `<bc>-api-contract` ở sơ đồ trên (vd `billing-api-contract`) chín
 - **Versioning = semver theo góc nhìn consumer:** thêm field optional / endpoint mới = **MINOR**; đổi/bỏ field, đổi nghĩa, siết validation = **MAJOR**. Provider giữ tương thích ngược trong cùng MAJOR; breaking thì bump MAJOR và chạy song song bản cũ tới khi consumer chuyển xong.
 - **Consumer khai version một chỗ:** `<dependencyManagement>` (hoặc BOM contract) ở parent pom để mọi module dùng cùng version. `SNAPSHOT` chỉ khi tích hợp nội bộ chưa chốt; release phải version cố định.
 
-### 6.2 Service khác implement thế nào (consumer — tái dùng `@HttpExchange`)
+### 6.2 Service khác implement thế nào (consumer — `@HttpExchange` hoặc module Feign)
 
 Provider publish `<bc>-api-contract` gồm **DTO + interface `<Bc>Api` (`@HttpExchange`)**. Consumer (vd `ordering` gọi `billing`):
 
-1. **Chỉ module `ordering-infrastructure`** khai `dependency` `com.acme.billing:billing-api-contract` — Maven ép `domain`/`application` KHÔNG thấy contract của billing.
+1. **Chỉ module `ordering-infrastructure`** khai `dependency` `com.acme.billing:billing-api-contract` (và `billing-feign-client` nếu chọn nhánh Feign ở bước 3) — Maven ép `domain`/`application` KHÔNG thấy contract của billing.
 2. Khai **driven port riêng** ở `ordering-application/port/out` bằng ngôn ngữ domain của ordering (`CustomerCreditPort`, trả VO của ordering) — KHÔNG dùng thẳng `BillingApi` ở lõi.
-3. Ở `ordering-infrastructure/out/billing/`: đăng ký **proxy bean tái dùng interface contract** (Spring Boot 3.x `HttpServiceProxyFactory` + `RestClient`, base-url từ config); `BillingCreditAdapter implements CustomerCreditPort` = **ACL** gọi `BillingApi` rồi **map tay** DTO billing → VO ordering. DTO billing **không rời** adapter này.
+3. Ở `ordering-infrastructure/out/billing/`: gọi client của billing theo một trong hai cách — (a) **proxy bean tái dùng interface contract** (Spring Boot 3.x `HttpServiceProxyFactory` + `RestClient`, base-url từ config) hoặc (b) **module Feign** `billing-feign-client` do provider publish (chi tiết ở mục 10, file `feign-contract.md`). `BillingCreditAdapter implements CustomerCreditPort` = **ACL** gọi client (`BillingApi` hoặc `BillingFeignClient`) rồi **map tay** DTO billing → VO ordering. DTO billing **không rời** adapter này.
 4. Wiring bean ở `bootstrap`. Đổi provider/giao thức chỉ đụng adapter; lõi bất động.
 
 > ArchUnit của consumer nên thêm rule: `..domain..`/`..application..` **KHÔNG** phụ thuộc `com.acme.<provider>..` — chỉ `infrastructure.out.<provider>` được import contract của service khác.
@@ -276,16 +279,22 @@ class DependencyRuleTest {
 }
 ```
 
-## 8. Sinh example minh hoạ khi init (backend-init)
+## 8. Khởi tạo và example use case (backend-init, backend-implement)
 
-Khi `backend-init` đã chốt kiến trúc (bước 0c) và scaffold cây `src/` theo template `<stack>-<kiểu>`,
-init **SINH một example tối giản BIÊN DỊCH/CHẠY ĐƯỢC** minh hoạ đúng structure đã chốt. **KHÔNG có
-"example template" lưu sẵn để copy** — Claude ĐỌC blueprint (chính file template `<stack>-<kiểu>`) và
-tự sinh theo domain THẬT của dự án. Blueprint là nguồn chỉ dẫn: **annotation cạnh mỗi package/file
-trong "Cây thư mục" nói rõ vai trò** (AGGREGATE ROOT, VALUE OBJECT, driving/driven port, adapter,
-mapper, controller…) — mỗi folder AI đọc-hiểu và điền đúng loại file cho use case đang sinh.
+`backend-init` chốt kiến trúc (bước 2) rồi dựng **khung** theo template `<stack>-<kiểu>`: cây thư mục,
+`pom.xml` con hoặc `pyproject.toml`, rule ép ranh giới (ArchUnit / import-linter), thư mục test, cùng
+**hạ tầng kỹ thuật** không mang nghiệp vụ. Java: `lombok.config`, `application.yml` mẫu, lớp nền exception,
+bundle `messages_vi` kèm cấu hình `MessageSource`, `surefire`/`failsafe` trong pom. Python: lớp nền exception
+và marker `pytest`. Init **không sinh code nghiệp vụ** (aggregate, use case, controller) và không sinh example.
+[Unverified] Phần hạ tầng kỹ thuật này chưa chạy trên một project thật.
 
-Hợp đồng sinh (mọi stack + mọi kiến trúc):
+Example use case xuyên tầng là việc của lượt `backend-implement` đầu tiên. **KHÔNG có "example template"
+lưu sẵn để copy** — skill ĐỌC blueprint (chính file template `<stack>-<kiểu>`) và sinh theo domain THẬT
+của dự án. Blueprint là nguồn chỉ dẫn: **annotation cạnh mỗi package/file trong "Cây thư mục" nói rõ
+vai trò** (AGGREGATE ROOT, VALUE OBJECT, driving/driven port, adapter, mapper, controller…) — mỗi folder
+AI đọc-hiểu và điền đúng loại file cho use case đang sinh.
+
+Hợp đồng của slice đó (mọi stack + mọi kiến trúc):
 
 - **Một use case duy nhất, xuyên suốt mọi tầng** của kiến trúc đã chọn: inbound adapter (controller/route —
   đặt ĐÚNG module theo cây template: Java Hexagonal ở module `<bc>-web-api` package `webapi`, **KHÔNG**
@@ -295,7 +304,7 @@ Hợp đồng sinh (mọi stack + mọi kiến trúc):
   qua aggregate, trả id); nhánh **Query** bỏ qua aggregate, **trả read model (`*View`) trực tiếp** — KHÔNG
   qua command, KHÔNG mapper command.
 - **Domain THẬT của dự án** — KHÔNG dùng `billing`/`Invoice` của blueprint (đó chỉ là minh hoạ cấu
-  trúc). Nếu domain chưa rõ lúc init: hỏi nhanh MỘT aggregate + MỘT use case tiêu biểu rồi sinh theo đó.
+  trúc). Nếu domain chưa rõ: hỏi nhanh MỘT aggregate + MỘT use case tiêu biểu rồi sinh theo đó.
 - **Một file tối thiểu cho mỗi folder mà use case đi qua**, đúng vai trò annotation của folder đó trong
   cây template — không bỏ tầng, không gộp tầng.
 - **Kiểu ở biên sinh ĐÚNG tên theo template — KHÔNG mặc định gọi "DTO":** dùng danh xưng của template đã
@@ -318,13 +327,10 @@ Hợp đồng sinh (mọi stack + mọi kiến trúc):
   RIÊNG ở web khi kênh web thật sự khác shape với contract liên-service. Vậy vertical slice chạm `:api-contract`
   ở nhánh response, KHÔNG để module contract rỗng.
 - **Tối giản, không phình:** một aggregate, một–hai value object, một use case, một driven port + một
-  adapter. KHÔNG sinh nhiều feature — feature nghiệp vụ thật viết ở bước hiện thực sau.
+  adapter. KHÔNG sinh nhiều feature trong một lượt — feature khác là slice khác.
 - **Giữ ranh giới:** đúng Dependency Rule + quy ước đặt tên của template; `domain`/`application` thuần
   POJO; qua được block ép ranh giới mà template khai (ArchUnit ở Java / import-linter ở Python) và một
   unit test lõi mock port (không cần DB/Spring).
-- **Đánh dấu rõ là EXAMPLE** (comment đầu file hoặc tên module ví dụ) để dễ thay bằng nghiệp vụ thật.
-
-Đây là bản minh hoạ *structure*, KHÔNG phải nghiệp vụ thật của dự án — bổ sung/thay ở giai đoạn implement.
 
 ## 9. Đặt file và tạo package
 
@@ -338,7 +344,7 @@ Blueprint quyết định file thuộc tầng nào và vai trò gì; `structure.
    - **N1** aggregate/tài nguyên mới ở tầng chia theo aggregate (ví dụ `domain/model/<aggregate>`, `webapi/<tài-nguyên>`). Tầng chia theo vai trò thì không tạo gói theo aggregate.
    - **N2** vai trò mới mà blueprint đã đặt tên thư mục (ví dụ `mapper/` cạnh adapter, mục 5). Lấy tên từ blueprint.
    - **N3** tách vì lớn: chỉ khi project khai `limits.maxFilesPerPackage`, gói vượt ngưỡng và có hai nhóm file khác lý do thay đổi. Mức cảnh báo, người quyết.
-   - **N4** tầng gốc hoặc module Maven mới: AI không tự tạo; đổi Dependency Rule cần ADR và người chốt.
+   - **N4** tầng gốc hoặc module Maven mới: AI không tự tạo khi implement; đổi Dependency Rule cần ADR và người chốt. `shared` và `feign-client` (mục 5) thuộc nhãn này; ngoại lệ duy nhất là `backend-init` dựng chúng lúc khởi tạo, hoặc người chốt dựng.
 4. Không khớp nhãn nào: thêm vào gói sẵn có gần nhất theo vai trò. Quy tắc nghiệp vụ không đặt vào `shared`/`common`.
 5. Cần package mới mà agent chạy chế độ nhúng (không hỏi được): trả `status: blocked` kèm `questions[]`, không tự tạo.
 
@@ -360,6 +366,10 @@ lint-imports                                                                    
 ```
 
 Không có gate kỹ thuật nào chặn ở thời điểm AI ghi file; mọi gate trên chạy sau khi file đã ghi. [Inference] Vòng task dùng exit code để không chấp nhận task khi lệnh đỏ, nhưng agent vẫn có thể bỏ qua lệnh.
+
+## 10. Quy ước cắt ngang (cross-cutting)
+
+Mapper, Lombok, module `shared`, module Feign, cấu hình, exception và i18n, bố cục test áp cho cả bốn kiến trúc: mỗi chủ đề chốt một lần trong thư mục [cross-cutting/README.md](cross-cutting/README.md), có phần Java và phần Python. Mỗi template nêu chỗ đặt riêng của cây đó ở mục "Quy ước chung áp vào cây này". Định nghĩa mapper (mục 5) và luật đặt file (mục 9) vẫn là nguồn gốc.
 
 ---
 

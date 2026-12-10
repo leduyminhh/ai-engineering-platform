@@ -2,12 +2,12 @@
 
 ## Summary
 
-Blueprint **cấu trúc** cho một Bounded Context viết bằng Python theo kiến trúc **Onion + DDD**, tổ chức thành một package `src/<bc>/` với các vòng tầng bọc quanh `domain` và ranh giới ép bằng **import-linter + `typing.Protocol`** (Python không có compiler cô lập module như Maven). File mô tả cây thư mục, vai trò & ranh giới từng tầng, chiều phụ thuộc, hai điểm đặc trưng của Onion, quy tắc mapping và quy ước đặt tên. Cây thư mục **minh hoạ bằng domain `billing`** (aggregate `Invoice`) cho dễ hình dung — thay bằng domain thật theo bảng đối chiếu ở [Context](#context). **Không chứa code skeleton** — chỉ là blueprint cấu trúc để scaffold; code nghiệp vụ viết theo blueprint này.
+Blueprint **cấu trúc** cho một Bounded Context viết bằng Python theo kiến trúc **Onion + DDD**, tổ chức thành một package `src/<bc>/` với ba vòng `domain` ← `application` ← `infrastructure` bọc quanh lõi, cộng `bootstrap` lắp ráp và `shared` tuỳ chọn ở đáy; ranh giới ép bằng **import-linter (contract trong file `.importlinter`, mẫu `onion.importlinter`) + `typing.Protocol`** (Python không có compiler cô lập module như Maven). File mô tả cây thư mục (gồm `shared`, `config`, catalog `i18n` và thư mục `tests`), vai trò & ranh giới từng tầng, chiều phụ thuộc, hai điểm đặc trưng của Onion, quy tắc mapping và quy ước đặt tên. Cây thư mục **minh hoạ bằng domain `billing`** (aggregate `Invoice`) cho dễ hình dung — thay bằng domain thật theo bảng đối chiếu ở [Context](#context). **Không chứa code nghiệp vụ** — chỉ là blueprint cấu trúc kèm một khối lắp ráp mẫu để scaffold; code nghiệp vụ viết theo blueprint này.
 
 ## Context
 
-- **Stack:** Python 3.11+ · FastAPI · SQLAlchemy 2.0 (async) · Pydantic v2. **CHỈ áp dụng stack Python.**
-- **Phạm vi file:** chỉ mô tả **CẤU TRÚC**. Quy tắc chung (Dependency Rule, DDD tactical, checklist review) xem [ARD.md](ARD.md); bản Java cùng kiến trúc: [java-onion-ddd.template.md](java-onion-ddd.template.md).
+- **Stack:** Python 3.11+ · FastAPI · SQLAlchemy 2.0 (async) · Pydantic v2 (+ `pydantic-settings` cho cấu hình). **CHỈ áp dụng stack Python.**
+- **Phạm vi file:** chỉ mô tả **CẤU TRÚC**. Quy tắc chung (Dependency Rule, DDD tactical, checklist review) xem [ARD.md](ARD.md); ranh giới ép bằng [onion.importlinter](../structure/rules/python/onion.importlinter); bản Java cùng kiến trúc: [java-onion-ddd.template.md](java-onion-ddd.template.md).
 - **Khi nào dùng:** domain nhiều quy tắc nghiệp vụ, ít kênh vào/ra — nhấn mạnh domain model, phân tầng tường minh. (Đây là **mặc định** của kit; chọn Hexagonal khi số kênh I/O là yếu tố nổi trội.)
 - **Đối chiếu domain minh hoạ ↔ vai trò:** cây dùng domain `billing`; cột phải là "chỗ trống" cần thay khi áp cho domain của bạn.
 
@@ -23,7 +23,7 @@ Blueprint **cấu trúc** cho một Bounded Context viết bằng Python theo ki
 | Specification | điều kiện nghiệp vụ tái dùng | `HighValueInvoiceSpec` |
 | Repository (ở domain) | cổng lưu trữ khai báo trong lõi | `InvoiceRepository` (Protocol) |
 | Use case | một tình huống sử dụng | `IssueInvoice` → `IssueInvoiceService` / `…Command` |
-| Gateway (ở application) | năng lực hạ tầng ngoài domain | `NotificationGateway`, `DomainEventPublisher` |
+| Gateway (ở application) | năng lực hạ tầng ngoài domain | `NotificationGateway`, `PaymentGateway`, `DomainEventPublisher` |
 | Tài nguyên URL | danh từ trên REST path | `invoices` |
 
 ## Problem
@@ -38,106 +38,130 @@ Onion + DDD: các vòng tầng bọc quanh `domain`, **phụ thuộc chỉ trỏ
 
 ### Cây thư mục
 
-Cây dưới minh hoạ domain `billing` (aggregate `Invoice`) — một Bounded Context là một package Python `src/billing/`, mỗi tầng là một sub-package. Ở **package lá** chỉ nêu **một file tượng trưng**; chú thích `+ …` báo còn file cùng loại — điều quan trọng là **cây package**, không phải liệt kê hết file. File dùng snake_case, tầng đi sâu theo package con.
+Cây dưới minh hoạ domain `billing` (aggregate `Invoice`) — một Bounded Context là một package Python `src/billing/`, mỗi tầng là một sub-package. Mọi thư mục dưới `src/billing/` là package có `__init__.py` (bỏ khỏi cây cho gọn). Ở **package lá** chỉ nêu **các file tượng trưng của luồng phát hành hoá đơn**; chú thích `+ …` báo còn file cùng loại — điều quan trọng là **cây package**, không phải liệt kê hết file. File dùng snake_case, tầng đi sâu theo package con.
 
+<!-- block:ONION-TREE -->
 ```
-src/billing/                                     # Bounded Context minh hoạ (đổi thành BC của bạn) — package gốc
-├── __init__.py
-├── domain/                                      # LÕI (vòng trong cùng) — thuần Python, KHÔNG fastapi/sqlalchemy
-│   ├── model/
-│   │   ├── invoice/                             # gói theo AGGREGATE
-│   │   │   ├── invoice.py                       #   AGGREGATE ROOT (+ invoice_line.py, invoice_status.py)
-│   │   │   └── vo/
-│   │   │       └── money.py                     #   VALUE OBJECT (+ invoice_id.py, tax_rate.py)
-│   │   └── customer/
-│   │       └── customer_id.py                   # tham chiếu aggregate khác BẰNG ID (+ customer_tier.py)
-│   ├── events/
-│   │   └── invoice_issued_event.py             # domain event (+ domain_event.py nền)
-│   ├── services/
-│   │   └── pricing_service.py                   # DOMAIN SERVICE — logic liên nhiều đối tượng
-│   ├── specifications/
-│   │   └── high_value_invoice_spec.py          # SPECIFICATION — điều kiện nghiệp vụ tái dùng
-│   ├── repository/
-│   │   └── invoice_repository.py               # InvoiceRepository (Protocol) — KHAI BÁO Ở LÕI (đặc trưng Onion)
-│   └── exceptions.py                            # lỗi nghiệp vụ của domain (InvoiceNotDraftError + …)
+.                                                         # gốc project Python
+├── pyproject.toml                                        # marker pytest unit/integration (cross-cutting/test-layout.md)
+├── .importlinter                                         # chép từ onion.importlinter, đổi myapp thành billing
+├── .env.example                                          # tên biến BILLING_* và giá trị mẫu không bí mật
 │
-├── application/                                 # điều phối use case (vòng giữa) — thuần Python
-│   ├── commands/
-│   │   └── issue_invoice_command.py            # IssueInvoiceCommand — DTO vào của use case
-│   ├── ports/
-│   │   └── gateways.py                          # NotificationGateway / DomainEventPublisher (gateway NGOÀI domain)
-│   └── services/
-│       └── issue_invoice_service.py           # IssueInvoiceService — APPLICATION SERVICE, chỉ điều phối
+├── src/
+│   ├── main.py                                           # chỉ `app = create_app(...)` — điểm vào của uvicorn
+│   └── billing/                                          # Bounded Context minh hoạ (đổi thành BC của bạn)
+│       ├── domain/                                       # LÕI (vòng trong cùng) — thuần Python, KHÔNG fastapi/sqlalchemy
+│       │   ├── model/
+│       │   │   ├── invoice/                              #   gói theo AGGREGATE
+│       │   │   │   ├── invoice.py                        #     AGGREGATE ROOT (+ invoice_line.py, invoice_status.py)
+│       │   │   │   └── vo/
+│       │   │   │       └── money.py                      #     VALUE OBJECT (+ invoice_id.py, tax_rate.py)
+│       │   │   └── customer/
+│       │   │       └── customer_id.py                    #   tham chiếu aggregate khác BẰNG ID (+ customer_tier.py)
+│       │   ├── events/
+│       │   │   └── invoice_issued_event.py               #   domain event (+ domain_event.py nền)
+│       │   ├── services/
+│       │   │   └── pricing_service.py                    #   DOMAIN SERVICE — logic liên nhiều đối tượng
+│       │   ├── specifications/
+│       │   │   └── high_value_invoice_spec.py            #   SPECIFICATION — điều kiện nghiệp vụ tái dùng
+│       │   ├── repository/
+│       │   │   └── invoice_repository.py                 #   InvoiceRepository (Protocol) — KHAI BÁO Ở LÕI (đặc trưng Onion)
+│       │   └── exceptions.py                             #   BillingErrorKey (Enum key) + InvoiceNotDraftError (kế thừa DomainError)
+│       │
+│       ├── application/                                  # điều phối use case (vòng giữa) — thuần Python
+│       │   ├── commands/
+│       │   │   └── issue_invoice_command.py              #   IssueInvoiceCommand — DTO vào của use case
+│       │   ├── ports/
+│       │   │   └── gateways.py                           #   NotificationGateway / PaymentGateway / DomainEventPublisher (gateway NGOÀI domain)
+│       │   └── services/
+│       │       └── issue_invoice_service.py              #   IssueInvoiceService — APPLICATION SERVICE, chỉ điều phối
+│       │
+│       ├── infrastructure/                               # VÒNG NGOÀI cùng — hiện thực Protocol; nơi DUY NHẤT có fastapi/sqlalchemy/mạng
+│       │   ├── inbound/
+│       │   │   └── web/
+│       │   │       ├── router.py                         #     FastAPI adapter — gọi mapper.py, rồi IssueInvoiceService
+│       │   │       ├── schemas.py                        #     Pydantic request/response (DTO, KHÔNG rò vào domain)
+│       │   │       ├── mapper.py                         #     hàm to_command/to_response (DTO ↔ command) — HAND-WRITTEN
+│       │   │       ├── error_handler.py                  #     nơi duy nhất dịch key lỗi ra câu theo Accept-Language
+│       │   │       └── i18n/
+│       │   │           ├── vi.json                       #       catalog mặc định
+│       │   │           └── en.json
+│       │   ├── outbound/
+│       │   │   ├── persistence/
+│       │   │   │   ├── models.py                         #     InvoiceRow (SQLAlchemy) — RIÊNG khỏi aggregate
+│       │   │   │   ├── mapper.py                         #     hàm to_row/to_domain (aggregate ↔ InvoiceRow) — HAND-WRITTEN
+│       │   │   │   └── adapter.py                        #     SqlAlchemyInvoiceRepository -> InvoiceRepository (CỦA DOMAIN)
+│       │   │   ├── notification/
+│       │   │   │   └── log_adapter.py                    #     LogNotificationAdapter -> NotificationGateway
+│       │   │   ├── payment/
+│       │   │   │   └── http_adapter.py                   #     HttpPaymentAdapter -> PaymentGateway (HTTP client = ACL)
+│       │   │   └── event/
+│       │   │       └── publisher.py                      #     EventBusPublisher -> DomainEventPublisher (cầu nối event bus)
+│       │   └── config/
+│       │       └── settings.py                           #   BillingSettings (pydantic-settings) — đọc biến môi trường
+│       │
+│       ├── bootstrap/                                    # lắp ráp — nơi DUY NHẤT "thấy" cả lõi lẫn adapter
+│       │   └── container.py                              #   create_app: dựng service, nối Protocol -> hiện thực, đăng ký router và handler
+│       │
+│       └── shared/                                       # (tuỳ chọn) package ở đáy contract layers: DomainError, util thuần
+│           └── exception.py                              #   DomainError(key, **params) — lớp nền exception theo key
 │
-├── infrastructure/                             # VÒNG NGOÀI cùng — hiện thực Protocol; nơi DUY NHẤT có fastapi/sqlalchemy/mạng
-│   ├── inbound/
-│   │   └── web/
-│   │       ├── router.py                        #   FastAPI adapter — gọi web/mapper.py, rồi IssueInvoiceService
-│   │       ├── schemas.py                       #   Pydantic request/response (DTO, KHÔNG rò vào domain)
-│   │       ├── mapper.py                        #   hàm to_command/to_response (DTO ↔ command) — HAND-WRITTEN
-│   │       └── exception_handler.py            #   map lỗi domain -> HTTP status
-│   └── outbound/
-│       ├── persistence/
-│       │   ├── models.py                        #   InvoiceRow (SQLAlchemy) — RIÊNG khỏi aggregate
-│       │   ├── mapper.py                        #   hàm to_row/to_domain (aggregate ↔ InvoiceRow) — HAND-WRITTEN
-│       │   └── adapter.py                       #   SqlAlchemyInvoiceRepository -> InvoiceRepository (CỦA DOMAIN)
-│       ├── notification/
-│       │   └── log_adapter.py                   #   LogNotificationAdapter -> NotificationGateway
-│       └── event/
-│           └── publisher.py                     #   EventBusPublisher -> DomainEventPublisher (cầu nối event bus)
-│
-└── bootstrap/                                   # lắp ráp — nơi DUY NHẤT "thấy" cả lõi lẫn adapter
-    └── container.py                             # dựng PricingService(); truyền InvoiceRepository + gateway vào service
+└── tests/                                                # phản chiếu src/billing/
+    ├── unit/
+    │   └── billing/
+    │       ├── domain/
+    │       │   └── test_invoice.py                       #   unit lõi — không FastAPI, không DB
+    │       ├── application/
+    │       │   └── test_issue_invoice_service.py         #   mock/fake Protocol
+    │       └── infrastructure/
+    │           ├── inbound/
+    │           │   └── web/
+    │           │       └── test_error_handler.py         #   web slice: handler và catalog vi/en đủ key
+    │           └── outbound/
+    │               └── payment/
+    │                   └── test_http_adapter.py          #   adapter client ra (httpx.MockTransport)
+    └── integration/
+        └── billing/
+            ├── infrastructure/
+            │   └── outbound/
+            │       └── persistence/
+            │           └── test_invoice_repository.py    #   adapter persistence với DB
+            └── bootstrap/
+                └── test_app.py                           #   TestClient(app) với wiring thật
 ```
 
-> **Ánh xạ về `api → service → repository`:** `infrastructure/inbound/web` = `api/`; `application/services` = `service/`; `infrastructure/outbound/persistence` = `repository/`. Khác Hexagonal: port lưu trữ (`InvoiceRepository`) nằm trong `domain/repository/`, còn `application/ports/gateways.py` chỉ giữ gateway KHÔNG thuộc domain. Đăng ký router của module vào `src/main.py` (chỗ đã chừa comment).
+> **Ghi chú cây:** `i18n/` đặt trong `infrastructure/inbound/web/` cho cùng package với `error_handler.py` đọc nó; vị trí là đề xuất, rule không ép. [Inference] `config/` đặt thẳng dưới `infrastructure/` (không nằm trong `inbound` hay `outbound`) vì cả hai phía cùng dùng; contract `config-chi-o-config` chỉ đòi `pydantic_settings` nằm trong `infrastructure/config/`.
+
+> **Ánh xạ về `api → service → repository`:** `infrastructure/inbound/web` = `api/`; `application/services` = `service/`; `infrastructure/outbound/persistence` = `repository/`. Khác Hexagonal: port lưu trữ (`InvoiceRepository`) nằm trong `domain/repository/`, còn `application/ports/gateways.py` chỉ giữ gateway KHÔNG thuộc domain. Router của BC được đăng ký trong `create_app` ở `bootstrap/container.py`; `src/main.py` chỉ gọi nó.
 
 ### Vai trò & ranh giới từng tầng
 
-Bốn tầng là các vòng đồng tâm, mỗi tầng một trách nhiệm; **ranh giới do import-linter ép** (không có compiler cô lập như Maven).
+Ba tầng `domain`, `application`, `infrastructure` là các vòng đồng tâm; `bootstrap` lắp ráp và `shared` tuỳ chọn ở đáy; mỗi package một trách nhiệm; **ranh giới do import-linter ép** (không có compiler cô lập như Maven).
 
-- **`domain`** — LÕI nghiệp vụ (vòng trong cùng): aggregate (`Invoice`), value object (`Money`), domain event, **domain service** (`PricingService`), **specification** (`HighValueInvoiceSpec`), và **repository `Protocol`** (`InvoiceRepository`). Thuần Python, **KHÔNG `import fastapi`/`sqlalchemy`**. Không biết gì về hạ tầng.
-- **`application`** — Application Service (`IssueInvoiceService`) điều phối use case + **khai báo gateway** hạ tầng không thuộc domain (`NotificationGateway`, `DomainEventPublisher`). Không chứa quy tắc nghiệp vụ (ở `domain`), không chứa chi tiết hạ tầng (ở `infrastructure`). Thuần Python.
-- **`infrastructure`** — vòng ngoài cùng, **adapter hiện thực Protocol**: hiện thực repository của domain (`SqlAlchemyInvoiceRepository`) + gateway của application, router FastAPI (inbound), SQLAlchemy repo / HTTP client / event bus (outbound). Nơi duy nhất được đụng FastAPI, SQLAlchemy, mạng. Map DTO/row ↔ kiểu của lõi qua **mapper module hand-written** (`web/mapper.py`, `persistence/mapper.py`) đặt cạnh adapter dùng nó — không đặt ở `domain`/`application`, để adapter luôn thin.
-- **`bootstrap`** — `container.py` lắp ráp: dựng `PricingService()`, truyền `InvoiceRepository` + gateway vào `IssueInvoiceService` qua `Depends`. **Nơi duy nhất "thấy" cả lõi lẫn adapter**; giữ FastAPI và wiring ra khỏi lõi.
+- **`domain`** — LÕI nghiệp vụ (vòng trong cùng): aggregate (`Invoice`), value object (`Money`), domain event, **domain service** (`PricingService`), **specification** (`HighValueInvoiceSpec`), **repository `Protocol`** (`InvoiceRepository`) và enum key của lỗi nghiệp vụ (`BillingErrorKey`). Thuần Python, **KHÔNG `import fastapi`/`sqlalchemy`**. Không biết gì về hạ tầng; phụ thuộc duy nhất là `shared` (nếu có).
+- **`application`** — Application Service (`IssueInvoiceService`) điều phối use case + **khai báo gateway** hạ tầng không thuộc domain (`NotificationGateway`, `PaymentGateway`, `DomainEventPublisher`). Không chứa quy tắc nghiệp vụ (ở `domain`), không chứa chi tiết hạ tầng (ở `infrastructure`). Thuần Python.
+- **`infrastructure`** — vòng ngoài cùng, **adapter hiện thực Protocol**: hiện thực repository của domain (`SqlAlchemyInvoiceRepository`) + gateway của application, router FastAPI (inbound), SQLAlchemy repo / HTTP client / event bus (outbound), cấu hình `BaseSettings` (`config/`). Nơi duy nhất được đụng FastAPI, SQLAlchemy, mạng. Map DTO/row ↔ kiểu của lõi qua **mapper module hand-written** (`web/mapper.py`, `persistence/mapper.py`) đặt cạnh adapter dùng nó — không đặt ở `domain`/`application`, để adapter luôn thin. `error_handler.py` và catalog `i18n/` của web adapter là nơi duy nhất dịch key lỗi ra câu.
+- **`bootstrap`** — `container.py` lắp ráp: dựng service (gồm `PricingService()` khi dùng), truyền `InvoiceRepository` + gateway vào `IssueInvoiceService` qua `Depends`, đăng ký router và handler, dựng `BillingSettings` một lần. **Nơi duy nhất "thấy" cả lõi lẫn adapter**; giữ FastAPI và wiring ra khỏi lõi. Không nằm trong contract `layers`.
+- **`shared`** (tuỳ chọn) — `DomainError` và util thuần. Không tên nghiệp vụ, không framework (`cross-cutting/shared-module.md`).
 
 ### Chiều phụ thuộc
 
-Phụ thuộc chỉ trỏ **vào trong**, về phía `domain`. Python không có "bảng dependency Maven"; thay vào đó khai báo contract cho import-linter trong `pyproject.toml` và chạy `lint-imports` ở CI — vi phạm là **fail build**:
-
-```toml
-# pyproject.toml — ép Dependency Rule (thay cho compiler Maven)
-[tool.importlinter]
-root_package = "src"
-
-[[tool.importlinter.contracts]]
-name = "Onion layers — phụ thuộc chỉ trỏ vào trong"
-type = "layers"
-layers = ["src.billing.infrastructure", "src.billing.application", "src.billing.domain"]
-
-[[tool.importlinter.contracts]]
-name = "Lõi không biết framework"
-type = "forbidden"
-source_modules = ["src.billing.domain", "src.billing.application"]
-forbidden_modules = ["fastapi", "sqlalchemy"]
-
-[[tool.importlinter.contracts]]
-name = "Inbound không gọi thẳng Outbound (đi qua application)"
-type = "forbidden"
-source_modules = ["src.billing.infrastructure.inbound"]
-forbidden_modules = ["src.billing.infrastructure.outbound"]
-```
-
-> **import-linter chặn được phụ thuộc, KHÔNG chặn được naming.** Contract trên là "fitness function" cho chiều import (tương đương ArchUnit bên Java), nhưng quy ước đặt tên (`*Repository`/`*Gateway`/`*Adapter`) vẫn phải giữ bằng review hoặc một test nhỏ tự viết.
+Phụ thuộc chỉ trỏ **vào trong**, về phía `domain`, với `shared` ở đáy. Python không có "bảng dependency Maven"; thay vào đó khai báo contract cho import-linter trong `.importlinter` và chạy `lint-imports` ở CI — vi phạm là **fail build** (xem [Ép ranh giới bằng import-linter](#ép-ranh-giới-bằng-import-linter)).
 
 Đảo phụ thuộc bằng `typing.Protocol`: lõi khai báo `InvoiceRepository`/gateway là `Protocol`; adapter ở `infrastructure` "structural-implements" mà **không cần import ngược** vào lõi. Nhờ đó `infrastructure` phụ thuộc `application` + `domain`, nhưng lõi vẫn không thấy adapter.
 
+<!-- block:ONION-DEPS -->
 | Tầng | Được phụ thuộc |
 |------|----------------|
-| `domain` | **không có** — chỉ thư viện chuẩn Python; test thêm `pytest` |
-| `application` | `domain` (dùng aggregate + `InvoiceRepository` Protocol); test thêm `pytest` mock port |
-| `infrastructure` | `application`, `domain`, `fastapi`, `sqlalchemy`, driver DB (async) |
-| `bootstrap` | tất cả tầng trên (lắp ráp qua `Depends`) |
+| `shared` | thư viện chuẩn; không phụ thuộc tầng nào, không `fastapi`, không `sqlalchemy` |
+| `domain` | `shared`, thư viện chuẩn (`dataclasses`, `decimal`); không `fastapi`, không `sqlalchemy` |
+| `application` | `domain` (dùng aggregate + `InvoiceRepository` Protocol), `shared`; không import tầng ngoài; `fastapi`, `sqlalchemy` cấm theo quy ước giữ bằng review, contract chưa ép |
+| `infrastructure` | `application`, `domain`, `shared`; `fastapi`, `pydantic`, `sqlalchemy`, driver DB (async); `pydantic_settings` chỉ ở thư mục `config` |
+| `bootstrap` | `infrastructure`, `application`, `domain`, `shared` (lắp ráp qua `Depends`); nằm ngoài contract `layers` nên không bị xét |
+
+- `domain` và `application` không import `infrastructure`; `shared` không import tầng nghiệp vụ nào. Vi phạm là **fail `lint-imports`**.
+- `infrastructure/inbound/web` và `infrastructure/outbound/persistence` không import nhau: `layers` coi cả `infrastructure` là một tầng nên contract `independence` ép riêng. Các cặp còn lại của `inbound` và `outbound` (ví dụ `web` và `event`) chỉ giữ bằng review.
+- Contract `layers` cho phép tầng trên import **mọi** tầng dưới, không chỉ tầng liền kề; bảng nêu chỗ thực dùng. `shared` ở đáy là layer tuỳ chọn: project không có package này thì bỏ khỏi `layers` và xoá contract `shared-doc-lap`.
 
 ### Hai điểm đặc trưng Onion
 
@@ -153,6 +177,52 @@ Cùng "phụ thuộc trỏ vào trong" như Hexagonal, nhưng Onion đặt inter
 
 Hiện thực của **mọi** `Protocol` (repository của domain lẫn gateway của application) đều nằm ở `infrastructure` vòng ngoài cùng.
 
+### Lắp ráp ở bootstrap
+
+<!-- block:ONION-WIRING -->
+```python
+# bootstrap/container.py — điểm duy nhất import cả adapter lẫn service
+def create_app(session_factory: Callable[[], Session]) -> FastAPI:
+    def make_issue_invoice() -> IssueInvoiceService:
+        return IssueInvoiceService(SqlAlchemyInvoiceRepository(session_factory()), EventBusPublisher(), LogNotificationAdapter())
+
+    app = FastAPI()
+    app.include_router(build_router(make_issue_invoice))
+    app.add_exception_handler(DomainError, on_domain_error)
+    return app
+```
+
+Đã chạy một lần trên một khung tối thiểu dựng riêng, không đi kèm plugin nên người đọc không tái lập được từ template (FastAPI `TestClient`, SQLAlchemy với SQLite trong bộ nhớ, session đồng bộ): `POST /invoices` trả response và dòng được lưu; `DomainError` ra `409` với câu `vi` hoặc `en` theo `Accept-Language`; luồng của khung không đi qua `PricingService`, `HighValueInvoiceSpec` và `PaymentGateway` (`HttpPaymentAdapter` chỉ có unit test bằng `httpx.MockTransport`). Khối lắp ráp trên bỏ `PricingService` và `PaymentGateway` cho gọn; project dùng chúng thì container dựng `PricingService()` và nối `HttpPaymentAdapter` vào `IssueInvoiceService` như các adapter khác. `[Unverified]` Chưa chạy `BillingSettings` (máy thử không có `pydantic-settings`), session async, `session_factory` thật trỏ DB server, ranh giới transaction và `uvicorn src.main:app`.
+
+### Ép ranh giới bằng import-linter
+
+Không có compiler ép chiều import; contract của [onion.importlinter](../structure/rules/python/onion.importlinter) chạy bằng `lint-imports` ở CI. Chép file vào `.importlinter`, đổi `myapp` thành `billing` (package gốc dưới `src/`, chạy với `PYTHONPATH=src`). Sáu contract:
+
+| Contract | Chặn gì |
+|----------|---------|
+| `onion-layers` | `layers`: `infrastructure` > `application` > `domain` > `(shared)`; không chiều ngược; `shared` ở đáy là layer tuỳ chọn |
+| `domain-independent` | `domain` không import `infrastructure`, `sqlalchemy`, `fastapi`; `application` không phải nguồn của contract này |
+| `loi-khong-biet-kieu-bien` | `domain` và `application` không import `infrastructure.inbound.web`, `infrastructure.outbound.persistence`; trùng một phần `onion-layers`, giữ để lỗi nêu đúng ranh giới |
+| `web-khong-goi-persistence` | `independence`: `infrastructure.inbound.web` và `infrastructure.outbound.persistence` không import nhau |
+| `config-chi-o-config` | `pydantic_settings` và `dotenv` chỉ được import trong `infrastructure/config/` (cần là thư mục, không phải module `config.py`) |
+| `shared-doc-lap` | `shared` không import `domain`, `application`, `infrastructure`, `sqlalchemy`, `fastapi` |
+
+- Trên Windows đặt `PYTHONUTF8=1` (PowerShell: `$env:PYTHONUTF8 = "1"`) trước `lint-imports`: file contract có comment tiếng Việt, không có biến này lệnh lỗi `'charmap' codec can't decode`.
+- `os.environ` và `os.getenv` import-linter không bắt được. [Inference] Công cụ dựng đồ thị từ câu lệnh import, còn `os.environ` chỉ là truy cập thuộc tính. Kiểm bằng grep, kết quả phải rỗng: `grep -rnE "os\.(environ|getenv)" src --include=*.py --exclude-dir=config`.
+- `application` import `fastapi`/`sqlalchemy` chỉ là quy ước giữ bằng review: `domain-independent` chỉ có `domain` làm nguồn, nên `application` import chúng không đỏ. Vị trí `InvoiceRepository` ở `domain/repository/`, đặt tên (`*Repository`, `*Gateway`, `*Adapter`) và việc mapper chỉ dịch dữ liệu cũng giữ bằng review.
+- `bootstrap` không nằm trong `layers`. Đã chạy trên khung: `domain` import `bootstrap` vẫn đỏ, vì `bootstrap` import `infrastructure` (chuỗi gián tiếp). [Inference] Một `bootstrap` không import `infrastructure` thì import vào nó không bị bắt.
+- Đã chạy `lint-imports` 2.13 (Python 3.13) trên khung đúng cây này: exit 0; mỗi vi phạm (`domain` import `application`, `domain` import `sqlalchemy`, `web` import `persistence`, `application` import `pydantic_settings`, `shared` import `domain`) đỏ đúng contract; `application` import `sqlalchemy` vẫn exit 0. `[Unverified]` Chưa chạy trên project thật nhiều package, hay khi contract nằm trong `pyproject.toml` thay vì `.importlinter`.
+
+### Quy ước chung áp vào cây này
+
+Mỗi chủ đề viết một lần ở `cross-cutting/`; dưới đây chỉ nêu chỗ đặt riêng của Onion. Hai file `lombok.md` và `feign-contract.md` chỉ dành cho Java.
+
+- [Mapping](cross-cutting/mapping.md): mapper là module hàm thuần `mapper.py` (khuôn P1) đặt cạnh adapter dùng nó, ở `infrastructure/inbound/web/` và `infrastructure/outbound/persistence/`; ACL của `payment` viết tay, không tách mapper riêng.
+- [Shared](cross-cutting/shared-module.md): package `shared` ở đáy contract `onion-layers`; `domain` import được nó (nơi `DomainError` sống), `shared` không import tầng nào và không `fastapi`/`sqlalchemy` (contract `shared-doc-lap`).
+- [Cấu hình](cross-cutting/configuration.md): `pydantic-settings` chỉ trong `infrastructure/config/` (thư mục, không phải `config.py`); `bootstrap` dựng `BillingSettings` một lần rồi truyền giá trị cho adapter; `domain` và `application` nhận giá trị qua constructor, không đọc cấu hình.
+- [Exception theo key](cross-cutting/exceptions-i18n.md): enum key của BC ở `domain/exceptions.py`, `DomainError` ở `shared/`; `error_handler.py` và catalog `vi.json`/`en.json` cùng ở `infrastructure/inbound/web/` (`i18n/`), mặc định `vi`.
+- [Bố trí test](cross-cutting/test-layout.md): unit ở `tests/unit/billing/<tầng>/` với marker `unit`; adapter persistence và test `create_app` ở `tests/integration/billing/infrastructure/outbound/persistence/` và `bootstrap/` với marker `integration`.
+
 ## Implementation
 
 Khi hiện thực (aggregate, domain service, specification, application service, adapter, container), giữ các điểm map ở biên để lõi luôn sạch, DTO/hạ tầng không rò vào trong:
@@ -163,36 +233,40 @@ Khi hiện thực (aggregate, domain service, specification, application service
 | Aggregate ↔ SQLAlchemy row | `adapter.py` gọi `persistence/mapper.py` (`to_row`/`to_domain`) | `InvoiceRow` **riêng** khỏi aggregate `Invoice`; hàm thuần `to_row`/`to_domain` trong `persistence/mapper.py`, không codegen. Aggregate KHÔNG kế thừa `Base`. |
 | Domain event → event bus | `publisher.py` (`DomainEventPublisher`) | Adapter dịch domain event sang cơ chế bus thật; lõi không biết hạ tầng. |
 
-**Ranh giới transaction đặt ở use case, không ở adapter.** Python không có `@Transactional`; đừng để mỗi adapter tự `commit`. Mở/commit một **Unit of Work** (session SQLAlchemy) bao trọn use case — ví dụ một dependency của `router.py` mở session, `IssueInvoiceService` chạy trong đó, commit/rollback ở cuối; hoặc khai báo một `TransactionPort`/context-manager ở `application`, hiện thực ở `infrastructure`. Use case ghi nhiều adapter mà mỗi adapter tự commit sẽ mất nguyên tử. Theo quy tắc DDD **một transaction sửa một aggregate** (Vernon) — nhiều aggregate thì dùng eventual consistency.
+**Ranh giới transaction đặt ở use case, không ở adapter.** Python không có `@Transactional`; đừng để mỗi adapter tự `commit`. Mở/commit một **Unit of Work** (session SQLAlchemy) bao trọn use case — ví dụ một dependency của `router.py` mở session, `IssueInvoiceService` chạy trong đó, commit/rollback ở cuối; hoặc khai báo một `TransactionPort`/context-manager ở `application`, hiện thực ở `infrastructure`. [Inference] Use case ghi nhiều adapter mà mỗi adapter tự commit sẽ mất nguyên tử; adapter lưu của khung đã chạy tự `commit` là bản tối giản, ranh giới transaction chưa được kiểm. Theo quy tắc DDD **một transaction sửa một aggregate** (Vernon) — nhiều aggregate thì dùng eventual consistency.
 
 Domain event: aggregate `Invoice` ghi event nội bộ (`pull_events()`); `IssueInvoiceService` **phát sau khi lưu, TRONG cùng transaction** qua `DomainEventPublisher`, không phát trong aggregate. Phát ra bus **ngoài** sau khi commit là **dual-write** (lưu xong nhưng phát lỗi → mất event); muốn phát ra ngoài đáng tin cậy thì dùng **transactional outbox**.
 
 ## Standards
 
-- **Dependency Rule:** phụ thuộc chỉ trỏ vào trong; `domain` và `application` **không** `import fastapi`/`sqlalchemy` — `lint-imports` fail build nếu vi phạm.
+- **Dependency Rule:** phụ thuộc chỉ trỏ vào trong; `domain` **không** `import fastapi`/`sqlalchemy` — `lint-imports` fail build nếu vi phạm; `application` không import chúng là quy ước giữ bằng review.
 - **Repository `Protocol`:** danh từ aggregate + `Repository` (`InvoiceRepository`), đặt ở `domain/repository/`.
 - **Domain service:** năng lực + `Service` (`PricingService`); **application service:** use case + `Service` (`IssueInvoiceService`); **command:** use case + `Command` (`IssueInvoiceCommand`).
 - **Specification:** điều kiện + `Spec` (`HighValueInvoiceSpec`) với `is_satisfied_by(...)`.
 - **Gateway (application):** vai trò + `Gateway` (`NotificationGateway`) / `DomainEventPublisher`; **adapter:** công nghệ/ngữ cảnh + vai trò (`SqlAlchemyInvoiceRepository`, `LogNotificationAdapter`) — "structural-implements" Protocol, không cần kế thừa.
-- **Package theo tầng:** `domain/` (lõi), `application/` (điều phối), `infrastructure/inbound|outbound` (adapter), `bootstrap/` (wiring).
+- **Package theo tầng:** `domain/` (lõi), `application/` (điều phối), `infrastructure/inbound|outbound|config` (adapter và cấu hình), `bootstrap/` (wiring), `shared/` (tuỳ chọn, ở đáy).
 - **Mapper module:** đặt cạnh adapter dùng nó (`web/mapper.py`, `persistence/mapper.py`), là module **hàm thuần** — `to_command`/`to_response` (DTO ↔ command), `to_row`/`to_domain` (aggregate ↔ row). Không codegen, không dùng thư viện mapping ma thuật.
+- **Exception:** lỗi nghiệp vụ kế thừa `DomainError` (`shared/exception.py`), mang key (`BillingErrorKey` ở `domain/exceptions.py`) và tham số, không mang câu chữ; dịch ở `infrastructure/inbound/web/error_handler.py` (`cross-cutting/exceptions-i18n.md`).
+- **Cấu hình:** `BillingSettings` ở `infrastructure/config/settings.py`, dựng một lần trong `create_app` (khối ví dụ trên bỏ bước này cho gọn), truyền giá trị cho lõi qua constructor.
+- **Test:** `tests/unit` và `tests/integration` phản chiếu `src/billing/`; marker `unit`/`integration` (`cross-cutting/test-layout.md`).
 - **Một transaction = một aggregate** (Vernon): mỗi use case ghi một aggregate instance; liên aggregate dùng eventual consistency, không nới transaction.
-- **Ranh giới ép bằng import-linter:** contract `forbidden` chặn `inbound → outbound` và lõi `import fastapi/sqlalchemy`; naming vẫn là quy ước/review.
+- **Ranh giới ép bằng import-linter:** sáu contract ở mục import-linter; naming vẫn là quy ước/review.
 - Đặt tên theo **Ubiquitous Language** của nghiệp vụ, không theo thuật ngữ kỹ thuật.
 
 ## Best Practices
 
-- Giữ `domain`/`application` thuần Python; để `lint-imports` ép ranh giới thay vì dựa vào review.
+- Giữ `domain`/`application` thuần Python; để `lint-imports` ép ranh giới thay vì dựa vào review (riêng việc `application` không import `fastapi`/`sqlalchemy` vẫn là review).
 - Đặt logic liên nhiều đối tượng vào **Domain Service** (`PricingService`); điều kiện nghiệp vụ tái dùng vào **Specification** (`HighValueInvoiceSpec`); invariant/chuyển trạng thái trong aggregate `Invoice`. `IssueInvoiceService` chỉ **điều phối**.
 - Khai báo repository `Protocol` ở `domain` để Domain Service dùng được; hiện thực SQLAlchemy ở `infrastructure`.
 - Map dữ liệu ở biên: `router.py` gọi `web/mapper.py` để map DTO↔command, `adapter.py` gọi `persistence/mapper.py` để map aggregate↔row — mapper là hàm thuần, không phải class/lib.
 - Tham chiếu aggregate khác **bằng ID** (`CustomerId`), không nhúng trực tiếp object.
 - Transaction bao quanh **use case** (một Unit of Work/session cho cả use case), không để mỗi adapter tự `commit`; **một transaction sửa một aggregate**.
 - Aggregate ghi domain event nội bộ; application service phát **trong cùng transaction**; ra hệ ngoài thì qua **transactional outbox** để tránh dual-write.
+- Đọc cấu hình một chỗ (`infrastructure/config/`), dịch key lỗi một chỗ (`error_handler.py`); lõi chỉ ném `DomainError` kèm key.
 
 ## Anti-patterns
 
-- `import fastapi` / `import sqlalchemy` trong `domain` hoặc `application` (`lint-imports` chặn).
+- `import fastapi` / `import sqlalchemy` trong `domain` (`lint-imports` chặn) hoặc trong `application` (contract không có, chỉ review bắt).
 - Nhét quy tắc nghiệp vụ vào `router.py` hoặc `IssueInvoiceService` (phải nằm ở aggregate/domain service/specification).
 - Cho aggregate `Invoice` kế thừa `Base` của SQLAlchemy — trộn model nghiệp vụ với model lưu trữ.
 - Đặt `InvoiceRepository` `Protocol` ở `application` thay vì `domain` (mất điểm đặc trưng Onion — Domain Service không gọi được).
@@ -203,6 +277,8 @@ Domain event: aggregate `Invoice` ghi event nội bộ (`pull_events()`); `Issue
 - Để mỗi adapter tự `commit` trong use case ghi nhiều adapter → nhiều transaction rời, mất nguyên tử.
 - Đặt `mapper.py` ở `domain`/`application` thay vì cạnh adapter trong `infrastructure` (mapper là mối quan tâm BIÊN, không phải lõi).
 - Kéo thư viện mapping tự động (vd `automapper`-style) thay cho hàm `to_command`/`to_row` thuần — phá tính zero-magic, khó review diff.
+- `domain`/`application` đọc `os.environ` hoặc import `pydantic_settings`; module đơn `config.py` thay cho thư mục `config/`.
+- `shared` chứa tên aggregate hay quy tắc nghiệp vụ; lõi ném exception mang câu chữ thay vì key.
 
 ## Examples
 
@@ -212,27 +288,33 @@ Luồng `POST /invoices` (phát hành hoá đơn) đi qua cấu trúc:
 2. `IssueInvoiceService` (application) **điều phối**: dựng `Invoice` (aggregate), gọi `PricingService` cho logic liên đối tượng (vd chiết khấu theo `CustomerTier`), gọi `invoice.issue()`, rồi `InvoiceRepository.save()`, phát domain event qua `DomainEventPublisher` và gọi `NotificationGateway`.
 3. Quy tắc nghiệp vụ (invariant, chuyển trạng thái, tính tiền) nằm trong `Invoice`/`Money`/`PricingService`/`HighValueInvoiceSpec` ở **domain** — application service chỉ gọi, không tự quyết.
 4. `Protocol` (`InvoiceRepository`, `NotificationGateway`, `DomainEventPublisher`) được nối tới hiện thực thật ở **infrastructure** qua `container.py` ở **bootstrap**.
+5. Lỗi nghiệp vụ: `invoice.issue()` ném `InvoiceNotDraftError` (key `billing.invoice.not-draft`); `error_handler.py` dịch ra `vi` hoặc `en` theo `Accept-Language` (mặc định `vi`) và trả `{code, message}`, status 409 là mặc định minh hoạ.
 
 ## Checklist
 
 Scaffold coi là đúng khi:
 
-- [ ] `lint-imports` xanh; `domain/` + `application/` **không** `import fastapi`/`sqlalchemy`; `inbound` **không** import `outbound`.
+- [ ] `lint-imports` xanh với `onion.importlinter` (đã đổi `myapp` thành `billing`); trên Windows có `PYTHONUTF8=1`.
+- [ ] `domain` **không** import `fastapi`/`sqlalchemy`/`pydantic_settings`; `application` không import `fastapi`/`sqlalchemy` (review); `infrastructure/inbound/web` **không** import `infrastructure/outbound/persistence`.
+- [ ] Bảng "Chiều phụ thuộc" khớp import thực: `domain` → `shared`; `application` → `domain`; `infrastructure` → `application`; `bootstrap` → mọi tầng; `shared` không import tầng nào.
 - [ ] `InvoiceRepository` là `Protocol` trong `domain/repository/` (KHÔNG ở `application`).
 - [ ] `PricingService` ở `domain` không import hạ tầng.
 - [ ] `IssueInvoiceService` không chứa if/else nghiệp vụ (chỉ điều phối).
 - [ ] Adapter map thủ công aggregate ↔ row; aggregate `Invoice` không kế thừa `Base`.
+- [ ] `grep -rnE "os\.(environ|getenv)" src --include=*.py --exclude-dir=config` rỗng; `BillingSettings` chỉ ở `infrastructure/config/`.
 - [ ] Transaction/Unit of Work bao trọn use case (không mỗi adapter tự commit); một transaction một aggregate.
-- [ ] `pytest` xanh **không cần** DB (unit test lõi mock/fake port); adapter có **integration test** (Testcontainers); domain event phát **trong cùng transaction**.
+- [ ] `pytest -m unit` xanh **không cần** DB (unit test lõi mock/fake Protocol); adapter persistence và `create_app` có integration test (`pytest -m integration`); domain event phát **trong cùng transaction**.
 
 ## References
 
 - [ARD.md](ARD.md) — Dependency Rule, DDD tactical, checklist review PR (mục 7).
 - Ghi **lựa chọn kiến trúc này thành ADR** (theo `docs/decisions/_TEMPLATE.md`) trong `docs/decisions/` — vì sao chọn Onion + DDD cho BC này, phương án đã cân nhắc, hệ quả.
-- import-linter — <https://import-linter.readthedocs.io>: fitness function ép chiều import (tương đương ArchUnit; Ford/Parsons/Kua, *Building Evolutionary Architectures*).
+- import-linter — <https://import-linter.readthedocs.io>: fitness function ép chiều import (tương đương ArchUnit; Ford/Parsons/Kua, *Building Evolutionary Architectures*); mẫu contract: [onion.importlinter](../structure/rules/python/onion.importlinter).
 
 ## Related
 
 - [java-onion-ddd.template.md](java-onion-ddd.template.md) — cùng kiến trúc Onion + DDD, stack Java (Maven multi-module).
 - [python-hexagonal-ddd.template.md](python-hexagonal-ddd.template.md) — biến thể Hexagonal: repository là driven port ở `application`, giao tiếp chỉ qua port.
-- [python-hexagonal-clean-cqrs.template.md](python-hexagonal-clean-cqrs.template.md) — thêm CQRS: tách luồng ghi (Command) khỏi đọc (Query).
+- [python-hexagonal-cqrs.template.md](python-hexagonal-cqrs.template.md) — thêm CQRS: tách luồng ghi (Command) khỏi đọc (Query).
+- [python-clean.template.md](python-clean.template.md) — Clean: bốn vòng `entity`, `usecase`, `adapter`, `framework`, cùng luật phụ thuộc.
+- [onion.importlinter](../structure/rules/python/onion.importlinter) — rule import-linter của template này: ba tầng, `shared` ở đáy.

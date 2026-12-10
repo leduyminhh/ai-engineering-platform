@@ -8,9 +8,11 @@ Tài liệu tham chiếu cho `backend-code-review`. Trình bày kết quả theo
 
 ## 1. Phạm vi + ngữ cảnh
 - **Scope:** <diff / PR #… / module …> — nguồn diff (`git diff <base>...<head>` / `--staged` / thư mục).
-- **Stack + kiến trúc:** <Java-Spring / Python> · <onion-ddd / hexagonal-ddd / hexagonal-clean-cqrs / layered>
+- **Stack + kiến trúc:** <Java-Spring / Python> · <onion-ddd / hexagonal-ddd / hexagonal-cqrs / clean / layered>
   (theo `project-knowledge/architecture.md`).
 - **Ép ranh giới có sẵn:** <ArchUnit / import-linter / không> — luật nào máy đã bao, luật nào soát tay.
+- **Quy ước cắt ngang đã soát:** <cấu hình qua `*Properties`/`Settings` / exception mang key (`KeyedException`, `DomainError`) / util tĩnh ở `shared` / không áp dụng>
+  (chuẩn: [cross-cutting/README.md](../architecture/cross-cutting/README.md)); finding vi phạm ghi trục `thiết-kế`.
 
 ## 2. Tóm tắt theo severity
 | Severity | Số finding |

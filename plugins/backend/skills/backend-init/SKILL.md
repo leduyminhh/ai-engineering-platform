@@ -12,8 +12,9 @@ sharedAssets: templates/architecture, templates/structure
 # Backend Init — Khởi tạo cấu trúc backend project
 
 Skill tạo bộ khung TÀI LIỆU nền (cầu nối Cowork→Code) cho một BACKEND project (REST API /
-service). Chạy MỘT LẦN khi bắt đầu project mới. Scaffold tài liệu và khung thư mục theo cấu
-trúc đã chốt (bước 2b) — KHÔNG sinh code nghiệp vụ; cho phép khung thư mục và test kiến trúc.
+service). Chạy MỘT LẦN khi bắt đầu project mới. Scaffold tài liệu, khung thư mục, thư mục test và
+hạ tầng kỹ thuật không mang nghiệp vụ theo cấu trúc đã chốt (bước 2b) — KHÔNG sinh code nghiệp vụ
+và KHÔNG sinh example; example use case là việc của lượt `backend-implement` đầu tiên.
 
 ## Tiền đề
 - Project mới hoặc chưa có cấu trúc workflow. Nếu cấu trúc đã tồn tại: KHÔNG ghi đè — báo lại.
@@ -36,9 +37,10 @@ có thì giữ nguyên.
 
 ### 2. Hỏi thông tin nền + điền project-knowledge
 - HỎI **stack** (Python / Java / Khác — mặc định Python) và **kiểu kiến
-  trúc** muốn hướng tới (Layered đơn giản / Onion+DDD / Hexagonal+DDD / Hexagonal+CQRS). Chọn
-  mức đơn giản nhất đủ dùng. Chọn **Khác** → chưa có template kiến trúc cho stack đó: chỉ scaffold
-  tài liệu nền và HỎI người dùng trước khi mô tả layout `src/`.
+  trúc** muốn hướng tới (`layered` đơn giản / `onion-ddd` / `hexagonal-ddd` / `hexagonal-cqrs` /
+  `clean`; so sánh ở `architecture/ARD.md` mục 4). Chọn mức đơn giản nhất đủ dùng. Chọn **Khác**
+  → chưa có template kiến trúc cho stack đó: chỉ scaffold tài liệu nền và HỎI người dùng trước khi
+  mô tả layout `src/`.
 - Điền `project-knowledge/*` bằng PROSE theo lựa chọn: `architecture.md` + `source-structure.md`
   mô tả phân tầng đã chọn và Dependency Rule (tầng trên gọi tầng dưới; domain không biết hạ
   tầng); `code-convention.md`, `tech-stack.yml` theo stack. KHÔNG copy code mẫu.
@@ -48,21 +50,37 @@ có thì giữ nguyên.
 Chi tiết từng bước: `references/new-project-structure.md`; công cụ và schema ở `structure/`,
 template kiến trúc ở `architecture/`, cùng cấp với file này (sharedAssets). Với stack Java/Python
 đã chọn kiến trúc:
-- Hỏi `basePackage` nếu chưa có; dựng bản nháp cây thư mục từ template kiến trúc, mở trang chỉnh
-  sửa (`render`) cho người dùng sửa, `check-structure`, rồi DỪNG chờ người dùng xác nhận trong
-  chat. Kiểu layered không có template và không có rule: dựng cây từ lựa chọn của người dùng,
-  bỏ qua chép rule và ghi `not_run` kèm lý do.
+- Hỏi `basePackage` nếu chưa có. Hỏi thêm một dòng về hai phần tuỳ chọn: `shared` (mặc định CÓ)
+  là module Java hoặc package Python; `feign-client` (mặc định KHÔNG) chỉ Java/Spring, chỉ thêm khi
+  BC publish API cho service khác gọi bằng Feign. Dựng hai phần này là ngoại lệ của nhãn N4
+  (`architecture/ARD.md` mục 9: AI không tự tạo module mới lúc implement; riêng `backend-init`
+  dựng được lúc khởi tạo). Nội dung và ràng buộc: `architecture/cross-cutting/shared-module.md`,
+  `architecture/cross-cutting/feign-contract.md`.
+- Dựng bản nháp cây thư mục từ template kiến trúc, mở trang chỉnh sửa (`render`) cho người dùng
+  sửa, `check-structure`, rồi DỪNG chờ người dùng xác nhận trong chat. Kiểu `layered` không có
+  template và không có rule: dựng cây từ lựa chọn của người dùng, bỏ qua chép rule và ghi
+  `not_run` kèm lý do.
 - Ghi `project-knowledge/structure.json`, dựng thư mục theo cây (kèm `package-info.java`,
   `__init__.py` hoặc `.gitkeep`; node `kind: module` của Java có `pom.xml` con tối giản).
-- Chép rule ArchUnit/import-linter từ `structure/rules/` (thay `basePackage`), chạy test kiến
-  trúc trên khung rỗng (không có Maven/`import-linter` thì ghi `not_run` kèm lý do).
+- Dựng thư mục test theo `architecture/cross-cutting/test-layout.md`: Java mỗi module có
+  `src/test/java/<package>/` kèm `.gitkeep`, pom cha cấu hình surefire (`*Test`) và failsafe (`*IT`);
+  Python có `tests/unit/`, `tests/integration/` và marker `unit`, `integration` với
+  `--strict-markers` trong `pyproject.toml`.
+- Dựng hạ tầng kỹ thuật không mang nghiệp vụ: Java `lombok.config` (`architecture/cross-cutting/lombok.md`),
+  `application.yml` mẫu (`architecture/cross-cutting/configuration.md`), lớp nền exception theo key và
+  bundle `messages_vi` kèm cấu hình `MessageSource` (`architecture/cross-cutting/exceptions-i18n.md`);
+  Python lớp nền exception và marker pytest. [Unverified] Phần này chưa chạy trên project thật.
+- Chép rule ArchUnit/import-linter từ `structure/rules/` theo kiểu (`clean` → `CleanArchitectureTest.java` /
+  `clean.importlinter`; `hexagonal-cqrs` → `CqrsArchitectureTest.java` / `cqrs.importlinter`; bảng đủ
+  bốn kiểu ở reference), thay `basePackage`, chạy test kiến trúc trên khung rỗng (không có
+  Maven/`import-linter` thì ghi `not_run` kèm lý do).
 - Ghi khối cây vào `project-knowledge/source-structure.md` và khối chỉ dẫn ≤ 8 dòng vào
   `CLAUDE.md` bằng `write-block`.
 - Seed `holds` cho node mapper/entity/dto (Java) và web/persistence (Python); `check-placement`
   trên khung rỗng phải exit 0; chép `structure-tool.mjs` vào `tools/` (không đè file có sẵn);
   nêu hai lệnh G-A, G-B cho `project-knowledge/quality-bar.md` (init không ghi file đó). Chi tiết:
-  `references/new-project-structure.md` bước 2, 8, 10, 11.
-Không ghi đè file có sẵn; không sinh code nghiệp vụ. Stack "Khác": bỏ qua bước này.
+  `references/new-project-structure.md` bước 2, 10, 12, 13.
+Không ghi đè file có sẵn; không sinh code nghiệp vụ và không sinh example. Stack "Khác": bỏ qua bước này.
 
 ### 3. Tài liệu đặc thù backend (nhẹ)
 - `project-knowledge/data-model.md`: ERD bằng Mermaid (không ảnh).
@@ -74,13 +92,15 @@ Không ghi đè file có sẵn; không sinh code nghiệp vụ. Stack "Khác": b
 2. Hướng dẫn: mỗi yêu cầu mới copy `docs/requests/_TEMPLATE/` → `docs/requests/<yyyy-mm-dd>-<ten-ngan>/`;
    mỗi quyết định kiến trúc tạo ADR mới đánh số tiếp.
 3. Hỏi người dùng domain + mô hình dữ liệu để điền `project-knowledge/`.
-4. KHÔNG viết code nghiệp vụ — mới chỉ scaffold tài liệu, khung thư mục và test kiến trúc.
+4. KHÔNG viết code nghiệp vụ — mới chỉ scaffold tài liệu, khung thư mục, thư mục test, test kiến trúc
+   và hạ tầng kỹ thuật không nghiệp vụ.
 
 ## Ranh giới an toàn
 
 - Cấu trúc đã tồn tại → KHÔNG ghi đè, báo lại; khi copy `templates/` chỉ thêm file chưa có.
-- KHÔNG sinh code nghiệp vụ (aggregate, use case, entity, controller nghiệp vụ); cho phép khung
-  thư mục, file đánh dấu package, `pom.xml` con tối giản và test kiến trúc.
+- KHÔNG sinh code nghiệp vụ (aggregate, use case, entity, controller nghiệp vụ) và KHÔNG sinh
+  example; cho phép khung thư mục, file đánh dấu package, `pom.xml` con tối giản, thư mục test,
+  test kiến trúc và hạ tầng kỹ thuật ở bước 2b.
 - Con người chốt phương án và duyệt diff trước merge/push (protected branch: mỗi commit).
 
 ## Ghi chú

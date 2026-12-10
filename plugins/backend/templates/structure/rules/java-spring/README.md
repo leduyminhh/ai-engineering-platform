@@ -20,24 +20,37 @@ package thật của project), rồi chạy trong test suite (`mvn verify` / `./
 là CỔNG G4 (bước 8) và ở lại repo làm gate thường trực. File chép tĩnh theo kiểu đích; chỉ thay
 `basePackage`, không sinh lại.
 
-- Onion+DDD → `OnionArchitectureTest.java`
-- Hexagonal+DDD → `HexagonalArchitectureTest.java`
-- Hexagonal/Clean+CQRS → `CqrsArchitectureTest.java`
+| Kiểu (`arch`) | File chép |
+|---|---|
+| `onion-ddd` | `OnionArchitectureTest.java` |
+| `hexagonal-ddd` | `HexagonalArchitectureTest.java` |
+| `hexagonal-cqrs` | `CqrsArchitectureTest.java` |
+| `clean` | `CleanArchitectureTest.java` |
+
+`CrossCuttingArchitectureTest.java` (Lombok, cấu hình, exception, `shared`) dùng cho cả bốn kiểu: chép
+thêm nó cạnh file của kiểu đích.
 
 Điều chỉnh tên package (`..domain..`, `..application..`, `..infrastructure..`, và `..webapi..` ở
-Hexagonal) cho khớp `architecture/java-<kiểu>.template.md` của project.
+Hexagonal; `..entity..`, `..usecase..`, `..adapter..`, `..framework..` ở Clean) cho khớp
+`architecture/java-<kiểu>.template.md` của project.
 
 Mapper dùng MapStruct (`org.mapstruct:mapstruct` + annotation processor `mapstruct-processor`),
 interface `@Mapper(componentModel = "spring")` đặt cạnh adapter (không ở domain/application):
-trong `infrastructure`; Hexagonal và Hexagonal/Clean+CQRS còn có mapper web ở `webapi`. Rule `mapperChiONgoai`
-trong mỗi file mẫu chặn mapper lọt ra ngoài các package adapter đó.
+trong `infrastructure`; Hexagonal và `hexagonal-cqrs` còn có mapper web ở `webapi`; Clean đặt mapper ở
+`adapter` (web lẫn persistence). Rule `mapperChiONgoai` trong mỗi file mẫu chặn mapper lọt ra ngoài các
+package adapter đó.
+
+Clean có một module `adapter` chứa cả web (`adapter.in.web`) lẫn persistence (`adapter.out.persistence`), nên
+Maven không ép ranh giới giữa hai nhóm này; `CleanArchitectureTest` ép bằng `adapterVaoKhongGoiAdapterRa` và
+`adapterRaKhongGoiAdapterVao` (controller không import gateway implementation). Gói `..entity..` khớp cả entity JPA
+ở `adapter.out.persistence.entity`, nên tầng lõi định nghĩa bằng `..entity..` và ngoài `..adapter..`/`..framework..`.
 
 Định nghĩa mapper và kiểu biên nằm ở `architecture/ARD.md` mục 5. Ba rule mapper trong mỗi file mẫu:
 
-- `kieuBienChiKhoiTaoTuMapper` (M1): kiểu ở `..webapi..dto..`, `..contract.dto..` và `..infrastructure..entity..` chỉ được khởi tạo (`new`) từ mapper. Ngoại lệ ghi ngay trong rule: lớp tên kết thúc `Mapper`/`MapperImpl` (MapStruct sinh `*MapperImpl` vào cùng gói `mapper`), gói `..advice..` (`@RestControllerAdvice` dựng error response) và `..read..` (adapter đọc CQRS dựng `*View` bằng SQL thuần). Bản Onion dùng `..infrastructure.web..dto..` vì controller Onion nằm trong `infrastructure`.
+- `kieuBienChiKhoiTaoTuMapper` (M1): kiểu ở `..webapi..dto..`, `..contract.dto..` và `..infrastructure..entity..` chỉ được khởi tạo (`new`) từ mapper. Ngoại lệ ghi ngay trong rule: lớp tên kết thúc `Mapper`/`MapperImpl` (MapStruct sinh `*MapperImpl` vào cùng gói `mapper`), gói `..advice..` (`@RestControllerAdvice` dựng error response) và `..read..` (adapter đọc CQRS dựng `*View` bằng SQL thuần). Bản Onion dùng `..infrastructure.web..dto..` vì controller Onion nằm trong `infrastructure`; bản Clean dùng `..adapter.in.web..dto..` và `..adapter.out.persistence..entity..`.
 - `mapperChiDichDuLieu` (M3): lớp trong `..mapper..` không phụ thuộc `..port.out..`, `..repository..`, `..service..`.
 - `mapperChiONgoai`: lớp tên `*Mapper` chỉ nằm ở adapter.
 
-[Inference] M1 chỉ thấy việc khởi tạo kiểu biên. Controller copy field bằng setter vào đối tượng có sẵn, hay service dựng `Map` để trả ra, không bị bắt; phần đó thuộc review Trục 2 của `backend-code-review`. Đã chạy `mvn test` thật (JDK 21, ArchUnit 1.3.0, MapStruct 1.5.5) trên fixture Hexagonal, CQRS và Onion: bố cục đúng xanh, controller `new` response trực tiếp thì M1 đỏ.
+[Inference] M1 chỉ thấy việc khởi tạo kiểu biên. Controller copy field bằng setter vào đối tượng có sẵn, hay service dựng `Map` để trả ra, không bị bắt; phần đó thuộc review Trục 2 của `backend-code-review`. Đã chạy `mvn test` thật (JDK 21, ArchUnit 1.3.0, MapStruct 1.5.5) trên fixture Hexagonal, CQRS và Onion: bố cục đúng xanh, controller `new` response trực tiếp thì M1 đỏ. Bản Clean đã chạy cùng cách (JDK 21, ArchUnit 1.3.0, một module Maven): bố cục đúng và tập lớp rỗng xanh, mỗi rule đỏ khi gặp một fixture vi phạm riêng; [Unverified] chưa chạy trên project Clean nhiều module Maven hay có module `bootstrap` thật.
 
-Rule nào có thể chưa khớp lớp nào lúc khung còn rỗng (mapper, slices adapter) mang `allowEmptyShould(true)`: ArchUnit 1.x mặc định báo đỏ khi rule không kiểm được lớp nào. Rule của hướng phụ thuộc không cần cờ này.
+Rule nào có thể chưa khớp lớp nào lúc khung còn rỗng (mapper, slices adapter) mang `allowEmptyShould(true)`: ArchUnit 1.x mặc định báo đỏ khi rule không kiểm được lớp nào. Rule có tập `that()` luôn có lớp (ví dụ `domain`, `application`) không cần cờ này; rule nhắm `adapter.in`/`adapter.out` thì cần. `dependencyRule` của Clean (`layeredArchitecture`) có layer rỗng thì đỏ, nên mang `withOptionalLayers(true)` và `allowEmptyShould(true)`; `[Inference]` theo thử nghiệm ArchUnit 1.3.0, mỗi cờ đủ một mình, giữ cả hai không hại.

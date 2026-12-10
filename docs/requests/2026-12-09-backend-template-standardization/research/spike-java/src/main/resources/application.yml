@@ -1,0 +1,6 @@
+spring:
+  messages:
+    basename: i18n/messages
+    encoding: UTF-8
+    # false: không rơi về locale hệ điều hành của máy chủ. Key thiếu ở bundle của locale yêu cầu KHÔNG rơi về vi (đã chạy thử: lỗi), nên mọi bundle phải đủ key.
+    fallback-to-system-locale: false

@@ -12,11 +12,13 @@ thành thật phần bỏ qua/giả định. Ngôn ngữ đo được — mỗi 
     mock; Python: fake/`Protocol` stub). Kiểm invariant + luồng command/query.
   - **Adapter chạm hạ tầng** (persistence/gateway) có **integration test** riêng (Testcontainers/H2 cho JPA;
     fixture DB cho SQLAlchemy) — chỉ khi slice thực sự thêm adapter mới chạm hạ tầng.
-- [ ] **Ranh giới xanh:** chạy công cụ kiểm chiều phụ thuộc của stack —
-  - **Java:** **ArchUnit** test — `domain`/`application` KHÔNG phụ thuộc framework/ORM; inbound KHÔNG phụ
-    thuộc outbound (`..web..` ↮ `..persistence..`); repository/port ở đúng tầng theo kiểu; không cycle.
-  - **Python:** **import-linter** (`lint-imports`) — `domain`/`application` KHÔNG `import fastapi`/`sqlalchemy`;
-    contract `forbidden` inbound → outbound.
+- [ ] **Ranh giới xanh:** chạy công cụ kiểm chiều phụ thuộc của stack; mỗi công cụ chỉ ép những gì rule của nó khai, phần còn lại giữ bằng review —
+  - **Java:** **ArchUnit** test (`*ArchitectureTest`) — lõi KHÔNG phụ thuộc adapter; web ↮ persistence (Clean: `..adapter.in..` ↮ `..adapter.out..`);
+    framework/ORM không lọt vào lõi nhờ pom module lõi không khai dependency (trình biên dịch ép; riêng Clean còn có rule `loiKhongPhuThuocFramework`); [Inference] phần pom chưa chạy trên project thật.
+  - **Python:** **import-linter** (`lint-imports`; Windows đặt `PYTHONUTF8=1`) — contract `*-layers` chặn lõi import `infrastructure`.
+    `domain-independent` chặn `domain` (Clean: `entity`, `usecase`) import `fastapi`/`sqlalchemy`; ở Onion, Hexagonal và CQRS contract này không có `application` làm nguồn nên `application` import chúng không bị chặn, chỉ giữ bằng review.
+    `web-khong-goi-persistence` chỉ chặn web ↔ persistence, không phải mọi cặp inbound/outbound.
+    Ca `application` import `sqlalchemy` vẫn exit 0 đã chạy trên khung dựng ngoài repo (không đi kèm plugin); [Unverified] chưa chạy trên project thật.
   - Kiểu **layered** không có công cụ ép → nêu rõ đã kiểm bằng mắt/review (fail-loud).
 - [ ] **Vị trí file xanh (G-A):** `node tools/structure-tool.mjs check-placement project-knowledge/structure.json --root . --since <base>` exit 0 (`<base>` = hash trong dòng ledger `Task <n>: start (base <hash>)`). Thiếu `structure.json` hoặc `tools/structure-tool.mjs` → `not_run` + `reason` (`no_structure_json` / `no_tool`), xem SKILL.md bước 5; không tính là đỏ.
 
@@ -33,16 +35,25 @@ thành thật phần bỏ qua/giả định. Ngôn ngữ đo được — mỗi 
 - [ ] File đặt **đúng tầng/module** theo blueprint `<stack>-<kiểu>.template.md` (không tự chế cây/naming).
 - [ ] **Chuyển đổi ở biên chỉ qua mapper** (định nghĩa: [ARD.md](../architecture/ARD.md)
       mục 5): DTO↔command (inbound), aggregate↔row (persistence)
-      qua mapper RIÊNG cạnh adapter (Java: MapStruct; Python: module hàm); ACL map tay. Rule M1 (G-B) bắt
+      qua mapper RIÊNG cạnh adapter (Java: MapStruct; Python: module hàm; khuôn mã: [mapping.md](../architecture/cross-cutting/mapping.md)); ACL map tay. Rule M1 (G-B) bắt
       chỗ khởi tạo kiểu biên ngoài mapper; M3 bắt mapper chứa logic nghiệp vụ (Java; Python chỉ có P-M1 và M2); G-A xác nhận file mapper nằm
       đúng package đã khai trong `structure.json`. KHÔNG map inline, KHÔNG trộn một class cho DTO/aggregate/row.
 - [ ] Entity/row RIÊNG khỏi aggregate; aggregate KHÔNG mang annotation ORM.
 - [ ] **Đặt tên** theo `code-convention.md` + danh xưng của template (`*Repository`/`*Port`/`*Gateway`/
-      `*Adapter`/`*Command`/`*View`…); dùng Ubiquitous Language, không thuật ngữ kỹ thuật.
+      `*Adapter`/`*Command`/`*View`… ; Clean: `*Gateway`, `*InputBoundary`, `*OutputBoundary`); dùng Ubiquitous Language, không thuật ngữ kỹ thuật.
+- [ ] **Cấu hình chỉ qua lớp `*Properties`/`Settings`** ([configuration.md](../architecture/cross-cutting/configuration.md)): giá trị đổi theo môi trường đi từ
+      `application.yml`/`.env.example` vào `*Properties` (Java) hoặc `BaseSettings` (Python); lõi (`domain`/`application`, `entity`/`usecase`) KHÔNG đọc `@Value`,
+      `Environment`, `System.getenv`, `os.environ`, chỉ nhận giá trị qua constructor.
+- [ ] **Lombok theo [lombok.md](../architecture/cross-cutting/lombok.md)** (chỉ Java/Spring Boot): KHÔNG `@Data`, `@Setter` ở `domain` (Clean: `entity`, vòng lõi); KHÔNG `@Data`,
+      `@EqualsAndHashCode` ở entity JPA.
+- [ ] **Exception mang key** ([exceptions-i18n.md](../architecture/cross-cutting/exceptions-i18n.md)): exception nghiệp vụ kế thừa `KeyedException` (Java) /
+      `DomainError` (Python), mang key và tham số, KHÔNG mang câu chữ; chỉ handler dịch theo locale; key mới có ở cả bundle `vi` và `en`.
+- [ ] **Test đặt theo [test-layout.md](../architecture/cross-cutting/test-layout.md)**: module và thư mục theo kiểu đã chọn; `*Test` không cần Docker, `*IT` cần
+      container; Python dùng marker `unit`/`integration`.
 
 ## Ranh giới an toàn (không vượt phạm vi)
 
-- [ ] KHÔNG chạy DB migration thật; KHÔNG externalize config/secret; không đụng secret.
+- [ ] KHÔNG chạy DB migration thật; KHÔNG externalize config/secret sang Consul/Vault (việc của `backend-migrate-vault-consul`, lớp `*Properties`/`Settings` vẫn dùng bình thường); không đụng secret.
 - [ ] `domain`/`application` không import framework/ORM/web; inbound không gọi thẳng outbound.
 - [ ] Chỉ chạm plugin `backend`; không đụng CLI/adapter/engine.
 

@@ -5,7 +5,8 @@
     "Domain đang import thẳng ORM, đảo phụ thuộc và thêm ArchUnit để ép ranh giới nhé.",
     "Đổi cấu trúc src của service Python sang CQRS, kèm import-linter kiểm chiều phụ thuộc.",
     "Quét cấu trúc backend hiện tại rồi lập bảng ánh xạ chia theo lô nhỏ trước khi chuyển sang Onion.",
-    "Chuyển backend Spring Boot sang Hexagonal+DDD từng lô xanh, chốt cây package đích với mình trước khi di chuyển file."
+    "Chuyển backend Spring Boot sang Hexagonal+DDD từng lô xanh, chốt cây package đích với mình trước khi di chuyển file.",
+    "Áp clean architecture cho backend hiện có, chia lại thành bốn vòng entity, usecase, adapter, framework mà không đổi hành vi."
   ],
   "negative": [
     "Mình chỉ muốn tách vài hàm dài trong một class cho gọn, giữ nguyên cấu trúc hiện tại, dọn giúp mình thôi.",

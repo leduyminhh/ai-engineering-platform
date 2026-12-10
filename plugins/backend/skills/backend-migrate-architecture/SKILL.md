@@ -1,6 +1,6 @@
 ---
 name: backend-migrate-architecture
-description: "Tái tổ chức src/ của backend hiện có sang kiến trúc đích (Onion+DDD, Hexagonal+DDD, Hexagonal/Clean+CQRS, layered), giữ nguyên hành vi, thêm ArchUnit/import-linter ép ranh giới tầng. Dùng khi người dùng muốn \"đổi kiến trúc\", \"chuyển sang Onion/Hexagonal/CQRS\", \"áp clean architecture\", \"restructure src\". Không dùng khi chỉ dọn code trong kiến trúc hiện tại → backend-refactor; project mới chưa có code → backend-init."
+description: "Tái tổ chức src/ của backend hiện có sang kiến trúc đích (onion-ddd, hexagonal-ddd, hexagonal-cqrs, clean, layered), giữ nguyên hành vi, thêm ArchUnit/import-linter ép ranh giới tầng. Dùng khi người dùng muốn \"đổi kiến trúc\", \"chuyển sang Onion/Hexagonal/CQRS\", \"áp clean architecture\", \"restructure src\". Không dùng khi chỉ dọn code trong kiến trúc hiện tại → backend-refactor; project mới chưa có code → backend-init."
 order: 7
 title: "Backend Migrate — Kiến trúc mã nguồn (recipe on-demand)"
 runsIn: execute
@@ -22,8 +22,12 @@ KHÔNG tách microservice, KHÔNG đổi logic nghiệp vụ.
   TRƯỚC khi bắt đầu** (bước 1); baseline đỏ → DỪNG, không migrate trên nền gãy.
 - Đọc CLAUDE.md + `project-knowledge/` (đặc biệt `stack-profile.md`, `architecture.md`,
   `source-structure.md`) để biết ranh giới an toàn và idiom stack.
-- Bộ kiểu kiến trúc đích: xem `architecture/ARD.md` + `architecture/<stack>-<kiểu>.template.md`
-  (ship kèm skill qua sharedAssets). KHÔNG định nghĩa lại kiểu ở đây.
+- Bộ kiểu kiến trúc đích: `onion-ddd`, `hexagonal-ddd`, `hexagonal-cqrs`, `clean`, `layered`; xem
+  `architecture/ARD.md` + `architecture/<stack>-<kiểu>.template.md` (ship kèm skill qua
+  sharedAssets; `layered` không có template). KHÔNG định nghĩa lại kiểu ở đây.
+- Chỗ đặt các phần cắt ngang (mapper, cấu hình, exception theo key, thư mục test, `shared`,
+  `feign-client`): mục lục `architecture/cross-cutting/README.md`. Migrate chỉ DỜI những gì đã có;
+  module `shared`/`feign-client` chỉ xuất hiện khi người dùng yêu cầu thêm lúc chốt cây ở bước 3b (nhãn N4, `ARD.md` mục 9).
 - Công cụ ở `structure/` cạnh file này (sharedAssets `templates/structure`): `structure-tool.mjs`
   (kiểm scan, mapping, cấu trúc; dựng trang chốt cây; ghi khối giữa marker), `scan-format.md`,
   `structure-schema.md`, `rules/` (ArchUnit, import-linter). Cần Node; không có Node thì ghi
@@ -79,7 +83,7 @@ prompt quét: `structure/scan-format.md`.
 Từ `scan.md` (đã kiểm), không chỉ tin tài liệu: cây thư mục/package, chiều phụ thuộc giữa
 module/package, có interface repository (port) hay gọi thẳng ORM/framework, domain có
 import hạ tầng/web/framework không, có tách command/query chưa. Kết luận: hiện trạng GẦN kiểu
-nào trong 4 chuẩn (heuristic chi tiết: `references/migration-heuristic.md`). Nhánh A: đối
+nào trong 5 kiểu chuẩn (heuristic chi tiết: `references/migration-heuristic.md`). Nhánh A: đối
 chiếu ADR chốt kiến trúc; nếu tài liệu lệch code, BÁO trước khi tiếp.
 
 `mode: greenfield` (không có file `.java`/`.py` nghiệp vụ ngoài `test/`, `package-info.java`,
@@ -88,8 +92,11 @@ gì dưới `src/`. Đã có `project-knowledge/structure.json` mà vẫn không
 greenfield, ghi thêm một dòng ở "Điểm không chắc".
 
 ### 3. Chọn kiến trúc đích — DỪNG cho người chọn
-Trình bày 4 kiểu (mô tả + "tín hiệu nâng cấp" theo `architecture/ARD.md`): Onion+DDD (mặc
-định), Hexagonal+DDD, Hexagonal/Clean+CQRS, layered đơn giản. Khuyến nghị theo khoảng cách
+Trình bày 5 kiểu (mô tả + "tín hiệu nâng cấp" theo `architecture/ARD.md`): `onion-ddd` (mặc
+định), `hexagonal-ddd`, `hexagonal-cqrs` (Hexagonal + CQRS), `clean`, `layered` (đơn giản).
+`clean` là template riêng (bốn vòng `entity`/`usecase`/`adapter`/`framework`), không quy về
+Hexagonal và không có biến thể CQRS (`ARD.md` mục 4). Tên kiểu là giá trị `arch` của
+`structure.json`. Khuyến nghị theo khoảng cách
 hiện trạng→đích và động lực thực tế, rồi DỪNG cho người dùng chốt. KHÔNG tự quyết. Dừng ở
 đây: không đọc tiếp, không di chuyển file khi chưa có lựa chọn của người dùng.
 
@@ -147,11 +154,18 @@ phạm phụ thuộc nhất và nêu lý do. Mỗi LÔ của `mapping.md` là m�
 ### 8. Kiểm chứng ranh giới kiến trúc — CỔNG G4 (đặc thù migrate)
 Sau khi dời xong, chạy CÔNG CỤ kiểm chiều phụ thuộc theo stack để chứng minh kiến trúc đích
 THỰC SỰ thành hình (không chỉ "đúng thư mục"):
-- **Java/Spring:** thêm test ArchUnit theo `structure/rules/java-spring/` (chọn file theo kiểu
-  đích; đổi `com.example` thành `basePackage` của `structure.json`), chạy trong test suite —
-  domain không phụ thuộc infrastructure/application, adapter chỉ phụ thuộc port...
-- **Python:** thêm contract import-linter theo `structure/rules/python/` (chọn theo kiểu đích;
-  đổi `myapp` thành `basePackage`), chạy `lint-imports`.
+- **Java/Spring:** thêm test ArchUnit theo `structure/rules/java-spring/`, chọn file theo kiểu đích
+  (`onion-ddd` → `OnionArchitectureTest.java`, `hexagonal-ddd` → `HexagonalArchitectureTest.java`,
+  `hexagonal-cqrs` → `CqrsArchitectureTest.java`, `clean` → `CleanArchitectureTest.java`; đổi
+  `com.example` thành `basePackage` của `structure.json`), chạy trong test suite — lõi không phụ
+  thuộc tầng ngoài (Clean: `entity`/`usecase` không phụ thuộc `adapter`/`framework`), adapter chỉ
+  phụ thuộc port...
+- **Python:** thêm contract import-linter theo `structure/rules/python/`, chọn theo kiểu đích
+  (`onion-ddd` → `onion.importlinter`, `hexagonal-ddd` → `hexagonal.importlinter`,
+  `hexagonal-cqrs` → `cqrs.importlinter`, `clean` → `clean.importlinter`; đổi `myapp` thành
+  `basePackage`), chạy `lint-imports`.
+
+Bảng đầy đủ kiểu → file rule: `backend-init`, `references/new-project-structure.md`.
 Cạnh test kiến trúc, chạy `node structure/structure-tool.mjs check-placement project-knowledge/structure.json --root .` (không `--since`, toàn cây; exit 0 là đạt, exit 1 là vi phạm; exit 2 là lỗi cấu hình như không tìm thấy thư mục nguồn: nêu lý do và dừng, không tính là đỏ kiến trúc; chạy cả với `layered`). Trước khi bàn giao, chép `structure/structure-tool.mjs` thành `tools/structure-tool.mjs` (file đã có thì không đè, hỏi trước; bản chép để CI và vòng task gọi một đường dẫn ổn định, chỉ dùng cho `check-placement`, `check-structure`, `markdown`) và nêu cho người dùng thêm hai lệnh G-A (`check-placement` ở trên) và G-B (`mvn test -Dtest='*ArchitectureTest' "-Dsurefire.failIfNoSpecifiedTests=false"` hoặc `lint-imports`) vào `## Lệnh kiểm` của `project-knowledge/quality-bar.md`; skill không ghi file đó.
 Đỏ (còn vi phạm) → kiến trúc CHƯA thành hình, quay lại bước 7 sửa, cũng tối đa 3 vòng mỗi lô
 rồi dừng và báo. Test/contract này ở lại repo làm gate thường trực. Kiểu đích `layered` chưa có
