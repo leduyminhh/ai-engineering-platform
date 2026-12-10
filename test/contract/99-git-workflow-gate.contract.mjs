@@ -59,6 +59,62 @@ export default async function run({ ok, ctx }) {
       ok((hooks.hooks.SessionStart || []).some((g) => g.hooks.some((h) => h.args?.[0]?.endsWith('session-start.mjs'))), 'AC5.1: SessionStart vẫn gọi session-start.mjs');
       ok(checkHooksJson(hooks, { scriptsExist: () => true }).length === 0, 'AC5.1: checkHooksJson nhận hooks.json có UserPromptExpansion');
     }
+
+    // R1, R2, R6 — cổng trong guard-bash
+    const guard = await import(pathToFileURL(path.join(scripts, 'guard-bash.mjs')).href);
+    const proj = fs.mkdtempSync(path.join(os.tmpdir(), 'aip-gwf-proj-'));
+    try {
+      const base = { currentBranch: () => 'feature/x', reader: () => null, allowEnv: () => false };
+      const dec = (command, { sid, agent, tool = 'Bash', extra = {}, opts = {} } = {}) => guard.decide(
+        { tool_name: tool, cwd: proj, tool_input: { command }, ...(sid ? { session_id: sid } : {}), ...(agent ? { agent_id: agent } : {}), ...extra },
+        { ...base, ...opts });
+      const gated = (r) => r?.decision === 'deny' && r.reason.includes('core:git-workflow') && r.reason.includes('compact');
+      const writeMark = (sid, agent) => { fs.mkdirSync(mark.markDir(sid), { recursive: true }); fs.writeFileSync(mark.markFile(sid, agent), ''); };
+
+      const s1 = newSid();
+      ok(gated(dec('git commit -F m.txt', { sid: s1 })), 'AC1.1: chưa có dấu → git commit -F bị deny, lý do nêu core:git-workflow');
+      const cli = spawnSync(process.execPath, [path.join(scripts, 'guard-bash.mjs')],
+        { input: JSON.stringify({ tool_name: 'Bash', cwd: proj, session_id: s1, tool_input: { command: 'git commit -F m.txt' } }), encoding: 'utf8' });
+      let out; try { out = JSON.parse(cli.stdout).hookSpecificOutput; } catch { out = null; }
+      ok(cli.status === 0 && out?.permissionDecision === 'deny' && out.permissionDecisionReason.includes('core:git-workflow'), 'AC1.1: hook thật in JSON deny, exit 0');
+
+      const s2 = newSid(); writeMark(s2);
+      ok(dec('git commit -F m.txt', { sid: s2 }) === null, 'AC1.2: có dấu main → cổng không chặn');
+      ok(dec('git commit -m "feat: x" -m "Co-Authored-By: a <b@c>"', { sid: s2 })?.reason?.includes('Co-Authored-By'), 'AC1.2: có dấu, Co-Authored-By vẫn bị deny');
+
+      const s3 = newSid();
+      ok(['git merge feature/x', 'git revert abc123', 'git cherry-pick abc123', 'git cherry-pick --continue'].every((c) => gated(dec(c, { sid: s3 }))),
+        'AC1.3: merge, revert, cherry-pick, cherry-pick --continue chưa có dấu → deny');
+      ok(['git merge --abort', 'git merge --quit', 'git cherry-pick --abort', 'git cherry-pick --skip'].every((c) => !gated(dec(c, { sid: s3 }))),
+        'AC1.3: --abort, --quit, --skip → cổng không chặn');
+
+      ok(gated(dec(`git -C ${proj} commit -F m.txt`, { sid: s3 })) && gated(dec(`cd ${proj} && git commit -F m.txt`, { sid: s3 })),
+        'AC1.4: git -C <dir> commit và cd <dir> && git commit → deny');
+      ok(gated(dec('git commit -F m.txt', { sid: s3, tool: 'PowerShell' })), 'AC1.4: tool PowerShell → deny');
+
+      ok(['echo "git commit -m x"', 'git status', 'git commit-tree abc123', 'git rebase main', 'git am patch.mbox'].every((c) => !gated(dec(c, { sid: s3 }))),
+        'AC1.5: chuỗi trong nháy, status, commit-tree, rebase, am → cổng không chặn');
+
+      const bypass = (mode) => dec('git commit -F m.txt', { sid: s3, extra: { permission_mode: 'bypassPermissions' }, opts: { config: { mode }, repoRoot: proj } });
+      ok(bypass('open') === null, 'AC1.6: mode open + bypassPermissions → cổng không chặn');
+      ok(gated(bypass('guarded')) && gated(bypass('confined')), 'AC1.6: guarded và confined → deny');
+
+      ok(dec('git commit -F m.txt') === null, 'AC1.7: thiếu session_id → cổng không chặn');
+      const boom = { hasMark: () => { throw new Error('io'); } };
+      ok(dec('git commit -F m.txt', { sid: s3, opts: boom }) === null, 'AC1.7: lỗi đọc dấu → cổng không chặn');
+      ok(dec('git commit -m "feat: x" -m "Co-Authored-By: a <b@c>"', { sid: s3, opts: boom })?.reason?.includes('Co-Authored-By'),
+        'AC6.2: cổng ném lỗi → các kiểm khác vẫn chạy (Co-Authored-By deny)');
+
+      const s4 = newSid(); writeMark(s4);
+      ok(gated(dec('git commit -F m.txt', { sid: s4, agent: 'A' })), 'AC2.1: dấu main không mở cổng cho subagent A');
+      writeMark(s4, 'A');
+      ok(dec('git commit -F m.txt', { sid: s4, agent: 'A' }) === null, 'AC2.2: subagent A có dấu riêng → cổng không chặn');
+
+      const count = () => { let n = 0; return { n: () => n, opts: { currentBranch: () => { n++; return 'feature/x'; } } }; };
+      const c1 = count(); dec('git commit -F m.txt', { sid: s2, opts: c1.opts });
+      const c0 = count(); dec('git commit -F m.txt', { opts: c0.opts });
+      ok(c1.n() === c0.n(), `AC6.1: cổng có dấu không thêm lời gọi git (có cổng ${c1.n()}, không cổng ${c0.n()})`);
+    } finally { fs.rmSync(proj, { recursive: true, force: true }); }
   } finally {
     for (const s of sids) fs.rmSync(mark.markDir(s), { recursive: true, force: true });
   }
