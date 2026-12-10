@@ -217,10 +217,10 @@ Bật: `aip mode open`; lệnh in cảnh báo, xử lý `settings.json` như `co
 
 ## Cổng commit của `core:git-workflow`
 
-- Phạm vi: `guard-bash` từ chối `git commit`, `merge`, `revert` và `cherry-pick` (lệnh Bash hoặc PowerShell; `--abort`, `--quit`, `--skip` vẫn qua) khi phiên hoặc subagent đang gọi chưa gọi skill `core:git-workflow`.
+- Phạm vi: `guard-bash` từ chối `git commit`, `merge`, `revert` và `cherry-pick` (lệnh Bash hoặc PowerShell; có một từ `--abort`, `--quit` hoặc `--skip` sau lệnh con thì qua, `--continue` thì không) khi phiên hoặc subagent đang gọi chưa gọi skill `core:git-workflow`.
 - Dấu: `mark-git-workflow.mjs` ghi dấu khi có lời gọi Skill hoặc lệnh `/git-workflow` mở rộng, vào `os.tmpdir()/aip-git-workflow/`, không nằm trong cây làm việc. Dấu tách theo phiên và theo subagent, nên subagent phải tự gọi skill.
 - Compact và clear: khi `SessionStart` báo nguồn `compact` hoặc `clear`, `session-start.mjs` xoá mọi dấu của phiên, nên phải gọi lại `core:git-workflow`; `resume` và `fork` giữ dấu.
-- Chế độ: với `open` (chỉ hiệu lực khi đủ ba điều kiện ở trên) cổng `core:git-workflow` này bị bỏ qua; `guarded` và `confined` đều áp dụng. Lỗi nội bộ của cổng để lệnh đi qua.
+- Chế độ: với `open` (chỉ hiệu lực khi đủ ba điều kiện ở trên) cổng `core:git-workflow` này bị bỏ qua; `guarded` và `confined` đều áp dụng. Cổng cũng cho lệnh qua khi input của hook không có `session_id` hoặc khi lỗi nội bộ, kể cả khi không đọc được thư mục dấu. Đây là cổng tuân thủ quy trình, không phải ranh giới bảo mật: alias git, `$GIT commit` và `git pull` tạo merge commit không bị bắt.
 
 ## Giới hạn
 
