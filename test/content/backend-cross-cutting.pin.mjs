@@ -1136,4 +1136,80 @@ export default async function run({ ok, ctx }) {
     ok(!/Hexagonal-Clean/.test(principles), 'AC10.3: principles.md không còn tên cũ Hexagonal-Clean');
     ok(!/docs\/requests|\bTask \d|chuẩn hoá template/.test(ard) && !/\bTask \d|chuẩn hoá template/.test(principles), 'AC11.1: ARD không nêu request hay số task; principles.md không nêu số task (docs/requests/<...> của project đích vẫn được nêu)');
   }
+
+  // backend-init: tên kiểu mới và ánh xạ kiểu → file rule, hỏi shared/feign-client (ngoại lệ N4 của ARD mục 9), thư mục test, hạ tầng kỹ thuật không nghiệp vụ; trỏ cross-cutting/ thay vì chép bảng.
+  {
+    const INIT = ['plugins', 'backend', 'skills', 'backend-init'];
+    const skill = read(...INIT, 'SKILL.md');
+    const ref = read(...INIT, 'references', 'new-project-structure.md');
+    const RULES = ['plugins', 'backend', 'templates', 'structure', 'rules'];
+    const flat = (s) => s.replace(/\s*\n\s*/g, ' ');
+    const sec2 = flat(section(skill, '2. '));
+    const sec2b = flat(section(skill, '2b.'));
+    const lacks = (text, words) => words.filter((w) => !text.includes(w));
+
+    for (const [name, text] of [['SKILL.md', skill], ['new-project-structure.md', ref]]) {
+      ok(!/hexagonal-clean-cqrs|Hexagonal\/Clean|Hexagonal ?\+ ?Clean|Clean ?\+ ?CQRS/.test(text), `AC10.3: backend-init/${name} không còn tên cũ hexagonal-clean-cqrs hay Hexagonal/Clean`);
+      ok(text.includes('cross-cutting/'), `AC11.2: backend-init/${name} trỏ cross-cutting/`);
+      ok(!/^\| Loại (file|test) \|/m.test(text), `AC11.2: backend-init/${name} không chép tiêu đề bảng của cross-cutting`);
+      ok(!/duyệt diff trước (khi )?commit/i.test(text), `AC11.2: backend-init/${name} không thêm câu "duyệt diff trước commit"`);
+      ok(!/\bTask \d|chuẩn hoá template|docs\/requests\/\d/.test(text), `AC11.2: backend-init/${name} không nêu số task hay thư mục request`);
+      ok(/không sinh code nghiệp vụ/i.test(text), `AC11.1: backend-init/${name} nói init không sinh code nghiệp vụ`);
+      ok(!/(?<!không )sinh example|SINH một example|(example|skeleton)[^.]*chạy được/i.test(flat(text)), `AC11.1: backend-init/${name} không còn câu "sinh example" hay "skeleton chạy được"`);
+      ok(/\[Unverified\][^.]*chưa chạy/.test(flat(text)), `AC11.1: backend-init/${name} gắn [Unverified] cho phần hạ tầng kỹ thuật chưa chạy`);
+    }
+    ok(skill.trimEnd().split('\n').length <= 300, `AC11.2: SKILL.md của backend-init không quá 300 dòng (đếm được ${skill.trimEnd().split('\n').length})`);
+
+    // Bốn kiểu mới + layered ở câu hỏi bước 2; rule của kiểu mới được nêu ngay ở bước 2b.
+    const KINDS = ['onion-ddd', 'hexagonal-ddd', 'hexagonal-cqrs', 'clean', 'layered'];
+    ok(lacks(sec2, KINDS.map((k) => `\`${k}\``)).length === 0, `AC10.3: bước 2 hỏi đủ năm kiểu bằng tên mới (thiếu: ${lacks(sec2, KINDS.map((k) => `\`${k}\``)).join(', ') || 'không'})`);
+    const ruleNeed = ['`clean`', 'CleanArchitectureTest', 'clean.importlinter', '`hexagonal-cqrs`', 'CqrsArchitectureTest', 'cqrs.importlinter'];
+    ok(lacks(sec2b, ruleNeed).length === 0, `AC10.3: bước 2b nêu ánh xạ clean và hexagonal-cqrs sang file rule (thiếu: ${lacks(sec2b, ruleNeed).join(', ') || 'không'})`);
+
+    // Bảng kiểu → file rule ở reference: tên file phải có thật trong structure/rules/.
+    const mapSec = section(ref, 'Kiểu → file rule');
+    const mapRows = mapSec.split('\n').filter((l) => l.startsWith('|'));
+    const MAP = { 'onion-ddd': ['OnionArchitectureTest', 'onion'], 'hexagonal-ddd': ['HexagonalArchitectureTest', 'hexagonal'], 'hexagonal-cqrs': ['CqrsArchitectureTest', 'cqrs'], clean: ['CleanArchitectureTest', 'clean'] };
+    for (const [kind, [java, py]] of Object.entries(MAP)) {
+      const row = mapRows.find((l) => l.startsWith(`| \`${kind}\` |`)) ?? '';
+      ok(row.includes(`\`${java}.java\``) && row.includes(`\`${py}.importlinter\``) && exists(...RULES, 'java-spring', `${java}.java`) && exists(...RULES, 'python', `${py}.importlinter`),
+        `AC10.3: bảng kiểu → file rule có hàng ${kind} với ${java}.java và ${py}.importlinter, cả hai file tồn tại`);
+    }
+    ok(/\| `layered` \|[^\n]*không có/.test(mapSec), 'AC10.3: bảng kiểu → file rule ghi layered không có file rule');
+
+    // Hai câu hỏi một dòng và ngoại lệ N4: nêu ở SKILL bước 2b và ở bước 1 của reference.
+    ok(/`shared` \(mặc định CÓ\)/.test(sec2b) && /`feign-client` \(mặc định KHÔNG[^)]*\)/.test(sec2b), 'AC4.2: bước 2b hỏi shared (mặc định CÓ) và feign-client (mặc định KHÔNG)');
+    ok(/chỉ Java\/Spring/.test(sec2b) && /service khác gọi bằng Feign/.test(sec2b), 'AC5.2: bước 2b nêu feign-client chỉ Java/Spring và chỉ khi BC publish API cho service khác gọi bằng Feign');
+    ok(/N4/.test(sec2b) && /ARD\.md` mục 9/.test(sec2b) && /ngoại lệ/.test(sec2b), 'AC4.2: bước 2b ghi dựng shared/feign-client là ngoại lệ của nhãn N4 (ARD.md mục 9)');
+    const ptrs = ['cross-cutting/shared-module.md', 'cross-cutting/feign-contract.md'];
+    ok(lacks(sec2b, ptrs).length === 0 && ptrs.every((p) => exists(...ARCH, p)), 'AC4.2: bước 2b trỏ shared-module.md và feign-contract.md (file có thật), không chép nội dung');
+    const step = (re) => ref.split('\n').find((l) => re.test(l)) ?? '';
+    const step1 = step(/^1\. \*\*Điều kiện/);
+    ok(/`shared` \(mặc định CÓ\)/.test(step1) && /`feign-client` \(mặc định KHÔNG/.test(step1) && /N4/.test(step1), 'AC4.2: bước Điều kiện của reference hỏi shared, feign-client và nêu N4');
+
+    // Thư mục test và cấu hình chạy test (AC6.2): bước 2b trỏ test-layout.md; reference nêu từng thư mục và khối cấu hình.
+    const testNeed = ['cross-cutting/test-layout.md', 'src/test/java', '.gitkeep', 'surefire', 'failsafe', '`*Test`', '`*IT`', 'tests/unit', 'tests/integration', 'marker', '--strict-markers'];
+    ok(lacks(sec2b, testNeed).length === 0, `AC6.2: bước 2b dựng thư mục test và cấu hình surefire/failsafe/pytest (thiếu: ${lacks(sec2b, testNeed).join(', ') || 'không'})`);
+    const stepTest = step(/^\d+\. \*\*Thư mục test/);
+    ok(stepTest !== '' && lacks(stepTest, [...testNeed, 'pom.xml', 'pyproject.toml']).length === 0, `AC6.2: bước Thư mục test của reference nêu thư mục, surefire/failsafe, marker pytest (thiếu: ${lacks(stepTest, [...testNeed, 'pom.xml', 'pyproject.toml']).join(', ') || 'không'})`);
+
+    // Hạ tầng kỹ thuật không nghiệp vụ (D9, AC11.1) khớp ARD mục 8.
+    const infraNeed = ['lombok.config', 'application.yml', 'lớp nền exception', 'messages_vi', 'MessageSource', 'cross-cutting/lombok.md', 'cross-cutting/configuration.md', 'cross-cutting/exceptions-i18n.md'];
+    ok(lacks(sec2b, infraNeed).length === 0, `AC11.1: bước 2b nêu hạ tầng kỹ thuật và trỏ ba file cross-cutting (thiếu: ${lacks(sec2b, infraNeed).join(', ') || 'không'})`);
+    ok(infraNeed.filter((p) => p.startsWith('cross-cutting/')).every((p) => exists(...ARCH, p)), 'AC11.1: ba file cross-cutting mà bước 2b trỏ có thật');
+    const stepInfra = step(/^\d+\. \*\*Hạ tầng kỹ thuật/);
+    const infraRef = [...infraNeed, 'KeyedException', 'DomainError', 'pytest', 'bootstrap'];
+    ok(stepInfra !== '' && lacks(stepInfra, infraRef).length === 0, `AC11.1: bước Hạ tầng kỹ thuật của reference nêu lombok.config, application.yml, lớp nền exception, bundle, MessageSource cho Java và Python (thiếu: ${lacks(stepInfra, infraRef).join(', ') || 'không'})`);
+    ok(/không sinh code nghiệp vụ/i.test(stepInfra) && /không sinh example/i.test(stepInfra), 'AC11.1: bước Hạ tầng kỹ thuật nói rõ không sinh code nghiệp vụ và không sinh example');
+    ok(flat(skill).split(/(?<=\.)\s/).some((s) => s.includes('`backend-implement`') && /example/i.test(s)), 'AC11.1: SKILL nêu example use case thuộc backend-implement');
+
+    // Không file nào dưới skills/ của backend chép tiêu đề bảng cross-cutting (chống chép lặp).
+    const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]));
+    const copied = walk(path.join(REPO_ROOT, 'plugins', 'backend', 'skills')).filter((f) => f.endsWith('.md') && /^\| Loại (file|test) \|/m.test(fs.readFileSync(f, 'utf8')));
+    ok(copied.length === 0, `AC11.2: không file .md nào dưới plugins/backend/skills/ chứa tiêu đề bảng của cross-cutting (còn: ${copied.map((f) => path.relative(REPO_ROOT, f)).join(', ') || 'không'})`);
+
+    // Chép rule: thêm CrossCuttingArchitectureTest cho Java; contract cross-cutting Python đã nằm sẵn trong từng file.
+    const stepRules = step(/^\d+\. \*\*Chép rule/);
+    ok(stepRules.includes('CrossCuttingArchitectureTest') && stepRules.includes('shared-doc-lap') && exists(...RULES, 'java-spring', 'CrossCuttingArchitectureTest.java'), 'AC10.3: bước Chép rule nêu CrossCuttingArchitectureTest (Java) và contract shared-doc-lap (Python, bỏ khi không có shared)');
+  }
 }
