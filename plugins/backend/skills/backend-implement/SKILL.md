@@ -28,7 +28,7 @@ gọi khi cần.
 
 ### 0. Nạp context (đọc TRƯỚC khi sinh)
 - Đọc `project-knowledge/`: **kiến trúc đã chọn** (`architecture.md` — stack **java/python** + kiểu
-  **hexagonal-ddd / onion-ddd / hexagonal-clean-cqrs / layered**), `source-structure.md` (cây `src/` thật),
+  **onion-ddd / hexagonal-ddd / hexagonal-cqrs / clean / layered**), `source-structure.md` (cây `src/` thật),
   `data-model.md` (ERD/aggregate), `code-convention.md`, `tech-stack`.
 - Có `project-knowledge/structure.json` thì đọc: đó là cây thư mục đã chốt, nguồn sự thật về vị
   trí file mới. Node chưa khai trong cây → tra [ARD.md](architecture/ARD.md) mục 9 (thuật toán đặt file và điều kiện tạo package) trước khi tạo thư mục; package mới mà không hỏi được → xem bước 5.
@@ -39,6 +39,7 @@ gọi khi cần.
   test runner, công cụ kiểm ranh giới (ArchUnit / import-linter) + **lệnh build/test** thật để chạy ở bước 3 và 5.
 - Kiểm API thư viện theo phiên bản thật trước khi gọi: theo mục "Kiểm nguồn" của skill `principles` (bản cài plugin: `core:principles`).
 - Đọc [robustness/robustness-checklist.md](robustness/robustness-checklist.md) (5 nhóm: kích thước input, che secret, idempotency, race/CAS, việc mồ côi sau lỗi) để thiết kế slice không lọt các lỗi này; dùng lại nó khi tự soát ở bước 5.
+- Đọc [cross-cutting/README.md](architecture/cross-cutting/README.md): mục lục quy ước cắt ngang (mapper, Lombok, `shared`, Feign, cấu hình, exception + i18n, bố trí test) và chỗ đặt từng loại file theo kiểu; chỉ mở file chủ đề mà slice chạm tới.
 
 ### 1. Chốt use-case
 Từ nguồn đầu vào (mô tả người dùng · `docs/requests/<...>/requirement.md` · contract
@@ -53,6 +54,7 @@ Từ nguồn đầu vào (mô tả người dùng · `docs/requests/<...>/requir
 Một aggregate · một use-case · một driven port + một adapter — theo ARD "**tối giản, không phình**"
 ([ARD.md](architecture/ARD.md) mục 8: "Tối giản, không phình"). KHÔNG sinh nhiều feature trong một
 lần; feature khác là slice khác, gọi lại skill.
+- Project chưa có slice nào (`backend-init` không sinh example): slice này là **example use case xuyên tầng đầu tiên** ([ARD.md](architecture/ARD.md) mục 8), sinh theo domain THẬT, không dùng `billing`/`Invoice` minh hoạ của blueprint.
 - Slice có lời gọi LLM thì áp thêm skill `backend-llm-integration` (bản cài plugin `backend:backend-llm-integration`) cho lớp riêng của lời gọi đó.
 
 ### 3. Test đỏ trước (khi được giao task TDD `có` trong vòng task)
@@ -69,18 +71,20 @@ Theo [references/slice-workflow.md](references/slice-workflow.md) — **DEFER c�
 - **Đặt file đúng tầng/module** theo blueprint `<stack>-<kiểu>` đã chọn (không chép cây ở đây — đọc template).
 - **Tôn trọng Dependency Rule:** `domain`/`application` thuần, **không import** framework/ORM/web; inbound
   adapter **không gọi thẳng** outbound adapter (đi qua use-case/port).
-- **Chuyển đổi ở biên chỉ qua mapper** (định nghĩa: [ARD.md](architecture/ARD.md) mục 5): DTO↔command ở inbound adapter/mapper; aggregate↔row ở persistence
+- **Chuyển đổi ở biên chỉ qua mapper** (định nghĩa: [ARD.md](architecture/ARD.md) mục 5; khuôn mã: [mapping.md](architecture/cross-cutting/mapping.md)): DTO↔command ở inbound adapter/mapper; aggregate↔row ở persistence
   mapper (Java: MapStruct riêng cạnh adapter; Python: module hàm thuần). KHÔNG map inline, KHÔNG "thư viện ma
   thuật" trộn model.
-- **Đặt driven port đúng chỗ theo kiểu:** Onion → `domain/repository`; Hexagonal/CQRS → `application/port(s)/out(bound)`.
-- **Ranh giới transaction ở use-case**, không ở adapter; **một transaction = một aggregate** (ARD).
+- **Đặt driven port đúng chỗ theo kiểu:** Onion → `domain/repository`; Hexagonal (DDD, CQRS) → `application/port(s)/out(bound)`; Clean → `usecase/port/out`, tên `*Gateway`.
+- **Ranh giới transaction ở use-case**, không ở adapter (Clean Java: theo mục Transaction của `java-clean.template.md`); **một transaction = một aggregate** (ARD).
+- **Cắt ngang:** cấu hình chỉ qua `*Properties`/`Settings` ([configuration.md](architecture/cross-cutting/configuration.md)); exception mang key ([exceptions-i18n.md](architecture/cross-cutting/exceptions-i18n.md));
+  Lombok theo [lombok.md](architecture/cross-cutting/lombok.md) (chỉ Java/Spring Boot); đặt test theo [test-layout.md](architecture/cross-cutting/test-layout.md).
 - Tuân thủ `code-convention.md` + quy ước đặt tên của template **tuyệt đối**.
 
 ### 5. Verify (Definition of Done)
 Chạy ba lệnh, mỗi lệnh ghi `command`, `exit_code`, `status` vào `validation` của `agent_result`
 (chi tiết trong [references/checklist.md](references/checklist.md)):
 1. **Build + test use-case:** lệnh build/test thật của stack (đã dò ở bước 0). Unit lõi mock/fake port, KHÔNG cần DB; adapter chạm hạ tầng thì thêm integration test.
-2. **Ranh giới (G-B):** `mvn test -Dtest='*ArchitectureTest' "-Dsurefire.failIfNoSpecifiedTests=false"` (Java) hoặc `lint-imports` (Python); `domain`/`application` không import framework, inbound không import outbound.
+2. **Ranh giới (G-B):** `mvn test -Dtest='*ArchitectureTest' "-Dsurefire.failIfNoSpecifiedTests=false"` (Java) hoặc `lint-imports` (Python); mỗi công cụ chỉ ép những gì rule của nó khai, phần còn lại giữ bằng review (câu chính xác: checklist).
 3. **Vị trí file (G-A):** `node tools/structure-tool.mjs check-placement project-knowledge/structure.json --root . --since <base của task>`. `<base của task>` là `<hash>` trong dòng ledger `Task <n>: start (base <hash>)` (`.aip/runs/<request>/<part>/progress.md`). Ngoài vòng task không có base thì bỏ `--since`.
 
 Trạng thái: exit 0 → `passed`; exit 1 (lỗi kiểm) hoặc 2 (sai đối số, thiếu thư mục nguồn, ref sai) → `failed`, sửa rồi chạy lại. Cảnh báo PL3/PL4 không đổi mã thoát, ghi trong `summary`.
@@ -93,6 +97,7 @@ Thiếu điều kiện tiên quyết: kiểm file tồn tại TRƯỚC khi chạ
 - Chạy toàn cây (không `--since`): lỗi nằm ngoài file của task thì ghi vào `remaining_risks`, không tính `failed`.
 
 Cần package mới mà không hỏi được (chế độ nhúng) → `status: blocked` + `questions[]`, không tự tạo package (ARD mục 9). Phiên tương tác thì hỏi người dùng khi cần tách package vì lớn hoặc thêm tầng/module mới.
+Module `shared` ([shared-module.md](architecture/cross-cutting/shared-module.md)) và `feign-client` ([feign-contract.md](architecture/cross-cutting/feign-contract.md)) thuộc nhãn N4: chỉ `backend-init` dựng hoặc người chốt; slice cần mà project chưa có thì hỏi, không tự tạo.
 
 - **Đúng một aggregate/use-case** (không phình); chuyển đổi ở biên chỉ qua mapper; đặt tên theo convention.
 - Nêu rõ phần **bỏ qua / giả định** (fail-loud). Con người **duyệt diff** trước merge/push
@@ -101,7 +106,7 @@ Cần package mới mà không hỏi được (chế độ nhúng) → `status: 
 ## Ranh giới an toàn
 
 - Một use-case/aggregate mỗi lần; **KHÔNG chạy DB migration thật** (thuộc skill `data-db-migration` của plugin
-  `data`); **KHÔNG externalize config/secret** (thuộc `backend-migrate-vault-consul`); không đụng secret.
+  `data`); **KHÔNG externalize config/secret** sang Consul/Vault (thuộc `backend-migrate-vault-consul`, lớp `*Properties`/`Settings` vẫn dùng bình thường); không đụng secret.
 - Defer `code-convention.md` + **blueprint kiến trúc tuyệt đối**; **KHÔNG chép lại cây/naming** của template —
   chỉ TRỎ tới `architecture/<stack>-<kiểu>.template.md` + `ARD.md`.
 - Đổi kiến trúc là việc của `backend-migrate-architecture`, không phải skill này.
@@ -112,4 +117,4 @@ Cần package mới mà không hỏi được (chế độ nhúng) → `status: 
 - Chưa chạy `backend-init` → thiếu `project-knowledge/`; đề nghị chạy `backend-init` trước để có kiến trúc +
   data-model làm chuẩn, rồi mới gọi skill này.
 - Nối hạ tầng thật là recipe khác, ngoài phạm vi slice này: DB migration → `data-db-migration` (plugin
-  `data`); externalize config/secret → `backend-migrate-vault-consul`.
+  `data`); externalize config/secret sang Consul/Vault → `backend-migrate-vault-consul`.

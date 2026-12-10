@@ -1216,4 +1216,93 @@ export default async function run({ ok, ctx }) {
     ok(/surefire \(`\*Test`\)/.test(sec2b) && /failsafe \(`\*IT`\)/.test(sec2b), 'AC6.2: bước 2b gắn surefire với `*Test` và failsafe với `*IT`');
     ok(!/không phải ngoại lệ/i.test(sec2b + step1), 'AC4.2: SKILL và reference không phủ định ngoại lệ N4');
   }
+
+  // backend-implement: tên kiểu mới và ánh xạ kiểu → blueprint, trỏ cross-cutting/ thay vì chép bảng, dòng checklist cấu hình/Lombok/exception/test/mapper,
+  // làm rõ "KHÔNG externalize" chỉ cấm chuyển sang Consul/Vault, và câu import-linter đúng theo contract (domain-independent không có application làm nguồn).
+  {
+    const IMPL = ['plugins', 'backend', 'skills', 'backend-implement'];
+    const FILES = { 'SKILL.md': read(...IMPL, 'SKILL.md'), 'slice-workflow.md': read(...IMPL, 'references', 'slice-workflow.md'),
+      'use-case-intake.md': read(...IMPL, 'references', 'use-case-intake.md'), 'checklist.md': read(...IMPL, 'references', 'checklist.md') };
+    const skill = FILES['SKILL.md'];
+    const slice = FILES['slice-workflow.md'];
+    const intake = FILES['use-case-intake.md'];
+    const checklist = FILES['checklist.md'];
+    const flat = (s) => s.replace(/\s*\n\s*/g, ' ');
+    const lacks = (text, words) => words.filter((w) => !text.includes(w));
+    // Một mục `- [ ]` của checklist (kể cả dòng nối tiếp) chứa `needle`, trải phẳng; '' khi thiếu.
+    const item = (needle) => flat(checklist.split(/\n(?=- \[ \] )/).find((b) => b.includes(needle)) ?? '');
+    const items = (needle) => checklist.split(/\n(?=- \[ \] )/).filter((b) => b.includes(needle));
+    // Mỗi dòng nói "KHÔNG externalize config/secret" phải kèm "sang Consul/Vault" và, trong ngoặc ngay sau, tên skill migrate và lớp `*Properties`.
+    const EXT = /KHÔNG externalize config\/secret[^()]*Consul\/Vault[^()]*\([^)]*`backend-migrate-vault-consul`[^)]*`\*Properties`[^)]*\)/g;
+
+    for (const [name, text] of Object.entries(FILES)) {
+      ok(!/hexagonal-clean-cqrs|Hexagonal\/Clean|Hexagonal ?\+ ?Clean|Hexagonal-Clean|Clean ?\+ ?CQRS/.test(text), `AC10.3: backend-implement/${name} không còn tên cũ hexagonal-clean-cqrs hay Hexagonal/Clean`);
+      ok(!/^\| Loại (file|test) \|/m.test(text), `AC11.2: backend-implement/${name} không chép tiêu đề bảng của cross-cutting`);
+      ok(!/duyệt diff trước (khi )?commit/i.test(text) && !/\bTask \d|chuẩn hoá template|docs\/requests\/\d/.test(text), `AC11.2: backend-implement/${name} không thêm câu "duyệt diff trước commit" và không nêu số task hay thư mục request`);
+      const dead = [...text.matchAll(/cross-cutting\/([\w-]+\.md)/g)].map((m) => m[1]).filter((f) => !exists(...ARCH, 'cross-cutting', f));
+      ok(dead.length === 0, `AC11.2: backend-implement/${name} chỉ trỏ file cross-cutting có thật (chết: ${dead.join(', ') || 'không'})`);
+      ok(!/externalize config\/secret(?!\*{0,2} sang Consul\/Vault)/i.test(text), `AC7.4: backend-implement/${name} không nói "externalize config/secret" mà thiếu "sang Consul/Vault"`);
+      const nKhong = (text.match(/KHÔNG externalize config\/secret/g) || []).length;
+      ok(nKhong === (flat(text).match(EXT) || []).length, `AC7.4: backend-implement/${name} mọi dòng "KHÔNG externalize config/secret" nêu Consul/Vault, backend-migrate-vault-consul và \`*Properties\` vẫn đúng (${nKhong} dòng)`);
+    }
+    ok((flat(skill).match(EXT) || []).length === 1 && (flat(checklist).match(EXT) || []).length === 1, 'AC7.4: SKILL và checklist đều có dòng "KHÔNG externalize config/secret" đã làm rõ');
+    ok(skill.trimEnd().split('\n').length <= 125, `AC11.2: SKILL.md của backend-implement không phình quá 125 dòng (đếm được ${skill.trimEnd().split('\n').length})`);
+
+    // Tên kiểu mới ở SKILL (bước 0 liệt kê, bước 4 ánh xạ vị trí port) và slice-workflow (tập `<kiểu>`, nhánh Query, vị trí port).
+    const s0 = section(skill, '0.');
+    const s2 = section(skill, '2.');
+    const s4 = flat(section(skill, '4.'));
+    const s5 = section(skill, '5.');
+    ok(/`architecture\.md`[^)]*\*\*onion-ddd \/ hexagonal-ddd \/ hexagonal-cqrs \/ clean \/ layered\*\*/.test(flat(s0)), 'AC10.3: SKILL bước 0 liệt kê kiểu onion-ddd / hexagonal-ddd / hexagonal-cqrs / clean / layered');
+    ok(/driven port đúng chỗ theo kiểu:\*\* Onion → `domain\/repository`; Hexagonal \(DDD, CQRS\) → `application\/port\(s\)\/out\(bound\)`; Clean → `usecase\/port\/out`/.test(s4), 'AC10.3: SKILL bước 4 đặt driven port: Onion ở domain/repository, Hexagonal ở application/port(s)/out(bound), Clean ở usecase/port/out');
+    ok(/`<kiểu>` ∈ \{`onion-ddd`, `hexagonal-ddd`, `hexagonal-cqrs`, `clean`\}/.test(flat(slice)), 'AC10.3: slice-workflow nêu tập `<kiểu>` gồm onion-ddd, hexagonal-ddd, hexagonal-cqrs, clean');
+    ok(/Nhánh Query \(CQRS\)[^]*?`<stack>-hexagonal-cqrs`; Clean không có nhánh Query riêng/.test(flat(slice)), 'AC10.3: slice-workflow nhánh Query trỏ `<stack>-hexagonal-cqrs` và nói Clean không có nhánh Query riêng');
+    ok(/template `<stack>-hexagonal-cqrs`/.test(flat(intake)) && /không có CQRS \(Onion, Hexagonal \+ DDD, Clean\)/.test(flat(intake)), 'AC10.3: use-case-intake trỏ `<stack>-hexagonal-cqrs` và nói Onion, Hexagonal + DDD, Clean không có CQRS');
+    const ports = section(slice, 'Đặt driven port đúng chỗ theo kiểu').split(/\n(?=- )/);
+    const portOf = (name) => flat(ports.find((b) => b.startsWith(`- **${name}`)) ?? '');
+    ok(/`application\/port\/out`/.test(portOf('Hexagonal')) && /Hexagonal \+ CQRS/.test(portOf('Hexagonal')) && !/Clean|usecase/.test(portOf('Hexagonal')), 'AC10.3: slice-workflow bullet Hexagonal (DDD, CQRS) đặt driven port ở application/port/out');
+    ok(/`usecase\/port\/out`/.test(portOf('Clean')) && /Gateway/.test(portOf('Clean')) && /`usecase\/port\/in`/.test(portOf('Clean')) && !/`application\//.test(portOf('Clean')), 'AC10.3: slice-workflow bullet Clean đặt Gateway ở usecase/port/out và Input Boundary ở usecase/port/in');
+
+    // Lượt đầu tiên của project chưa có slice là example use case xuyên tầng (hợp đồng ở ARD mục 8).
+    for (const [name, text] of [['SKILL.md bước 2', s2], ['slice-workflow.md', slice]]) {
+      const sent = flat(text).split(/(?<=\.)\s+/).find((x) => /example use case/.test(x)) ?? '';
+      ok(/đầu tiên/.test(sent) && /ARD\.md\]\([^)]*\) mục 8/.test(sent) && /domain THẬT/.test(sent) && /`billing`/.test(sent), `AC11.2: ${name} nói lượt đầu là example use case xuyên tầng theo ARD mục 8, sinh theo domain THẬT, không dùng billing của blueprint`);
+    }
+
+    // SKILL trỏ file cross-cutting đúng bước: mục lục ở bước 0; mapper, cấu hình, exception, Lombok, test ở bước 4; shared và Feign (nhãn N4) ở bước 5.
+    const need = (step, files) => files.filter((f) => !step.includes(`](architecture/cross-cutting/${f}.md)`));
+    ok(need(s0, ['README']).length === 0, `AC11.2: SKILL bước 0 trỏ cross-cutting/README.md (thiếu: ${need(s0, ['README']).join(', ') || 'không'})`);
+    ok(need(s4, ['mapping', 'configuration', 'exceptions-i18n', 'lombok', 'test-layout']).length === 0, `AC6.3: SKILL bước 4 trỏ mapping, configuration, exceptions-i18n, lombok, test-layout (thiếu: ${need(s4, ['mapping', 'configuration', 'exceptions-i18n', 'lombok', 'test-layout']).join(', ') || 'không'})`);
+    ok(need(flat(s5), ['shared-module', 'feign-contract']).length === 0 && /N4/.test(flat(s5)), 'AC11.2: SKILL bước 5 trỏ shared-module.md và feign-contract.md và nêu nhãn N4');
+    ok(/\[lombok\.md\]\([^)]*\) \(chỉ Java\/Spring Boot\)/.test(s4), 'AC11.2: SKILL bước 4 gắn "(chỉ Java/Spring Boot)" ngay sau link lombok.md');
+    const cc = flat(section(slice, 'Quy ước cắt ngang'));
+    const ccMiss = [['configuration', '`*Properties`'], ['exceptions-i18n', 'key'], ['lombok', '`@Data`'], ['test-layout', '`*IT`'], ['shared-module', 'N4'], ['feign-contract', 'feign-client'], ['mapping', 'MapStruct']]
+      .filter(([f, kw]) => !new RegExp(`\\]\\(\\.\\./architecture/cross-cutting/${f}\\.md\\)[^\\[]*${kw.replace(/[*`$]/g, '\\$&')}`).test(cc));
+    ok(ccMiss.length === 0, `AC11.2: slice-workflow có mục "Quy ước cắt ngang" trỏ từng file cross-cutting kèm điều áp vào slice (thiếu: ${ccMiss.map((c) => c[0]).join(', ') || 'không'})`);
+    ok(/mapping\.md/.test(section(slice, 'Map ở biên')) && !/mapper thủ công/.test(slice), 'AC11.2: slice-workflow mục Map ở biên trỏ mapping.md và không còn "mapper thủ công" (Java dùng MapStruct)');
+
+    // Checklist: năm dòng mới (mapper gộp vào dòng sẵn có, không nhân đôi), mỗi dòng trỏ file chủ đề và nêu điều cần kiểm.
+    const cfg = item('configuration.md');
+    ok(/Cấu hình chỉ qua lớp `\*Properties`\/`Settings`/.test(cfg) && lacks(cfg, ['`@Value`', '`os.environ`', 'constructor']).length === 0 && cfg.includes('](../architecture/cross-cutting/configuration.md)'), 'AC7.4: checklist có dòng "Cấu hình chỉ qua lớp `*Properties`/`Settings`" trỏ configuration.md, lõi không đọc @Value/os.environ');
+    const lom = item('lombok.md');
+    ok(lom.includes('](../architecture/cross-cutting/lombok.md)') && lacks(lom, ['`@Data`', '`@Setter`', 'Spring Boot']).length === 0, 'AC11.2: checklist có dòng Lombok trỏ lombok.md, nêu @Data/@Setter và chỉ áp Java/Spring Boot');
+    const exc = item('exceptions-i18n.md');
+    ok(exc.includes('](../architecture/cross-cutting/exceptions-i18n.md)') && lacks(exc, ['`KeyedException`', '`DomainError`', '`vi`', '`en`']).length === 0, 'AC11.2: checklist có dòng exception mang key trỏ exceptions-i18n.md, nêu KeyedException, DomainError và bundle vi/en');
+    const tst = item('test-layout.md');
+    ok(tst.includes('](../architecture/cross-cutting/test-layout.md)') && lacks(tst, ['`*Test`', '`*IT`', 'marker']).length === 0, 'AC6.3: checklist có dòng đặt test theo test-layout.md, nêu *Test, *IT và marker pytest');
+    const mp = items('MapStruct');
+    ok(mp.length === 1 && flat(mp[0]).includes('](../architecture/cross-cutting/mapping.md)') && /ACL/.test(mp[0]) && /map tay/.test(mp[0]), `AC11.2: checklist có đúng một dòng mapper (MapStruct), trỏ mapping.md, ACL map tay (đếm được ${mp.length})`);
+
+    // Câu import-linter: contract domain-independent chỉ có `domain` (Clean: entity, usecase) làm nguồn; application ở ba kiểu còn lại chỉ giữ bằng review.
+    const bound = item('Ranh giới xanh');
+    const sents = bound.split(/(?<=\.)\s+/);
+    const diS = sents.find((x) => x.includes('`domain-independent`')) ?? '';
+    ok(/`application`/.test(diS) && /không bị chặn/.test(diS) && /review/.test(diS) && /`entity`/.test(diS) && /`usecase`/.test(diS) && /`fastapi`\/`sqlalchemy`/.test(diS), 'AC9.2: checklist nói domain-independent chặn fastapi/sqlalchemy ở domain (Clean: entity, usecase), application ở ba kiểu còn lại không bị chặn, chỉ giữ bằng review');
+    ok(!/`domain`\/`application` KHÔNG `import fastapi`/.test(bound) && !/contract `forbidden` inbound/.test(bound), 'AC9.2: checklist không còn câu sai "domain/application KHÔNG import fastapi/sqlalchemy" do lint-imports ép, hay "forbidden inbound → outbound"');
+    const wgS = sents.find((x) => x.includes('`web-khong-goi-persistence`')) ?? '';
+    ok(/không phải mọi cặp/.test(wgS) && /inbound/.test(wgS) && /outbound/.test(wgS), 'AC9.2: checklist nói web-khong-goi-persistence chỉ chặn web ↔ persistence, không phải mọi cặp inbound/outbound');
+    const unv = sents.find((x) => x.includes('[Unverified]')) ?? '';
+    ok(/project thật/.test(unv) && /khung/.test(unv), 'AC9.1: checklist gắn [Unverified] cho câu import-linter mới chạy trên khung ngoài repo, chưa chạy trên project thật');
+    ok(/\*\*ArchUnit\*\*/.test(bound) && /`lint-imports`/.test(bound), 'AC9.2: checklist mục Ranh giới xanh vẫn nêu ArchUnit (Java) và lint-imports (Python)');
+  }
 }

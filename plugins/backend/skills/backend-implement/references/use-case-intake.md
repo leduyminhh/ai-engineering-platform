@@ -15,7 +15,7 @@ task `BE` trong `tasks.md`) hội tụ về một đường sinh chung, và slic
     **id** (hoặc void). Đi qua aggregate.
   - **Query** — chỉ đọc: **KHÔNG qua aggregate**, trả **read model** (`*View`/DTO) trực tiếp. Với CQRS đây là
     nhánh Query riêng (xem [ARD.md](../architecture/ARD.md) mục 8 + template
-    `<stack>-hexagonal-clean-cqrs`). Không có CQRS thì vẫn tách rõ ý định đọc/ghi trong use-case.
+    `<stack>-hexagonal-cqrs`). Kiểu không có CQRS (Onion, Hexagonal + DDD, Clean) thì vẫn tách rõ ý định đọc/ghi trong use-case.
 - **Driven port cần:** năng lực hạ tầng mà lõi gọi RA — **repository** (lưu/đọc aggregate), **gateway**
   (email, payment, service khác, event publisher). Khai bằng **ngôn ngữ domain**, không dùng thẳng client của
   hệ ngoài. Vị trí port theo kiểu kiến trúc (Onion vs Hexagonal) — xem [slice-workflow.md](slice-workflow.md).
@@ -66,7 +66,7 @@ Cách chốt:
   | B1 Endpoint | kênh vào (endpoint / trigger) + input/output DTO theo contract |
   | B2 Use case | command hay query |
   | B3 Aggregate + invariant | aggregate root + invariant |
-  | B4 Validation, B5 Phân quyền, B7 Bảng lỗi | ràng buộc ở biên + mã lỗi |
+  | B4 Validation, B5 Phân quyền, B7 Bảng lỗi | ràng buộc ở biên + mã lỗi (mã lỗi là key của exception: [exceptions-i18n.md](../architecture/cross-cutting/exceptions-i18n.md)) |
   | B6 Dữ liệu chạm | driven port (repository/gateway); đổi schema → task `DB` phải xong trước |
   | B8 Transaction / idempotency | ranh giới transaction |
   | B9 NFR | ràng buộc phi chức năng của slice (ngưỡng hiệu năng, audit/log, dữ liệu nhạy cảm) → tiêu chí verify; không tự thêm hạ tầng ngoài slice |
