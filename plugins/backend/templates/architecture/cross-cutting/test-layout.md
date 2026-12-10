@@ -25,13 +25,13 @@ Test chạy được không cần Docker đặt `*Test` (Java) hay marker `unit`
 </plugins>
 ```
 
-`mvn test` chạy surefire (`*Test`); `mvn verify` chạy surefire rồi failsafe (`*IT`). `-pl <module> -am` build cả module phụ thuộc và chạy luôn test của chúng. Rule ArchUnit chạy ở surefire; lệnh ở hàng "Kiến trúc" đã chạy trên spike (`CrossCuttingArchitectureTest`, 8 test xanh). `<includes>` thay danh sách mặc định của surefire nên chỉ `*Test.java` được chạy. Đổi `package` và `packages` của rule thành base package của project (`structure/rules/java-spring/README.md`).
+`mvn test` chạy surefire (`*Test`); `mvn verify` chạy surefire rồi failsafe (`*IT`). `-pl <module> -am` build cả module phụ thuộc và chạy luôn test của chúng; hàng "Unit lõi" cũng cần `-am` vì `domain`/`entity` phụ thuộc `billing-shared`, thiếu thì reactor báo lỗi. Rule ArchUnit chạy ở surefire; lệnh ở hàng "Kiến trúc" đã chạy trên spike (`CrossCuttingArchitectureTest`, 8 test xanh). `<includes>` thay danh sách mặc định của surefire nên chỉ `*Test.java` được chạy. Đổi `package` và `packages` của rule thành base package của project (`structure/rules/java-spring/README.md`).
 
 ### `onion-ddd`
 <!-- block:J-ONION -->
 | Loại test | Module / thư mục | Hậu tố | Lệnh chạy |
 |---|---|---|---|
-| Unit lõi | `billing-domain/src/test/java/com/acme/billing/domain/` | `*Test` | `mvn test -pl billing-domain` |
+| Unit lõi | `billing-domain/src/test/java/com/acme/billing/domain/` | `*Test` | `mvn test -pl billing-domain -am` |
 | Use case mock port | `billing-application/src/test/java/com/acme/billing/application/` | `*Test` | `mvn test -pl billing-application -am` |
 | Adapter persistence | `billing-infrastructure/src/test/java/com/acme/billing/infrastructure/` | `*IT` | `mvn verify -pl billing-infrastructure -am` |
 | Adapter client ra | `billing-infrastructure/src/test/java/com/acme/billing/infrastructure/` | `*Test` | `mvn test -pl billing-infrastructure -am` |
@@ -43,7 +43,7 @@ Test chạy được không cần Docker đặt `*Test` (Java) hay marker `unit`
 <!-- block:J-HEXAGONAL -->
 | Loại test | Module / thư mục | Hậu tố | Lệnh chạy |
 |---|---|---|---|
-| Unit lõi | `billing-domain/src/test/java/com/acme/billing/domain/` | `*Test` | `mvn test -pl billing-domain` |
+| Unit lõi | `billing-domain/src/test/java/com/acme/billing/domain/` | `*Test` | `mvn test -pl billing-domain -am` |
 | Use case mock port | `billing-application/src/test/java/com/acme/billing/application/` | `*Test` | `mvn test -pl billing-application -am` |
 | Adapter persistence | `billing-infrastructure/src/test/java/com/acme/billing/infrastructure/` | `*IT` | `mvn verify -pl billing-infrastructure -am` |
 | Adapter client ra | `billing-infrastructure/src/test/java/com/acme/billing/infrastructure/` | `*Test` | `mvn test -pl billing-infrastructure -am` |
@@ -55,7 +55,7 @@ Test chạy được không cần Docker đặt `*Test` (Java) hay marker `unit`
 <!-- block:J-CQRS -->
 | Loại test | Module / thư mục | Hậu tố | Lệnh chạy |
 |---|---|---|---|
-| Unit lõi | `billing-domain/src/test/java/com/acme/billing/domain/` | `*Test` | `mvn test -pl billing-domain` |
+| Unit lõi | `billing-domain/src/test/java/com/acme/billing/domain/` | `*Test` | `mvn test -pl billing-domain -am` |
 | Use case mock port | `billing-application/src/test/java/com/acme/billing/application/` | `*Test` | `mvn test -pl billing-application -am` |
 | Adapter persistence | `billing-infrastructure/src/test/java/com/acme/billing/infrastructure/` | `*IT` | `mvn verify -pl billing-infrastructure -am` |
 | Adapter client ra | `billing-infrastructure/src/test/java/com/acme/billing/infrastructure/` | `*Test` | `mvn test -pl billing-infrastructure -am` |
@@ -68,7 +68,7 @@ Tên module Clean theo `java-clean.template.md` (bốn vòng), web và persisten
 <!-- block:J-CLEAN -->
 | Loại test | Module / thư mục | Hậu tố | Lệnh chạy |
 |---|---|---|---|
-| Unit lõi | `billing-entity/src/test/java/com/acme/billing/entity/` | `*Test` | `mvn test -pl billing-entity` |
+| Unit lõi | `billing-entity/src/test/java/com/acme/billing/entity/` | `*Test` | `mvn test -pl billing-entity -am` |
 | Use case mock port | `billing-usecase/src/test/java/com/acme/billing/usecase/` | `*Test` | `mvn test -pl billing-usecase -am` |
 | Adapter persistence | `billing-adapter/src/test/java/com/acme/billing/adapter/` | `*IT` | `mvn verify -pl billing-adapter -am` |
 | Adapter client ra | `billing-adapter/src/test/java/com/acme/billing/adapter/` | `*Test` | `mvn test -pl billing-adapter -am` |

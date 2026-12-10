@@ -226,7 +226,7 @@ export default async function run({ ok, ctx }) {
           const mod = r[1].match(/^`(billing-[a-z-]+)\/src\/test\/java\/com\/acme\/billing\//)?.[1];
           const suffix = r[2].match(/^`(\*(?:Test|IT))`/)?.[1];
           const cmd = i === 5 ? /-Dtest='\*ArchitectureTest'/.test(r[3])
-            : new RegExp(`^\`mvn ${suffix === '*IT' ? 'verify' : 'test'} -pl ${mod}( -am)?\``).test(r[3]);
+            : new RegExp(`^\`mvn ${suffix === '*IT' ? 'verify' : 'test'} -pl ${mod}${i === 0 ? ' -am' : '( -am)?'}\``).test(r[3]);
           return mod === `billing-${JAVA_MOD[id][i]}` && suffix === JAVA_SUFFIX[i] && cmd ? [] : [r[0]];
         });
         ok(bad.length === 0, `AC6.1: Java ${arch}: module, hậu tố (*IT cho persistence và context; *Test cho còn lại) và lệnh (verify cho *IT) khớp từng hàng (lệch: ${bad.join(', ') || 'không'})`);
@@ -415,6 +415,9 @@ export default async function run({ ok, ctx }) {
       return !(l && exists(...ARCH, 'cross-cutting', `${f}.md`) && l.replace(/\]\([^)]*\)/, '').length > 60 && l.includes(kw));
     });
     ok(badCross.length === 0, `AC9.1: mục "Quy ước chung áp vào cây này" có một dòng cho mỗi file cross-cutting, link tồn tại, nêu điều áp vào Clean (lệch: ${badCross.map((c) => c[0]).join(', ') || 'không'})`);
+
+    // Test context toàn app nằm trong gói bootstrap/ như test-layout.md (hàng "Context toàn app").
+    ok(/^\s*└── bootstrap\/BillingApplicationIT\.java\s/m.test(t) && !/^\s*└── BillingApplicationIT\.java/m.test(t), 'AC6.1: java-clean đặt BillingApplicationIT.java dưới bootstrap/, khớp test-layout.md');
 
     // Ràng buộc của file ship: mọi link tương đối trỏ file có thật, không nhắc request hay template chưa có.
     const dead = [...prose.matchAll(/\]\(([^)#\s]+)(?:#[^)]*)?\)/g)].map((m) => m[1]).filter((l) => !/^https?:/.test(l) && !exists(...ARCH, l));
@@ -1186,6 +1189,9 @@ export default async function run({ ok, ctx }) {
     const step = (re) => ref.split('\n').find((l) => re.test(l)) ?? '';
     const step1 = step(/^1\. \*\*Điều kiện/);
     ok(/`shared` \(mặc định CÓ\)/.test(step1) && /`feign-client` \(mặc định KHÔNG/.test(step1) && /N4/.test(step1), 'AC4.2: bước Điều kiện của reference hỏi shared, feign-client và nêu N4');
+    ok(!/bootstrap khai mọi module/.test(step(/^6\. \*\*Module Maven con/)) && /bootstrap khai các module đúng như bảng/.test(step(/^6\. \*\*Module Maven con/)), 'AC4.2: bước 6 để bootstrap khai module theo bảng "Chiều phụ thuộc", không "mọi module khác"');
+    const step10 = step(/^10\. \*\*Chạy test kiến trúc/);
+    ok(/KHÔNG có `package-info\.java`/.test(step10) && /có `package-info\.java`[^.]*xanh 14\/14/.test(step10) && /chưa chứng minh ranh giới/.test(step10), 'AC4.2: bước 10 tách số đỏ (khung không package-info.java) khỏi trường hợp xanh có package-info.java');
 
     // Thư mục test và cấu hình chạy test (AC6.2): bước 2b trỏ test-layout.md; reference nêu từng thư mục và khối cấu hình.
     const testNeed = ['cross-cutting/test-layout.md', 'src/test/java', '.gitkeep', 'surefire', 'failsafe', '`*Test`', '`*IT`', 'tests/unit', 'tests/integration', 'marker', '--strict-markers'];

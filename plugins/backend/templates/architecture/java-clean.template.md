@@ -136,7 +136,7 @@ billing/                                                  # Bounded Context minh
     ├── src/main/resources/application.yml                #   ${ENV_NAME:mặc-định} dưới app:
     └── src/test/java/com/acme/billing/
         ├── architecture/CleanArchitectureTest.java       #   ArchUnit (+ CrossCuttingArchitectureTest.java)
-        └── BillingApplicationIT.java                     #   context toàn app
+        └── bootstrap/BillingApplicationIT.java           #   context toàn app
 ```
 
 > **Ghi chú cây:** khung đã chạy ArchUnit đặt `InvoiceGatewayImpl` ngay dưới `out/persistence/`; template đặt nó vào `persistence/adapter/` cho khớp quy ước 4 folder của `ARD.md` mục 5. [Inference] Rule chỉ khớp theo `..adapter.out..` nên đổi này không ảnh hưởng, chưa chạy lại với cây đó. [Inference] `BeanConfig` ở `bootstrap` còn `framework` giữ cấu hình dùng chung, lệch với khung đã chạy (wiring nằm ở `framework.config/InvoiceWiring`); cách chia `adapter.config` / `framework.config` là đề xuất theo vòng, rule chỉ đòi gói có đoạn tên `config` (`cross-cutting/configuration.md`).
