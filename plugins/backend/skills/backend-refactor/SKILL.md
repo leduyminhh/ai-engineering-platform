@@ -73,7 +73,9 @@ Chạy build + test + lint hiện trạng, ghi lệnh + kết quả THẬT — �
 ### 2. Nhận diện target refactor
 Đọc soát vùng trong scope, liệt kê các "code smell" theo danh mục và chọn move tương ứng — dấu hiệu,
 rủi ro, cách giữ hành vi ở [references/refactor-catalog.md](references/refactor-catalog.md): trùng lặp
-(gom về shared/util **đúng tầng**), method/class quá dài (extract method/class), điều kiện phức tạp
+(gom về shared/util **đúng tầng**: `shared` không nghiệp vụ, chứa gì và quy ước util tĩnh theo
+[shared-module.md](architecture/cross-cutting/shared-module.md); module `shared` mới là nhãn N4 của `ARD.md` mục 9, không tự tạo, hỏi
+người chốt), method/class quá dài (extract method/class), điều kiện phức tạp
 (guard clause / thay if-else theo type bằng polymorphism), god class (tách theo trách nhiệm),
 tham số dài (introduce parameter object), magic value (đặt hằng/VO), feature envy (dời method về nơi
 giữ dữ liệu)… Ưu tiên move gỡ được nhiều phức tạp/trùng lặp nhất với ít rủi ro nhất.

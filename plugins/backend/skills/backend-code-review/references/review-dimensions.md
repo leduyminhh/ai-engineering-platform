@@ -71,6 +71,33 @@ giới tầng** — soát import ở đầu file trước:
 > (controller→service→repository, không nhét nghiệp vụ vào controller); KHÔNG ép DDD/port lên project
 > đã chọn layered.
 
+**Quy ước cắt ngang** — đối chiếu [cross-cutting/README.md](../architecture/cross-cutting/README.md), chỉ soát phần nằm trong diff.
+Ba hạng mục dưới áp cho kiến trúc onion-ddd, hexagonal-ddd, hexagonal-cqrs, clean; project layered đơn giản đối chiếu convention của
+project, không ép quy ước này. Rule ArchUnit và contract import-linter nêu dưới đây là file rule của template, chỉ có tác dụng khi
+project đã chép chúng; chưa chạy trên project thật `[Unverified]`.
+
+- **Cấu hình chỉ qua `*Properties`/`Settings`:** lớp nằm ngoài gói `config` có `@Value`, `Environment`, `System.getenv` (Python: `os.environ`,
+  `os.getenv`, import `pydantic_settings`/`dotenv`)? → lõi (`domain`, `application`, `entity`, `usecase`) phải nhận giá trị qua constructor từ lớp
+  `*Properties` (Python: `Settings`) ([configuration.md](../architecture/cross-cutting/configuration.md)). Java: `valueChiTrongGoiConfig`,
+  `environmentChiTrongGoiConfig` và `getenvChiTrongGoiConfig` (`CrossCuttingArchitectureTest`) cấm ba cách đọc đó ở lớp ngoài gói có đoạn tên `config`;
+  Python: contract `config-chi-o-config` cấm import `pydantic_settings`/`dotenv` ngoài gói `config`. `@Value` trên tham số constructor
+  (`[Inference]` rule chỉ xét field) và `System.getProperty` không bị rule bắt: kiểm bằng review. `os.environ` và `os.getenv` import-linter không bắt được
+  (`[Inference]` công cụ dựng đồ thị từ câu lệnh import): kiểm bằng review, lệnh grep gợi ý ở configuration.md.
+- **Exception nghiệp vụ mang key:** exception ở lõi chỉ mang key và tham số, không mang câu chữ người đọc: Java kế thừa `KeyedException` (key qua enum của
+  BC), Python `DomainError`; chỉ `ApiExceptionHandler` (Python: handler của web adapter) gọi `MessageSource` hay catalog để dịch theo locale; key mới phải có ở
+  cả bundle `vi` và `en` ([exceptions-i18n.md](../architecture/cross-cutting/exceptions-i18n.md)). Dấu hiệu: `throw new …("câu chữ")`, `RuntimeException`
+  tự đặt trong `domain`/`application`/`entity`/`usecase`, gọi `MessageSource` ngoài handler, key thiếu ở một bundle. `exceptionPhaiCoKey` bắt `RuntimeException`
+  trong bốn gói lõi không kế thừa `KeyedException`; không bắt exception kiểm tra (`extends Exception`) và exception ở `infrastructure`, `webapi`, `adapter`,
+  `framework`. Python không có contract nào cho việc này; handler duy nhất dịch và key thiếu bundle: kiểm bằng review (project có test chống thiếu key
+  theo exceptions-i18n.md thì đọc kết quả test).
+- **Util tĩnh dùng chung ở `shared`:** hằng số và helper tĩnh kỹ thuật dùng chung nằm trong `shared` ([shared-module.md](../architecture/cross-cutting/shared-module.md)),
+  không rải trong `domain`/`application`/adapter và không chép lại ở nhiều module; `shared` không chứa tên aggregate, quy tắc nghiệp vụ, DTO hay HTTP client.
+  Lớp `*Utils`/`*Constants` là `final`, constructor `private`, không `static` field đổi được. `sharedDocLap` bắt `shared` import tầng BC (`domain`, `application`,
+  `infrastructure`, `webapi`, `entity`, `usecase`, `adapter`, `framework`), Spring hoặc JPA; `utilTinhFinalPrivateCtor` bắt lớp có tên kết thúc `Utils`/`Constants` thiếu
+  `final` hoặc constructor không `private` (chọn theo tên); Python: contract `shared-doc-lap`. Không rule nào bắt: util rải ngoài `shared`, nghiệp vụ hay DTO trong
+  `shared` mà không import gì, `static` field đổi được, lớp tiện ích không đặt tên `Utils`/`Constants`: kiểm bằng review. Project không có module `shared` (tuỳ chọn)
+  thì không báo thiếu.
+
 ## Trục 3 — Đơn giản hoá & tái dùng
 
 - **Trùng lặp:** cùng một khối logic/nghiệp vụ lặp ở nhiều nơi (copy-paste); nên gom nếu là **cùng một lý

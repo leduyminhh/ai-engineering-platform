@@ -89,6 +89,10 @@ Từ contract đã chốt, hai bên bám cùng một nguồn:
 - **FE sinh client/type từ contract** (openapi-generator / orval / openapi-typescript…) — skill này KHÔNG chạy
   codegen, chỉ chốt contract để FE sinh. Nêu rõ contract nằm đâu để FE trỏ tới.
 - Contract là điểm hẹn: FE và BE thay đổi biên đều qua sửa contract trước, tránh mỗi bên tự đoán.
+- **Service khác gọi bằng client:** theo một trong hai cách của `ARD.md` mục 6.2 bước 3: `HttpServiceProxyFactory` trên
+  interface `@HttpExchange` của contract, hoặc module `<bc>-feign-client` do provider publish (tuỳ chọn, chỉ Java/Spring; cấu trúc
+  module, toạ độ, `@EnableFeignClients` ở consumer: [feign-contract.md](architecture/cross-cutting/feign-contract.md)).
+  `<bc>-api-contract` không kéo Feign; `feign-client` thuộc nhãn N4 của `ARD.md` mục 9, skill này chỉ chốt contract, không dựng module.
 
 ### 3. Versioning & backward-compat
 
@@ -99,6 +103,8 @@ Theo [references/versioning.md](references/versioning.md) + `architecture/ARD.md
 - Thay đổi **tương thích ngược** cập nhật trong cùng MAJOR; **breaking** phải bump MAJOR + ghi note, và chạy
   song song bản cũ tới khi consumer chuyển xong.
 - **Deprecate có lộ trình:** đánh dấu `deprecated: true` + note thay thế + mốc gỡ, KHÔNG xoá đột ngột.
+- Provider có `<bc>-feign-client`: semver theo góc nhìn consumer như contract (mục "Toạ độ và semver" của
+  [feign-contract.md](architecture/cross-cutting/feign-contract.md)); `[Inference]` đổi MAJOR của contract kéo theo MAJOR của client.
 
 ### 4. Kiểm drift contract↔code
 

@@ -48,7 +48,9 @@ framework/DB** (nhanh, nhiều), còn adapter mới cần dependency thật (ít
   - Java Gradle → `build.gradle(.kts)`; lệnh `./gradlew test` (unit) / `./gradlew integrationTest`
     (task riêng của project, chứa test cần container; không nằm trong `test`).
   - Python → `pyproject.toml` / `pytest.ini` / `tox.ini`; lệnh `pytest -m "not integration"` (unit,
-    không Docker) / `pytest -m integration` (test cần container).
+    không Docker) / `pytest -m integration` (test cần container). Project dựng theo
+    [test-layout.md](architecture/cross-cutting/test-layout.md) khai marker `unit`/`integration` với `--strict-markers` và chạy
+    `pytest -m unit` / `pytest -m integration`; hai lệnh unit chọn cùng tập khi mọi test không phải integration đều gắn `unit`.
 - **Lệnh test mặc định phải chạy xanh không cần Docker:** `mvn test`, `./gradlew test`,
   `pytest -m "not integration"`. Test cần container (Testcontainers, DB/broker thật) tách khỏi lệnh
   này bằng hậu tố `*IT` + failsafe (Maven), task `integrationTest` (Gradle) hoặc marker
@@ -69,8 +71,10 @@ ro đó** theo test pyramid và ánh xạ tầng-kiến-trúc. Chi tiết + ma t
   được rẻ và ổn định hơn.
 
 ### 2. Viết test theo tầng
-Đặt file test đúng cấu trúc `<stack>-<kiểu>` của project (không tự bịa cây thư mục). Với mỗi
-tầng:
+Đặt file test đúng cấu trúc `<stack>-<kiểu>` của project (không tự bịa cây thư mục). Module và thư mục
+của từng loại test theo kiểu kiến trúc, hậu tố `*Test`/`*IT` (Java), marker `unit`/`integration` (Python) và lệnh
+chạy riêng từng loại: [test-layout.md](architecture/cross-cutting/test-layout.md); skill này chọn loại test, file đó
+chốt chỗ đặt. Với mỗi tầng:
 - **Unit lõi (domain/application thuần):** không bật Spring/DB; **mock/fake driven port** (qua
   interface Java / `Protocol` Python). Test invariant aggregate, quy tắc domain service, điều
   phối use-case (thứ tự gọi port, nhánh rẽ nghiệp vụ). Nhanh, chạy mỗi lần lưu file. Không mock

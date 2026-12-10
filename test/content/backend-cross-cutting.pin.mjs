@@ -1391,4 +1391,112 @@ export default async function run({ ok, ctx }) {
     ok(routing.positive.length >= 7 && routing.negative.length >= 4, `AC11.4: routing giữ 6 positive và 4 negative cũ, thêm positive mới (đếm được ${routing.positive.length}/${routing.negative.length})`);
     ok(routing.positive.some((p) => /^Áp clean architecture/.test(p)), 'AC11.4: routing có positive "Áp clean architecture …"');
   }
+
+  // backend-testing, backend-code-review, backend-api-contract, backend-refactor: trỏ đúng file cross-cutting ở đúng mục, review-dimensions thêm ba hạng mục soát SAU Trục 2 cũ
+  // (config qua *Properties/Settings, exception mang key, util tĩnh ở shared; claim công cụ khớp rule thật), review-output-template dùng tên kiểu mới,
+  // lệnh pytest của backend-testing khớp marker của test-layout, description cả bốn skill không đổi (routing đang đúng ngưỡng).
+  {
+    const { createHash } = await import('node:crypto');
+    const sha1 = (s) => createHash('sha1').update(s).digest('hex');
+    const flat = (s) => s.replace(/\s*\n\s*/g, ' ');
+    const SK = ['plugins', 'backend', 'skills'];
+    const CCDIR = [...ARCH, 'cross-cutting'];
+    const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]));
+    const OLD_NAME = /hexagonal-clean-cqrs|Hexagonal\/Clean|Hexagonal ?\+ ?Clean|Hexagonal-Clean|Clean ?\+ ?CQRS/;
+    const DESC_SHA = { 'backend-testing': '83377359f1924525103974f0dcbfe19f86991b65', 'backend-code-review': 'f5353b6514e6d8b18b9d3b24f1e495ab0e965ff8',
+      'backend-api-contract': 'bf4aa22f87aacf726190053085eeba5344caff81', 'backend-refactor': '85f3c6915f0ef0a46228dc5d50c1065b28072199' };
+
+    for (const [skill, want] of Object.entries(DESC_SHA)) {
+      const line = read(...SK, skill, 'SKILL.md').split('\n').find((l) => l.startsWith('description: ')) ?? '';
+      ok(line !== '' && sha1(JSON.parse(line.slice('description: '.length))) === want, `AC11.4: description của ${skill} không đổi (routing-score đang đúng ngưỡng)`);
+      const olds = walk(path.join(REPO_ROOT, ...SK, skill)).filter((f) => f.endsWith('.md') && OLD_NAME.test(fs.readFileSync(f, 'utf8')));
+      ok(olds.length === 0, `AC10.3: ${skill} không còn tên cũ hexagonal-clean-cqrs, Hexagonal/Clean hay Clean + CQRS (còn: ${olds.map((f) => path.relative(REPO_ROOT, f)).join(', ') || 'không'})`);
+    }
+
+    // Mỗi file trỏ file chủ đề bằng link đủ đường dẫn, đặt đúng mục; không file nào trỏ file cross-cutting không có thật.
+    const STEP = { 'backend-testing/SKILL.md': ['2.', 'AC6.3', ['test-layout']], 'backend-api-contract/SKILL.md': ['2.', 'AC11.2', ['feign-contract']], 'backend-refactor/SKILL.md': ['2.', 'AC11.2', ['shared-module']] };
+    for (const [rel, [step, ac, files]] of Object.entries(STEP)) {
+      const text = read(...SK, ...rel.split('/'));
+      const sec = section(text, step);
+      for (const f of files) ok(sec.includes(`](architecture/cross-cutting/${f}.md)`) && exists(...CCDIR, `${f}.md`), `${ac}: ${rel} bước ${step} trỏ [${f}.md](architecture/cross-cutting/${f}.md), file có thật`);
+    }
+    for (const rel of ['backend-testing/SKILL.md', 'backend-api-contract/SKILL.md', 'backend-refactor/SKILL.md', 'backend-code-review/references/review-output-template.md', 'backend-code-review/references/review-dimensions.md']) {
+      const text = read(...SK, ...rel.split('/'));
+      const dead = [...text.matchAll(/cross-cutting\/([\w-]+\.md)/g)].map((m) => m[1]).filter((f) => !exists(...CCDIR, f));
+      ok(dead.length === 0 && /cross-cutting\//.test(text), `AC11.2: ${rel} trỏ cross-cutting/ và chỉ trỏ file có thật (chết: ${dead.join(', ') || 'không'})`);
+      ok(!/\bTask \d|chuẩn hoá template|docs\/requests\/\d/.test(text), `AC11.2: ${rel} không nêu số task hay thư mục request`);
+    }
+
+    // backend-testing: lệnh pytest khớp marker và --strict-markers của test-layout (không bỏ lệnh cũ `-m "not integration"`).
+    const bt = read(...SK, 'backend-testing', 'SKILL.md');
+    const bt0 = flat(section(bt, '0.'));
+    const tlPy = block(read(...CCDIR, 'test-layout.md').split(/^## Python$/m)[1] ?? '', 'P-PYTEST');
+    const markers = [...tlPy.matchAll(/^\s*"(\w+):/gm)].map((m) => m[1]);
+    ok(markers.join() === 'unit,integration' && /addopts = "[^"]*--strict-markers/.test(tlPy), 'AC6.3: test-layout khai marker unit, integration và --strict-markers (nguồn để so với backend-testing)');
+    const link = '[test-layout.md](architecture/cross-cutting/test-layout.md)';
+    const at = bt0.indexOf(link);
+    const near = at < 0 ? '' : bt0.slice(at, at + 400);
+    ok(markers.every((m) => near.includes(`pytest -m ${m}`)) && near.includes('--strict-markers') && /Python → `pyproject\.toml`[^;]*; lệnh `pytest -m "not integration"` \(unit, không Docker\)/.test(bt0),
+      'AC6.3: backend-testing bước 0 nêu pytest -m unit / -m integration và --strict-markers ngay sau link test-layout.md, giữ lệnh cũ -m "not integration"');
+
+    // backend-api-contract: bước 2 nói hai cách gọi client và nhãn module Feign (tuỳ chọn, chỉ Java/Spring, không dựng ở skill này); bước 3 gắn [Inference] cho semver client.
+    const ac = read(...SK, 'backend-api-contract', 'SKILL.md');
+    const ac2 = flat(section(ac, '2.'));
+    const feignAt = ac2.indexOf('](architecture/cross-cutting/feign-contract.md)');
+    const feignNear = feignAt < 0 ? '' : ac2.slice(Math.max(0, feignAt - 700), feignAt + 300);
+    ok(['HttpServiceProxyFactory', '@HttpExchange', '`<bc>-feign-client`', 'tuỳ chọn', 'chỉ Java/Spring', 'mục 6.2 bước 3', 'N4'].every((s) => feignNear.includes(s)),
+      'AC11.2: backend-api-contract bước 2 nêu hai cách gọi (HttpServiceProxyFactory trên @HttpExchange, module <bc>-feign-client), module tuỳ chọn, chỉ Java/Spring, ARD mục 6.2 bước 3, nhãn N4');
+    ok(/`<bc>-api-contract` không kéo Feign|api-contract.{0,40}không kéo Feign/.test(ac2), 'AC11.2: backend-api-contract nói api-contract không kéo Feign');
+    ok(/\[Inference\].{0,200}MAJOR của contract kéo theo MAJOR của client/.test(flat(section(ac, '3.'))) && section(ac, '3.').includes('](architecture/cross-cutting/feign-contract.md)'),
+      'AC11.2: backend-api-contract bước 3 gắn [Inference] cho "MAJOR của contract kéo theo MAJOR của client" và trỏ feign-contract.md');
+
+    // backend-refactor: gom về shared theo shared-module.md; module shared mới là nhãn N4, không tự tạo.
+    const rf2 = flat(section(read(...SK, 'backend-refactor', 'SKILL.md'), '2.'));
+    ok(/gom về shared\/util \*\*đúng tầng\*\*/.test(rf2) && /nhãn N4/.test(rf2) && /không tự tạo/.test(rf2) && /không nghiệp vụ|không chứa nghiệp vụ/.test(rf2), 'AC11.2: backend-refactor bước 2 giữ "gom về shared/util đúng tầng", nêu shared không nghiệp vụ và module mới là nhãn N4 không tự tạo');
+
+    // review-output-template: tên kiểu mới ở dòng Stack + kiến trúc; mục 1 nêu quy ước cắt ngang đã soát và trỏ README của cross-cutting.
+    const tmpl = read(...SK, 'backend-code-review', 'references', 'review-output-template.md');
+    ok(/\*\*Stack \+ kiến trúc:\*\*[^\n]*<onion-ddd \/ hexagonal-ddd \/ hexagonal-cqrs \/ clean \/ layered>/.test(tmpl) && !OLD_NAME.test(tmpl), 'AC10.3: review-output-template dòng Stack + kiến trúc dùng onion-ddd / hexagonal-ddd / hexagonal-cqrs / clean / layered, không còn tên cũ');
+    const t1 = flat(section(tmpl, '1. Phạm vi'));
+    ok(t1.includes('](../architecture/cross-cutting/README.md)') && ['`*Properties`', '`KeyedException`', '`shared`'].every((s) => t1.includes(s)), 'AC11.2: review-output-template mục 1 trỏ cross-cutting/README.md và nêu ba hạng mục đã soát (*Properties, KeyedException, shared)');
+
+    // review-dimensions: nguyên văn Trục 2 cũ (hash đoạn từ tiêu đề tới hết ghi chú layered, đo trên bản trước request), ba hạng mục mới chỉ nằm phía sau.
+    const dim = read(...SK, 'backend-code-review', 'references', 'review-dimensions.md');
+    const from = dim.indexOf('## Trục 2 — ');
+    const to = dim.indexOf('\n\n## Trục 3');
+    const OLD_LEN = 2689;
+    const t2 = from >= 0 && to > from ? dim.slice(from, to) : '';
+    ok(t2.length > OLD_LEN && sha1(t2.slice(0, OLD_LEN)) === 'f00022c5beff8ad79157cbc3afde3ad6b1d350ea', 'AC11.2: review-dimensions giữ nguyên văn mọi dòng Trục 2 cũ; hạng mục mới chỉ thêm phía sau (hash 2689 ký tự đầu của mục)');
+    const added = t2.slice(OLD_LEN);
+    const bullets = added.split(/\n(?=- \*\*)/).slice(1).map(flat);
+    const pick = (title) => bullets.find((b) => b.startsWith(`- **${title}`)) ?? '';
+    const cfgB = pick('Cấu hình chỉ qua `*Properties`/`Settings`');
+    const excB = pick('Exception nghiệp vụ mang key');
+    const sharedB = pick('Util tĩnh dùng chung ở `shared`');
+    ok(bullets.length === 3 && cfgB !== '' && excB !== '' && sharedB !== '', `AC11.2: review-dimensions thêm đúng ba hạng mục sau Trục 2 cũ: config qua *Properties/Settings, exception mang key, util tĩnh ở shared (đếm được ${bullets.length})`);
+    const lead = flat(added.split(/\n(?=- \*\*)/)[0]);
+    ok(lead.includes('](../architecture/cross-cutting/README.md)') && /onion-ddd, hexagonal-ddd, hexagonal-cqrs, clean/.test(lead) && /layered/.test(lead),
+      'AC11.2: lời dẫn ba hạng mục trỏ cross-cutting/README.md, nêu áp cho bốn kiến trúc và layered đối chiếu convention');
+
+    // Mỗi rule nằm đúng một hạng mục và có thật trong file nguồn; hạng mục nào không có công cụ ép thì ghi "kiểm bằng review".
+    const javaRules = read('plugins', 'backend', 'templates', 'structure', 'rules', 'java-spring', 'CrossCuttingArchitectureTest.java');
+    const RULE = [[cfgB, ['valueChiTrongGoiConfig', 'environmentChiTrongGoiConfig', 'getenvChiTrongGoiConfig']], [excB, ['exceptionPhaiCoKey']], [sharedB, ['sharedDocLap', 'utilTinhFinalPrivateCtor']]];
+    for (const [b, names] of RULE) {
+      for (const n of names) {
+        ok(javaRules.includes(`static final ArchRule ${n} =`) && b.includes(`\`${n}\``) && RULE.filter(([o]) => o !== b).every(([o]) => !o.includes(n)), `AC11.2: rule ${n} có thật trong CrossCuttingArchitectureTest.java và chỉ được nêu ở đúng hạng mục của nó`);
+      }
+      ok(/kiểm bằng review/.test(b), 'AC11.2: hạng mục nêu phần không có công cụ ép là "kiểm bằng review"');
+    }
+    const pyContracts = ['onion', 'hexagonal', 'cqrs', 'clean'].map((k) => read('plugins', 'backend', 'templates', 'structure', 'rules', 'python', `${k}.importlinter`));
+    for (const [b, c] of [[cfgB, 'config-chi-o-config'], [sharedB, 'shared-doc-lap']]) {
+      ok(b.includes(`\`${c}\``) && pyContracts.every((il) => il.includes(`[importlinter:contract:${c}]`)), `AC11.2: contract Python ${c} được nêu ở đúng hạng mục và có trong cả bốn file .importlinter`);
+    }
+    ok(cfgB.includes('](../architecture/cross-cutting/configuration.md)') && ['`@Value`', '`Environment`', '`System.getenv`', '`os.environ`', '`pydantic_settings`'].every((s) => cfgB.includes(s)), 'AC11.2: hạng mục config trỏ configuration.md và nêu @Value, Environment, System.getenv, os.environ, pydantic_settings');
+    ok(/`os\.environ`.{0,80}import-linter không bắt.{0,120}\[Inference\]/.test(cfgB) && /`@Value` trên tham số constructor.{0,80}kiểm bằng review/.test(cfgB), 'AC11.2: hạng mục config nói import-linter không bắt os.environ (gắn [Inference]) và @Value trên tham số constructor không bị rule bắt, kiểm bằng review');
+    ok(excB.includes('](../architecture/cross-cutting/exceptions-i18n.md)') && ['`KeyedException`', '`DomainError`', '`ApiExceptionHandler`', '`MessageSource`', '`vi`', '`en`'].every((s) => excB.includes(s)), 'AC11.2: hạng mục exception trỏ exceptions-i18n.md và nêu KeyedException, DomainError, ApiExceptionHandler, MessageSource, bundle vi/en');
+    ok(/`exceptionPhaiCoKey`.{0,200}không bắt.{0,120}`extends Exception`/.test(excB) && /Python.{0,80}không có contract/.test(excB), 'AC11.2: hạng mục exception nói exceptionPhaiCoKey không bắt exception kiểm tra (extends Exception) và Python không có contract');
+    ok(sharedB.includes('](../architecture/cross-cutting/shared-module.md)') && ['`final`', '`private`', '`Utils`', '`Constants`'].every((s) => sharedB.includes(s)), 'AC11.2: hạng mục util tĩnh trỏ shared-module.md và nêu final, constructor private, Utils/Constants');
+    ok(/`sharedDocLap` bắt `shared` import/.test(sharedB) && /`utilTinhFinalPrivateCtor` bắt/.test(sharedB) && /Không rule nào bắt:.{0,200}kiểm bằng review/.test(sharedB), 'AC11.2: hạng mục util tĩnh nói sharedDocLap bắt shared import tầng BC/Spring/JPA, utilTinhFinalPrivateCtor bắt theo tên, phần còn lại không rule nào bắt');
+    ok(/\[Unverified\]/.test(added) && /project thật/.test(added), 'AC11.2: ba hạng mục gắn [Unverified] cho việc rule chưa chạy trên project thật');
+  }
 }
