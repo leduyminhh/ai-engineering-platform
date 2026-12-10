@@ -1053,6 +1053,16 @@ export default async function run({ ok, ctx }) {
         return !(l && exists(...ARCH, 'cross-cutting', `${f}.md`) && l.replace(/\]\([^)]*\)/, '').length > 60);
       });
       ok(badToc.length === 0, `AC2.1: mục lục có một dòng cho mỗi file cross-cutting, link tồn tại, có câu nói file chốt điều gì (lệch: ${badToc.join(', ') || 'không'})`);
+      // Quyết định đã chốt: bundle i18n không nằm ở bootstrap (Java).
+      const TREE_KEY = { 'onion-ddd': 'ONION', 'hexagonal-ddd': 'HEXAGONAL', 'hexagonal-cqrs': 'CQRS', clean: 'CLEAN' };
+      const bootI18n = Object.keys(TREE_KEY).filter((k) => {
+        const tl = block(read(...ARCH, `java-${k}.template.md`), `${TREE_KEY[k]}-TREE`).split('\n');
+        const i = tl.findIndex((l) => /^[├└]── billing-bootstrap\//.test(l));
+        if (i < 0) return true;
+        const j = tl.findIndex((l, n) => n > i && /^[├└]── /.test(l));
+        return tl.slice(i, j < 0 ? tl.length : j).some((l) => /i18n/.test(l));
+      });
+      ok(bootI18n.length === 0, `AC8.1: cây Java không đặt bundle i18n ở billing-bootstrap (lệch: ${bootI18n.join(', ') || 'không'})`);
       const dead = [...readme.matchAll(/\]\(([^)#\s]+)(?:#[^)]*)?\)/g)].map((m) => m[1]).filter((l) => !/^https?:/.test(l) && !exists(...ARCH, 'cross-cutting', l));
       ok(dead.length === 0, `AC2.1: README không có link tương đối chết (${dead.join(', ') || 'không'})`);
       ok(!/docs\/requests|Task \d|chuẩn hoá template/.test(readme) && readme.trimEnd().split('\n').length <= 150, 'AC2.1: README không nêu request hay số task và không quá 150 dòng');

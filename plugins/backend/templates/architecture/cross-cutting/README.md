@@ -1,6 +1,6 @@
 # Cross-cutting
 
-Bảy file trong thư mục này chốt những việc cắt ngang bốn kiến trúc: mỗi file một chủ đề, dùng chung cho `onion-ddd`, `hexagonal-ddd`, `hexagonal-cqrs` và `clean`. Chọn kiến trúc thì đọc template của nó trước; template trỏ về đây ở mục "Quy ước chung áp vào cây này".
+Bảy file trong thư mục này chốt những việc cắt ngang bốn kiến trúc: mỗi file một chủ đề, dùng chung cho `onion-ddd`, `hexagonal-ddd`, `hexagonal-cqrs` và `clean`, riêng `lombok.md` và `feign-contract.md` chỉ áp cho Java. Chọn kiến trúc thì đọc template của nó trước; template trỏ tới từng file ở mục "Quy ước chung áp vào cây này".
 
 ## Mục lục
 
@@ -14,7 +14,7 @@ Bảy file trong thư mục này chốt những việc cắt ngang bốn kiến 
 
 ## Loại file → thư mục
 
-Bảng cho biết mỗi loại file nằm ở đâu trong cây của từng template. Đường dẫn tính từ gói gốc (Java: `com/acme/billing/` trong `src/main/java` của module; Python: `src/billing/`). `billing` và `invoice` là tên minh hoạ; `<aggregate>` là thư mục của aggregate. Đường dẫn `i18n` ghi đủ module vì thư mục này nằm trong resources. Ô `—` nghĩa là cây đó không có loại file này. Đọc lại bảng khi sửa một cây template: hai bên phải khớp.
+Bảng cho biết mỗi loại file nằm ở đâu trong cây của từng template. Đường dẫn tính từ gói gốc (Java: `com/acme/billing/` trong `src/main/java` của module; Python: `src/billing/`). `billing` và `invoice` là tên minh hoạ; `<aggregate>` là thư mục của aggregate. Đường dẫn `i18n` ghi đủ module vì thư mục này nằm trong resources. Ô `—` nghĩa là cây đó không có loại file này. Phía đọc của CQRS không có mapper và không có response DTO riêng ở web: `InvoiceView` nằm ở `application/query` (Python) hoặc `contract/dto` (Java). Bảng chỉ xét cây `src/main`; cây test nằm ở [test-layout.md](test-layout.md). Đọc lại bảng khi sửa một cây template: hai bên phải khớp.
 
 <!-- block:FILE-PLACEMENT -->
 | Loại file | onion-ddd · Java | onion-ddd · Python | hexagonal-ddd · Java | hexagonal-ddd · Python | hexagonal-cqrs · Java | hexagonal-cqrs · Python | clean · Java | clean · Python |
