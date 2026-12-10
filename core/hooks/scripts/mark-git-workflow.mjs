@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // PreToolUse (Skill) và UserPromptExpansion: ghi dấu "phiên/subagent đã gọi skill git-workflow" để guard-bash mở cổng commit.
-import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, statSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import os from 'node:os';
@@ -12,7 +12,8 @@ const SKILL = /^(?:[^:]+:)?git-workflow$/;
 // Dấu nằm ngoài cây làm việc; băm id để tên file không lộ giá trị thô.
 export const markDir = (sessionId) => path.join(os.tmpdir(), 'aip-git-workflow', sha256(sessionId));
 export const markFile = (sessionId, agentId) => path.join(markDir(sessionId), agentId ? sha256(agentId) : 'main');
-export const hasMark = (sessionId, agentId) => existsSync(markFile(sessionId, agentId));
+// Chỉ ENOENT nghĩa là "chưa có dấu"; lỗi I/O khác ném ra để guard-bash fail-open.
+export const hasMark = (sessionId, agentId) => statSync(markFile(sessionId, agentId), { throwIfNoEntry: false }) !== undefined;
 
 function main() {
   let input;

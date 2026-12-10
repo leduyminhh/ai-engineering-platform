@@ -90,7 +90,8 @@ export default async function run({ ok, ctx }) {
 
       ok(gated(dec(`git -C ${proj} commit -F m.txt`, { sid: s3 })) && gated(dec(`cd ${proj} && git commit -F m.txt`, { sid: s3 })),
         'AC1.4: git -C <dir> commit và cd <dir> && git commit → deny');
-      ok(gated(dec('git commit -F m.txt', { sid: s3, tool: 'PowerShell' })), 'AC1.4: tool PowerShell → deny');
+      ok(['git commit -F m.txt', `git -C ${proj} commit -F m.txt`, `Set-Location ${proj}; git commit -F m.txt`].every((c) => gated(dec(c, { sid: s3, tool: 'PowerShell' }))),
+        'AC1.4: tool PowerShell (commit, git -C, Set-Location; commit) → deny');
 
       ok(['echo "git commit -m x"', 'git status', 'git commit-tree abc123', 'git rebase main', 'git am patch.mbox'].every((c) => !gated(dec(c, { sid: s3 }))),
         'AC1.5: chuỗi trong nháy, status, commit-tree, rebase, am → cổng không chặn');
@@ -104,6 +105,20 @@ export default async function run({ ok, ctx }) {
       ok(dec('git commit -F m.txt', { sid: s3, opts: boom }) === null, 'AC1.7: lỗi đọc dấu → cổng không chặn');
       ok(dec('git commit -m "feat: x" -m "Co-Authored-By: a <b@c>"', { sid: s3, opts: boom })?.reason?.includes('Co-Authored-By'),
         'AC6.2: cổng ném lỗi → các kiểm khác vẫn chạy (Co-Authored-By deny)');
+
+      // FS thật: FILE đúng chỗ markDir → stat ENOTDIR (POSIX); Windows trả ENOENT nên không tạo được lỗi I/O thật.
+      if (process.platform === 'win32') {
+        ok(true, 'AC1.7: bỏ qua ca FS thật trên Windows (đi xuyên file cho ENOENT, ACL deny không làm stat lỗi); ca seam hasMark ở trên vẫn chạy');
+      } else {
+        const sIo = newSid(); const blocker = mark.markDir(sIo);
+        fs.mkdirSync(path.dirname(blocker), { recursive: true });
+        fs.writeFileSync(blocker, '');
+        try {
+          const hook = markHook(skillCall(sIo, 'core:git-workflow'));
+          ok(dec('git commit -F m.txt', { sid: sIo }) === null, 'AC1.7: thư mục dấu là file thường (lỗi I/O thật) → cổng không chặn');
+          ok(hook.code === 0 && hook.err === '', 'AC3.3: thư mục dấu không ghi được → hook exit 0, stderr rỗng');
+        } finally { fs.rmSync(blocker, { force: true }); }
+      }
 
       const s4 = newSid(); writeMark(s4);
       ok(gated(dec('git commit -F m.txt', { sid: s4, agent: 'A' })), 'AC2.1: dấu main không mở cổng cho subagent A');
