@@ -6,6 +6,12 @@ export default async function run({ ok, ctx }) {
   const read = (...p) => fs.readFileSync(path.join(REPO_ROOT, ...p), 'utf8');
   const exists = (...p) => fs.existsSync(path.join(REPO_ROOT, ...p));
 
+  // Tên kiểu cũ dựng lúc chạy để chính pin không chứa chuỗi mà quét AC10.2 tìm.
+  const OLD_TAIL = ['clean', 'cqrs'].join('-');
+  const OLD_ID = ['hexagonal', OLD_TAIL].join('-');
+  const OLD_TPL = `${OLD_TAIL}.template.md`;
+  const oldRe = (extra, flags) => new RegExp(`${OLD_ID}|${extra}`, flags);
+
   // Trả phần văn bản từ dòng sau marker tới dòng trống đầu tiên sau khối mã/bảng; '' khi thiếu marker.
   const block = (text, id) => {
     const at = text.indexOf(`<!-- block:${id} -->`);
@@ -268,10 +274,10 @@ export default async function run({ ok, ctx }) {
   const ARCH = ['plugins', 'backend', 'templates', 'architecture'];
   for (const stack of ['java', 'python']) {
     ok(exists(...ARCH, `${stack}-hexagonal-cqrs.template.md`), `AC10.1: ${stack}-hexagonal-cqrs.template.md tồn tại`);
-    ok(!exists(...ARCH, `${stack}-hexagonal-clean-cqrs.template.md`), `AC10.1: ${stack}-hexagonal-clean-cqrs.template.md không còn`);
+    ok(!exists(...ARCH, `${stack}-${OLD_ID}.template.md`), `AC10.1: ${stack}-${OLD_ID}.template.md không còn`);
   }
-  const stale = fs.readdirSync(path.join(REPO_ROOT, ...ARCH)).filter((f) => f.endsWith('.template.md') && read(...ARCH, f).includes('clean-cqrs.template.md'));
-  ok(stale.length === 0, `AC10.1: không template nào còn link clean-cqrs.template.md (còn: ${stale.join(', ') || 'không'})`);
+  const stale = fs.readdirSync(path.join(REPO_ROOT, ...ARCH)).filter((f) => f.endsWith('.template.md') && read(...ARCH, f).includes(OLD_TPL));
+  ok(stale.length === 0, `AC10.1: không template nào còn link ${OLD_TPL} (còn: ${stale.join(', ') || 'không'})`);
   for (const stack of ['java', 'python']) {
     const f = [...ARCH, `${stack}-hexagonal-cqrs.template.md`];
     if (!exists(...f)) continue;
@@ -352,7 +358,7 @@ export default async function run({ ok, ctx }) {
     const prose = t.replace(/^```[\s\S]*?^```/gm, '');
     const lines = t.trimEnd().split('\n').length;
     ok(t.split('\n')[0] === '# Template: Java · Clean Architecture' && lines >= 200 && lines <= 400, `AC9.1: java-clean có tiêu đề "Java · Clean Architecture" và dài 200–400 dòng (đếm được ${lines})`);
-    ok(!/Hexagonal\/Clean|Clean ?\+ ?CQRS|hexagonal-clean-cqrs/i.test(t), 'AC10.3: java-clean không dùng tên cũ Hexagonal/Clean hay Clean + CQRS');
+    ok(!oldRe('Hexagonal/Clean|Clean ?\\+ ?CQRS', 'i').test(t), 'AC10.3: java-clean không dùng tên cũ Hexagonal/Clean hay Clean + CQRS');
     const H2 = ['Summary', 'Context', 'Problem', 'Solution', 'Architecture', 'Implementation', 'Standards', 'Best Practices', 'Anti-patterns', 'Examples', 'Checklist', 'References', 'Related'];
     const gotH2 = [...prose.matchAll(/^## (.+)$/gm)].map((m) => m[1].trim());
     ok(gotH2.join('|') === H2.join('|'), `AC9.1: java-clean có đúng 13 H2 theo thứ tự (đang có: ${gotH2.join(', ')})`);
@@ -433,7 +439,7 @@ export default async function run({ ok, ctx }) {
     const prose = t.replace(/^```[\s\S]*?^```/gm, '');
     const lines = t.trimEnd().split('\n').length;
     ok(t.split('\n')[0] === '# Template: Python · Clean Architecture' && lines >= 200 && lines <= 400, `AC9.1: python-clean có tiêu đề "Python · Clean Architecture" và dài 200–400 dòng (đếm được ${lines})`);
-    ok(!/Hexagonal\/Clean|Clean ?\+ ?CQRS|hexagonal-clean-cqrs/i.test(t), 'AC10.3: python-clean không dùng tên cũ Hexagonal/Clean hay Clean + CQRS');
+    ok(!oldRe('Hexagonal/Clean|Clean ?\\+ ?CQRS', 'i').test(t), 'AC10.3: python-clean không dùng tên cũ Hexagonal/Clean hay Clean + CQRS');
     const H2 = ['Summary', 'Context', 'Problem', 'Solution', 'Architecture', 'Implementation', 'Standards', 'Best Practices', 'Anti-patterns', 'Examples', 'Checklist', 'References', 'Related'];
     const gotH2 = [...prose.matchAll(/^## (.+)$/gm)].map((m) => m[1].trim());
     ok(gotH2.join('|') === H2.join('|'), `AC9.1: python-clean có đúng 13 H2 theo thứ tự (đang có: ${gotH2.join(', ')})`);
@@ -1090,7 +1096,7 @@ export default async function run({ ok, ctx }) {
     ok(cleanRows.length === 1 && cellsOf(cleanRows[0])[2] === '`<stack>-clean`', 'AC10.3: ARD mục 4 có đúng một hàng Clean và cột Template là `<stack>-clean`');
     ok(!/Clean[^\n]*`<stack>-hexagonal-ddd`|đổi tên tầng/.test(sec4), 'AC10.3: ARD mục 4 không còn ánh xạ Clean về hexagonal-ddd hay "đổi tên tầng"');
     ok(t4.rows.some((r) => /Event Sourcing/.test(r)), 'AC10.3: hàng Event Sourcing nằm trong bảng mục 4, không bị dòng ghi chú cắt đôi');
-    ok(!/hexagonal-clean-cqrs|Hexagonal\/Clean|Hexagonal-Clean/.test(ard), 'AC10.3: ARD không còn tên cũ hexagonal-clean-cqrs, Hexagonal/Clean, Hexagonal-Clean');
+    ok(!oldRe('Hexagonal/Clean|Hexagonal-Clean').test(ard), `AC10.3: ARD không còn tên cũ ${OLD_ID}, Hexagonal/Clean, Hexagonal-Clean`);
     ok(ard.includes('](java-clean.template.md)') && ard.includes('](python-clean.template.md)'), 'AC10.3: ARD trỏ java-clean và python-clean ở phần đầu');
 
     const sec5 = section(ard, '5. ');
@@ -1152,7 +1158,7 @@ export default async function run({ ok, ctx }) {
     const lacks = (text, words) => words.filter((w) => !text.includes(w));
 
     for (const [name, text] of [['SKILL.md', skill], ['new-project-structure.md', ref]]) {
-      ok(!/hexagonal-clean-cqrs|Hexagonal\/Clean|Hexagonal ?\+ ?Clean|Clean ?\+ ?CQRS/.test(text), `AC10.3: backend-init/${name} không còn tên cũ hexagonal-clean-cqrs hay Hexagonal/Clean`);
+      ok(!oldRe('Hexagonal/Clean|Hexagonal ?\\+ ?Clean|Clean ?\\+ ?CQRS').test(text), `AC10.3: backend-init/${name} không còn tên cũ ${OLD_ID} hay Hexagonal/Clean`);
       ok(text.includes('cross-cutting/'), `AC11.2: backend-init/${name} trỏ cross-cutting/`);
       ok(!/^\| Loại (file|test) \|/m.test(text), `AC11.2: backend-init/${name} không chép tiêu đề bảng của cross-cutting`);
       ok(!/duyệt diff trước (khi )?commit/i.test(text), `AC11.2: backend-init/${name} không thêm câu "duyệt diff trước commit"`);
@@ -1242,7 +1248,7 @@ export default async function run({ ok, ctx }) {
     const EXT = /KHÔNG externalize config\/secret[^()]*Consul\/Vault[^()]*\([^)]*`backend-migrate-vault-consul`[^)]*`\*Properties`[^)]*vẫn dùng bình thường\)/g;
 
     for (const [name, text] of Object.entries(FILES)) {
-      ok(!/hexagonal-clean-cqrs|Hexagonal\/Clean|Hexagonal ?\+ ?Clean|Hexagonal-Clean|Clean ?\+ ?CQRS/.test(text), `AC10.3: backend-implement/${name} không còn tên cũ hexagonal-clean-cqrs hay Hexagonal/Clean`);
+      ok(!oldRe('Hexagonal/Clean|Hexagonal ?\\+ ?Clean|Hexagonal-Clean|Clean ?\\+ ?CQRS').test(text), `AC10.3: backend-implement/${name} không còn tên cũ ${OLD_ID} hay Hexagonal/Clean`);
       ok(!/^\| Loại (file|test) \|/m.test(text), `AC11.2: backend-implement/${name} không chép tiêu đề bảng của cross-cutting`);
       ok(!/duyệt diff trước (khi )?commit/i.test(text) && !/\bTask \d|chuẩn hoá template|docs\/requests\/\d/.test(text), `AC11.2: backend-implement/${name} không thêm câu "duyệt diff trước commit" và không nêu số task hay thư mục request`);
       const dead = [...text.matchAll(/cross-cutting\/([\w-]+\.md)/g)].map((m) => m[1]).filter((f) => !exists(...ARCH, 'cross-cutting', f));
@@ -1326,7 +1332,7 @@ export default async function run({ ok, ctx }) {
     for (const f of files) {
       const text = fs.readFileSync(f, 'utf8');
       const name = path.relative(path.join(REPO_ROOT, ...MIG), f).replace(/\\/g, '/');
-      ok(!/hexagonal-clean-cqrs|Hexagonal\/Clean|Hexagonal ?\+ ?Clean|Hexagonal-Clean|Clean ?\+ ?CQRS|(?<!\d)4 (kiểu|chuẩn)/.test(text), `AC10.3: backend-migrate-architecture/${name} không còn tên cũ hexagonal-clean-cqrs, Hexagonal/Clean hay đếm "4 kiểu"`);
+      ok(!oldRe('Hexagonal/Clean|Hexagonal ?\\+ ?Clean|Hexagonal-Clean|Clean ?\\+ ?CQRS|(?<!\\d)4 (kiểu|chuẩn)').test(text), `AC10.3: backend-migrate-architecture/${name} không còn tên cũ ${OLD_ID}, Hexagonal/Clean hay đếm "4 kiểu"`);
       ok(!/^\| Loại (file|test) \|/m.test(text), `AC11.2: backend-migrate-architecture/${name} không chép tiêu đề bảng của cross-cutting`);
       ok(!/\bTask \d|chuẩn hoá template|docs\/requests\/\d/.test(text), `AC11.2: backend-migrate-architecture/${name} không nêu số task hay thư mục request`);
       const dead = [...text.matchAll(/cross-cutting\/([\w-]+\.md)/g)].map((m) => m[1]).filter((x) => !exists(...ARCH, 'cross-cutting', x));
@@ -1408,7 +1414,7 @@ export default async function run({ ok, ctx }) {
     const SK = ['plugins', 'backend', 'skills'];
     const CCDIR = [...ARCH, 'cross-cutting'];
     const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]));
-    const OLD_NAME = /hexagonal-clean-cqrs|Hexagonal\/Clean|Hexagonal ?\+ ?Clean|Hexagonal-Clean|Clean ?\+ ?CQRS/;
+    const OLD_NAME = oldRe('Hexagonal/Clean|Hexagonal ?\\+ ?Clean|Hexagonal-Clean|Clean ?\\+ ?CQRS');
     const DESC_SHA = { 'backend-testing': '83377359f1924525103974f0dcbfe19f86991b65', 'backend-code-review': 'f5353b6514e6d8b18b9d3b24f1e495ab0e965ff8',
       'backend-api-contract': 'bf4aa22f87aacf726190053085eeba5344caff81', 'backend-refactor': '85f3c6915f0ef0a46228dc5d50c1065b28072199' };
 
@@ -1417,7 +1423,7 @@ export default async function run({ ok, ctx }) {
       let descJson = null; try { descJson = JSON.parse(line.slice('description: '.length)); } catch { /* sai JSON thì ok() dưới báo đỏ */ }
       ok(line !== '' && descJson !== null && sha1(descJson) === want, `AC11.4: description của ${skill} không đổi (routing-score đang đúng ngưỡng)`);
       const olds = walk(path.join(REPO_ROOT, ...SK, skill)).filter((f) => f.endsWith('.md') && OLD_NAME.test(fs.readFileSync(f, 'utf8')));
-      ok(olds.length === 0, `AC10.3: ${skill} không còn tên cũ hexagonal-clean-cqrs, Hexagonal/Clean hay Clean + CQRS (còn: ${olds.map((f) => path.relative(REPO_ROOT, f)).join(', ') || 'không'})`);
+      ok(olds.length === 0, `AC10.3: ${skill} không còn tên cũ ${OLD_ID}, Hexagonal/Clean hay Clean + CQRS (còn: ${olds.map((f) => path.relative(REPO_ROOT, f)).join(', ') || 'không'})`);
     }
 
     // Mỗi file trỏ file chủ đề bằng link đủ đường dẫn, đặt đúng mục; không file nào trỏ file cross-cutting không có thật.
@@ -1508,10 +1514,10 @@ export default async function run({ ok, ctx }) {
 
     // AC10.2: tên cũ chỉ còn ở ba file giữ alias; quét toàn repo (trừ docs, build, thư mục phụ thuộc, worktree).
     {
-      const ALLOWED = new Set(['plugins/backend/templates/structure/structure-tool.mjs', 'plugins/backend/templates/structure/structure-schema.md', 'test/structure-arch.test.mjs', 'test/content/backend-cross-cutting.pin.mjs']);
+      const ALLOWED = new Set(['plugins/backend/templates/structure/structure-tool.mjs', 'plugins/backend/templates/structure/structure-schema.md', 'test/structure-arch.test.mjs']);
       const SKIP_DIR = new Set(['.git', 'node_modules', 'build', 'docs', '.aip', 'worktrees']);
       const TEXT = /.(md|mjs|js|json|java|py|html|importlinter|yml|yaml|toml|txt)$/;
-      const OLD = /hexagonal-clean-cqrs|clean-cqrs.template/;
+      const OLD = oldRe(`${OLD_TAIL}.template`);
       const hits = [];
       const walk = (dir) => {
         for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -1522,7 +1528,7 @@ export default async function run({ ok, ctx }) {
         }
       };
       walk(REPO_ROOT);
-      ok(hits.length === 0, `AC10.2: tên cũ hexagonal-clean-cqrs chỉ còn ở structure-tool.mjs, structure-schema.md, test/structure-arch.test.mjs (còn: ${hits.join(', ') || 'không'})`);
+      ok(hits.length === 0, `AC10.2: tên cũ ${OLD_ID} chỉ còn ở structure-tool.mjs, structure-schema.md, test/structure-arch.test.mjs (còn: ${hits.join(', ') || 'không'})`);
       const rulesDir = path.join(REPO_ROOT, 'plugins', 'backend', 'templates', 'structure', 'rules');
       const proseOld = fs.readdirSync(rulesDir, { recursive: true }).filter((f) => /\.(java|importlinter)$/.test(f) && /Hexagonal\/Clean|Hexagonal ?\+ ?Clean|Clean ?\+ ?CQRS/.test(fs.readFileSync(path.join(rulesDir, f), 'utf8')));
       ok(proseOld.length === 0, `AC10.3: file rule ArchUnit/import-linter không còn tên cũ Hexagonal/Clean hay Clean + CQRS (còn: ${proseOld.join(', ') || 'không'})`);

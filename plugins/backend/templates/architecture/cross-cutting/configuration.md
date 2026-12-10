@@ -41,6 +41,8 @@ public record BillingProperties(
 
 `[Unverified]` Giá trị sai hay thiếu thì ứng dụng lỗi lúc khởi động, không chờ tới request đầu; chưa chạy.
 
+`[Unverified]` `toString()` do record sinh ra in cả giá trị `apiKey`: không log record cấu hình, hoặc bọc khoá bí mật bằng kiểu không in giá trị (chưa chạy).
+
 ### application.yml
 
 Mọi giá trị đổi theo môi trường đi qua `${ENV_NAME:mặc định}`. Khoá bí mật không có mặc định; `[Unverified]` để thiếu biến thì lỗi sớm (chưa chạy). Không đặt giá trị thật vào file.
@@ -92,6 +94,8 @@ class BillingSettings(BaseSettings):
     currency: str = "VND"
     api_key: str  # không mặc định: thiếu biến thì lỗi khi khởi động
 ```
+
+`[Unverified]` Khoá bí mật nên dùng `pydantic.SecretStr` thay cho `str` để `repr` không in giá trị; mã mẫu trên giữ `str` và chưa chạy bản `SecretStr`.
 
 Tên biến là `env_prefix` + tên field viết hoa (`BILLING_PAYMENT_TERM_DAYS`), nên `.env.example` ở trên dùng được nguyên cho Python.
 

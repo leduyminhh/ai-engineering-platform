@@ -38,6 +38,6 @@ Bảng cho biết mỗi loại file nằm ở đâu trong cây của từng temp
 | Lớp `*Properties` | `infrastructure/config/` | `infrastructure/config/settings.py` | `infrastructure/config/` | `infrastructure/config/settings.py` | `infrastructure/config/` | `infrastructure/config/settings.py` | `adapter/config/`<br>`framework/config/` | `adapter/config/payment_settings.py`<br>`framework/config/settings.py` |
 | Lớp cấu hình bean | `infrastructure/config/`<br>`bootstrap/config/` | `bootstrap/container.py` | `webapi/config/`<br>`bootstrap/config/` | `bootstrap/container.py` | `webapi/config/`<br>`bootstrap/config/` | `bootstrap/container.py` | `adapter/config/`<br>`framework/config/`<br>`bootstrap/config/` | `framework/app.py` |
 | Bundle message | `billing-infrastructure/src/main/resources/i18n/` | `infrastructure/inbound/web/i18n/` | `billing-web-api/src/main/resources/i18n/` | `infrastructure/inbound/web/i18n/` | `billing-web-api/src/main/resources/i18n/` | `infrastructure/inbound/web/i18n/` | `billing-adapter/src/main/resources/i18n/` | `adapter/web/i18n/` |
-| Util dùng chung | `shared/util/` | — | `shared/util/` | — | `shared/util/` | — | `shared/util/` | — |
+| Util dùng chung | `shared/util/` | `shared/` | `shared/util/` | `shared/` | `shared/util/` | `shared/` | `shared/util/` | `shared/` |
 
 Chỗ đặt của `*Properties` và bean cấu hình có thêm lý do ở [configuration.md](configuration.md); chỗ đặt bundle và exception ở [exceptions-i18n.md](exceptions-i18n.md).

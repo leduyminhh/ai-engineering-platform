@@ -1,6 +1,6 @@
 # Lombok
 
-Chỉ áp dụng khi project Java dùng Spring Boot: `lombok.version` lấy từ `spring-boot-starter-parent`, và các ví dụ dưới đây chạy trên Spring Boot 3.3.4 (Lombok 1.18.34 theo `research/spike-java.md`; `[Unverified]` bằng `dependency:tree`). Project không dùng Spring Boot thì bỏ qua file này.
+Chỉ áp dụng khi project Java dùng Spring Boot: `lombok.version` lấy từ `spring-boot-starter-parent`, và các ví dụ dưới đây chạy trên Spring Boot 3.3.4 (Lombok 1.18.34 theo spike Maven, không đi kèm plugin; `[Unverified]` bằng `dependency:tree`). Project không dùng Spring Boot thì bỏ qua file này.
 
 Rule ArchUnit ép hai điều cấm của bảng nằm ở `structure/rules/java-spring/CrossCuttingArchitectureTest.java`; file này không chép lại rule đó.
 
@@ -8,7 +8,7 @@ Rule ArchUnit ép hai điều cấm của bảng nằm ở `structure/rules/java
 
 ### Annotation theo tầng
 
-Annotation đánh dấu `(đã chạy)` có trong khung tuân thủ của spike (`research/spike-java/`, gói `com.example.billing`). Các annotation còn lại là `[Inference]`: kiến thức chung về Lombok, spike chưa biên dịch chúng.
+Annotation đánh dấu `(đã chạy)` có trong khung tuân thủ của spike Maven (không đi kèm plugin; gói `com.example.billing`). Các annotation còn lại là `[Inference]`: kiến thức chung về Lombok, spike chưa biên dịch chúng.
 
 <!-- block:LOMBOK-TABLE -->
 | Tầng | Cho phép | Cấm |
@@ -22,9 +22,11 @@ Annotation đánh dấu `(đã chạy)` có trong khung tuân thủ của spike 
 
 Dấu `—` nghĩa là chưa có rule riêng, không phải được phép tự do. Hai điều cấm có rule: `lombokDataSetterKhongODomain` (không có `set*` do Lombok sinh trong `..domain..`) và `lombokDataEqualsKhongOEntity` (entity JPA không có `equals`/`hashCode` do Lombok sinh). Lý do cấm ở entity là proxy lazy và trường đổi được của Hibernate làm hai hàm này sai `[Inference]`, chưa kiểm trong repo. Tầng lõi của Clean tên `entity` nhưng thuộc hàng `domain`; `CleanArchitectureTest` nhắc lại rule setter cho gói `..entity..`; rule `equals`/`hashCode` nhắm theo `@Entity` nên Clean dùng thẳng bản của `CrossCuttingArchitectureTest`.
 
+`[Inference]` Lớp Lombok có `@ToString` hoặc `@Data` mà chứa khoá bí mật thì thêm `@ToString.Exclude` trên trường đó để `toString()` không in giá trị.
+
 ### lombok.config
 
-Đặt ở gốc project. Rule ArchUnit nhận method do Lombok sinh qua `@lombok.Generated`, vì `@Data` và `@Setter` có retention SOURCE nên không còn trong bytecode. Giữ dòng `addLombokGeneratedAnnotation` để rule không phụ thuộc mặc định của Lombok: spike đã chạy rule không có dòng này với Lombok 1.18.34 và vẫn bắt đủ (`research/spike-java.md`, Spike B), còn bản Lombok khác là `[Unverified]`.
+Đặt ở gốc project. Rule ArchUnit nhận method do Lombok sinh qua `@lombok.Generated`, vì `@Data` và `@Setter` có retention SOURCE nên không còn trong bytecode. Giữ dòng `addLombokGeneratedAnnotation` để rule không phụ thuộc mặc định của Lombok: spike đã chạy rule không có dòng này với Lombok 1.18.34 và vẫn bắt đủ (spike Maven, không đi kèm plugin), còn bản Lombok khác là `[Unverified]`.
 
 <!-- block:LOMBOK-CONFIG -->
 ```properties

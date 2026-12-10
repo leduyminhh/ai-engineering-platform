@@ -6,7 +6,7 @@ Mã chỉ minh hoạ cơ chế, không phải skeleton đầy đủ. Tên `Invoi
 
 ## Java
 
-J1 và J2 đã biên dịch và chạy trong spike Maven (`research/spike-java/`, JDK 21, Spring Boot 3.3.4, MapStruct 1.5.5.Final): `MappingTest` 2 ca xanh, đọc cả hai chiều của J1 và một dòng `Object[]` của J2. Spike gọi mapper qua `Mappers.getMapper`; chưa chạy với bean Spring thật (`@Autowired`).
+J1 và J2 đã biên dịch và chạy trong spike Maven (không đi kèm plugin; JDK 21, Spring Boot 3.3.4, MapStruct 1.5.5.Final): `MappingTest` 2 ca xanh, đọc cả hai chiều của J1 và một dòng `Object[]` của J2. Spike gọi mapper qua `Mappers.getMapper`; chưa chạy với bean Spring thật (`@Autowired`).
 
 ### J1: interface MapStruct
 
@@ -65,4 +65,4 @@ def to_domain(row: InvoiceRow) -> Invoice:
     return Invoice(id=row.id, amount=row.amount)
 ```
 
-`[Unverified]` P1 chưa chạy: spike chưa có `py_compile` hay test Python nào (ghi `not_run` cho AC1.2 ở Task 31).
+`[Unverified]` P1 đã chạy dưới pytest trên khung tối thiểu, chưa chạy trên project thật.

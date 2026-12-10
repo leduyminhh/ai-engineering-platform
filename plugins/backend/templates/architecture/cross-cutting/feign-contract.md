@@ -1,8 +1,8 @@
 # Module Feign client
 
-`<bc>-feign-client` là module Maven tuỳ chọn, chỉ thêm khi BC publish API cho service khác gọi bằng Feign. Mặc định của project mới là không có. `backend-init` hiện chưa hỏi việc này.
+`<bc>-feign-client` là module Maven tuỳ chọn, chỉ thêm khi BC publish API cho service khác gọi bằng Feign. Mặc định của project mới là không có. `backend-init` hỏi việc này lúc khởi tạo project.
 
-Module này thuộc nhãn N4 của `ARD.md` mục 9: AI không tự tạo khi implement, cần người chốt. `[Inference]` Quyết định của request này: `backend-init` dựng module lúc khởi tạo project (ARD không nêu ngoại lệ này).
+Module này thuộc nhãn N4 của `ARD.md` mục 9: AI không tự tạo khi implement, cần người chốt; ngoại lệ là `backend-init` dựng module lúc khởi tạo project (ARD mục 9 đã nêu ngoại lệ này).
 
 Mã mẫu đã chạy trong spike Maven (JDK 21, target Java 17, Spring Boot 3.3.4, Spring Cloud 2023.0.3 qua BOM; spike nằm trong repo aip, không đi kèm plugin): `BillingFeignClientTest` 4 ca xanh trên server giả của JDK, không gọi mạng ngoài. Spike là một module Maven nên không ép được ranh giới giữa các module; mọi khẳng định về chiều phụ thuộc dưới đây là thiết kế, chưa có build nhiều module nào chạy. Cặp Spring Boot và Spring Cloud này `[Unverified]` theo bảng tương thích chính thức.
 
@@ -97,7 +97,7 @@ public class FeignErrorDecoder implements ErrorDecoder {
 
 `RemoteBillingException` kế thừa `RuntimeException` và mang key dạng chuỗi cùng tham số. Decoder không ném `KeyedException`: `KeyedException` nằm ở `shared`, mà `feign-client` không được phụ thuộc `shared`. Consumer dịch lỗi này ở một `@ExceptionHandler(RemoteBillingException.class)` riêng, trả 502 với message theo locale (spike: `ApiExceptionHandler`, `ErrorMessageTest`). Bundle `messages_vi`/`messages_en` của consumer phải khai hai khoá `billing.remote.*`; test chống thiếu khoá của spike chưa kiểm hai khoá này. Quy tắc đặt key và luồng dịch nằm ở `exceptions-i18n.md`.
 
-`[Unverified]` Phương án chưa thử: chuyển `ErrorKey` và `KeyedException` sang `api-contract` để decoder ném `KeyedException` được. Phương án này đổi AC4 (nội dung `shared`) và AC5 (`api-contract` thêm kiểu không phải DTO), nên request này không chọn.
+`[Unverified]` Phương án chưa thử: chuyển `ErrorKey` và `KeyedException` sang `api-contract` để decoder ném `KeyedException` được. Phương án này đổi nội dung `shared` và cho `api-contract` thêm kiểu không phải DTO, nên mẫu này không chọn.
 
 ### So với HttpServiceProxyFactory
 

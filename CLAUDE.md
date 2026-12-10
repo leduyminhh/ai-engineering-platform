@@ -15,7 +15,7 @@ There is no application runtime to start — the deliverable is the CLI and the 
 Node.js 20+ required.
 
 ```bash
-npm test            # validate --build + install + wizard + managed-block + init + pack-guard + args + transcript-stats + transcript-usage + mode + eval-run + eval-baseline + structure-tool + statusline + status + review + route + evol + rules-audit tests (CI: matrix ubuntu/windows × Node 20/24 + claude plugin validate --strict)
+npm test            # validate --build + install + wizard + managed-block + init + pack-guard + args + transcript-stats + transcript-usage + mode + eval-run + eval-baseline + structure-tool + structure-arch + statusline + status + review + route + evol + aip-evolve + rules-audit + runtime-signals tests (CI: matrix ubuntu/windows × Node 20/24 + claude plugin validate --strict)
 npm run build       # node cli/build.mjs --target all   -> build/<provider>/
 npm run list        # list discovered adapters + plugins
 npm run validate    # node test/validate.mjs (source + build-output contract)

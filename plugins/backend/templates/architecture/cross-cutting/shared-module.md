@@ -1,8 +1,8 @@
 # Module shared
 
-`shared` giữ phần kỹ thuật thuần mà mọi tầng của một Bounded Context cùng dùng: hằng số, util tĩnh, lớp nền của exception. Module này tuỳ chọn; mặc định của project mới là có `shared`. `backend-init` hiện chưa hỏi việc này.
+`shared` giữ phần kỹ thuật thuần mà mọi tầng của một Bounded Context cùng dùng: hằng số, util tĩnh, lớp nền của exception. Module này tuỳ chọn; mặc định của project mới là có `shared`. `backend-init` hỏi việc này lúc khởi tạo project.
 
-`shared` là module Maven mới thuộc nhãn N4 của `ARD.md` mục 9: AI không tự tạo khi implement, cần người chốt. `[Inference]` Quyết định của request này: `backend-init` dựng `shared` lúc khởi tạo project (ARD không nêu ngoại lệ này). Rule ArchUnit nằm ở `structure/rules/java-spring/CrossCuttingArchitectureTest.java`; file này không chép lại rule.
+`shared` là module Maven mới thuộc nhãn N4 của `ARD.md` mục 9: AI không tự tạo khi implement, cần người chốt; ngoại lệ là `backend-init` dựng `shared` lúc khởi tạo project (ARD mục 9 đã nêu ngoại lệ này). Rule ArchUnit nằm ở `structure/rules/java-spring/CrossCuttingArchitectureTest.java`; file này không chép lại rule.
 
 Ví dụ trong file biên dịch trong spike Maven (JDK 21, target Java 17, Spring Boot 3.3.4); spike nằm trong repo aip, không đi kèm plugin. `DateUtils.isWeekend` chỉ biên dịch và qua rule, chưa có test gọi. Spike là một module Maven nên chiều phụ thuộc giữa các module chưa được ép bằng Maven, chỉ bằng rule ArchUnit trên gói.
 
@@ -58,6 +58,6 @@ Rule `utilTinhFinalPrivateCtor` ép hai điều đầu: spike chạy trên `NonF
 
 ## Python
 
-Package `shared` sẽ nằm ở đáy contract `layers` của import-linter (quyết định của request này); `[Inference]` mục "Không được chứa" ở trên áp dụng tương tự (không tên nghiệp vụ, không framework); phần exception thuộc `exceptions-i18n.md`. Util là module hàm thuần, không giữ trạng thái module đổi được; Python không có tương đương `final` hay constructor `private`.
+Package `shared` sẽ nằm ở đáy contract `layers` của import-linter (thiết kế của mẫu này); `[Inference]` mục "Không được chứa" ở trên áp dụng tương tự (không tên nghiệp vụ, không framework); phần exception thuộc `exceptions-i18n.md`. Util là module hàm thuần, không giữ trạng thái module đổi được; Python không có tương đương `final` hay constructor `private`.
 
 Contract `forbidden` `shared-doc-lap` của `rules/python/*.importlinter` đã chạy bằng `lint-imports` 2.13 trên khung tối thiểu (2026-12-09), chưa chạy trên project thật; `[Unverified]` các đoạn mã Python khác của skill chưa chạy.
