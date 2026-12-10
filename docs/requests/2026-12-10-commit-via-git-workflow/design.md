@@ -204,3 +204,19 @@ Baseline spec (`docs/specs/baseline/spec.md`) không nhắc câu bootstrap, nên
 - **Thay đổi bootstrap gần trần.** Mọi chữ thêm vào câu bootstrap phải bù; test 1200 là rào duy nhất.
 - **Chưa có ADR.** Quyết định hướng A (và loại B) là quyết định đáng lưu theo skill `engineering-adr`. Request này chỉ ghi `requirement.md` và `design.md` theo yêu cầu; ADR nên viết sau khi người dùng duyệt G1, `Status: Proposed` chờ người chốt.
 - **Baseline `npm test`.** Đã chạy (mục Spike): 1 fail có sẵn do `.claude/aip-gate.json` cục bộ đặt `mode: full`; AC7.1 chạy trong clone sạch.
+- **Windows: thư mục tạm hỏng vẫn deny.** Trên Windows, `stat` đi xuyên một file trả `ENOENT` (không phải lỗi I/O), nên khi `os.tmpdir()/aip-git-workflow` bị chiếm bởi một file thường thì cổng vẫn coi là chưa có dấu và deny. Ca FS thật của AC1.7 chỉ chạy trên POSIX; trên Windows AC1.7 được phủ bằng seam `hasMark` ném lỗi.
+
+## Ruling và số đo khi thực thi (2026-12-10)
+
+- **S1 đạt trên phiên thật**: `claude -p "Gọi công cụ Skill với skill là core:git-workflow" --plugin-dir build/claude/plugins/core --model haiku --allowedTools Skill --output-format json` (Claude Code 2.1.337) ghi dấu `main`; review cuối thấy thêm dấu thật của phiên tương tác chạy request này. Giữ hướng A.
+- **AC6.1 đo bằng seam**: đếm lời gọi `hasMark`/`currentBranch`/`reader` của `decide()` (1/0/0) thay cho spy `execFileSync`, vì ESM không spy được import `node:child_process` mà không thêm seam; `execFileSync` của `guard-bash` chỉ nằm sau seam `currentBranch`. Chạy lại: `node test/validate.mjs --only git-workflow-gate`.
+- **AC1.7 hiểu theo nghĩa rộng**: mọi lỗi FS khác `ENOENT` khi đọc dấu đều cho lệnh qua (`hasMark` dùng `statSync(…, { throwIfNoEntry: false })`); sửa ở `8fd97058` sau review cuối.
+- **Số đo**: bootstrap 1111 → 1168 ký tự (trần 1200); `npm test` trên clone sạch của `61e38d8b`: 12374 pass, 0 fail; checkout chính: 12380 pass, 1 fail có sẵn (P4e, do `aip-gate.json` cục bộ).
+
+## Minor đã phân loại (2026-12-10)
+
+- AC3.3 chưa có ca thư mục tạm không ghi được — task 1 — sửa ngay (ca POSIX trong contract 99) (đã sửa 8fd97058)
+- Regex bỏ BOM ở `mark-git-workflow.mjs` chứa ký tự U+FEFF viết thẳng — task 1 — bỏ: cùng mẫu `guard-bash.mjs`, hành vi đúng
+- `gitWorkflowDeny` thiếu tiền lọc chuỗi trước parse (~0,3 ms mỗi lệnh; ~0,9 s với lệnh 8000 đoạn bất thường, dưới timeout 10 s) — task 2 — gộp follow-up
+- Docs cổng chưa nói cờ thoát khớp theo từ sau lệnh con và cổng chỉ áp khi có `session_id` — task 4 — sửa ngay (docs/aip-gate.md, docs/aip-gate_VI.md) (đã sửa 6fd835a5)
+- `task-4-report` thiếu bảng đối chiếu khẳng định của Step 3 — task 4 — bỏ: reviewer đã đối chiếu độc lập, khớp
