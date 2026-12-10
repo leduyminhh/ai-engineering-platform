@@ -3,7 +3,7 @@
 ## Mục lục
 
 - A. Nhận diện kiến trúc hiện trạng (bước 2)
-- B. Quy tắc ánh xạ file → tầng đích (bước 4): B1–B5, mỗi kiểu đích một mục, B5 là `clean`
+- B. Quy tắc ánh xạ file → tầng đích (bước 4)
 - C. Thứ tự thực thi gợi ý (bước 7)
 
 ## A. Nhận diện kiến trúc hiện trạng (bước 2)
