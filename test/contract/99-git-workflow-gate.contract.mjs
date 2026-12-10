@@ -110,10 +110,12 @@ export default async function run({ ok, ctx }) {
       writeMark(s4, 'A');
       ok(dec('git commit -F m.txt', { sid: s4, agent: 'A' }) === null, 'AC2.2: subagent A có dấu riêng → cổng không chặn');
 
-      const count = () => { let n = 0; return { n: () => n, opts: { currentBranch: () => { n++; return 'feature/x'; } } }; };
-      const c1 = count(); dec('git commit -F m.txt', { sid: s2, opts: c1.opts });
-      const c0 = count(); dec('git commit -F m.txt', { opts: c0.opts });
-      ok(c1.n() === c0.n(), `AC6.1: cổng có dấu không thêm lời gọi git (có cổng ${c1.n()}, không cổng ${c0.n()})`);
+      // Mọi đường gọi git của decide() đi qua seam currentBranch hoặc reader; cổng chỉ được đọc dấu đúng một lần.
+      const n = { mark: 0, branch: 0, reader: 0 };
+      const spy = { hasMark: () => { n.mark++; return true; }, currentBranch: () => { n.branch++; return 'feature/x'; }, reader: () => { n.reader++; return null; } };
+      const r = dec('git commit -F m.txt', { sid: s2, opts: spy });
+      ok(r === null && n.mark === 1 && n.branch === 0 && n.reader === 0,
+        `AC6.1: cổng có dấu chỉ đọc dấu một lần, không gọi git (hasMark ${n.mark}, currentBranch ${n.branch}, reader ${n.reader})`);
     } finally { fs.rmSync(proj, { recursive: true, force: true }); }
   } finally {
     for (const s of sids) fs.rmSync(mark.markDir(s), { recursive: true, force: true });
