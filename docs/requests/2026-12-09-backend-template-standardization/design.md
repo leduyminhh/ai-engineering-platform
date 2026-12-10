@@ -227,3 +227,60 @@ Test mới đặt ở tầng thấp nhất bắt được lỗi; test nội dung
 3. `ARD.md` mục 8 bỏ example use case khỏi `backend-init` (D9)? Đề xuất: bỏ, đưa sang lượt `backend-implement` đầu. Phương án khác: giữ example, thêm bước 2c tuỳ chọn trong `backend-init` (sẽ phải sửa AC của request trước).
 4. Đưa `check-tests` (AC6.4) vào request này? Đề xuất: có, task cuối, cắt được. Phương án khác: hoãn sang request tiếp của gate đặt đúng vị trí.
 5. Overlay eGov: `platform-exception` đã có base exception và error code. `[Unverified]` vì thư viện không có trong repo, không đọc được. Đề xuất: ghi "dùng base của platform thay `KeyedException` khi profile eGov" và nêu là giả định cần người dùng xác nhận.
+
+## Ruling đã ghi (2026-12-10)
+- Máy dựng có Python 3.13.14 (lệnh `py`) và import-linter 2.13, trái với tiền đề "không có Python": AC9.2 vế Python chạy thật trên fixture tối thiểu, chưa trên project thật. Chạy lại: `py --version`.
+- `feign-client` không phụ thuộc `shared` (AC5.1) nên `RemoteBillingException` là `RuntimeException` mang key chuỗi và consumer dịch; chuyển `ErrorKey`/`KeyedException` sang `api-contract` sẽ phải sửa AC4/AC5. Chạy lại: `grep -n RemoteBillingException plugins/backend/templates/architecture/cross-cutting/feign-contract.md`.
+- `check-tests` miễn T2 cho gói test `architecture` (ArchUnit) thay vì bắt `backend-init` khai node; gói test-only tên khác vẫn bị báo. Chạy lại: `node test/structure-arch.test.mjs` (55 kiểm tra).
+- Sau lần dựng khung Java thật (`research/scaffold-run.md`) sửa T1, T2, T5, T9 ngay; T3, T4, T6, T7, T8, T10 hoãn cho G3 (nhóm F3 bên dưới).
+- Task 19 F1/F2 (major, có từ trước): `InvoiceView` ở `api-contract` nhưng port ra `InvoiceReadRepository` của `application` trả nó, trong khi bảng phụ thuộc chỉ cho `application` phụ thuộc `domain`; `IssueInvoiceRequest` khai ở cả `api-contract` lẫn `web-api`. Không tự sửa vì là quyết định thiết kế; chờ G3 (nhóm F1). Chạy lại: `grep -n "InvoiceView\|IssueInvoiceRequest" plugins/backend/templates/architecture/java-hexagonal-cqrs.template.md`.
+
+## Minor đã phân loại (2026-12-10)
+Nhóm gộp follow-up: F1 CQRS Java: read port và DTO; F2 rule ArchUnit/import-linter (khung rỗng, predicate, contract hẹp); F3 khung `backend-init` (T3–T10, `src/shared/`, handler/locale); F4 độ chắc của pin và số liệu hợp đồng; F5 mẫu mã và hướng dẫn (exception, mapper, secret); F6 tài liệu trùng hoặc lệch; F7 Python (khung dựng thật, tên, tham chiếu).
+- compilerArg `defaultComponentModel` trùng `@Mapper`, Javadoc J1 chưa có test ép ERROR, surefire cảnh báo Boot Manifest-JAR — task 2 — bỏ: nit không đổi hành vi
+- comment "Khung rỗng…" lặp 8 lần trong `CrossCuttingArchitectureTest` — task 3 — bỏ: nit comment, khớp `OnionArchitectureTest`
+- `KeyedException.args()` clone NPE khi truyền mảng null tường minh — task 4 — gộp follow-up F5 (mẫu mã và hướng dẫn)
+- số test Spike C và D là snapshot, thừa nhãn `[Inference]` dòng đầu — task 4 — bỏ: ghi chú nghiên cứu không ship
+- pin AC9.4 đếm cả nguồn chưa đọc; tên file pin thiếu tiền tố số — task 6 — gộp follow-up F4 (độ chắc của pin)
+- chú thích `ErrorKey.java` của spike khác template — task 9 — bỏ: spike không ship
+- pin AC6.1 so cột thư mục bằng prefix; `backend-testing` dùng `pytest -m "not integration"` — task 10 — gộp follow-up F4 (độ chắc của pin)
+- `ARD.md:111` và guide mất nghĩa "CQRS áp được lên Clean"; viết tắt `Hexagonal/CQRS` còn ở `ARD.md:312` — task 12 — gộp follow-up F6 (tài liệu trùng hoặc lệch)
+- `myapp.shared` chưa ở khung Python, `test-layout.md:144` còn câu cũ về `clean.importlinter` — task 14 — gộp follow-up F7 (kiểm lại từng dòng sau Task 21–25)
+- mapper không được phụ thuộc `..port.out..` nên Presenter nhận Output Data; README rule Java; `PYTHONUTF8=1` trên Windows — task 15 — gộp follow-up F2 (rule và contract)
+- pin CROSS/AC9.4 chỉ kiểm từ khoá; câu "blog 2012" chưa đối chiếu nguyên văn — task 16 — gộp follow-up F4 (độ chắc của pin)
+- `mapping.md:68` ghi P1 chưa chạy trong khi mapper Python đã chạy dưới pytest — task 17 — sửa ngay (đã sửa 8def0bd6)
+- `design.md` còn `not_run` máy không có Python và AC7.3 `infrastructure.config` — task 17 — sửa ngay (đã sửa 97f1f73c)
+- pin python-clean dựa vào prose, `port` không bắt `usecase/port` — task 17 — gộp follow-up F4 (độ chắc của pin)
+- pin hexagonal chỉ kiểm vài từ khoá; `HexagonalArchitectureTest` chưa có rule đặt tên Adapter/Port/UseCase; overlay eGov chưa nhắc shared/feign-client — task 18 — gộp follow-up F2 (rule và contract)
+- tên cũ `Hexagonal/Clean` còn ở `CqrsArchitectureTest.java:14`, backend-implement, backend-migrate-architecture — task 19 — sửa ngay (đã sửa caca0e8f)
+- trích dẫn tác giả (Young/Dahan, Vernon, Ford/Parsons/Kua) chưa nhãn Unverified; `principles.md:8` trỏ ADR-0004 không phải ADR kiến trúc — task 19 — gộp follow-up F6 (tài liệu trùng hoặc lệch)
+- overlay eGov chưa nhãn Unverified so với `KeyedException` — task 20 — gộp follow-up F6 (tài liệu trùng hoặc lệch)
+- `java-hexagonal-ddd.template.md:310` và `java-clean.template.md:46,148,185` nói ArchUnit ép cycle/naming/layered chưa đối chiếu rule Clean — task 20 — gộp follow-up F2 (rule và contract)
+- contract inbound↔outbound thu hẹp còn web-không-gọi-persistence — task 21 — gộp follow-up F2 (rule và contract)
+- `python-hexagonal-cqrs.template.md` còn khối `[tool.importlinter]` tự dựng, `checklist.md:18` cùng claim; `domain/exception` (Java) lệch `domain/exceptions.py` (Python); python-clean Summary — task 21 — gộp follow-up F7 (Python)
+- pin Task 21 và Task 22 khớp cụm câu cụ thể hoặc overclaim backtick — task 21, 22 — gộp follow-up F4 (độ chắc của pin)
+- `payment/http_adapter.py` của Onion chỉ để khớp `test-layout` — task 21 — bỏ: nit minh hoạ
+- port đọc sang `application/query/ports.py` chỉ áp cho Python, Java dùng module Maven — task 22 — gộp follow-up F1 (CQRS Java)
+- util Python: README ghi `—` trong khi cây có `shared` — task 23 — sửa ngay (đã sửa 8def0bd6)
+- pin README: ô `—` không kiểm ngược, mục lục kiểm theo độ dài; ô Java không ghi module; dòng mục lục lombok chưa nêu điều kiện Spring Boot; `test-layout.md:142-143` Python clean "Adapter client ra" — task 23 — gộp follow-up F4 (độ chắc của pin)
+- commit `c7545350` gộp hai dòng ok trong AC9.1 — task 23 — bỏ: không đổi hành vi
+- pin AC5.2 mục 4 đếm mục chứa `cross-cutting/` — task 24 — bỏ: chủ ý, đỏ để báo lệch
+- khung rỗng đỏ ArchUnit (hexagonal-ddd 2/6, onion-ddd 2/6, hexagonal-cqrs 5/8; clean xanh) và câu "đã chạy thử xanh" — task 25 — gộp follow-up F2 (rule và contract; cần quyết `allowEmptyShould`)
+- `design.md` của request cũ `migrate-architecture-upgrade:254` trỏ bước cũ — task 25 — bỏ: không ship
+- `shared-module.md:3` và `feign-contract.md:3` còn "backend-init hiện chưa hỏi" — task 25 — sửa ngay (đã sửa 8def0bd6)
+- `SKILL.md:33` liệt kê `src/shared/` luôn có; `ApiExceptionHandler`/`LocaleConfig`/`MessageKeysTest` chưa giao cho skill nào — task 25 — gộp follow-up F3 (khung `backend-init`)
+- bảng "Map ở biên" chưa có hàng RowMapper đọc CQRS/ACL — task 26 — gộp follow-up F5 (mẫu mã và hướng dẫn)
+- brief nói "mapper tay cho Java thuần" nhưng mapping.md không nói; mục lục thêm vào `slice-workflow` — task 26 — bỏ: chủ ý, contract AC1.1 đòi mục lục
+- claim "pom module lõi ép framework" bỏ qua đường `shared` kéo Spring bắc cầu — task 26 — gộp follow-up F2 (rule và contract)
+- `review-output-template.md:11` và `CqrsArchitectureTest.java:14` còn tên cũ — task 27 — sửa ngay (đã sửa caca0e8f)
+- routing 83%/95% đúng ngưỡng, không còn biên — task 27 — gộp follow-up F4 (độ chắc của pin và số liệu)
+- `design.md` AC11.4 còn số cũ — task 27 — sửa ngay (đã sửa 97f1f73c)
+- khối "Quy ước cắt ngang" của `review-dimensions.md` dài, lặp một phần ba file cross-cutting — task 28 — gộp follow-up F6 (tài liệu trùng hoặc lệch)
+- pin khoá Trục 2 bằng sha1, không khoá predicate từng rule Java — task 28 — gộp follow-up F4 (độ chắc của pin)
+- AC6.3 lệnh đo `grep -c '| Loại test |'` trả 1 vì khớp `test-strategy.md` — task 28 — sửa ngay (đã sửa 97f1f73c)
+- `java-python-testing.md:59` còn `pytest -m "not integration"` — task 28 — bỏ: không sai
+- scaffold-run T3 (thiếu khung pom gốc), T4 (junit-jupiter ở pom con), T6 (Lombok ở pom cha cấp cho shared/api-contract), T7 (thiếu `messages.properties` gốc và `LocaleConfig` cần spring-webmvc), T8 (bước 2 thiếu api-contract, `i18n/`), T10 (đổi `com.example` sửa cả comment đầu file rule) — task 31 — gộp follow-up F3 (khung `backend-init`; riêng phần `messages.properties` gốc và `messages_en` đã sửa ở 8def0bd6)
+- khung Onion/CQRS Java chưa dựng đúng cây; bước 4 và 11–13 của `backend-init` và Python AC6.2 `not_run` — task 31 — gộp follow-up F7 (Python và khung dựng thật)
+- cấu hình mẫu in khoá bí mật qua `toString`/`repr` (auditor F1, F5) — review cuối — sửa ngay (đã sửa 8def0bd6, ghi chú `[Unverified]`; đổi mã mẫu thuộc F5)
+- mẫu Feign: đoạn cuối URL vào message cho client, thiếu timeout mặc định (auditor F3) — review cuối — gộp follow-up F5 (mẫu mã và hướng dẫn)
+- `check-tests` không giới hạn độ sâu, `--src` ngoài `--root` (auditor F4) — review cuối — bỏ: công cụ cục bộ chỉ liệt kê tên, rủi ro thấp
