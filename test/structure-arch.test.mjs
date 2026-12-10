@@ -62,6 +62,74 @@ try {
   ok(cliAlias.status === 0 && `${cliAlias.stdout}${cliAlias.stderr}`.includes('hexagonal-cqrs'), `AC9.3 check-structure alias exit 0 và nêu hexagonal-cqrs (exit ${cliAlias.status})`);
   ok(cli('check-structure', wr('clean.json', make('clean', CLEAN4))).status === 0, 'AC9.3 check-structure clean exit 0');
   ok(cli('check-structure', wr('bad.json', make('spaghetti', CORE3))).status === 1, 'AC9.3 check-structure arch lạ exit 1');
+
+  // AC6.4 check-tests: chỉ đọc đường dẫn. proj dựng một project tạm từ danh sách đường dẫn file rỗng.
+  let n = 0;
+  const proj = (files) => {
+    const dir = path.join(tmp, `proj${n++}`);
+    for (const f of files) { fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true }); fs.writeFileSync(path.join(dir, f), ''); }
+    fs.mkdirSync(dir, { recursive: true });
+    return dir;
+  };
+  const jt = 'src/test/java/com/acme/billing';
+  const modTree = (arch, mods) => ({ ...make(arch, []), tree: mods.map(([name, pkg]) => ({ name, kind: 'module', children: [{ name: pkg, role: 'x' }] })) });
+  const pyOf = (arch, layers) => ({ ...make(arch, layers), stack: 'python', basePackage: 'billing' });
+  // Chạy check-tests trên structure + project; trả { code, lines } với lines là các dòng vi phạm.
+  const ct = (s, files, ...extra) => {
+    const root = proj(files);
+    const r = cli('check-tests', wr(`s${n++}.json`, s), '--root', root, ...extra);
+    return { code: r.status, text: `${r.stdout}${r.stderr}`, lines: r.stderr.split('\n').filter((l) => l.includes(': ')) };
+  };
+  const only = (r, file) => r.lines.length === 1 && r.lines[0].includes(`${file}: `);
+
+  const hex = make('hexagonal-ddd', CORE3);
+  const good = ct(hex, [`${jt}/AppTest.java`, `${jt}/domain/FooTest.java`, `${jt}/application/UseCaseTest.java`, `${jt}/infrastructure/BarIT.java`, `${jt}/infrastructure/outbound/NoNodeNoCheckNotAFile.txt`]);
+  ok(good.code === 0, `AC6.4 (a) khung Java đúng exit 0 (${good.code}: ${good.text})`);
+  const domIt = ct(hex, [`${jt}/domain/FooTest.java`, `${jt}/domain/FooIT.java`]);
+  ok(domIt.code === 1 && only(domIt, `${jt}/domain/FooIT.java`), `AC6.4 (b) FooIT.java ở domain exit 1 và chỉ in file đó (${domIt.code}: ${domIt.text})`);
+  const appIt = ct(hex, [`${jt}/application/FooIT.java`]);
+  ok(appIt.code === 1 && only(appIt, `${jt}/application/FooIT.java`), 'AC6.4 (b) FooIT.java ở application exit 1');
+  const odd = ct(hex, [`${jt}/domain/FooTest.java`, `${jt}/weird/XTest.java`, `${jt}/weird/deep/YTest.java`]);
+  ok(odd.code === 1 && odd.lines.length === 2 && odd.text.includes(`${jt}/weird/XTest.java: `) && odd.text.includes(`${jt}/weird/deep/YTest.java: `), `AC6.4 (c) test dưới gói lạ exit 1, in từng file (${odd.code}: ${odd.text})`);
+  ok(ct(hex, [`${jt}/infrastructure/outbound/ZTest.java`]).code === 1, 'AC6.4 (c) gói con chưa khai trong cây là lỗi dù cha đã khai');
+
+  const clean = make('clean', CLEAN4);
+  for (const pkg of ['usecase', 'entity']) {
+    const r = ct(clean, [`${jt}/${pkg}/FooIT.java`]);
+    ok(r.code === 1 && only(r, `${jt}/${pkg}/FooIT.java`), `AC6.4 (d) clean: FooIT.java ở ${pkg} exit 1 (${r.code}: ${r.text})`);
+  }
+  ok(ct(clean, [`${jt}/adapter/FooIT.java`, `${jt}/framework/BarIT.java`, `${jt}/usecase/BazTest.java`]).code === 0, 'AC6.4 (d) clean: *IT ở adapter/framework, *Test ở usecase exit 0');
+  ok(ct(make('layered', ['controller', 'service']), [`${jt}/service/FooIT.java`]).code === 0, 'AC6.4 layered không có lõi để cấm *IT');
+
+  const pyHex = pyOf('hexagonal-ddd', CORE3);
+  const pyBad = ct(pyHex, ['tests/integration/billing/domain/test_x.py']);
+  ok(pyBad.code === 1 && only(pyBad, 'tests/integration/billing/domain/test_x.py'), `AC6.4 (e) Python integration ở domain exit 1 (${pyBad.code}: ${pyBad.text})`);
+  ok(ct(pyHex, ['tests/integration/billing/application/test_x.py']).code === 1, 'AC6.4 (e) Python integration ở application exit 1');
+  ok(ct(pyHex, ['tests/integration/domain/test_x.py']).code === 1, 'AC6.4 (e) Python integration ở domain, không có đoạn basePackage, exit 1');
+  const pyGood = ct(pyHex, ['tests/unit/billing/domain/test_x.py', 'tests/unit/billing/test_root.py', 'tests/integration/billing/infrastructure/test_y.py', 'tests/conftest.py', 'tests/unit/billing/domain/helpers.py']);
+  ok(pyGood.code === 0, `AC6.4 (e) Python khung đúng exit 0 (${pyGood.code}: ${pyGood.text})`);
+  const pyOdd = ct(pyHex, ['tests/unit/billing/weird/test_x.py']);
+  ok(pyOdd.code === 1 && only(pyOdd, 'tests/unit/billing/weird/test_x.py'), `AC6.4 (e) Python test dưới gói lạ exit 1 (${pyOdd.code}: ${pyOdd.text})`);
+  ok(ct(pyOf('clean', CLEAN4), ['tests/integration/billing/usecase/test_x.py']).code === 1, 'AC6.4 (e) Python clean: integration ở usecase exit 1');
+  ok(ct(pyOf('clean', CLEAN4), ['tests/integration/billing/adapter/test_x.py', 'tests/unit/billing/usecase/test_x.py']).code === 0, 'AC6.4 (e) Python clean: integration ở adapter, unit ở usecase exit 0');
+
+  const noTests = ct(hex, ['src/main/java/com/acme/billing/domain/Foo.java']);
+  ok(noTests.code === 2 && noTests.text.includes('--src'), `AC6.4 (f) thiếu thư mục test exit 2 và gợi ý --src (${noTests.code}: ${noTests.text})`);
+  ok(ct(pyHex, ['src/billing/domain/x.py']).code === 2, 'AC6.4 (f) Python thiếu tests/ exit 2');
+  ok(cli('check-tests').status === 2, 'AC6.4 (f) thiếu đối số exit 2');
+  const explicit = ct(hex, [`custom/${jt}/domain/FooIT.java`], '--src', `custom/${jt}`);
+  ok(explicit.code === 1 && only(explicit, `custom/${jt}/domain/FooIT.java`), `AC6.4 --src chỉ thư mục test package gốc (${explicit.code}: ${explicit.text})`);
+
+  const mm = (arch, mods, files) => ct(modTree(arch, mods), files);
+  const hexMods = [['billing-domain', 'domain'], ['billing-application', 'application'], ['billing-infrastructure', 'infrastructure']];
+  const mmBad = mm('hexagonal-ddd', hexMods, [`billing-domain/${jt}/domain/FooIT.java`, `billing-infrastructure/${jt}/infrastructure/BarIT.java`]);
+  ok(mmBad.code === 1 && only(mmBad, `billing-domain/${jt}/domain/FooIT.java`), `AC6.4 (g) nhiều module hexagonal: *IT ở domain exit 1, ở infrastructure không bị báo (${mmBad.code}: ${mmBad.text})`);
+  ok(mm('hexagonal-ddd', hexMods, [`billing-domain/${jt}/domain/FooTest.java`, `billing-infrastructure/${jt}/infrastructure/BarIT.java`]).code === 0, 'AC6.4 (g) nhiều module hexagonal đúng exit 0');
+  const cleanMods = [['billing-entity', 'entity'], ['billing-usecase', 'usecase'], ['billing-adapter', 'adapter']];
+  ok(mm('clean', cleanMods, [`billing-usecase/${jt}/usecase/XIT.java`]).code === 1, 'AC6.4 (g) nhiều module clean: *IT ở usecase exit 1');
+  ok(mm('clean', cleanMods, [`billing-entity/${jt}/entity/XTest.java`, `billing-adapter/${jt}/adapter/YIT.java`]).code === 0, 'AC6.4 (g) nhiều module clean đúng exit 0');
+  const mmOdd = mm('hexagonal-ddd', hexMods, [`billing-domain/${jt}/application/XTest.java`]);
+  ok(mmOdd.code === 1 && only(mmOdd, `billing-domain/${jt}/application/XTest.java`), `AC6.4 (g) test ở gói khai ở module khác exit 1 (${mmOdd.code}: ${mmOdd.text})`);
 } finally {
   fs.rmSync(tmp, { recursive: true, force: true });
 }
