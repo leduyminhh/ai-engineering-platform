@@ -282,7 +282,7 @@ export default async function run({ ok, ctx }) {
     ok(!/Hexagonal\/Clean|Hexagonal ?\+ ?Clean|Clean ?\+ ?CQRS|clean-cqrs/i.test(section(t, 'Related')), `AC10.1: ${stack}-hexagonal-cqrs không còn tên cũ Hexagonal/Clean hay Clean + CQRS ở Related (Related được trỏ python-clean/java-clean)`);
   }
 
-  // ARD và guide HTML: không còn tên cũ; CQRS gọi là "Hexagonal + CQRS" (hàng Clean mới thêm ở ARD sau).
+  // ARD và guide HTML: không còn tên cũ; CQRS gọi là "Hexagonal + CQRS" (hàng Clean của ARD kiểm ở khối ARD mục 4–10 cuối hàm).
   for (const f of ['ARD.md', 'architecture-guide.html']) {
     const t = read(...ARCH, f);
     ok(!/clean-cqrs|Hexagonal\/Clean/.test(t), `AC10.3: ${f} không còn clean-cqrs hay "Hexagonal/Clean"`);
@@ -1067,5 +1067,73 @@ export default async function run({ ok, ctx }) {
       ok(dead.length === 0, `AC2.1: README không có link tương đối chết (${dead.join(', ') || 'không'})`);
       ok(!/docs\/requests|Task \d|chuẩn hoá template/.test(readme) && readme.trimEnd().split('\n').length <= 150, 'AC2.1: README không nêu request hay số task và không quá 150 dòng');
     }
+  }
+
+  // ARD mục 4–10 và principles.md: hàng Clean, hai module mới ở bảng mục 5, hai cách gọi client ở mục 6.2, một mục trỏ cross-cutting/, mục 8 theo phạm vi thật của backend-init.
+  {
+    const ard = read(...ARCH, 'ARD.md');
+    const cellsOf = (l) => l.split('|').slice(1, -1).map((c) => c.trim());
+    // Các dòng `|` của một mục phải liền nhau (không có dòng khác chen giữa bảng).
+    const tableRun = (sec) => {
+      const ls = sec.split('\n');
+      const at = ls.map((l, i) => (l.startsWith('|') ? i : -1)).filter((i) => i >= 0);
+      return { rows: at.map((i) => ls[i]), contiguous: at.every((v, k) => k === 0 || v === at[k - 1] + 1) };
+    };
+
+    const sec4 = section(ard, '4. ');
+    const t4 = tableRun(sec4);
+    const cleanRows = t4.rows.filter((r) => /\*\*Clean\*\*/.test(r));
+    ok(t4.contiguous && t4.rows.every((r) => cellsOf(r).length === 3), 'AC10.3: bảng chọn kiến trúc ở ARD mục 4 là một khối liền, mỗi hàng đủ 3 ô');
+    ok(cleanRows.length === 1 && cellsOf(cleanRows[0])[2] === '`<stack>-clean`', 'AC10.3: ARD mục 4 có đúng một hàng Clean và cột Template là `<stack>-clean`');
+    ok(!/Clean[^\n]*`<stack>-hexagonal-ddd`|đổi tên tầng/.test(sec4), 'AC10.3: ARD mục 4 không còn ánh xạ Clean về hexagonal-ddd hay "đổi tên tầng"');
+    ok(t4.rows.some((r) => /Event Sourcing/.test(r)), 'AC10.3: hàng Event Sourcing nằm trong bảng mục 4, không bị dòng ghi chú cắt đôi');
+    ok(!/hexagonal-clean-cqrs|Hexagonal\/Clean|Hexagonal-Clean/.test(ard), 'AC10.3: ARD không còn tên cũ hexagonal-clean-cqrs, Hexagonal/Clean, Hexagonal-Clean');
+    ok(ard.includes('](java-clean.template.md)') && ard.includes('](python-clean.template.md)'), 'AC10.3: ARD trỏ java-clean và python-clean ở phần đầu');
+
+    const sec5 = section(ard, '5. ');
+    ok(/^## 5\. Quy ước module chung \(Onion, Hexagonal, CQRS\)/m.test(ard), 'AC4.2: tiêu đề mục 5 không còn nói "cả ba template" (Clean đặt tên module theo vòng)');
+    const t5 = tableRun(sec5.slice(0, sec5.indexOf('Vì sao tách')));
+    const modRow = (name) => t5.rows.find((r) => cellsOf(r)[0]?.startsWith(`\`:${name}\``)) ?? '';
+    ok(t5.contiguous && ['domain', 'application', 'infrastructure', 'api-contract', 'bootstrap', 'shared', 'feign-client'].every((m) => modRow(m) !== ''), 'AC4.2: bảng module mục 5 có đủ bảy hàng trong một khối liền (thêm shared và feign-client)');
+    const sharedRow = cellsOf(modRow('shared'));
+    ok(/N4/.test(sharedRow[0] ?? '') && /tuỳ chọn/.test(sharedRow[0] ?? '') && !/`:/.test(sharedRow[2] ?? '') && /Không/.test(sharedRow[2] ?? ''), 'AC4.2: hàng shared gắn "tuỳ chọn" và N4, không phụ thuộc module nào');
+    const feignRow = cellsOf(modRow('feign-client'));
+    ok(/N4/.test(feignRow[0] ?? '') && /tuỳ chọn/.test(feignRow[0] ?? '') && (feignRow[2] ?? '').includes('`:api-contract`') && (feignRow[2] ?? '').includes('spring-cloud-starter-openfeign') && !/`:(domain|application|infrastructure|shared)`/.test(feignRow[2] ?? ''),
+      'AC5.2: hàng feign-client gắn "tuỳ chọn" và N4, chỉ phụ thuộc api-contract và spring-cloud-starter-openfeign');
+    // Định nghĩa mapper (be-placement-gate) và nhãn N1–N3 của mục 9 phải còn nguyên.
+    const KEEP = ['**J1** interface hoặc abstract class có `@org.mapstruct.Mapper`', '**J2** class viết tay tên `*Mapper`', '**P1** module Python `mapper.py`', '*Logic chuyển đổi nằm ngoài mapper*',
+      '`kieuBienChiKhoiTaoTuMapper`', '`mapperChiDichDuLieu`', '**N1** aggregate/tài nguyên mới', '**N2** vai trò mới mà blueprint đã đặt tên thư mục', '**N3** tách vì lớn'];
+    const lostKeep = KEEP.filter((s) => !ard.includes(s));
+    ok(lostKeep.length === 0, `AC5.2: định nghĩa mapper mục 5 và nhãn N1–N3 mục 9 còn nguyên (mất: ${lostKeep.join('; ') || 'không'})`);
+    const n4 = section(ard, '9. ').split('\n').find((l) => l.includes('**N4**')) ?? '';
+    ok(/shared/.test(n4) && /feign-client/.test(n4) && /backend-init/.test(n4), 'AC5.2: nhãn N4 ở mục 9 nêu shared và feign-client do backend-init hoặc người chốt dựng');
+
+    const step3 = section(ard, '6.2 ').split('\n').find((l) => l.startsWith('3. ')) ?? '';
+    ok(step3.includes('HttpServiceProxyFactory') && /Feign/.test(step3) && /feign-client/.test(step3), 'AC5.2: ARD mục 6.2 bước 3 nêu cả HttpServiceProxyFactory lẫn module Feign `feign-client`');
+
+    const secs = ard.split(/^(?=#{2,4} )/m);
+    const withCC = secs.filter((s) => s.includes('cross-cutting/'));
+    ok(withCC.length === 1 && /^## /.test(withCC[0]) && withCC[0].includes('](cross-cutting/README.md)'), `AC2.1: ARD có đúng một mục trỏ cross-cutting/ và mục đó link README.md (đếm được ${withCC.length})`);
+    const deadArd = [...ard.matchAll(/\]\(([^)#\s]+)(?:#[^)]*)?\)/g)].map((m) => m[1]).filter((l) => !/^https?:/.test(l) && !exists(...ARCH, l));
+    ok(deadArd.length === 0, `AC2.1: ARD không có link tương đối chết (${deadArd.join(', ') || 'không'})`);
+
+    // Mục 8 và principles.md cùng nói: backend-init dựng khung + hạ tầng kỹ thuật không nghiệp vụ, example use case thuộc backend-implement.
+    const INFRA = ['lombok.config', 'application.yml', 'messages_vi', 'surefire', 'failsafe', 'pytest'];
+    const principles = read('plugins', 'backend', 'shared', 'principles.md');
+    const initAt = principles.indexOf('## Khởi tạo & migration');
+    const prInit = initAt < 0 ? '' : principles.slice(initAt).split(/^## /m)[1] ? `## ${principles.slice(initAt).split(/^## /m)[1]}` : '';
+    const sec8 = section(ard, '8. ');
+    for (const [label, text] of [['ARD mục 8', sec8], ['principles.md mục "Khởi tạo & migration"', prInit]]) {
+      const miss = INFRA.filter((s) => !text.includes(s));
+      ok(text.includes('`backend-init`') && text.includes('hạ tầng kỹ thuật') && miss.length === 0, `AC11.1: ${label} nêu backend-init dựng khung và hạ tầng kỹ thuật, kèm ${INFRA.join(', ')} (thiếu: ${miss.join(', ') || 'không'})`);
+      ok(text.split('\n').some((l) => l.includes('`backend-implement`') && /example/i.test(l)), `AC11.1: ${label} nêu example use case thuộc backend-implement`);
+      ok(/không sinh code nghiệp vụ/i.test(text) && !/SINH một example|BIÊN DỊCH\/CHẠY ĐƯỢC|skeleton HẠ TẦNG chạy được/.test(text), `AC11.1: ${label} nói init không sinh code nghiệp vụ, không còn câu cũ "sinh example chạy được"`);
+    }
+    ok(!/SINH một example|BIÊN DỊCH\/CHẠY ĐƯỢC/.test(ard) && !/^## 8\. Sinh example/m.test(ard), 'AC11.1: ARD không còn câu "SINH một example… BIÊN DỊCH/CHẠY ĐƯỢC" hay tiêu đề mục 8 cũ');
+    ok(/\[Unverified\][^\n]*chưa chạy/.test(sec8) && /\[Unverified\][^\n]*chưa chạy/.test(prInit), 'AC11.1: ARD mục 8 và principles.md gắn [Unverified] cho phần hạ tầng kỹ thuật chưa chạy trên project thật');
+    // Các skill backend-implement trích hợp đồng slice ở mục 8; không được mất hai câu khoá.
+    ok(sec8.includes('Tối giản, không phình') && sec8.includes('Một use case duy nhất, xuyên suốt mọi tầng') && !/lúc init/.test(sec8), 'AC11.1: ARD mục 8 giữ hợp đồng slice mà backend-implement trích, không còn "lúc init"');
+    ok(!/Hexagonal-Clean/.test(principles), 'AC10.3: principles.md không còn tên cũ Hexagonal-Clean');
+    ok(!/docs\/requests|\bTask \d|chuẩn hoá template/.test(ard) && !/\bTask \d|chuẩn hoá template/.test(principles), 'AC11.1: ARD không nêu request hay số task; principles.md không nêu số task (docs/requests/<...> của project đích vẫn được nêu)');
   }
 }

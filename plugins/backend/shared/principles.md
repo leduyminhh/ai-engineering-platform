@@ -5,7 +5,7 @@
 
 ## Phân tầng mã nguồn backend
 Layout `src/` theo **KIẾN TRÚC chọn khi init** (Layered thường / Onion+DDD / Hexagonal+DDD /
-Hexagonal-Clean+CQRS — chốt ở ADR-0004; mô tả tầng thực tế ở `project-knowledge/architecture.md` +
+Hexagonal+CQRS / Clean — chốt ở ADR-0004; mô tả tầng thực tế ở `project-knowledge/architecture.md` +
 `source-structure.md` = **NGUỒN SỰ THẬT layout**, mọi skill downstream đọc từ đó, KHÔNG hardcode tên tầng).
 INVARIANT chung mọi kiến trúc — **Dependency Rule**: tầng trên gọi tầng dưới, KHÔNG ngược lại; lõi
 nghiệp vụ (domain) không biết hạ tầng (framework/DB/giao thức). Code dùng chung ở `src/shared/`; module
@@ -27,10 +27,13 @@ bổ sung prose validate/nghiệp vụ và trỏ tới `openapi.json`.
 - Mọi chuyển đổi giữa mô hình ở ranh giới đi qua mapper, trừ ACL map tay để dịch ngữ nghĩa; chi tiết ở `architecture/ARD.md` mục 5 và 9.
 
 ## Khởi tạo & migration — bổ sung backend
-- Init theo stack: stack có template đầy đủ (hiện tại Python/FastAPI) → init ship **skeleton HẠ TẦNG
-  chạy được** (main/shared/health, best-practice tối thiểu), KHÔNG chỉ folder rỗng; **module nghiệp vụ
-  do bước chọn kiến trúc scaffold theo layout kiến trúc đã chọn** (từ template `architecture/<stack>-<kiểu>`),
-  team đổi tên thành module thật và điền nghiệp vụ. Stack trung tính (chưa có template) → folder rỗng + tài liệu.
+- Init theo stack: stack có template kiến trúc (Java/Spring, Python/FastAPI) → `backend-init` dựng **khung**
+  theo layout kiến trúc đã chọn (từ template `architecture/<stack>-<kiểu>`) cùng **hạ tầng kỹ thuật** không
+  mang nghiệp vụ: Java có `lombok.config`, `application.yml` mẫu, lớp nền exception, bundle `messages_vi`,
+  thư mục test kèm `surefire`/`failsafe`; Python có lớp nền exception, thư mục test kèm marker `pytest`.
+  Init KHÔNG sinh code nghiệp vụ. Example use case xuyên tầng là việc của lượt `backend-implement` đầu tiên
+  (hợp đồng slice: `architecture/ARD.md` mục 8). [Unverified] Hạ tầng kỹ thuật chưa chạy trên project thật.
+  Stack trung tính (chưa có template) → folder rỗng + tài liệu.
 - Migration tiến hóa schema theo **expand-contract**: thêm (nullable/default) → backfill → đổi code →
   xóa cũ (qua nhiều release cho thay đổi breaking); up/down reversible; KHÔNG tự chạy migration phá hủy
   dữ liệu khi chưa duyệt.
