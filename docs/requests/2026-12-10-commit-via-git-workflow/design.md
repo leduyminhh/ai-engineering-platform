@@ -1,7 +1,7 @@
 # Thiết kế: Cổng commit qua git-workflow
 
 - Ngày: 2026-12-10
-- Trạng thái: in-progress — nhánh feature/commit-via-git-workflow (G1 duyệt 2026-12-10); spike S2–S4 đã kiểm, S1 kiểm thật ở task đầu
+- Trạng thái: merged 35cab99d
 - Requirement: [requirement.md](requirement.md)
 
 ## Vấn đề và lý do
