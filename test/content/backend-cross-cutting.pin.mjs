@@ -1327,7 +1327,7 @@ export default async function run({ ok, ctx }) {
       ok(dead.length === 0, `AC11.2: backend-migrate-architecture/${name} chỉ trỏ file cross-cutting có thật (chết: ${dead.join(', ') || 'không'})`);
     }
     ok(/\]\(\.\.\/architecture\/cross-cutting\/mapping\.md\)/.test(heur) && /architecture\/cross-cutting\/README\.md/.test(skill), 'AC11.2: skill trỏ cross-cutting/README.md (mục lục) và heuristic trỏ mapping.md ở dòng mapper');
-    ok(/nhãn N4[^.]*`ARD\.md` mục 9/.test(flat(skill)) && /`shared`\/`feign-client`[^.]*người dùng chốt/.test(flat(skill)), 'AC4.2: skill nói module shared/feign-client chỉ có khi người dùng chốt (nhãn N4, ARD.md mục 9)');
+    ok(/nhãn N4[^.]*`ARD\.md` mục 9/.test(flat(skill)) && /`shared`\/`feign-client`[^.]*người dùng yêu cầu thêm lúc chốt cây ở bước 3b/.test(flat(skill)), 'AC4.2: skill nói module shared/feign-client chỉ có khi người dùng yêu cầu thêm lúc chốt cây ở bước 3b (nhãn N4, ARD.md mục 9)');
 
     // description: danh sách đích, ≤ 500 ký tự, giữ "Không dùng khi … → backend-init".
     const descLine = skill.split('\n').find((l) => l.startsWith('description: ')) ?? '';
@@ -1377,7 +1377,10 @@ export default async function run({ ok, ctx }) {
     ok(b5Rows.length > 0 && badJava.length === 0 && badPy.length === 0, `AC10.3: đường dẫn Java và Python của B5 đều có trong template java-clean/python-clean (lệch: ${[...badJava, ...badPy].join(', ') || 'không'})`);
     const row = (key) => b5Rows.find((r) => r[0].startsWith(key)) ?? ['', '', '', ''];
     ok(ticks(row('Interface cửa vào')[1]).join() === 'usecase/port/in' && ticks(row('Interface cửa ra')[1]).join() === 'usecase/port/out' && ticks(row('Interface lưu trữ')[1]).join() === 'usecase/port/out', 'AC10.3: B5 đặt Input Boundary ở usecase/port/in, Output Boundary và Gateway ở usecase/port/out');
-    ok(ticks(row('Controller')[1]).join() === 'adapter/in/web' && ticks(row('Presenter')[1]).join() === 'adapter/in/presenter' && ticks(row('Impl Gateway')[1]).join() === 'adapter/out/persistence', 'AC10.3: B5 đặt controller ở adapter/in/web, Presenter ở adapter/in/presenter, persistence ở adapter/out/persistence');
+    ok(ticks(row('Controller')[1]).join() === 'adapter/in/web' && ticks(row('Presenter')[1]).join() === 'adapter/in/presenter,adapter/in/web/view' && ticks(row('Impl Gateway')[1]).join() === 'adapter/out/persistence', 'AC10.3: B5 đặt controller ở adapter/in/web, Presenter ở adapter/in/presenter, ViewModel ở adapter/in/web/view, persistence ở adapter/out/persistence');
+    ok(ticks(row('Interface cửa vào')[2]).join() === 'usecase/port/input_boundary.py' && ticks(row('Interface cửa ra')[2]).join() === 'usecase/port/output_boundary.py' && ticks(row('Interface lưu trữ')[2]).join() === 'usecase/port/gateway.py' && ticks(row('Presenter')[2]).join() === 'adapter/web/presenter.py,adapter/web/view_model.py', 'AC10.3: B5 cột Python ghi đường dẫn đầy đủ: ba file Boundary/Gateway ở usecase/port, presenter và view_model ở adapter/web');
+    ok(/^### B4\.[^\n]*`hexagonal-cqrs`/m.test(heur) && !/^### B4\.[^\n]*`clean`/m.test(heur), 'AC10.3: tiêu đề B4 (CQRS) chỉ áp cho hexagonal-cqrs, không áp cho clean');
+    ok(/Clean: `entity`\/`usecase` không phụ thuộc `adapter`\/`framework`/.test(s8), 'AC10.3: bước 8 nói lõi Clean (entity, usecase) không phụ thuộc adapter, framework');
     ok(ticks(row('Aggregate')[1]).join() === 'entity' && ticks(row('Điều phối')[1]).join() === 'usecase/interactor' && ticks(row('Cấu hình')[1]).join() === 'framework,bootstrap', 'AC10.3: B5 đặt aggregate ở entity, Interactor ở usecase/interactor, cấu hình ở framework và bootstrap');
     ok(!/Port/.test(row('Interface lưu trữ')[1] + row('Interface lưu trữ')[2]) && /Gateway \(không đặt tên `\*Port`\)/.test(row('Interface lưu trữ')[3]), 'AC9.1: B5 gọi interface lưu trữ là Gateway, không đặt tên *Port');
     ok(/\[Inference\] Controller[^]*?`clean`[^]*?characterization test/.test(b5) && /\[Unverified\][^\n]*chỗ đặt đúng[^\n]*`clean`/.test(flat(b5)), 'AC10.3: B5 gắn [Inference] cho việc tách Input Boundary + Presenter và [Unverified] cho chỗ domain service/specification/event');

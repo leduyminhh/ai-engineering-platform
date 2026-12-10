@@ -27,7 +27,7 @@ KHÔNG tách microservice, KHÔNG đổi logic nghiệp vụ.
   sharedAssets; `layered` không có template). KHÔNG định nghĩa lại kiểu ở đây.
 - Chỗ đặt các phần cắt ngang (mapper, cấu hình, exception theo key, thư mục test, `shared`,
   `feign-client`): mục lục `architecture/cross-cutting/README.md`. Migrate chỉ DỜI những gì đã có;
-  module `shared`/`feign-client` chỉ xuất hiện khi người dùng chốt ở bước 3b (nhãn N4, `ARD.md` mục 9).
+  module `shared`/`feign-client` chỉ xuất hiện khi người dùng yêu cầu thêm lúc chốt cây ở bước 3b (nhãn N4, `ARD.md` mục 9).
 - Công cụ ở `structure/` cạnh file này (sharedAssets `templates/structure`): `structure-tool.mjs`
   (kiểm scan, mapping, cấu trúc; dựng trang chốt cây; ghi khối giữa marker), `scan-format.md`,
   `structure-schema.md`, `rules/` (ArchUnit, import-linter). Cần Node; không có Node thì ghi
@@ -164,6 +164,7 @@ THỰC SỰ thành hình (không chỉ "đúng thư mục"):
   (`onion-ddd` → `onion.importlinter`, `hexagonal-ddd` → `hexagonal.importlinter`,
   `hexagonal-cqrs` → `cqrs.importlinter`, `clean` → `clean.importlinter`; đổi `myapp` thành
   `basePackage`), chạy `lint-imports`.
+
 Bảng đầy đủ kiểu → file rule: `backend-init`, `references/new-project-structure.md`.
 Cạnh test kiến trúc, chạy `node structure/structure-tool.mjs check-placement project-knowledge/structure.json --root .` (không `--since`, toàn cây; exit 0 là đạt, exit 1 là vi phạm; exit 2 là lỗi cấu hình như không tìm thấy thư mục nguồn: nêu lý do và dừng, không tính là đỏ kiến trúc; chạy cả với `layered`). Trước khi bàn giao, chép `structure/structure-tool.mjs` thành `tools/structure-tool.mjs` (file đã có thì không đè, hỏi trước; bản chép để CI và vòng task gọi một đường dẫn ổn định, chỉ dùng cho `check-placement`, `check-structure`, `markdown`) và nêu cho người dùng thêm hai lệnh G-A (`check-placement` ở trên) và G-B (`mvn test -Dtest='*ArchitectureTest' "-Dsurefire.failIfNoSpecifiedTests=false"` hoặc `lint-imports`) vào `## Lệnh kiểm` của `project-knowledge/quality-bar.md`; skill không ghi file đó.
 Đỏ (còn vi phạm) → kiến trúc CHƯA thành hình, quay lại bước 7 sửa, cũng tối đa 3 vòng mỗi lô

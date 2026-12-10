@@ -3,7 +3,7 @@
 ## Mục lục
 
 - A. Nhận diện kiến trúc hiện trạng (bước 2)
-- B. Quy tắc ánh xạ file → tầng đích (bước 4)
+- B. Quy tắc ánh xạ file → tầng đích (bước 4): B1–B5, mỗi kiểu đích một mục, B5 là `clean`
 - C. Thứ tự thực thi gợi ý (bước 7)
 
 ## A. Nhận diện kiến trúc hiện trạng (bước 2)
@@ -91,11 +91,11 @@ Cột Java là gói dưới module `<bc>-<vòng>`; cột Python là gói dưới
 |---|---|---|---|
 | Aggregate, value object, exception nghiệp vụ | `entity` | `entity/` | POJO thuần, không Spring/JPA/Jackson |
 | Điều phối use case | `usecase/interactor` | `usecase/interactor/` | Interactor hiện thực Input Boundary |
-| Interface cửa vào use case | `usecase/port/in` | `input_boundary.py` | Input Boundary; controller gọi |
-| Interface cửa ra và dữ liệu đi qua nó | `usecase/port/out` | `output_boundary.py` | Output Boundary + Output Data; Presenter hiện thực |
-| Interface lưu trữ / dịch vụ ngoài | `usecase/port/out` | `gateway.py` | Gateway (không đặt tên `*Port`) |
+| Interface cửa vào use case | `usecase/port/in` | `usecase/port/input_boundary.py` | Input Boundary; controller gọi |
+| Interface cửa ra và dữ liệu đi qua nó | `usecase/port/out` | `usecase/port/output_boundary.py` | Output Boundary + Output Data; Presenter hiện thực |
+| Interface lưu trữ / dịch vụ ngoài | `usecase/port/out` | `usecase/port/gateway.py` | Gateway (không đặt tên `*Port`) |
 | Controller, request DTO | `adapter/in/web` | `adapter/web` | Mapper DTO↔command cạnh nó |
-| Presenter, ViewModel | `adapter/in/presenter` | `presenter.py`, `view_model.py` | Presenter dựng ViewModel từ Output Data |
+| Presenter, ViewModel | `adapter/in/presenter`, `adapter/in/web/view` | `adapter/web/presenter.py`, `adapter/web/view_model.py` | Presenter dựng ViewModel từ Output Data |
 | Impl Gateway lưu trữ (JPA/SQLAlchemy) | `adapter/out/persistence` | `adapter/persistence` | Java giữ 4 folder chuẩn như B3 |
 | Cấu hình Spring/DB dùng chung, wiring | `framework`, `bootstrap` | `framework/` | `bootstrap` (Java) lắp ráp mọi vòng |
 
