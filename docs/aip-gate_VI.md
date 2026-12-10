@@ -215,6 +215,13 @@ Bật: `aip mode open`; lệnh in cảnh báo, xử lý `settings.json` như `co
 }
 ```
 
+## Cổng commit của `core:git-workflow`
+
+- Phạm vi: `guard-bash` từ chối `git commit`, `merge`, `revert` và `cherry-pick` (lệnh Bash hoặc PowerShell; `--abort`, `--quit`, `--skip` vẫn qua) khi phiên hoặc subagent đang gọi chưa gọi skill `core:git-workflow`.
+- Dấu: `mark-git-workflow.mjs` ghi dấu khi có lời gọi Skill hoặc lệnh `/git-workflow` mở rộng, vào `os.tmpdir()/aip-git-workflow/`, không nằm trong cây làm việc. Dấu tách theo phiên và theo subagent, nên subagent phải tự gọi skill.
+- Compact và clear: khi `SessionStart` báo nguồn `compact` hoặc `clear`, `session-start.mjs` xoá mọi dấu của phiên, nên phải gọi lại `core:git-workflow`; `resume` và `fork` giữ dấu.
+- Chế độ: với `open` (chỉ hiệu lực khi đủ ba điều kiện ở trên) cổng `core:git-workflow` này bị bỏ qua; `guarded` và `confined` đều áp dụng. Lỗi nội bộ của cổng để lệnh đi qua.
+
 ## Giới hạn
 
 Hook là cổng regex, không phải sandbox: symlink, `sed -i`, `find -delete`, chương trình tự ghi file không được phân loại

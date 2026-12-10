@@ -226,6 +226,13 @@ Turn it on with `aip mode open`; it prints the warning, handles `settings.json` 
 }
 ```
 
+## Commit gate for `core:git-workflow`
+
+- Scope: `guard-bash` denies `git commit`, `merge`, `revert` and `cherry-pick` (Bash or PowerShell; `--abort`, `--quit`, `--skip` pass) until the session or the calling subagent has invoked skill `core:git-workflow`.
+- Mark: `mark-git-workflow.mjs` writes it on a `Skill` call or a `/git-workflow` command expansion into `os.tmpdir()/aip-git-workflow/`, not the working tree; marks are per session and per subagent, so a subagent must invoke the skill itself.
+- Compact and clear: `SessionStart` with source `compact` or `clear` deletes every mark of the session, so `core:git-workflow` must be invoked again; `resume` and `fork` keep them.
+- Mode: with `open` (only under the three conditions above) this `core:git-workflow` gate is skipped; `guarded` and `confined` both apply it. An internal error in the gate lets the command through.
+
 ## Limits
 
 The hooks are regex gates, not a sandbox: symlinks, `sed -i`, `find -delete` and programs that write files themselves are
