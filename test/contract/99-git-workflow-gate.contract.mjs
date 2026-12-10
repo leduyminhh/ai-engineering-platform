@@ -107,9 +107,7 @@ export default async function run({ ok, ctx }) {
         'AC6.2: cổng ném lỗi → các kiểm khác vẫn chạy (Co-Authored-By deny)');
 
       // FS thật: FILE đúng chỗ markDir → stat ENOTDIR (POSIX); Windows trả ENOENT nên không tạo được lỗi I/O thật.
-      if (process.platform === 'win32') {
-        ok(true, 'AC1.7: bỏ qua ca FS thật trên Windows (đi xuyên file cho ENOENT, ACL deny không làm stat lỗi); ca seam hasMark ở trên vẫn chạy');
-      } else {
+      if (process.platform !== 'win32') {
         const sIo = newSid(); const blocker = mark.markDir(sIo);
         fs.mkdirSync(path.dirname(blocker), { recursive: true });
         fs.writeFileSync(blocker, '');

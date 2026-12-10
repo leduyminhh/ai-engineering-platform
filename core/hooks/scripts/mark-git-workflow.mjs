@@ -12,8 +12,10 @@ const SKILL = /^(?:[^:]+:)?git-workflow$/;
 // Dấu nằm ngoài cây làm việc; băm id để tên file không lộ giá trị thô.
 export const markDir = (sessionId) => path.join(os.tmpdir(), 'aip-git-workflow', sha256(sessionId));
 export const markFile = (sessionId, agentId) => path.join(markDir(sessionId), agentId ? sha256(agentId) : 'main');
-// Chỉ ENOENT nghĩa là "chưa có dấu"; lỗi I/O khác ném ra để guard-bash fail-open.
-export const hasMark = (sessionId, agentId) => statSync(markFile(sessionId, agentId), { throwIfNoEntry: false }) !== undefined;
+// Chỉ ENOENT nghĩa là "chưa có dấu"; throwIfNoEntry:false có thể nuốt cả ENOTDIR nên không dùng, lỗi khác ném ra để guard-bash fail-open.
+export const hasMark = (sessionId, agentId) => {
+  try { statSync(markFile(sessionId, agentId)); return true; } catch (e) { if (e.code === 'ENOENT') return false; throw e; }
+};
 
 function main() {
   let input;
