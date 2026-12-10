@@ -1408,7 +1408,8 @@ export default async function run({ ok, ctx }) {
 
     for (const [skill, want] of Object.entries(DESC_SHA)) {
       const line = read(...SK, skill, 'SKILL.md').split('\n').find((l) => l.startsWith('description: ')) ?? '';
-      ok(line !== '' && sha1(JSON.parse(line.slice('description: '.length))) === want, `AC11.4: description của ${skill} không đổi (routing-score đang đúng ngưỡng)`);
+      let descJson = null; try { descJson = JSON.parse(line.slice('description: '.length)); } catch { /* sai JSON thì ok() dưới báo đỏ */ }
+      ok(line !== '' && descJson !== null && sha1(descJson) === want, `AC11.4: description của ${skill} không đổi (routing-score đang đúng ngưỡng)`);
       const olds = walk(path.join(REPO_ROOT, ...SK, skill)).filter((f) => f.endsWith('.md') && OLD_NAME.test(fs.readFileSync(f, 'utf8')));
       ok(olds.length === 0, `AC10.3: ${skill} không còn tên cũ hexagonal-clean-cqrs, Hexagonal/Clean hay Clean + CQRS (còn: ${olds.map((f) => path.relative(REPO_ROOT, f)).join(', ') || 'không'})`);
     }
@@ -1436,7 +1437,7 @@ export default async function run({ ok, ctx }) {
     const link = '[test-layout.md](architecture/cross-cutting/test-layout.md)';
     const at = bt0.indexOf(link);
     const near = at < 0 ? '' : bt0.slice(at, at + 400);
-    ok(markers.every((m) => near.includes(`pytest -m ${m}`)) && near.includes('--strict-markers') && /Python → `pyproject\.toml`[^;]*; lệnh `pytest -m "not integration"` \(unit, không Docker\)/.test(bt0),
+    ok(markers.every((m) => new RegExp(`pytest -m ${m}(?![\\w])`).test(near)) && near.includes('--strict-markers') && /Python → `pyproject\.toml`[^;]*; lệnh `pytest -m "not integration"` \(unit, không Docker\)/.test(bt0),
       'AC6.3: backend-testing bước 0 nêu pytest -m unit / -m integration và --strict-markers ngay sau link test-layout.md, giữ lệnh cũ -m "not integration"');
 
     // backend-api-contract: bước 2 nói hai cách gọi client và nhãn module Feign (tuỳ chọn, chỉ Java/Spring, không dựng ở skill này); bước 3 gắn [Inference] cho semver client.

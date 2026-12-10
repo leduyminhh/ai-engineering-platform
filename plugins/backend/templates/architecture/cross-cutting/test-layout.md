@@ -82,7 +82,7 @@ Tên module Clean theo `java-clean.template.md` (bốn vòng), web và persisten
 
 ## Python
 
-`[Unverified]` Mọi dòng dưới đây chưa chạy (spike không có test Python). `tests/` phản chiếu `src/billing/`; đầu mỗi module test gán `pytestmark = pytest.mark.unit` (hay `integration`). `payment` là ví dụ adapter client ra, đổi theo adapter thật. Skill `backend-testing` chạy unit bằng `pytest -m "not integration"`; marker `unit` ở đây chọn cùng tập khi mọi test không phải integration đều gắn `unit`. Python dùng `test_*.py` và marker thay cho hậu tố `*Test`/`*IT`.
+Khối `P-PYTEST` và các lệnh `pytest -m unit`, `-m integration` đã chạy trên khung Python dựng đúng cây của template (exit 0, `--strict-markers` bật); chưa chạy trên project thật `[Unverified]`. `tests/` phản chiếu `src/billing/`; đầu mỗi module test gán `pytestmark = pytest.mark.unit` (hay `integration`). `payment` là ví dụ adapter client ra, đổi theo adapter thật. Skill `backend-testing` chạy unit bằng `pytest -m "not integration"`; marker `unit` ở đây chọn cùng tập khi mọi test không phải integration đều gắn `unit`. Python dùng `test_*.py` và marker thay cho hậu tố `*Test`/`*IT`.
 
 <!-- block:P-PYTEST -->
 ```toml

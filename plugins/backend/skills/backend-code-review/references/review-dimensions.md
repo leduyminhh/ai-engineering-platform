@@ -76,7 +76,7 @@ Ba hạng mục dưới áp cho kiến trúc onion-ddd, hexagonal-ddd, hexagonal
 project, không ép quy ước này. Rule ArchUnit và contract import-linter nêu dưới đây là file rule của template, chỉ có tác dụng khi
 project đã chép chúng; chưa chạy trên project thật `[Unverified]`.
 
-- **Cấu hình chỉ qua `*Properties`/`Settings`:** lớp nằm ngoài gói `config` có `@Value`, `Environment`, `System.getenv` (Python: `os.environ`,
+- **Cấu hình chỉ qua `*Properties`/`Settings`:** lớp nằm ngoài gói `config` có field `@Value`, `Environment`, `System.getenv` (Python: `os.environ`,
   `os.getenv`, import `pydantic_settings`/`dotenv`)? → lõi (`domain`, `application`, `entity`, `usecase`) phải nhận giá trị qua constructor từ lớp
   `*Properties` (Python: `Settings`) ([configuration.md](../architecture/cross-cutting/configuration.md)). Java: `valueChiTrongGoiConfig`,
   `environmentChiTrongGoiConfig` và `getenvChiTrongGoiConfig` (`CrossCuttingArchitectureTest`) cấm ba cách đọc đó ở lớp ngoài gói có đoạn tên `config`;
@@ -93,7 +93,7 @@ project đã chép chúng; chưa chạy trên project thật `[Unverified]`.
 - **Util tĩnh dùng chung ở `shared`:** hằng số và helper tĩnh kỹ thuật dùng chung nằm trong `shared` ([shared-module.md](../architecture/cross-cutting/shared-module.md)),
   không rải trong `domain`/`application`/adapter và không chép lại ở nhiều module; `shared` không chứa tên aggregate, quy tắc nghiệp vụ, DTO hay HTTP client.
   Lớp `*Utils`/`*Constants` là `final`, constructor `private`, không `static` field đổi được. `sharedDocLap` bắt `shared` import tầng BC (`domain`, `application`,
-  `infrastructure`, `webapi`, `entity`, `usecase`, `adapter`, `framework`), Spring hoặc JPA; `utilTinhFinalPrivateCtor` bắt lớp có tên kết thúc `Utils`/`Constants` thiếu
+  `infrastructure`, `webapi`, `entity`, `usecase`, `adapter`, `framework`), Spring hoặc JPA; `utilTinhFinalPrivateCtor` bắt lớp ở mọi package có tên kết thúc `Utils`/`Constants` thiếu
   `final` hoặc constructor không `private` (chọn theo tên); Python: contract `shared-doc-lap`. Không rule nào bắt: util rải ngoài `shared`, nghiệp vụ hay DTO trong
   `shared` mà không import gì, `static` field đổi được, lớp tiện ích không đặt tên `Utils`/`Constants`: kiểm bằng review. Project không có module `shared` (tuỳ chọn)
   thì không báo thiếu.
