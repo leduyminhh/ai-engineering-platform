@@ -941,8 +941,7 @@ export default async function run({ ok, ctx }) {
       const l = common.split('\n').find((x) => x.includes(`](cross-cutting/${cf}.md)`));
       return !(l && exists(...ARCH, 'cross-cutting', `${cf}.md`) && l.replace(/\]\([^)]*\)/, '').length > 60 && kws.every((kw) => l.includes(kw)));
     });
-    ok(badCross.length === 0, `AC9.1: ${k.kind} mục "Quy ước chung áp vào cây này" có một dòng cho mỗi file cross-cutting Python, link tồn tại, nêu điều áp vào cây (lệch: ${badCross.map((c) => c[0]).join(', ') || 'không'})`);
-    ok(!/cross-cutting\/(lombok|feign-contract|README)/.test(t), `AC9.1: ${k.file} không trỏ file cross-cutting chỉ dành cho Java (lombok, feign-contract) hay README chưa có`);
+    ok(badCross.length === 0, `AC9.1: ${k.kind} mục "Quy ước chung áp vào cây này" có một dòng cho mỗi file cross-cutting Python, link tồn tại, nêu điều áp vào cây (lệch: ${badCross.map((c) => c[0]).join(', ') || 'không'})`);    ok(!/cross-cutting\/(lombok|feign-contract|README)/.test(t), `AC9.1: ${k.file} không trỏ file cross-cutting chỉ dành cho Java (lombok, feign-contract) hay README chưa có`);
 
     // Ràng buộc của file ship: link tương đối trỏ file có thật; Related trỏ java cùng kiểu, hai template Python còn lại, python-clean và file rule.
     const dead = [...prose.matchAll(/\]\(([^)#\s]+)(?:#[^)]*)?\)/g)].map((m) => m[1]).filter((l) => !/^https?:/.test(l) && !exists(...ARCH, l));
@@ -976,6 +975,87 @@ export default async function run({ ok, ctx }) {
       ok(wl.includes('InvoiceWriteRepository') && !wl.includes('InvoiceReadRepository') && rl.includes('InvoiceReadRepository') && /đã chạy/i.test(arch) && /ports\/outbound\.py[^\n]*InvoiceView|InvoiceView[^\n]*ports\/outbound\.py/.test(arch),
         'AC9.2: cqrs cây đặt InvoiceWriteRepository ở ports/outbound.py, InvoiceReadRepository ở query/ports.py và mục import-linter giải thích chuỗi qua ports/outbound.py tới InvoiceView');
       ok(!has(`${BC}infrastructure/outbound/persistence/read/mapper.py`) && /read\/adapter\.py[^\n]*(KHÔNG|không)[^\n]*mapper/i.test(tree + t), 'AC9.1: cqrs phía đọc không có mapper.py riêng, adapter tự dựng InvoiceView từ text()');
+    }
+  }
+
+  // README cross-cutting: mục lục bảy file và bảng "loại file → thư mục", so hai chiều với tám khối cây.
+  {
+    const readmePath = [...ARCH, 'cross-cutting', 'README.md'];
+    ok(exists(...readmePath), 'AC2.1: cross-cutting/README.md tồn tại');
+    if (exists(...readmePath)) {
+      const readme = read(...readmePath);
+      const cells = (l) => l.split('|').slice(1, -1).map((c) => c.trim());
+      const COLS = [['onion-ddd', 'Java', 'java-onion-ddd', 'ONION'], ['onion-ddd', 'Python', 'python-onion-ddd', 'ONION'],
+        ['hexagonal-ddd', 'Java', 'java-hexagonal-ddd', 'HEXAGONAL'], ['hexagonal-ddd', 'Python', 'python-hexagonal-ddd', 'HEXAGONAL'],
+        ['hexagonal-cqrs', 'Java', 'java-hexagonal-cqrs', 'CQRS'], ['hexagonal-cqrs', 'Python', 'python-hexagonal-cqrs', 'CQRS'],
+        ['clean', 'Java', 'java-clean', 'CLEAN'], ['clean', 'Python', 'python-clean', 'CLEAN']];
+      const NEED_ROWS = ['aggregate', 'value object', 'domain exception', 'use case', 'port vào', 'port ra', 'controller', 'request dto', 'response dto', 'mapper',
+        'entity jpa', 'adapter persistence', 'client ra ngoài', '`*properties`', 'bundle message', 'util dùng chung'];
+
+      const tbl = block(readme, 'FILE-PLACEMENT').split('\n').filter((l) => l.startsWith('|'));
+      const head = tbl[0] ? cells(tbl[0]) : [];
+      const rows = tbl.slice(2).map(cells);
+      ok(tbl[0]?.startsWith('| Loại file |') && /^\|[-| ]+\|$/.test(tbl[1] ?? '') && rows.length >= 16, `AC2.1: bảng có tiêu đề "| Loại file |" và ≥ 16 hàng (đếm được ${rows.length})`);
+      ok(head.length === 9 && COLS.every(([a, s], i) => head[i + 1]?.includes(a) && head[i + 1].includes(s)),
+        `AC2.1: bảng có đúng 1 cột tên + 8 cột đường dẫn theo thứ tự onion-ddd, hexagonal-ddd, hexagonal-cqrs, clean (Java rồi Python) (đếm được ${head.length} cột)`);
+      const missRow = NEED_ROWS.filter((n) => !rows.some((r) => r[0].toLowerCase().includes(n)));
+      ok(missRow.length === 0, `AC2.1: bảng có hàng cho 16 loại file bắt buộc (thiếu: ${missRow.join(', ') || 'không'})`);
+      const badCell = rows.flatMap((r) => r.length !== 9 ? [`${r[0]} (${r.length} ô)`] : r.slice(1).flatMap((c, i) => /^(—|`[^`]+`(<br>`[^`]+`)*)$/.test(c) ? [] : [`${r[0]} / ${COLS[i][2]}`]));
+      ok(badCell.length === 0, `AC2.1: mỗi hàng đủ 9 ô, mỗi ô là \`—\` hoặc đường dẫn trong dấu backtick cách nhau bằng <br> (lệch: ${badCell.join('; ') || 'không'})`);
+
+      // Đường dẫn của nút cây tính từ gói gốc (Java: com/acme/billing/, Python: src/billing/); cây test không tính.
+      const treeNodes = (file, id, java) => {
+        const nodes = [];
+        const stack = [];
+        for (const l of block(read(...ARCH, `${file}.template.md`), `${id}-TREE`).split('\n')) {
+          const m = l.match(/^((?:│   |    )*)[├└]── (\S+)/);
+          if (!m) continue;
+          const d = m[1].length / 4;
+          stack.length = d;
+          stack[d] = m[2];
+          nodes.push(stack.join(''));
+        }
+        const root = java ? /^billing-[\w-]+\/src\/main\/java\/com\/acme\/billing\// : /^src\/billing\//;
+        // Một nút như `exception/KeyedException.java` hay `in/web/` chứa thư mục trung gian: tách thành mọi tiền tố thư mục.
+        const all = nodes.filter((n) => !/\/src\/test\/|^tests\//.test(n)).map((n) => n.replace(root, '')).filter(Boolean)
+          .flatMap((n) => [...n.matchAll(/\//g)].map((m) => n.slice(0, m.index + 1)).concat(n));
+        return [...new Set(all)];
+      };
+      // Đoạn `<tên>` trong ô là ký tự thay cho một đoạn thư mục (tên mẫu như invoice).
+      const seg = (s) => new RegExp(`^${s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/<[^>/]+>/g, '[^/]+')}$`);
+      const splitPath = (p) => p.split('/').filter(Boolean);
+      const KEY = /^(config|mapper|exceptions?|i18n)$/;
+
+      const pairs = [];
+      COLS.forEach(([arch, stack, file, id], i) => {
+        const nodes = treeNodes(file, id, stack === 'Java');
+        const paths = rows.flatMap((r) => r.length === 9 && r[i + 1] !== '—' ? [...r[i + 1].matchAll(/`([^`]+)`/g)].map((m) => ({ row: r[0], p: m[1] })) : []);
+        for (const { row, p } of paths) {
+          if (!nodes.some((n) => seg(p).test(n))) pairs.push(`${file}: ô "${row}" nêu \`${p}\` không có trong cây`);
+        }
+        const keyNodes = nodes.filter((n) => KEY.test(splitPath(n).at(-1).replace(/\.py$/, '')));
+        for (const n of keyNodes) {
+          const ns = splitPath(n);
+          const covered = paths.some(({ p }) => {
+            const ps = splitPath(p);
+            return ps.length >= ns.length && (n.endsWith('/') || ps.length === ns.length) && ns.every((s, k) => seg(ps[k]).test(s));
+          });
+          if (!covered) pairs.push(`${file}: cây có \`${n}\` mà không hàng nào trong bảng nêu`);
+        }
+        ok(nodes.length > 0 && keyNodes.length > 0, `AC2.2: đọc được cây ${file} (${nodes.length} nút, ${keyNodes.length} nút config/mapper/exception/i18n)`);
+      });
+      ok(pairs.length === 0, `AC2.2: đường dẫn trong ô và cây khớp hai chiều theo đoạn thư mục nguyên vẹn (lệch: ${pairs.join(' | ') || 'không'})`);
+
+      // Mục lục: một dòng cho mỗi file cross-cutting, link sống, nói file chốt điều gì.
+      const toc = section(readme, 'Mục lục');
+      const badToc = ['mapping', 'lombok', 'shared-module', 'feign-contract', 'configuration', 'exceptions-i18n', 'test-layout'].filter((f) => {
+        const l = toc.split('\n').find((x) => x.includes(`](${f}.md)`));
+        return !(l && exists(...ARCH, 'cross-cutting', `${f}.md`) && l.replace(/\]\([^)]*\)/, '').length > 60);
+      });
+      ok(badToc.length === 0, `AC2.1: mục lục có một dòng cho mỗi file cross-cutting, link tồn tại, có câu nói file chốt điều gì (lệch: ${badToc.join(', ') || 'không'})`);
+      const dead = [...readme.matchAll(/\]\(([^)#\s]+)(?:#[^)]*)?\)/g)].map((m) => m[1]).filter((l) => !/^https?:/.test(l) && !exists(...ARCH, 'cross-cutting', l));
+      ok(dead.length === 0, `AC2.1: README không có link tương đối chết (${dead.join(', ') || 'không'})`);
+      ok(!/docs\/requests|Task \d|chuẩn hoá template/.test(readme) && readme.trimEnd().split('\n').length <= 150, 'AC2.1: README không nêu request hay số task và không quá 150 dòng');
     }
   }
 }
