@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import path from 'node:path';
+import { hasMark as hasGitWorkflowMark } from './mark-git-workflow.mjs';
 import { envFilesAllowed, readGate, fullEffective, openEffective, modeName, fullKeep, classifyPath, grantsOf, normalizeMsysPath, hasUnresolvedRef, showArg, isClaudeTmpRoot, denyOutsideText, CLAUDE_TMP_BLOCKED_TEXT } from './gate-config.mjs';
 
 const PROTECTED = new Set(['main', 'master', 'dev', 'develop']);
@@ -328,6 +329,21 @@ function gitCmd(t) {
     return { sub: t[i], i, dirs };
   }
   return null;
+}
+
+const GATED_SUBS = new Set(['commit', 'merge', 'revert', 'cherry-pick']);
+const GATE_EXITS = new Set(['--abort', '--quit', '--skip']);
+const DENY_NO_GIT_WORKFLOW = { decision: 'deny', reason: 'Lệnh tạo commit mà phiên chưa gọi skill core:git-workflow (sau compact phải gọi lại). Mở: gọi công cụ Skill `core:git-workflow` rồi chạy lại, hoặc người dùng chạy `aip mode open`.' };
+
+// Dấu do mark-git-workflow.mjs ghi theo (session, agent); input không có session_id (test, môi trường lạ) thì bỏ cổng.
+function gitWorkflowDeny(cmd, input, cwd, msys, hasMarkFn) {
+  const sid = input?.session_id;
+  if (typeof sid !== 'string' || !sid) return null;
+  const { segs } = parse(cmd);
+  const hit = withDirs(expandShells(segs), cwd, msys)
+    .some(({ u, gc }) => GATED_SUBS.has(gc.sub) && !u.slice(gc.i + 1).some((w) => GATE_EXITS.has(w)));
+  if (!hit) return null;
+  return hasMarkFn(sid, input.agent_id) ? null : DENY_NO_GIT_WORKFLOW;
 }
 
 // Giá trị của một cờ git commit: `-m x`, `-amx` (cụm cờ ngắn), `--message x`, `--message=x`; short null = chỉ có dạng dài.
@@ -1829,7 +1845,7 @@ function secretScanText(cmd) {
   return [...keep(p.segs), ...keep(naiveSegments(c))].map((t) => withoutSearchPatterns(t).join(' ')).join('\n');
 }
 
-export function decide(input, { currentBranch = defaultBranch, allowEnv = envFilesAllowed, config, repoRoot, tracked, reader = readGate } = {}) {
+export function decide(input, { currentBranch = defaultBranch, allowEnv = envFilesAllowed, config, repoRoot, tracked, reader = readGate, hasMark = hasGitWorkflowMark } = {}) {
   const raw = String(input?.tool_input?.command ?? '');
   if (!raw) return null;
   braceLeft = BRACE_BUDGET;
@@ -1862,8 +1878,10 @@ export function decide(input, { currentBranch = defaultBranch, allowEnv = envFil
     return me;
   };
   const full = () => effMode() === 'confined';
-  // Chặn cả phiên/subagent không gọi skill git-workflow. Co-Authored-By (do lời nhắc attribution của harness) chặn ở mọi mode; header chỉ ngoài open vì open là chủ project bỏ mọi rào.
+  // Co-Authored-By (do lời nhắc attribution của harness) chặn ở mọi mode; header chỉ ngoài open vì open là chủ project bỏ mọi rào.
   try { const c = commitDeny(cmd, cwd, msys, effMode() !== 'open'); if (c) return c; } catch { /* lỗi đọc lệnh: các kiểm sau vẫn chạy */ }
+  // Phiên/subagent chưa gọi Skill core:git-workflow kể từ compact/clear thì không được tạo commit; open bỏ cổng.
+  try { if (effMode() !== 'open') { const g = gitWorkflowDeny(cmd, input, cwd, msys, hasMark); if (g) return g; } } catch { /* fail-open: lỗi cổng không chặn */ }
   if (effMode() === 'open') return decideOpen(cmd, msys);
   const deny = (text) => ({ decision: 'deny', reason: text });
   const ask = (text) => { let line = ''; try { line = summarize(cmd, msys); } catch { /* chỉ mất dòng tóm tắt */ } return { decision: 'ask', reason: line ? `${text}\n${line}` : text }; };
