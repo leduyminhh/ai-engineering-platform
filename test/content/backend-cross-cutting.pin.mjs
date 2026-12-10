@@ -278,7 +278,7 @@ export default async function run({ ok, ctx }) {
     const t = read(...f);
     const head = [t.split('\n')[0], ...['Summary', 'Context', 'References', 'Related'].map((s) => section(t, s))].join('\n');
     ok(t.startsWith('# Template: ') && t.split('\n')[0].endsWith('Hexagonal + CQRS'), `AC10.1: ${stack}-hexagonal-cqrs có tiêu đề "Hexagonal + CQRS"`);
-    ok(!/clean/i.test(head), `AC10.1: ${stack}-hexagonal-cqrs không còn chữ "Clean" ở tiêu đề, Summary, Context, References, Related`);
+    ok(!/Hexagonal\/Clean|Hexagonal ?\+ ?Clean|Clean ?\+ ?CQRS|clean-cqrs/i.test(head), `AC10.1: ${stack}-hexagonal-cqrs không còn tên cũ Hexagonal/Clean hay Clean + CQRS ở tiêu đề, Summary, Context, References, Related`);
   }
 
   // ARD và guide HTML: không còn tên cũ; CQRS gọi là "Hexagonal + CQRS" (hàng Clean mới thêm ở ARD sau).
@@ -817,6 +817,12 @@ export default async function run({ ok, ctx }) {
   const PY_KINDS = [
     { kind: 'hexagonal', file: 'python-hexagonal-ddd', title: 'Python · Hexagonal + DDD', up: 'HEXAGONAL', tl: 'P-HEXAGONAL', java: 'java-hexagonal-ddd', other: 'python-onion-ddd', special: ['application/ports/inbound.py', 'application/ports/outbound.py', 'infrastructure/outbound/payment/http_adapter.py'] },
     { kind: 'onion', file: 'python-onion-ddd', title: 'Python · Onion + DDD', up: 'ONION', tl: 'P-ONION', java: 'java-onion-ddd', other: 'python-hexagonal-ddd', special: ['domain/repository/invoice_repository.py', 'application/ports/gateways.py', 'infrastructure/outbound/event/publisher.py'] },
+    // CQRS: hai router, persistence tách write/ và read/ (đọc không có mapper), port đọc nằm ở query/ để command không đi qua file chứa InvoiceView.
+    { kind: 'cqrs', file: 'python-hexagonal-cqrs', title: 'Python · Hexagonal + CQRS', up: 'CQRS', tl: 'P-CQRS', java: 'java-hexagonal-cqrs', other: 'python-hexagonal-ddd', contracts: 7,
+      routers: ['command_router.py', 'query_router.py'], persist: ['write/models.py', 'write/mapper.py', 'write/adapter.py', 'read/queries.py', 'read/adapter.py'],
+      rel: ['java-hexagonal-cqrs', 'python-hexagonal-ddd', 'python-onion-ddd', 'python-clean'],
+      special: ['application/command/issue_invoice.py', 'application/command/handlers/issue_invoice_handler.py', 'application/query/get_invoice.py', 'application/query/handlers/get_invoice_handler.py',
+        'application/query/ports.py', 'application/ports/outbound.py', 'infrastructure/outbound/payment/http_adapter.py'] },
   ];
   const stripPkg = (l) => l.replace(/^\(?myapp\./, '').replace(/\)$/, '');
   for (const k of PY_KINDS) {
@@ -862,8 +868,8 @@ export default async function run({ ok, ctx }) {
 
     // Web, persistence và i18n: đường dẫn lấy từ contract independence.
     const [web, persist] = list(contract(il, 'web-khong-goi-persistence'), 'modules').map((m) => `${BC}${stripPkg(m).replaceAll('.', '/')}/`);
-    const need = [`${web}router.py`, `${web}schemas.py`, `${web}mapper.py`, `${web}error_handler.py`, `${web}i18n/`, `${web}i18n/vi.json`, `${web}i18n/en.json`, `${persist}adapter.py`, `${persist}models.py`, `${persist}mapper.py`,
-      `${BC}domain/exceptions.py`, ...k.special.map((s) => `${BC}${s}`)];
+    const need = [...(k.routers ?? ['router.py']).map((r) => `${web}${r}`), `${web}schemas.py`, `${web}mapper.py`, `${web}error_handler.py`, `${web}i18n/`, `${web}i18n/vi.json`, `${web}i18n/en.json`,
+      ...(k.persist ?? ['adapter.py', 'models.py', 'mapper.py']).map((p) => `${persist}${p}`), `${BC}domain/exceptions.py`, ...k.special.map((s) => `${BC}${s}`)];
     const noNeed = need.filter((p) => !has(p));
     ok(noNeed.length === 0, `AC8.1: ${k.kind} cây có web (router, schemas, mapper, error_handler, i18n/vi.json, en.json), persistence (adapter, models, mapper), domain/exceptions.py và phần đặc thù (thiếu: ${noNeed.join(', ') || 'không'})`);
     const excMd = read(...ARCH, 'cross-cutting', 'exceptions-i18n.md');
@@ -911,7 +917,7 @@ export default async function run({ ok, ctx }) {
     const arch = section(t, 'Ép ranh giới');
     const row = (n) => arch.split('\n').find((l) => l.startsWith(`| \`${n}\` |`)) ?? '';
     const noName = names.filter((n) => row(n) === '');
-    ok(names.length === 6 && noName.length === 0, `AC9.2: ${k.kind} mục import-linter có một hàng bảng cho mỗi contract trong ${k.kind}.importlinter (đếm ${names.length}; thiếu: ${noName.join(', ') || 'không'})`);
+    ok(names.length === (k.contracts ?? 6) && noName.length === 0, `AC9.2: ${k.kind} mục import-linter có một hàng bảng cho mỗi contract trong ${k.kind}.importlinter (đếm ${names.length}; thiếu: ${noName.join(', ') || 'không'})`);
     const diRow = row('domain-independent');
     const claimsApp = /`application`/.test(diRow) && !/`application`[^;|]*không phải nguồn/.test(diRow);
     ok(diSources.every((s) => diRow.includes(`\`${s}\``)) && claimsApp === diSources.includes('application'), `AC9.2: ${k.kind} hàng domain-independent nêu đúng nguồn ${diSources.join(', ')} (application chỉ được nói là nguồn khi file có)`);
@@ -941,7 +947,7 @@ export default async function run({ ok, ctx }) {
     const dead = [...prose.matchAll(/\]\(([^)#\s]+)(?:#[^)]*)?\)/g)].map((m) => m[1]).filter((l) => !/^https?:/.test(l) && !exists(...ARCH, l));
     ok(dead.length === 0, `AC9.1: ${k.file} không có link tương đối chết (${dead.join(', ') || 'không'})`);
     const related = section(t, 'Related');
-    const needRel = [k.java, k.other, 'python-hexagonal-cqrs', 'python-clean'].filter((n) => !related.includes(`](${n}.template.md)`));
+    const needRel = (k.rel ?? [k.java, k.other, 'python-hexagonal-cqrs', 'python-clean']).filter((n) => !related.includes(`](${n}.template.md)`));
     ok(needRel.length === 0 && related.includes(`](../structure/rules/python/${k.kind}.importlinter)`), `AC9.1: ${k.file} mục Related trỏ ${k.java}, hai template Python khác và ${k.kind}.importlinter (thiếu: ${needRel.join(', ') || 'không'})`);
     // Mỗi file rule nêu trong template phải có thật.
     const ruleRefs = [...new Set([...t.matchAll(/\b([\w-]+\.importlinter)\b/g)].map((m) => m[1]))];
@@ -951,5 +957,24 @@ export default async function run({ ok, ctx }) {
     const roles = section(t, 'Vai trò & ranh giới');
     const noRole = [...layerNames, 'bootstrap'].filter((n) => !roles.split('\n').some((l) => l.startsWith(`- **\`${n}\``)));
     ok(noRole.length === 0, `AC4.1: ${k.kind} mục Vai trò có một gạch đầu dòng cho mỗi tầng (thiếu: ${noRole.join(', ') || 'không'})`);
+    // Không câu nào nói lint-imports chặn application import fastapi/sqlalchemy mà không kèm review/quy ước (domain-independent không có application làm nguồn).
+    const overclaim = t.split('\n').filter((l) => /`application`/.test(l) && /fastapi|sqlalchemy/.test(l) && /lint-imports[^\n]*(chặn|fail)|(chặn|fail)[^\n]*lint-imports/.test(l) && !/review|quy ước|không có/.test(l));
+    ok(overclaim.length === 0, `AC9.2: ${k.kind} không câu nào nói lint-imports chặn application import fastapi/sqlalchemy mà thiếu review/quy ước (còn ${overclaim.length} dòng)`);
+    ok(!/`inbound`[^\n]*(KHÔNG|không)\**\s+import[^\n]*`outbound`|inbound ?↮ ?outbound|Inbound không gọi thẳng Outbound/i.test(t), `AC9.2: ${k.kind} không nói contract chặn mọi cặp inbound/outbound (chỉ web-khong-goi-persistence)`);
+
+    if (k.kind === 'cqrs') {
+      // Chỉ contract command-query-tach-roi nói về command/query; query không import domain.model là quy ước review, không có contract.
+      const cqRow = row('command-query-tach-roi');
+      ok(/independence/.test(cqRow) && cqRow.includes('application.command') && cqRow.includes('application.query') && /gián tiếp/.test(cqRow), `AC9.2: cqrs hàng command-query-tach-roi nêu independence, application.command, application.query và chuỗi import gián tiếp`);
+      const modelLines = t.split('\n').filter((l) => /(`query`|Query handler|application\/query)[^.;\n]*import[^.;\n]*(domain\.model|aggregate)/.test(l));
+      ok(modelLines.length >= 1 && modelLines.every((l) => /review|quy ước/.test(l) && !/contract "?Query không đụng/.test(l)), `AC9.2: cqrs câu nói query không import domain.model/aggregate đều ghi review hoặc quy ước (lệch: ${modelLines.filter((l) => !/review|quy ước/.test(l)).length})`);
+      ok(/đã chạy[^\n]*`query`[^\n]*domain\.model[^\n]*exit 0/i.test(arch), 'AC9.2: cqrs mục import-linter nêu đã chạy ca query import domain.model vẫn exit 0');
+      // Port đọc ở query/ports.py: để chung ports/outbound.py thì command → ports.outbound → query.get_invoice, contract command-query-tach-roi đỏ (đã chạy).
+      const wl = tree.split('\n').find((l) => /── outbound\.py/.test(l)) ?? '';
+      const rl = tree.split('\n').find((l) => /── ports\.py/.test(l)) ?? '';
+      ok(wl.includes('InvoiceWriteRepository') && !wl.includes('InvoiceReadRepository') && rl.includes('InvoiceReadRepository') && /đã chạy/i.test(arch) && /ports\/outbound\.py[^\n]*InvoiceView|InvoiceView[^\n]*ports\/outbound\.py/.test(arch),
+        'AC9.2: cqrs cây đặt InvoiceWriteRepository ở ports/outbound.py, InvoiceReadRepository ở query/ports.py và mục import-linter giải thích chuỗi qua ports/outbound.py tới InvoiceView');
+      ok(!has(`${BC}infrastructure/outbound/persistence/read/mapper.py`) && /read\/adapter\.py[^\n]*(KHÔNG|không)[^\n]*mapper/i.test(tree + t), 'AC9.1: cqrs phía đọc không có mapper.py riêng, adapter tự dựng InvoiceView từ text()');
+    }
   }
 }

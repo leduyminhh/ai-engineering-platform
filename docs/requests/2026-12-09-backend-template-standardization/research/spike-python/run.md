@@ -96,8 +96,48 @@ Chưa chạy: `BillingSettings` (thiếu `pydantic-settings`), `uvicorn src.main
 
 Đột biến trên pin (`test/content/backend-cross-cutting.pin.mjs`, bản copy ngoài repo `scratchpad/t21/mirror`, 21 ca kể cả baseline): baseline 406 pass, 0 fail; 20 đột biến đều làm pin đỏ ở assertion mới của hai template: tên contract sai (Hexagonal và Onion), bỏ nhãn `[Unverified]`, thêm dependency sai vào bảng (`application` → `infrastructure`), link chết, đổi thư mục test trong `test-layout.md`, bỏ nhãn "tuỳ chọn" của `shared`, nói `application` là nguồn của `domain-independent`, đổi `settings.py` thành `config.py`, bỏ câu "không đi kèm plugin", đổi tên contract hay bỏ `(myapp.shared)` trong file `.importlinter`, link `lombok.md`, đổi `en.json`, đổi tên file test, thêm khối `[tool.importlinter]`, bỏ link `python-clean`, câu "chưa chạy" không nhãn, nhắc request, bỏ hàng `bootstrap`, `BillingSettings` trong khối lắp ráp. Pin cũ chạy đỏ trước khi sửa hai template: 348 pass, 58 fail (29 mỗi template).
 
+## Cây của `python-hexagonal-cqrs.template.md`
+
+Ngày chạy: 2026-12-10, cùng môi trường các mục trên (`py` 3.13.14, `import-linter` 2.13, `pytest` 9.1.1, `fastapi`, `SQLAlchemy` 2.0.41, `pydantic` 2.13.4, `httpx`; không có `pydantic-settings`). Khung dựng ở thư mục tạm ngoài repo (`scratchpad/t22/cqrs-B`; script dựng `gen_cqrs.py` và chạy ca vi phạm `violate_cqrs.py` không nằm trong repo nên không tái lập được từ template), session SQLAlchemy đồng bộ với SQLite `StaticPool`. Khung đúng cây của khối `CQRS-TREE`: 37 file trong cây đều có trong khung, mọi thư mục có `__init__.py` (trừ `i18n/`), `pyproject.toml` là khối `P-PYTEST`, `.importlinter` là `cqrs.importlinter` với `myapp` đổi thành `billing`. Mã trong khung là bản đầy đủ của khối `CQRS-WIRING` (`create_app` nối hai handler, hai router, `error_handler`); luồng `POST /invoices` không gọi `PaymentPort`. Mọi lệnh đặt `PYTHONUTF8=1` và `PYTHONPATH=<khung>/src`; `lint-imports` gọi qua `py -c "from importlinter.cli import lint_imports_command as m; m()" --config .importlinter`.
+
+| Lệnh | Kết quả |
+|---|---|
+| `lint-imports` (khung đúng) | exit 0; `Analyzed 56 files, 66 dependencies`; `7 kept, 0 broken` |
+| `py -m pytest -q` (`--strict-markers`) | 12 passed |
+| `py -m pytest -m unit -q` / `-m integration -q` | 9 passed, 3 deselected / 3 passed, 9 deselected (`POST /invoices` rồi `GET /invoices/{id}` qua `TestClient`, `404` cho id không có; adapter ghi lưu và đọc lại đúng aggregate; adapter đọc trả `InvoiceView` từ `text()`) |
+| `py_compile` khối ```` ```python ```` của template và mọi `.py` của khung | 1 khối + 71 file, ok (`settings.py` chỉ compile, `pydantic_settings` chưa cài) |
+| `grep -rnE "os\.(environ\|getenv)" src --include=*.py --exclude-dir=config` trên khung đúng | không khớp dòng nào |
+
+Ca vi phạm (thêm một dòng import vào file nêu, chạy `lint-imports`, hoàn lại). Cột "Vỡ" dùng tên hiển thị của contract trong file; ca vỡ thêm contract trùng một phần hoặc vỡ qua chuỗi gián tiếp ghi đủ.
+
+| Ca | Thêm vào | Exit | Vỡ |
+|---|---|---|---|
+| `domain` import `application` | `domain/model/invoice/invoice.py` import `billing.application.command.issue_invoice` | 1 | `cqrs-layers` |
+| `domain` import `infrastructure` | import `…persistence.write.adapter` | 1 | `cqrs-layers`, `domain-independent`, `loi-khong-biet-kieu-bien`, `web-khong-goi-persistence` |
+| `domain` import `sqlalchemy` / `fastapi` | `import sqlalchemy`, `import fastapi` | 1 | `domain-independent` |
+| `application` import `sqlalchemy` / `fastapi` | `import sqlalchemy` ở command handler, `import fastapi` ở query handler | **0** | không contract nào vỡ |
+| `query` import `domain.model` | query handler import `billing.domain.model.invoice.invoice` | **0** | không contract nào vỡ (ranh giới "đọc bỏ qua aggregate" chỉ là quy ước review) |
+| `command` import `query` | command handler import `billing.application.query.get_invoice` | 1 | `command-query-tach-roi` |
+| `query` import `command` | query handler import `billing.application.command.issue_invoice` | 1 | `command-query-tach-roi` |
+| `web` import `persistence` | `web/mapper.py` import `…persistence.write.mapper` | 1 | `web-khong-goi-persistence` |
+| `web` import `payment` | `web/mapper.py` import `…outbound.payment.http_adapter` | **0** | không contract nào vỡ |
+| `pydantic_settings`/`dotenv` ngoài `config` | `application` import `pydantic_settings`; `web/schemas.py` import `dotenv`; `bootstrap/container.py` import `pydantic_settings` | 1 (cả ba) | `config-chi-o-config` |
+| `pydantic_settings` trong `infrastructure/config/settings.py` | thêm `import pydantic_settings` | **0** | không contract nào vỡ (đúng thiết kế) |
+| `shared` import `domain` | `shared/exception.py` import `billing.domain.exceptions` | 1 | `cqrs-layers`, `shared-doc-lap` |
+| `shared` import `application` (layer trên) | import `billing.application.command.issue_invoice` | 1 | `cqrs-layers`, `shared-doc-lap` |
+| `shared` import `sqlalchemy` | `import sqlalchemy` | 1 | `domain-independent` (gián tiếp: `domain` import `shared`), `shared-doc-lap` |
+| `application` import `infrastructure` | command handler import `…persistence.write.adapter` | 1 | `cqrs-layers`, `loi-khong-biet-kieu-bien`, `web-khong-goi-persistence` |
+| `domain` import `bootstrap` | `import billing.bootstrap.container` | 1 | `cqrs-layers`, `command-query-tach-roi`, `domain-independent`, `loi-khong-biet-kieu-bien`, `web-khong-goi-persistence` (qua `bootstrap` import `infrastructure`; chuỗi tới `command`/`query` đi qua `domain`) |
+| `os.environ` trong `domain` | `import os` và `os.environ.get(...)` | **0** | không contract nào vỡ |
+
+Phát hiện có từ trước, đã sửa trong template: bản cũ đặt cả hai `Protocol` ở `application/ports/outbound.py` và `InvoiceView` ở `application/query/get_invoice.py`. Dựng khung đúng bố trí đó (`outbound.py` import `InvoiceView` cho `InvoiceReadRepository`) thì `lint-imports` exit 1, `command-query-tach-roi` vỡ với chuỗi `billing.application.command.handlers.issue_invoice_handler -> billing.application.ports.outbound -> billing.application.query.get_invoice`. Chuyển `InvoiceReadRepository` sang `application/query/ports.py` (file `outbound.py` chỉ còn `InvoiceWriteRepository` và `PaymentPort`) thì exit 0, bảy contract kept; template đã đổi theo. Hai khẳng định cũ khác cũng không khớp file rule: không có contract nào chặn `query` import `domain.model` (bản cũ ghi "Query không đụng aggregate" là contract), và `web-khong-goi-persistence` chỉ chặn `web` ↔ `persistence`, không phải mọi cặp `inbound` ↔ `outbound`. Khối `[tool.importlinter]` tự dựng trong template cũ (bốn contract, tên `Hexagonal layers`, `forbidden` cho `application`) lệch file `cqrs.importlinter` (bảy contract) và đã gỡ. README Python ghi "Hexagonal+CQRS → cqrs.importlinter" nhưng file có bảy contract, không phải sáu như tóm tắt của task.
+
+Chưa chạy: `BillingSettings` (thiếu `pydantic-settings`), `uvicorn src.main:app`, session async, DB server thật, ranh giới transaction ngoài một `commit` trong adapter ghi, `HttpPaymentAdapter` với mạng thật (chỉ `httpx.MockTransport`).
+
+Đột biến trên pin (`test/content/backend-cross-cutting.pin.mjs`, bản copy ngoài repo `scratchpad/t22/mirror`, `pin_mut.mjs`): baseline 453 pass, 0 fail; cả 22 đột biến đều làm pin đỏ: đổi tên hàng contract (`command-query-tach-roi`, `shared-doc-lap`) và đổi tên contract trong `cqrs.importlinter`, bỏ nhãn `[Unverified]`, `application` phụ thuộc `infrastructure` trong bảng, đặt `InvoiceReadRepository` lại ở `ports/outbound.py`, thêm khối `[tool.importlinter]`, câu "`lint-imports` chặn" cho `application` hay cho `query` import aggregate, nói `application` là nguồn của `domain-independent`, bỏ `PYTHONUTF8=1`, đổi `settings.py` thành `config.py`, link rule hay link `cross-cutting` hay `python-clean` chết, đổi thư mục test trong `test-layout.md`, đổi `en.json`, bỏ ca `query` import `domain.model` exit 0, `BillingSettings` trong khối lắp ráp, nói `inbound` không import `outbound`, nhắc request/số task, bỏ cụm "kể cả gián tiếp" ở hàng `command-query-tach-roi`. Pin trước khi sửa template: 418 pass, 35 fail (thêm kiểm cho `python-hexagonal-cqrs` vào vòng chung `PY_KINDS`, thêm 2 kiểm chung cho cả ba template Python và 5 kiểm riêng CQRS).
+
 ## Chưa kiểm
 
 - `[Unverified]` import-linter bản khác 2.13; project Python thật nhiều package; file `.importlinter` đặt trong `pyproject.toml`/`setup.cfg` thay vì file riêng.
 - `[Inference]` `os.environ`/`os.getenv` không bị import-linter bắt: chưa thử một file dùng `os.environ`; lệnh `grep` trong README chưa chạy trên cây thật.
-- Các đoạn mã Python khác của template (mapper, settings, error handler, pytest) chưa chạy: các mục trên chỉ chạy `lint-imports`; trừ khung của `python-clean`, `python-hexagonal-ddd` và `python-onion-ddd` (các mục trên), nơi mapper, error handler và pytest đã chạy, còn `pydantic-settings` thì chưa.
+- Các đoạn mã Python khác của template (mapper, settings, error handler, pytest) chưa chạy: các mục trên chỉ chạy `lint-imports`; trừ khung của `python-clean`, `python-hexagonal-ddd`, `python-onion-ddd` và `python-hexagonal-cqrs` (các mục trên), nơi mapper, error handler và pytest đã chạy, còn `pydantic-settings` thì chưa.
