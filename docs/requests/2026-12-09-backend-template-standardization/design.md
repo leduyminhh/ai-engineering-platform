@@ -1,6 +1,6 @@
 # Thiết kế: Chuẩn hoá bộ template kiến trúc backend (Java/Spring, Python)
 - Ngày: 2026-12-09
-- Trạng thái: approved — người dùng duyệt G1 ngày 2026-12-09 (builder check đã xử lý); chưa code; nhánh `claude/be-placement-gate-b3d69d` đã merge vào master (`e7191072`, backend 1.20.3) và master đã gộp vào nhánh này
+- Trạng thái: approved — người dùng duyệt G1 ngày 2026-12-09 (builder check đã xử lý); nhánh `claude/be-placement-gate-b3d69d` đã merge vào master (`e7191072`, backend 1.20.3) và master đã gộp vào nhánh này; code xong 2026-12-10 (backend 1.21.1), chờ G3
 - Requirement: không có
 
 ## Vấn đề và lý do
@@ -93,13 +93,13 @@ Chọn A (D3).
 ### 6. Test theo structure (mục 6)
 - [ ] **AC6.1** — Given `cross-cutting/test-layout.md`, When đọc, Then có bảng cho từng kiến trúc × stack với cột loại test (unit lõi, use case mock port, adapter persistence, adapter client ra, web slice, kiến trúc, context toàn app), module và thư mục, hậu tố (`*Test`, `*IT`), lệnh chạy riêng từng loại. Đo bằng test nội dung đếm hàng/cột.
 - [ ] **AC6.2** — Given khung `backend-init`, When dựng xong, Then mỗi module Java có `src/test/java/<package>/` (kèm `.gitkeep`), pom có surefire (`*Test`) và failsafe (`*IT`); Python có `tests/unit/`, `tests/integration/` và marker `unit`, `integration` trong cấu hình pytest với `--strict-markers`. Đo bằng thử tay trên project Java rỗng; Python `not_run` nếu không có Python.
-- [ ] **AC6.3** — Given `backend-implement` và `backend-testing`, When đọc `SKILL.md` và references, Then cả hai trỏ tới `cross-cutting/test-layout.md` để chọn chỗ đặt test và không chép bảng. Đo bằng `grep -c "test-layout.md"` ≥ 1 ở mỗi skill và `grep -c "| Loại test |"` (dòng tiêu đề bảng của `test-layout.md`) in 0 ở mọi file dưới `plugins/backend/skills/`.
+- [ ] **AC6.3** — Given `backend-implement` và `backend-testing`, When đọc `SKILL.md` và references, Then cả hai trỏ tới `cross-cutting/test-layout.md` để chọn chỗ đặt test và không chép bảng. Đo bằng `grep -c "test-layout.md"` ≥ 1 ở mỗi skill và `grep -c "^| Loại test |"` (dòng tiêu đề bảng của `test-layout.md`; neo đầu dòng vì `test-strategy.md` có bảng khác chứa cụm này) in 0 ở mọi file dưới `plugins/backend/skills/`.
 - [ ] **AC6.4** — (phần cắt được) Given `node structure/structure-tool.mjs check-tests <structure.json> --root <dir>`, When một file `*IT.java` nằm trong `domain`/`application`/`entity`/`usecase`, hoặc một file test nằm dưới gói không có trong `structure.json`, Then exit 1 và in từng file; khung đúng exit 0. Đo bằng test đơn vị ba fixture trong `test/structure-arch.test.mjs`.
 
 ### 7. Cấu hình (mục 7)
 - [ ] **AC7.1** — Given `cross-cutting/configuration.md`, When đọc, Then mô tả chuỗi env → properties → JavaClass với khuôn mã `*Properties` (record, `@Validated`), đoạn `application.yml` mẫu dùng `${ENV_NAME:…}`, chỗ đặt theo từng kiến trúc, `.env.example`, và phần Python `BaseSettings`. Đo bằng test nội dung theo nhãn.
 - [ ] **AC7.2** — Given `CrossCuttingArchitectureTest.java`, When chạy trên fixture có `@Value`, `Environment` hoặc `System.getenv` ở lớp nằm ngoài mọi gói có đoạn tên `config` (mẫu `..config..`, áp cho `infrastructure.config`, `webapi.config`, `bootstrap.config` và `adapter.config`/`framework.config` của Clean), Then đỏ và nêu lớp; trên khung tuân thủ Then xanh. Đo như AC3.2.
-- [ ] **AC7.3** — Given Python, When chạy contract `forbidden` (`pydantic_settings`, `dotenv` chỉ được import ở `infrastructure.config`) trên fixture, Then exit khác 0 khi vi phạm. `os.environ`/`os.getenv` không bắt được bằng import-linter: `configuration.md` ghi lệnh `grep -rnE "os\.(environ|getenv)" src --include=*.py` trừ thư mục `config` phải rỗng, và ghi giới hạn đó. Đo bằng đọc; contract `not_run` nếu không có Python.
+- [ ] **AC7.3** — Given Python, When chạy contract `forbidden` (`pydantic_settings`, `dotenv` chỉ được import ở `infrastructure.config` (Clean: `adapter`/`framework` config); đã chạy thật ở `research/spike-python/run.md`) trên fixture, Then exit khác 0 khi vi phạm. `os.environ`/`os.getenv` không bắt được bằng import-linter: `configuration.md` ghi lệnh `grep -rnE "os\.(environ|getenv)" src --include=*.py` trừ thư mục `config` phải rỗng, và ghi giới hạn đó. Đo bằng đọc và bằng lần chạy `lint-imports` trên fixture (Python 3.13.14, import-linter 2.13).
 - [ ] **AC7.4** — Given `backend-implement/references/checklist.md`, When đọc dòng "KHÔNG externalize config/secret", Then dòng này nêu rõ chỉ cấm chuyển cấu hình sang Consul/Vault (việc của `backend-migrate-vault-consul`), không cấm lớp `*Properties`; checklist thêm dòng "cấu hình chỉ qua lớp `*Properties`/`Settings`". Đo bằng đọc.
 
 ### 8. Exception theo key ngôn ngữ (mục 8)
@@ -124,7 +124,7 @@ Chọn A (D3).
 - [ ] **AC11.1** — Given `ARD.md` mục 8 và `principles.md` mục "Khởi tạo & migration", When đọc, Then cùng nói `backend-init` dựng khung và hạ tầng kỹ thuật không nghiệp vụ, example use case thuộc `backend-implement`, và khớp `backend-init/SKILL.md`. Đo bằng đọc ba file.
 - [ ] **AC11.2** — Given `backend-init`, `backend-implement`, `backend-migrate-architecture`, `backend-testing`, `backend-code-review`, `backend-api-contract`, When đọc, Then mỗi skill trỏ tới đúng file `cross-cutting/*` liên quan (không chép nội dung); `backend-code-review` thêm hạng mục soát config qua `*Properties`, exception có key, util tĩnh ở `shared`. Đo bằng `grep -c "cross-cutting/"` ≥ 1 mỗi skill, và test nội dung kiểm không file nào dưới `plugins/backend/skills/` chứa dòng tiêu đề bảng của `cross-cutting/*` (chống chép lặp).
 - [ ] **AC11.3** — Given nội dung chiếu đổi, When hoàn tất, Then `plugins/backend/.manifest.json` bump lên minor kế tiếp so với bản đang có trên master lúc code (hiện 1.20.3 sau khi `be-placement-gate` merge, nên tối thiểu 1.21.0; đọc lại trước khi bump), `node cli/lib/versions.mjs --lock` đã chạy, `node test/validate.mjs --only versions` exit 0.
-- [ ] **AC11.4** — Given `node scripts/routing-score.mjs`, When chạy sau khi sửa `description` của `backend-migrate-architecture`, Then điểm không dưới ngưỡng `test/routing/rank1.lock.json` (hiện 76% positive, 95% negative, negative chỉ hơn 0,2 điểm); tuyệt đối không chạy `--lock`. Chạy `routing-score.mjs` trước và sau khi thêm positive "áp clean architecture" vào `test/routing/backend-migrate-architecture.json`; điểm tụt dưới ngưỡng thì bỏ positive đó (ưu tiên giữ ngưỡng). `description` ≤ 500 ký tự là ngưỡng riêng đã dùng ở request trước (hiện 377), chặt hơn trần 1024 của repo.
+- [ ] **AC11.4** — Given `node scripts/routing-score.mjs`, When chạy sau khi sửa `description` của `backend-migrate-architecture`, Then điểm không dưới ngưỡng `test/routing/rank1.lock.json` (sau request: 83% positive, 95% negative, cả hai đúng ngưỡng, không còn biên); tuyệt đối không chạy `--lock`. Chạy `routing-score.mjs` trước và sau khi thêm positive "áp clean architecture" vào `test/routing/backend-migrate-architecture.json`; điểm tụt dưới ngưỡng thì bỏ positive đó (ưu tiên giữ ngưỡng). `description` ≤ 500 ký tự là ngưỡng riêng đã dùng ở request trước (sau request: 429), chặt hơn trần 1024 của repo.
 - [ ] **AC11.5** — Given thay đổi hoàn tất, When chạy từng suite của `npm test`, Then mọi suite exit 0, ngoại trừ ca `P4e AC1.3` của `validate` (`aip-gate.json` cục bộ). Baseline trên master `f6e36ff8` (2026-12-09): `validate` 12161 pass, 1 fail (đúng ca đó), 20 suite còn lại exit 0. Vì `be-placement-gate` đã merge, đo lại baseline trên nhánh sau khi gộp master (Task 1) và so sánh với số đó; `node test/validate.mjs --build` không thêm ca đỏ nào so với baseline mới.
 
 ## Thiết kế
@@ -189,7 +189,7 @@ Không ảnh hưởng: nội dung template và skill backend không có spec s�
 - Mỗi `references/*.md` > 100 dòng của skill có `## Mục lục` (skill-quality/R6); file `cross-cutting/` không thuộc quy tắc này nhưng giữ mục lục khi > 100 dòng cho nhất quán.
 - Sửa nội dung chiếu thì bump `plugins/backend/.manifest.json` rồi `node cli/lib/versions.mjs --lock`.
 - `be-placement-gate` đã merge; Task 1 đọc lại số dòng và tên file đã nêu trong design này (đặc biệt `ARD.md`, ba file ArchUnit, `structure-tool.mjs`) theo bản sau merge rồi mới code. Rule Clean mới phải có đủ bộ rule mapper (M1, M3, `mapperChiONgoai`; Python P-M1, M2) như ba kiến trúc hiện có. `shared`/`feign-client` là module Maven mới thuộc nhãn N4 của `ARD.md` mục 9: do `backend-init` hoặc người chốt dựng.
-- Máy có JDK 21 và Maven 3.9.9, không có Python: mọi bằng chứng Python là `not_run` kèm lý do, rồi kiểm lần đầu khi có môi trường.
+- Máy có JDK 21, Maven 3.9.9 và Python 3.13.14 với import-linter 2.13 (lệnh `py`; `python`/`python3` chỉ là stub Store): đo ngày 2026-12-09, bằng chứng Python chạy thật ở `research/spike-python/run.md` trên fixture tối thiểu, chưa chạy trên project thật.
 
 ## Kiểm thử
 | AC | Tầng | Cách |
@@ -197,7 +197,7 @@ Không ảnh hưởng: nội dung template và skill backend không có spec s�
 | AC1.1, AC2.1, AC2.2, AC3.1, AC4.1, AC4.2, AC5.1, AC5.2, AC6.1, AC7.1, AC8.1, AC9.1 | Nội dung (tự động) | `test/content/<số>-backend-cross-cutting.pin.mjs`: đọc file, tách khối theo nhãn, đếm hàng/cột/H2; chạy qua `node test/validate.mjs` |
 | AC6.4, AC9.3 | Đơn vị | `test/structure-arch.test.mjs`, fixture tạm, ca tham số hoá |
 | AC1.2, AC3.2, AC4.3, AC5.3, AC7.2, AC8.2, AC8.3, AC8.4, AC9.2, AC6.2 | Chạy tay Maven | project tạm ngoài repo (JDK 21, Maven 3.9.9); lệnh + exit code ghi vào `research/spike-java.md`; không đưa vào `npm test` vì cần tải dependency |
-| AC7.3, các phần Python | `not_run` | máy không có Python; ghi fixture dự kiến để chạy sau |
+| AC7.3, các phần Python | Chạy tay Python | `py` 3.13.14 + import-linter 2.13 trên fixture tối thiểu; lệnh + exit code ghi vào `research/spike-python/run.md`; AC6.2 vế Python `not_run` |
 | AC10.1–AC10.3, AC11.1, AC11.2, AC7.4, AC6.3 | Grep + đọc | lệnh ghi trong từng AC |
 | AC11.3–AC11.5 | Hợp đồng và toàn bộ | `versions`, `routing-score.mjs`, từng suite của `npm test` |
 
@@ -216,7 +216,7 @@ Test mới đặt ở tầng thấp nhất bắt được lỗi; test nội dung
 **Rủi ro**
 - `be-placement-gate` đã merge: xung đột đã giải quyết ở lần gộp master vào nhánh. Rủi ro còn lại là request khác sửa cùng file backend rồi merge trước request này; giảm bằng cách gộp lại master trước Task 1 và trước bump version, đặt nội dung chung vào `cross-cutting/` thay vì sửa lan.
 - Tăng module làm khung Java nặng hơn (Hexagonal tới 8 module). Giảm bằng nhãn "tuỳ chọn" (D10); mặc định chỉ thêm `shared`.
-- Không có Python: contract import-linter mới chưa từng chạy thật `[Unverified]`; có thể sai cú pháp wildcard như đã gặp ở request trước.
+- Contract import-linter mới đã chạy thật trên fixture tối thiểu (xem `research/spike-python/run.md`) nhưng chưa trên project thật `[Unverified]`; có thể sai cú pháp wildcard như đã gặp ở request trước.
 - `[Unverified]` Spring Cloud OpenFeign không đọc `@HttpExchange` — đã chạy ở `research/spike-java.md` Spike D: Feign với `SpringMvcContract` không đọc `@GetExchange` (ca đối chứng `@GetMapping` build được); chưa thử interface mang cả hai annotation và `HttpServiceProxyFactory`. AC5.3 đo bằng spike.
 - Phạm vi rộng (10 mục × 2 stack): plan nên chia task nhỏ theo chủ đề, rule và test nội dung chạy sau mỗi chủ đề để không gom lỗi cuối.
 - Hexagonal/CQRS đổi tên có thể làm gãy `structure.json` đã ghi trên project dùng tên cũ: đã giảm bằng alias có cảnh báo (D2), nhưng skill `backend-migrate-architecture` và `backend-init` ngoài repo này (project đã cài bản cũ) vẫn đọc tên cũ cho tới khi `aip update`.
