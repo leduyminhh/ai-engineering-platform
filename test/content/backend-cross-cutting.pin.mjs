@@ -1210,6 +1210,10 @@ export default async function run({ ok, ctx }) {
 
     // Chép rule: thêm CrossCuttingArchitectureTest cho Java; contract cross-cutting Python đã nằm sẵn trong từng file.
     const stepRules = step(/^\d+\. \*\*Chép rule/);
-    ok(stepRules.includes('CrossCuttingArchitectureTest') && stepRules.includes('shared-doc-lap') && exists(...RULES, 'java-spring', 'CrossCuttingArchitectureTest.java'), 'AC10.3: bước Chép rule nêu CrossCuttingArchitectureTest (Java) và contract shared-doc-lap (Python, bỏ khi không có shared)');
+    ok(stepRules.includes('CrossCuttingArchitectureTest') && /xoá contract `shared-doc-lap`/.test(stepRules) && exists(...RULES, 'java-spring', 'CrossCuttingArchitectureTest.java'), 'AC10.3: bước Chép rule nêu CrossCuttingArchitectureTest (Java) và contract shared-doc-lap (Python, bỏ khi không có shared)');
+    ok(/exceptionPhaiCoKey/.test(stepRules) && /Java không chọn `shared`/.test(stepRules), 'AC4.2: bước Chép rule nêu nhánh Java không chọn shared và rule exceptionPhaiCoKey');
+    ok(/maven-failsafe-plugin`[^.;]*chạy `\*IT`/.test(stepTest) && /maven-surefire-plugin`[^.;]*chạy `\*Test`/.test(stepTest), 'AC6.2: bước Thư mục test gắn failsafe với `*IT` và surefire với `*Test`');
+    ok(/surefire \(`\*Test`\)/.test(sec2b) && /failsafe \(`\*IT`\)/.test(sec2b), 'AC6.2: bước 2b gắn surefire với `*Test` và failsafe với `*IT`');
+    ok(!/không phải ngoại lệ/i.test(sec2b + step1), 'AC4.2: SKILL và reference không phủ định ngoại lệ N4');
   }
 }
