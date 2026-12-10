@@ -80,8 +80,6 @@ xem [ARD.md](../architecture/ARD.md)):
 - **Đặt ở use-case, KHÔNG ở adapter.** Rải `@Transactional`/commit lẻ ở từng adapter cho use-case ghi nhiều
   bước → nhiều transaction rời, mất nguyên tử. Java: `TransactionPort`/proxy ở bootstrap; Python: unit-of-work
   ở application.
-- Clean Java đặt `@Transactional` ở Gateway implementation thay vì ở Interactor: theo mục Transaction của
-  `java-clean.template.md`.
 - **Một transaction = một aggregate** (Vernon, dẫn trong [ARD.md](../architecture/ARD.md)): cần đổi nhiều
   aggregate → eventual consistency qua **domain event**, không nới transaction.
 - Domain event: aggregate ghi event nội bộ; application service **phát sau khi lưu, trong cùng transaction**;
@@ -112,7 +110,7 @@ Mỗi chủ đề viết một lần ở `architecture/cross-cutting/`; mở fil
 
 - KHÔNG import framework/ORM/web trong `domain`/`application`; inbound adapter KHÔNG gọi thẳng outbound
   adapter (đi qua use-case/port).
-- KHÔNG chạy DB migration thật, KHÔNG externalize config/secret sang Consul/Vault (việc của `backend-migrate-vault-consul`, lớp `*Properties`/`Settings` vẫn đúng), không đụng secret — ngoài phạm vi slice.
+- KHÔNG chạy DB migration thật, KHÔNG externalize config/secret sang Consul/Vault (việc của `backend-migrate-vault-consul`, lớp `*Properties`/`Settings` vẫn dùng bình thường), không đụng secret — ngoài phạm vi slice.
 - Đánh dấu file là ví dụ/slice mới rõ ràng; giữ **tối giản, không phình** (một aggregate, một use-case).
 
 ## Sau khi sinh

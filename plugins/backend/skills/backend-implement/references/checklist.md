@@ -14,7 +14,7 @@ thành thật phần bỏ qua/giả định. Ngôn ngữ đo được — mỗi 
     fixture DB cho SQLAlchemy) — chỉ khi slice thực sự thêm adapter mới chạm hạ tầng.
 - [ ] **Ranh giới xanh:** chạy công cụ kiểm chiều phụ thuộc của stack; mỗi công cụ chỉ ép những gì rule của nó khai, phần còn lại giữ bằng review —
   - **Java:** **ArchUnit** test (`*ArchitectureTest`) — lõi KHÔNG phụ thuộc adapter; web ↮ persistence (Clean: `..adapter.in..` ↮ `..adapter.out..`);
-    framework/ORM không lọt vào lõi nhờ pom module lõi không khai dependency (trình biên dịch ép; riêng Clean còn có rule `loiKhongPhuThuocFramework`).
+    framework/ORM không lọt vào lõi nhờ pom module lõi không khai dependency (trình biên dịch ép; riêng Clean còn có rule `loiKhongPhuThuocFramework`); [Inference] phần pom chưa chạy trên project thật.
   - **Python:** **import-linter** (`lint-imports`; Windows đặt `PYTHONUTF8=1`) — contract `*-layers` chặn lõi import `infrastructure`.
     `domain-independent` chặn `domain` (Clean: `entity`, `usecase`) import `fastapi`/`sqlalchemy`; ở Onion, Hexagonal và CQRS contract này không có `application` làm nguồn nên `application` import chúng không bị chặn, chỉ giữ bằng review.
     `web-khong-goi-persistence` chỉ chặn web ↔ persistence, không phải mọi cặp inbound/outbound.
@@ -26,7 +26,7 @@ thành thật phần bỏ qua/giả định. Ngôn ngữ đo được — mỗi 
 
 - [ ] **Đúng MỘT aggregate + MỘT use-case** (command hoặc query) + **một** driven port + **một** adapter.
       Không sinh thêm feature/port/adapter chưa dùng.
-- [ ] **Một transaction = một aggregate**; transaction bao quanh use-case, không rải ở adapter (Clean Java: ở Gateway implementation, theo `java-clean.template.md`); liên aggregate
+- [ ] **Một transaction = một aggregate**; transaction bao quanh use-case, không rải ở adapter; liên aggregate
       dùng domain event (không nới transaction).
 - [ ] Nhánh **Query (CQRS)** trả read model (`*View`) trực tiếp, KHÔNG qua aggregate/command/mapper command.
 
@@ -44,7 +44,7 @@ thành thật phần bỏ qua/giả định. Ngôn ngữ đo được — mỗi 
 - [ ] **Cấu hình chỉ qua lớp `*Properties`/`Settings`** ([configuration.md](../architecture/cross-cutting/configuration.md)): giá trị đổi theo môi trường đi từ
       `application.yml`/`.env.example` vào `*Properties` (Java) hoặc `BaseSettings` (Python); lõi (`domain`/`application`, `entity`/`usecase`) KHÔNG đọc `@Value`,
       `Environment`, `System.getenv`, `os.environ`, chỉ nhận giá trị qua constructor.
-- [ ] **Lombok theo [lombok.md](../architecture/cross-cutting/lombok.md)** (chỉ Java/Spring Boot): KHÔNG `@Data`, `@Setter` ở `domain`/`entity`; KHÔNG `@Data`,
+- [ ] **Lombok theo [lombok.md](../architecture/cross-cutting/lombok.md)** (chỉ Java/Spring Boot): KHÔNG `@Data`, `@Setter` ở `domain` (Clean: `entity`, vòng lõi); KHÔNG `@Data`,
       `@EqualsAndHashCode` ở entity JPA.
 - [ ] **Exception mang key** ([exceptions-i18n.md](../architecture/cross-cutting/exceptions-i18n.md)): exception nghiệp vụ kế thừa `KeyedException` (Java) /
       `DomainError` (Python), mang key và tham số, KHÔNG mang câu chữ; chỉ handler dịch theo locale; key mới có ở cả bundle `vi` và `en`.

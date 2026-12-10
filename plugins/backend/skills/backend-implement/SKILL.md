@@ -75,7 +75,7 @@ Theo [references/slice-workflow.md](references/slice-workflow.md) — **DEFER c�
   mapper (Java: MapStruct riêng cạnh adapter; Python: module hàm thuần). KHÔNG map inline, KHÔNG "thư viện ma
   thuật" trộn model.
 - **Đặt driven port đúng chỗ theo kiểu:** Onion → `domain/repository`; Hexagonal (DDD, CQRS) → `application/port(s)/out(bound)`; Clean → `usecase/port/out`, tên `*Gateway`.
-- **Ranh giới transaction ở use-case**, không ở adapter (Clean Java: theo mục Transaction của `java-clean.template.md`); **một transaction = một aggregate** (ARD).
+- **Ranh giới transaction ở use-case**, không ở adapter; **một transaction = một aggregate** (ARD).
 - **Cắt ngang:** cấu hình chỉ qua `*Properties`/`Settings` ([configuration.md](architecture/cross-cutting/configuration.md)); exception mang key ([exceptions-i18n.md](architecture/cross-cutting/exceptions-i18n.md));
   Lombok theo [lombok.md](architecture/cross-cutting/lombok.md) (chỉ Java/Spring Boot); đặt test theo [test-layout.md](architecture/cross-cutting/test-layout.md).
 - Tuân thủ `code-convention.md` + quy ước đặt tên của template **tuyệt đối**.

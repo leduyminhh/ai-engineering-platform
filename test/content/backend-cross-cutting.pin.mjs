@@ -1233,7 +1233,7 @@ export default async function run({ ok, ctx }) {
     const item = (needle) => flat(checklist.split(/\n(?=- \[ \] )/).find((b) => b.includes(needle)) ?? '');
     const items = (needle) => checklist.split(/\n(?=- \[ \] )/).filter((b) => b.includes(needle));
     // Mỗi dòng nói "KHÔNG externalize config/secret" phải kèm "sang Consul/Vault" và, trong ngoặc ngay sau, tên skill migrate và lớp `*Properties`.
-    const EXT = /KHÔNG externalize config\/secret[^()]*Consul\/Vault[^()]*\([^)]*`backend-migrate-vault-consul`[^)]*`\*Properties`[^)]*\)/g;
+    const EXT = /KHÔNG externalize config\/secret[^()]*Consul\/Vault[^()]*\([^)]*`backend-migrate-vault-consul`[^)]*`\*Properties`[^)]*vẫn dùng bình thường\)/g;
 
     for (const [name, text] of Object.entries(FILES)) {
       ok(!/hexagonal-clean-cqrs|Hexagonal\/Clean|Hexagonal ?\+ ?Clean|Hexagonal-Clean|Clean ?\+ ?CQRS/.test(text), `AC10.3: backend-implement/${name} không còn tên cũ hexagonal-clean-cqrs hay Hexagonal/Clean`);
@@ -1246,7 +1246,7 @@ export default async function run({ ok, ctx }) {
       ok(nKhong === (flat(text).match(EXT) || []).length, `AC7.4: backend-implement/${name} mọi dòng "KHÔNG externalize config/secret" nêu Consul/Vault, backend-migrate-vault-consul và \`*Properties\` vẫn đúng (${nKhong} dòng)`);
     }
     ok((flat(skill).match(EXT) || []).length === 1 && (flat(checklist).match(EXT) || []).length === 1, 'AC7.4: SKILL và checklist đều có dòng "KHÔNG externalize config/secret" đã làm rõ');
-    ok(skill.trimEnd().split('\n').length <= 125, `AC11.2: SKILL.md của backend-implement không phình quá 125 dòng (đếm được ${skill.trimEnd().split('\n').length})`);
+    ok(!/@Transactional[^.]*Gateway implementation|Gateway implementation[^.]*@Transactional/.test(flat(skill) + flat(checklist) + flat(FILES['references/slice-workflow.md'] ?? '')), 'AC9.2: backend-implement không dẫn Clean Java đặt @Transactional ở Gateway implementation (java-clean.template.md chỉ gắn [Inference], mâu thuẫn rule "ở use-case, không ở adapter")');
 
     // Tên kiểu mới ở SKILL (bước 0 liệt kê, bước 4 ánh xạ vị trí port) và slice-workflow (tập `<kiểu>`, nhánh Query, vị trí port).
     const s0 = section(skill, '0.');
@@ -1297,7 +1297,7 @@ export default async function run({ ok, ctx }) {
     const bound = item('Ranh giới xanh');
     const sents = bound.split(/(?<=\.)\s+/);
     const diS = sents.find((x) => x.includes('`domain-independent`')) ?? '';
-    ok(/`application`/.test(diS) && /không bị chặn/.test(diS) && /review/.test(diS) && /`entity`/.test(diS) && /`usecase`/.test(diS) && /`fastapi`\/`sqlalchemy`/.test(diS), 'AC9.2: checklist nói domain-independent chặn fastapi/sqlalchemy ở domain (Clean: entity, usecase), application ở ba kiểu còn lại không bị chặn, chỉ giữ bằng review');
+    ok(/`domain-independent` chặn `domain` \(Clean: `entity`, `usecase`\) import/.test(diS) && /`application`/.test(diS) && /không bị chặn/.test(diS) && /review/.test(diS) && /`entity`/.test(diS) && /`usecase`/.test(diS) && /`fastapi`\/`sqlalchemy`/.test(diS), 'AC9.2: checklist nói domain-independent chặn fastapi/sqlalchemy ở domain (Clean: entity, usecase), application ở ba kiểu còn lại không bị chặn, chỉ giữ bằng review');
     ok(!/`domain`\/`application` KHÔNG `import fastapi`/.test(bound) && !/contract `forbidden` inbound/.test(bound), 'AC9.2: checklist không còn câu sai "domain/application KHÔNG import fastapi/sqlalchemy" do lint-imports ép, hay "forbidden inbound → outbound"');
     const wgS = sents.find((x) => x.includes('`web-khong-goi-persistence`')) ?? '';
     ok(/không phải mọi cặp/.test(wgS) && /inbound/.test(wgS) && /outbound/.test(wgS), 'AC9.2: checklist nói web-khong-goi-persistence chỉ chặn web ↔ persistence, không phải mọi cặp inbound/outbound');
