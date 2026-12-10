@@ -1,6 +1,6 @@
 # Thiết kế: Chuẩn hoá bộ template kiến trúc backend (Java/Spring, Python)
 - Ngày: 2026-12-09
-- Trạng thái: approved — người dùng duyệt G1 ngày 2026-12-09 (builder check đã xử lý); nhánh `claude/be-placement-gate-b3d69d` đã merge vào master (`e7191072`, backend 1.20.3) và master đã gộp vào nhánh này; code xong 2026-12-10 (backend 1.21.2), chờ G3
+- Trạng thái: merged d0af4ddc
 - Requirement: không có
 
 ## Vấn đề và lý do
