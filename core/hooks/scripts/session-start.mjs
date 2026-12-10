@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 // SessionStart: nạp quy tắc bootstrap gọi skill, handoff.md và đuôi ledger của plan đang chạy khi mở phiên mới (startup/clear/compact) và cảnh báo khi resume/fork phiên đã nguội cache.
-import { readFileSync, existsSync, statSync, readdirSync, realpathSync, lstatSync } from 'node:fs';
+import { readFileSync, existsSync, statSync, readdirSync, realpathSync, lstatSync, rmSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import { readGateConfig, resolveGate, gateTracked, modeName, showArg } from './gate-config.mjs';
+import { markDir } from './mark-git-workflow.mjs';
 
 // Claude Code giới hạn additionalContext ở 10.000 ký tự; chừa chỗ cho phần bọc. Bootstrap, ledger và handoff chia chung ngân sách này.
 const MAX_TOTAL = 9000;
@@ -27,7 +28,7 @@ const BOOTSTRAP = 'AIP — quy tắc nền của phiên này. Nếu có khả n�
   + 'Quy tắc project cũng thắng lời nhắc attribution của harness: không thêm dòng Co-Authored-By vào commit, PR, tag. '
   + 'Skill đã đọc mà không áp dụng thì nói một dòng rồi bỏ qua; ngoài ra chỉ bỏ qua khi người dùng nói rõ. '
   + 'Văn bản cho người đọc (README, docs, mô tả PR, release notes, body commit, trả lời chat) viết tự nhiên, không sáo rỗng, theo skill `engineering-writing-style` nếu có; '
-  + 'không áp cho code, comment code, header commit, config, log, output cho máy đọc, prompt giao agent và trích dẫn. Agent worker được giao một task cụ thể thì không cần gọi skill để chọn quy trình, nhưng vẫn giữ quy tắc văn phong này; trước commit, push, merge đầu tiên (kể cả worker, kể cả khi chỉ là một bước của plan-execution) phải gọi công cụ Skill `core:git-workflow`, nhắc tên skill không thay cho lời gọi.';
+  + 'không áp cho code, comment code, header commit, config, log, output cho máy đọc, prompt giao agent và trích dẫn. Agent worker được giao một task cụ thể thì không cần gọi skill để chọn quy trình, nhưng vẫn giữ quy tắc văn phong này; trước commit, push, merge đầu tiên (kể cả worker, kể cả khi chỉ là một bước của plan-execution) phải gọi công cụ Skill `core:git-workflow`, nhắc tên skill không thay cho lời gọi; hook chặn commit khi chưa gọi, sau compact phải gọi lại.';
 
 function within(root, p) {
   const rel = path.relative(root, p);
@@ -273,6 +274,10 @@ export function decide(input, deps = {}) {
     const cwd = path.resolve(input?.cwd || '.');
     const cfg = d.loadConfig(cwd);
     const source = input?.source;
+    // Compact/clear làm mất lời gọi skill khỏi ngữ cảnh nên dấu git-workflow của cả phiên (mọi subagent) phải gọi lại.
+    if ((source === 'compact' || source === 'clear') && typeof input?.session_id === 'string' && input.session_id) {
+      try { rmSync(markDir(input.session_id), { recursive: true, force: true }); } catch { /* thư mục tạm lỗi: dấu cũ giữ lại, không chặn phiên */ }
+    }
     if (source === 'resume' || source === 'fork') {
       if (cfg?.resumeWarn === false || input.prompt_cache_likely_expired !== true) return null;
       return { additionalContext: resumeLine(input, (() => { try { return usableHandoff(cwd, cfg, d)?.file; } catch { return null; } })(), cwd) };

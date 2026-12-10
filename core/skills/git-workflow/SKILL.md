@@ -31,6 +31,7 @@ release/hotfix...).
 - Không commit công việc đang fail trừ khi người dùng muốn checkpoint tường minh.
 - Chạy validator/test liên quan trước khi commit/push khi diff chạm code, config, skill,
   hoặc cấu trúc; nếu bỏ qua kiểm tra nào phải báo rõ.
+- Cổng hook chặn `git commit`/`merge`/`revert`/`cherry-pick` khi phiên hoặc subagent chưa gọi `core:git-workflow`; sau `compact` hoặc `clear` phải gọi lại, và chế độ `open` bỏ cổng này.
 
 ## Quy tắc ưu tiên branch
 

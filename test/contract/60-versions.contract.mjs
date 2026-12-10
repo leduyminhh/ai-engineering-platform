@@ -1,4 +1,5 @@
 // Contract versions: core manifest, semver, lock hash và doctor.
+// AC7.1 (2026-12-10-commit-via-git-workflow): lock phải khớp build sau khi bump core.
 export default async function run({ ok, ctx }) {
   const { fs, path, os, loadCore, CORE_DIR, hashDir, currentVersions, planLock, lockDecision, diffLock, readLock, parseClaudePluginList, parseClaudePluginJson, core, plugins, workflows, BUILD } = ctx;
 
