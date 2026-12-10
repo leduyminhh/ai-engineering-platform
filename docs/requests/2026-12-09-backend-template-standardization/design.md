@@ -1,6 +1,6 @@
 # Thiết kế: Chuẩn hoá bộ template kiến trúc backend (Java/Spring, Python)
 - Ngày: 2026-12-09
-- Trạng thái: approved — người dùng duyệt G1 ngày 2026-12-09 (builder check đã xử lý); nhánh `claude/be-placement-gate-b3d69d` đã merge vào master (`e7191072`, backend 1.20.3) và master đã gộp vào nhánh này; code xong 2026-12-10 (backend 1.21.1), chờ G3
+- Trạng thái: approved — người dùng duyệt G1 ngày 2026-12-09 (builder check đã xử lý); nhánh `claude/be-placement-gate-b3d69d` đã merge vào master (`e7191072`, backend 1.20.3) và master đã gộp vào nhánh này; code xong 2026-12-10 (backend 1.21.2), chờ G3
 - Requirement: không có
 
 ## Vấn đề và lý do
@@ -284,3 +284,5 @@ Nhóm gộp follow-up: F1 CQRS Java: read port và DTO; F2 rule ArchUnit/import-
 - cấu hình mẫu in khoá bí mật qua `toString`/`repr` (auditor F1, F5) — review cuối — sửa ngay (đã sửa 8def0bd6, ghi chú `[Unverified]`; đổi mã mẫu thuộc F5)
 - mẫu Feign: đoạn cuối URL vào message cho client, thiếu timeout mặc định (auditor F3) — review cuối — gộp follow-up F5 (mẫu mã và hướng dẫn)
 - `check-tests` không giới hạn độ sâu, `--src` ngoài `--root` (auditor F4) — review cuối — bỏ: công cụ cục bộ chỉ liệt kê tên, rủi ro thấp
+- bước 8 của `new-project-structure.md` bỏ nhãn `[Inference]` khỏi câu về `MessageSource` (re-review lần sửa review cuối) — review cuối — sửa ngay (đã sửa b8605e49)
+- lượt quét độc lập, bốn nghi ngờ chưa tái hiện: `@Value` trên tham số constructor ngoài `..config..` không bị rule bắt; rule `@Data` dựa vào `@lombok.Generated` bỏ sót aggregate `@Data` toàn field final; `architecture-guide.html:312` ghi 5/6 module (khớp `ARD.md`, `shared` và `feign-client` là tuỳ chọn); `backend-migrate-architecture` G4 không nhắc `CrossCuttingArchitectureTest` — review cuối — gộp follow-up F2 (rule và contract; mục 4 thuộc F3)
