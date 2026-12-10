@@ -239,7 +239,7 @@ export function checkAgentModel(agent) {
   return [];
 }
 
-export const HOOK_EVENTS = ['PreToolUse', 'PostToolUse', 'Stop', 'SubagentStop', 'SessionStart'];
+export const HOOK_EVENTS = ['PreToolUse', 'PostToolUse', 'Stop', 'SubagentStop', 'SessionStart', 'UserPromptExpansion'];
 const HOOK_SCRIPT_PREFIX = '${CLAUDE_PLUGIN_ROOT}/hooks/';
 const HOOK_TIMEOUT_MAX = 30;
 
