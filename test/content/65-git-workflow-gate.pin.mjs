@@ -17,7 +17,7 @@ export default async function run({ ok, ctx }) {
     const text = read(...parts);
     const name = parts.join('/');
     ok(hasLine(text, /core:git-workflow/, /\bopen\b/), `AC5.2: ${name} có dòng nêu cổng commit core:git-workflow và lối open bỏ cổng`);
-    ok(hasLine(text, /core:git-workflow/, /compact/), `AC5.2: ${name} có dòng nêu phải gọi lại core:git-workflow sau compact`);
+    ok(hasLine(text, /core:git-workflow/, /compact/, /again|gọi lại/), `AC5.2: ${name} có dòng nêu phải gọi lại core:git-workflow sau compact`);
   }
 
   const claude = read('CLAUDE.md');
