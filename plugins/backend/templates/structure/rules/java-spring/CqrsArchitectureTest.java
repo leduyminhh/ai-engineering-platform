@@ -11,7 +11,7 @@ import static com.tngtech.archunit.core.domain.properties.HasOwner.Predicates.Wi
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 
-// Mẫu ArchUnit cho Hexagonal/Clean + CQRS. Đổi "com.example" cho khớp project.
+// Mẫu ArchUnit cho Hexagonal + CQRS (kiểu hexagonal-cqrs). Đổi "com.example" cho khớp project.
 @AnalyzeClasses(packages = "com.example", importOptions = ImportOption.DoNotIncludeTests.class)
 class CqrsArchitectureTest {
 

@@ -1499,5 +1499,27 @@ export default async function run({ ok, ctx }) {
     ok(sharedB.includes('](../architecture/cross-cutting/shared-module.md)') && ['`final`', '`private`', '`Utils`', '`Constants`'].every((s) => sharedB.includes(s)), 'AC11.2: hạng mục util tĩnh trỏ shared-module.md và nêu final, constructor private, Utils/Constants');
     ok(/`sharedDocLap` bắt `shared` import/.test(sharedB) && /`utilTinhFinalPrivateCtor` bắt/.test(sharedB) && /Không rule nào bắt:.{0,200}kiểm bằng review/.test(sharedB), 'AC11.2: hạng mục util tĩnh nói sharedDocLap bắt shared import tầng BC/Spring/JPA, utilTinhFinalPrivateCtor bắt theo tên, phần còn lại không rule nào bắt');
     ok(/\[Unverified\]/.test(added) && /project thật/.test(added), 'AC11.2: ba hạng mục gắn [Unverified] cho việc rule chưa chạy trên project thật');
+
+    // AC10.2: tên cũ chỉ còn ở ba file giữ alias; quét toàn repo (trừ docs, build, thư mục phụ thuộc, worktree).
+    {
+      const ALLOWED = new Set(['plugins/backend/templates/structure/structure-tool.mjs', 'plugins/backend/templates/structure/structure-schema.md', 'test/structure-arch.test.mjs', 'test/content/backend-cross-cutting.pin.mjs']);
+      const SKIP_DIR = new Set(['.git', 'node_modules', 'build', 'docs', '.aip', 'worktrees']);
+      const TEXT = /.(md|mjs|js|json|java|py|html|importlinter|yml|yaml|toml|txt)$/;
+      const OLD = /hexagonal-clean-cqrs|clean-cqrs.template/;
+      const hits = [];
+      const walk = (dir) => {
+        for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+          const full = path.join(dir, e.name);
+          if (e.isDirectory()) { if (!SKIP_DIR.has(e.name)) walk(full); continue; }
+          const rel = path.relative(REPO_ROOT, full).split(path.sep).join('/');
+          if (TEXT.test(e.name) && !ALLOWED.has(rel) && OLD.test(fs.readFileSync(full, 'utf8'))) hits.push(rel);
+        }
+      };
+      walk(REPO_ROOT);
+      ok(hits.length === 0, `AC10.2: tên cũ hexagonal-clean-cqrs chỉ còn ở structure-tool.mjs, structure-schema.md, test/structure-arch.test.mjs (còn: ${hits.join(', ') || 'không'})`);
+      const rulesDir = path.join(REPO_ROOT, 'plugins', 'backend', 'templates', 'structure', 'rules');
+      const proseOld = fs.readdirSync(rulesDir, { recursive: true }).filter((f) => /\.(java|importlinter)$/.test(f) && /Hexagonal\/Clean|Hexagonal ?\+ ?Clean|Clean ?\+ ?CQRS/.test(fs.readFileSync(path.join(rulesDir, f), 'utf8')));
+      ok(proseOld.length === 0, `AC10.3: file rule ArchUnit/import-linter không còn tên cũ Hexagonal/Clean hay Clean + CQRS (còn: ${proseOld.join(', ') || 'không'})`);
+    }
   }
 }
