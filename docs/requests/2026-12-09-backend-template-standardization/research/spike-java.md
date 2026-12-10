@@ -106,3 +106,10 @@ Phát hiện cần nhớ khi viết tài liệu:
 - Controller không import gateway implementation và `adapter.in.web` ↮ `adapter.out.persistence` là cùng một phụ thuộc; rule viết rộng hơn ở mức `adapter.in` ↮ `adapter.out` (gồm `presenter`) cả hai chiều.
 - `CrossCuttingArchitectureTest.lombokDataEqualsKhongOEntity` nhắm theo `@Entity` nên chạy đúng ở Clean, không cần nhắc lại; chỉ rule setter (nhắm `..domain..`) cần bản Clean.
 - Chưa kiểm: `[Unverified]` Clean với module `bootstrap` thật (bootstrap không thuộc vòng nào nên được phép phụ thuộc mọi vòng, chưa thử); `[Unverified]` nhiều module Maven (spike là một module nên ranh giới Maven không được ép); `[Unverified]` rule trong MapStruct (`*MapperImpl`) vì khung dùng mapper viết tay; Python `clean.importlinter` không thuộc spike này; đã chạy riêng ở research/spike-python/run.md.
+
+## Khung dựng từ template (Task 31)
+
+Chi tiết lệnh, exit code và phát hiện: `scaffold-run.md` (2026-12-10, JDK 21.0.6, Maven 3.9.9, ArchUnit 1.3.0). Khung Maven bảy module dựng theo `new-project-structure.md`, ngoài repo. Hai điểm bổ sung cho các mục trên:
+
+- Clean, khung rỗng bảy module: `mvn test` exit 0, 17 test (9 `CleanArchitectureTest` + 8 `CrossCuttingArchitectureTest`), xanh cả khi có và không có `package-info.java`. Thêm một lớp mỗi vòng, `InvoiceTest` và `InvoiceGatewayImplIT`: `mvn clean verify` exit 0, 18 test ở surefire và 1 ở failsafe. Điều này bổ sung cho mục "Chưa kiểm" của Rule Clean ở trên về nhiều module Maven; module `bootstrap` có `@SpringBootApplication` vẫn chưa thử.
+- Số "hexagonal-ddd đỏ 2/6" (đo trên project Maven rỗng, ghi ở bước 10 của `new-project-structure.md`) chỉ đúng khi khung không có `package-info.java`; khung dựng đúng bước 5 (có `package-info.java`) xanh 14/14 vì `package-info.class` cho `that()` của hai rule không có `allowEmptyShould` một lớp để xét. Onion 2/6 và CQRS 5/8 tái lập trên cây module Hexagonal không có `package-info.java`; chưa chạy trên cây đúng kiểu.
