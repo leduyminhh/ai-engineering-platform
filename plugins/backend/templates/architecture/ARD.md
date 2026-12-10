@@ -99,7 +99,7 @@ Cùng một class, ba tên gọi:
 | Controller | UI vòng ngoài | Interface Adapter | Driving adapter |
 | JPA implementation | Infrastructure | Frameworks & Drivers | Driven adapter |
 
-> **Sự thật cần nhớ:** Ba cái này *không loại trừ nhau* — Clean tổng quát hoá hai cái kia. Thực tế người ta lấy port/adapter của Hexagonal đặt ranh giới, tổ chức lõi theo tactical pattern DDD, gọi tên tầng theo Clean. Đừng tranh cãi "cái nào đúng".
+> **Sự thật cần nhớ:** Ba cái này *không loại trừ nhau*: chung Dependency Rule và thường được trộn. Thực tế người ta lấy port/adapter của Hexagonal đặt ranh giới, tổ chức lõi theo tactical pattern DDD, gọi tên tầng theo Clean. Khi chọn khuôn đặt tên tầng theo Clean, dùng template `<stack>-clean` (mục 4), không phải bản Hexagonal đổi tên. Đừng tranh cãi "cái nào đúng".
 
 ## 4. Chọn kiến trúc nào
 
@@ -127,7 +127,7 @@ Cùng một class, ba tên gọi:
 
 ## 5. Quy ước module chung (Onion, Hexagonal, CQRS)
 
-Chia module Maven để **trình biên dịch ép ranh giới**:
+Chia module Maven để **trình biên dịch ép ranh giới** (Clean đặt tên module theo vòng entity/usecase/adapter/framework: xem [java-clean.template.md](java-clean.template.md)):
 
 | Module | Vai trò | Được phụ thuộc gì |
 |--------|---------|-------------------|
@@ -220,9 +220,9 @@ Module `<bc>-api-contract` ở sơ đồ trên (vd `billing-api-contract`) chín
 
 Provider publish `<bc>-api-contract` gồm **DTO + interface `<Bc>Api` (`@HttpExchange`)**. Consumer (vd `ordering` gọi `billing`):
 
-1. **Chỉ module `ordering-infrastructure`** khai `dependency` `com.acme.billing:billing-api-contract` — Maven ép `domain`/`application` KHÔNG thấy contract của billing.
+1. **Chỉ module `ordering-infrastructure`** khai `dependency` `com.acme.billing:billing-api-contract` (và `billing-feign-client` nếu chọn nhánh Feign ở bước 3) — Maven ép `domain`/`application` KHÔNG thấy contract của billing.
 2. Khai **driven port riêng** ở `ordering-application/port/out` bằng ngôn ngữ domain của ordering (`CustomerCreditPort`, trả VO của ordering) — KHÔNG dùng thẳng `BillingApi` ở lõi.
-3. Ở `ordering-infrastructure/out/billing/`: gọi client của billing theo một trong hai cách — (a) **proxy bean tái dùng interface contract** (Spring Boot 3.x `HttpServiceProxyFactory` + `RestClient`, base-url từ config) hoặc (b) **module Feign** `billing-feign-client` do provider publish (chi tiết ở mục 10). `BillingCreditAdapter implements CustomerCreditPort` = **ACL** gọi client (`BillingApi` hoặc `BillingFeignClient`) rồi **map tay** DTO billing → VO ordering. DTO billing **không rời** adapter này.
+3. Ở `ordering-infrastructure/out/billing/`: gọi client của billing theo một trong hai cách — (a) **proxy bean tái dùng interface contract** (Spring Boot 3.x `HttpServiceProxyFactory` + `RestClient`, base-url từ config) hoặc (b) **module Feign** `billing-feign-client` do provider publish (chi tiết ở mục 10, file `feign-contract.md`). `BillingCreditAdapter implements CustomerCreditPort` = **ACL** gọi client (`BillingApi` hoặc `BillingFeignClient`) rồi **map tay** DTO billing → VO ordering. DTO billing **không rời** adapter này.
 4. Wiring bean ở `bootstrap`. Đổi provider/giao thức chỉ đụng adapter; lõi bất động.
 
 > ArchUnit của consumer nên thêm rule: `..domain..`/`..application..` **KHÔNG** phụ thuộc `com.acme.<provider>..` — chỉ `infrastructure.out.<provider>` được import contract của service khác.
@@ -344,7 +344,7 @@ Blueprint quyết định file thuộc tầng nào và vai trò gì; `structure.
    - **N1** aggregate/tài nguyên mới ở tầng chia theo aggregate (ví dụ `domain/model/<aggregate>`, `webapi/<tài-nguyên>`). Tầng chia theo vai trò thì không tạo gói theo aggregate.
    - **N2** vai trò mới mà blueprint đã đặt tên thư mục (ví dụ `mapper/` cạnh adapter, mục 5). Lấy tên từ blueprint.
    - **N3** tách vì lớn: chỉ khi project khai `limits.maxFilesPerPackage`, gói vượt ngưỡng và có hai nhóm file khác lý do thay đổi. Mức cảnh báo, người quyết.
-   - **N4** tầng gốc hoặc module Maven mới: AI không tự tạo; đổi Dependency Rule cần ADR và người chốt. `shared` và `feign-client` (mục 5) thuộc nhãn này: do `backend-init` hoặc người chốt dựng.
+   - **N4** tầng gốc hoặc module Maven mới: AI không tự tạo khi implement; đổi Dependency Rule cần ADR và người chốt. `shared` và `feign-client` (mục 5) thuộc nhãn này; ngoại lệ duy nhất là `backend-init` dựng chúng lúc khởi tạo, hoặc người chốt dựng.
 4. Không khớp nhãn nào: thêm vào gói sẵn có gần nhất theo vai trò. Quy tắc nghiệp vụ không đặt vào `shared`/`common`.
 5. Cần package mới mà agent chạy chế độ nhúng (không hỏi được): trả `status: blocked` kèm `questions[]`, không tự tạo.
 

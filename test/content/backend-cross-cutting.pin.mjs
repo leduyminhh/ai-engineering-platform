@@ -1091,19 +1091,19 @@ export default async function run({ ok, ctx }) {
     ok(ard.includes('](java-clean.template.md)') && ard.includes('](python-clean.template.md)'), 'AC10.3: ARD trỏ java-clean và python-clean ở phần đầu');
 
     const sec5 = section(ard, '5. ');
-    ok(/^## 5\. Quy ước module chung \(Onion, Hexagonal, CQRS\)/m.test(ard), 'AC4.2: tiêu đề mục 5 không còn nói "cả ba template" (Clean đặt tên module theo vòng)');
+    ok(/^## 5\. Quy ước module chung \(Onion, Hexagonal, CQRS\)/m.test(ard), 'AC5.2: tiêu đề mục 5 không còn nói "cả ba template" (Clean đặt tên module theo vòng)');
     const t5 = tableRun(sec5.slice(0, sec5.indexOf('Vì sao tách')));
     const modRow = (name) => t5.rows.find((r) => cellsOf(r)[0]?.startsWith(`\`:${name}\``)) ?? '';
-    ok(t5.contiguous && ['domain', 'application', 'infrastructure', 'api-contract', 'bootstrap', 'shared', 'feign-client'].every((m) => modRow(m) !== ''), 'AC4.2: bảng module mục 5 có đủ bảy hàng trong một khối liền (thêm shared và feign-client)');
+    ok(t5.contiguous && ['domain', 'application', 'infrastructure', 'api-contract', 'bootstrap', 'shared', 'feign-client'].every((m) => modRow(m) !== ''), 'AC5.2: bảng module mục 5 có đủ bảy hàng trong một khối liền (thêm shared và feign-client)');
     const sharedRow = cellsOf(modRow('shared'));
-    ok(/N4/.test(sharedRow[0] ?? '') && /tuỳ chọn/.test(sharedRow[0] ?? '') && !/`:/.test(sharedRow[2] ?? '') && /Không/.test(sharedRow[2] ?? ''), 'AC4.2: hàng shared gắn "tuỳ chọn" và N4, không phụ thuộc module nào');
+    ok(/N4/.test(sharedRow[0] ?? '') && /tuỳ chọn/.test(sharedRow[0] ?? '') && !/`:/.test(sharedRow[2] ?? '') && /Không/.test(sharedRow[2] ?? ''), 'AC5.2: hàng shared gắn "tuỳ chọn" và N4, không phụ thuộc module nào');
     const feignRow = cellsOf(modRow('feign-client'));
     ok(/N4/.test(feignRow[0] ?? '') && /tuỳ chọn/.test(feignRow[0] ?? '') && (feignRow[2] ?? '').includes('`:api-contract`') && (feignRow[2] ?? '').includes('spring-cloud-starter-openfeign') && !/`:(domain|application|infrastructure|shared)`/.test(feignRow[2] ?? ''),
       'AC5.2: hàng feign-client gắn "tuỳ chọn" và N4, chỉ phụ thuộc api-contract và spring-cloud-starter-openfeign');
     // Định nghĩa mapper (be-placement-gate) và nhãn N1–N3 của mục 9 phải còn nguyên.
-    const KEEP = ['**J1** interface hoặc abstract class có `@org.mapstruct.Mapper`', '**J2** class viết tay tên `*Mapper`', '**P1** module Python `mapper.py`', '*Logic chuyển đổi nằm ngoài mapper*',
-      '`kieuBienChiKhoiTaoTuMapper`', '`mapperChiDichDuLieu`', '**N1** aggregate/tài nguyên mới', '**N2** vai trò mới mà blueprint đã đặt tên thư mục', '**N3** tách vì lớn'];
-    const lostKeep = KEEP.filter((s) => !ard.includes(s));
+    const KEEP = [['5. ', '**J1** interface hoặc abstract class có `@org.mapstruct.Mapper`'], ['5. ', '**J2** class viết tay tên `*Mapper`'], ['5. ', '**P1** module Python `mapper.py`'], ['5. ', '*Logic chuyển đổi nằm ngoài mapper*'],
+      ['5. ', '`kieuBienChiKhoiTaoTuMapper`'], ['5. ', '`mapperChiDichDuLieu`'], ['9. ', '**N1** aggregate/tài nguyên mới'], ['9. ', '**N2** vai trò mới mà blueprint đã đặt tên thư mục'], ['9. ', '**N3** tách vì lớn']];
+    const lostKeep = KEEP.filter(([h, s]) => !section(ard, h).includes(s)).map(([h, s]) => `mục ${h.trim()} ${s}`);
     ok(lostKeep.length === 0, `AC5.2: định nghĩa mapper mục 5 và nhãn N1–N3 mục 9 còn nguyên (mất: ${lostKeep.join('; ') || 'không'})`);
     const n4 = section(ard, '9. ').split('\n').find((l) => l.includes('**N4**')) ?? '';
     ok(/shared/.test(n4) && /feign-client/.test(n4) && /backend-init/.test(n4), 'AC5.2: nhãn N4 ở mục 9 nêu shared và feign-client do backend-init hoặc người chốt dựng');
