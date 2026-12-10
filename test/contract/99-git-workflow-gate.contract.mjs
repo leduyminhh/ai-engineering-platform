@@ -117,6 +117,31 @@ export default async function run({ ok, ctx }) {
       ok(r === null && n.mark === 1 && n.branch === 0 && n.reader === 0,
         `AC6.1: cổng có dấu chỉ đọc dấu một lần, không gọi git (hasMark ${n.mark}, currentBranch ${n.branch}, reader ${n.reader})`);
     } finally { fs.rmSync(proj, { recursive: true, force: true }); }
+
+    // R4 — xoá dấu khi compact/clear; AC5.3 — câu bootstrap
+    const startScript = path.join(scripts, 'session-start.mjs');
+    const home = fs.mkdtempSync(path.join(os.tmpdir(), 'aip-gwf-start-'));
+    try {
+      const start = (sid, source) => spawn(startScript, JSON.stringify({ hook_event_name: 'SessionStart', session_id: sid, source, cwd: home }), home);
+      const seed = (sid) => { fs.mkdirSync(mark.markDir(sid), { recursive: true }); fs.writeFileSync(mark.markFile(sid), ''); fs.writeFileSync(mark.markFile(sid, 'A'), ''); };
+      for (const source of ['compact', 'clear']) {
+        const s = newSid(); seed(s);
+        const r = start(s, source);
+        const after = guard.decide({ tool_name: 'Bash', cwd: home, session_id: s, tool_input: { command: 'git commit -F m.txt' } },
+          { currentBranch: () => 'feature/x', reader: () => null, allowEnv: () => false });
+        ok(r.code === 0 && !mark.hasMark(s) && !mark.hasMark(s, 'A') && after?.decision === 'deny', `AC4.1: source ${source} xoá dấu main và subagent, commit kế tiếp bị deny`);
+      }
+      for (const source of ['startup', 'resume']) {
+        const s = newSid(); seed(s); start(s, source);
+        ok(mark.hasMark(s) && mark.hasMark(s, 'A'), `AC4.2: source ${source} giữ nguyên dấu`);
+      }
+      const empty = start(newSid(), 'compact');
+      ok(empty.code === 0 && empty.err === '', 'AC4.3: compact khi chưa có thư mục dấu → exit 0, không lỗi');
+      const ss = await import(pathToFileURL(startScript).href);
+      const boot = ss.decide({ source: 'startup', cwd: home })?.additionalContext ?? '';
+      ok(boot.length > 0 && boot.length <= 1200 && boot.includes('core:git-workflow') && boot.includes('compact'),
+        `AC5.3: bootstrap ≤ 1200 ký tự (đo ${boot.length}), nêu core:git-workflow và việc gọi lại sau compact`);
+    } finally { fs.rmSync(home, { recursive: true, force: true }); }
   } finally {
     for (const s of sids) fs.rmSync(mark.markDir(s), { recursive: true, force: true });
   }
