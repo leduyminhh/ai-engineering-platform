@@ -100,6 +100,7 @@ try {
   }
   ok(ct(clean, [`${jt}/adapter/FooIT.java`, `${jt}/framework/BarIT.java`, `${jt}/usecase/BazTest.java`]).code === 0, 'AC6.4 (d) clean: *IT ở adapter/framework, *Test ở usecase exit 0');
   ok(ct(make('layered', ['controller', 'service']), [`${jt}/service/FooIT.java`]).code === 0, 'AC6.4 layered không có lõi để cấm *IT');
+  ok(ct(make('layered', ['domain', 'service']), [`${jt}/domain/FooIT.java`]).code === 0, 'AC6.4 layered: node tên domain không phải lõi, *IT exit 0');
 
   const pyHex = pyOf('hexagonal-ddd', CORE3);
   const pyBad = ct(pyHex, ['tests/integration/billing/domain/test_x.py']);
@@ -130,6 +131,16 @@ try {
   ok(mm('clean', cleanMods, [`billing-entity/${jt}/entity/XTest.java`, `billing-adapter/${jt}/adapter/YIT.java`]).code === 0, 'AC6.4 (g) nhiều module clean đúng exit 0');
   const mmOdd = mm('hexagonal-ddd', hexMods, [`billing-domain/${jt}/application/XTest.java`]);
   ok(mmOdd.code === 1 && only(mmOdd, `billing-domain/${jt}/application/XTest.java`), `AC6.4 (g) test ở gói khai ở module khác exit 1 (${mmOdd.code}: ${mmOdd.text})`);
+
+  // Gói test `architecture` (ArchUnit ở module bootstrap) không có ở mã nguồn nên được miễn T2; gói test-only khác vẫn phải khai.
+  const bootArch = `billing-bootstrap/${jt}/architecture`;
+  const stdHex = mm('hexagonal-ddd', hexMods, [`${bootArch}/HexagonalArchitectureTest.java`, `${bootArch}/CrossCuttingArchitectureTest.java`, `billing-infrastructure/${jt}/infrastructure/XIT.java`]);
+  ok(stdHex.code === 0, `AC6.4 (h) khung chuẩn hexagonal: gói architecture không khai node vẫn exit 0 (${stdHex.code}: ${stdHex.text})`);
+  const stdClean = mm('clean', cleanMods, [`${bootArch}/CleanArchitectureTest.java`, `billing-adapter/${jt}/adapter/XIT.java`]);
+  ok(stdClean.code === 0, `AC6.4 (h) khung chuẩn clean: gói architecture exit 0 (${stdClean.code}: ${stdClean.text})`);
+  const fixture = mm('hexagonal-ddd', hexMods, [`billing-bootstrap/${jt}/fixture/XTest.java`]);
+  ok(fixture.code === 1 && only(fixture, `billing-bootstrap/${jt}/fixture/XTest.java`), `AC6.4 (h) gói test-only khác (fixture) chưa khai vẫn bị T2 (${fixture.code}: ${fixture.text})`);
+  ok(ct(hex, [`${jt}/architecture/FooIT.java`]).code === 0, 'AC6.4 (h) *IT trong architecture không thuộc lõi nên exit 0');
 } finally {
   fs.rmSync(tmp, { recursive: true, force: true });
 }

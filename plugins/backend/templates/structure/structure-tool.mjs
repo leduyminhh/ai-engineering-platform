@@ -396,6 +396,9 @@ export function findTestDirs(structure, root) {
   return isDir(dir) ? [{ dir, mod: [] }] : [];
 }
 
+// Gói test ArchUnit không có ở mã nguồn nên không có node để khai; chỉ miễn T2, T1 vẫn áp.
+const TEST_ONLY_PKGS = ['architecture'];
+
 // T1 (lỗi): file *IT.java (Python: dưới tests/integration) nằm trong gói lõi vì test cần dependency thật không được đặt ở lõi.
 // T2 (lỗi): file test nằm dưới gói không có node trong structure.json (cùng cách tra node với PL1); file ở gốc test package không bị kiểm.
 // Chỉ đọc đường dẫn. Python: đường dẫn là tests/<unit|integration>/<basePackage>/<gói>/test_*.py, hai đoạn đầu được bỏ nếu có.
@@ -404,7 +407,7 @@ export function checkTests(structure, { root, testDirs }) {
   const python = structure.stack === 'python';
   const core = structure.arch === 'clean' ? ['entity', 'usecase'] : structure.arch === 'layered' ? [] : ['domain', 'application'];
   const base = structure.basePackage.split('.');
-  const isTest = (name) => (python ? /^test_.*\.py$/.test(name) : name.endsWith('.java'));
+  const isTest = (name) => (python ? /^test_.*\.py$/.test(name) : name.endsWith('.java') && !SKIP_FILES.has(name));
   const rel = (p) => path.relative(root, p).split(path.sep).join('/');
   for (const { dir, mod } of testDirs) {
     const nodeOf = nodeLookup(structure, mod);
@@ -420,7 +423,7 @@ export function checkTests(structure, { root, testDirs }) {
         if (!pkg.length) continue;
         const why = [];
         if (integration && core.includes(pkg[0])) why.push(`test integration (${python ? 'tests/integration' : '*IT'}) không được nằm trong gói lõi ${pkg[0]}`);
-        if (!nodeOf(pkg)) why.push(`gói ${pkg.join('/')} chưa khai trong structure.json`);
+        if (!(!python && TEST_ONLY_PKGS.includes(pkg[0])) && !nodeOf(pkg)) why.push(`gói ${pkg.join('/')} chưa khai trong structure.json`);
         if (why.length) errors.push(`${rel(path.join(d, e.name))}: ${why.join('; ')}`);
       }
       for (const e of entries) if (e.isDirectory() && !SKIP_DIRS.has(e.name)) walk(path.join(d, e.name), [...segs, e.name]);
