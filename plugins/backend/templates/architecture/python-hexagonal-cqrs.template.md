@@ -38,7 +38,7 @@ CQRS trên nền Hexagonal: **Command đi qua aggregate, trả id — không tr�
 
 ### Cây thư mục
 
-Cây dưới minh hoạ domain `billing` (aggregate `Invoice`) — một Bounded Context là **một package Python** `src/billing/`, các tầng là **package con**. Mọi thư mục dưới `src/billing/` là package có `__init__.py` (bỏ khỏi cây cho gọn). Ở **package lá** chỉ nêu **các file tượng trưng của luồng phát hành và đọc hoá đơn**; chú thích `+ …` báo còn file cùng loại — điều quan trọng là **cây package** và ranh giới GHI/ĐỌC, không phải liệt kê hết file.
+Cây dưới minh hoạ domain `billing` (aggregate `Invoice`) — một Bounded Context là **một package Python** `src/billing/`, các tầng là **package con**. Mọi thư mục dưới `src/billing/` là package có `__init__.py` (bỏ khỏi cây cho gọn), trừ `i18n/` là thư mục chứa catalog JSON. Ở **package lá** chỉ nêu **các file tượng trưng của luồng phát hành và đọc hoá đơn**; chú thích `+ …` báo còn file cùng loại — điều quan trọng là **cây package** và ranh giới GHI/ĐỌC, không phải liệt kê hết file.
 
 <!-- block:CQRS-TREE -->
 ```
@@ -137,7 +137,7 @@ Cây dưới minh hoạ domain `billing` (aggregate `Invoice`) — một Bounded
 Ba tầng `domain`, `application`, `infrastructure`, cộng `bootstrap` lắp ráp và `shared` tuỳ chọn ở đáy. `application` và `infrastructure` **chẻ đôi theo GHI/ĐỌC**; ranh giới không do compiler ép mà do **import-linter + `Protocol`** (fail build ở CI).
 
 - **`domain`** — **write model**: aggregate `Invoice` + VO `Money` cho luồng ghi, enum key của lỗi nghiệp vụ (`BillingErrorKey`). Thuần Python, **KHÔNG `import fastapi`/`sqlalchemy`**. Phụ thuộc duy nhất là `shared` (nếu có). Query **không** dùng model này.
-- **`application`** — tách `command/` (`IssueInvoiceCommandHandler` đi qua aggregate, trả id) khỏi `query/` (`GetInvoiceByIdQueryHandler` đọc thẳng read model); **hai `Protocol` port tách riêng**: `InvoiceWriteRepository` ở `ports/outbound.py`, `InvoiceReadRepository` ở `query/ports.py`. Read model `InvoiceView` (Pydantic phẳng) đặt ở `query/`, không ở `domain`. Thuần Python.
+- **`application`** — tách `command/` (`IssueInvoiceCommandHandler` đi qua aggregate, trả id) khỏi `query/` (`GetInvoiceByIdQueryHandler` đọc thẳng read model); **hai `Protocol` port tách riêng**: `InvoiceWriteRepository` ở `ports/outbound.py`, `InvoiceReadRepository` ở `query/ports.py`. Read model `InvoiceView` (Pydantic phẳng) đặt ở `query/`, không ở `domain`. Thuần Python, trừ read model dùng Pydantic.
 - **`infrastructure`** — hai router (`command_router`/`query_router`) và hai adapter: `write/` dùng SQLAlchemy ORM, `read/` dùng SQLAlchemy Core/`text()` SQL thuần (bỏ qua ORM), cộng HTTP client `payment/` và cấu hình `BaseSettings` (`config/`). Nơi duy nhất đụng FastAPI/SQLAlchemy/mạng. Map ở biên qua **mapper module hand-written** đặt cạnh adapter: `web/mapper.py` (DTO ghi ↔ command) và `write/mapper.py` (aggregate ↔ row) — không đặt ở `domain`/`application`. **Read side KHÔNG có mapper riêng**: `read/adapter.py` tự map `text()` row → `InvoiceView` ngay trong adapter, vì đây là luồng đọc phẳng một chiều, tách thêm module là thừa tầng. `error_handler.py` và catalog `i18n/` của web adapter là nơi duy nhất dịch key lỗi ra câu.
 - **`bootstrap`** — `container.py` cung cấp riêng hai handler (write/read), đăng ký cả hai router và handler lỗi, dựng `BillingSettings` một lần. **Package duy nhất "thấy" cả lõi lẫn adapter**; không nằm trong contract `layers`.
 - **`shared`** (tuỳ chọn) — `DomainError` và util thuần. Không tên nghiệp vụ, không framework (`cross-cutting/shared-module.md`).
@@ -178,7 +178,7 @@ Thêm màn hình đọc mới = thêm một `Query` + `QueryHandler` + câu `tex
 
 <!-- block:CQRS-WIRING -->
 ```python
-# bootstrap/container.py — điểm duy nhất import cả adapter lẫn handler
+# bootstrap/container.py — điểm duy nhất import cả adapter lẫn handler (các dòng import bỏ cho gọn)
 def create_app(session_factory: Callable[[], Session]) -> FastAPI:
     def make_command_handler() -> IssueInvoiceCommandHandler:
         return IssueInvoiceCommandHandler(SqlAlchemyInvoiceWriteRepository(session_factory()))

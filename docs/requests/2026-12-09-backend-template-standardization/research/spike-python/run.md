@@ -139,5 +139,5 @@ Chưa chạy: `BillingSettings` (thiếu `pydantic-settings`), `uvicorn src.main
 ## Chưa kiểm
 
 - `[Unverified]` import-linter bản khác 2.13; project Python thật nhiều package; file `.importlinter` đặt trong `pyproject.toml`/`setup.cfg` thay vì file riêng.
-- `[Inference]` `os.environ`/`os.getenv` không bị import-linter bắt: chưa thử một file dùng `os.environ`; lệnh `grep` trong README chưa chạy trên cây thật.
+- `os.environ`/`os.getenv` không bị import-linter bắt: đã thử trong `domain` ở các khung Hexagonal, Onion và CQRS (lint-imports vẫn exit 0, `grep` bắt đúng dòng); chưa thử trên project thật.
 - Các đoạn mã Python khác của template (mapper, settings, error handler, pytest) chưa chạy: các mục trên chỉ chạy `lint-imports`; trừ khung của `python-clean`, `python-hexagonal-ddd`, `python-onion-ddd` và `python-hexagonal-cqrs` (các mục trên), nơi mapper, error handler và pytest đã chạy, còn `pydantic-settings` thì chưa.

@@ -276,9 +276,10 @@ export default async function run({ ok, ctx }) {
     const f = [...ARCH, `${stack}-hexagonal-cqrs.template.md`];
     if (!exists(...f)) continue;
     const t = read(...f);
-    const head = [t.split('\n')[0], ...['Summary', 'Context', 'References', 'Related'].map((s) => section(t, s))].join('\n');
+    const head = [t.split('\n')[0], ...['Summary', 'Context', 'References'].map((s) => section(t, s))].join('\n');
     ok(t.startsWith('# Template: ') && t.split('\n')[0].endsWith('Hexagonal + CQRS'), `AC10.1: ${stack}-hexagonal-cqrs có tiêu đề "Hexagonal + CQRS"`);
-    ok(!/Hexagonal\/Clean|Hexagonal ?\+ ?Clean|Clean ?\+ ?CQRS|clean-cqrs/i.test(head), `AC10.1: ${stack}-hexagonal-cqrs không còn tên cũ Hexagonal/Clean hay Clean + CQRS ở tiêu đề, Summary, Context, References, Related`);
+    ok(!/clean/i.test(head), `AC10.1: ${stack}-hexagonal-cqrs không còn chữ Clean ở tiêu đề, Summary, Context, References`);
+    ok(!/Hexagonal\/Clean|Hexagonal ?\+ ?Clean|Clean ?\+ ?CQRS|clean-cqrs/i.test(section(t, 'Related')), `AC10.1: ${stack}-hexagonal-cqrs không còn tên cũ Hexagonal/Clean hay Clean + CQRS ở Related (Related được trỏ python-clean/java-clean)`);
   }
 
   // ARD và guide HTML: không còn tên cũ; CQRS gọi là "Hexagonal + CQRS" (hàng Clean mới thêm ở ARD sau).
