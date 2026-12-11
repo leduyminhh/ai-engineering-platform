@@ -380,14 +380,14 @@ The scripts fail open: an internal error (empty stdin, broken JSON, missing fiel
 }
 ```
 
-**Compaction window (`autoCompactWindow`).** Auto-compaction triggers at a token threshold. For a model with a 1M-token window the default is about 967K. Lowering it caps the size of every request, but compaction then runs more often and each compaction loses detail from the earlier conversation. That trade-off is yours to make. There are four ways to set it:
+**Compaction window (`autoCompactWindow`).** Auto-compaction triggers at a token threshold that Claude Code picks per model. [Unverified] Per [model-config](https://code.claude.com/docs/en/model-config.md#default-auto-compact-thresholds), native 1M models default to `auto`, a 400K window that compacts near 367K tokens; Sonnet 4.6 and Opus 4.6 without extended context compact at 200K; `/autocompact 1M` raises a model to the full 1M (about 967K). Anthropic can change `auto` for newer models, so run `/autocompact` after switching model. Lowering the window caps the size of every request, but compaction then runs more often and each compaction loses detail from the earlier conversation. Changing the default is your trade-off to make. There are four ways to set it:
 
-- `/autocompact <100k–1M>` in a session;
-- `autoCompactWindow` in your Claude Code settings;
+- `/autocompact <100k–1M>` in a session (saved per model under `modelSettings`);
+- `autoCompactWindow` in your Claude Code settings (every model; a window saved per model wins);
 - the `--autocompact` flag;
 - the `CLAUDE_CODE_AUTO_COMPACT_WINDOW` environment variable, which has the highest priority (`k`/`M` suffixes are accepted from Claude Code v2.1.304 [Unverified]).
 
-**aip does not write your settings.** This is your configuration (the compaction setting values, not the `.claude/settings.json` permissions file that `aip init --full` creates when missing); `aip` neither sets nor changes it. [Unverified] Caveat: when `CLAUDE_CODE_AUTO_COMPACT_WINDOW` is set, the statusline `used_percentage` is still measured against the full window, so it no longer shows when compaction is about to run.
+**aip does not write your settings.** This is your configuration (the compaction setting values, not the `.claude/settings.json` permissions file that `aip init --full` creates when missing); `aip` neither sets nor changes it. [Unverified] Statusline: per the [statusline docs](https://code.claude.com/docs/en/statusline.md), from Claude Code v2.1.336 `used_percentage` is measured against the auto-compact window, so the 40%/60% handoff thresholds of `aip statusline` are reached before compaction runs. Before v2.1.336 it was measured against the full context window, and on a 1M model those thresholds (400K/600K) sit past the compaction point near 367K.
 
 **Agents in CI.** A minimal recipe for `claude -p` (see skill `using-aip`, `references/agents-in-ci.md`); facts about Claude Code below are [Unverified] summaries of [headless](https://code.claude.com/docs/en/headless) and [permissions](https://code.claude.com/docs/en/permissions):
 

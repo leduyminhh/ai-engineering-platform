@@ -376,14 +376,14 @@ Script fail-open: lỗi nội bộ (stdin rỗng, JSON hỏng, thiếu trường
 }
 ```
 
-**Cửa sổ nén (`autoCompactWindow`).** Auto-compaction chạy khi đạt một ngưỡng token. Với model có cửa sổ 1M token, mặc định là khoảng 967K. Hạ ngưỡng này làm trần kích thước mỗi request thấp hơn, nhưng nén sẽ chạy nhiều lần hơn và mỗi lần nén làm mất chi tiết của hội thoại trước đó. Đánh đổi này do bạn quyết định. Có bốn cách đặt:
+**Cửa sổ nén (`autoCompactWindow`).** Auto-compaction chạy khi đạt một ngưỡng token mà Claude Code tự chọn theo model. [Unverified] Theo [model-config](https://code.claude.com/docs/en/model-config.md#default-auto-compact-thresholds), model 1M gốc mặc định `auto`, cửa sổ 400K và nén ở khoảng 367K token; Sonnet 4.6 và Opus 4.6 không bật extended context nén ở 200K; `/autocompact 1M` nâng model lên đủ 1M (khoảng 967K). Anthropic có thể đổi `auto` cho model mới, nên chạy `/autocompact` sau khi đổi model. Hạ cửa sổ làm trần kích thước mỗi request thấp hơn, nhưng nén sẽ chạy nhiều lần hơn và mỗi lần nén làm mất chi tiết của hội thoại trước đó. Đổi mặc định là đánh đổi do bạn quyết định. Có bốn cách đặt:
 
-- `/autocompact <100k–1M>` trong phiên;
-- `autoCompactWindow` trong settings của Claude Code;
+- `/autocompact <100k–1M>` trong phiên (lưu theo từng model trong `modelSettings`);
+- `autoCompactWindow` trong settings của Claude Code (mọi model; giá trị đã lưu theo model thắng);
 - cờ `--autocompact`;
 - biến môi trường `CLAUDE_CODE_AUTO_COMPACT_WINDOW`, có ưu tiên cao nhất (hậu tố `k`/`M` được nhận từ Claude Code v2.1.304 [Unverified]).
 
-**aip không ghi settings của bạn** (aip does not write your settings). Đây là cấu hình của bạn (giá trị cài đặt compaction, không phải file quyền `.claude/settings.json` mà `aip init --full` tạo khi chưa có); `aip` không đặt và không sửa nó. [Unverified] Lưu ý: khi đặt `CLAUDE_CODE_AUTO_COMPACT_WINDOW`, `used_percentage` của statusline vẫn đo trên cửa sổ đầy, nên không còn chỉ đúng lúc nén sắp chạy.
+**aip không ghi settings của bạn** (aip does not write your settings). Đây là cấu hình của bạn (giá trị cài đặt compaction, không phải file quyền `.claude/settings.json` mà `aip init --full` tạo khi chưa có); `aip` không đặt và không sửa nó. [Unverified] Statusline: theo [tài liệu statusline](https://code.claude.com/docs/en/statusline.md), từ Claude Code v2.1.336 `used_percentage` đo trên cửa sổ auto-compact, nên ngưỡng bàn giao 40%/60% của `aip statusline` đạt trước khi nén chạy. Trước v2.1.336 nó đo trên cửa sổ ngữ cảnh đầy, và với model 1M các ngưỡng đó (400K/600K) nằm sau điểm nén ở khoảng 367K.
 
 **Agent trong CI.** Công thức tối thiểu cho `claude -p` (xem skill `using-aip`, `references/agents-in-ci.md`); các khẳng định về Claude Code dưới đây là [Unverified], tóm tắt từ [headless](https://code.claude.com/docs/en/headless) và [permissions](https://code.claude.com/docs/en/permissions):
 
