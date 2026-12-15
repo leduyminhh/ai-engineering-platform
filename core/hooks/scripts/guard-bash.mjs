@@ -1974,7 +1974,7 @@ export function decide(input, { currentBranch = defaultBranch, allowEnv = envFil
   }
 }
 
-const CHAIN_TEXT = 'Lệnh này nối bằng `&&`. Rule project: một lệnh Bash mỗi call. Thay `cd X && …` bằng `git -C <dir> …` hoặc đường dẫn tuyệt đối; các lệnh độc lập gọi riêng từng lệnh.';
+const CHAIN_TEXT = 'Lệnh này nối bằng `&&`. Rule project: một lệnh Bash mỗi call. Thay `cd X && …` bằng `git -C <dir> …` hoặc đường dẫn tuyệt đối; lệnh đọc độc lập gọi chung một lượt, lệnh ghi gọi riêng.';
 
 // Cảnh báo `&&` ở mức cao nhất của lệnh Bash; chỉ nhắc model, không bao giờ quyết định. Lỗi nội bộ → null (hook im lặng).
 export function chainWarning(input, { config, reader = readGate } = {}) {
