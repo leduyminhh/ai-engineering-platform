@@ -61,3 +61,9 @@ Pin nội dung của part 01-core; số `pctReview2plus` và `outsideFilesPerReq
 ## Thông tin thêm
 
 Xem lại khi số nền cho thấy task cỡ Nhỏ vẫn sinh finding nặng ở review cuối.
+
+## Cập nhật 2026-12-15
+
+`DOCS` chuyển sang cỡ task Nhỏ khi đủ bốn điều kiện: (1) `Kind` là `FE-UI`, `TOOLING` hoặc `DOCS`; (2) TDD hiệu lực `không`; (3) không quá 5 file production; (4) `**Files:**` không chạm đường dẫn nhạy cảm và task không đổi contract API hay schema. Task `DOCS` chạm đường dẫn nhạy cảm hoặc có TDD hiệu lực `có` vẫn review từng task theo sàn.
+
+Theo quyết định người dùng ngày 2026-12-15. Trạng thái giữ `Accepted`; mục "Kết quả quyết định" ở trên là bản gốc 2026-11-11, giữ nguyên làm lịch sử.

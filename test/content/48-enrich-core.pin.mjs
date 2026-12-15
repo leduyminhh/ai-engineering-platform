@@ -27,12 +27,16 @@ export default async function run({ ok, ctx }) {
     const linksDetail = /task-size\.md/.test(body);
     ok(lines <= 25 || linksDetail, `AC2.1: mục ≤ 25 dòng hoặc chuyển chi tiết sang task-size.md (có ${lines})`);
     const full = lines <= 25 ? body : `${body}\n${taskSize}`;
-    ok(/FE-UI/.test(full) && /TOOLING/.test(full), 'AC2.1: nêu Kind cỡ Nhỏ FE-UI và TOOLING');
+    const smallLine = sec.find((l) => l.startsWith('- **Nhỏ**'));
+    ok(!!smallLine && ['FE-UI', 'TOOLING', 'DOCS'].every((k) => smallLine.includes(`\`${k}\``)), 'AC2.1: điều kiện (1) của cỡ Nhỏ gồm FE-UI, TOOLING và DOCS');
     ok(/\*\*TDD:\*\* không/.test(full) && /5 file/.test(full), 'AC2.1: nêu điều kiện TDD không và ≤ 5 file production');
     ok(/migration/.test(full) && /(auth|phân quyền)/.test(full) && /(secret|credential)/.test(full) && /(CI|hook)/.test(full) && /(contract API|schema)/.test(full),
       'AC2.1: nêu đường dẫn nhạy cảm và đổi contract/schema');
-    ok(['BE', 'DB', 'CT', 'FE-INT', 'E2E', 'DOCS'].every((k) => full.includes(`\`${k}\``)) && /\*\*TDD:\*\* có/.test(full),
-      'AC2.1: cỡ Lớn gồm BE, DB, CT, FE-INT, E2E, DOCS và TDD có luôn review');
+    const largeLine = sec.find((l) => l.startsWith('- **Lớn**'));
+    ok(!!largeLine && ['BE', 'DB', 'CT', 'FE-INT', 'E2E'].every((k) => largeLine.includes(`\`${k}\``)) && !/DOCS/.test(largeLine) && /\*\*TDD:\*\* có/.test(largeLine) && /nhạy cảm/.test(largeLine),
+      'AC2.1: cỡ Lớn chỉ còn BE, DB, CT, FE-INT, E2E cộng TDD có và đường dẫn nhạy cảm, không còn DOCS');
+    const sizeText = `${body}\n${taskSize}`;
+    ok(!/kể cả `DOCS`/.test(sizeText) && !/`DOCS` là cỡ Lớn/.test(sizeText), 'AC2.1: không còn câu xếp DOCS vào cỡ Lớn');
     ok(/Gom task nhỏ/.test(full), 'AC2.1: trỏ mục "Gom task nhỏ" cho cỡ Vừa');
   }
   const iSize = taskLoop.indexOf(H_SIZE);
