@@ -20,7 +20,7 @@ export default async function run({ ok, ctx }) {
   ok(chain.length > 0, 'AC1.2: tìm thấy hằng CHAIN_TEXT trong guard-bash.mjs');
   if (chain) {
     ok(chain.length <= 300, `AC1.2: CHAIN_TEXT không quá 300 ký tự (có ${chain.length})`);
-    ok(chain.includes('lệnh đọc độc lập') && chain.includes('lệnh ghi gọi riêng'), 'AC1.2: CHAIN_TEXT nêu lệnh đọc gọi chung một lượt, lệnh ghi gọi riêng');
+    ok(chain.includes('lệnh đọc độc lập') && chain.includes('gọi chung một lượt') && chain.includes('lệnh ghi gọi riêng'), 'AC1.2: CHAIN_TEXT nêu lệnh đọc gọi chung một lượt, lệnh ghi gọi riêng');
     ok(chain.includes('git -C') && chain.includes('đường dẫn tuyệt đối'), 'AC1.2: CHAIN_TEXT vẫn nêu git -C và đường dẫn tuyệt đối');
   }
 
@@ -29,19 +29,21 @@ export default async function run({ ok, ctx }) {
   ok(workerRule.includes('gọi chung một lượt'), 'AC1.3: dòng rule 8 của brief worker cho lệnh đọc gọi chung một lượt');
 
   const taskLoop = read('core', 'skills', 'plan-execution', 'references', 'task-loop.md');
-  const smallLine = taskLoop.split('\n').find((l) => l.startsWith('- **Nhỏ**')) ?? '';
-  const largeLine = taskLoop.split('\n').find((l) => l.startsWith('- **Lớn**')) ?? '';
+  const sizeStart = taskLoop.indexOf('## Cỡ task và review từng task');
+  const sizeSection = sizeStart >= 0 ? taskLoop.slice(sizeStart, taskLoop.indexOf('\n## ', sizeStart + 3) < 0 ? undefined : taskLoop.indexOf('\n## ', sizeStart + 3)) : '';
+  const smallLine = sizeSection.split('\n').find((l) => l.startsWith('- **Nhỏ**')) ?? '';
+  const largeLine = sizeSection.split('\n').find((l) => l.startsWith('- **Lớn**')) ?? '';
   ok(/`DOCS`/.test(smallLine), 'AC2.1: task-loop.md xếp DOCS vào cỡ Nhỏ');
   ok(!/`DOCS`/.test(largeLine), 'AC2.1: task-loop.md không còn xếp DOCS vào cỡ Lớn');
 
   const sizeRow = read('core', 'skills', 'plan-execution', 'references', 'task-size.md').split('\n').find((l) => l.startsWith('| `Kind`')) ?? '';
-  ok(/`DOCS`/.test(sizeRow), 'AC2.1: bảng điều kiện của task-size.md xếp DOCS vào cỡ Nhỏ');
+  ok(['FE-UI', 'TOOLING', 'DOCS'].every((k) => sizeRow.includes(`\`${k}\``)), 'AC2.1: bảng điều kiện của task-size.md xếp FE-UI, TOOLING và DOCS vào cỡ Nhỏ');
 
   const skillRow = read('core', 'skills', 'plan-execution', 'SKILL.md').split('\n').find((l) => l.includes('"Task nhỏ, bỏ review cho nhanh"')) ?? '';
   ok(skillRow.length > 0 && !/`DOCS`/.test(skillRow), 'AC2.1: SKILL.md không còn liệt DOCS trong danh sách kind luôn review');
 
   const featureLoop = read('workflows', 'feature', 'references', 'task-loop.md');
-  ok(/`FE-UI`\/`TOOLING`\/`DOCS`/.test(featureLoop), 'AC2.1: workflows/feature/references/task-loop.md nêu DOCS trong ngoặc cỡ Nhỏ');
+  ok(/Task cỡ Nhỏ \(mục "Cỡ task và review từng task" của `task-loop\.md`: `FE-UI`\/`TOOLING`\/`DOCS`/.test(featureLoop), 'AC2.1: workflows/feature/references/task-loop.md nêu DOCS trong ngoặc cỡ Nhỏ');
 
   const adr = read('docs', 'decisions', '0005-small-task-skips-per-task-review.md');
   ok(adr.includes('## Cập nhật 2026-12-15'), 'AC2.2: ADR-0005 có mục Cập nhật 2026-12-15');
