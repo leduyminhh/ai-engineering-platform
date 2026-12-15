@@ -39,11 +39,11 @@ model ([sub-agents](https://code.claude.com/docs/en/sub-agents)).
 
 **Rotating sessions**
 
-4. One session handles one work package (a phase, a branch). When the package is done, or context passes ~40%
-   of the window (soft) or ~60% (hard), write the handoff to `handoff.md` (template in `core:artifact-templates`:
-   branch, hash, unfinished work, pending questions) and open a new session. [Inference] The 40% and 60%
-   thresholds are team heuristics, not official figures.
-   Only a human or the statusline can read the percentage (`context_window.used_percentage`); a hook cannot.
+4. One session handles one work package (a phase, a branch); several small requests of the same day that form a single work
+   package may share one session until the context reaches ~40%. When the package is done, or context passes ~40% of the
+   window (soft) or ~60% (hard), write the handoff to `handoff.md` (template in `core:artifact-templates`: branch, hash,
+   unfinished work, pending questions) and open a new session. [Inference] The 40% and 60% thresholds are team heuristics, not
+   official figures. Only a human or the statusline can read the percentage (`context_window.used_percentage`); a hook cannot.
    The common hook input fields carry no context size ([hooks](https://code.claude.com/docs/en/hooks#common-input-fields),
    [statusline](https://code.claude.com/docs/en/statusline)). Only SessionStart on resume/fork gets `context_tokens`;
    [Inference] that is a token count, not the percentage.
