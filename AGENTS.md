@@ -30,8 +30,7 @@ and state the assumption.
    and residual risk. Never present unverified output as fact.
 7. **Comments are documentation, not narration.** Follow **Comments** below. Never narrate what the
    code already expresses; explain *why* only when the gate passes.
-8. **One Bash command per call.** No `&&` (the user reviews each step); use `git -C <dir> …`
-   or an absolute path, never `cd X && …`.
+8. **One Bash command per call.** No `&&`; independent read-only tool calls (Bash read, Read, Grep, Glob) may share one turn, a write stays alone. Use `git -C <dir> …` or an absolute path, never `cd X && …`.
 9. **Close each task with a next step.** End the final reply of a task, gate or stopped turn with one line `Tiếp theo: <action>`; a pure answer needs none.
    If the next step is the user's choice, ask with options, recommended first; if something outside blocks it, name the blocker and offer
    waiting or partial progress. Details: skill `plan-execution`, `references/ask-user.md`.
