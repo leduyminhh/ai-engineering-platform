@@ -219,7 +219,7 @@ chưa trả lời thì không nhắc lại, vướng mới gộp vào cùng th�
 
 ## Cỡ task và review từng task
 
-Cỡ suy ra từ `**Kind:**`, TDD hiệu lực (dòng `**TDD:**` của brief, đã tính header `**Kiểm thử:**`) và `**Files:**` của task, không cần trường mới trong plan. Lý do: task Nhỏ (giao diện thuần hoặc tooling, ít file, không TDD, không đường dẫn nhạy cảm) ít rủi ro hơn chi phí một lượt review riêng, nên dồn về review cuối toàn nhánh; cách đọc từng điều kiện nằm ở [task-size.md](task-size.md).
+Cỡ suy ra từ `**Kind:**`, TDD hiệu lực (dòng `**TDD:**` của brief, đã tính header `**Kiểm thử:**`) và `**Files:**` của task, không cần trường mới trong plan. Lý do: task Nhỏ (giao diện thuần, tooling hoặc tài liệu, ít file, không TDD, không đường dẫn nhạy cảm) ít rủi ro hơn chi phí một lượt review riêng, nên dồn về review cuối toàn nhánh; cách đọc từng điều kiện nằm ở [task-size.md](task-size.md).
 
 - **Nhỏ** khi đủ cả bốn: (1) `Kind` là `FE-UI`, `TOOLING` hoặc `DOCS`; (2) TDD hiệu lực `không` (dòng `**TDD:** không` của brief); (3) không quá 5 file production; (4) `**Files:**` không có đường dẫn migration, auth/phân quyền, secret/credential, CI hoặc hook, và task không đổi contract API hay schema.
 - **Lớn** là mọi task còn lại: `BE`, `DB`, `CT`, `FE-INT`, `E2E`, mọi task có TDD hiệu lực `có` (dòng `**TDD:** có` của brief), hoặc task chạm đường dẫn nhạy cảm ở điều kiện (4). Task Lớn đi vòng đầy đủ như các mục trên (implementer, task review, vòng sửa).
