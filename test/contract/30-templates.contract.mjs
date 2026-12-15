@@ -116,13 +116,12 @@ export default async function run({ ok, ctx }) {
       ok(gw.includes('core:git-workflow') && ['commit', 'push', 'branch', 'PR', 'merge', 'release', 'hotfix'].every((w) => gw.includes(w)) && !/principles/.test(skillSec),
         `baseline-wording AC2.1: ${rel} mục Skill có dòng git-workflow gắn thời điểm hành động, không còn pointer principles`);
       ok(!/main\/master|\.env|co-authored-by/i.test(text), `claude-md-template AC2.3: ${rel} không lặp luật cứng của baseline`);
-      const where = sectionOf(text, '## Đặt chỉ dẫn ở đâu');
-      ok(['managed policy', '~/.claude/CLAUDE.md', 'CLAUDE.local.md', '.gitignore'].every((w) => where.includes(w))
-        && where.split('\n').some((l) => l.includes('@import') && l.includes('context')),
-        `claude-md-template AC5.1: ${rel} có mục "Đặt chỉ dẫn ở đâu" đủ bốn vị trí và câu @import`);
+      // Rule 1 của baseline trỏ "paths CLAUDE.md marks as protected" nên template phải có chỗ ghi; bản đồ code và lệnh chạy một test là điều agent khó tự suy nhất.
+      ok(['## Lệnh', '## Bản đồ code', '## Không sửa'].every((h) => sectionOf(text, h)) && sectionOf(text, '## Lệnh').includes('Một test'),
+        `claude-md-template-slots AC1: ${rel} có mục Lệnh (kèm "Một test"), Bản đồ code, Không sửa`);
       const upkeep = sectionOf(text, '## Bảo trì');
-      ok(upkeep.includes('→') && upkeep.includes('xoá') && upkeep.includes('<…>') && upkeep.includes('35'),
-        `claude-md-template AC6.1: ${rel} có mục "Bảo trì" (luật thêm, xoá, placeholder, trần 35 dòng)`);
+      ok(['hook', 'CLAUDE.local.md', '.gitignore', '→', 'xoá', '<…>', '35'].every((w) => upkeep.includes(w)) && upkeep.split('\n').filter((l) => l.startsWith('- ')).length <= 3,
+        `claude-md-template-slots AC2: ${rel} mục "Bảo trì" ≤ 3 bullet gồm hook, CLAUDE.local.md + .gitignore, thêm/xoá luật, placeholder, trần 35 dòng`);
     }
 
     // Dòng nhấn mạnh: từ viết hoa nguyên dạng hoặc cụm in đậm chứa từ cấm/bắt buộc (biên chữ Unicode vì \b của JS không hiểu chữ Việt).
@@ -200,7 +199,7 @@ export default async function run({ ok, ctx }) {
     for (const rel of CLAUDE_TEMPLATES) {
       const text = fs.readFileSync(path.join(REPO_ROOT, rel), 'utf8');
       ok(countLines(agents) + countLines(text) <= 200, `claude-md-template AC1.2: tổ hợp AGENTS.template.md + ${rel} ≤ 200 dòng (đo được ${countLines(agents) + countLines(text)})`);
-      ok(countChars(agents) + countChars(text) <= 13000, `claude-md-template AC1.3: tổ hợp AGENTS.template.md + ${rel} ≤ 13.000 ký tự (đo được ${countChars(agents) + countChars(text)})`);
+      ok(countChars(agents) + countChars(text) <= 13500, `claude-md-template AC1.3: tổ hợp AGENTS.template.md + ${rel} ≤ 13.500 ký tự (claude-md-template-slots nâng từ 13.000; đo được ${countChars(agents) + countChars(text)})`);
     }
 
     // Cuối mỗi việc phải nêu bước tiếp theo: rule 9 là nơi duy nhất của token đầu ra `Tiếp theo:` trong baseline.

@@ -10,7 +10,7 @@ argument-hint: "[phạm vi: cả repo | thư mục con]"
 
 # Codebase Onboarding — quét project có sẵn, viết README từng module
 
-Skill này đọc code của một project đã có rồi viết tài liệu cho dev mới: README của từng module, README gốc và bốn file `project-knowledge/`. Nó khác hai skill gần nhau. `engineering-spec-backfill` dựng spec hành vi nghiệp vụ trong `docs/specs/` và không đọc hết code. `engineering-repo-audit` chỉ đọc và xếp hạng rủi ro, không viết tài liệu. Ở đây "onboarding" nghĩa là dev mới đọc được project đã có. Không phải cài AIP cho người mới clone repo; việc đó là mục Onboarding của `templates/init/CLAUDE.md`.
+Skill này đọc code của một project đã có rồi viết tài liệu cho dev mới: README của từng module, README gốc và bốn file `project-knowledge/`. Nó khác hai skill gần nhau. `engineering-spec-backfill` dựng spec hành vi nghiệp vụ trong `docs/specs/` và không đọc hết code. `engineering-repo-audit` chỉ đọc và xếp hạng rủi ro, không viết tài liệu. Ở đây "onboarding" nghĩa là dev mới đọc được project đã có. Không phải cài AIP cho người mới clone repo; việc đó là mục "Onboarding cho người mới clone" của `templates/init/README.md`.
 
 Chạy ở session chính. Session chính giữ hai cổng duyệt, điều phối subagent và tự chạy các script. Không đọc toàn bộ code ở session chính để giữ ngữ cảnh nhỏ.
 
