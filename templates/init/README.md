@@ -14,5 +14,5 @@ sinh ra và cài vào (hỏi team leader đường dẫn/repo kit). Sau khi clon
 - Cowork: trong repo kit chạy `aip pack` để tạo `build/cowork/<skill>.zip`, rồi upload qua
   Customize → Skills.
 
-> Khi mở repo bằng Claude Code mà skill chưa khả dụng, Claude sẽ HỎI bạn có muốn cài từ kit không
-> (xem mục Onboarding trong CLAUDE.md).
+> Khi mở repo bằng Claude Code mà skill chưa khả dụng, Claude sẽ hỏi bạn có muốn cài từ kit không
+> (xem mục Skill trong CLAUDE.md).
