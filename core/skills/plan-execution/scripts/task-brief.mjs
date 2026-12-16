@@ -90,7 +90,7 @@ function withTddLine(taskText, mode) {
 // Tóm tắt rule 8 và git-workflow cho worker: brief là thứ duy nhất subagent đọc chắc chắn, nên rule phải nằm trong đó.
 const WORKER_RULES = [
   '**Quy tắc chạy lệnh (rule 8 của AGENTS.md):**',
-  '- Một lệnh Bash mỗi call, không `&&`; đổi thư mục bằng `git -C <dir> …` hoặc đường dẫn tuyệt đối, không `cd X && …`.',
+  '- Một lệnh Bash mỗi call, không `&&`; lệnh đọc độc lập có thể gọi chung một lượt, lệnh ghi gọi riêng; đổi thư mục bằng `git -C <dir> …` hoặc đường dẫn tuyệt đối, không `cd X && …`.',
   '- Commit qua công cụ Skill `core:git-workflow` (gọi Skill trước commit đầu tiên); header tiếng Anh, `commit -F`.',
   '- Không dòng `Co-Authored-By` trong commit hay PR.',
   '',
