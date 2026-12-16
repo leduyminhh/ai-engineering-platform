@@ -1,7 +1,7 @@
 # Requirement: `aip sync` làm mới khối baseline của mọi project đã init
 
 - Ngày: 2026-12-17
-- Trạng thái: in-progress — nhánh claude/aip-sync-7039c8
+- Trạng thái: merged 1f79b341
 
 ## Yêu cầu gốc
 
