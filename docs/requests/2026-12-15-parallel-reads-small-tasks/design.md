@@ -1,7 +1,7 @@
 # Thiết kế: Nới rule 8 cho lệnh đọc song song và nới cỡ task Nhỏ cho DOCS
 
 - Ngày: 2026-12-15
-- Trạng thái: approved
+- Trạng thái: merged 62bfb67e
 - Requirement: không có
 
 ## Vấn đề và lý do
