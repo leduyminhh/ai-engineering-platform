@@ -3,11 +3,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { buildClaudePermissions, loadPolicy } from './permissions.mjs';
+import { EMPTY_PERMISSIONS, generated, leftoverIn, isAipGenerated } from './permissions.mjs';
 import { locateGate, gateTracked, lsFiles, trustedValue, lintGate, GATE_KEYS } from '../../core/hooks/scripts/gate-file.mjs';
 import { modeName } from '../../core/hooks/scripts/gate-config.mjs';
-
-const EMPTY_PERMISSIONS = JSON.stringify({ permissions: { deny: [], ask: [] } }, null, 2) + '\n';
 
 // Ba câu định nghĩa dùng chung cho help, status, spec, docs và README (pin test so với hằng này).
 export const MODE_DEFS = {
@@ -24,29 +22,6 @@ const FENCE_KEYS = ['fullKeep', 'fullRoots', 'fullReadRoots', 'fullPaths'];
 
 const stripBom = (s) => s.replace(/^﻿/, '');
 
-// So byte với đúng định dạng `aip init --full` ghi; không gắn khóa đánh dấu vào settings.json.
-const generated = (allowEnvFiles) =>
-  JSON.stringify(buildClaudePermissions(loadPolicy(), { allowEnvFiles }), null, 2) + '\n';
-
-// Hợp của hai biến thể allowEnvFiles để không sót quy tắc nào khi liệt kê phần còn lại.
-function aipRules() {
-  const set = new Set();
-  for (const flag of [false, true]) {
-    const { permissions } = buildClaudePermissions(loadPolicy(), { allowEnvFiles: flag });
-    for (const r of [...permissions.deny, ...permissions.ask]) set.add(r);
-  }
-  return set;
-}
-
-function leftoverIn(settingsText) {
-  let parsed;
-  try { parsed = JSON.parse(stripBom(settingsText)); } catch { return []; }
-  const p = parsed?.permissions;
-  const rules = [...(Array.isArray(p?.deny) ? p.deny : []), ...(Array.isArray(p?.ask) ? p.ask : [])];
-  const aip = aipRules();
-  return [...new Set(rules.filter((r) => aip.has(r)))];
-}
-
 // Chuyển giữa ba mode chỉ đổi khoá `mode` (guarded bỏ khoá), giữ khoá khác. confined/open xử lý settings.json như `full` cũ: thay bản aip sinh bằng bản rỗng.
 export function applyMode(mode, gate, settingsText, { allowEnvFiles }) {
   const name = modeName(mode);
@@ -62,7 +37,7 @@ export function applyMode(mode, gate, settingsText, { allowEnvFiles }) {
   const next = { ...(gate || {}), mode: name };
   if (settingsText == null) return { gate: next, settingsText: null, settingsAction: 'absent', leftoverRules: [] };
   if (stripBom(settingsText) === EMPTY_PERMISSIONS) return { gate: next, settingsText, settingsAction: 'already-full', leftoverRules: [] };
-  if (stripBom(settingsText) === generated(allowEnvFiles)) {
+  if (isAipGenerated(settingsText, allowEnvFiles)) {
     return { gate: next, settingsText: EMPTY_PERMISSIONS, settingsAction: 'replaced', leftoverRules: [] };
   }
   return { gate: next, settingsText, settingsAction: 'kept-custom', leftoverRules: leftoverIn(settingsText) };
@@ -79,7 +54,7 @@ export function statusOf(gate, settingsText) {
   if (settingsText == null) return { mode, settings: 'absent', leftoverRules: [], ...extra };
   const text = stripBom(settingsText);
   if (text === EMPTY_PERMISSIONS) return { mode, settings: 'aip-full', leftoverRules: [], ...extra };
-  if (text === generated(gate?.allowEnvFiles === true)) return { mode, settings: 'aip-ask', leftoverRules: [], ...extra };
+  if (isAipGenerated(text, gate?.allowEnvFiles === true)) return { mode, settings: 'aip-ask', leftoverRules: [], ...extra };
   const leftoverRules = leftoverIn(text);
   return { mode, settings: leftoverRules.length ? 'custom-with-aip-rules' : 'custom', leftoverRules, ...extra };
 }

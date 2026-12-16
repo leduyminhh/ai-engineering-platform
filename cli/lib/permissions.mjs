@@ -82,3 +82,48 @@ export function buildClaudePermissions(policy, flags = {}) {
   for (const key of ROOT_KEYS) if (policy[key] !== undefined) permissions[key] = policy[key];
   return { permissions };
 }
+
+const stripBom = (text) => text.replace(/^\uFEFF/, '');
+const ACTIONS = ['allow', 'deny', 'ask'];
+
+// Dạng settings.json mà `aip mode confined|open` ghi: không còn rule nào, dùng để phân biệt với bản sinh đầy đủ.
+export const EMPTY_PERMISSIONS = JSON.stringify({ permissions: { deny: [], ask: [] } }, null, 2) + '\n';
+
+// Cùng định dạng `aip init --full` ghi.
+export const generated = (allowEnvFiles) =>
+  JSON.stringify(buildClaudePermissions(loadPolicy(), { allowEnvFiles }), null, 2) + '\n';
+
+// Hợp của hai biến thể allowEnvFiles ở cả ba mảng, để không sót rule nào khi liệt kê hay nhận diện.
+export function aipRules(policy = loadPolicy()) {
+  const set = new Set();
+  for (const flag of [false, true]) {
+    const { permissions } = buildClaudePermissions(policy, { allowEnvFiles: flag });
+    for (const action of ACTIONS) for (const r of permissions[action]) set.add(r);
+  }
+  return set;
+}
+
+export function leftoverIn(settingsText, policy = loadPolicy()) {
+  let parsed;
+  try { parsed = JSON.parse(stripBom(settingsText)); } catch { return []; }
+  const p = parsed?.permissions;
+  const rules = ACTIONS.flatMap((a) => (Array.isArray(p?.[a]) ? p[a] : []));
+  const aip = aipRules(policy);
+  return [...new Set(rules.filter((r) => aip.has(r)))];
+}
+
+// So theo tập hợp từng mảng, nên đổi thứ tự phần tử hay khoá khác trong permissions không làm mất nhận diện; thiếu mảng là rỗng.
+export function isAipGenerated(settingsText, allowEnvFiles, policy = loadPolicy()) {
+  let parsed;
+  try { parsed = JSON.parse(stripBom(settingsText)); } catch { return false; }
+  const p = parsed?.permissions;
+  if (!p || typeof p !== 'object' || Array.isArray(p)) return false;
+  const expected = buildClaudePermissions(policy, { allowEnvFiles: allowEnvFiles === true }).permissions;
+  return ACTIONS.every((a) => {
+    const actual = p[a] === undefined ? [] : p[a];
+    if (!Array.isArray(actual) || !actual.every((r) => typeof r === 'string')) return false;
+    const want = new Set(expected[a]);
+    const got = new Set(actual);
+    return got.size === want.size && [...got].every((r) => want.has(r));
+  });
+}
