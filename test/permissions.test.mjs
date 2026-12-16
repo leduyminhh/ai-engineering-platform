@@ -109,3 +109,15 @@ test("AC1.4: sync trên {} cho đúng nội dung buildClaudePermissions (cùng t
   const r = syncSettings("{}\n", POLICY, { allowEnvFiles: false });
   assert.equal(r.text, JSON.stringify(buildClaudePermissions(POLICY, { allowEnvFiles: false }), null, 2) + "\n");
 });
+
+test("AC1.2: bộ rule aip đã đúng và đúng thứ tự thì không đảo vị trí rule người dùng, text giữ nguyên byte", () => {
+  const f = FULL();
+  const text = JSON.stringify({ permissions: { deny: [...f.deny, "Read(secret.txt)"], ask: ["Bash(rm -rf tmp *)", ...f.ask], allow: f.allow, additionalDirectories: [], blockWritesOutsideWorkingDirectories: true, blockReadsOutsideWorkingDirectories: true, sandbox: POLICY.sandbox } }, null, 2) + "\n";
+  const r = syncSettings(text, POLICY, { allowEnvFiles: false });
+  assert.equal(r.text, text);
+  assert.deepEqual(r.diff.deny.unchanged, [...f.deny, "Read(secret.txt)"]);
+});
+
+test("AC1.6: permissions.allow/deny/ask không phải mảng → ném E_SETTINGS_INVALID thay vì làm mất giá trị", () => {
+  assert.throws(() => sync({ permissions: { allow: "Bash(ls *)" } }), (e) => e.code === "E_SETTINGS_INVALID");
+});

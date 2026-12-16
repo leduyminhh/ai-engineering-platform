@@ -137,3 +137,51 @@ export function isAipGenerated(settingsText, allowEnvFiles, policy = loadPolicy(
     return got.size === want.size && [...got].every((r) => want.has(r));
   });
 }
+
+const settingsError = (message) => Object.assign(new Error(message), { code: 'E_SETTINGS_INVALID' });
+
+const unique = (list) => [...new Set(list)];
+
+/**
+ * Đồng bộ ba mảng rule và các khoá native của settings.json theo policy mà không đụng rule hay khoá người dùng.
+ * Thuần: không đọc, không ghi file. Text trả về giữ nguyên byte khi không có gì đổi.
+ */
+export function syncSettings(text, policy, { allowEnvFiles = false } = {}) {
+  let parsed;
+  try { parsed = JSON.parse(stripBom(text)); } catch (e) { throw settingsError(`không phải JSON hợp lệ: ${e.message}`); }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw settingsError('không phải đối tượng JSON');
+  const before = JSON.stringify(parsed);
+  const expected = buildClaudePermissions(policy, { allowEnvFiles }).permissions;
+  const aip = aipRules(policy);
+  if (!parsed.permissions || typeof parsed.permissions !== 'object' || Array.isArray(parsed.permissions)) parsed.permissions = {};
+  const p = parsed.permissions;
+
+  const diff = { deny: null, ask: null, allow: null, keys: { added: [], warned: [] } };
+  for (const action of ['deny', 'ask', 'allow']) {
+    if (p[action] !== undefined && !Array.isArray(p[action])) throw settingsError(`permissions.${action} phải là mảng`);
+    const current = p[action] ?? [];
+    const want = new Set(expected[action]);
+    const inFile = new Set(current);
+    const present = current.filter((r) => aip.has(r));
+    // Giữ nguyên mảng khi rule aip trong đó đã đúng bộ và đúng thứ tự: tránh đảo vị trí rule người dùng mà không có lý do.
+    const settled = current.length === inFile.size && deepEqual(present, expected[action]);
+    const next = settled ? current : unique([...current.filter((r) => !aip.has(r)), ...expected[action]]);
+    const removed = unique(current.filter((r) => aip.has(r) && !want.has(r)));
+    diff[action] = {
+      added: expected[action].filter((r) => !inFile.has(r)),
+      removed,
+      unchanged: unique(current).filter((r) => !removed.includes(r)),
+    };
+    p[action] = next;
+  }
+
+  const warnings = [];
+  for (const key of ROOT_KEYS) {
+    if (expected[key] === undefined) continue;
+    if (p[key] === undefined) { p[key] = structuredClone(expected[key]); diff.keys.added.push(key); }
+    else if (!deepEqual(p[key], expected[key])) { warnings.push({ key, user: p[key], policy: expected[key] }); diff.keys.warned.push(key); }
+  }
+
+  const changed = JSON.stringify(parsed) !== before;
+  return { text: changed ? JSON.stringify(parsed, null, 2) + '\n' : text, diff, warnings };
+}
