@@ -71,13 +71,13 @@ test("P4e AC2.3: statusOf báo mode và tình trạng settings", () => {
   assert.equal(statusOf({}, "{}").settings, "custom");
 });
 
-// Đảo thứ tự phần tử trong từng mảng và thêm khoá lạ: nhận diện theo tập hợp phải không bị ảnh hưởng.
+// Đảo thứ tự phần tử trong từng mảng: nhận diện theo tập hợp phải không bị ảnh hưởng.
 const shuffled = (allowEnvFiles = false) => {
   const { permissions } = buildClaudePermissions(loadPolicy(), { allowEnvFiles });
-  return JSON.stringify({ permissions: { ...permissions, allow: [...permissions.allow].reverse(), deny: [...permissions.deny].reverse(), ask: [...permissions.ask].reverse(), defaultMode: "acceptEdits" } });
+  return JSON.stringify({ permissions: { ...permissions, allow: [...permissions.allow].reverse(), deny: [...permissions.deny].reverse(), ask: [...permissions.ask].reverse() } });
 };
 
-test("AC5.1: nhận diện bản aip sinh theo tập hợp, bất kể thứ tự phần tử và khoá khác", () => {
+test("AC5.1: nhận diện bản aip sinh theo tập hợp, bất kể thứ tự phần tử", () => {
   assert.equal(EMPTY_PERMISSIONS, EMPTY);
   assert.equal(generated(false), gen(false));
   for (const allowEnvFiles of [false, true]) {
@@ -106,6 +106,29 @@ test("AC5.1: không coi là bản aip sinh khi lệch một phần tử, sai m�
   assert.equal(statusOf({}, mk(cases["thiếu một rule allow"])).settings, "custom-with-aip-rules");
 });
 
+// Hồi quy: bản có đúng bộ rule aip nhưng kèm khoá của người dùng không được coi là bản aip sinh, nếu không aip mode confined/open thay cả file bằng EMPTY và xoá khoá đó.
+test("AC5.3: file có đúng bộ rule aip kèm khoá người dùng (gốc hoặc trong permissions) → kept-custom, không bị thay bằng EMPTY", () => {
+  const base = JSON.parse(gen());
+  const variants = {
+    "khoá gốc env": { ...base, env: { FOO: "1" } },
+    "khoá gốc hooks": { ...base, hooks: { PreToolUse: [] } },
+    "permissions.defaultMode": { permissions: { ...base.permissions, defaultMode: "acceptEdits" } },
+    "additionalDirectories khác policy": { permissions: { ...base.permissions, additionalDirectories: ["/x"] } },
+  };
+  for (const [name, obj] of Object.entries(variants)) {
+    const text = JSON.stringify(obj, null, 2) + "\n";
+    assert.equal(isAipGenerated(text, false), false, name);
+    for (const mode of ["confined", "open"]) {
+      const r = applyMode(mode, null, text, { allowEnvFiles: false });
+      assert.equal(r.settingsAction, "kept-custom", name);
+      assert.equal(r.settingsText, text, name);
+    }
+    assert.equal(statusOf({}, text).settings, "custom-with-aip-rules", name);
+  }
+  const nativeOk = { permissions: { ...base.permissions, sandbox: { ...base.permissions.sandbox } } };
+  assert.equal(isAipGenerated(JSON.stringify(nativeOk), false), true, "khoá native bằng policy vẫn là bản aip sinh");
+});
+
 test("AC5.1: thêm rule người dùng → custom-with-aip-rules, leftoverRules đúng các rule aip còn lại (cả mảng allow)", () => {
   const base = buildClaudePermissions(loadPolicy(), { allowEnvFiles: false }).permissions;
   const text = JSON.stringify({ permissions: { ...base, deny: [...base.deny, "Read(secret.txt)"] } });
@@ -126,9 +149,9 @@ test("AC5.2: file hình dạng v1 (3 rule aip + 2 rule người dùng) báo cust
 
 test("AC5.2: aipRules là hợp mọi biến thể allowEnvFiles ở cả ba mảng", () => {
   const set = aipRules();
-  const withEnv = buildClaudePermissions(loadPolicy(), { allowEnvFiles: false }).permissions;
-  for (const r of [...withEnv.deny, ...withEnv.ask, ...withEnv.allow]) assert.ok(set.has(r), r);
-  assert.equal(set.size, new Set([...withEnv.deny, ...withEnv.ask, ...withEnv.allow]).size);
+  const full = buildClaudePermissions(loadPolicy(), { allowEnvFiles: false }).permissions;
+  for (const r of [...full.deny, ...full.ask, ...full.allow]) assert.ok(set.has(r), r);
+  assert.equal(set.size, new Set([...full.deny, ...full.ask, ...full.allow]).size);
 });
 
 test("AC5.1: applyMode confined thay bản aip sinh đã đổi thứ tự bằng EMPTY, guarded sinh lại v2", () => {

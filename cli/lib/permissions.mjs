@@ -86,6 +86,13 @@ export function buildClaudePermissions(policy, flags = {}) {
 const stripBom = (text) => text.replace(/^\uFEFF/, '');
 const ACTIONS = ['allow', 'deny', 'ask'];
 
+function deepEqual(a, b) {
+  if (a === b) return true;
+  if (!a || !b || typeof a !== 'object' || typeof b !== 'object' || Array.isArray(a) !== Array.isArray(b)) return false;
+  const ka = Object.keys(a);
+  return ka.length === Object.keys(b).length && ka.every((k) => Object.hasOwn(b, k) && deepEqual(a[k], b[k]));
+}
+
 // Dạng settings.json mà `aip mode confined|open` ghi: không còn rule nào, dùng để phân biệt với bản sinh đầy đủ.
 export const EMPTY_PERMISSIONS = JSON.stringify({ permissions: { deny: [], ask: [] } }, null, 2) + '\n';
 
@@ -112,14 +119,17 @@ export function leftoverIn(settingsText, policy = loadPolicy()) {
   return [...new Set(rules.filter((r) => aip.has(r)))];
 }
 
-// So theo tập hợp từng mảng, nên đổi thứ tự phần tử hay khoá khác trong permissions không làm mất nhận diện; thiếu mảng là rỗng.
+// So theo tập hợp từng mảng nên đổi thứ tự phần tử không làm mất nhận diện; thiếu mảng là rỗng.
+// Khoá nào ngoài những gì aip sinh (khoá gốc, defaultMode, khoá native khác giá trị policy) là dấu của người dùng: trả false để aip mode không thay cả file và làm mất khoá đó.
 export function isAipGenerated(settingsText, allowEnvFiles, policy = loadPolicy()) {
   let parsed;
   try { parsed = JSON.parse(stripBom(settingsText)); } catch { return false; }
-  const p = parsed?.permissions;
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed) || Object.keys(parsed).some((k) => k !== 'permissions')) return false;
+  const p = parsed.permissions;
   if (!p || typeof p !== 'object' || Array.isArray(p)) return false;
   const expected = buildClaudePermissions(policy, { allowEnvFiles: allowEnvFiles === true }).permissions;
-  return ACTIONS.every((a) => {
+  const nativeOk = Object.keys(p).every((k) => ACTIONS.includes(k) || (ROOT_KEYS.includes(k) && expected[k] !== undefined && deepEqual(p[k], expected[k])));
+  return nativeOk && ACTIONS.every((a) => {
     const actual = p[a] === undefined ? [] : p[a];
     if (!Array.isArray(actual) || !actual.every((r) => typeof r === 'string')) return false;
     const want = new Set(expected[a]);
