@@ -58,6 +58,9 @@ function readUtf8(abs, name) {
   return text;
 }
 
+/** Khối baseline của template hiện tại, để so với khối trong AGENTS.md của project. */
+export const templateBlock = () => extractBaselineBlock(fs.readFileSync(AGENTS_TEMPLATE, 'utf8'));
+
 /** Kế hoạch cho AGENTS.md + CLAUDE.md có sẵn, tính hết trước khi ghi: marker hỏng ở AGENTS.md ném tại đây. */
 function planInstructionFiles(root) {
   const template = fs.readFileSync(AGENTS_TEMPLATE, 'utf8');
@@ -112,10 +115,11 @@ function planInstructionFiles(root) {
  * File khác của khung KHÔNG ghi đè (chạy lại an toàn).
  * @returns {{root:string, created:string[], refreshed:string[], unchanged:string[], skipped:string[], warnings:string[]}}
  */
-export function init({ root, full = false }) {
+export function init({ root, full = false, instructionsOnly = false }) {
   const srcDir = full ? FULL_DIR : MINIMAL_DIR;
   const { plan: own, warnings } = planInstructionFiles(root);
-  const plan = listFiles(srcDir).filter((rel) => !own.has(rel)).map((rel) => [rel, { from: path.join(srcDir, rel) }]);
+  // `aip sync` chỉ làm mới AGENTS.md và xử lý CLAUDE.md có sẵn, không tạo file mới từ khung.
+  const plan = instructionsOnly ? [] : listFiles(srcDir).filter((rel) => !own.has(rel)).map((rel) => [rel, { from: path.join(srcDir, rel) }]);
   if (full) {
     for (const f of initDocFiles()) plan.push([f.rel, { content: f.content }]);
     plan.push(['.claude/settings.json', { content: JSON.stringify(buildClaudePermissions(loadPolicy(), { allowEnvFiles: readAllowEnvFiles(root) }), null, 2) + '\n' }]);

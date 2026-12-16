@@ -254,6 +254,7 @@ Mọi lệnh chạy `node cli/index.mjs`.
 aip                 # menu wizard: init | install | uninstall | update | build
 aip --all           # wizard liệt kê MỌI skill kể cả draft + mọi workflow (cài từ source)
 aip init      [--full]    # tạo AGENTS.md, hoặc làm mới khối baseline giữa marker (chạy lại để làm mới; nội dung ngoài marker giữ nguyên); CLAUDE.md import @AGENTS.md; --full thêm khung templates/init và .claude/settings.json (chính sách quyền, chỉ khi chưa có); file khác đã có thì bỏ qua
+aip sync      [--scan <thư mục cha>] [--dry-run]   # làm mới khối baseline trong AGENTS.md của mọi project ghi ở ~/.ai-engineering/projects.json (aip init tự ghi) bằng cách gọi init; không tạo CLAUDE.md, không commit hay push; bỏ qua và nêu lý do khi AGENTS.md/CLAUDE.md chưa commit, thư mục không còn hoặc không phải repo git, marker hỏng, AGENTS.md là symlink; in bảng từng project và repo cần commit. --dry-run không ghi gì (kể cả sổ); --scan nạp mọi AGENTS.md có marker baseline dưới thư mục (bỏ node_modules, build, .git, .claude/worktrees), dùng cho project đã init trước khi có sổ
 aip install   --provider all|<p>... [--plugin all|<id>...] [--skill <a,b>] [-g] [--yes] [--as-plugin]
 aip uninstall [--provider ...] [--plugin ...] [--skill <a,b>] [-g] [--yes]   # alias: remove
 aip build     --provider all|<p>...   # cờ alias: --target
