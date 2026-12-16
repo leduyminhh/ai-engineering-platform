@@ -7,7 +7,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { applyMode, statusOf, runMode } from "../cli/lib/mode.mjs";
 import { runAutonomy } from "../cli/lib/autonomy.mjs";
-import { buildClaudePermissions, loadPolicy } from "../cli/lib/permissions.mjs";
+import { buildClaudePermissions, loadPolicy, aipRules, leftoverIn, isAipGenerated, generated, EMPTY_PERMISSIONS } from "../cli/lib/permissions.mjs";
 
 const CLI = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "cli", "index.mjs");
 const dirs = [];
@@ -69,6 +69,76 @@ test("P4e AC2.3: statusOf báo mode và tình trạng settings", () => {
   assert.equal(s.settings, "custom-with-aip-rules");
   assert.deepEqual(s.leftoverRules, ["WebFetch"]);
   assert.equal(statusOf({}, "{}").settings, "custom");
+});
+
+// Đảo thứ tự phần tử trong từng mảng và thêm khoá lạ: nhận diện theo tập hợp phải không bị ảnh hưởng.
+const shuffled = (allowEnvFiles = false) => {
+  const { permissions } = buildClaudePermissions(loadPolicy(), { allowEnvFiles });
+  return JSON.stringify({ permissions: { ...permissions, allow: [...permissions.allow].reverse(), deny: [...permissions.deny].reverse(), ask: [...permissions.ask].reverse(), defaultMode: "acceptEdits" } });
+};
+
+test("AC5.1: nhận diện bản aip sinh theo tập hợp, bất kể thứ tự phần tử và khoá khác", () => {
+  assert.equal(EMPTY_PERMISSIONS, EMPTY);
+  assert.equal(generated(false), gen(false));
+  for (const allowEnvFiles of [false, true]) {
+    assert.equal(isAipGenerated(shuffled(allowEnvFiles), allowEnvFiles), true);
+    assert.equal(isAipGenerated("\uFEFF" + gen(allowEnvFiles), allowEnvFiles), true);
+    const s = statusOf({ allowEnvFiles }, shuffled(allowEnvFiles));
+    assert.equal(s.settings, "aip-ask");
+    assert.deepEqual(s.leftoverRules, []);
+  }
+});
+
+test("AC5.1: không coi là bản aip sinh khi lệch một phần tử, sai mảng, thừa rule người dùng hoặc không phải JSON", () => {
+  const base = buildClaudePermissions(loadPolicy(), { allowEnvFiles: false }).permissions;
+  const mk = (p) => JSON.stringify({ permissions: p });
+  const cases = {
+    "thiếu một rule allow": { ...base, allow: base.allow.slice(1) },
+    "thiếu một rule ask": { ...base, ask: base.ask.slice(1) },
+    "thiếu mảng allow": { deny: base.deny, ask: base.ask },
+    "rule aip nằm sai mảng": { ...base, ask: base.ask.filter((r) => r !== "WebFetch"), allow: [...base.allow, "WebFetch"] },
+    "thừa rule người dùng": { ...base, deny: [...base.deny, "Read(secret.txt)"] },
+  };
+  for (const [name, p] of Object.entries(cases)) assert.equal(isAipGenerated(mk(p), false), false, name);
+  assert.equal(isAipGenerated("không phải json {{{", false), false);
+  assert.equal(isAipGenerated("[]", false), false);
+  assert.equal(isAipGenerated(gen(true), false), false, "allowEnvFiles lệch biến thể");
+  assert.equal(statusOf({}, mk(cases["thiếu một rule allow"])).settings, "custom-with-aip-rules");
+});
+
+test("AC5.1: thêm rule người dùng → custom-with-aip-rules, leftoverRules đúng các rule aip còn lại (cả mảng allow)", () => {
+  const base = buildClaudePermissions(loadPolicy(), { allowEnvFiles: false }).permissions;
+  const text = JSON.stringify({ permissions: { ...base, deny: [...base.deny, "Read(secret.txt)"] } });
+  const s = statusOf({}, text);
+  assert.equal(s.settings, "custom-with-aip-rules");
+  assert.deepEqual([...s.leftoverRules].sort(), [...base.deny, ...base.ask, ...base.allow].sort());
+  assert.ok(!s.leftoverRules.includes("Read(secret.txt)"));
+  assert.deepEqual(leftoverIn(JSON.stringify({ permissions: { allow: ["Bash(ls *)", "Bash(rm -rf x *)"] } })), ["Bash(ls *)"]);
+  assert.deepEqual(leftoverIn("không phải json"), []);
+});
+
+test("AC5.2: file hình dạng v1 (3 rule aip + 2 rule người dùng) báo custom-with-aip-rules và liệt kê rule aip", () => {
+  const v1 = JSON.stringify({ permissions: { deny: ["Read(.env)", "Read(secret.txt)"], ask: ["Bash(git push *)", "WebFetch", "Bash(rm -rf tmp *)"] } });
+  const s = statusOf({}, v1);
+  assert.equal(s.settings, "custom-with-aip-rules");
+  assert.deepEqual([...s.leftoverRules].sort(), ["Bash(git push *)", "Read(.env)", "WebFetch"]);
+});
+
+test("AC5.2: aipRules là hợp mọi biến thể allowEnvFiles ở cả ba mảng", () => {
+  const set = aipRules();
+  const withEnv = buildClaudePermissions(loadPolicy(), { allowEnvFiles: false }).permissions;
+  for (const r of [...withEnv.deny, ...withEnv.ask, ...withEnv.allow]) assert.ok(set.has(r), r);
+  assert.equal(set.size, new Set([...withEnv.deny, ...withEnv.ask, ...withEnv.allow]).size);
+});
+
+test("AC5.1: applyMode confined thay bản aip sinh đã đổi thứ tự bằng EMPTY, guarded sinh lại v2", () => {
+  const r = applyMode("confined", null, shuffled(), { allowEnvFiles: false });
+  assert.equal(r.settingsAction, "replaced");
+  assert.equal(r.settingsText, EMPTY_PERMISSIONS);
+  const k = applyMode("guarded", r.gate, r.settingsText, { allowEnvFiles: false });
+  assert.equal(k.settingsAction, "regenerated");
+  assert.equal(k.settingsText, generated(false));
+  assert.ok(JSON.parse(k.settingsText).permissions.allow.includes("Bash(ls *)"));
 });
 
 test("P4e AC2.1: runMode full giữ khóa khác, bỏ BOM, idempotent, ghi không BOM", () => {
