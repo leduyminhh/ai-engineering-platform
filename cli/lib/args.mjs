@@ -28,6 +28,9 @@ export function parse(argv) {
     else if (v === '--all') a.all = true; // cố ý KHÔNG đặt explicit: --all chỉ mở rộng cây wizard, vẫn vào wizard
     else if (v === '--target') a.target = need('--target', argv[++i]);
     else if (v === '--full') a.full = true;
+    else if (v === '--dry-run') a.dryRun = true;
+    else if (v === '--scan') a.scan = need('--scan', argv[++i]);
+    else if (v.startsWith('--scan=')) a.scan = need('--scan', v.slice(7));
     else if (v === '--session') a.session = argv[++i];
     else if (v.startsWith('--session=')) a.session = v.slice(10);
     else if (v === '--usage') a.usage = true;

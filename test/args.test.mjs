@@ -73,6 +73,14 @@ ok(parse(['stats', '--session', 'a.jsonl', '--json']).session === 'a.jsonl' && p
   ok(parse(['uninstall', '--plugin', 'all']).plugin === 'all' && parse(['uninstall', '--provider=claude', '--plugin=ops']).plugin === 'ops'
     && eq(parse(['uninstall', '--skill', 'a,b']).skill, ['a', 'b']), 'AC4.1: cờ có giá trị hợp lệ không đổi');
 }
+{
+  // aip-sync AC7.2: --scan nhận giá trị, thiếu giá trị thì từ chối; cả hai cờ không đặt explicit (không vào wizard).
+  const throws = (argv) => { try { parse(argv); return null; } catch (e) { return e.message; } };
+  const a = parse(['sync', '--scan', 'E:/Mine', '--dry-run']);
+  ok(a.scan === 'E:/Mine' && a.dryRun === true && !a.explicit && eq(a._, ['sync']), 'aip-sync: --scan <dir> --dry-run được parse');
+  ok(parse(['sync', '--scan=x']).scan === 'x' && parse(['sync']).scan === undefined && !parse(['sync']).dryRun, 'aip-sync: --scan=<dir>; mặc định không có scan/dryRun');
+  for (const argv of [['sync', '--scan'], ['sync', '--scan', '--dry-run'], ['sync', '--scan=']]) ok(throws(argv)?.includes('--scan'), `aip-sync: thiếu giá trị bị từ chối: ${argv.join(' ')}`);
+}
 
 if (fails.length) { for (const f of fails) console.error('✗', f); console.error(`\n${fails.length} FAIL / ${pass + fails.length}`); process.exit(1); }
 console.log(`args.test: ${pass} pass`);

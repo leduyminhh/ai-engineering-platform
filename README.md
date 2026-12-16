@@ -260,6 +260,7 @@ Every command runs `node cli/index.mjs`.
 aip                 # menu wizard: init | install | uninstall | update | build
 aip --all           # wizard listing EVERY skill incl. drafts + all workflows (source installs)
 aip init      [--full]    # creates AGENTS.md, or refreshes the baseline block between its markers (re-run to refresh; text outside the markers is kept); CLAUDE.md importing @AGENTS.md; --full adds templates/init and .claude/settings.json (permission policy, only if missing); other existing files are skipped
+aip sync      [--scan <parent dir>] [--dry-run]   # refreshes the AGENTS.md baseline block of every project listed in ~/.ai-engineering/projects.json (written by aip init) by calling init; never creates CLAUDE.md, never commits or pushes; skips (with the reason) a project whose AGENTS.md/CLAUDE.md is uncommitted, whose directory is gone or is not a git repo, or whose markers are broken or AGENTS.md is a symlink; prints a table per project and the repos to commit. --dry-run writes nothing (not even the list); --scan registers every AGENTS.md with baseline markers under the directory (skips node_modules, build, .git, .claude/worktrees), for projects inited before the list existed
 aip install   --provider all|<p>... [--plugin all|<id>...] [--skill <a,b>] [-g] [--yes] [--as-plugin]
 aip uninstall [--provider ...] [--plugin ...] [--skill <a,b>] [-g] [--yes]   # alias: remove
 aip build     --provider all|<p>...   # alias flag: --target

@@ -15,7 +15,7 @@ There is no application runtime to start — the deliverable is the CLI and the 
 Node.js 20+ required.
 
 ```bash
-npm test            # validate --build + install + wizard + managed-block + init + pack-guard + args + transcript-stats + transcript-usage + mode + eval-run + eval-baseline + structure-tool + structure-arch + statusline + status + review + route + evol + aip-evolve + rules-audit + runtime-signals tests (CI: matrix ubuntu/windows × Node 20/24 + claude plugin validate --strict)
+npm test            # validate --build + install + wizard + managed-block + init + sync + pack-guard + args + transcript-stats + transcript-usage + mode + eval-run + eval-baseline + structure-tool + structure-arch + statusline + status + review + route + evol + aip-evolve + rules-audit + runtime-signals tests (CI: matrix ubuntu/windows × Node 20/24 + claude plugin validate --strict)
 npm run build       # node cli/build.mjs --target all   -> build/<provider>/
 npm run list        # list discovered adapters + plugins
 npm run validate    # node test/validate.mjs (source + build-output contract)
@@ -45,6 +45,8 @@ node test/install.test.mjs
 Tests that exercise install/uninstall read from `build/`; if validate fails with a missing `SKILL.md`, rebuild first (`npm run build`).
 
 End-user `aip` commands (run inside a *target* project after `npm link`): `node cli/index.mjs --help`.
+
+`aip sync [--scan <parent dir>] [--dry-run]` refreshes the `AGENTS.md` baseline block of every project in the registry `~/.ai-engineering/projects.json` (`cli/lib/registry.mjs`; `aip init` appends to it, `$AIP_REGISTRY_FILE` overrides the path, and it is off when `$AIE_INSTALL_ROOT` is set without it) by calling `init({ instructionsOnly: true })`; logic in `cli/lib/sync.mjs`. It skips with a reason (uncommitted `AGENTS.md`/`CLAUDE.md`, directory gone, not a git repo, broken markers, symlinked `AGENTS.md`), never creates `CLAUDE.md`, never commits or pushes. Try it on real projects only with `--dry-run`.
 
 Every command runs `node cli/index.mjs` — no tsc/dist. `node cli/dist.mjs [--dry-run]` is separate: it builds a local `dist` git branch holding `build/claude` (minus `drafts/`) for `claude plugin marketplace add <owner>/<repo>@dist`; it never pushes and needs git >= 2.42 (`git worktree add --orphan`).
 

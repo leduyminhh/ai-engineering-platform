@@ -4,6 +4,7 @@
 //   aip                                  mở wizard (init/install/uninstall/update/build)
 //   aip build  [--target all|<tool>] [--plugin <id>]
 //   aip init      [--full]               tạo AGENTS.md + CLAUDE.md (@AGENTS.md); --full thêm khung templates/init
+//   aip sync      [--scan <thư mục>] [--dry-run]   làm mới khối baseline của mọi project đã init
 //   aip install   [--provider all|<p>] [--plugin all|<id>] [-g|--global]
 //   aip check     [-g|--global]
 //   aip uninstall [--provider all|<p>] [--plugin all|<id>] [-g|--global]
@@ -18,6 +19,8 @@ import path from 'node:path';
 import { install, uninstall, update, check, knownPluginIds } from './lib/install.mjs';
 import { pack } from './lib/pack.mjs';
 import { init } from './lib/init.mjs';
+import { rememberProject } from './lib/registry.mjs';
+import { runSync, SyncUsageError } from './lib/sync.mjs';
 import { runMode, modeRoot, MODE_ARGS, MODE_DEFS } from './lib/mode.mjs';
 import { runAutonomy } from './lib/autonomy.mjs';
 import { PROVIDERS, scopeRoot } from './lib/paths.mjs';
@@ -72,6 +75,39 @@ function reportInit(r) {
   if (r.skipped.length) console.log(`  (giữ nguyên ${r.skipped.length} file đã có: ${r.skipped.join(', ')})`);
   for (const w of r.warnings) console.log(`  ⚠ ${w}`);
   console.log('  Tiếp theo: aip install --provider claude --plugin core   (Codex: chạy thêm với --provider codex)');
+}
+
+// Sổ chỉ phục vụ `aip sync`: lỗi ghi sổ không được làm hỏng một lần init đã xong.
+function runInit({ root, full }) {
+  const r = init({ root, full });
+  const warn = rememberProject(r.root);
+  if (warn) r.warnings.push(warn);
+  return r;
+}
+
+const SYNC_LABEL = { refreshed: 'đã làm mới', 'would-refresh': 'sẽ làm mới', current: 'đã mới', skipped: 'bỏ qua', error: 'lỗi' };
+
+/** In bảng từng project và nhắc repo cần commit. @returns {number} exit code: 1 khi có project lỗi */
+function reportSync({ registry, rows, scanned }, { dryRun, scan }) {
+  console.log(`\naip sync${dryRun ? ' --dry-run (chỉ xem, không ghi file nào)' : ''}`);
+  if (scan !== undefined) console.log(`  Quét ${scan}: thấy ${scanned} project có khối baseline, ${rows.filter((r) => r.fresh).length} chưa có trong sổ${dryRun ? ' (không ghi sổ)' : ''}.`);
+  if (!rows.length) {
+    console.log(`  Sổ project trống${registry ? ` (${registry})` : ''}. Nạp các project đã init từ trước bằng: aip sync --scan <thư mục cha>`);
+    return 0;
+  }
+  for (const r of rows) {
+    const cell = SYNC_LABEL[r.status] + (r.reason ? `: ${r.reason}` : '');
+    console.log(`  ${r.root}  →  ${cell}${r.fresh ? '  (mới vào sổ)' : ''}`);
+    for (const w of r.warnings || []) console.log(`      ⚠ ${w}`);
+  }
+  const count = (s) => rows.filter((r) => r.status === s).length;
+  console.log(`  Tổng: ${rows.length} project — ${count('refreshed') + count('would-refresh')} ${dryRun ? 'sẽ làm mới' : 'đã làm mới'}, ${count('current')} đã mới, ${count('skipped')} bỏ qua, ${count('error')} lỗi.`);
+  const changed = rows.filter((r) => r.status === 'refreshed');
+  if (changed.length) {
+    console.log('\nCần commit: aip không tự commit hay push, vào từng repo xem diff rồi commit:');
+    for (const r of changed) console.log(`  - ${r.root} (${r.files.join(', ')})`);
+  }
+  return count('error') ? 1 : 0;
 }
 
 function reportUpdate(r) {
@@ -136,7 +172,7 @@ async function wizardFlow(action, opts = {}) {
     throw e;
   }
   if (!sel) { console.log('Đã huỷ.'); return; }
-  if (sel.action === 'init') return reportInit(init({ root: scopeRoot('project'), full: sel.full }));
+  if (sel.action === 'init') return reportInit(runInit({ root: scopeRoot('project'), full: sel.full }));
   if (sel.action === 'build') return runBuild(['--target', 'all']);
   if (sel.action === 'install') return reportInstall(install(sel));
   if (sel.action === 'update') return reportUpdate(update(sel));
@@ -220,6 +256,14 @@ LỆNH
                             không cài skill. --full: thêm khung
                             templates/init (project-knowledge/, docs/, src/, tests/...)
                             và .claude/settings.json (chính sách quyền, chỉ khi chưa có)
+  sync                      làm mới khối baseline trong AGENTS.md của mọi project đã chạy aip init (danh sách ở
+                            ~/.ai-engineering/projects.json, aip init tự ghi vào). Gọi lại logic của init, không tạo
+                            CLAUDE.md mới, không bao giờ commit hay push; cuối lệnh in bảng từng project và repo cần commit.
+                            Bỏ qua và báo lý do: AGENTS.md/CLAUDE.md chưa commit, thư mục không còn, marker hỏng,
+                            AGENTS.md là symlink/junction, thư mục không phải repo git.
+                            --dry-run: chỉ xem, không ghi file nào (kể cả sổ)
+                            --scan <thư mục cha>: quét AGENTS.md có marker baseline (bỏ node_modules, build, .git,
+                            .claude/worktrees), nạp vào sổ rồi sync; dùng một lần cho project đã init trước khi có sổ
   install                   cài workflow (không cờ → wizard step-by-step; có --provider/--plugin → non-interactive)
                             (symlink tới build/, tự cập nhật khi rebuild; tự copy nếu
                             môi trường/npm không hỗ trợ link)
@@ -329,7 +373,20 @@ async function main() {
       return runBuild(['--target', args.target, ...(args.plugin !== 'all' ? ['--plugin', args.plugin] : [])]);
     case 'init': {
       if (args.scope === 'global') throw new Error('init chỉ áp dụng cho project (thư mục hiện tại), không nhận -g');
-      return reportInit(init({ root: scopeRoot('project'), full: args.full }));
+      return reportInit(runInit({ root: scopeRoot('project'), full: args.full }));
+    }
+    case 'sync': {
+      if (args.scope === 'global' || args._.length > 1) {
+        console.error('Cách dùng: aip sync [--scan <thư mục cha>] [--dry-run] (không nhận -g hay đối số khác; sổ project nằm ở home)');
+        process.exitCode = 2; return;
+      }
+      try {
+        process.exitCode = reportSync(runSync({ scan: args.scan, dryRun: args.dryRun }), { dryRun: args.dryRun, scan: args.scan });
+      } catch (e) {
+        if (!(e instanceof SyncUsageError)) throw e;
+        console.error(e.message); process.exitCode = 2;
+      }
+      return;
     }
     case 'mode': {
       const sub = args._[1];
