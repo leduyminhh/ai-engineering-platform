@@ -121,3 +121,179 @@ test("AC1.2: bộ rule aip đã đúng và đúng thứ tự thì không đảo 
 test("AC1.6: permissions.allow/deny/ask không phải mảng → ném E_SETTINGS_INVALID thay vì làm mất giá trị", () => {
   assert.throws(() => sync({ permissions: { allow: "Bash(ls *)" } }), (e) => e.code === "E_SETTINGS_INVALID");
 });
+
+// ---- Lệnh aip permissions sync|status (lớp I/O) ----
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { execFileSync, spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import { after } from "node:test";
+import { runPermissions } from "../cli/lib/permissions-cli.mjs";
+import { generated, EMPTY_PERMISSIONS } from "../cli/lib/permissions.mjs";
+
+const CLI = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "cli", "index.mjs");
+const dirs = [];
+const tmp = () => {
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), "aip-perm-"));
+  dirs.push(d);
+  execFileSync("git", ["init", "-q"], { cwd: d });
+  return d;
+};
+after(() => { for (const d of dirs) fs.rmSync(d, { recursive: true, force: true }); });
+const put = (p, c) => { fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, c); };
+const settingsOf = (r) => path.join(r, ".claude", "settings.json");
+const gateOf = (r) => path.join(r, ".claude", "aip-gate.json");
+const cmd = (sub, root, extra = {}) => {
+  const out = [], err = [];
+  const code = runPermissions(sub, { root, out: (l) => out.push(l), err: (l) => err.push(l), ...extra });
+  return { code, out: out.join("\n"), err: err.join("\n") };
+};
+const V1 = JSON.stringify({ permissions: { deny: ["Read(.env)", "Read(secret.txt)"], ask: ["Bash(git push *)", "WebFetch", "Bash(rm -rf tmp *)"] }, env: { A: "1" } }, null, 2) + "\n";
+
+test("AC1.4: chưa có settings.json → tạo đúng nội dung init --full sinh, exit 0", () => {
+  const root = tmp();
+  const r = cmd("sync", root);
+  assert.equal(r.code, 0, r.err);
+  assert.equal(fs.readFileSync(settingsOf(root), "utf8"), generated(false));
+});
+
+test("AC1.5: chưa có settings.json mà mode confined/open → tạo bản rỗng, không tạo bản đầy đủ", () => {
+  for (const mode of ["confined", "open"]) {
+    const root = tmp();
+    put(gateOf(root), JSON.stringify({ mode }));
+    const r = cmd("sync", root);
+    assert.equal(r.code, 0, r.err);
+    assert.equal(fs.readFileSync(settingsOf(root), "utf8"), EMPTY_PERMISSIONS, mode);
+  }
+});
+
+test("AC1.5: settings.json là bản rỗng và mode confined/open → giữ nguyên, nêu aip mode guarded; mode guarded thì vẫn sync", () => {
+  const root = tmp();
+  put(gateOf(root), JSON.stringify({ mode: "confined" }));
+  put(settingsOf(root), EMPTY_PERMISSIONS);
+  const r = cmd("sync", root);
+  assert.equal(r.code, 0);
+  assert.equal(fs.readFileSync(settingsOf(root), "utf8"), EMPTY_PERMISSIONS);
+  assert.match(r.out, /aip mode guarded/);
+  put(gateOf(root), JSON.stringify({}));
+  assert.equal(cmd("sync", root).code, 0);
+  assert.notEqual(fs.readFileSync(settingsOf(root), "utf8"), EMPTY_PERMISSIONS);
+});
+
+test("AC1.1: sync in diff từng mảng trước khi ghi, giữ rule và khoá người dùng, chạy lại in 'không có thay đổi' và không đổi file", () => {
+  const root = tmp();
+  put(settingsOf(root), V1);
+  const r = cmd("sync", root);
+  assert.equal(r.code, 0, r.err);
+  for (const name of ["allow", "deny", "ask"]) assert.match(r.out, new RegExp(`^${name}`, "m"));
+  assert.match(r.out, /\+ Bash\(ls \*\)/);
+  assert.match(r.out, /= Read\(secret\.txt\)/);
+  const after1 = JSON.parse(fs.readFileSync(settingsOf(root), "utf8"));
+  assert.deepEqual(after1.env, { A: "1" });
+  assert.ok(after1.permissions.deny.includes("Read(secret.txt)") && after1.permissions.ask.includes("Bash(rm -rf tmp *)"));
+  const bytes = fs.readFileSync(settingsOf(root));
+  const again = cmd("sync", root);
+  assert.equal(again.code, 0);
+  assert.match(again.out, /không có thay đổi/);
+  assert.deepEqual(fs.readFileSync(settingsOf(root)), bytes);
+});
+
+test("AC1.3: khoá policy lệch giá trị → cảnh báo nêu tên khoá, giá trị file và giá trị policy, exit 0, file giữ giá trị", () => {
+  const root = tmp();
+  put(settingsOf(root), JSON.stringify({ permissions: { additionalDirectories: ["/x"] } }));
+  const r = cmd("sync", root);
+  assert.equal(r.code, 0, r.err);
+  assert.match(r.out, /⚠ additionalDirectories: file=\["\/x"\] policy=\[\]/);
+  assert.deepEqual(JSON.parse(fs.readFileSync(settingsOf(root), "utf8")).permissions.additionalDirectories, ["/x"]);
+});
+
+test("AC1.7: --dry-run in cùng diff nhưng không ghi file", () => {
+  const root = tmp();
+  put(settingsOf(root), V1);
+  const r = cmd("sync", root, { dryRun: true });
+  assert.equal(r.code, 0);
+  assert.match(r.out, /\+ Bash\(ls \*\)/);
+  assert.equal(fs.readFileSync(settingsOf(root), "utf8"), V1);
+  const none = tmp();
+  assert.equal(cmd("sync", none, { dryRun: true }).code, 0);
+  assert.equal(fs.existsSync(settingsOf(none)), false);
+});
+
+test("AC1.6: settings.json hỏng hoặc không phải đối tượng → stderr nêu đường dẫn, exit 1, file không đổi; aip-gate.json hỏng → exit 1, không ghi", () => {
+  for (const bad of ["không phải json {{{", "[]"]) {
+    const root = tmp();
+    put(settingsOf(root), bad);
+    const r = cmd("sync", root);
+    assert.equal(r.code, 1);
+    assert.ok(r.err.includes(settingsOf(root)), r.err);
+    assert.equal(fs.readFileSync(settingsOf(root), "utf8"), bad);
+  }
+  const root = tmp();
+  put(gateOf(root), "{ hỏng");
+  const r = cmd("sync", root);
+  assert.equal(r.code, 1);
+  assert.match(r.err, /aip-gate\.json/);
+  assert.equal(fs.existsSync(settingsOf(root)), false);
+});
+
+test("AC1.4: .claude là junction → stderr nêu symlink/junction, exit 1, file đích không đổi", () => {
+  const root = tmp();
+  const ext = fs.mkdtempSync(path.join(os.tmpdir(), "aip-perm-ext-"));
+  dirs.push(ext);
+  put(path.join(ext, "settings.json"), "{}\n");
+  fs.symlinkSync(ext, path.join(root, ".claude"), "junction");
+  const r = cmd("sync", root);
+  assert.equal(r.code, 1);
+  assert.match(r.err, /symlink|junction/);
+  assert.equal(fs.readFileSync(path.join(ext, "settings.json"), "utf8"), "{}\n");
+});
+
+test("AC6.1: status chỉ đọc: in nguồn policy, số rule từng mảng, rule aip thiếu và khoá lệch; không ghi hay tạo file", () => {
+  const root = tmp();
+  put(settingsOf(root), JSON.stringify({ permissions: { ask: ["WebFetch", "Bash(rm -rf tmp *)"], sandbox: { enabled: true } } }));
+  const before = fs.statSync(settingsOf(root)).mtimeMs;
+  const bytes = fs.readFileSync(settingsOf(root));
+  const r = cmd("status", root);
+  assert.equal(r.code, 0, r.err);
+  assert.match(r.out, /core\/permissions\/policy\.json/);
+  assert.match(r.out, /version 2/);
+  assert.match(r.out, /allow: 0\/11/);
+  assert.match(r.out, /thiếu: Bash\(ls \*\)/);
+  assert.match(r.out, /sandbox/);
+  assert.deepEqual(fs.readFileSync(settingsOf(root)), bytes);
+  assert.equal(fs.statSync(settingsOf(root)).mtimeMs, before);
+  const none = tmp();
+  assert.equal(cmd("status", none).code, 0);
+  assert.equal(fs.existsSync(path.join(none, ".claude")), false);
+});
+
+test("AC6.2: status khi không có file hoặc JSON hỏng vẫn exit 0 và nói rõ; lỗi đọc FS khác ENOENT → exit 1", () => {
+  const none = tmp();
+  assert.match(cmd("status", none).out, /không có file/);
+  const bad = tmp();
+  put(settingsOf(bad), "không phải json");
+  const r = cmd("status", bad);
+  assert.equal(r.code, 0);
+  assert.match(r.out, /JSON|hỏng/);
+  const dirAsFile = tmp();
+  fs.mkdirSync(settingsOf(dirAsFile), { recursive: true });
+  assert.equal(cmd("status", dirAsFile).code, 1);
+});
+
+test("AC6.3 + AC1.7: subcommand lạ hoặc thiếu → exit 2 kèm cách dùng; CLI từ chối -g, đối số thừa, sub lạ và không ghi gì", () => {
+  const root = tmp();
+  assert.equal(cmd("bogus", root).code, 2);
+  assert.match(cmd(undefined, root).err, /aip permissions sync\|status \[--dry-run\]/);
+  const run = (...args) => spawnSync("node", [CLI, "permissions", ...args], { cwd: root, encoding: "utf8" });
+  for (const args of [["sync", "-g"], ["sync", "--global"], ["bogus"], [], ["sync", "extra"], ["status", "extra"]]) {
+    const r = run(...args);
+    assert.equal(r.status, 2, args.join(" "));
+    assert.match(r.stderr, /aip permissions sync\|status/);
+  }
+  assert.equal(fs.existsSync(settingsOf(root)), false);
+  assert.equal(run("sync", "--dry-run").status, 0);
+  assert.equal(fs.existsSync(settingsOf(root)), false);
+  assert.equal(run("sync").status, 0);
+  assert.equal(fs.readFileSync(settingsOf(root), "utf8"), generated(false));
+});
