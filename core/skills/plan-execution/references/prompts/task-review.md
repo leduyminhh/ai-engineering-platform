@@ -12,8 +12,8 @@ Review Task <n> của plan <đường dẫn plan.md>, chế độ task-review. B
 - Báo cáo của implementer: <đường dẫn hoặc đoạn agent_result> — dùng để biết ý định, KHÔNG tin; đối chiếu với diff.
 
 Cách làm:
-1. Đọc diff qua review package, không tự chạy lại git. Không chạy lại suite test của implementer; chỉ chạy test hẹp
-   khi bạn nghi ngờ một điểm cụ thể và nêu rõ tên test/lệnh.
+1. Đọc diff qua review package; package đã có diff thì không chạy lại `git diff` và `git show`. Không chạy lại suite test
+   của implementer; chỉ chạy test hẹp khi bạn nghi ngờ một điểm cụ thể và nêu rõ tên test/lệnh.
 2. Phán quyết thứ nhất — spec_verdict, so diff với brief và AC:
    - Missing: yêu cầu có trong brief nhưng diff không làm (task gom nhiều file: mỗi file trong brief phải có hunk).
    - Extra: diff làm điều brief không yêu cầu, sửa file ngoài danh sách Files, hoặc thêm hành vi không AC nào nêu (ném lỗi mới, mã lý do mới, kiểm kiểu/đầu vào mà AC không đòi).
@@ -42,6 +42,14 @@ Cách làm:
 7. Gắn nhãn `trong AC` hoặc `ngoài AC` cho mỗi finding (ngoài AC: không vi phạm AC hay tiêu chí đã duyệt trong brief). Finding kiểm đầu vào cho dữ liệu do code hoặc cấu hình nội bộ khai báo: theo mục "Ranh giới tin cậy" của skill `principles` (bản cài plugin: `core:principles`; nguồn `core/principles/trust-boundary.md`), tối đa `minor`.
 
 Trả khối agent_result theo mục "Agent result" và "Khoá bỏ được" của contract. Khoá bắt buộc của vai task-review: `spec_verdict` (kèm Missing/Extra/Misunderstood nếu `issues`) và `findings` (được `[]`); `assumption_review[]` đủ mỗi giả định một mục khi báo cáo implementer có `assumptions` không rỗng.
+Dạng ngắn: khi `spec_verdict` là `compliant` và không có finding nào trong phạm vi (nghĩa theo mục "Nhận review" của
+`task-loop-review.md`), trả dạng ngắn gồm `status`, `summary`, `spec_verdict`, `findings` (`[]`, hoặc chỉ finding ngoài AC theo
+định dạng thường, mỗi finding vẫn đủ `location` và `evidence`) và `assumption_review[]` khi báo cáo implementer có giả định. Tổng
+không quá 4.000 ký tự; không trả `ac_walkthrough` và `commands_run`. Finding ngoài AC không kéo `spec_verdict` khỏi `compliant`;
+session chính vẫn xác nhận lại nhãn phạm vi theo mục "Nhận review". Có ít nhất một finding trong phạm vi, hoặc `spec_verdict` khác
+`compliant`: trả dạng đầy đủ như trên (mọi finding có `location` và `evidence`), không áp trần 4.000.
+Mẫu dạng ngắn: `agent_result: { status: completed, summary: "Task đạt, không có finding trong phạm vi", spec_verdict: compliant, findings: [] }`
+Khi implementer có giả định, thêm `assumption_review` đủ mỗi giả định một mục; mẫu trên không kèm khoá này.
 Trường declined_to_judge[]: liệt kê điều bạn bỏ qua và lý do (vd cần chạy hệ thống thật).
 Không khen, không tóm tắt lại diff.
 ```

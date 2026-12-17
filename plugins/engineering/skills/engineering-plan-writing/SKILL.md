@@ -40,7 +40,7 @@ từng task); `tasks.md` là bảng việc để teamlead giao cho người. Hai
    test chưa phủ). Mỗi task: `**Kind:**`, `**Phủ AC:**`, `**Files:**` (có `- Test:`, trừ plan header `không viết test`), `**Interfaces:**`
    (Consumes/Produces), rồi các step. Chia task và step theo
    [references/plan-structure.md](references/plan-structure.md); ghi `kind` theo bảng ở `references/kinds.md` của
-   skill `plan-execution` (bản cài plugin: `core:plan-execution`).
+   skill `plan-execution` (bản cài plugin: `core:plan-execution`). Gộp task `BE`/`FE-INT` nhỏ liền kề cùng tầng theo mục "Độ mịn task" của file đó.
 5. **Có `tasks.md`?** Task trong `plan.md` trỏ ID task của `tasks.md` thay vì chia lại, và hai file dùng chung một
    checkpoint duyệt. Không có `tasks.md` → plan tự chia task, không bắt buộc tạo `tasks.md`.
 6. **Tự soát.** Chạy 6 mục trong [references/self-review.md](references/self-review.md), sửa tại chỗ, rồi chạy
