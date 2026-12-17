@@ -90,13 +90,14 @@ export default async function run({ ok, ctx }) {
   // ── AC2.1: bảng khoá
   const UNTRACKED = ['mode', 'autonomy', 'allowEnvFiles', 'stopGate', 'exemptAgents', 'testCommands', 'fullKeep', 'fullRoots', 'fullReadRoots', 'fullPaths'];
   const ANY = ['mcpAllow', 'mcpDeny', 'bootstrapInject', 'handoffInject',
-    'ledgerInject', 'resumeWarn', 'handoffPath', 'handoffMaxAgeHours', 'statusStaleMinutes', 'bashChainWarn'];
+    'ledgerInject', 'resumeWarn', 'handoffPath', 'handoffMaxAgeHours', 'statusStaleMinutes', 'bashChainWarn', 'handoffAuto', 'handoffAutoTokens'];
   {
     const keys = Object.keys(gf.GATE_KEYS ?? {});
     const byTrust = (t) => keys.filter((k) => gf.GATE_KEYS[k].trust === t).sort();
-    ok(keys.length === 20, `AC2.1/AC1.1: GATE_KEYS có 20 khoá, gồm fullPaths và bashChainWarn (đang ${keys.length})`);
+    ok(keys.length === 22, `AC2.1/AC1.1: GATE_KEYS có 22 khoá, gồm fullPaths, bashChainWarn, handoffAuto, handoffAutoTokens (đang ${keys.length})`);
     ok(JSON.stringify(byTrust('untracked')) === JSON.stringify([...UNTRACKED].sort()), `AC2.1/AC1.1: đúng 10 khoá untracked (gồm fullPaths): ${byTrust('untracked')}`);
-    ok(JSON.stringify(byTrust('any')) === JSON.stringify([...ANY].sort()), `AC2.1: đúng 10 khoá any: ${byTrust('any')}`);
+    ok(JSON.stringify(byTrust('any')) === JSON.stringify([...ANY].sort()), `AC2.1: đúng 12 khoá any: ${byTrust('any')}`);
+    ok(gf.GATE_KEYS.handoffAuto?.type === 'boolean' && gf.GATE_KEYS.handoffAutoTokens?.type === 'number', 'AC1.1: handoffAuto là boolean, handoffAutoTokens là number');
     const types = new Set(['string', 'boolean', 'number', 'array', 'object']);
     ok(keys.every((k) => types.has(gf.GATE_KEYS[k].type)), 'AC2.1: mọi khoá có type thuộc tập đóng');
   }
