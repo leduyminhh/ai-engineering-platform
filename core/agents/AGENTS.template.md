@@ -133,7 +133,7 @@ Spec/design and plan approval stay human gates; these defaults only remove the p
 - One session handles one work package; when it is done, or context passes ~40% (soft) / ~60% (hard) of the window ([Inference] team heuristics), write `handoff.md` and open a new session.
 - Do not message only to announce or check in; a child session reports only when a task is done, it is blocked, or the user must decide.
 - Parallelize only between parts, never inside a part, and only tasks independent in files and each large enough (tightly coupled coding runs sequentially); when the next step depends on a subagent's result, run it in the foreground.
-- Effort defaults, model order, monitoring, long sessions and sources: skill `plan-execution`, `references/model-routing.md`.
+- Details: skill `plan-execution`, `references/model-routing.md`.
 
 ### Language
 
