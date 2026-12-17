@@ -114,4 +114,46 @@ export default async function run({ ok, ctx }) {
   const upd = i17 >= 0 ? flat(adr.slice(i17)) : '';
   ok(has(upd, ['`BE`', '`FE-INT`', '3 file', '80', '`DB`', '`CT`', '`E2E`']), 'AC5.1: mục mới nêu nới Nhỏ theo diff cho BE/FE-INT (3 file, 80 dòng), DB/CT/E2E vẫn Lớn');
   ok(has(upd, ['80', '150', '[Unverified]', 'review cuối', 'đối chiếu sau commit']), 'AC5.2: mục mới gắn [Unverified] cho ngưỡng 80 và 150 và nêu hệ quả lỗi chỉ bị bắt ở review cuối cùng cách giảm');
+
+  // AC3.5, AC7.1: các file request này không đổi vẫn còn nguyên tên cốt lõi mà dạng ngắn và bố cục sau token-diet dựa vào
+  const exists = (...p) => fs.existsSync(path.join(REPO_ROOT, ...p));
+  ok(exists('core', 'skills', 'plan-execution', 'scripts', 'result-check.mjs') && exists('core', 'principles', 'workflow-output-contract.md')
+    && exists('plugins', 'backend', 'agents', 'backend-reviewer.md') && exists('plugins', 'frontend', 'agents', 'frontend-reviewer.md')
+    && read('core', 'skills', 'plan-execution', 'scripts', 'result-check.mjs').includes('assumption-review-count')
+    && read('core', 'principles', 'workflow-output-contract.md').includes('Khoá bỏ được'),
+  'AC3.5: bốn file result-check.mjs, workflow-output-contract.md, backend-reviewer.md, frontend-reviewer.md còn đó và giữ assumption-review-count, "Khoá bỏ được"');
+  ok(['task-loop.md', 'task-loop-review.md', 'task-loop-parts.md', 'task-loop-ledger.md'].every((f) => exists('core', 'skills', 'plan-execution', 'references', f)),
+    'AC7.1: bố cục sau token-diet còn nguyên: task-loop.md, task-loop-review.md, task-loop-parts.md, task-loop-ledger.md cùng có');
+
+  // AC6.1: mỗi AC trong phạm vi pin có ca đặt tên bằng ID; AC1.6 có hai ca
+  const src = fs.readFileSync(path.join(REPO_ROOT, 'test', 'content', '67-workflow-trim.pin.mjs'), 'utf8');
+  const named = [...src.matchAll(/'(AC\d+\.\d+): /g)].map((m) => m[1]);
+  const wanted = [...[1, 2, 3, 4, 5, 6, 7, 8].map((n) => `AC1.${n}`), ...[1, 2, 3, 4, 5].map((n) => `AC2.${n}`),
+    ...[1, 2, 3, 4].map((n) => `AC3.${n}`), 'AC4.1', 'AC5.1', 'AC5.2'];
+  const missing = wanted.filter((id) => !named.includes(id));
+  ok(missing.length === 0 && named.filter((id) => id === 'AC1.6').length >= 2, `AC6.1: pin có ca đặt tên theo từng AC1.1–AC5.2 (AC1.6 hai ca)${missing.length ? `; thiếu ${missing.join(', ')}` : ''}`);
+
+  // AC6.3: version trong lock khớp manifest của ba nơi đổi nội dung
+  const lock = JSON.parse(read('plugins', '_versions.lock.json'));
+  const manifests = { core: ['core', '.manifest.json'], engineering: ['plugins', 'engineering', '.manifest.json'], workflows: ['workflows', '.manifest.json'] };
+  const drift = Object.entries(manifests).filter(([id, p]) => lock[id]?.version !== JSON.parse(read(...p)).version).map(([id]) => id);
+  ok(drift.length === 0, `AC6.3: version trong plugins/_versions.lock.json khớp manifest của core, engineering, workflows${drift.length ? `; lệch ${drift.join(', ')}` : ''}`);
+
+  // AC6.5: file của request và file nội dung đổi không chứa đường dẫn ổ đĩa (regex dựng từ hai mảnh để dòng của pin không tự khớp)
+  const reqDir = ['docs', 'requests', '2026-12-17-workflow-trim-from-real-run'];
+  const touched = [
+    ...fs.readdirSync(path.join(REPO_ROOT, ...reqDir)).filter((f) => f.endsWith('.md')).map((f) => [...reqDir, f]),
+    ['core', 'skills', 'plan-execution', 'references', 'task-loop.md'], ['core', 'skills', 'plan-execution', 'references', 'task-size.md'],
+    ['core', 'skills', 'plan-execution', 'references', 'prompts', 'task-review.md'], ['core', 'skills', 'plan-execution', 'SKILL.md'],
+    ['plugins', 'engineering', 'skills', 'engineering-plan-writing', 'references', 'plan-structure.md'],
+    ['plugins', 'engineering', 'skills', 'engineering-plan-writing', 'SKILL.md'],
+    ['workflows', 'feature', 'references', 'task-loop.md'], ['docs', 'decisions', '0005-small-task-skips-per-task-review.md'],
+  ];
+  const drive = new RegExp('[A-Za-z]:' + '[\\\\/]');
+  const leaks = touched.filter((p) => read(...p).split('\n').some((l) => drive.test(l))).map((p) => p.join('/'));
+  ok(leaks.length === 0, `AC6.5: file của request và file nội dung đổi không có đường dẫn tuyệt đối ổ đĩa${leaks.length ? `; thấy ở ${leaks.join(', ')}` : ''}`);
+
+  // AC6.4: check-request không in cảnh báo cho request này (W7 tắt khi pin nhắc đủ ID, nên đặt sau các ca trên)
+  const cr = spawnSync(process.execPath, [path.join(REPO_ROOT, 'core', 'skills', 'artifact-templates', 'scripts', 'check-request.mjs'), path.join(REPO_ROOT, ...reqDir)], { encoding: 'utf8' });
+  ok(cr.status === 0 && !/^WARN/m.test(cr.stdout), `AC6.4: check-request.mjs chạy trên thư mục request exit 0 và không in cảnh báo${/^WARN/m.test(cr.stdout) ? `; ${cr.stdout.trim()}` : ''}`);
 }

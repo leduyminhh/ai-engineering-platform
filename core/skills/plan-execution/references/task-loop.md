@@ -90,7 +90,7 @@ Cỡ suy ra từ `**Kind:**`, TDD hiệu lực (dòng `**TDD:**` của brief, đ
 - **Nhỏ** khi đủ cả bốn: (1) `Kind` là `FE-UI`, `TOOLING` hoặc `DOCS`; (2) TDD hiệu lực `không` (dòng `**TDD:** không` của brief); (3) không quá 5 file production; (4) `**Files:**` không có đường dẫn migration, auth/phân quyền, secret/credential, CI hoặc hook, và task không đổi contract API hay schema.
 - **Nhỏ theo diff** là nấc xếp cỡ trước khi làm, đọc từ plan: `Kind` là `BE` hoặc `FE-INT`, TDD hiệu lực `không` (kể cả header `**Kiểm thử:** không viết test`), không quá 3 file production (không đếm dòng `Test:`), `**Files:**` không có đường dẫn nhạy cảm ở điều kiện (4) và task không đổi contract API hay schema; tổng dòng thêm cộng xoá không quá 80 dòng chỉ kiểm sau commit (đối chiếu sau commit bên dưới); ngưỡng 80 là [Unverified], lấy từ một run thật ở project khác.
 - **Lớn** là mọi task còn lại: `BE`/`FE-INT` ngoài Nhỏ theo diff, `DB`, `CT`, `E2E`, mọi task có TDD hiệu lực `có` (dòng `**TDD:** có` của brief), hoặc task chạm đường dẫn nhạy cảm ở điều kiện (4). Task Lớn đi vòng đầy đủ như các mục trên (implementer, task review, vòng sửa).
-- **Vừa** là các task cùng khuôn gom thành cụm theo mục "Gom task nhỏ" bên dưới; task thuộc sàn không vào cụm. Cụm gồm toàn task Nhỏ vẫn là Nhỏ (không review cụm, chỉ chịu review cuối).
+- **Vừa** là các task nhỏ liên tiếp gom thành cụm theo mục "Gom task nhỏ" bên dưới; task thuộc sàn không vào cụm. Cụm gồm toàn task Nhỏ vẫn là Nhỏ (không review cụm, chỉ chịu review cuối).
 
 Khoá `Review từng task` trong mục `## Review` của `project-knowledge/quality-bar.md` (`chỉ cuối`, `theo cỡ`, `mọi task`; thiếu khoá thì lấy `theo cỡ`) đổi cách xếp cỡ:
 
@@ -109,7 +109,7 @@ Task cỡ Nhỏ bỏ task review và vòng sửa, chỉ chịu review cuối to�
 
 ## Gom task nhỏ
 
-Nhiều task nhỏ cùng khuôn (vd đổi một dòng ở nhiều file) có thể giao một lần và review như một đơn vị. Cụm là các task liên tiếp thỏa đủ:
+Nhiều task nhỏ liên tiếp (nội dung không cần giống nhau) giao từng task, đo sau mỗi commit và chỉ review một lần ở cuối cụm như một đơn vị. Cụm là các task liên tiếp thỏa đủ:
 
 - cùng part, cùng `Kind` và cùng tầng (lớp kiến trúc: domain, application, adapter; phía FE: hook, store, container; không xác định được tầng thì coi là khác tầng);
 - TDD hiệu lực `không` và không thuộc sàn: task TDD hiệu lực `có` hoặc chạm đường dẫn nhạy cảm không vào cụm, review từng task ở mọi giá trị của khoá `Review từng task`;
