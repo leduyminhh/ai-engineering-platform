@@ -50,7 +50,10 @@ for (const [name, input] of [['rỗng', ''], ['hỏng', 'không phải json'], [
   const r = run([], input);
   ok(r.status === 0 && !/Error|at .*\.mjs/.test(r.stderr), `AC1.3: CLI stdin ${name} thoát 0, không in stack`);
 }
-const full = run(['--no-color'], JSON.stringify({ model: { display_name: 'Opus' }, context_window: { used_percentage: 45 } }));
+// cwd tạm ngoài repo: nếu không, ledger dở của repo thật (⚠ n vướng) lọt vào dòng và làm lệch chuỗi so sánh.
+const cleanCwd = fs.mkdtempSync(path.join(os.tmpdir(), 'aip-sl-'));
+const full = run(['--no-color'], JSON.stringify({ model: { display_name: 'Opus' }, context_window: { used_percentage: 45 } }), cleanCwd);
+fs.rmSync(cleanCwd, { recursive: true, force: true });
 ok(full.status === 0 && full.stdout.trim() === 'Opus │ ctx 45% ⚠ bàn giao sau gói · aip handoff', 'AC1.1: CLI đọc stdin thật và in một dòng');
 
 // AC1.4: ngưỡng sai
