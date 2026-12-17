@@ -90,13 +90,14 @@ export default async function run({ ok, ctx }) {
   // ── AC2.1: bảng khoá
   const UNTRACKED = ['mode', 'autonomy', 'allowEnvFiles', 'stopGate', 'exemptAgents', 'testCommands', 'fullKeep', 'fullRoots', 'fullReadRoots', 'fullPaths'];
   const ANY = ['mcpAllow', 'mcpDeny', 'bootstrapInject', 'handoffInject',
-    'ledgerInject', 'resumeWarn', 'handoffPath', 'handoffMaxAgeHours', 'statusStaleMinutes', 'bashChainWarn', 'handoffAuto', 'handoffAutoTokens', 'agentModelGuard', 'agentModelTypes'];
+    'ledgerInject', 'resumeWarn', 'handoffPath', 'handoffMaxAgeHours', 'statusStaleMinutes', 'bashChainWarn', 'handoffAuto', 'handoffAutoTokens', 'agentModelGuard', 'agentModelTypes', 'modelHint'];
   {
     const keys = Object.keys(gf.GATE_KEYS ?? {});
     const byTrust = (t) => keys.filter((k) => gf.GATE_KEYS[k].trust === t).sort();
-    ok(keys.length === 24, `AC2.1/AC1.1: GATE_KEYS có 24 khoá, gồm fullPaths, bashChainWarn, handoffAuto, handoffAutoTokens, agentModelGuard, agentModelTypes (đang ${keys.length})`);
+    ok(keys.length === 25, `AC2.1/AC1.1: GATE_KEYS có 25 khoá, gồm fullPaths, bashChainWarn, handoffAuto, handoffAutoTokens, agentModelGuard, agentModelTypes, modelHint (đang ${keys.length})`);
     ok(JSON.stringify(byTrust('untracked')) === JSON.stringify([...UNTRACKED].sort()), `AC2.1/AC1.1: đúng 10 khoá untracked (gồm fullPaths): ${byTrust('untracked')}`);
-    ok(JSON.stringify(byTrust('any')) === JSON.stringify([...ANY].sort()), `AC2.1: đúng 14 khoá any: ${byTrust('any')}`);
+    ok(JSON.stringify(byTrust('any')) === JSON.stringify([...ANY].sort()), `AC2.1: đúng 15 khoá any: ${byTrust('any')}`);
+    ok(gf.GATE_KEYS.modelHint?.type === 'boolean', 'AC7.3: modelHint là boolean');
     ok(gf.GATE_KEYS.handoffAuto?.type === 'boolean' && gf.GATE_KEYS.handoffAutoTokens?.type === 'number', 'AC1.1: handoffAuto là boolean, handoffAutoTokens là number');
     ok(gf.GATE_KEYS.agentModelGuard?.type === 'string' && gf.GATE_KEYS.agentModelTypes?.type === 'array', 'AC4.1: agentModelGuard là string, agentModelTypes là array');
     const types = new Set(['string', 'boolean', 'number', 'array', 'object']);
