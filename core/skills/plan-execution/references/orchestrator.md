@@ -114,4 +114,4 @@ Giữa hai part không hỏi người dùng, trừ khi cần chọn cách chạy
 
 ## Model
 
-Root chạy `opus` (dòng "Root orchestration session" của bảng routing trong `AGENTS.md`). Worker theo `model-routing.md`: `haiku` cho việc máy móc, `sonnet` cho việc logic, `opus` cho review toàn nhánh.
+Root chạy `sonnet` (dòng "Root orchestration session" của bảng routing trong `AGENTS.md`); `opus` chỉ ở phiên mới khi thiết kế, review toàn nhánh, review bảo mật hoặc debug khó. Worker theo `model-routing.md`: `haiku` cho việc máy móc, `sonnet` cho việc logic, `opus` cho review toàn nhánh.

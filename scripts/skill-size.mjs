@@ -41,7 +41,7 @@ export function lockDecision({ measured, locked, max = DEFAULT_MAX }) {
   }
   if (violations({ measured, locked, max }).length) return { action: 'fail', lock: locked };
   const lock = {};
-  for (const [id, ceiling] of Object.entries(locked)) {
+  for (const id of Object.keys(locked)) {
     const now = measured[id];
     if (now === undefined) continue;
     if (now > max) lock[id] = now;

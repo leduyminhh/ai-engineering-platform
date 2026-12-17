@@ -7,6 +7,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { applyMode, statusOf, runMode } from "../cli/lib/mode.mjs";
 import { runAutonomy } from "../cli/lib/autonomy.mjs";
+import { init, readAllowEnvFiles } from "../cli/lib/init.mjs";
 import { buildClaudePermissions, loadPolicy, aipRules, leftoverIn, isAipGenerated, isLegacyGenerated, generated, EMPTY_PERMISSIONS } from "../cli/lib/permissions.mjs";
 
 const CLI = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "cli", "index.mjs");
@@ -128,6 +129,29 @@ test("AC5.3: file có đúng bộ rule aip kèm khoá người dùng (gốc ho�
   // Policy mặc định không khai khoá native nên mọi khoá native trong file là của người dùng.
   const sandboxUser = { permissions: { ...base.permissions, sandbox: { enabled: false } } };
   assert.equal(isAipGenerated(JSON.stringify(sandboxUser), false), false, "policy mặc định không khai sandbox → khoá native là của người dùng");
+});
+
+test("AC7.4: đầu ra thật của init --full (có model sonnet) vẫn là bản aip sinh; model khác hoặc khoá gốc lạ thì không", () => {
+  const root = tmp();
+  init({ root, full: true });
+  const text = fs.readFileSync(setPath(root), "utf8");
+  const allowEnvFiles = readAllowEnvFiles(root);
+  assert.equal(isAipGenerated(text, allowEnvFiles), true);
+  assert.equal(statusOf({ allowEnvFiles }, text).settings, "aip-ask");
+  for (const mode of ["confined", "open"]) {
+    const r = applyMode(mode, null, text, { allowEnvFiles });
+    assert.equal(r.settingsAction, "replaced", mode);
+    assert.equal(r.settingsText, EMPTY, mode);
+  }
+  const obj = JSON.parse(text);
+  const bad = { "model khác sonnet": { ...obj, model: "opus" }, "khoá gốc lạ": { ...obj, env: { FOO: "1" } } };
+  for (const [name, o] of Object.entries(bad)) {
+    const t = JSON.stringify(o, null, 2) + "\n";
+    assert.equal(isAipGenerated(t, allowEnvFiles), false, name);
+    assert.equal(applyMode("confined", null, t, { allowEnvFiles }).settingsAction, "kept-custom", name);
+    assert.equal(statusOf({ allowEnvFiles }, t).settings, "custom-with-aip-rules", name);
+  }
+  assert.equal(isLegacyGenerated(JSON.stringify({ model: "sonnet", permissions: { deny: [], ask: ["Bash(git push *)", "WebFetch", "Bash(curl *)", "Bash(wget *)", "Bash(kubectl apply *)", "Bash(terraform apply *)", "Bash(helm upgrade *)"] } }), true), false, "bản v1 không có model");
 });
 
 test("AC1.3: policy mẫu có khai khoá native → bản sinh kèm khoá bằng policy vẫn là bản aip sinh, khoá lệch thì không", () => {

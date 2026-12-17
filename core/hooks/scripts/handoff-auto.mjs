@@ -36,7 +36,10 @@ function newestOpenLedger(deps, runs, maxAgeMs) {
   const found = [];
   const now = deps.now();
   let budget = MAX_LEDGERS;
-  for (const req of deps.readdir(runs).map(String).sort().reverse()) {
+  let reqs = [];
+  // .aip có nhưng chưa có runs/ nghĩa là chưa có ledger nào.
+  try { reqs = deps.readdir(runs).map(String).sort().reverse(); } catch (e) { if (e?.code === 'ENOENT' || e?.code === 'ENOTDIR') return null; throw e; }
+  for (const req of reqs) {
     if (budget <= 0) break;
     let parts = [];
     try { parts = deps.readdir(path.join(runs, req)).map(String); } catch (e) { if (e?.code === 'ENOENT' || e?.code === 'ENOTDIR') continue; throw e; }

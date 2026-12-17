@@ -28,7 +28,7 @@ export default async function run({ ok, ctx }) {
     const r = call({ prompt: 'p' });
     const reason = r?.reason ?? '';
     ok(reason.length > 0 && reason.length <= 400, `AC4.1: lý do ≤ 400 ký tự (được ${reason.length})`);
-    for (const w of ['model', 'haiku', 'sonnet', 'opus', 'không hỏi người dùng', 'agentModelGuard']) ok(reason.includes(w), `AC4.1: lý do chứa "${w}"`);
+    for (const w of ['model', 'haiku', 'sonnet', 'opus', 'không hỏi người dùng', 'agentModelGuard', 'gọi lại không truyền `model`']) ok(reason.includes(w), `AC4.1: lý do chứa "${w}"`);
   }
 
   // AC4.2: cùng (phiên, subagent_type) lần hai → null; subagent_type khác vẫn deny lần đầu

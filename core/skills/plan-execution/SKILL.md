@@ -40,7 +40,7 @@ giữa G2 và G3 chạy liền, không hỏi ngoài các điểm đó hoặc khi
 
 ## Chế độ điều phối part
 
-Khi người dùng chọn chế độ điều phối ở thẻ sau khi duyệt plan (request chia part), phiên gốc (root, `opus`) điều phối theo [references/orchestrator.md](references/orchestrator.md) (`dispatch.mjs plan`, `dispatch.mjs brief`, `dispatch.mjs consume`, `dispatch.mjs next`); root không tự sửa code. Không thêm cổng duyệt (chỉ dừng ở design, plan, part vướng, G3); không push, không merge vào nhánh gốc khi chưa có xác nhận. Mỗi part merge vào `feature/<slug>` bằng `--no-ff`.
+Khi người dùng chọn chế độ điều phối ở thẻ sau khi duyệt plan (request chia part), phiên gốc (root, `sonnet`) điều phối theo [references/orchestrator.md](references/orchestrator.md) (`dispatch.mjs plan`, `dispatch.mjs brief`, `dispatch.mjs consume`, `dispatch.mjs next`); root không tự sửa code. Không thêm cổng duyệt (chỉ dừng ở design, plan, part vướng, G3); không push, không merge vào nhánh gốc khi chưa có xác nhận. Mỗi part merge vào `feature/<slug>` bằng `--no-ff`.
 
 ## Ai làm gì
 

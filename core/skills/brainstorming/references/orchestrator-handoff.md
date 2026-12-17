@@ -25,7 +25,7 @@ design: docs/requests/<yyyy-mm-dd>-<slug>/design.md
 bảng part: <số part> part, nhóm Song song: <nhãn hoặc —>
 ledger root: .aip/runs/<yyyy-mm-dd>-<slug>/root/progress.md
 partRunner: <subagent | session | sequential> (theo câu trả lời ở thẻ)
-root model: opus
+root model: sonnet (opus chỉ ở phiên mới khi thiết kế, review toàn nhánh, bảo mật, debug khó)
 ```
 
 ## Ranh giới

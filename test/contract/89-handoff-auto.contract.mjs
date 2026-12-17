@@ -107,6 +107,10 @@ export default async function run({ ok, ctx }) {
     const stale = mk({ files: { [ledgerOf()]: { ...open, mtime: NOW - 30 * HOUR } } });
     ok(handoffAuto(stopInput(), stale.deps)?.systemMessage.includes('aip handoff') && stale.calls.write.length === 0, 'AC1.4: ledger quá handoffMaxAgeHours (24) → coi như không dở');
     ok(typeof none.deps.mkdir === 'undefined', 'AC1.4: deps không có thao tác tạo thư mục');
+    const noRuns = mk({ files: {} });
+    noRuns.deps.readdir = () => { throw Object.assign(new Error('ENOENT'), { code: 'ENOENT' }); };
+    const r5 = handoffAuto(stopInput(), noRuns.deps);
+    ok(r5?.systemMessage.includes('aip handoff') && noRuns.calls.write.length === 0 && noRuns.marks.has(path.join('T', 'aip-handoff-sid-1')), 'AC1.4: .aip có nhưng thiếu runs/ (readdir ENOENT) → nhắc aip handoff và đặt dấu phiên');
   }
   // AC1.5: handoff.md còn hạn không bị ghi đè; quá hạn thì ghi đè bằng cờ w
   {

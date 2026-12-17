@@ -121,9 +121,9 @@ export function leftoverIn(settingsText, policy = loadPolicy()) {
 }
 
 // So theo tập hợp từng mảng nên đổi thứ tự phần tử không làm mất nhận diện; thiếu mảng là rỗng.
-// Khoá nào ngoài những gì aip sinh (khoá gốc, defaultMode, khoá native khác giá trị policy) là dấu của người dùng: trả false để aip mode không thay cả file và làm mất khoá đó.
+// Khoá nào ngoài những gì aip sinh (khoá gốc trừ `model: "sonnet"`, defaultMode, khoá native khác giá trị policy) là dấu của người dùng: trả false để aip mode không thay cả file và làm mất khoá đó.
 export function isAipGenerated(settingsText, allowEnvFiles, policy = loadPolicy()) {
-  return matchesPermissions(settingsText, buildClaudePermissions(policy, { allowEnvFiles: allowEnvFiles === true }).permissions);
+  return matchesPermissions(settingsText, buildClaudePermissions(policy, { allowEnvFiles: allowEnvFiles === true }).permissions, true);
 }
 
 // Dạng cố định do policy version 1 sinh (chưa có nhóm allow); file thiếu một rule so với dạng này là sửa tay, không phải bản v1.
@@ -134,10 +134,11 @@ export function isLegacyGenerated(settingsText, allowEnvFiles) {
   return matchesPermissions(settingsText, { deny: allowEnvFiles === true ? [] : LEGACY_V1_DENY, ask: LEGACY_V1_ASK, allow: [] });
 }
 
-function matchesPermissions(settingsText, expected) {
+// `model: "sonnet"` là khoá gốc duy nhất `aip init --full` ghi ngoài `permissions`; chỉ bản hiện tại mới có (allowInitModel), bản v1 thì không.
+function matchesPermissions(settingsText, expected, allowInitModel = false) {
   let parsed;
   try { parsed = JSON.parse(stripBom(settingsText)); } catch { return false; }
-  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed) || Object.keys(parsed).some((k) => k !== 'permissions')) return false;
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed) || Object.keys(parsed).some((k) => k !== 'permissions' && !(allowInitModel && k === 'model' && parsed.model === 'sonnet'))) return false;
   const p = parsed.permissions;
   if (!p || typeof p !== 'object' || Array.isArray(p)) return false;
   const nativeOk = Object.keys(p).every((k) => ACTIONS.includes(k) || (ROOT_KEYS.includes(k) && expected[k] !== undefined && deepEqual(p[k], expected[k])));

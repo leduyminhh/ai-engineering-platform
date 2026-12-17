@@ -9,9 +9,10 @@ import { gateForGuard, openEffective } from './gate-config.mjs';
 
 const DEFAULT_TYPES = ['general-purpose'];
 
-const REASON = 'Gọi Agent thiếu `model` nên subagent kế thừa model của phiên (thường opus, đắt). Gọi lại NGAY công cụ Agent này với `model`: '
+const REASON = 'Gọi Agent thiếu `model` nên subagent kế thừa model của phiên (thường opus, đắt). Gọi lại NGAY Agent với `model`: '
   + 'haiku cho việc máy móc, sonnet cho việc logic, opus chỉ cho review toàn nhánh, bảo mật, debug khó. '
-  + 'Đây là chặn một lần, không hỏi người dùng. Tắt guard: "agentModelGuard": "off" trong .claude/aip-gate.json.';
+  + 'Đây là chặn một lần, không hỏi người dùng; nếu công cụ báo lỗi khi có `model` thì gọi lại không truyền `model` để qua. '
+  + 'Tắt guard: "agentModelGuard": "off" trong .claude/aip-gate.json.';
 
 // Chỉ nhận mảng chuỗi; phần tử sai kiểu bị bỏ, khoảng trắng hai đầu được cắt (phân biệt hoa thường).
 function typeList(v) {
