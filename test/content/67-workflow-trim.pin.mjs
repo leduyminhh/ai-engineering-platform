@@ -84,8 +84,9 @@ export default async function run({ ok, ctx }) {
         try { json = JSON.parse(r.stdout); } catch { /* exit 2 không in JSON */ }
         return { code: r.status, violations: json?.violations ?? null };
       };
-      const none = w('impl0.md', 'agent_result:\n  status: completed\n  summary: "x"\n  assumptions: []\n');
-      const two = w('impl2.md', 'agent_result:\n  status: completed\n  summary: "x"\n  assumptions:\n    - { assumption: a, basis: b, if_wrong: c }\n    - { assumption: d, basis: e, if_wrong: f }\n');
+      const none = w('impl0.md', ['agent_result:', '  status: completed', '  summary: "x"', '  assumptions: []', ''].join('\n'));
+      const two = w('impl2.md', ['agent_result:', '  status: completed', '  summary: "x"', '  assumptions:',
+        '    - { assumption: a, basis: b, if_wrong: c }', '    - { assumption: d, basis: e, if_wrong: f }', ''].join('\n'));
       const review = (n) => sample.replace(/\s*\}$/, `, assumption_review: [${Array.from({ length: n }, (_, i) => `{ assumption: a${i}, verdict: holds, evidence: e }`).join(', ')}] }`);
       const a = check(w('s0.md', sample), none);
       ok(a.code === 0 && a.violations?.length === 0, 'AC3.4: mẫu ngắn không assumption_review đạt result-check khi implementer có assumptions: []');
