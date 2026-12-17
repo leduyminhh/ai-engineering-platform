@@ -212,6 +212,9 @@
 - Modify: `docs/specs/hooks-gates/spec.md`
 - Modify: `docs/specs/cli-wizard/spec.md`
 - Modify: `core/.manifest.json`
+- Modify: `plugins/_versions.lock.json` (sinh bởi `node cli/lib/versions.mjs --lock` ở Step 6)
+- Test: `test/permissions.test.mjs` (AC7.1 và truy vết AC8.2–AC8.4 cho công cụ kiểm request)
+- Test: `test/mode.test.mjs` (truy vết AC5.4)
 
 **Interfaces:**
 - Consumes: `syncSettings`, `runPermissions`, `aipRules` (Task 2–4)
