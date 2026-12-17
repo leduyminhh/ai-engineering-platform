@@ -335,7 +335,7 @@ test("AC1.3: init --full không đọc/sửa .claude/settings.json đã có (JSO
     assert.equal(read(root, ".claude/settings.json"), old);
     assert.ok(r.skipped.includes(".claude/settings.json"));
     assert.ok(!r.created.includes(".claude/settings.json"));
-    assert.ok(r.warnings.some((w) => w.includes(".claude/settings.json") && w.includes("core/permissions/policy.json")));
+    assert.ok(r.warnings.some((w) => w.includes(".claude/settings.json") && w.includes("core/permissions/policy.json") && w.includes("aip permissions sync")));
   }
 });
 

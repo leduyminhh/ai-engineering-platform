@@ -763,3 +763,43 @@ test("AC4.8: node cli/index.mjs mode chỉ nhận năm tên; giá trị lạ, th
     assert.match(r.stderr, /guarded\|confined\|open\|status/, bad.join(" "));
   }
 });
+
+test("AC1.8: guarded → confined → open → guarded với policy v2 không rơi custom-with-aip-rules; confined/open rỗng, guarded sinh lại v2", () => {
+  const root = tmp();
+  seed(root, {});
+  const seen = [];
+  for (const [sub, expected] of [["confined", EMPTY], ["open", EMPTY], ["guarded", gen()]]) {
+    const r = cmd(runMode, sub, root);
+    assert.equal(r.code, 0, r.err);
+    assert.equal(fs.readFileSync(setPath(root), "utf8"), expected, sub);
+    seen.push(statusOf(JSON.parse(fs.readFileSync(gatePath(root), "utf8").replace(/^﻿/, "")), fs.readFileSync(setPath(root), "utf8")).settings);
+  }
+  assert.deepEqual(seen, ["aip-full", "aip-full", "aip-ask"]);
+});
+
+test("AC5.2/AC5.3: bản aip sinh từ policy cũ (thiếu allow và khoá native) vẫn được nhận ở aip mode confined; bản sinh lại ở guarded theo v2", () => {
+  const root = tmp();
+  const old = JSON.parse(gen());
+  delete old.permissions.allow;
+  for (const k of ["additionalDirectories", "blockWritesOutsideWorkingDirectories", "blockReadsOutsideWorkingDirectories", "sandbox"]) delete old.permissions[k];
+  seed(root, {}, JSON.stringify(old, null, 2) + "\n");
+  assert.equal(cmd(runMode, "confined", root).code, 0);
+  assert.equal(fs.readFileSync(setPath(root), "utf8"), EMPTY);
+  assert.equal(cmd(runMode, "guarded", root).code, 0);
+  assert.equal(fs.readFileSync(setPath(root), "utf8"), gen());
+});
+
+test("AC5.3: aip mode không ghi settings.json khi file có khoá hoặc rule người dùng, kể cả khi sync sẽ thêm rule aip", () => {
+  for (const edited of [
+    JSON.stringify({ permissions: { deny: ["Read(.env)"], ask: ["WebFetch"], defaultMode: "plan" } }, null, 2) + "\n",
+    JSON.stringify({ env: { A: "1" }, permissions: { deny: ["Read(mine.txt)"] } }, null, 2) + "\n",
+  ]) {
+    for (const sub of ["confined", "open", "guarded"]) {
+      const root = tmp();
+      seed(root, {}, edited);
+      const r = cmd(runMode, sub, root);
+      assert.equal(r.code, 0, r.err);
+      assert.equal(fs.readFileSync(setPath(root), "utf8"), edited, sub);
+    }
+  }
+});
