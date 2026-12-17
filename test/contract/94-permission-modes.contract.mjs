@@ -126,6 +126,35 @@ export default async function run({ ok, ctx }) {
   const bdec = (command, config, pm) => bash.decide({ tool_name: 'Bash', tool_input: { command }, cwd: '.', ...(pm ? { permission_mode: pm } : {}) },
     { currentBranch: () => 'main', reader: () => null, allowEnv: () => false, config });
   const fullCfg = { mode: 'full' };
+  // AC7.2/AC7.3: `aip permissions sync` do agent chạy là ghi settings.json → ask ở guarded, deny ở confined/open; status, --help, thiếu sub cho qua.
+  const syncCalls = ['aip permissions sync', 'aip permissions sync --dry-run', 'aip permissions --dry-run sync', 'aip -y permissions sync', 'npx aip permissions sync',
+    'ai-engineering-platform permissions sync', 'node cli/index.mjs permissions sync', 'aip perm"issions" sync'];
+  const syncPass = ['aip permissions status', 'aip permissions', 'aip permissions --help', 'aip mode status', 'echo permissions sync', 'cat permissions sync'];
+  for (const c of syncCalls) {
+    for (const pm of ['bypassPermissions', 'default']) {
+      const g = bdec(c, { mode: 'guarded' }, pm);
+      ok(g?.decision === 'ask' && g.reason.startsWith('Ghi vào file cấu hình quyền'), `AC7.2: guarded/${pm}: \`${c}\` → ask CONFIG_TEXT`);
+    }
+    for (const mode of ['confined', 'open']) {
+      ok(bdec(c, { mode }, 'bypassPermissions')?.decision === 'deny', `AC7.2: ${mode}: \`${c}\` → deny`);
+    }
+  }
+  for (const c of syncPass) {
+    for (const mode of ['guarded', 'confined', 'open']) ok(bdec(c, { mode }, 'bypassPermissions') === null, `AC7.3: ${mode}: \`${c}\` → không quyết định`);
+  }
+  // AC7.4: dấu `\` chen vào token (s\ync, p\ermissions, op\en) không được làm lọt; `status`, `--help` vẫn qua kể cả có `\`.
+  const escCalls = ['aip permissions s\\ync', 'aip p\\ermissions sync', 'aip permissions sync\\', 'aip mode op\\en', 'aip m\\ode open', 'aip mode con\\fined', 'aip mode g\\uarded', 'aip mode \\open', 'npx aip permissions s\\ync --dry-run'];
+  const escPass = ['aip permissions st\\atus', 'aip permissions --he\\lp', 'aip mode st\\atus', 'aip mode status', 'aip permissions status'];
+  for (const c of escCalls) {
+    for (const pm of ['bypassPermissions', 'default']) {
+      const g = bdec(c, { mode: 'guarded' }, pm);
+      ok(g?.decision === 'ask' && g.reason.startsWith('Ghi vào file cấu hình quyền'), `AC7.4: guarded/${pm}: \`${c}\` → ask CONFIG_TEXT`);
+    }
+    for (const mode of ['confined', 'open']) ok(bdec(c, { mode }, 'bypassPermissions')?.decision === 'deny', `AC7.4: ${mode}: \`${c}\` → deny`);
+  }
+  for (const c of escPass) {
+    for (const mode of ['guarded', 'confined', 'open']) ok(bdec(c, { mode }, 'bypassPermissions') === null, `AC7.4: ${mode}: \`${c}\` → không quyết định`);
+  }
   for (const c of ['rm -rf x', 'cat .env', 'curl http://x', 'git commit -m "fix: có dấu"']) {
     ok(bdec(c, fullCfg, 'bypassPermissions') === null, `P4e AC1.2: guard-bash full cho qua: ${c}`);
   }
