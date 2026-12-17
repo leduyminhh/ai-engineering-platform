@@ -21,8 +21,9 @@ const line = (input, opts) => renderStatusline(input, { nowMs: NOW, ...opts });
 
 // AC1.1: ngưỡng mặc định 40/60 và ngưỡng do người dùng đặt
 ok(line(ctx(30)) === 'ctx 30%', 'AC1.1: dưới ngưỡng mềm không có nhắc');
-ok(line(ctx(45)) === 'ctx 45% ⚠ bàn giao sau gói', 'AC1.1: từ ngưỡng mềm nhắc bàn giao sau gói');
-ok(line(ctx(62)) === 'ctx 62% ‼ bàn giao ngay', 'AC1.1: từ ngưỡng cứng nhắc bàn giao ngay');
+ok(line(ctx(45)) === 'ctx 45% ⚠ bàn giao sau gói · aip handoff', 'AC1.11: từ ngưỡng mềm nhắc bàn giao sau gói kèm aip handoff');
+ok(line(ctx(62)) === 'ctx 62% ‼ bàn giao ngay · aip handoff', 'AC1.11: từ ngưỡng cứng nhắc bàn giao ngay kèm aip handoff');
+ok(!line(ctx(39)).includes('aip handoff') && line(ctx(39)) === 'ctx 39%', 'AC1.11: dưới ngưỡng mềm giữ nguyên chuỗi cũ, không nhắc aip handoff');
 ok(line(ctx(40)).includes('⚠') && line(ctx(60)).includes('‼'), 'AC1.1: ngưỡng tính từ giá trị bằng (≥)');
 ok(line(ctx(45), { soft: 50, hard: 80 }) === 'ctx 45%', 'AC1.1: --soft/--hard đổi ngưỡng');
 ok(line({}) === 'ctx --', 'AC1.1: thiếu context in ctx --');
@@ -50,7 +51,7 @@ for (const [name, input] of [['rỗng', ''], ['hỏng', 'không phải json'], [
   ok(r.status === 0 && !/Error|at .*\.mjs/.test(r.stderr), `AC1.3: CLI stdin ${name} thoát 0, không in stack`);
 }
 const full = run(['--no-color'], JSON.stringify({ model: { display_name: 'Opus' }, context_window: { used_percentage: 45 } }));
-ok(full.status === 0 && full.stdout.trim() === 'Opus │ ctx 45% ⚠ bàn giao sau gói', 'AC1.1: CLI đọc stdin thật và in một dòng');
+ok(full.status === 0 && full.stdout.trim() === 'Opus │ ctx 45% ⚠ bàn giao sau gói · aip handoff', 'AC1.1: CLI đọc stdin thật và in một dòng');
 
 // AC1.4: ngưỡng sai
 ok('error' in parseThresholds({ soft: 70, hard: 60 }) && 'error' in parseThresholds({ soft: 'abc' }) && 'error' in parseThresholds({ hard: 101 }) && 'error' in parseThresholds({ soft: 0 }),
