@@ -8,7 +8,7 @@ import { init, readAllowEnvFiles } from "../cli/lib/init.mjs";
 import { initDocFiles } from "../cli/lib/templates.mjs";
 import { BEGIN, END, importsAgentsMd, extractBaselineBlock } from "../cli/lib/managed-block.mjs";
 import { execFileSync, spawnSync } from "node:child_process";
-import { loadPolicy } from "../cli/lib/permissions.mjs";
+import { loadPolicy, buildClaudePermissions } from "../cli/lib/permissions.mjs";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const dirs = [];
@@ -336,6 +336,19 @@ test("AC1.3: init --full tạo mới .claude/settings.json thì không cảnh b�
   const r = init({ root, full: true });
   assert.ok(r.created.includes(".claude/settings.json"));
   assert.ok(!r.warnings.some((w) => w.includes("policy.json")));
+});
+
+test("AC7.4: init --full ghi model sonnet trước permissions, phần còn lại bằng đầu ra buildClaudePermissions; init thường không có settings.json", () => {
+  const root = tmp();
+  init({ root, full: true });
+  const settings = JSON.parse(read(root, ".claude/settings.json"));
+  const { model, ...rest } = settings;
+  assert.equal(model, "sonnet");
+  assert.equal(Object.keys(settings)[0], "model");
+  assert.deepEqual(rest, buildClaudePermissions(loadPolicy(), { allowEnvFiles: readAllowEnvFiles(root) }));
+  const plain = tmp();
+  init({ root: plain });
+  assert.ok(!fs.existsSync(path.join(plain, ".claude/settings.json")));
 });
 
 // Workflow CI mẫu chỉ là tài liệu để người dùng tự chép; init chạm .github/ sẽ âm thầm bật CI review trên repo đích.
