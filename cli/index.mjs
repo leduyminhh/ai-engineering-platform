@@ -255,7 +255,7 @@ LỆNH
                             confined/open chỉ có hiệu lực khi phiên chạy bypassPermissions và file aip-gate.json không bị git theo dõi;
                             guarded = bỏ khóa mode và sinh lại .claude/settings.json chuẩn nếu là bản do aip sinh cho confined/open; status = xem hiện trạng
   permissions <sync|status> [--dry-run]  đồng bộ khối permissions của .claude/settings.json theo policy chuẩn (chỉ project, không nhận -g):
-                            sync thêm rule/khoá còn thiếu, giữ rule và khoá của bạn, in diff trước khi ghi; --dry-run chỉ in diff; status = xem hiện trạng, chỉ đọc
+                            sync thêm rule/khoá còn thiếu, gỡ rule aip nằm sai mảng, giữ rule và khoá của bạn, in diff trước khi ghi; --dry-run chỉ in diff; status = xem hiện trạng, chỉ đọc
   autonomy <high|safe|status> mức hỏi của luồng plan-execution (chỉ project, không nhận -g): high = ghi autonomy
                             {mergeLocal: true, cleanup: true, partRunner: "subagent"} vào .claude/aip-gate.json; safe = bỏ khóa
                             (hỏi như mặc định, giữ gợi ý planRunner đã lưu); status = in giá trị hiệu lực. partRunner/planRunner chỉ là gợi ý lựa chọn đứng đầu
@@ -320,6 +320,8 @@ async function main() {
   const cmd = args._[0];
 
   if (args.help || cmd === 'help') { console.log(buildHelp()); return; }
+
+  if (args.dryRun && cmd !== 'permissions') { console.error('Cờ không hợp lệ: --dry-run (chỉ dùng với aip permissions sync|status)'); process.exitCode = 2; return; }
 
   // không có lệnh -> wizard
   if (!cmd) return wizardFlow(undefined, { all: args.all });

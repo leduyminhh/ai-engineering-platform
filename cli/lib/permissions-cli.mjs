@@ -16,6 +16,7 @@ function writeText(file, text) {
 
 export const PERMISSIONS_USAGE = 'Cách dùng: aip permissions sync|status [--dry-run]';
 const ARRAYS = ['allow', 'deny', 'ask'];
+const stripBom = (t) => t.replace(/^\uFEFF/, '');
 
 export function runPermissions(sub, { root, dryRun = false, out = console.log, err = console.error, run } = {}) {
   try { return runUnsafe(sub, { root, dryRun, out, err, run }); } catch (e) { err(`Lỗi: ${e.message}`); return 1; }
@@ -39,7 +40,7 @@ function runUnsafe(sub, { root, dryRun, out, err, run }) {
 function printDiff(diff, warnings, out) {
   for (const name of ARRAYS) {
     const d = diff[name];
-    out(`${name}:`);
+    out(`${name}: +${d.added.length} -${d.removed.length} =${d.unchanged.length}`);
     for (const r of d.added) out(`  + ${r}`);
     for (const r of d.removed) out(`  - ${r}`);
     for (const r of d.unchanged) out(`  = ${r}`);
@@ -58,7 +59,7 @@ function sync({ old, file, policy, allowEnvFiles, mode, dryRun, out, err }) {
     ({ diff, warnings } = syncSettings(open ? EMPTY_PERMISSIONS : '{}', policy, { allowEnvFiles }));
     out(`Chưa có ${file}: sẽ tạo mới${open ? ' bản rỗng (mode ' + mode + ')' : ''}.`);
   } else {
-    if (open && old === EMPTY_PERMISSIONS) {
+    if (open && stripBom(old) === EMPTY_PERMISSIONS) {
       out(`settings.json là bản rỗng của mode ${mode} nên giữ nguyên. Muốn có policy chuẩn: aip mode guarded (sau đó aip permissions sync).`);
       return 0;
     }
@@ -82,18 +83,19 @@ function status({ old, file, policy, allowEnvFiles, out }) {
   out(`Nguồn policy: core/permissions/policy.json (version ${policy.version})`);
   if (old === null) { out(`settings.json: không có file (${file}); chạy aip permissions sync để tạo.`); return 0; }
   let parsed;
-  try { parsed = JSON.parse(old.replace(/^﻿/, '')); } catch (e) { out(`settings.json: JSON hỏng (${e.message}); sửa tay rồi chạy lại.`); return 0; }
+  try { parsed = JSON.parse(stripBom(old)); } catch (e) { out(`settings.json: JSON hỏng (${e.message}); sửa tay rồi chạy lại.`); return 0; }
   const expected = JSON.parse(generated(allowEnvFiles)).permissions;
   const p = parsed?.permissions && typeof parsed.permissions === 'object' && !Array.isArray(parsed.permissions) ? parsed.permissions : {};
+  let sync;
+  try { sync = syncSettings(old, policy, { allowEnvFiles }); } catch (e) { out(`settings.json: ${e.message}`); }
+  if (stripBom(old) === EMPTY_PERMISSIONS) out('settings.json: bản rỗng (dùng cho mode confined/open); aip permissions sync bỏ qua khi mode đó đang hiệu lực.');
   for (const name of ARRAYS) {
     const have = Array.isArray(p[name]) ? p[name] : [];
     const missing = expected[name].filter((r) => !have.includes(r));
-    out(`${name}: ${expected[name].length - missing.length}/${expected[name].length}${missing.length ? ` — thiếu: ${missing.join(', ')}` : ''}`);
+    const extra = sync?.diff[name].removed ?? [];
+    out(`${name}: ${expected[name].length - missing.length}/${expected[name].length}${missing.length ? ` — thiếu: ${missing.join(', ')}` : ''}${extra.length ? ` — thừa: ${extra.join(', ')}` : ''}`);
   }
-  try {
-    const { warnings, diff } = syncSettings(old, policy, { allowEnvFiles });
-    for (const k of diff.keys.added) out(`khoá ${k}: chưa có (sync sẽ thêm)`);
-    for (const w of warnings) out(`⚠ ${w.key}: file=${JSON.stringify(w.user)} policy=${JSON.stringify(w.policy)}`);
-  } catch (e) { out(`settings.json: ${e.message}`); }
+  for (const k of sync?.diff.keys.added ?? []) out(`khoá ${k}: chưa có (sync sẽ thêm)`);
+  for (const w of sync?.warnings ?? []) out(`⚠ ${w.key}: file=${JSON.stringify(w.user)} policy=${JSON.stringify(w.policy)}`);
   return 0;
 }

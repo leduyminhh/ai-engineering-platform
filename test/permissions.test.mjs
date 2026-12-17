@@ -297,3 +297,55 @@ test("AC6.3 + AC1.7: subcommand lạ hoặc thiếu → exit 2 kèm cách dùng;
   assert.equal(run("sync").status, 0);
   assert.equal(fs.readFileSync(settingsOf(root), "utf8"), generated(false));
 });
+
+test("review T4 F1: --dry-run chỉ hợp lệ với aip permissions; lệnh khác từ chối bằng exit 2 và không chạy", () => {
+  const root = tmp();
+  for (const args of [["mode", "status", "--dry-run"], ["mode", "confined", "--dry-run"], ["init", "--dry-run"]]) {
+    const r = spawnSync("node", [CLI, ...args], { cwd: root, encoding: "utf8" });
+    assert.equal(r.status, 2, args.join(" "));
+    assert.match(r.stderr, /--dry-run/);
+  }
+  assert.equal(fs.existsSync(gateOf(root)), false);
+});
+
+test("review T4 F2: status nêu rule aip thừa (sai mảng hoặc biến thể allowEnvFiles) mà sync sẽ gỡ", () => {
+  const root = tmp();
+  put(gateOf(root), JSON.stringify({ allowEnvFiles: true }));
+  put(settingsOf(root), JSON.stringify({ permissions: { deny: ["Read(.env)", "Read(mine.txt)"], ask: ["Bash(ls *)"] } }));
+  const r = cmd("status", root);
+  assert.match(r.out, /deny: 0\/0 — thừa: Read\(\.env\)/);
+  assert.match(r.out, /ask: .*thừa: Bash\(ls \*\)/);
+  assert.doesNotMatch(r.out, /Read\(mine\.txt\)/);
+});
+
+test("review T4 F3/F4: bản rỗng có BOM ở confined vẫn được nhận là bản rỗng; status nói rõ bản rỗng", () => {
+  const root = tmp();
+  put(gateOf(root), JSON.stringify({ mode: "confined" }));
+  const bom = "﻿" + EMPTY_PERMISSIONS;
+  put(settingsOf(root), bom);
+  const r = cmd("sync", root);
+  assert.equal(r.code, 0, r.err);
+  assert.equal(fs.readFileSync(settingsOf(root), "utf8"), bom);
+  assert.match(r.out, /aip mode guarded/);
+  assert.match(cmd("status", root).out, /bản rỗng/);
+});
+
+test("review T4 F5: allowEnvFiles bỏ rule .env chỉ khi aip-gate.json không bị git theo dõi", () => {
+  const free = tmp();
+  put(gateOf(free), JSON.stringify({ allowEnvFiles: true }));
+  assert.equal(cmd("sync", free).code, 0);
+  assert.deepEqual(JSON.parse(fs.readFileSync(settingsOf(free), "utf8")).permissions.deny, []);
+  const tracked = tmp();
+  put(gateOf(tracked), JSON.stringify({ allowEnvFiles: true }));
+  execFileSync("git", ["add", "-f", ".claude/aip-gate.json"], { cwd: tracked });
+  assert.equal(cmd("sync", tracked).code, 0);
+  assert.ok(JSON.parse(fs.readFileSync(settingsOf(tracked), "utf8")).permissions.deny.includes("Read(.env)"));
+});
+
+test("review T4 AC1.2: diff mỗi mảng có dòng tổng +thêm -xoá =giữ", () => {
+  const root = tmp();
+  put(settingsOf(root), V1);
+  const r = cmd("sync", root);
+  assert.match(r.out, /^allow: \+11 -0 =0$/m);
+  assert.match(r.out, /^deny: \+3 -0 =2$/m);
+});
