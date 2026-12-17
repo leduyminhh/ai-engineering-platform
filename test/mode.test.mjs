@@ -764,7 +764,7 @@ test("AC4.8: node cli/index.mjs mode chỉ nhận năm tên; giá trị lạ, th
   }
 });
 
-test("AC1.8: guarded → confined → open → guarded với policy v2 không rơi custom-with-aip-rules; confined/open rỗng, guarded sinh lại v2", () => {
+test("AC1.8/AC5.4: guarded → confined → open → guarded với policy v2 không rơi custom-with-aip-rules; confined/open rỗng, guarded sinh lại v2", () => {
   const root = tmp();
   seed(root, {});
   const seen = [];

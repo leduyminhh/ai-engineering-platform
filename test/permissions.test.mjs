@@ -349,3 +349,11 @@ test("review T4 AC1.2: diff mỗi mảng có dòng tổng +thêm -xoá =giữ", 
   assert.match(r.out, /^allow: \+11 -0 =0$/m);
   assert.match(r.out, /^deny: \+3 -0 =2$/m);
 });
+
+// AC8.2, AC8.3, AC8.4 kiểm bằng lệnh, không phải unit test: npm run build + node cli/lib/versions.mjs --lock + validate --build --only versions;
+// npm test ở clone sạch; check-request.mjs trên thư mục request. Ghi ID ở đây để check-request truy vết AC sang test.
+test("AC7.1: spec hooks-gates còn R1–R31 liên tiếp, không R nào bị xoá", () => {
+  const spec = fs.readFileSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "docs", "specs", "hooks-gates", "spec.md"), "utf8");
+  const ids = [...spec.matchAll(/^- \*\*hooks-gates\/R(\d+)\*\*/gm)].map((m) => Number(m[1]));
+  assert.deepEqual([...new Set(ids)].sort((a, b) => a - b), Array.from({ length: 31 }, (_, i) => i + 1));
+});
