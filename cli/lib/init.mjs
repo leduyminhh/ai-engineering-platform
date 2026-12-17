@@ -122,7 +122,7 @@ export function init({ root, full = false, instructionsOnly = false }) {
   const plan = instructionsOnly ? [] : listFiles(srcDir).filter((rel) => !own.has(rel)).map((rel) => [rel, { from: path.join(srcDir, rel) }]);
   if (full) {
     for (const f of initDocFiles()) plan.push([f.rel, { content: f.content }]);
-    plan.push(['.claude/settings.json', { content: JSON.stringify(buildClaudePermissions(loadPolicy(), { allowEnvFiles: readAllowEnvFiles(root) }), null, 2) + '\n' }]);
+    plan.push(['.claude/settings.json', { content: JSON.stringify({ model: 'sonnet', ...buildClaudePermissions(loadPolicy(), { allowEnvFiles: readAllowEnvFiles(root) }) }, null, 2) + '\n' }]);
   }
   const out = { created: [], refreshed: [], unchanged: [], skipped: [] };
   for (const [rel, { state, content }] of own) {
