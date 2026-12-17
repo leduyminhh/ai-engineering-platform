@@ -1,7 +1,7 @@
 # Thiết kế: Cắt phần dư của workflow feature dựa trên một run thật
 
 - Ngày: 2026-12-17
-- Trạng thái: in-progress — nhánh feature/workflow-trim-from-real-run
+- Trạng thái: merged cfd67720
 - Requirement: [requirement.md](requirement.md)
 
 ## Vấn đề và lý do
