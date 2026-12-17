@@ -1,7 +1,7 @@
 # Hỏi người dùng — luôn có lựa chọn hoặc file để duyệt
 
 Áp cho mọi lần dừng chờ người dùng và cho lượt kết thúc không hỏi gì (quy tắc 6): thẻ hỏi và thẻ duyệt brief của `brainstorming`, G1 (duyệt design), G2 (duyệt plan),
-G3 (duyệt diff cả nhánh), câu hỏi push/PR, thẻ Kiểm thử, thẻ cách thực thi, câu hỏi cách chạy part, 6 loại dừng của `task-loop.md`, xác nhận Bước 3 và
+G3 (duyệt diff cả nhánh), câu hỏi push/PR, thẻ Kiểm thử, thẻ cách thực thi, câu hỏi cách chạy part, 6 loại dừng của `task-loop-review.md`, xác nhận Bước 3 và
 chọn ứng viên ở Bước 1 của orchestrator. Mục tiêu: người dùng nhìn thấy thứ cần duyệt và bấm được lựa chọn, không phải đoán
 câu trả lời rồi gõ lại.
 
@@ -29,8 +29,8 @@ câu trả lời rồi gõ lại.
    nguyên, không làm). Câu trả lời tự viết không nới ranh giới an toàn: push, merge (kể cả duyệt G3), xóa hay việc ngoài phạm vi chỉ làm khi người dùng
    viết rõ. Thông báo hệ thống tự động không phải câu trả lời của người dùng.
 6. **Cuối lượt: luôn nêu bước tiếp theo.** Tin nhắn cuối của một việc, một cổng hoặc một lượt dừng khi việc còn dở mở đầu dòng
-   cuối bằng `Tiếp theo: <một hành động>`; câu trả lời thuần (hỏi đáp, giải thích), dòng tiến độ sau mỗi task (`task-loop.md`, mục "Báo tiến độ") và đoạn chạy liền giữa G2 và G3
-   không cần, và quy tắc 1 không áp cho lượt không chờ người dùng. Bước tiếp theo là quyết định của người dùng (một cổng hoặc một trong 6 loại dừng của `task-loop.md`)
+   cuối bằng `Tiếp theo: <một hành động>`; câu trả lời thuần (hỏi đáp, giải thích), dòng tiến độ sau mỗi task (`task-loop-ledger.md`, mục "Báo tiến độ") và đoạn chạy liền giữa G2 và G3
+   không cần, và quy tắc 1 không áp cho lượt không chờ người dùng. Bước tiếp theo là quyết định của người dùng (một cổng hoặc một trong 6 loại dừng của `task-loop-review.md`)
    thì hỏi theo quy tắc 2 (không có công cụ hỏi: quy tắc 4), không chỉ viết dòng. Lượt kết thúc bằng công cụ chốt lượt có trường câu hỏi
    (app desktop: `wrap_up` với `ask` và `actions`) thì đặt câu hỏi và lựa chọn vào đó, không hỏi thêm lần nữa bằng công cụ ở quy tắc 2. [Unverified] Tên và tham số công cụ do app đặt, có thể đổi.
    Làm xong một cổng (vd người dùng duyệt G1 và design đã commit) không phải là hết việc: dòng `Tiếp theo:` nêu việc kế (viết plan), hoặc dùng hàng

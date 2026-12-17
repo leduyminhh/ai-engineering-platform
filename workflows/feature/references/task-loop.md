@@ -22,12 +22,12 @@ Chi tiết Bước 5. Gate, Ràng buộc và Khi fail đầy đủ của bước
   Header plan `**Kiểm thử:** TDD`: `FE-INT` và `TOOLING` cũng TDD khi hiệu lực `có`, kể cả khi header vắng mà task ghi `**TDD:** có` (`FE-UI` vẫn viết test sau); header `**Kiểm thử:** không viết test` (cỡ thay đổi nhỏ: dòng `Kiểm thử:` của `requirement.md`): bỏ `frontend-test-writer`, không có task `E2E`, chỉ chạy lệnh kiểm có sẵn (`kinds.md` của `plan-execution`). Plan không chứa task `CT`/`DB` (đã xử lý ở Bước 2–3: contract chốt ở
   Bước 3, đổi schema đã chạy `data-db-migration` ở Bước 2). Session chính kiểm `agent_result`, tự chạy test hẹp, rồi commit theo task qua `git-workflow` không dừng (agent
   không commit). Task cỡ Nhỏ (mục "Cỡ task và review từng task" của `task-loop.md`: `FE-UI`/`TOOLING`/`DOCS`, không TDD, tối đa 5 file production, không đường dẫn nhạy cảm) bỏ task review và vòng sửa, chỉ chịu review cuối; mọi task khác review như sau. Task review: reviewer chế độ `task-review` (`model: sonnet`; task `DOCS`: `haiku`) trả `spec_verdict` + finding, không chạy lại suite. Finding
-  `blocker`/`major` trong phạm vi hoặc `spec_verdict` khác `compliant` vào vòng sửa (finding ngoài AC xếp theo mục "Nhận review" của `task-loop.md` trong `plan-execution`), tối đa 3 vòng mỗi task (vòng 3 agent mới chạy
+  `blocker`/`major` trong phạm vi hoặc `spec_verdict` khác `compliant` vào vòng sửa (finding ngoài AC xếp theo mục "Nhận review" của `task-loop-review.md` trong `plan-execution`), tối đa 3 vòng mỗi task (vòng 3 agent mới chạy
   opus; mỗi vòng một re-review có phạm vi); hết vòng còn finding thì session chính phán và ghi `Ruling:`, thuộc loại dừng
   của `plan-execution` thì hỏi người dùng. Task xong ghi `Task <n>: complete` vào ledger. Cỡ "thay đổi nhỏ": brief là
   `requirement.md`, kind lấy theo phạm vi đã chốt ở Bước 2 (backend → `BE`; frontend → `FE-UI`, thêm `FE-INT` khi nối
   API thật); phạm vi backend hoặc frontend chạy một task duy nhất, task id `1`; phạm vi fullstack chạy hai task, `1` là
-  `BE` rồi `2` là phía FE. Có `tasks.md` từ Bước 3 → đọc `references/task-breakdown.md`, mục Bước 5. Request chia part (`## Bảng part`) → chạy theo mục "Chế độ part" của `task-loop.md` trong skill `plan-execution` (plan gốc trước, part theo phụ thuộc; trước Task 1 hỏi thẻ Cách thực thi, trước mỗi nhóm Song song hỏi cách chạy part; khoá `planRunner`/`partRunner` của `autonomy.mjs` chỉ đặt lựa chọn đứng đầu, không bỏ câu hỏi).
+  `BE` rồi `2` là phía FE. Có `tasks.md` từ Bước 3 → đọc `references/task-breakdown.md`, mục Bước 5. Request chia part (`## Bảng part`) → chạy theo mục "Chế độ part" của `task-loop-parts.md` trong skill `plan-execution` (plan gốc trước, part theo phụ thuộc; trước Task 1 hỏi thẻ Cách thực thi, trước mỗi nhóm Song song hỏi cách chạy part; khoá `planRunner`/`partRunner` của `autonomy.mjs` chỉ đặt lựa chọn đứng đầu, không bỏ câu hỏi).
 
 ## Ràng buộc
 

@@ -1,4 +1,6 @@
 // Pin: docs/requests/2026-11-11-ask-execution-mode — luôn hỏi cách thực thi plan, nhớ câu trả lời làm gợi ý (planRunner/partRunner).
+import { taskLoopText } from '../task-loop-text.mjs';
+
 export default async function run({ ok, ctx }) {
   const { fs, path, os, REPO_ROOT, pathToFileURL } = ctx;
   const { execFileSync } = await import('node:child_process');
@@ -125,7 +127,7 @@ export default async function run({ ok, ctx }) {
   {
     const read = (...p) => fs.readFileSync(path.join(skillDir, ...p), 'utf8');
     const flat = (s) => s.replace(/\s+/g, ' ');
-    const skill = flat(read('SKILL.md'));
+    const skill = flat(read('SKILL.md') + '\n' + read('references', 'startup-details.md'));
     const inline = flat(read('references', 'inline.md'));
     ok(/thẻ Cách thực thi/.test(skill) && /Subagent \+ review từng task/.test(skill) && /Inline/.test(skill), 'AC1.1: SKILL.md có thẻ Cách thực thi với hai lựa chọn Subagent + review từng task / Inline');
     ok(/`planRunner`[^.]*gợi ý/.test(skill) && /không bỏ (qua )?câu hỏi/.test(skill), 'AC1.2: SKILL.md nêu planRunner chỉ là gợi ý, không bỏ câu hỏi');
@@ -142,7 +144,7 @@ export default async function run({ ok, ctx }) {
   {
     const read = (...p) => fs.readFileSync(path.join(skillDir, ...p), 'utf8');
     const flat = (s) => s.replace(/\s+/g, ' ');
-    const loop = flat(read('references', 'task-loop.md'));
+    const loop = flat(taskLoopText());
     const ask = flat(read('references', 'ask-user.md'));
     ok(/Hỏi người dùng một lần trước mỗi nhóm Song song \(mọi giá trị `partRunner`/.test(loop) && /ba lựa chọn/.test(loop) && /--set partRunner=/.test(loop),
       'AC2.1: task-loop.md hỏi ba lựa chọn trước mỗi nhóm Song song ở mọi giá trị partRunner và lưu gợi ý bằng --set');
@@ -153,7 +155,7 @@ export default async function run({ ok, ctx }) {
       'AC2.3: câu trả lời subagent/session là đồng ý tạo worktree và merge local; sequential không tạo worktree');
     ok(/không có nhóm Song song[^.]*thẻ Cách thực thi/.test(loop), 'AC2.4: plan có part mà không nhóm Song song vẫn qua thẻ Cách thực thi');
     // Regression 2026-11-23: plan 3 part tuần tự chỉ được hỏi Subagent/Inline, không có cách chạy mỗi part trong phiên riêng
-    ok(/Phiên riêng mỗi part/.test(flat(read('SKILL.md'))) && /`use_worktree: false`/.test(loop) && /Phiên riêng mỗi part/.test(ask),
+    ok(/Phiên riêng mỗi part/.test(flat(read('SKILL.md') + '\n' + read('references', 'startup-details.md'))) && /`use_worktree: false`/.test(loop) && /Phiên riêng mỗi part/.test(ask),
       'Part ngoài nhóm Song song: thẻ Cách thực thi có Phiên riêng mỗi part, chạy không worktree');
     ok(/phiên part và subagent part không hỏi cách chạy/i.test(loop), 'AC1.5: task-loop.md nêu phiên part và subagent part không hỏi cách chạy');
     ok(/không dùng Write\/Edit/i.test(loop), 'AC3.6: task-loop.md không dùng Write/Edit lên aip-gate.json');

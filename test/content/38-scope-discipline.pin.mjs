@@ -1,4 +1,6 @@
 // Pin: quy tắc calc: trong AC và builder check cắt bớt tính năng (design B1–B3, C3) — câu chữ chỉ tồn tại trong tài liệu skill/agent.
+import { taskLoopText } from '../task-loop-text.mjs';
+
 export default async function run({ ok, ctx }) {
   const { fs, path, REPO_ROOT } = ctx;
   const read = (rel) => { try { return fs.readFileSync(path.join(REPO_ROOT, rel), 'utf8').replace(/\r\n/g, '\n'); } catch { return ''; } };
@@ -38,7 +40,7 @@ export default async function run({ ok, ctx }) {
   ok(!/src\/cart\.mjs|bước "Đi xem"/.test(RB), 'AC1.1: mục không dẫn file:line mẫu có thể bị bắt chước');
 
   const PE = 'core/skills/plan-execution/references';
-  const TL = read(`${PE}/task-loop.md`);
+  const TL = taskLoopText();
   const NR = (TL.match(/^## Nhận review[^\n]*\n([\s\S]*?)(?=^## |(?![\s\S]))/m) || [, ''])[1];
   ok(NR !== '', 'AC3.1: task-loop có mục "Nhận review"');
   ok(/\*\*trong phạm vi\*\* \(vi phạm AC hay tiêu chí đã duyệt, lỗi đúng\/sai với đầu vào hợp lệ của chính tính năng, test sai, lỗ hổng bảo mật\) → sửa/.test(NR), 'AC3.1: nhóm trong phạm vi nguyên văn → sửa');
@@ -87,7 +89,7 @@ export default async function run({ ok, ctx }) {
 
   // Lượt sửa sau review cuối toàn nhánh (final-fix-brief): mỗi mục một câu quy tắc, neo theo nguyên văn.
   const flat = (rel) => read(rel).replace(/\n\s*/g, ' ');
-  const BS = flat('core/skills/brainstorming/SKILL.md');
+  const BS = flat('core/skills/brainstorming/SKILL.md') + ' ' + flat('core/skills/brainstorming/references/step-details.md');
   ok(/[Cc]a biên của mục "Rà ca biên" \(`clarify-core\.md`\) có mặc định dẫn code đi vào \*\*thẻ đầu\*\*, các ca biên gom chung một câu của thẻ \([^)]*không thêm câu thứ 5\)/.test(BS), 'F2: brainstorming bước 2 đưa ca biên có mặc định dẫn code vào thẻ đầu, gom một câu nếu đủ 4 câu');
   ok(/Rà ca biên[^.]{0,60}clarify-core\.md[^.]{0,120}tin nhắn hỏi gom đầu tiên/.test(flat(`${SS}/SKILL.md`)), 'F2: spec-writing trỏ mục Rà ca biên cho tin nhắn hỏi gom đầu tiên');
   ok(/ca biên theo mục "Rà ca biên" của `clarify-core\.md` đi vào tin nhắn gom đó/.test(WF1), 'F2: workflow-feature Bước 2 trỏ mục Rà ca biên cho tin nhắn gom');

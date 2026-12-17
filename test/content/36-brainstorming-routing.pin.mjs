@@ -37,7 +37,7 @@ export default async function run({ ok, ctx }) {
     ['ASK', 'core/skills/plan-execution/references/finish.md', /G3\.\*\* Theo `ask-user\.md`/, 'G3 hỏi theo ask-user.md (mở diff, lựa chọn bấm được)'],
     ['ASK', 'core/skills/brainstorming/SKILL.md', /ask-user\.md[\s\S]*Dừng/, 'brainstorming hỏi theo ask-user.md ở thẻ đầu và thẻ duyệt brief'],
   ];
-  for (const [ac, file, re, msg] of ANCHORS) ok(re.test(read(file)), `${ac}: ${msg}`);
+  for (const [ac, file, re, msg] of ANCHORS) ok(re.test(file === B ? read(file) + '\n' + read('core/skills/brainstorming/references/step-details.md') : read(file)), `${ac}: ${msg}`);
 
   // engineering-spec-writing trỏ tới clarify-core.md bằng tiêu đề mục: tiêu đề phải có thật ở clarify-core và được SKILL.md nêu đúng.
   const core = read('core/skills/brainstorming/references/clarify-core.md');

@@ -2,6 +2,8 @@
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 
+import { taskLoopText } from '../task-loop-text.mjs';
+
 export default async function run({ ok, ctx }) {
   const { fs, path, os, pathToFileURL, REPO_ROOT } = ctx;
   const scriptPath = path.join(REPO_ROOT, 'core', 'skills', 'plan-execution', 'scripts', 'result-check.mjs');
@@ -322,7 +324,7 @@ export default async function run({ ok, ctx }) {
     // AC2.6: câu báo cáo cũ đã bỏ; ba file trỏ mục aip-report của contract
     const PE_REF = ['core', 'skills', 'plan-execution', 'references'];
     const readRef = (f) => fs.readFileSync(path.join(REPO_ROOT, ...PE_REF, f), 'utf8').replace(/\r\n/g, '\n');
-    const refs = { 'task-loop.md': readRef('task-loop.md'), 'model-routing.md': readRef('model-routing.md'), 'inline.md': readRef('inline.md') };
+    const refs = { 'task-loop.md': taskLoopText(), 'model-routing.md': readRef('model-routing.md'), 'inline.md': readRef('inline.md') };
     const OLD_REPORT = ['một dòng gồm hash, kết quả test và số minor hoãn', 'một dòng nêu lý do'];
     ok(Object.values(refs).every((t) => OLD_REPORT.every((s) => !t.includes(s))),
       'AC2.6: ba file không còn câu báo cáo cũ (hash, kết quả test, số minor hoãn; một dòng nêu lý do)');

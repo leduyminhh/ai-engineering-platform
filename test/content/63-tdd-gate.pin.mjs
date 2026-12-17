@@ -1,5 +1,7 @@
 // Pin: gate Kiểm thử chung của request (docs/requests/2026-12-09-tdd-choice). Mỗi task của plan thêm một khối vào file này.
 
+import { taskLoopText } from '../task-loop-text.mjs';
+
 export default async function run({ ok, ctx }) {
   const { fs, path, REPO_ROOT } = ctx;
   const read = (...p) => fs.readFileSync(path.join(REPO_ROOT, ...p), 'utf8');
@@ -18,10 +20,10 @@ export default async function run({ ok, ctx }) {
     const review = qb.slice(qb.indexOf('## Review'));
     ok(review.includes('TDD hiệu lực `có`') && !review.includes('`BE` có TDD'), 'AC4.3: quality-bar.template.md ## Review nêu sàn là task có TDD hiệu lực `có`');
 
-    for (const [name, text] of [['SKILL.md của artifact-templates', read('core', 'skills', 'artifact-templates', 'SKILL.md')], ['CLAUDE.md', read('CLAUDE.md') + read('docs', 'architecture.md')]]) {
+    for (const [name, text] of [['SKILL.md của artifact-templates', read('core', 'skills', 'artifact-templates', 'SKILL.md') + read('core', 'skills', 'artifact-templates', 'references', 'template-index.md')], ['CLAUDE.md', read('CLAUDE.md') + read('docs', 'architecture.md')]]) {
       ok(count(text, 'W30') >= 1 && count(text, 'W31') >= 1, `AC4.3: ${name} nhắc W30 và W31`);
     }
-    ok(/`có` với kind ngoài `BE`\/`TOOLING`\/`FE-INT`/.test(read('core', 'skills', 'artifact-templates', 'SKILL.md')), 'AC4.3: SKILL.md của artifact-templates ghi W21 với tập kind BE/TOOLING/FE-INT');
+    ok(/`có` với kind ngoài `BE`\/`TOOLING`\/`FE-INT`/.test(read('core', 'skills', 'artifact-templates', 'references', 'template-index.md')), 'AC4.3: SKILL.md của artifact-templates ghi W21 với tập kind BE/TOOLING/FE-INT');
   }
 
   // Task 5, AC1.5, AC4.1: tài liệu plugin engineering (plan-writing, spec-writing, tdd)
@@ -87,7 +89,7 @@ export default async function run({ ok, ctx }) {
   {
     const PE = ['core', 'skills', 'plan-execution', 'references'];
     const slice = (t, from, to) => { const a = t.indexOf(from); const b = t.indexOf(to, a + from.length); return a < 0 ? '' : t.slice(a, b < 0 ? undefined : b); };
-    const loop = read(...PE, 'task-loop.md');
+    const loop = taskLoopText();
     const size = read(...PE, 'task-size.md');
     const inl = read(...PE, 'inline.md');
     const qbs = read(...PE, 'quality-bar-setup.md');
@@ -117,7 +119,7 @@ export default async function run({ ok, ctx }) {
   {
     const PE = ['core', 'skills', 'plan-execution'];
     const skill = read(...PE, 'SKILL.md');
-    const step1 = skill.slice(skill.indexOf('1. **Chuẩn bị.**'), skill.indexOf('2. **Vòng task**'));
+    const step1 = read(...PE, 'references', 'startup-details.md');
     const card = step1.indexOf('thẻ Kiểm thử');
     const run = step1.indexOf('Rồi hỏi thẻ Cách thực thi');
     ok(card >= 0 && run > card, 'AC1.4: SKILL.md bước 1: thẻ Kiểm thử hỏi trước thẻ Cách thực thi');
@@ -228,7 +230,7 @@ export default async function run({ ok, ctx }) {
   // Review cuối F1 (AC1.1, AC4.2): cỡ thay đổi nhỏ không có plan.md, lựa chọn nằm ở dòng Kiểm thử: của requirement.md
   {
     const PE = ['core', 'skills', 'plan-execution', 'references'];
-    const loop4 = read(...PE, 'task-loop.md').split('\n').find((l) => l.startsWith('4. **Nhận `agent_result`**')) ?? '';
+    const loop4 = taskLoopText().split('\n').find((l) => l.startsWith('4. **Nhận `agent_result`**')) ?? '';
     ok(/không viết test[^\n]*(mọi task|mọi kind)[^\n]*không/.test(loop4), 'AC4.2: task-loop.md bước 4: dòng Kiểm thử: không viết test → mọi task là không (không đòi tdd)');
     const review = read(...PE, 'prompts', 'task-review.md').split('\n').filter((l) => l.includes('không viết test')).join(' ');
     ok(review.includes('requirement.md') && review.includes('Kiểm thử:'), 'AC4.2: task-review.md miễn cả khi dòng Kiểm thử: nằm ở requirement.md hoặc prompt');
