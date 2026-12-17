@@ -1,7 +1,7 @@
 # Thiết kế: Cắt phần dư của workflow feature dựa trên một run thật
 
 - Ngày: 2026-12-17
-- Trạng thái: approved G1 và G2 2026-12-17 — chờ nhánh `claude/token-diet-dfaa95` merge rồi chạy plan
+- Trạng thái: in-progress — nhánh feature/workflow-trim-from-real-run
 - Requirement: [requirement.md](requirement.md)
 
 ## Vấn đề và lý do
@@ -45,7 +45,7 @@ Người dùng duyệt design là duyệt cả các quyết định này; nổi 
 4. **"File production" là file không thuộc dòng `Test:` của `**Files:**`**; dòng đổi = tổng cột thêm cộng cột xoá của `git diff --numstat <BASE>..HEAD` các file production, BASE lấy từ `Task <n>: start` của ledger. File nhị phân (numstat in `-`) coi là vượt ngưỡng và nâng lên Lớn. [Unverified] numstat in `-` cho file nhị phân là hành vi git; builder kiểm một lần khi viết `task-size.md`.
 5. **Không đổi dòng ledger.** Task Nhỏ theo diff dùng đúng dòng `Task <n>: complete (commits <a>..<b>, review cuối — cỡ nhỏ)` đã có; `ledger.mjs` không đổi.
 6. **Dạng ngắn của task review** chỉ khi `spec_verdict: compliant` và không có finding trong phạm vi; "trong phạm vi" theo mục "Nhận review" của `task-loop.md`. Finding ngoài AC không kéo `spec_verdict` khỏi `compliant`; session chính vẫn xác nhận lại nhãn phạm vi theo quy tắc sẵn có; có finding trong phạm vi thì reviewer trả dạng đầy đủ. `findings` giữ finding ngoài AC theo định dạng thường (vẫn có `location`, `evidence`); `assumption_review[]` bắt buộc khi báo cáo implementer có giả định. Reviewer đã chạy một lệnh test hẹp thì ghi đúng một mục `validation` (không có evidence thì không tuyên bố kết quả). `ac_walkthrough` và `commands_run` không phải khoá nào trong contract, `result-check.mjs` hay prompt hiện có (xem "Kiểm `result-check.mjs`"); prompt chỉ cấm reviewer trả chúng ở dạng ngắn.
-7. **Cụm gom** giữ cơ chế của "Gom task nhỏ" hiện có (giao một lần, một báo cáo implementer, một review, ledger từng task); chỉ mở rộng điều kiện thành cụm theo quyết định đã chốt 10 và 12. Cụm đo dòng thực tế sau mỗi commit; vượt 150 thì đóng cụm tại task vừa commit và review ngay. Cụm toàn task Nhỏ không review cụm (chỉ review cuối); cụm có task Lớn (không thuộc sàn) có một lần task review ở task cuối cụm. Vì cụm không có task TDD `có`, không cần chốt cách báo `tdd.red`/`tdd.green` cho cụm.
+7. **Cụm gom** giữ cơ chế của "Gom task nhỏ" hiện có (một review, ledger từng task) nhưng giao từng task và đo sau mỗi commit (sửa sau review cuối: bỏ "cùng khuôn" và "giao một lần"); chỉ mở rộng điều kiện thành cụm theo quyết định đã chốt 10 và 12. Cụm đo dòng thực tế sau mỗi commit; vượt 150 thì đóng cụm tại task vừa commit và review ngay. Cụm toàn task Nhỏ không review cụm (chỉ review cuối); cụm có task Lớn (không thuộc sàn) có một lần task review ở task cuối cụm. Vì cụm không có task TDD `có`, không cần chốt cách báo `tdd.red`/`tdd.green` cho cụm.
 8. **ADR:** cập nhật ADR-0005, không tạo ADR mới (quyết định đã có chỗ; theo yêu cầu của người dùng).
 9. **BASE của các AC dùng `git diff <BASE>..HEAD`** (AC3.5, AC4.2, AC6.5) lấy từ dòng `Task 1: start (base …)` của ledger lúc bắt đầu thực thi, sau khi người dùng báo nhánh `claude/token-diet-dfaa95` đã merge vào `master`.
 10. **AC6.4 kiểm ở cuối nhánh**, sau khi pin mới tồn tại; W9 báo giữa chừng khi lập plan là bình thường, không tính vào AC6.4.
@@ -164,7 +164,7 @@ Kiểm thử: TDD. Pin viết đỏ trước trên nội dung hiện tại, rồ
 
 - Câu chữ cụ thể của các dòng định nghĩa, hàng bảng và mẫu khối ngắn, miễn giữ token mà AC đòi và các pin hiện có (`48-enrich-core` kiểm dòng `- **Nhỏ**` có `FE-UI`/`TOOLING`/`DOCS`, dòng `- **Lớn**` có `BE`, `DB`, `CT`, `FE-INT`, `E2E` và không có `DOCS`; `66-token-budget` kiểm hàng SKILL "Task nhỏ" không chứa `DOCS` và câu ngoặc của `workflows/feature/references/task-loop.md`).
 - Số `<nn>` của pin mới (66 là số cao nhất hiện có ở `master`; chọn số kế tiếp còn trống sau merge) và cách trích khối mẫu từ `task-review.md`.
-- Cụm gom giữ cơ chế giao một lần, một báo cáo implementer: `result-check.mjs --implementer-report` nhận một file nên số `assumption_review` khớp báo cáo của cụm; builder chỉ cần ghi rõ điều này ở `task-size.md` nếu thấy mơ hồ.
+- Cụm gom (đã sửa sau review cuối: giao từng task, mỗi task một báo cáo implementer, đo sau mỗi commit, một review ở cuối cụm): `result-check.mjs --implementer-report` nhận một file, nên báo cáo cho review cụm gộp giả định của mọi task trong cụm để số `assumption_review` khớp; chưa ghi riêng ở `task-size.md`.
 - Có thêm ví dụ numstat vào `task-size.md` hay không (đề xuất có: hai ví dụ 80 và 81 dòng).
 
 ## Rủi ro và câu hỏi mở
@@ -189,3 +189,12 @@ Việc đo hiệu quả không chặn đóng request. Mốc run này (12 task): 
 | Thời gian thực thi | khoảng 77 phút | từ `ts` dòng `Task 1: start` đến `Part: complete` trong `events.jsonl` cạnh `progress.md`; cách đo thời gian chờ thật còn mở | giảm so với mốc, chuẩn hoá theo số task |
 
 Kết quả ghi vào `report.md` cùng thư mục request này hoặc request kế tiếp. Xem lại ngưỡng 80 và 150 khi số nền cho thấy task cỡ Nhỏ theo diff sinh finding nặng ở review cuối (cùng điều kiện xem lại của ADR-0005).
+
+## Minor đã phân loại (2026-12-17)
+
+- pin ghim ví dụ 155 ở task-size, F3/F5 đã sửa cùng vòng — task 1 — bỏ: đã xử lý trong vòng sửa 1 của Task 1, không còn nội dung mở
+- cụm gom không đối chiếu file ngoài Files hay đường dẫn nhạy cảm sau commit của từng task Lớn trong cụm — task 2 — gộp follow-up F1 (cụm gom: đối chiếu sau commit): đổi hành vi, cần người dùng quyết
+- task trong cụm mở bị nâng Lớn vì vượt 80 dòng: review riêng ngay hay ở lại cụm chưa được nói rõ — task 2 — gộp follow-up F1 (cụm gom: đối chiếu sau commit)
+- cụm gom không đòi task trong cụm là cỡ Nhỏ nên Lớn không TDD (E2E) cũng vào cụm theo AC2.1; AC1.2 và AC2.1 cần người dùng xác nhận có loại E2E khỏi cụm không — task 2 — gộp follow-up F1 (cụm gom: đối chiếu sau commit)
+- dạng ngắn của task review liệt kê khoá đóng, không nhắc `questions[]` và `declined_to_judge[]` khi không rỗng (chạm chữ AC3.1) — task 4 — gộp follow-up F2 (task review dạng ngắn: khoá kèm theo): cần người dùng quyết chữ AC3.1
+- ca pin AC6.5 khớp `s:` + `//` của URL, ca AC6.4 phụ thuộc thư mục request còn tồn tại, ca AC6.1 chỉ đếm chuỗi tên trong source — task 1 — gộp follow-up F3 (pin workflow-trim: độ giòn)
