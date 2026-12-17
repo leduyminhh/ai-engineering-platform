@@ -230,6 +230,39 @@
 - [ ] **Step 8:** Chạy `node core/skills/artifact-templates/scripts/check-request.mjs docs/requests/2026-12-16-permissions-standardization/` — 0 cảnh báo.
 - [ ] **Step 9:** Commit task.
 
+### Task 8: Siết policy theo quyết định G3 (allow 8 lệnh, sync không hạ rule, bỏ khoá native mặc định)
+
+**Kind:** TOOLING
+**TDD:** có
+**Ước lượng:** 60 phút
+**Phủ AC:** AC1.1, AC1.3, AC2.1, AC2.2, AC2.4, AC4.1, AC8.1
+**Files:**
+- Modify: `core/permissions/policy.json`
+- Modify: `cli/lib/permissions.mjs`
+- Modify: `docs/aip-gate.md`
+- Modify: `docs/aip-gate_VI.md`
+- Modify: `README.md`
+- Modify: `README_VI.md`
+- Modify: `docs/specs/hooks-gates/spec.md`
+- Modify: `docs/specs/cli-wizard/spec.md`
+- Modify: `core/.manifest.json`
+- Modify: `plugins/_versions.lock.json`
+- Test: `test/contract/92-permissions.contract.mjs`
+- Test: `test/permissions.test.mjs`
+- Test: `test/mode.test.mjs`
+- Test: `test/init.test.mjs`
+
+**Interfaces:**
+- Consumes: `syncSettings`, `buildClaudePermissions`, `checkPolicy`, `aipRules` (Task 1–3)
+- Produces: không có API mới (đổi nội dung policy và hành vi `syncSettings`)
+
+- [ ] **Step 1:** Test đỏ trước: nhóm `allow` đúng 8 lệnh (ls, cat, pwd, head, tail, grep, wc, git status); `syncSettings` giữ rule policy nằm ở mảng chặt hơn (thứ tự deny > ask > allow), chỉ gỡ khi mảng hiện tại lỏng hơn, không thêm vào mảng policy; policy mặc định không khai bốn khoá native, policy mẫu có khai vẫn được `checkPolicy`/`buildClaudePermissions`/`syncSettings` nhận.
+- [ ] **Step 2:** Sửa `core/permissions/policy.json` và `cli/lib/permissions.mjs`; cập nhật các pin trong test để xanh.
+- [ ] **Step 3:** Sửa tài liệu: docs/aip-gate*.md, README*.md, hooks-gates R30/R31, cli-wizard R4 theo AC mới; đối chiếu khẳng định với code.
+- [ ] **Step 4:** Bump `core/.manifest.json` (patch), `npm run build`, `node cli/lib/versions.mjs --lock`.
+- [ ] **Step 5:** Chạy `node test/permissions.test.mjs`, `node test/mode.test.mjs`, `node test/init.test.mjs`, `node test/validate.mjs --only 92-permissions --only 23-agent-permissions --only permission-modes --only living-spec`, `node test/validate.mjs --build --only versions`.
+- [ ] **Step 6:** Commit task.
+
 ## Kết quả tự soát
 
 `check-request.mjs` báo 12 cảnh báo, đều là nhiễu đã biết khi lập plan (script ghi rõ ở dòng 426:skip W7 khi file test chưa tồn tại):
