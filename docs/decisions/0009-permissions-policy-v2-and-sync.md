@@ -1,6 +1,6 @@
 # ADR-0009: Policy quyền v2, lệnh `aip permissions sync` và nhận diện bản aip sinh theo tập hợp
 
-- Trạng thái: Proposed
+- Trạng thái: Accepted
 - Ngày: 2026-12-17
 - Người quyết định: chủ repo chốt Status; request [2026-12-16-permissions-standardization](../requests/2026-12-16-permissions-standardization/design.md)
 
@@ -25,7 +25,7 @@
 
 ## Quyết định
 
-Chọn A, với ba điểm người dùng chốt ở cổng G3 (2026-12-17): `allow` còn 8 lệnh (bỏ `find`, `echo`, `git diff`); `sync` theo thứ tự chặt `deny` > `ask` > `allow`, chỉ gỡ rule khi mảng hiện tại lỏng hơn mảng policy; bốn khoá native (`additionalDirectories`, `blockWritesOutsideWorkingDirectories`, `blockReadsOutsideWorkingDirectories`, `sandbox`) không nằm trong policy mặc định vì chưa kiểm với Claude Code thật, code vẫn nhận khi một policy khai. Status do người dùng chốt.
+Chọn A, với ba điểm người dùng chốt ở cổng G3 (2026-12-17): `allow` còn 8 lệnh (bỏ `find`, `echo`, `git diff`); `sync` theo thứ tự chặt `deny` > `ask` > `allow`, chỉ gỡ rule khi mảng hiện tại lỏng hơn mảng policy; bốn khoá native (`additionalDirectories`, `blockWritesOutsideWorkingDirectories`, `blockReadsOutsideWorkingDirectories`, `sandbox`) không nằm trong policy mặc định vì chưa kiểm với Claude Code thật, code vẫn nhận khi một policy khai. Người dùng chốt Accepted ngày 2026-12-17.
 
 ## Hệ quả
 
