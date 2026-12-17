@@ -1,7 +1,7 @@
 # Thiết kế: Chuẩn hoá cấu hình permission của aip
 
 - Ngày: 2026-12-16
-- Trạng thái: in-progress — nhánh claude/permissions-standardization-08eb3e (plan được người dùng duyệt trong chat 2026-12-17)
+- Trạng thái: merged b8fea3e1
 - Requirement: [requirement.md](requirement.md)
 
 ## Vấn đề và lý do
