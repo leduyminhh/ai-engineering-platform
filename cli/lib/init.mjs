@@ -138,7 +138,7 @@ export function init({ root, full = false, instructionsOnly = false }) {
     out.created.push(rel);
   }
   if (out.skipped.includes('.claude/settings.json')) {
-    warnings.push('.claude/settings.json đã có nên giữ nguyên; chính sách chuẩn nằm ở core/permissions/policy.json (so sánh và tự thêm quy tắc nếu cần).');
+    warnings.push('.claude/settings.json đã có nên giữ nguyên; chính sách chuẩn nằm ở core/permissions/policy.json; chạy `aip permissions sync` để thêm quy tắc còn thiếu mà vẫn giữ quy tắc của bạn.');
   }
   return { root, ...out, warnings };
 }

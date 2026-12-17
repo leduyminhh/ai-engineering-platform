@@ -64,7 +64,7 @@ Mỗi bước có giới hạn riêng, không mở rộng sang bước khác. M�
 ### 5. Chấm lỗi của aip
 
 - Trước grader, chạy hai lệnh chỉ đọc. `node <thư mục skill plan-execution>/scripts/runtime-signals.mjs scan <requestDir> --out <file tạm trong os.tmpdir()>`
-  ghi tín hiệu runtime ra file tạm; `--out` nằm trong repo thì lệnh thoát 2. `node <thư mục skill plan-execution>/scripts/ledger.mjs <requestDir> --incidents`
+  ghi tín hiệu runtime ra file tạm; `--out` nằm trong repo thì lệnh thoát 2. Nhánh làm việc ngoài `feature/`, `fix/`, `worktree-…-p<nn>` (vd `refactor/…`, `claude/…`) thì thêm `--branch <tên>` cho từng nhánh của request (không truyền `master`/`develop`). `node <thư mục skill plan-execution>/scripts/ledger.mjs <requestDir> --incidents`
   in các dòng `Sự cố:` của root và part.
 - Ghi vào thẻ G3 một dòng số liệu: số phiên ghép (`sessions`) và số tín hiệu (độ dài mảng `signals`); `sessions: 0` thì ghi `không tìm thấy transcript`.
   Dòng này không là câu hỏi, không chặn merge, `skipped` không đổi.

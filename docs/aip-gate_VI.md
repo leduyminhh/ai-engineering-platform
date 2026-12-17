@@ -101,9 +101,10 @@ cấu hình thì kế thừa mode của cwd; repo lồng có cấu hình riêng 
 Việc rủi ro thì hỏi người dùng.
 
 Mọi cổng chạy đầy đủ: hỏi khi push nhánh bảo vệ hay force push, chặn commit `-m` có dấu, chặn/hỏi file bí mật, giữ
-`writeScope` của agent, áp `mcpAllow`/`mcpDeny`. Agent chạy `aip mode <tên>` là đang xin ghi lại `aip-gate.json` nên hook
-hỏi. `.claude/settings.json` giữ các quy tắc `deny`/`ask` do `aip init --full` sinh. Không cần file `aip-gate.json`;
-chỉ tạo khi muốn chỉnh khoá khác.
+`writeScope` của agent, áp `mcpAllow`/`mcpDeny`. Agent chạy `aip mode <tên>` là đang xin ghi lại `aip-gate.json`, còn
+chạy `aip permissions sync` là đang xin ghi lại `settings.json`, nên cả hai trường hợp hook đều hỏi. `.claude/settings.json`
+giữ khối `permissions` do `aip init --full` sinh (quy tắc `allow`, `deny`, `ask` cùng các khoá native, xem
+[Chính sách quyền](#chính-sách-quyền-và-aip-permissions)). Không cần file `aip-gate.json`; chỉ tạo khi muốn chỉnh khoá khác.
 
 Mẫu `guarded` có chỉnh Stop gate, MCP và nạp đầu phiên:
 
@@ -142,14 +143,26 @@ Khi hiệu lực:
   - đọc ngoài các thư mục được cấp quyền đọc (`fullReadRoots`, `fullPaths`): chỉ áp cho công cụ Read/Grep và nguồn của
     `cp`/`Copy-Item`, không áp cho các lệnh Bash đọc khác như `cat` (xem Giới hạn); đường dẫn không giải được (`$VAR`,
     `~`, glob lạ); lệnh nhắc file bí mật ngoài root; lệnh có hơn 1000 đoạn; lỗi nội bộ của hook;
-  - ghi `.claude/aip-gate.json` hoặc `.claude/settings*.json`, và `aip mode <tên>` do agent chạy (tự sửa file hoặc tự
-    chạy `aip mode`).
+  - ghi `.claude/aip-gate.json` hoặc `.claude/settings*.json`, và `aip mode <tên>` hoặc `aip permissions sync` do agent
+    chạy (tự sửa file hoặc tự chạy lệnh).
 - Không đổi: tool MCP khi `aip-gate.json` hỏng vẫn hỏi (hook không biết mode), và `start_session` thiếu `model` vẫn
   bị từ chối.
 
 Bật: `aip mode confined`. Lệnh ghi `"mode": "confined"` (giữ khoá khác) và thay `.claude/settings.json` bằng
-`{"permissions":{"deny":[],"ask":[]}}` chỉ khi file đó trùng byte bản aip sinh; khác thì để nguyên và liệt kê quy tắc cần
+`{"permissions":{"deny":[],"ask":[]}}` chỉ khi file đó là bản do aip sinh; khác thì để nguyên và liệt kê quy tắc cần
 tự gỡ. Kiểm lại bằng `aip mode status`.
+
+Nhận diện "bản do aip sinh" so theo tập hợp, không so byte: khoá gốc duy nhất là `permissions`, mỗi mảng (`allow`,
+`deny`, `ask`; thiếu mảng tính là rỗng) có đúng bộ quy tắc của policy hiện tại, thứ tự nào cũng được, và khoá native nào
+có mặt thì bằng giá trị policy khai (policy mặc định không khai khoá nào, nên với nó, một khoá native trong file làm file
+thành sửa tay). Có khoá gốc khác, có quy tắc của bạn (kể cả quy tắc policy bạn đã chuyển sang mảng chặt hơn), có
+`defaultMode`, hoặc có khoá native khác giá trị thì file được coi là sửa tay và giữ nguyên byte. Ngoài policy hiện tại, chỉ đúng dạng do policy
+version 1 sinh (4 quy tắc `secrets`, không có khi `allowEnvFiles` bật; 7 quy tắc `ask`; không có `allow`; không khoá nào
+khác; so theo tập hợp) được nhận: `aip mode confined` hoặc `open` vẫn thay file đó. File chỉ thiếu một phần quy tắc của
+policy (bạn xoá bớt, ví dụ `Bash(git push *)` ở `ask`) là sửa tay và giữ nguyên byte. Nhận diện không đi qua
+`aip permissions sync`. `aip mode guarded` chỉ sinh lại policy từ
+bản rỗng ở trên; lệnh này không nâng file version 1 lên version 2 (chạy `aip permissions sync`), và trước khi sync,
+`aip mode status` vẫn in `đã sửa tay, còn quy tắc của aip` (trạng thái nội bộ `custom-with-aip-rules`) cho file version 1.
 
 ### Mẫu `confined` tối thiểu
 
@@ -211,9 +224,10 @@ Khi hiệu lực:
 - Giữ: `mcpDeny`; `writeScope` của agent (chỉ chặn công cụ file Edit/Write/MultiEdit/NotebookEdit, không chặn Bash); Stop
   gate; nạp đầu phiên.
 - Từ chối (không bao giờ hỏi): ghi `.claude/aip-gate.json` và `.claude/settings*.json` (công cụ file và Bash), ghi
-  `hooks/scope-lock.json` của plugin chỉ với công cụ file, và `aip mode <tên>` do agent chạy, vì `mcpDeny` và
-  `writeScope` đọc từ chính các file này. Bash ghi `scope-lock.json` thì cho qua (`echo x > …/hooks/scope-lock.json`),
-  nên `writeScope` có thể bị tắt cho phiên sau bằng một lệnh Bash đơn giản. `aip mode status` và đọc các file đó vẫn qua.
+  `hooks/scope-lock.json` của plugin chỉ với công cụ file, và `aip mode <tên>` hoặc `aip permissions sync` do agent chạy,
+  vì `mcpDeny` và `writeScope` đọc từ chính các file này. Bash ghi `scope-lock.json` thì cho qua
+  (`echo x > …/hooks/scope-lock.json`), nên `writeScope` có thể bị tắt cho phiên sau bằng một lệnh Bash đơn giản.
+  `aip mode status`, `aip permissions status` và đọc các file đó vẫn qua.
 - Không đổi: tool MCP khi `aip-gate.json` hỏng vẫn hỏi.
 
 Bật: `aip mode open`; lệnh in cảnh báo, xử lý `settings.json` như `confined`, và quay lại bằng `aip mode guarded`.
@@ -225,6 +239,75 @@ Bật: `aip mode open`; lệnh in cảnh báo, xử lý `settings.json` như `co
   "mode": "open"
 }
 ```
+
+## Chính sách quyền và `aip permissions`
+
+`core/permissions/policy.json` (version 2) là khối quyền chuẩn. `aip init --full` ghi nó vào `.claude/settings.json` chỉ
+khi file đó chưa tồn tại; file đã có thì giữ nguyên và `init` in cảnh báo nêu policy cùng lệnh `aip permissions sync`.
+Policy có năm nhóm:
+
+| Nhóm | Hành động | Quy tắc |
+|---|---|---|
+| `secrets` | `deny`, bỏ khi `allowEnvFiles` là `true` | `Read(.env)`, `Read(.env.local)`, `Read(.env.production)`, `Read(.env.development)` |
+| `git_push` | `ask` | `Bash(git push *)` |
+| `network` | `ask` | `WebFetch`, `Bash(curl *)`, `Bash(wget *)` |
+| `production_deploy` | `ask` | `Bash(kubectl apply *)`, `Bash(terraform apply *)`, `Bash(helm upgrade *)` |
+| `allow` | `allow` | `Bash(ls *)`, `Bash(cat *)`, `Bash(pwd *)`, `Bash(head *)`, `Bash(tail *)`, `Bash(grep *)`, `Bash(wc *)`, `Bash(git status *)` |
+
+Nhóm `allow` gồm 8 lệnh cụ thể chỉ đọc. Bộ kiểm policy nguồn (`checkPolicy`, do contract test chạy, không phải `init`,
+`sync` hay `mode`) từ chối mọi quy tắc trong nhóm này ngoài 8 quy tắc trên; nó không kiểm `settings.json` của người dùng.
+`echo`, `find` và `git diff` bị bỏ có chủ ý: [Unverified] Claude Code khớp `Bash(<lệnh> *)` theo tiền tố, nên các dạng
+ghi (`echo … > file`, `find -delete`, `git diff --output=<file>`) cũng lọt; việc này chưa được kiểm với Claude Code. Khi
+`allowEnvFiles` tắt, khối sinh ra có 4 quy tắc `deny`, 7 `ask` và 8 `allow`.
+
+Policy có thể khai thêm bốn khoá native, ghi bên trong `permissions` và đặt tên theo cấu hình quyền của chính Claude Code:
+`additionalDirectories` (mảng đường dẫn tuyệt đối), `blockWritesOutsideWorkingDirectories` và
+`blockReadsOutsideWorkingDirectories` (boolean) và `sandbox` (object có `enabled` kiểu boolean). `core/permissions/policy.json`
+mặc định **không** khai khoá nào trong bốn khoá này, nên `aip init --full` không ghi khoá nào. [Unverified] Chưa thử trên
+Claude Code thật việc nó có nhận các khoá này trong `permissions` mà không báo lỗi hay không, cũng như hành vi của
+`blockWritesOutsideWorkingDirectories` trên Windows native; việc đó để request riêng. Mã (`checkPolicy`,
+`buildClaudePermissions`, `syncSettings`, việc nhận diện bản aip sinh) vẫn xử lý cả bốn khoá khi một policy khác khai
+chúng; khi đó khoá bạn tự đặt trong file được giữ, giá trị khác policy chỉ in cảnh báo. Khi policy không khai thì `sync`
+không thêm cũng không cảnh báo về chúng. Hook không phụ thuộc vào bốn khoá này: kiểm đường dẫn của `guard-bash` và
+`guard-files` giữ nguyên.
+
+aip **không** đặt `defaultMode`, `denyInsteadOfPrompting` hay `disableBypassPermissionsMode`. Chế độ mặc định của phiên,
+việc một hành động bị từ chối có hiện hộp hỏi hay không, và việc có cho bật bypass hay không là quyết định của bạn. Một
+`defaultMode` do bạn thêm được `aip permissions sync` và `aip mode` giữ nguyên.
+
+### `aip permissions sync|status`
+
+Chỉ phạm vi project (`-g` bị từ chối, exit 2; thiếu hoặc sai lệnh con cũng exit 2).
+
+- `aip permissions sync [--dry-run]` đưa `.claude/settings.json` về đúng policy mà không đụng phần của bạn. Lệnh thêm quy
+  tắc policy còn thiếu, gỡ quy tắc của policy nằm ở mảng lỏng hơn mảng policy khai (ví dụ `Bash(git push *)` trong
+  `allow`), giữ mọi quy tắc và khoá khác bạn đã viết, và khi policy khai khoá native thì chỉ thêm khoá khi file chưa có.
+  Khoá native có sẵn mà khác giá trị policy thì giữ giá trị của bạn và in cảnh báo. Với từng mảng, lệnh in một dòng `<mảng>: +<thêm> -<gỡ> =<giữ>` rồi liệt kê quy tắc (`+`, `-`, `=`),
+  sau đó mỗi khoá thêm và mỗi cảnh báo một dòng. `--dry-run` in như vậy nhưng không ghi gì; file đã khớp thì không bị ghi lại.
+- Chưa có `settings.json` thì `sync` tạo mới (bản rỗng `{"permissions":{"deny":[],"ask":[]}}` khi `aip-gate.json` có
+  mode `confined` hoặc `open`, bản đầy đủ ở các trường hợp khác). Nếu bản rỗng đã có sẵn ở `confined` hoặc `open`, `sync`
+  để nguyên và gợi ý chạy `aip mode guarded` trước.
+- `allowEnvFiles: true` (từ file mà git không theo dõi) khiến `sync` không mong có quy tắc `secrets`, nên nó cũng gỡ
+  `Read(.env)` và ba quy tắc cùng nhóm khỏi `deny`.
+- Các mảng xếp theo độ chặt `deny` > `ask` > `allow`. Quy tắc bạn viết đúng cú pháp của một quy tắc policy được coi là của
+  policy, nhưng chỉ khi nằm ở mảng **lỏng hơn** mảng của policy thì mới bị sửa: `Bash(git push *)` trong `allow` bị gỡ khỏi
+  đó và thêm vào `ask`. Quy tắc policy mà bạn đặt ở mảng **chặt hơn** mảng policy khai (`Bash(git push *)` hay
+  `Bash(cat *)` trong `deny`) được hiểu là bạn đã siết nó: `sync` giữ nguyên chỗ đó, không gỡ và không thêm lại vào mảng
+  của policy. Bản sao vẫn còn trong mảng của policy thì ở yên. Viết khác đi (ví dụ `Bash(ls -la *)`) để quy tắc nằm ngoài
+  việc so khớp này. Quy tắc không còn trong policy được coi là của bạn và được giữ. Ngoại lệ duy nhất là quy tắc mà policy
+  chỉ khai ở biến thể `allowEnvFiles` còn lại (các quy tắc `secrets` khi `allowEnvFiles` bật): nó bị gỡ dù nằm ở mảng nào.
+- Lỗi, exit 1 và không ghi gì: `settings.json` không phải JSON hợp lệ hoặc không phải object, một trong `allow`/`deny`/
+  `ask` không phải mảng, `aip-gate.json` hỏng, hoặc `.claude` hay file là symlink/junction (báo trước mọi việc khác, kể cả khi có `--dry-run` hoặc file đã khớp).
+- `aip permissions status` chỉ đọc. Lệnh in nguồn policy, với từng mảng là số quy tắc policy đang có (`2/7`, kèm tên quy
+  tắc còn thiếu, quy tắc policy mà `sync` sẽ gỡ khỏi mảng lỏng hơn và quy tắc bạn đã giữ ở mảng chặt hơn), và khi policy khai
+  khoá native thì cả khoá file chưa có lẫn khoá khác giá trị. Lệnh exit 0 kể cả khi
+  `settings.json` không có hoặc hỏng (exit 1 khi `aip-gate.json` hỏng), và không bao giờ ghi.
+- Dùng sai (lệnh con lạ hoặc thiếu, đối số thừa, `-g`) thì exit 2; `--dry-run` chỉ hợp lệ với `aip permissions` và `aip sync`:
+  `aip install --dry-run` và `aip --dry-run` đứng một mình cũng exit 2.
+- Agent chạy `aip permissions sync` là đang xin ghi lại `settings.json`: `guard-bash` hỏi ở `guarded`, từ chối ở
+  `confined` và `open`. `status`, `--help` và thiếu lệnh con thì qua. Như với `aip mode`, chỉ lệnh gọi trực tiếp (`aip`,
+  `ai-engineering-platform`, `cli/index.mjs`) được nhận diện; script do agent tự viết vẫn lọt. Dấu `\` chen vào `mode`, tên mode, `permissions` hay `sync` (`s\ync`, `op\en`) được bỏ
+  khi so các từ đó nên vẫn bị bắt; các kiểu escape khác của shell thì chưa được phủ (`\` rồi xuống dòng chen trong token và `\` trong tên binary, `a\ip`, vẫn lọt).
 
 ## Cổng commit của `core:git-workflow`
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Tách tín hiệu lỗi runtime (người dùng ngắt, từ chối tool, câu sửa, agent tự nhận sai) từ transcript Claude Code.
 // Chỉ đọc transcript, không mạng; mọi đoạn trích qua scrub rồi cắt 300 ký tự trước khi ra khỏi script.
-// Cách dùng: node runtime-signals.mjs scan <requestDir> [--claude-dir <dir>] [--out <file>]; exit 0 khi chạy xong, 2 khi sai cách dùng.
+// Cách dùng: node runtime-signals.mjs scan <requestDir> [--claude-dir <dir>] [--out <file>] [--branch <tên>]...; exit 0 khi chạy xong, 2 khi sai cách dùng.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -120,7 +120,21 @@ const PRIORITY = ['user-rejected', 'interrupt', 'self-admit', 'correction'];
 const NO_TRANSCRIPT = 'không tìm thấy transcript';
 // Nhánh có dạng của một request: dòng ở nhánh request khác bị bỏ kể cả khi phiên có nhắc đường dẫn request này.
 const REQUEST_BRANCH = /^(?:feature|fix)\/|^worktree-.+-p\d{2}$/;
-const USAGE = 'cách dùng: runtime-signals.mjs scan <requestDir> [--claude-dir <dir>] [--out <file>]';
+const USAGE = 'cách dùng: runtime-signals.mjs scan <requestDir> [--claude-dir <dir>] [--out <file>] [--branch <tên>]...';
+// Nhánh bảo vệ không bao giờ là nhánh riêng của một request: qua --branch vẫn đi đường nhắc đường dẫn + lọc ngày.
+const PROTECTED = new Set(['master', 'main', 'develop', 'HEAD']);
+const DESIGN_BRANCH = /^-\s+Trạng thái\s*:.*\bin-progress\s*—\s*(?:PR\s+)?nhánh\s+(\S+)/;
+
+// Nhánh ngoài mẫu feature/fix/worktree mà người dùng khai: cờ --branch hợp với dòng `in-progress — nhánh <b>` của design.md.
+export function explicitBranches(requestDir, flagBranches = []) {
+  let fromDesign = [];
+  try {
+    const text = fs.readFileSync(path.join(requestDir, 'design.md'), 'utf8');
+    const m = text.split(/\r?\n/).map((l) => DESIGN_BRANCH.exec(l)).find(Boolean);
+    if (m) fromDesign = [m[1].replace(/^`+|[`.,;)]+$/g, '')];
+  } catch { /* không có design.md: chỉ dùng cờ */ }
+  return new Set([...flagBranches, ...fromDesign].filter((b) => b && !PROTECTED.has(b)));
+}
 
 export const projectDirName = (absPath) => String(absPath).replace(/[^A-Za-z0-9]/g, '-');
 
@@ -136,13 +150,32 @@ const branchMatcher = (list) => (b) => list.some((p) => (p.endsWith('<nn>')
 
 const dirEntries = (d) => { try { return fs.readdirSync(d, { withFileTypes: true }); } catch { return []; } };
 
+const cmpKey = (p) => (process.platform === 'win32' ? p.toLowerCase() : p);
+const isInside = (child, root) => {
+  const rel = path.relative(cmpKey(root), cmpKey(child));
+  return rel === '' || (rel.split(path.sep)[0] !== '..' && !path.isAbsolute(rel));
+};
+
+// Claude Code mã hoá thư mục transcript theo cwd của phiên, nên project là thư mục con của repo git có transcript ở
+// thư mục của chính nó chứ không ở gốc git: thử gốc git, gốc project (cha của docs/requests/<request>) và mọi tổ tiên giữa hai nơi.
+export function candidateRoots(requestDir, mainRoot) {
+  const abs = path.resolve(requestDir);
+  const requests = path.dirname(abs);
+  if (path.basename(requests) !== 'requests' || path.basename(path.dirname(requests)) !== 'docs') return [mainRoot];
+  const project = path.dirname(path.dirname(requests));
+  if (!isInside(project, mainRoot)) return [mainRoot, project];
+  const roots = [mainRoot];
+  for (let cur = project; path.relative(cmpKey(mainRoot), cmpKey(cur)) !== ''; cur = path.dirname(cur)) roots.push(cur);
+  return roots;
+}
+
 // Chọn theo tiền tố mã hoá thay vì `git worktree list` để worktree đã bị dọn vẫn được đọc.
-function sessionFiles(claudeDir, mainRoot) {
-  const code = projectDirName(mainRoot);
+function sessionFiles(claudeDir, roots) {
+  const codes = [...new Set(roots.map(projectDirName))];
   const root = path.join(claudeDir, 'projects');
   const out = [];
   for (const p of dirEntries(root)) {
-    if (!p.isDirectory() || !(p.name === code || p.name.startsWith(`${code}--claude-worktrees-`))) continue;
+    if (!p.isDirectory() || !codes.some((code) => p.name === code || p.name.startsWith(`${code}--claude-worktrees-`))) continue;
     const dir = path.join(root, p.name);
     for (const f of dirEntries(dir)) {
       if (!f.isFile() || !f.name.endsWith('.jsonl')) continue;
@@ -154,9 +187,11 @@ function sessionFiles(claudeDir, mainRoot) {
   return out;
 }
 
-export function scan({ requestDir, claudeDir, mainRoot }) {
+export function scan({ requestDir, claudeDir, mainRoot, branches = [] }) {
   const request = path.basename(path.resolve(requestDir));
-  const isOurs = branchMatcher(requestBranches(request));
+  const named = explicitBranches(requestDir, branches);
+  const byPattern = branchMatcher(requestBranches(request));
+  const isOurs = (b) => byPattern(b) || named.has(b);
   const day = /^(\d{4}-\d{2}-\d{2})-/.exec(request)?.[1];
   const since = day ? `${day}T00:00:00Z` : '';
   const esc = request.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -165,7 +200,7 @@ export function scan({ requestDir, claudeDir, mainRoot }) {
   let sessions = 0;
   let unreadable = 0;
   const all = [];
-  for (const s of sessionFiles(claudeDir, mainRoot)) {
+  for (const s of sessionFiles(claudeDir, candidateRoots(requestDir, mainRoot))) {
     const parsed = [];
     for (const [file, side] of [[s.main, false], ...s.subs.map((f) => [f, true])]) {
       try {
@@ -213,12 +248,6 @@ function resolveOut(out) {
   // realpath của cha UNC trả dạng \\host\C$\… không so được với gốc repo dạng C:\…: từ chối mọi đích UNC.
   return process.platform === 'win32' && resolved.startsWith('\\\\') ? null : resolved;
 }
-const cmpKey = (p) => (process.platform === 'win32' ? p.toLowerCase() : p);
-const isInside = (child, root) => {
-  const rel = path.relative(cmpKey(root), cmpKey(child));
-  return rel === '' || (rel.split(path.sep)[0] !== '..' && !path.isAbsolute(rel));
-};
-
 export function main(argv, deps = {}) {
   const stdout = deps.stdout ?? ((s) => process.stdout.write(s));
   const stderr = deps.stderr ?? ((s) => process.stderr.write(s));
@@ -228,11 +257,13 @@ export function main(argv, deps = {}) {
   let requestDir;
   let claudeDir;
   let out;
+  const branches = [];
   for (let i = 0; i < rest.length; i++) {
     const a = rest[i];
-    if (a === '--claude-dir' || a === '--out') {
+    if (a === '--claude-dir' || a === '--out' || a === '--branch') {
       if (i + 1 >= rest.length) return fail(`${a} thiếu giá trị`);
       if (a === '--out') out = rest[++i];
+      else if (a === '--branch') branches.push(rest[++i]);
       else claudeDir = rest[++i];
     } else if (a.startsWith('--')) return fail(`cờ lạ: ${a}`);
     else if (requestDir === undefined) requestDir = a;
@@ -252,7 +283,7 @@ export function main(argv, deps = {}) {
     // Kết quả chứa trích đoạn hội thoại: không để nó rơi vào cây làm việc rồi bị commit.
     for (const root of [cwdRoot, mainRoot]) if (isInside(target, real(root))) return fail(`--out nằm trong repo ${root}; ghi ra thư mục ngoài repo (vd os.tmpdir())`);
   }
-  const res = scan({ requestDir, claudeDir: claudeDir || process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude'), mainRoot });
+  const res = scan({ requestDir, claudeDir: claudeDir || process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude'), mainRoot, branches });
   const json = `${JSON.stringify(res, null, 2)}\n`;
   if (!target) stdout(json);
   else try { fs.writeFileSync(target, json, { mode: 0o600 }); } catch (e) { return fail(`--out không ghi được: ${e.code ?? e.message}`); }

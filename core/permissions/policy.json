@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "groups": {
     "secrets": {
       "action": "deny",
@@ -17,6 +17,10 @@
     "production_deploy": {
       "action": "ask",
       "rules": ["Bash(kubectl apply *)", "Bash(terraform apply *)", "Bash(helm upgrade *)"]
+    },
+    "allow": {
+      "action": "allow",
+      "rules": ["Bash(ls *)", "Bash(cat *)", "Bash(pwd *)", "Bash(head *)", "Bash(tail *)", "Bash(grep *)", "Bash(wc *)", "Bash(git status *)"]
     }
   }
 }
