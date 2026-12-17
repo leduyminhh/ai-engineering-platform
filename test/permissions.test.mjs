@@ -492,3 +492,6 @@ test("AC1.1: policy khai cùng một rule ở hai nhóm thì lấy mảng chặt
   assert.equal(out.ask.filter((x) => x === "Bash(git push *)").length, 1);
   assert.deepEqual(syncSettings(r.text, policy, {}).diff.ask.added, []);
 });
+
+// Truy vết: AC3.2 phủ bởi test/contract/92-permissions.contract.mjs; AC4.2 phủ bởi test/init.test.mjs (init --full với allowEnvFiles);
+// AC8.1 phủ bởi các pin docs 23-agent-permissions và 99-permission-modes-standard (validate --only 23-agent-permissions).
