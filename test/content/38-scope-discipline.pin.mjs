@@ -89,7 +89,7 @@ export default async function run({ ok, ctx }) {
 
   // Lượt sửa sau review cuối toàn nhánh (final-fix-brief): mỗi mục một câu quy tắc, neo theo nguyên văn.
   const flat = (rel) => read(rel).replace(/\n\s*/g, ' ');
-  const BS = flat('core/skills/brainstorming/SKILL.md');
+  const BS = flat('core/skills/brainstorming/SKILL.md') + ' ' + flat('core/skills/brainstorming/references/step-details.md');
   ok(/[Cc]a biên của mục "Rà ca biên" \(`clarify-core\.md`\) có mặc định dẫn code đi vào \*\*thẻ đầu\*\*, các ca biên gom chung một câu của thẻ \([^)]*không thêm câu thứ 5\)/.test(BS), 'F2: brainstorming bước 2 đưa ca biên có mặc định dẫn code vào thẻ đầu, gom một câu nếu đủ 4 câu');
   ok(/Rà ca biên[^.]{0,60}clarify-core\.md[^.]{0,120}tin nhắn hỏi gom đầu tiên/.test(flat(`${SS}/SKILL.md`)), 'F2: spec-writing trỏ mục Rà ca biên cho tin nhắn hỏi gom đầu tiên');
   ok(/ca biên theo mục "Rà ca biên" của `clarify-core\.md` đi vào tin nhắn gom đó/.test(WF1), 'F2: workflow-feature Bước 2 trỏ mục Rà ca biên cho tin nhắn gom');
