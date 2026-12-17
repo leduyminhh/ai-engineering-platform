@@ -16,3 +16,6 @@ Bổ sung cho bảng "Xử lý lỗi & rollback" trong `WORKFLOW.md`; trường 
 | Log tạm chưa gỡ (Bước 4) | Gỡ hết, kiểm lại gate diff sạch so với mốc đầu bước; không sang Bước 5 |
 | Test đỏ lệch root cause (Bước 5) | Quay lại Bước 3 sửa test cho đỏ đúng lý do root cause đã xác nhận |
 | Bug race/timing (Bước 3, 6) | Test chờ theo điều kiện, không sleep cứng, không nới timeout/retry; không tái hiện ổn định → hỏi người dùng |
+| Cấm: sửa khi chưa tái hiện được bug hoặc chưa có evidence mạnh | Từ chối, quay lại Bước 3/4 thu thêm evidence |
+| Cấm: chỉ sửa triệu chứng (che lỗi, không sửa nguyên nhân) | Từ chối, quay lại Bước 5 xác định lại root cause |
+| Cấm: xoá/nới điều kiện test cho qua | Từ chối, quay lại Bước 6 sửa đúng code |
