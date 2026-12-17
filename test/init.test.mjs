@@ -286,7 +286,7 @@ test("baseline-init AC5.2: aip init in dòng làm mới AGENTS.md", () => {
   assert.match(out, /marker/);
 });
 
-test("AC4.1: init --full sinh .claude/settings.json: deny = secrets, ask = ba nhóm, allow = lệnh đọc, kèm khoá native, không defaultMode", () => {
+test("AC4.1: init --full sinh .claude/settings.json: deny = secrets, ask = ba nhóm, allow = 8 lệnh đọc, không khoá native, không defaultMode", () => {
   const root = tmp();
   init({ root, full: true });
   const policy = loadPolicy();
@@ -295,11 +295,9 @@ test("AC4.1: init --full sinh .claude/settings.json: deny = secrets, ask = ba nh
   assert.deepEqual(permissions.deny, groups.secrets.rules);
   assert.deepEqual(permissions.ask, [...groups.git_push.rules, ...groups.network.rules, ...groups.production_deploy.rules]);
   assert.deepEqual(permissions.allow, groups.allow.rules);
-  assert.deepEqual(permissions.additionalDirectories, policy.additionalDirectories);
-  assert.equal(permissions.blockWritesOutsideWorkingDirectories, true);
-  assert.equal(permissions.blockReadsOutsideWorkingDirectories, true);
-  assert.equal(permissions.sandbox.enabled, false);
-  assert.ok(!Object.hasOwn(permissions, "defaultMode"));
+  assert.equal(permissions.allow.length, 8);
+  assert.deepEqual(Object.keys(permissions), ["deny", "ask", "allow"]);
+  for (const k of ["additionalDirectories", "blockWritesOutsideWorkingDirectories", "blockReadsOutsideWorkingDirectories", "sandbox", "defaultMode"]) assert.ok(!Object.hasOwn(permissions, k), k);
 });
 
 const GATE_CASES = [

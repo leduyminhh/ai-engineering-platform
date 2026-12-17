@@ -9,10 +9,11 @@ export const POLICY_VERSION = 2;
 // Mỗi nhóm bắt buộc gắn một action cố định để file sinh ra không âm thầm hạ mức bảo vệ.
 const REQUIRED_GROUPS = { secrets: 'deny', git_push: 'ask', network: 'ask', production_deploy: 'ask', allow: 'allow' };
 
-// Nhóm allow chỉ được chứa 11 lệnh cụ thể chỉ đọc hoặc in ra, nhưng khớp theo tiền tố nên find, echo, git diff còn khớp cả dạng ghi (-delete, > file, --output); một rule rộng hơn (`Bash(*)`, `Bash(rm *)`) vô hiệu hoá lớp ask/deny.
-const ALLOW_COMMANDS = ['ls', 'cat', 'echo', 'pwd', 'head', 'tail', 'grep', 'find', 'wc', 'git status', 'git diff'];
+// Nhóm allow chỉ được chứa 8 lệnh cụ thể chỉ đọc. echo, find, git diff bị loại vì khớp theo tiền tố nên còn khớp cả dạng ghi (> file, -delete, --output); một rule rộng hơn (`Bash(*)`, `Bash(rm *)`) vô hiệu hoá lớp ask/deny.
+const ALLOW_COMMANDS = ['ls', 'cat', 'pwd', 'head', 'tail', 'grep', 'wc', 'git status'];
 const ALLOW_RULES = new Set(ALLOW_COMMANDS.map((c) => `Bash(${c} *)`));
 
+// Khoá native mà một policy được phép khai; policy mặc định của aip không khai khoá nào (chưa kiểm với Claude Code thật).
 const ROOT_KEYS = ['additionalDirectories', 'blockWritesOutsideWorkingDirectories', 'blockReadsOutsideWorkingDirectories', 'sandbox'];
 
 // Chỉ các dạng quy tắc đã đối chiếu tài liệu; ký tự điều khiển bị loại để một quy tắc không thể chứa quy tắc khác.
@@ -52,7 +53,7 @@ export function checkPolicy(policy) {
     if (!Array.isArray(g.rules) || g.rules.length === 0) { errs.push(`${name}: rules rỗng`); continue; }
     for (const r of g.rules) {
       if (!isValidRule(r)) errs.push(`${name}: quy tắc không hợp lệ ${JSON.stringify(r)}`);
-      else if (action === 'allow' && !ALLOW_RULES.has(r)) errs.push(`${name}: chỉ nhận 11 lệnh cụ thể (${ALLOW_COMMANDS.join(', ')}), đang là ${JSON.stringify(r)}`);
+      else if (action === 'allow' && !ALLOW_RULES.has(r)) errs.push(`${name}: chỉ nhận 8 lệnh cụ thể chỉ đọc (${ALLOW_COMMANDS.join(', ')}), đang là ${JSON.stringify(r)}`);
     }
   }
   for (const key of Object.keys(policy)) {
@@ -142,8 +143,13 @@ const settingsError = (message) => Object.assign(new Error(message), { code: 'E_
 
 const unique = (list) => [...new Set(list)];
 
+// Độ chặt của mảng: deny thắng ask thắng allow.
+const STRICTNESS = { allow: 1, ask: 2, deny: 3 };
+
 /**
  * Đồng bộ ba mảng rule và các khoá native của settings.json theo policy mà không đụng rule hay khoá người dùng.
+ * Rule của policy nằm ở mảng chặt hơn mảng policy khai là rule người dùng siết chặt: giữ nguyên, không thêm vào mảng policy;
+ * chỉ gỡ khi mảng hiện tại lỏng hơn, hoặc rule không còn ở mảng nào của policy (biến thể allowEnvFiles hiện tại).
  * Thuần: không đọc, không ghi file. Text trả về giữ nguyên byte khi không có gì đổi.
  */
 export function syncSettings(text, policy, { allowEnvFiles = false } = {}) {
@@ -156,19 +162,30 @@ export function syncSettings(text, policy, { allowEnvFiles = false } = {}) {
   if (!parsed.permissions || typeof parsed.permissions !== 'object' || Array.isArray(parsed.permissions)) parsed.permissions = {};
   const p = parsed.permissions;
 
-  const diff = { deny: null, ask: null, allow: null, keys: { added: [], warned: [] } };
+  const file = {};
   for (const action of ['deny', 'ask', 'allow']) {
     if (p[action] !== undefined && !Array.isArray(p[action])) throw settingsError(`permissions.${action} phải là mảng`);
-    const current = p[action] ?? [];
-    const want = new Set(expected[action]);
+    file[action] = p[action] ?? [];
+  }
+  // Mảng policy khai cho từng rule ở biến thể hiện tại; rule khai ở nhiều mảng thì lấy mảng chặt nhất.
+  const level = new Map();
+  for (const a of ACTIONS) for (const r of expected[a]) if (!level.has(r) || STRICTNESS[a] > STRICTNESS[level.get(r)]) level.set(r, a);
+
+  const diff = { deny: null, ask: null, allow: null, keys: { added: [], warned: [] } };
+  for (const action of ['deny', 'ask', 'allow']) {
+    const current = file[action];
     const inFile = new Set(current);
-    const present = current.filter((r) => aip.has(r));
+    // Rule thuộc người dùng, hoặc rule policy mà người dùng đã đặt ở mảng chặt hơn mảng policy khai.
+    const kept = (r) => !aip.has(r) || (level.has(r) && STRICTNESS[action] > STRICTNESS[level.get(r)]);
+    const heldStricter = (r) => ACTIONS.some((a) => STRICTNESS[a] > STRICTNESS[action] && file[a].includes(r));
+    const want = expected[action].filter((r) => level.get(r) === action && (inFile.has(r) || !heldStricter(r)));
+    const present = current.filter((r) => !kept(r));
     // Giữ nguyên mảng khi rule aip trong đó đã đúng bộ và đúng thứ tự: tránh đảo vị trí rule người dùng mà không có lý do.
-    const settled = current.length === inFile.size && deepEqual(present, expected[action]);
-    const next = settled ? current : unique([...current.filter((r) => !aip.has(r)), ...expected[action]]);
-    const removed = unique(current.filter((r) => aip.has(r) && !want.has(r)));
+    const settled = current.length === inFile.size && deepEqual(present, want);
+    const next = settled ? current : unique([...current.filter(kept), ...want]);
+    const removed = unique(present.filter((r) => !want.includes(r)));
     diff[action] = {
-      added: expected[action].filter((r) => !inFile.has(r)),
+      added: want.filter((r) => !inFile.has(r)),
       removed,
       unchanged: unique(current).filter((r) => !removed.includes(r)),
     };

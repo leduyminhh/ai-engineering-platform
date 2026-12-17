@@ -125,8 +125,18 @@ test("AC5.3: file có đúng bộ rule aip kèm khoá người dùng (gốc ho�
     }
     assert.equal(statusOf({}, text).settings, "custom-with-aip-rules", name);
   }
-  const nativeOk = { permissions: { ...base.permissions, sandbox: { ...base.permissions.sandbox } } };
-  assert.equal(isAipGenerated(JSON.stringify(nativeOk), false), true, "khoá native bằng policy vẫn là bản aip sinh");
+  // Policy mặc định không khai khoá native nên mọi khoá native trong file là của người dùng.
+  const sandboxUser = { permissions: { ...base.permissions, sandbox: { enabled: false } } };
+  assert.equal(isAipGenerated(JSON.stringify(sandboxUser), false), false, "policy mặc định không khai sandbox → khoá native là của người dùng");
+});
+
+test("AC1.3: policy mẫu có khai khoá native → bản sinh kèm khoá bằng policy vẫn là bản aip sinh, khoá lệch thì không", () => {
+  const nativePolicy = { ...loadPolicy(), additionalDirectories: [], blockWritesOutsideWorkingDirectories: true, sandbox: { enabled: false } };
+  const base = buildClaudePermissions(nativePolicy, { allowEnvFiles: false }).permissions;
+  assert.equal(isAipGenerated(JSON.stringify({ permissions: base }), false, nativePolicy), true);
+  assert.equal(isAipGenerated(JSON.stringify({ permissions: { ...base, additionalDirectories: ["/x"] } }), false, nativePolicy), false);
+  const { sandbox: _omit, ...noSandbox } = base;
+  assert.equal(isAipGenerated(JSON.stringify({ permissions: noSandbox }), false, nativePolicy), true, "file thiếu khoá native (bản cũ) vẫn nhận được vì sync chỉ thêm");
 });
 
 test("AC5.1: thêm rule người dùng → custom-with-aip-rules, leftoverRules đúng các rule aip còn lại (cả mảng allow)", () => {
@@ -777,11 +787,10 @@ test("AC1.8/AC5.4: guarded → confined → open → guarded với policy v2 kh�
   assert.deepEqual(seen, ["aip-full", "aip-full", "aip-ask"]);
 });
 
-test("AC5.2/AC5.3: bản aip sinh từ policy cũ (thiếu allow và khoá native) vẫn được nhận ở aip mode confined; bản sinh lại ở guarded theo v2", () => {
+test("AC5.2/AC5.3: bản aip sinh từ policy cũ (thiếu allow) vẫn được nhận ở aip mode confined; bản sinh lại ở guarded theo v2", () => {
   const root = tmp();
   const old = JSON.parse(gen());
   delete old.permissions.allow;
-  for (const k of ["additionalDirectories", "blockWritesOutsideWorkingDirectories", "blockReadsOutsideWorkingDirectories", "sandbox"]) delete old.permissions[k];
   seed(root, {}, JSON.stringify(old, null, 2) + "\n");
   assert.equal(cmd(runMode, "confined", root).code, 0);
   assert.equal(fs.readFileSync(setPath(root), "utf8"), EMPTY);
@@ -804,11 +813,28 @@ test("AC5.3: aip mode không ghi settings.json khi file có khoá hoặc rule ng
   }
 });
 
-test("final-review F2: file mà sync phải GỠ rule (người dùng siết chặt hơn policy) vẫn là sửa tay; aip mode không thay bằng EMPTY", () => {
-  const strict = JSON.parse(gen());
-  strict.permissions.ask = strict.permissions.ask.filter((r) => r !== "Bash(git push *)");
-  strict.permissions.deny = [...strict.permissions.deny, "Bash(git push *)"];
-  const text = JSON.stringify(strict, null, 2) + "\n";
+test("final-review F2 + AC1.1: người dùng siết rule policy sang mảng chặt hơn (push ask→deny, cat allow→deny/ask) vẫn là sửa tay; aip mode không thay bằng EMPTY", () => {
+  const moves = { "push ask→deny": ["ask", "deny", "Bash(git push *)"], "cat allow→deny": ["allow", "deny", "Bash(cat *)"], "cat allow→ask": ["allow", "ask", "Bash(cat *)"] };
+  for (const [name, [from, to, rule]] of Object.entries(moves)) {
+    const strict = JSON.parse(gen());
+    strict.permissions[from] = strict.permissions[from].filter((r) => r !== rule);
+    strict.permissions[to] = [...strict.permissions[to], rule];
+    const text = JSON.stringify(strict, null, 2) + "\n";
+    assert.equal(statusOf({}, text).settings, "custom-with-aip-rules", name);
+    for (const sub of ["confined", "open", "guarded"]) {
+      const root = tmp();
+      seed(root, {}, text);
+      assert.equal(cmd(runMode, sub, root).code, 0);
+      assert.equal(fs.readFileSync(setPath(root), "utf8"), text, `${name} ${sub}`);
+    }
+  }
+});
+
+test("AC1.1: người dùng nới rule policy sang mảng lỏng hơn (push ask→allow) vẫn là sửa tay vì sync sẽ gỡ; aip mode không thay bằng EMPTY", () => {
+  const loose = JSON.parse(gen());
+  loose.permissions.ask = loose.permissions.ask.filter((r) => r !== "Bash(git push *)");
+  loose.permissions.allow = [...loose.permissions.allow, "Bash(git push *)"];
+  const text = JSON.stringify(loose, null, 2) + "\n";
   for (const sub of ["confined", "open", "guarded"]) {
     const root = tmp();
     seed(root, {}, text);

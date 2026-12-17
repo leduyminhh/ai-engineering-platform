@@ -94,9 +94,12 @@ function status({ old, file, policy, allowEnvFiles, out }) {
   if (stripBom(old) === EMPTY_PERMISSIONS) out('settings.json: bản rỗng (dùng cho mode confined/open); aip permissions sync bỏ qua khi mode đó đang hiệu lực.');
   for (const name of ARRAYS) {
     const have = Array.isArray(p[name]) ? p[name] : [];
-    const missing = expected[name].filter((r) => !have.includes(r));
+    // Rule policy mà người dùng đã đặt ở mảng chặt hơn: sync giữ nguyên và không thêm lại, nên không tính là thiếu.
+    const missing = sync ? sync.diff[name].added : expected[name].filter((r) => !have.includes(r));
+    const held = sync ? expected[name].filter((r) => !have.includes(r) && !missing.includes(r)) : [];
     const extra = sync?.diff[name].removed ?? [];
-    out(`${name}: ${expected[name].length - missing.length}/${expected[name].length}${missing.length ? ` — thiếu: ${missing.join(', ')}` : ''}${extra.length ? ` — thừa: ${extra.join(', ')}` : ''}`);
+    const total = expected[name].length - held.length;
+    out(`${name}: ${total - missing.length}/${total}${missing.length ? ` — thiếu: ${missing.join(', ')}` : ''}${held.length ? ` — đã ở mảng chặt hơn: ${held.join(', ')}` : ''}${extra.length ? ` — thừa: ${extra.join(', ')}` : ''}`);
   }
   for (const k of sync?.diff.keys.added ?? []) out(`khoá ${k}: chưa có (sync sẽ thêm)`);
   for (const w of sync?.warnings ?? []) out(`⚠ ${w.key}: file=${JSON.stringify(w.user)} policy=${JSON.stringify(w.policy)}`);

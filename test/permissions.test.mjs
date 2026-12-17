@@ -3,9 +3,28 @@ import assert from "node:assert/strict";
 import { buildClaudePermissions, loadPolicy, syncSettings } from "../cli/lib/permissions.mjs";
 
 const POLICY = loadPolicy();
+// Policy mặc định không khai khoá native; policy mẫu này khai đủ bốn khoá để giữ độ phủ của code vẫn nhận chúng.
+const NATIVE = {
+  additionalDirectories: [],
+  blockWritesOutsideWorkingDirectories: true,
+  blockReadsOutsideWorkingDirectories: true,
+  sandbox: { enabled: false, autoAllowBashIfSandboxed: false, filesystem: {}, network: {} },
+};
+const NATIVE_POLICY = { ...POLICY, ...NATIVE };
 const FULL = (allowEnvFiles = false) => buildClaudePermissions(POLICY, { allowEnvFiles }).permissions;
-const sync = (obj, allowEnvFiles = false) => syncSettings(typeof obj === "string" ? obj : JSON.stringify(obj, null, 2) + "\n", POLICY, { allowEnvFiles });
+const sync = (obj, allowEnvFiles = false, policy = POLICY) => syncSettings(typeof obj === "string" ? obj : JSON.stringify(obj, null, 2) + "\n", policy, { allowEnvFiles });
 const perms = (r) => JSON.parse(r.text).permissions;
+
+test("AC2.1: nhóm allow của policy mặc định đúng 8 lệnh đọc cụ thể, không echo/find/git diff", () => {
+  assert.deepEqual(POLICY.groups.allow.rules, ["Bash(ls *)", "Bash(cat *)", "Bash(pwd *)", "Bash(head *)", "Bash(tail *)", "Bash(grep *)", "Bash(wc *)", "Bash(git status *)"]);
+  assert.deepEqual(FULL().allow, POLICY.groups.allow.rules);
+});
+
+test("AC2.2/AC2.4: policy mặc định không khai bốn khoá native nên permissions sinh ra chỉ có deny, ask, allow", () => {
+  for (const k of Object.keys(NATIVE)) assert.ok(!Object.hasOwn(POLICY, k), k);
+  assert.deepEqual(Object.keys(buildClaudePermissions(POLICY).permissions), ["deny", "ask", "allow"]);
+  assert.deepEqual(Object.keys(buildClaudePermissions(NATIVE_POLICY).permissions), ["deny", "ask", "allow", ...Object.keys(NATIVE)]);
+});
 
 test("AC1.1: rule người dùng khác cú pháp giữ nguyên thứ tự, rule aip nối sau theo thứ tự nhóm; khoá khác của file còn nguyên", () => {
   const r = sync({ env: { A: "1" }, permissions: { deny: ["Read(secret.txt)", "Read(.env)"], ask: ["Bash(rm -rf tmp *)"], extra: 1 } });
@@ -43,30 +62,103 @@ test("AC1.2: so theo tập hợp, bản aip sinh đảo thứ tự được sắ
   assert.deepEqual(r.diff.ask.removed, []);
 });
 
-test("AC1.3: khoá policy lệch giá trị file → giữ giá trị file, cảnh báo kèm cả hai giá trị; khoá khớp thì không cảnh báo", () => {
-  const f = FULL();
-  const r = sync({ permissions: { ...f, additionalDirectories: ["/x"], sandbox: { enabled: true } } });
+test("AC1.3: policy mẫu có khai khoá native, khoá lệch giá trị file → giữ giá trị file, cảnh báo kèm cả hai giá trị; khoá khớp thì không cảnh báo", () => {
+  const f = buildClaudePermissions(NATIVE_POLICY).permissions;
+  const r = sync({ permissions: { ...f, additionalDirectories: ["/x"], sandbox: { enabled: true } } }, false, NATIVE_POLICY);
   const p = perms(r);
   assert.deepEqual(p.additionalDirectories, ["/x"]);
   assert.deepEqual(p.sandbox, { enabled: true });
   assert.deepEqual(r.warnings, [
-    { key: "additionalDirectories", user: ["/x"], policy: POLICY.additionalDirectories },
-    { key: "sandbox", user: { enabled: true }, policy: POLICY.sandbox },
+    { key: "additionalDirectories", user: ["/x"], policy: NATIVE.additionalDirectories },
+    { key: "sandbox", user: { enabled: true }, policy: NATIVE.sandbox },
   ]);
   assert.deepEqual(r.diff.keys.warned, ["additionalDirectories", "sandbox"]);
-  const same = sync({ permissions: f });
+  const same = sync({ permissions: f }, false, NATIVE_POLICY);
   assert.deepEqual(same.warnings, []);
 });
 
-test("AC1.3: thiếu khoá policy → thêm giá trị policy; khoá không thuộc policy (defaultMode) giữ nguyên, không cảnh báo", () => {
-  const r = sync({ permissions: { defaultMode: "acceptEdits", deny: [], ask: [], allow: [] } });
+test("AC1.3: policy mẫu khai khoá native, file thiếu khoá → thêm giá trị policy; khoá không thuộc policy (defaultMode) giữ nguyên, không cảnh báo", () => {
+  const r = sync({ permissions: { defaultMode: "acceptEdits", deny: [], ask: [], allow: [] } }, false, NATIVE_POLICY);
   const p = perms(r);
   assert.equal(p.defaultMode, "acceptEdits");
   assert.equal(p.blockWritesOutsideWorkingDirectories, true);
   assert.equal(p.blockReadsOutsideWorkingDirectories, true);
-  assert.deepEqual(p.sandbox, POLICY.sandbox);
+  assert.deepEqual(p.sandbox, NATIVE.sandbox);
   assert.deepEqual(r.warnings, []);
   assert.deepEqual(r.diff.keys.added.sort(), ["additionalDirectories", "blockReadsOutsideWorkingDirectories", "blockWritesOutsideWorkingDirectories", "sandbox"]);
+});
+
+test("AC1.3: policy mặc định không khai khoá native → khoá native của người dùng giữ nguyên, không thêm, không cảnh báo", () => {
+  const r = sync({ permissions: { additionalDirectories: ["/x"], sandbox: { enabled: true }, blockWritesOutsideWorkingDirectories: false } });
+  const p = perms(r);
+  assert.deepEqual(p.additionalDirectories, ["/x"]);
+  assert.deepEqual(p.sandbox, { enabled: true });
+  assert.equal(p.blockWritesOutsideWorkingDirectories, false);
+  assert.ok(!Object.hasOwn(p, "blockReadsOutsideWorkingDirectories"));
+  assert.deepEqual(r.warnings, []);
+  assert.deepEqual(r.diff.keys, { added: [], warned: [] });
+  assert.deepEqual(perms(sync({ permissions: {} })), FULL());
+});
+
+// Thứ tự chặt deny > ask > allow: rule của policy nằm ở mảng chặt hơn mảng policy khai là rule người dùng siết chặt.
+test("AC1.1: rule policy-ask (git push) người dùng đưa vào deny → giữ ở deny, không thêm lại vào ask, không báo gỡ", () => {
+  const f = FULL();
+  const askNoPush = f.ask.filter((x) => x !== "Bash(git push *)");
+  const text = JSON.stringify({ permissions: { deny: [...f.deny, "Bash(git push *)"], ask: askNoPush, allow: f.allow } }, null, 2) + "\n";
+  const r = syncSettings(text, POLICY, { allowEnvFiles: false });
+  assert.equal(r.text, text);
+  assert.ok(r.diff.deny.unchanged.includes("Bash(git push *)"));
+  for (const k of ["deny", "ask", "allow"]) {
+    assert.deepEqual(r.diff[k].added, [], k);
+    assert.deepEqual(r.diff[k].removed, [], k);
+  }
+});
+
+test("AC1.1: rule policy-allow (cat) người dùng đưa vào deny hoặc ask → giữ nguyên, không thêm vào allow; bản sao còn ở allow thì giữ ở đó", () => {
+  const f = FULL();
+  const noCat = f.allow.filter((x) => x !== "Bash(cat *)");
+  for (const arr of ["deny", "ask"]) {
+    const r = sync({ permissions: { deny: arr === "deny" ? [...f.deny, "Bash(cat *)"] : f.deny, ask: arr === "ask" ? [...f.ask, "Bash(cat *)"] : f.ask, allow: noCat } });
+    const p = perms(r);
+    assert.ok(p[arr].includes("Bash(cat *)"), arr);
+    assert.deepEqual(p.allow, noCat, arr);
+    assert.deepEqual(r.diff[arr].removed, [], arr);
+    assert.deepEqual(r.diff.allow.added, [], arr);
+    assert.deepEqual(r.diff.allow.removed, [], arr);
+  }
+  const both = sync({ permissions: { ...f, deny: [...f.deny, "Bash(cat *)"] } });
+  assert.deepEqual(perms(both).allow, f.allow);
+  assert.deepEqual(both.diff.allow.removed, []);
+});
+
+test("AC1.1: rule policy-ask (git push) nằm ở allow (lỏng hơn policy) → gỡ khỏi allow và thêm vào ask", () => {
+  const f = FULL();
+  const r = sync({ permissions: { deny: f.deny, ask: f.ask.filter((x) => x !== "Bash(git push *)"), allow: [...f.allow, "Bash(git push *)"] } });
+  const p = perms(r);
+  assert.ok(!p.allow.includes("Bash(git push *)"));
+  assert.ok(p.ask.includes("Bash(git push *)"));
+  assert.deepEqual(r.diff.allow.removed, ["Bash(git push *)"]);
+  assert.deepEqual(r.diff.ask.added, ["Bash(git push *)"]);
+});
+
+test("AC1.1: rule aip không có ở mảng nào của policy cho biến thể allowEnvFiles hiện tại (Read(.env)) vẫn bị gỡ dù nằm ở deny", () => {
+  const r = sync({ permissions: { deny: ["Read(.env)", "Read(mine.txt)"] } }, true);
+  assert.deepEqual(perms(r).deny, ["Read(mine.txt)"]);
+  assert.deepEqual(r.diff.deny.removed, ["Read(.env)"]);
+});
+
+test("AC1.2: sau khi giữ rule siết chặt, sync lần hai không đổi text, diff rỗng (idempotent); rule người dùng giữ thứ tự", () => {
+  const first = sync({ permissions: { deny: ["Bash(cat *)", "Read(mine.txt)"], ask: ["Bash(rm -rf tmp *)", "Bash(ls *)"], allow: ["Bash(pwd *)"] } });
+  const p = perms(first);
+  assert.deepEqual(p.deny.slice(0, 2), ["Bash(cat *)", "Read(mine.txt)"]);
+  assert.deepEqual(p.ask.slice(0, 2), ["Bash(rm -rf tmp *)", "Bash(ls *)"]);
+  assert.ok(!p.allow.includes("Bash(cat *)") && !p.allow.includes("Bash(ls *)") && p.allow.includes("Bash(pwd *)"));
+  const second = syncSettings(first.text, POLICY, { allowEnvFiles: false });
+  assert.equal(second.text, first.text);
+  for (const k of ["allow", "deny", "ask"]) {
+    assert.deepEqual(second.diff[k].added, [], k);
+    assert.deepEqual(second.diff[k].removed, [], k);
+  }
 });
 
 test("AC1.1: idempotent — file đã đúng trả text y hệt, lần hai không đổi", () => {
@@ -112,7 +204,7 @@ test("AC1.4: sync trên {} cho đúng nội dung buildClaudePermissions (cùng t
 
 test("AC1.2: bộ rule aip đã đúng và đúng thứ tự thì không đảo vị trí rule người dùng, text giữ nguyên byte", () => {
   const f = FULL();
-  const text = JSON.stringify({ permissions: { deny: [...f.deny, "Read(secret.txt)"], ask: ["Bash(rm -rf tmp *)", ...f.ask], allow: f.allow, additionalDirectories: [], blockWritesOutsideWorkingDirectories: true, blockReadsOutsideWorkingDirectories: true, sandbox: POLICY.sandbox } }, null, 2) + "\n";
+  const text = JSON.stringify({ permissions: { deny: [...f.deny, "Read(secret.txt)"], ask: ["Bash(rm -rf tmp *)", ...f.ask], allow: f.allow } }, null, 2) + "\n";
   const r = syncSettings(text, POLICY, { allowEnvFiles: false });
   assert.equal(r.text, text);
   assert.deepEqual(r.diff.deny.unchanged, [...f.deny, "Read(secret.txt)"]);
@@ -199,13 +291,15 @@ test("AC1.1: sync in diff từng mảng trước khi ghi, giữ rule và khoá n
   assert.deepEqual(fs.readFileSync(settingsOf(root)), bytes);
 });
 
-test("AC1.3: khoá policy lệch giá trị → cảnh báo nêu tên khoá, giá trị file và giá trị policy, exit 0, file giữ giá trị", () => {
+test("AC1.3: policy mặc định không khai khoá native → khoá người dùng giữ nguyên, sync không cảnh báo và không thêm khoá nào", () => {
   const root = tmp();
   put(settingsOf(root), JSON.stringify({ permissions: { additionalDirectories: ["/x"] } }));
   const r = cmd("sync", root);
   assert.equal(r.code, 0, r.err);
-  assert.match(r.out, /⚠ additionalDirectories: file=\["\/x"\] policy=\[\]/);
-  assert.deepEqual(JSON.parse(fs.readFileSync(settingsOf(root), "utf8")).permissions.additionalDirectories, ["/x"]);
+  assert.doesNotMatch(r.out, /⚠|khoá /);
+  const p = JSON.parse(fs.readFileSync(settingsOf(root), "utf8")).permissions;
+  assert.deepEqual(p.additionalDirectories, ["/x"]);
+  assert.ok(!Object.hasOwn(p, "sandbox") && !Object.hasOwn(p, "blockWritesOutsideWorkingDirectories"));
 });
 
 test("AC1.7: --dry-run in cùng diff nhưng không ghi file", () => {
@@ -249,7 +343,7 @@ test("AC1.4: .claude là junction → stderr nêu symlink/junction, exit 1, file
   assert.equal(fs.readFileSync(path.join(ext, "settings.json"), "utf8"), "{}\n");
 });
 
-test("AC6.1: status chỉ đọc: in nguồn policy, số rule từng mảng, rule aip thiếu và khoá lệch; không ghi hay tạo file", () => {
+test("AC6.1: status chỉ đọc: in nguồn policy, số rule từng mảng, rule aip thiếu; policy mặc định không khai khoá native nên không báo lệch; không ghi hay tạo file", () => {
   const root = tmp();
   put(settingsOf(root), JSON.stringify({ permissions: { ask: ["WebFetch", "Bash(rm -rf tmp *)"], sandbox: { enabled: true } } }));
   const before = fs.statSync(settingsOf(root)).mtimeMs;
@@ -258,9 +352,9 @@ test("AC6.1: status chỉ đọc: in nguồn policy, số rule từng mảng, ru
   assert.equal(r.code, 0, r.err);
   assert.match(r.out, /core\/permissions\/policy\.json/);
   assert.match(r.out, /version 2/);
-  assert.match(r.out, /allow: 0\/11/);
+  assert.match(r.out, /allow: 0\/8/);
   assert.match(r.out, /thiếu: Bash\(ls \*\)/);
-  assert.match(r.out, /sandbox/);
+  assert.doesNotMatch(r.out, /sandbox/);
   assert.deepEqual(fs.readFileSync(settingsOf(root)), bytes);
   assert.equal(fs.statSync(settingsOf(root)).mtimeMs, before);
   const none = tmp();
@@ -308,14 +402,28 @@ test("review T4 F1: --dry-run chỉ hợp lệ với aip permissions; lệnh kh�
   assert.equal(fs.existsSync(gateOf(root)), false);
 });
 
-test("review T4 F2: status nêu rule aip thừa (sai mảng hoặc biến thể allowEnvFiles) mà sync sẽ gỡ", () => {
+test("review T4 F2: status nêu rule aip thừa (mảng lỏng hơn policy hoặc biến thể allowEnvFiles) mà sync sẽ gỡ", () => {
   const root = tmp();
   put(gateOf(root), JSON.stringify({ allowEnvFiles: true }));
-  put(settingsOf(root), JSON.stringify({ permissions: { deny: ["Read(.env)", "Read(mine.txt)"], ask: ["Bash(ls *)"] } }));
+  put(settingsOf(root), JSON.stringify({ permissions: { deny: ["Read(.env)", "Read(mine.txt)"], allow: ["Bash(git push *)"] } }));
   const r = cmd("status", root);
   assert.match(r.out, /deny: 0\/0 — thừa: Read\(\.env\)/);
-  assert.match(r.out, /ask: .*thừa: Bash\(ls \*\)/);
+  assert.match(r.out, /allow: .*thừa: Bash\(git push \*\)/);
   assert.doesNotMatch(r.out, /Read\(mine\.txt\)/);
+});
+
+test("AC1.1 + AC6.1: rule policy bị người dùng siết sang mảng chặt hơn không bị báo thừa; status không báo thiếu rule mà sync sẽ không thêm", () => {
+  const root = tmp();
+  const f = buildClaudePermissions(POLICY).permissions;
+  put(settingsOf(root), JSON.stringify({ permissions: { deny: [...f.deny, "Bash(git push *)", "Bash(cat *)"], ask: f.ask.filter((x) => x !== "Bash(git push *)"), allow: f.allow.filter((x) => x !== "Bash(cat *)") } }));
+  const r = cmd("status", root);
+  assert.equal(r.code, 0, r.err);
+  assert.doesNotMatch(r.out, /thiếu|thừa/);
+  assert.match(r.out, /ask: 6\/6 — đã ở mảng chặt hơn: Bash\(git push \*\)/);
+  assert.match(r.out, /allow: 7\/7 — đã ở mảng chặt hơn: Bash\(cat \*\)/);
+  const bytes = fs.readFileSync(settingsOf(root));
+  assert.match(cmd("sync", root).out, /không có thay đổi/);
+  assert.deepEqual(fs.readFileSync(settingsOf(root)), bytes);
 });
 
 test("review T4 F3/F4: bản rỗng có BOM ở confined vẫn được nhận là bản rỗng; status nói rõ bản rỗng", () => {
@@ -346,7 +454,7 @@ test("review T4 AC1.2: diff mỗi mảng có dòng tổng +thêm -xoá =giữ", 
   const root = tmp();
   put(settingsOf(root), V1);
   const r = cmd("sync", root);
-  assert.match(r.out, /^allow: \+11 -0 =0$/m);
+  assert.match(r.out, /^allow: \+8 -0 =0$/m);
   assert.match(r.out, /^deny: \+3 -0 =2$/m);
 });
 

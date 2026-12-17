@@ -20,16 +20,7 @@
     },
     "allow": {
       "action": "allow",
-      "rules": ["Bash(ls *)", "Bash(cat *)", "Bash(echo *)", "Bash(pwd *)", "Bash(head *)", "Bash(tail *)", "Bash(grep *)", "Bash(find *)", "Bash(wc *)", "Bash(git status *)", "Bash(git diff *)"]
+      "rules": ["Bash(ls *)", "Bash(cat *)", "Bash(pwd *)", "Bash(head *)", "Bash(tail *)", "Bash(grep *)", "Bash(wc *)", "Bash(git status *)"]
     }
-  },
-  "additionalDirectories": [],
-  "blockWritesOutsideWorkingDirectories": true,
-  "blockReadsOutsideWorkingDirectories": true,
-  "sandbox": {
-    "enabled": false,
-    "autoAllowBashIfSandboxed": false,
-    "filesystem": {},
-    "network": {}
   }
 }

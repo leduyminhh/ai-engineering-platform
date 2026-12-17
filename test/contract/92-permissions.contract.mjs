@@ -14,7 +14,8 @@ export default async function run({ ok }) {
     blockReadsOutsideWorkingDirectories: true,
     sandbox: { enabled: false, autoAllowBashIfSandboxed: false, filesystem: {}, network: {} },
   });
-  const ALLOW_RULES = ['Bash(ls *)', 'Bash(cat *)', 'Bash(echo *)', 'Bash(pwd *)', 'Bash(head *)', 'Bash(tail *)', 'Bash(grep *)', 'Bash(find *)', 'Bash(wc *)', 'Bash(git status *)', 'Bash(git diff *)'];
+  const ALLOW_RULES = ['Bash(ls *)', 'Bash(cat *)', 'Bash(pwd *)', 'Bash(head *)', 'Bash(tail *)', 'Bash(grep *)', 'Bash(wc *)', 'Bash(git status *)'];
+  const NATIVE_KEYS = ['additionalDirectories', 'blockWritesOutsideWorkingDirectories', 'blockReadsOutsideWorkingDirectories', 'sandbox'];
 
   // AC1.1: chính sách thật của repo
   {
@@ -26,10 +27,10 @@ export default async function run({ ok }) {
     ok(secrets.includes('Read(.env)'), 'AC1.1: secrets chặn .env ở mọi độ sâu (tên trần theo cú pháp gitignore)');
     ok(Object.entries(GROUPS).every(([n, a]) => policy.groups[n]?.action === a), 'AC1.1: đủ năm nhóm với action đúng');
     ok(policy.version === 2, 'AC2.4: policy.json version 2');
-    ok(JSON.stringify(policy.groups.allow?.rules) === JSON.stringify(ALLOW_RULES), 'AC2.1: nhóm allow đúng 11 lệnh đọc, theo thứ tự');
-    ok(policy.blockWritesOutsideWorkingDirectories === true && policy.blockReadsOutsideWorkingDirectories === true && Array.isArray(policy.additionalDirectories) && policy.additionalDirectories.length === 0, 'AC2.2: policy khai additionalDirectories rỗng và hai khoá block* true');
-    ok(policy.sandbox?.enabled === false && policy.sandbox?.autoAllowBashIfSandboxed === false, 'AC2.2: sandbox mặc định tắt');
+    ok(JSON.stringify(policy.groups.allow?.rules) === JSON.stringify(ALLOW_RULES), 'AC2.1: nhóm allow đúng 8 lệnh đọc, theo thứ tự (không echo, find, git diff)');
+    ok(NATIVE_KEYS.every((k) => !Object.hasOwn(policy, k)), 'AC2.2: policy mặc định không khai bốn khoá native (additionalDirectories, block*OutsideWorkingDirectories, sandbox)');
     ok(!['defaultMode', 'denyInsteadOfPrompting', 'disableBypassPermissionsMode'].some((k) => Object.hasOwn(policy, k)), 'AC2.2: policy không có defaultMode/denyInsteadOfPrompting/disableBypassPermissionsMode');
+    ok(Object.keys(buildClaudePermissions(policy).permissions).join() === 'deny,ask,allow', 'AC2.4: buildClaudePermissions(policy mặc định) chỉ có deny, ask, allow');
   }
 
   // AC1.1: isValidRule — một hành vi, nhiều đầu vào
@@ -58,6 +59,9 @@ export default async function run({ ok }) {
     ['allow chứa Bash(*)', mutate((p) => { p.groups.allow.rules = ['Bash(*)']; })],
     ['allow chứa Bash trần', mutate((p) => { p.groups.allow.rules = ['WebFetch']; })],
     ['allow chứa lệnh ngoài tập đọc', mutate((p) => { p.groups.allow.rules = ['Bash(rm *)']; })],
+    ['allow chứa echo (khớp tiền tố cả dạng ghi)', mutate((p) => { p.groups.allow.rules = ['Bash(echo *)']; })],
+    ['allow chứa find (find -delete)', mutate((p) => { p.groups.allow.rules = ['Bash(find *)']; })],
+    ['allow chứa git diff (--output)', mutate((p) => { p.groups.allow.rules = ['Bash(git diff *)']; })],
     ['additionalDirectories không phải mảng chuỗi', mutate((p) => { p.additionalDirectories = [1]; })],
     ['blockWritesOutsideWorkingDirectories không boolean', mutate((p) => { p.blockWritesOutsideWorkingDirectories = 'yes'; })],
     ['blockReadsOutsideWorkingDirectories không boolean', mutate((p) => { p.blockReadsOutsideWorkingDirectories = 1; })],
