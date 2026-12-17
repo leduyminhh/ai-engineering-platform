@@ -119,7 +119,7 @@ export default async function run({ ok, ctx }) {
   {
     const PE = ['core', 'skills', 'plan-execution'];
     const skill = read(...PE, 'SKILL.md');
-    const step1 = skill.slice(skill.indexOf('1. **Chuẩn bị.**'), skill.indexOf('2. **Vòng task**'));
+    const step1 = read(...PE, 'references', 'startup-details.md');
     const card = step1.indexOf('thẻ Kiểm thử');
     const run = step1.indexOf('Rồi hỏi thẻ Cách thực thi');
     ok(card >= 0 && run > card, 'AC1.4: SKILL.md bước 1: thẻ Kiểm thử hỏi trước thẻ Cách thực thi');
