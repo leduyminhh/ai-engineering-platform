@@ -105,8 +105,8 @@ export default async function run({ ok, ctx }) {
       'P4e AC1.3: Grep glob bí mật trong repo full hiệu lực → cho qua');
     ok(real({ tool_name: 'Grep', tool_input: { glob: '.env*', path: slash(plainRepo) }, cwd: fullRepo })?.decision === 'deny',
       'P4e AC1.3: Grep glob bí mật trong repo không full → deny');
-    ok(files.decide({ tool_name: 'Grep', tool_input: { glob: '.env*' }, cwd: '.', permission_mode: 'bypassPermissions' }, { scopes: {}, config: { mode: 'full' } }) === null
-      && files.decide({ tool_name: 'Grep', tool_input: { glob: '.env*' }, cwd: '.', permission_mode: 'default' }, { scopes: {}, config: { mode: 'full' } })?.decision === 'deny',
+    ok(files.decide({ tool_name: 'Grep', tool_input: { glob: '.env*' }, cwd: plainRepo, permission_mode: 'bypassPermissions' }, { scopes: {}, repoRoot: plainRepo, allowEnv: () => false, config: { mode: 'full' } }) === null
+      && files.decide({ tool_name: 'Grep', tool_input: { glob: '.env*' }, cwd: plainRepo, permission_mode: 'default' }, { scopes: {}, repoRoot: plainRepo, allowEnv: () => false, config: { mode: 'full' } })?.decision === 'deny',
       'P4e AC1.3: Grep glob bí mật phụ thuộc full hiệu lực');
 
     const wt = path.join(tmp, 'wt');

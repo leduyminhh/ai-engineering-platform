@@ -42,15 +42,9 @@ jobs:
       - run: npm run build
       # CLI Claude Code không phải dependency của repo; cài tại chỗ để chạy đúng validator chính thức ở chế độ CI (--strict).
       - name: Install Claude Code CLI
-        id: cli
-        continue-on-error: true
         run: npm i -g @anthropic-ai/claude-code@2.1.308 && claude --version
       - name: claude plugin validate --strict
-        if: steps.cli.outcome == 'success'
         shell: bash
         run: |
           claude plugin validate --strict build/claude
           for p in build/claude/plugins/*/; do claude plugin validate --strict "$p"; done
-      - name: CLI unavailable
-        if: steps.cli.outcome != 'success'
-        run: echo "::warning::Không cài được Claude Code CLI trên runner — bỏ qua plugin validate --strict (đã chạy local)."
