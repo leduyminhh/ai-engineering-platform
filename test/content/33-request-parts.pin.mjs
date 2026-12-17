@@ -538,7 +538,7 @@ export default async function run({ ok, ctx }) {
     ok(flat(rd('plugins', 'engineering', 'skills', 'engineering-plan-writing', 'SKILL.md')).includes('check-partition.mjs'),
       'AC2.4: engineering-plan-writing nêu chạy check-partition.mjs sau check-request.mjs');
 
-    const atSkill = flat(rd('core', 'skills', 'artifact-templates', 'SKILL.md'));
+    const atSkill = flat(rd('core', 'skills', 'artifact-templates', 'SKILL.md') + rd('core', 'skills', 'artifact-templates', 'references', 'template-index.md'));
     ok(['W19', 'W20', 'W21', 'P3', 'P4'].every((c) => atSkill.includes(c)) && !/task cùng nhóm \*\*Song song:\*\*/.test(atSkill),
       'AC2.4: artifact-templates SKILL mô tả W19–W21, P3, P4 và P1/P2 cấp part, không còn "task cùng nhóm **Song song:**"');
     ok(rd('plugins', 'engineering', 'skills', 'engineering-spec-writing', 'SKILL.md').includes('## Bảng part'),

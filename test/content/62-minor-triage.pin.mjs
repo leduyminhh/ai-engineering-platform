@@ -35,7 +35,7 @@ export default async function run({ ok, ctx }) {
   const missing = scopeFiles.filter((p) => count(read(...p), 'W1–W31') === 0).map((p) => p.join('/'));
   ok(missing.length === 0, `AC3.2: mọi file phạm vi ghi "W1–W31" (thiếu: ${missing.join(', ') || 'không'})`);
   ok(read('core', 'skills', 'artifact-templates', 'references', 'docs-conventions.md').includes('W29')
-    && read('core', 'skills', 'artifact-templates', 'SKILL.md').includes('W29'),
+    && read('core', 'skills', 'artifact-templates', 'references', 'template-index.md').includes('W29'),
     'AC3.2: docs-conventions.md và artifact-templates/SKILL.md mô tả W29');
 
   {
