@@ -46,8 +46,18 @@ template for each mode. The detailed hook rules (H1–H6, path resolution) live 
 | `handoffPath` | string | any | auto-discovered | A `.md` file inside the session cwd to use as the handoff. Paths outside cwd or non-`.md` files are ignored. |
 | `handoffMaxAgeHours` | number | any | `24` | Maximum age of the handoff and ledger that get loaded. |
 | `statusStaleMinutes` | number | any | `30` | Minutes of silence before `aip status` marks a part as silent too long. |
+| `handoffAuto` | boolean | any | on | `false` stops the `Stop` and `PostToolUse` hooks from writing a draft `handoff.md` when the context passes `handoffAutoTokens`; they then only suggest `aip handoff`. |
+| `handoffAutoTokens` | number | any | `250000` | Context size, in tokens, that triggers the draft. An integer of at least `50000`; any other value means the default. |
+| `agentModelGuard` | string | any | `"once"` | `"once"`: deny an `Agent`/`Task` call without `model` once per session and `subagent_type`. `"deny"`: deny every time. `"off"`: no guard. Any other value means `"once"`. It never asks. |
+| `agentModelTypes` | array | any | `[]` | `subagent_type` values the guard covers in addition to a missing one and `general-purpose`, for example `["Explore"]`. Non-string items are ignored. |
 
 MCP server names are `<server>` or `plugin:<plugin>:<server>`, matched case-sensitively.
+
+## Handoff draft and Agent model guard
+
+**Handoff draft.** When the last assistant turn in the transcript (the last 512 KiB are read) shows a context of at least `handoffAutoTokens`, the hooks write `.aip/runs/<request>/handoff.md` once per session. The draft is built from the newest open ledger and from git only: it never contains transcript text, and it is at most 3,000 characters. An open ledger is one without `Plan: complete` or `Part: complete` that was modified within `handoffMaxAgeHours`. Nothing is written when there is none or when `.aip/` does not exist (the hook never creates it); the hook then only suggests `aip handoff`. A `handoff.md` younger than `handoffMaxAgeHours` is never overwritten, and the hook stays silent in that case. The `Stop` hook checks at the end of a turn; the `PostToolUse` hook checks at most once every 30 seconds per session, because a long autonomous run never reaches `Stop`. Neither hook blocks or stops the model. The default of 250,000 comes from a simulation on 13 local sessions in the request's `design.md` [Inference: a cost model with assumed cache-write prices, not a measured saving]. Turn it off with `{"handoffAuto": false}`; change the size with `{"handoffAutoTokens": 300000}`. `aip handoff [--request <slug>] [--print] [--force]` writes the same draft on demand.
+
+**Agent model guard.** A subagent started without `model` inherits the session model, often the most expensive one. The `PreToolUse` hook for `Agent` and `Task` denies such a call once per session and `subagent_type` (a missing `subagent_type` counts as `general-purpose`), with a reason that tells the model to repeat the call at once with `model` and not to ask the user. The repeat without `model` passes, which is the way out when the tool reports an error for `model`. Agents from plugins (for example `backend:backend-fixer`) are not covered by default; add other types in `agentModelTypes`. `open` mode in effect turns the guard off. Set `{"agentModelGuard": "off"}` to remove it.
 
 ## Bash `&&` warning
 

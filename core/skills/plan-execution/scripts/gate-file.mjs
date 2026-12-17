@@ -31,6 +31,12 @@ export const GATE_KEYS = Object.freeze({
   statusStaleMinutes: { type: 'number', trust: 'any' },
   // File đã commit chỉ tắt được một cảnh báo không chặn, không nới quyền nào.
   bashChainWarn: { type: 'boolean', trust: 'any' },
+  // Hook chỉ ghi nháp handoff.md vào .aip/ (git bỏ qua) và nhắc; tắt hoặc đổi ngưỡng không nới quyền nào.
+  handoffAuto: { type: 'boolean', trust: 'any' },
+  handoffAutoTokens: { type: 'number', trust: 'any' },
+  // Guard chỉ từ chối một lời gọi Agent thiếu model (không bao giờ ask); file đã commit chỉ bật hoặc tắt nó, không nới quyền nào.
+  agentModelGuard: { type: 'string', trust: 'any' },
+  agentModelTypes: { type: 'array', trust: 'any' },
 });
 
 const gateFileOf = (root) => path.join(root, '.claude', 'aip-gate.json');

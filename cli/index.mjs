@@ -33,6 +33,7 @@ import { parseSince, loadSessionUsage, buildUsageReport } from './lib/transcript
 import { formatUsageReport } from './lib/usage-report.mjs';
 import { renderStatusline, parseThresholds } from './lib/statusline.mjs';
 import { runStatus, countBlocked, mainRoot } from './lib/status.mjs';
+import { runHandoff } from './lib/handoff.mjs';
 
 const CLI_DIR = path.dirname(fileURLToPath(import.meta.url));
 
@@ -291,6 +292,9 @@ LỆNH
                             "nghi đã merge" khi nhánh feature/<slug> đã nằm trong HEAD
                             --review [--json|--html]: tổng quan bốn tab (cần bạn xử lý, đang dở, thay đổi spec 30 ngày, đã xong), thêm tab "Lỗi của aip" khi có evolution/clusters.md, chỉ đọc;
                             --html ghi .aip/review.html; không đi cùng <request>, --part, --watch
+  handoff                   ghi bản nháp bàn giao phiên (.aip/runs/<request>/handoff.md) từ ledger và git của request dở ghi gần nhất,
+                            không có nội dung hội thoại; hook cũng tự ghi khi context chạm ngưỡng (khoá handoffAuto)
+                            --request <slug>: chọn request; --print: chỉ in ra stdout; --force: ghi đè handoff.md đã có
   mode <guarded|confined|open|status>  chế độ quyền của project (chỉ project, không nhận -g; tên cũ ask = guarded, full = confined vẫn nhận):
                             guarded: ${MODE_DEFS.guarded}
                             confined: ${MODE_DEFS.confined}
@@ -446,6 +450,10 @@ async function main() {
     }
     case 'status': {
       process.exitCode = runStatus(args);
+      return;
+    }
+    case 'handoff': {
+      process.exitCode = runHandoff(args);
       return;
     }
     case 'pack': {

@@ -29,8 +29,8 @@ export function renderStatusline(input, { nowMs = Date.now(), soft = DEFAULT_SOF
   if (pct === null) parts.push('ctx --');
   else {
     const p = Math.round(pct);
-    if (p >= hard) parts.push(paint(31, `ctx ${p}% ‼ bàn giao ngay`));
-    else if (p >= soft) parts.push(paint(33, `ctx ${p}% ⚠ bàn giao sau gói`));
+    if (p >= hard) parts.push(paint(31, `ctx ${p}% ‼ bàn giao ngay · aip handoff`));
+    else if (p >= soft) parts.push(paint(33, `ctx ${p}% ⚠ bàn giao sau gói · aip handoff`));
     else parts.push(`ctx ${p}%`);
   }
 

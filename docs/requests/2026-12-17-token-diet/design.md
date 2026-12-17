@@ -191,6 +191,9 @@ Pin đọc các file sẽ đổi. Đổi pin nào phải ghi thêm dòng vào b�
 | `test/contract/50-workflows.contract.mjs`, `test/content/*.pin.mjs` ghim thân workflow (`WF_ANCHORS`, 8 trường) và chuỗi ở `plan-execution`, `task-loop.md` | câu chữ trong `SKILL.md`/`task-loop.md` | 03 | Liệt kê ở task đầu part 03 bằng `grep -rn 'task-loop' test`; chỉ đổi đường dẫn pin khi đoạn chuyển file |
 | `test/contract/90-hooks.contract.mjs`, `93-hooks-worktree.contract.mjs` | danh sách hook, `hooks.json`, đọc `aip-gate.json` từ worktree | 01 | Thêm `guard-agent.mjs`, `handoff-*.mjs` vào danh sách |
 | `test/contract/98-gate-file.contract.mjs` | bảng khoá `GATE_KEYS` và quy tắc trust | 01 | Thêm ba khoá mới ghi trong bảng này trước |
+| `test/contract/98-gate-file.contract.mjs` (dòng `keys.length === 20`, danh sách `ANY`) | số khoá `GATE_KEYS` và tập khoá `any` | 01 | Task 2: 22 khoá (thêm `handoffAuto`, `handoffAutoTokens`); Task 6: 24 khoá (thêm `agentModelGuard`, `agentModelTypes`). Dòng trên ghi "ba khoá" nhưng part 01 thêm bốn |
+| `core/skills/plan-execution/scripts/gate-file.mjs` (ca AC5.1 của `98-gate-file`) | bản chép giống hệt byte của `core/hooks/scripts/gate-file.mjs` | 01 | Chép lại nguyên văn sau mỗi lần sửa `GATE_KEYS` (Task 2, Task 6) |
+| `package.json` (chuỗi `npm test`), `test/args.test.mjs` | danh sách test của `npm test`, ca `parse()` | 01 | Task 4: thêm `node test/handoff.test.mjs` vào chuỗi; thêm ca ba cờ `--request`, `--print`, `--force` |
 | `test/statusline.test.mjs` | chuỗi nhắc bàn giao | 01 | Thêm `aip handoff` vào câu ở ngưỡng mềm/cứng |
 | `test/transcript-usage.test.mjs`, `test/contract/…usage…` | `totals.costUsd`, thứ tự cột bảng | 04 | `costUsd` giữ nghĩa; thêm trường mới, bảng thêm dòng |
 | `test/contract/37-model-facts.contract.mjs` | bảng tầng ở template == bảng ở `model-routing.md` (tập tầng, model) | 05 | Không đổi; sửa cả hai bảng cùng lúc |
