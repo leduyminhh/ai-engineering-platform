@@ -1,6 +1,6 @@
 # Thiết kế: giảm token cho chính aip
 - Ngày: 2026-12-17
-- Trạng thái: in-progress — nhánh claude/token-diet-dfaa95
+- Trạng thái: merged 2c17e168
 - Requirement: [requirement.md](requirement.md)
 
 ## Vấn đề và lý do
