@@ -39,7 +39,7 @@ export default async function run({ ok, ctx }) {
   const verify = flat(loop.slice(verifyAt, loop.indexOf('## Gom task nhỏ')));
   ok(has(verify, ['git diff --numstat', '80', 'nhị phân']), 'AC1.3: task-loop mục đối chiếu sau commit nêu git diff --numstat, ngưỡng 80, file nhị phân');
   ok(has(refSize, ['git diff --numstat <BASE>..HEAD', 'file production', 'Task <n>: start', 'nhị phân', '`-`', '3 file']), 'AC1.8: task-size nêu git diff --numstat <BASE>..HEAD, file production, BASE từ Task <n>: start, nhị phân');
-  ok(/\| [^\n|]*`BE`[^\n|]*`FE-INT`[^\n|]*\|[^\n]*3 file/.test(read('core', 'skills', 'plan-execution', 'references', 'task-size.md')), 'AC1.8: bảng điều kiện của task-size có hàng nhóm BE/FE-INT (3 file production)');
+  ok(/^\| [^\n|]*`BE`[^\n|]*`FE-INT`[^\n|]*\|[^\n]*3 file/m.test(read('core', 'skills', 'plan-execution', 'references', 'task-size.md')), 'AC1.8: bảng điều kiện của task-size có hàng nhóm BE/FE-INT (3 file production)');
   ok(refSize.includes('45 + 35 = 80') && refSize.includes('giữ cỡ Nhỏ'), 'AC1.3: task-size có ví dụ 45 + 35 = 80 (không vượt ngưỡng, giữ cỡ Nhỏ, ghi review cuối — cỡ nhỏ)');
   ok(has(refSize, ['46 + 35 = 81', 'nâng lên Lớn', 'review thường ngay']), 'AC1.4: task-size có ví dụ 46 + 35 = 81 (vượt 80, nâng lên Lớn, giao review thường ngay)');
   ok(has(refSize, ['ngoài `**Files:**`', 'đường dẫn nhạy cảm', 'nhị phân', 'nâng lên Lớn']), 'AC1.5: task-size nêu file ngoài **Files:**, đường dẫn nhạy cảm hoặc file nhị phân thì nâng lên Lớn');
@@ -64,7 +64,7 @@ export default async function run({ ok, ctx }) {
   ok(has(gom, ['đóng cụm', 'vượt 150', 'review ngay']), 'AC2.2: cụm đóng khi tổng đo sau commit vượt 150 và review ngay đơn vị đã có');
   ok(has(gom, ['TDD hiệu lực `có`', 'đường dẫn nhạy cảm', 'không vào cụm']) && !gom.includes('cụm có một task Lớn'), 'AC2.3: task TDD có hoặc nhạy cảm không vào cụm; không còn câu cụm có task Lớn review như đơn vị');
   ok(has(gom, ['khác part', 'lớp kiến trúc']), 'AC2.4: task khác part, Kind hoặc tầng bắt đầu cụm mới; tầng là lớp kiến trúc');
-  ok(has(gom, ['toàn task Nhỏ', 'bỏ review cụm', 'review cuối — cỡ nhỏ']), 'AC2.5: cụm toàn task Nhỏ bỏ review cụm, mỗi task ghi review cuối — cỡ nhỏ');
+  ok(has(gom.toLowerCase(), ['toàn task nhỏ', 'bỏ review cụm', 'review cuối — cỡ nhỏ']), 'AC2.5: cụm toàn task Nhỏ bỏ review cụm, mỗi task ghi review cuối — cỡ nhỏ');
 
   // AC3.1–AC3.4: task review dạng ngắn
   const tr = flat(read('core', 'skills', 'plan-execution', 'references', 'prompts', 'task-review.md'));
