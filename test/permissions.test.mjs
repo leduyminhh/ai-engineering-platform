@@ -475,3 +475,20 @@ test("audit F4: diff không in nguyên ký tự điều khiển của rule ngư�
   assert.doesNotMatch(r.out, /[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/);
   assert.match(r.out, /Bash\(echo \\x1b\]52;c;eA==\\x07 \*\)/);
 });
+
+test("AC1.1: policy khai cùng một rule ở hai nhóm thì lấy mảng chặt nhất làm mức policy, sync không thêm rule vào mảng lỏng hơn", () => {
+  const policy = {
+    version: 2,
+    groups: {
+      secrets: { action: "deny", rules: ["Read(.env)"] },
+      git_push: { action: "ask", rules: ["Bash(git push *)"] },
+      network: { action: "ask", rules: ["Bash(git push *)"] },
+      production_deploy: { action: "ask", rules: ["Bash(kubectl apply *)"] },
+      allow: { action: "allow", rules: ["Bash(ls *)"] },
+    },
+  };
+  const r = syncSettings("{}", policy, {});
+  const out = JSON.parse(r.text).permissions;
+  assert.equal(out.ask.filter((x) => x === "Bash(git push *)").length, 1);
+  assert.deepEqual(syncSettings(r.text, policy, {}).diff.ask.added, []);
+});

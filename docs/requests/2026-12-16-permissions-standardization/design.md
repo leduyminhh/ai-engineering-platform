@@ -271,3 +271,11 @@ Tất cả gộp follow-up; hai lỗi của review cuối và audit (nhận di�
 - phần mới của AIP_MODE_TEXT (nhánh catch decideOpen) không có test và có thể là mã chết (F2); thiếu test ghép lệnh ;, bash -c, $(...) và negative aip permissions diff (F5); OPEN_CHEAP thêm permissions làm lệnh chứa chữ này đi qua parse ở open (F3 nit); câu CONFIG_DENY_TEXT chỉ nêu aip mode (F4 nit) — task 6 — gộp follow-up
 - status chưa nhận diện file v1 còn aip mode confined thì có — docs đã mô tả, chưa đồng bộ code (F4); tag AC8.2–AC8.4 chỉ là truy vết, test AC7.1 chỉ kiểm R1–R31 liên tiếp (F6, F7); xung đột merge với aip-sync ở core/.manifest.json, lock, README, hai spec (F8); thiếu [Unverified] cho schema sandbox (F9); aip permissions status --dry-run được chấp nhận và bỏ qua (F10) — task 7 — gộp follow-up
 - comment permissions.mjs:12 và thông báo checkPolicy :55 còn nói 'chỉ lệnh đọc cụ thể' (overclaim trong code, nên đổi cùng quyết định về find/echo/git diff); README nói '11 specific commands' còn aip-gate nói 'chỉ đọc hoặc in ra' — task 7 — gộp follow-up
+
+## Thay đổi sau G3 (2026-12-17)
+
+Người dùng chọn sửa thêm ở cổng G3 và chốt ba điểm; các phần trên của file này là bản trước G3. Chữ AC mới ở `requirement.md` (commit `17499e31`), code ở Task 8 (`49f0ab80`).
+
+- Nhóm `allow` còn 8 lệnh (`ls`, `cat`, `pwd`, `head`, `tail`, `grep`, `wc`, `git status`); bỏ `echo`, `find`, `git diff` vì khớp theo tiền tố nên khớp cả dạng ghi. Các chỗ trên nói 11 rule (bảng hiện trạng, JSON mẫu mục Thiết kế) đọc theo số này.
+- `sync` theo thứ tự chặt `deny` > `ask` > `allow`: rule của policy nằm ở mảng chặt hơn mảng policy khai là rule người dùng siết chặt, giữ nguyên và không thêm vào mảng policy; chỉ gỡ khi mảng hiện tại lỏng hơn mảng policy khai. Thay quy tắc "gỡ rule nằm sai mảng" ở mục 3.
+- Policy mặc định không khai bốn khoá native (`additionalDirectories`, `blockWritesOutsideWorkingDirectories`, `blockReadsOutsideWorkingDirectories`, `sandbox`) vì chưa kiểm với Claude Code thật; `checkPolicy`, `buildClaudePermissions`, `syncSettings` vẫn nhận khi một policy khai chúng. Mục JSON mẫu và các câu về khoá native ở trên đọc là tuỳ chọn.

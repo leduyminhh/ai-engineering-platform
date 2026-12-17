@@ -44,7 +44,7 @@
 - UTF-8 **không BOM**, LF. Ghi JSON bằng `JSON.stringify(x, null, 2) + '\n'`.
 - Mọi đường dẫn ghi `.claude/settings.json` đi qua `assertNotLinked` + `writeText` của `cli/lib/mode.mjs`.
 - `policy.json` `version` phải là **2**; `checkPolicy` từ chối version khác, nhóm lạ, `allow` rỗng.
-- Nhóm `allow` chỉ gồm đúng 11 rule: `Bash(ls *)`, `Bash(cat *)`, `Bash(echo *)`, `Bash(pwd *)`, `Bash(head *)`, `Bash(tail *)`, `Bash(grep *)`, `Bash(find *)`, `Bash(wc *)`, `Bash(git status *)`, `Bash(git diff *)`. Không `"Bash"` trần, không `Bash(*)`, không lệnh khác.
+- Nhóm `allow` chỉ gồm đúng 8 rule (đổi từ 11 ở G3, Task 8): `Bash(ls *)`, `Bash(cat *)`, `Bash(pwd *)`, `Bash(head *)`, `Bash(tail *)`, `Bash(grep *)`, `Bash(wc *)`, `Bash(git status *)`. Không `"Bash"` trần, không `Bash(*)`, không lệnh khác.
 - Tập khoá cấp gốc của policy: `additionalDirectories`, `blockWritesOutsideWorkingDirectories`, `blockReadsOutsideWorkingDirectories`, `sandbox`. **Không** có `defaultMode`, `denyInsteadOfPrompting`, `disableBypassPermissionsMode`.
 - `EMPTY_PERMISSIONS` giữ nguyên nội dung `{"permissions":{"deny":[],"ask":[]}}` + `\n`.
 - `permissions.mjs` **không** import `mode.mjs` (tránh import vòng); `mode.mjs` import `permissions.mjs`.
@@ -82,7 +82,7 @@
 
 - [ ] **Step 1:** Sửa `test/contract/92-permissions.contract.mjs` trước: `GROUPS` thêm `allow: 'allow'`; `good()` dùng `version: 2` kèm 4 khoá cấp gốc; `ruleCases` đổi `['WebFetch(domain:x)', false]` thành `true` và thêm ca `WebFetch(domain:*.example.com)`, `WebFetch(domain:)` (false); thêm ca policy sai: `version: 1`, `allow` rỗng, `allow` chứa `Bash(*)`, `allow` chứa `Bash(rm *)`, `additionalDirectories` không phải mảng chuỗi, `blockWritesOutsideWorkingDirectories` không phải boolean, `sandbox.enabled` không phải boolean, khoá cấp gốc lạ.
 - [ ] **Step 2:** Chạy `node test/validate.mjs --only 92-permissions` — mong đợi **đỏ** ở các ca mới.
-- [ ] **Step 3:** Sửa `core/permissions/policy.json` lên `version: 2`, thêm nhóm `allow` đúng 11 rule ở Global Constraints và 4 khoá cấp gốc (`additionalDirectories: []`, `blockWritesOutsideWorkingDirectories: true`, `blockReadsOutsideWorkingDirectories: true`, `sandbox: { enabled: false, autoAllowBashIfSandboxed: false, filesystem: {}, network: {} }`).
+- [ ] **Step 3:** Sửa `core/permissions/policy.json` lên `version: 2`, thêm nhóm `allow` ở Global Constraints (Task 8 đổi còn 8 rule) và 4 khoá cấp gốc (Task 8 gỡ chúng khỏi policy mặc định; ban đầu: `additionalDirectories: []`, `blockWritesOutsideWorkingDirectories: true`, `blockReadsOutsideWorkingDirectories: true`, `sandbox: { enabled: false, autoAllowBashIfSandboxed: false, filesystem: {}, network: {} }`).
 - [ ] **Step 4:** Sửa `cli/lib/permissions.mjs`: `POLICY_VERSION = 2`; `REQUIRED_GROUPS` thành bảng `{ action, required }` gồm 5 nhóm; thêm mẫu `/^WebFetch\(domain:[^()\x00-\x1f\x7f]+\)$/`; `checkPolicy` kiểm version, đủ 5 nhóm, action đúng, `allow` không rỗng và mỗi rule thuộc tập 11 tiền tố lệnh đọc, kiểm kiểu 4 khoá cấp gốc, từ chối khoá cấp gốc lạ; `buildClaudePermissions` dựng `deny`/`ask`/`allow` + khoá native có điều kiện, không bao giờ xuất `defaultMode`.
 - [ ] **Step 5:** Cập nhật `test/init.test.mjs` cho schema mới (các pin đọc `permissions` phải chấp nhận 3 mảng + khoá native).
 - [ ] **Step 6:** Chạy `node test/validate.mjs --only 92-permissions` — mong đợi **xanh**. Rồi `node test/init.test.mjs` — xanh.

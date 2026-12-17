@@ -19,13 +19,13 @@
 
 1. **A. Policy v2 + `aip permissions sync` + nhận diện theo tập hợp (đã chọn).** Giữ rule và khoá người dùng, in diff trước khi ghi, `--dry-run`, `status` chỉ đọc. Không port `defaultMode`, `denyInsteadOfPrompting`, `disableBypassPermissionsMode`.
    - Ưu: cập nhật được project cũ, không ghi đè.
-   - Nhược: `sync` dời rule người dùng trùng cú pháp rule policy sang mảng của policy (kể cả từ `deny` sang `ask` hoặc `allow`); `allow` gồm `find`, `echo`, `git diff` khớp tiền tố nên cả dạng ghi cũng khớp [Unverified].
+   - Nhược: `allow` khớp theo tiền tố [Unverified] nên chỉ giữ 8 lệnh chỉ đọc; `sync` giữ nguyên rule của người dùng ở mảng chặt hơn nhưng vẫn dời rule nằm ở mảng lỏng hơn.
 2. **B. Chỉ thêm rule vào `init --full` khi file có.** Loại: dễ ghi đè phần người dùng đã sửa.
 3. **C. Giữ nguyên, chỉ ghi chú trong docs.** Loại: project cũ không nhận rule mới.
 
 ## Quyết định
 
-Chọn A. Các điểm còn mở cho người chốt Status: giữ `find`, `echo`, `git diff` trong `allow` hay bỏ; `sync` có được hạ rule người dùng đã siết hay chỉ gỡ khi mảng hiện tại lỏng hơn; bốn khoá native (`additionalDirectories`, `blockWritesOutsideWorkingDirectories`, `blockReadsOutsideWorkingDirectories`, `sandbox`) nằm trong `permissions` [Unverified] cần thử với Claude Code thật.
+Chọn A, với ba điểm người dùng chốt ở cổng G3 (2026-12-17): `allow` còn 8 lệnh (bỏ `find`, `echo`, `git diff`); `sync` theo thứ tự chặt `deny` > `ask` > `allow`, chỉ gỡ rule khi mảng hiện tại lỏng hơn mảng policy; bốn khoá native (`additionalDirectories`, `blockWritesOutsideWorkingDirectories`, `blockReadsOutsideWorkingDirectories`, `sandbox`) không nằm trong policy mặc định vì chưa kiểm với Claude Code thật, code vẫn nhận khi một policy khai. Status do người dùng chốt.
 
 ## Hệ quả
 
