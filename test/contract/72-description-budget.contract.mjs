@@ -1,6 +1,6 @@
 // Contract 72: canh tổng độ dài `description` của skill/workflow xuất bản (request token-diet, AC2.3).
 // Cùng tập id với loadRoutingDocs() của scripts/routing-score.mjs nhưng đo mô tả đầy đủ, gồm phần "Không dùng khi".
-export const MAX_DESCRIPTION_TOTAL = 21967; // trần tạm = nền đo trước khi rút mô tả; hạ về 18500 ở Task 6
+export const MAX_DESCRIPTION_TOTAL = 18500; // AC2.3: nền 21.967 trước khi rút mô tả
 export const MAX_DESCRIPTION_EACH = 1024;
 
 const cp = (s) => [...s].length;
