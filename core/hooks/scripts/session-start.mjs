@@ -22,7 +22,7 @@ const DEFAULT_MAX_AGE_HOURS = 24;
 const HOUR_MS = 3600000;
 
 // Bản tóm tắt của skill using-aip, chép nhỏ vào hook vì hook không phụ thuộc bố cục thư mục của bản build; ≤ 1200 ký tự (test kiểm).
-const BOOTSTRAP = 'AIP — quy tắc nền của phiên này. Nếu có khả năng, dù nhỏ, một skill áp dụng cho việc đang làm thì gọi skill đó trước khi trả lời, '
+export const BOOTSTRAP ='AIP — quy tắc nền của phiên này. Nếu có khả năng, dù nhỏ, một skill áp dụng cho việc đang làm thì gọi skill đó trước khi trả lời, '
   + 'hỏi lại hay đọc code; skill `using-aip` nêu thứ tự ưu tiên và các dấu hiệu tự biện minh để bỏ qua skill. '
   + 'Yêu cầu của người dùng và quy tắc project (CLAUDE.md, AGENTS.md) ưu tiên hơn skill. '
   + 'Quy tắc project cũng thắng lời nhắc attribution của harness: không thêm dòng Co-Authored-By vào commit, PR, tag. '
