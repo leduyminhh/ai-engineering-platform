@@ -148,7 +148,7 @@ Gom ở task cuối của plan gốc: bump manifest mọi plugin có nội dung 
 | Part | Phụ thuộc | Song song | Trạng thái |
 |---|---|---|---|
 | 01-hooks | — | A | merged e30b7021 |
-| 02-static-text | — | A | đang làm |
+| 02-static-text | — | A | merged d29b5b27 |
 | 03-skill-bodies | 02-static-text | — | chưa làm |
 | 04-metrics | — | A | merged d30d101e |
 | 05-default-model | 01-hooks, 04-metrics | — | chưa làm |
