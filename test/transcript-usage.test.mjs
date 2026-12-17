@@ -307,7 +307,24 @@ try {
     const all = buildUsageReport(loadSessionUsage({ home: fh, cwd, sinceMs: null }), { sinceMs: null });
     ok(all.totals.firstTurn.sessions === 4 && all.totals.firstTurn.max === 300000, 'AC5.4: không lọc since thì phiên cũ được tính một lần');
     ok(eq(buildUsageReport([], { sinceMs: null }).totals.firstTurn, { sessions: 0, median: null, max: null }), 'AC5.4: không phiên nào thì firstTurn rỗng');
+
+    const lines = formatUsageReport(rf);
+    ok(lines.some((l) => l === 'Lượt đầu: median 200000 max 300000 (3 phiên)'), 'AC5.4: text có dòng Lượt đầu');
+    ok(!formatUsageReport(buildUsageReport([], { sinceMs: null })).some((l) => l.startsWith('Lượt đầu: median')), 'AC5.4: không có phiên thì không in median giả');
   } finally { fs.rmSync(fh, { recursive: true, force: true }); }
+
+  const first = formatUsageReport(rc)[0];
+  ok(first.includes('tiền Anthropic: $10.00') && first.includes('ngoài Anthropic') && first.includes('không rõ giá, không cộng vào tổng') && !first.includes('$15.00'),
+    'AC5.3: dòng đầu tách tiền Anthropic và ngoài Anthropic, không in tổng hai khoản');
+  ok(!formatUsageReport(rn)[0].includes('ngoài Anthropic'), 'AC5.3: không có model ngoài Anthropic thì dòng đầu không có khoản ngoài');
+
+  const many = buildSessionUsage('s1', [part(null, Array.from({ length: 12 }, (_, i) => turn(`m${i}`, `claude-model-${i}`, u(i + 1, 0, 0), i)))]);
+  const tl = formatUsageReport(buildUsageReport([many], { sinceMs: null }));
+  const at0 = tl.findIndex((l) => l.startsWith('Agent × model'));
+  const rows = tl.slice(at0 + 1).filter((l) => l.includes('claude-model-'));
+  ok(at0 >= 0 && rows.length === 10 && rows[0].includes('claude-model-11') && !rows.some((l) => l.includes('claude-model-0 ')),
+    'AC5.2: bảng Agent × model tối đa 10 dòng đầu theo token, một dòng một cặp');
+  ok(formatUsageReport(rx).some((l) => l.includes('reviewer') && l.includes('claude-sonnet-5')), 'AC5.2: dòng bảng nêu agent và model');
 }
 
 // ---- CLI: aip stats --usage (chạy tiến trình thật, HOME/USERPROFILE trỏ thư mục tạm) ----
