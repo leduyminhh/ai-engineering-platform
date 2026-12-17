@@ -125,9 +125,9 @@ Spec/design and plan approval stay human gates; these defaults only remove the p
 |---|---|---|---|
 | Mechanical subagent | docs, run-log/ledger updates, lint/format fixes, renames, mock data, running check scripts, summarizing test logs, conflict-free merges, broad repo search | `haiku` (call-time parameter) | `haiku` got it wrong once → `sonnet` |
 | Logic subagent | implement, write tests, fix, regular review, spec/plan, semantic conflicts | `sonnet` (frontmatter) | `sonnet` failed twice on the same task → `opus` |
-| Deep subagent | whole-phase review, pre-release security review, hard root-cause debugging, design | `sonnet`; `opus` via call-time parameter (effort `high`) for whole-phase review, pre-release security review, hard root-cause debugging | as above, or the user allows it |
+| Deep subagent | whole-phase review, pre-release security review, hard root-cause debugging, design | `sonnet`; `opus` via call-time parameter (effort `high`) except design | as above, or the user allows it |
 | Execution session (one phase/branch) | orchestrates the subagents of one work package | `sonnet`, chosen at session creation | design-heavy or hard-debug package → `opus` at creation |
-| Root orchestration session | hands work between sessions, batches questions for the user | `opus` | — |
+| Root orchestration session | hands work between sessions, batches questions for the user | `sonnet`, chosen at session creation | design, whole-phase review, security review, hard debug → new `opus` session |
 
 - Choose model and effort when creating a session or calling a subagent; never switch model on a session that already has context, hand off to a new session instead. Other tools: ignore model names, apply the session and messaging rules.
 - One session handles one work package; when it is done, or context passes ~40% (soft) / ~60% (hard) of the window ([Inference] team heuristics), write `handoff.md` and open a new session.

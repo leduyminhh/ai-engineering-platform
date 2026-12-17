@@ -14,9 +14,9 @@ Soft guidance (no hook). Facts are from the official docs: [prompt-caching](http
 |---|---|---|---|
 | Mechanical subagent | docs, run-log/ledger updates, lint/format fixes, renames, mock data, running check scripts, summarizing test logs, conflict-free merges, broad repo search | `haiku` (call-time parameter) | `haiku` got it wrong once → `sonnet` |
 | Logic subagent | implement, write tests, fix, regular review, spec/plan, semantic conflicts | `sonnet` (frontmatter) | `sonnet` failed twice on the same task → `opus` |
-| Deep subagent | whole-phase review, pre-release security review, hard root-cause debugging, design | `sonnet`; `opus` via call-time parameter (effort `high`) for whole-phase review, pre-release security review, hard root-cause debugging | as above, or the user allows it |
+| Deep subagent | whole-phase review, pre-release security review, hard root-cause debugging, design | `sonnet`; `opus` via call-time parameter (effort `high`) except design | as above, or the user allows it |
 | Execution session (one phase/branch) | orchestrates the subagents of one work package | `sonnet`, chosen at session creation | design-heavy or hard-debug package → `opus` at creation |
-| Root orchestration session | hands work between sessions, batches questions for the user | `opus` | — |
+| Root orchestration session | hands work between sessions, batches questions for the user | `sonnet`, chosen at session creation | design, whole-phase review, security review, hard debug → new `opus` session |
 
 Give `haiku` one Bash command per call: in the `project-rules-audit` report (aip repo, rule 8 already loaded), commands with `&&` were `haiku` 880/1277 (69%), `sonnet` 1739/3104 (56%) and `opus` 268/763 (35%). This is an observed count, not a conclusion about whether the model or the kind of task causes it.
 
