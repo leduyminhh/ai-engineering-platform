@@ -70,6 +70,7 @@ const addTurn = (acc, t) => {
   acc.turns++;
 };
 const tokensOf = (u) => u.input + u.cacheRead + u.cacheCreate + u.output;
+export const isAnthropicModel = (model) => typeof model === 'string' && model.startsWith('claude-');
 
 export function buildSessionUsage(sessionId, parts, opts = {}) {
   // Cùng message.id có thể nằm ở nhiều file (resume/fork); chuỗi của lần xuất hiện đầu được giữ.
@@ -89,6 +90,17 @@ export function buildSessionUsage(sessionId, parts, opts = {}) {
   });
 
   let turns = [...merged.values()];
+  // Lượt chính đầu tiên phải lấy trước bộ lọc --since: nếu không, phiên bắt đầu từ trước cửa sổ sẽ lấy nhầm
+  // lượt đầu của cửa sổ làm "lượt đầu của phiên". Phiên có lượt chung với phiên khác là bản sao fork/resume,
+  // lượt đầu thật nằm ở phiên gốc nên không tính.
+  let firstTurn = null;
+  if (!opts.sharedTurns) {
+    for (const t of turns) if (t.agent === null && t.ts !== null && (firstTurn === null || t.ts < firstTurn.ts)) firstTurn = t;
+    if (firstTurn !== null) {
+      const { input, cacheRead, cacheCreate } = firstTurn.usage;
+      firstTurn = typeof opts.sinceMs === 'number' && firstTurn.ts < opts.sinceMs ? null : { ctx: input + cacheRead + cacheCreate, ts: firstTurn.ts };
+    }
+  }
   if (typeof opts.sinceMs === 'number') turns = turns.filter((t) => t.ts !== null && t.ts >= opts.sinceMs);
   if (turns.length === 0) return null;
 
@@ -100,6 +112,7 @@ export function buildSessionUsage(sessionId, parts, opts = {}) {
   const byModel = {};
   const main = emptyUsage();
   const bySubagent = {};
+  const byAgentModel = {};
   const chains = new Map();
   const signals = { modelSwitches: { count: 0, tokens: 0 }, idleGaps: { count: 0, tokens: 0 }, cacheHeavy: { count: 0, tokens: 0 } };
   let firstTs = null;
@@ -110,6 +123,7 @@ export function buildSessionUsage(sessionId, parts, opts = {}) {
     addTurn(byModel[t.model], t);
     if (t.agent === null) addTurn(main, t);
     else addTurn((bySubagent[t.agent] ??= emptyUsage()), t);
+    addTurn((byAgentModel[`${t.agent}|${t.model}`] ??= { agent: t.agent, model: t.model, ...emptyUsage() }), t);
     if (t.ts !== null) {
       if (firstTs === null || t.ts < firstTs) firstTs = t.ts;
       if (lastTs === null || t.ts > lastTs) lastTs = t.ts;
@@ -128,12 +142,30 @@ export function buildSessionUsage(sessionId, parts, opts = {}) {
     if (cacheCreate * 2 > input + cacheRead + cacheCreate) { signals.cacheHeavy.count++; signals.cacheHeavy.tokens += cacheCreate; }
   }
 
+  // Tách theo tên model là quy ước [Inference]: giá cost-state gắn cho model proxy chưa kiểm.
+  let costAnthropicUsd = null;
+  let costOtherUsd = null;
+  const otherModels = new Set(Object.keys(byModel).filter((m) => !isAnthropicModel(m)));
+  if (best) {
+    costAnthropicUsd = 0;
+    costOtherUsd = 0;
+    for (const [m, v] of Object.entries(best.modelUsage)) {
+      if (isAnthropicModel(m)) costAnthropicUsd += v.costUSD;
+      else { costOtherUsd += v.costUSD; otherModels.add(m); }
+    }
+  }
+
   const total = tokensOf(main) + Object.values(bySubagent).reduce((a, u) => a + tokensOf(u), 0);
   const sub = total - tokensOf(main);
   return {
     sessionId,
     files: parts.map((p) => p.file),
     costUsd: best ? best.totalCostUSD : null,
+    costAnthropicUsd,
+    costOtherUsd,
+    otherModels: [...otherModels].sort(),
+    firstTurn,
+    byAgentModel,
     unknownModelCost: best ? best.hasUnknownModelCost : false,
     firstTs,
     lastTs,
@@ -244,12 +276,27 @@ export function buildUsageReport(sessions, { sinceMs, top = 5 }) {
   let subTokens = 0;
   const byModel = new Map();
   const bySubagent = new Map();
+  const byAgentModel = new Map();
+  const otherModels = new Set();
+  const firstCtx = [];
+  let costAnthropicUsd = null;
+  let costOtherUsd = null;
   const signals = { modelSwitches: { count: 0, tokens: 0 }, idleGaps: { count: 0, tokens: 0 }, cacheHeavy: { count: 0, tokens: 0 } };
 
   for (const s of sessions) {
     if (s.costUsd !== null) costUsd = (costUsd ?? 0) + s.costUsd;
     else sessionsWithoutCost++;
     if (s.unknownModelCost) unknownModelCost = true;
+    if (typeof s.costAnthropicUsd === 'number') costAnthropicUsd = (costAnthropicUsd ?? 0) + s.costAnthropicUsd;
+    if (typeof s.costOtherUsd === 'number') costOtherUsd = (costOtherUsd ?? 0) + s.costOtherUsd;
+    for (const m of s.otherModels ?? []) otherModels.add(m);
+    if (s.firstTurn) firstCtx.push(s.firstTurn.ctx);
+    for (const x of Object.values(s.byAgentModel ?? {})) {
+      const key = `${x.agent}|${x.model}`;
+      const acc = byAgentModel.get(key) ?? { agent: x.agent, model: x.model, ...emptyUsage() };
+      addInto(acc, x);
+      byAgentModel.set(key, acc);
+    }
     for (const [model, u] of Object.entries(s.byModel)) {
       const acc = byModel.get(model) ?? { ...emptyUsage(), costUsd: null };
       addInto(acc, u);
@@ -275,10 +322,22 @@ export function buildUsageReport(sessions, { sinceMs, top = 5 }) {
     return d === 0 ? 0 : u.cacheRead / d;
   };
 
+  firstCtx.sort((a, b) => a - b);
+  const mid = firstCtx.length >> 1;
+  const firstTurn = firstCtx.length === 0
+    ? { sessions: 0, median: null, max: null }
+    : { sessions: firstCtx.length, median: firstCtx.length % 2 ? firstCtx[mid] : Math.round((firstCtx[mid - 1] + firstCtx[mid]) / 2), max: firstCtx[firstCtx.length - 1] };
+
   return {
     sinceMs,
     sessions: sessions.length,
-    totals: { ...totals, costUsd, sessionsWithoutCost, unknownModelCost, subagentShare: grand === 0 ? 0 : subTokens / grand },
+    totals: {
+      ...totals, costUsd, costAnthropicUsd, costOtherUsd, otherModels: [...otherModels].sort(),
+      sessionsWithoutCost, unknownModelCost, subagentShare: grand === 0 ? 0 : subTokens / grand, firstTurn,
+    },
+    byAgentModel: [...byAgentModel.values()]
+      .map((x) => ({ agent: x.agent, model: x.model, turns: x.turns, input: x.input, cacheRead: x.cacheRead, cacheCreate: x.cacheCreate, output: x.output }))
+      .sort((a, b) => tokensOf(b) - tokensOf(a) || String(a.agent).localeCompare(String(b.agent)) || a.model.localeCompare(b.model)),
     byModel: [...byModel.entries()]
       .map(([model, u]) => ({
         model, turns: u.turns, input: u.input, cacheRead: u.cacheRead, cacheCreate: u.cacheCreate,
