@@ -482,6 +482,19 @@ export default async function run({ ok, ctx }) {
       ok(fs.existsSync(path.join(claudeDir, 'plugins', 'core', 'hooks', 'scripts', 'gate-stop.mjs')), 'AC1.9: build claude ship gate-stop.mjs');
     }
   }
+  // token-diet part 01: PostToolUse gọi handoff-auto-post.mjs (AC1.12)
+  {
+    const hooks = JSON.parse(fs.readFileSync(path.join(ctx.CORE_DIR, 'hooks', 'hooks.json'), 'utf8')).hooks;
+    const entry = (hooks.PostToolUse || []).find((e) => e.matcher === '.*');
+    const expected = { type: 'command', command: 'node', args: ['${CLAUDE_PLUGIN_ROOT}/hooks/scripts/handoff-auto-post.mjs'], timeout: 10 };
+    ok(HOOK_EVENTS.includes('PostToolUse') && entry?.hooks?.length === 1 && JSON.stringify(entry.hooks[0]) === JSON.stringify(expected),
+      'AC1.12: hooks.json core đăng ký PostToolUse matcher .* gọi handoff-auto-post.mjs (timeout 10)');
+    if (fs.existsSync(claudeDir)) {
+      for (const f of ['handoff-auto-post.mjs', 'handoff-auto.mjs', 'handoff-draft.mjs']) {
+        ok(fs.existsSync(path.join(claudeDir, 'plugins', 'core', 'hooks', 'scripts', f)), `AC1.12: build claude ship ${f}`);
+      }
+    }
+  }
   // evol-remind: nhắc thiếu evol.jsonl sau Plan: complete / Part: complete (AC3.1–AC3.4); AC3.6 kiểm ở contract của check-request.
   {
     const { pathToFileURL, execFileSync, CORE_DIR } = ctx;

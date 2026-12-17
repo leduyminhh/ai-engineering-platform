@@ -147,4 +147,147 @@ export default async function run({ ok, ctx }) {
     handoffAuto(stopInput(), a.deps);
     ok(a.calls.readTail.length === 1 && a.calls.readTail[0][1] <= 524288 && a.calls.readTail[0][1] > 0, `AC1.7: readTail gọi một lần với ≤ 524288 byte (${JSON.stringify(a.calls.readTail.map((c) => c[1]))})`);
   }
+
+  // AC1.12: entry PostToolUse chặn tần suất 30 giây bằng đồng hồ tiêm
+  const postMod = await import(pathToFileURL(path.join(CORE_DIR, 'hooks', 'scripts', 'handoff-auto-post.mjs')).href);
+  {
+    const { handoffPost, POST_THROTTLE_MS } = postMod;
+    ok(POST_THROTTLE_MS === 30000, 'AC1.12: chặn tần suất 30 giây');
+    const mkPost = ({ boom = false } = {}) => {
+      let t = 0;
+      const touched = new Map();
+      const runs = [];
+      const deps = {
+        now: () => t,
+        tmpdir: () => 'T',
+        mtime: (f) => (touched.has(f) ? touched.get(f) : null),
+        touch: (f, at) => { touched.set(f, at); },
+        run: (i) => { runs.push(i); if (boom) throw new Error('boom run'); return { systemMessage: 'x' }; },
+      };
+      return { deps, runs, at: (ms) => { t = ms; } };
+    };
+    const post = (o = {}) => ({ hook_event_name: 'PostToolUse', session_id: 'sid-p', transcript_path: 'tr', cwd: '.', ...o });
+    const p = mkPost();
+    ok(handoffPost(post(), p.deps)?.systemMessage === 'x' && p.runs.length === 1, 'AC1.12: lần 1 chạy handoffAuto (đọc transcript)');
+    p.at(10000);
+    ok(handoffPost(post(), p.deps) === null && p.runs.length === 1, 'AC1.12: lần 2 trong 30 giây không chạy, không in');
+    p.at(29999);
+    ok(handoffPost(post(), p.deps) === null && p.runs.length === 1, 'AC1.12: 29,999 giây vẫn bị chặn');
+    p.at(31000);
+    ok(handoffPost(post(), p.deps)?.systemMessage === 'x' && p.runs.length === 2, 'AC1.12: lần 3 sau 30 giây chạy lại');
+    p.at(31500);
+    ok(handoffPost(post({ session_id: 'sid-q' }), p.deps) !== null && p.runs.length === 3, 'AC1.12: phiên khác có dấu tần suất riêng');
+    ok(handoffPost(post({ hook_event_name: 'Stop' }), mkPost().deps) === null && handoffPost(post({ session_id: undefined }), mkPost().deps) === null, 'AC1.12: sai event hoặc thiếu session_id → null');
+    const bad = mkPost({ boom: true });
+    let threw = false;
+    let res;
+    try { res = handoffPost(post(), bad.deps); } catch { threw = true; }
+    ok(!threw && res === null, 'AC1.12: handoffAuto lỗi → không in, không ném');
+    ok(handoffPost(post(), {}) === null, 'AC1.12: deps rỗng → null');
+  }
+
+  // Tiến trình thật trên cây git tạm sạch: Stop (AC1.1, AC1.6), SessionStart nạp bản nháp (AC1.10), PostToolUse (AC1.12), thông điệp ghép (Review Focus)
+  {
+    const { fs, os, execFileSync } = ctx;
+    const scripts = path.join(CORE_DIR, 'hooks', 'scripts');
+    const git = (cwd, ...a) => execFileSync('git', ['-c', 'commit.gpgsign=false', ...a], { cwd, stdio: ['ignore', 'pipe', 'pipe'] });
+    const env = { ...process.env };
+    delete env.AIP_STOP_GATE;
+    const cleanups = [];
+    const mkProj = (ledgers) => {
+      const proj = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'aip-ha-')));
+      cleanups.push(proj);
+      git(proj, 'init', '-q');
+      git(proj, 'config', 'user.name', 'aip-test');
+      git(proj, 'config', 'user.email', 'aip-test@example.com');
+      fs.writeFileSync(path.join(proj, 'README.md'), 'x\n');
+      git(proj, 'add', 'README.md');
+      git(proj, 'commit', '-q', '-m', 'init');
+      fs.mkdirSync(path.join(proj, '.aip'), { recursive: true });
+      // .aip/ có .gitignore chứa * (như workspace.mjs tạo): bản nháp không làm bẩn cây làm việc.
+      fs.writeFileSync(path.join(proj, '.aip', '.gitignore'), '*\n');
+      for (const [rel, text] of Object.entries(ledgers)) {
+        const f = path.join(proj, '.aip', 'runs', rel, 'progress.md');
+        fs.mkdirSync(path.dirname(f), { recursive: true });
+        fs.writeFileSync(f, text);
+      }
+      return proj;
+    };
+    const mkTranscript = (n) => {
+      const dir = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'aip-ha-tr-')));
+      cleanups.push(dir);
+      const f = path.join(dir, 'tr.jsonl');
+      fs.writeFileSync(f, `${JSON.stringify({ type: 'user', message: { role: 'user', content: 'chào' } })}\n${transcript(n)}`);
+      return f;
+    };
+    const sids = [];
+    const sidOf = () => { const s = 'hacontract-' + Math.random().toString(36).slice(2); sids.push(s); return s; };
+    const exec = (script, input) => execFileSync(process.execPath, [path.join(scripts, script)], { input: JSON.stringify(input), encoding: 'utf8', env, stdio: ['pipe', 'pipe', 'ignore'] });
+    const REQ2 = '2026-12-17-proc';
+    const OPEN = 'Task 1: complete (c)\nTask 2: start (base abc)\nRuling: giữ nguyên — nếu sai: đổi\n';
+    try {
+      // Stop
+      const proj = mkProj({ [`${REQ2}/root`]: OPEN });
+      const tr = mkTranscript(300000);
+      const sid = sidOf();
+      const t0 = Date.now();
+      const out = exec('gate-stop.mjs', { hook_event_name: 'Stop', stop_hook_active: false, cwd: proj, session_id: sid, transcript_path: tr });
+      const ms = Date.now() - t0;
+      let parsed = null;
+      try { parsed = JSON.parse(out); } catch { /* ok báo lỗi bên dưới */ }
+      const handoff = path.join(proj, '.aip', 'runs', REQ2, 'handoff.md');
+      ok(fs.existsSync(handoff), 'AC1.1: tiến trình thật gate-stop ghi .aip/runs/<request>/handoff.md');
+      ok(parsed?.systemMessage?.includes('handoff.md') && !('decision' in parsed), 'AC1.1: stdout JSON có systemMessage, không decision');
+      ok(git(proj, 'status', '--porcelain').toString().trim() === '', 'AC1.6: git status --porcelain rỗng sau khi hook chạy');
+      ok(ms < 5000, `AC1.1: gate-stop thật xong dưới 5000 ms (${ms} ms)`);
+      const draft = fs.existsSync(handoff) ? fs.readFileSync(handoff, 'utf8') : '';
+      ok(draft.includes('Task 2') && draft.length <= 3000 && !draft.includes('chào'), 'AC1.8: bản nháp từ ledger, ≤ 3000 ký tự, không có chữ của transcript');
+      ok(exec('gate-stop.mjs', { hook_event_name: 'Stop', stop_hook_active: false, cwd: proj, session_id: sid, transcript_path: tr }) === '', 'AC1.3: lần Stop thứ hai cùng phiên → stdout rỗng');
+
+      // AC1.10: SessionStart nạp bản nháp
+      const ss = JSON.parse(exec('session-start.mjs', { hook_event_name: 'SessionStart', source: 'startup', cwd: proj, session_id: sidOf() }));
+      const ctxText = ss?.hookSpecificOutput?.additionalContext ?? '';
+      ok(ctxText.includes('Bàn giao phiên') && ctxText.includes('Task 2'), 'AC1.10: session-start (startup) nạp bản nháp handoff.md vào additionalContext');
+
+      // Lỗi: transcript không tồn tại → thoát 0, stdout rỗng, không ghi
+      const proj2 = mkProj({ [`${REQ2}/root`]: OPEN });
+      ok(exec('gate-stop.mjs', { hook_event_name: 'Stop', stop_hook_active: false, cwd: proj2, session_id: sidOf(), transcript_path: path.join(proj2, 'khong-co.jsonl') }) === ''
+        && !fs.existsSync(path.join(proj2, '.aip', 'runs', REQ2, 'handoff.md')), 'AC1.6: transcript không tồn tại → stdout rỗng, không ghi');
+
+      // Thông điệp ghép: handoff + evol-remind cùng một systemMessage
+      const proj3 = mkProj({ '2026-12-18-open/root': OPEN, '2026-12-17-finished/root': 'Task 1: complete (c)\nPlan: complete\n' });
+      const both = JSON.parse(exec('gate-stop.mjs', { hook_event_name: 'Stop', stop_hook_active: false, cwd: proj3, session_id: sidOf(), transcript_path: mkTranscript(300000) }));
+      const msg = both?.systemMessage ?? '';
+      ok(msg.includes('handoff.md') && msg.includes('evol.jsonl') && msg.indexOf('handoff.md') < msg.indexOf('evol.jsonl') && !('decision' in both), 'AC1.1: cả hai nguồn → một systemMessage ghép, handoff trước evol-remind');
+
+      // PostToolUse thật: lần một ghi + in, lần hai trong 30 giây im lặng
+      const proj4 = mkProj({ [`${REQ2}/root`]: OPEN });
+      const tr4 = mkTranscript(300000);
+      const sid4 = sidOf();
+      const postIn = { hook_event_name: 'PostToolUse', tool_name: 'Bash', cwd: proj4, session_id: sid4, transcript_path: tr4 };
+      const p1 = exec('handoff-auto-post.mjs', postIn);
+      ok(JSON.parse(p1 || '{}').systemMessage?.includes('handoff.md') && fs.existsSync(path.join(proj4, '.aip', 'runs', REQ2, 'handoff.md')), 'AC1.12: PostToolUse thật ghi bản nháp và in systemMessage');
+      ok(exec('handoff-auto-post.mjs', postIn) === '' && git(proj4, 'status', '--porcelain').toString().trim() === '', 'AC1.12: lần hai im lặng, cây làm việc sạch');
+      ok(exec('handoff-auto-post.mjs', { ...postIn, session_id: sidOf(), transcript_path: path.join(proj4, 'khong-co.jsonl') }) === '', 'AC1.12: lỗi đọc transcript → stdout rỗng, thoát 0');
+
+      // Đo chi phí tiến trình PostToolUse (Task 3 Step 3): AIP_MEASURE_HANDOFF=1 in trung vị ms; phiên mới mỗi lần để mọi lần đều đọc transcript.
+      if (process.env.AIP_MEASURE_HANDOFF === '1') {
+        const dir = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'aip-ha-big-')));
+        cleanups.push(dir);
+        const big = path.join(dir, 'big.jsonl');
+        const row = JSON.stringify({ type: 'user', message: { role: 'user', content: 'x'.repeat(1000) } });
+        fs.writeFileSync(big, `${Array(5200).fill(row).join('\n')}\n${transcript(100000)}`);
+        const median = (a) => [...a].sort((x, y) => x - y)[Math.floor(a.length / 2)];
+        const runs = (mk) => { const out = []; for (let i = 0; i < 20; i++) { const s = performance.now(); exec('handoff-auto-post.mjs', mk(i)); out.push(performance.now() - s); } return out; };
+        const read = runs(() => ({ hook_event_name: 'PostToolUse', cwd: proj4, session_id: sidOf(), transcript_path: big }));
+        const sidT = sidOf();
+        exec('handoff-auto-post.mjs', { hook_event_name: 'PostToolUse', cwd: proj4, session_id: sidT, transcript_path: big });
+        const throttled = runs(() => ({ hook_event_name: 'PostToolUse', cwd: proj4, session_id: sidT, transcript_path: big }));
+        console.log(`[đo] transcript ${(fs.statSync(big).size / 1048576).toFixed(1)} MB; PostToolUse trung vị: đọc transcript ${median(read).toFixed(0)} ms, bị chặn tần suất ${median(throttled).toFixed(0)} ms (20 lần mỗi loại)`);
+      }
+    } finally {
+      for (const s of sids) for (const p of ['aip-handoff-', 'aip-handoff-post-', 'aip-evol-remind-']) fs.rmSync(path.join(os.tmpdir(), p + s), { force: true });
+      for (const d of cleanups) fs.rmSync(d, { recursive: true, force: true });
+    }
+  }
 }
