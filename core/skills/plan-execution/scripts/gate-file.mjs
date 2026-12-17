@@ -37,6 +37,8 @@ export const GATE_KEYS = Object.freeze({
   // Guard chỉ từ chối một lời gọi Agent thiếu model (không bao giờ ask); file đã commit chỉ bật hoặc tắt nó, không nới quyền nào.
   agentModelGuard: { type: 'string', trust: 'any' },
   agentModelTypes: { type: 'array', trust: 'any' },
+  // Chỉ tắt một dòng nhắc ở SessionStart, không nới quyền nào.
+  modelHint: { type: 'boolean', trust: 'any' },
 });
 
 const gateFileOf = (root) => path.join(root, '.claude', 'aip-gate.json');

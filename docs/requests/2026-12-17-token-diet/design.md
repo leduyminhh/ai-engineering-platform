@@ -201,6 +201,7 @@ Pin đọc các file sẽ đổi. Đổi pin nào phải ghi thêm dòng vào b�
 | `package.json` (chuỗi `npm test`), `test/args.test.mjs` | danh sách test của `npm test`, ca `parse()` | 01 | Task 4: thêm `node test/handoff.test.mjs` vào chuỗi; thêm ca ba cờ `--request`, `--print`, `--force` |
 | `test/statusline.test.mjs` | chuỗi nhắc bàn giao | 01 | Thêm `aip handoff` vào câu ở ngưỡng mềm/cứng |
 | `test/transcript-usage.test.mjs`, `test/contract/…usage…` | `totals.costUsd`, thứ tự cột bảng | 04 | `costUsd` giữ nghĩa; thêm trường mới, bảng thêm dòng |
+| `test/contract/98-gate-file.contract.mjs` (dòng `keys.length === 24`, danh sách `ANY`, câu "14 khoá any") | số khoá `GATE_KEYS` và tập khoá `any` | 05 | Task 1: 25 khoá, 15 khoá `any` (thêm `modelHint`, boolean, `any`); bản chép `plan-execution/scripts/gate-file.mjs` chép lại nguyên văn |
 | `test/contract/37-model-facts.contract.mjs` | bảng tầng ở template == bảng ở `model-routing.md` (tập tầng, model) | 05 | Không đổi; sửa cả hai bảng cùng lúc |
 | `test/content/20-model-session-routing.pin.mjs`, `21-long-session-context.pin.mjs` | token `haiku`/`sonnet`/`opus`/`new session`, `handoff.md`, `foreground`, `[Inference]` trong mục | 05 | Không đổi; hàng mới giữ các token đó |
 | `test/contract/30-templates.contract.mjs` (trần 11.500 ký tự/165 dòng, tổ hợp 13.500/200), `48-ask-execution-mode`, `33-request-parts`, `29`, `31`, `99-hook-popup` (template == `AGENTS.md`, chuỗi cố định) | baseline và template | 05 | Không đổi trần; cắt chữ bù; `AGENTS.md` sao từ template |

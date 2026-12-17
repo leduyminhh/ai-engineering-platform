@@ -265,6 +265,14 @@ function baselineLine(cwd, d) {
   } catch { return null; }
 }
 
+const MODEL_HINT = 'aip: phiên này chạy Opus. Dùng Sonnet cho điều phối và thực thi; đổi model chỉ ở phiên mới (đổi giữa phiên làm mất cache). Tắt dòng này: modelHint false trong aip-gate.json.';
+
+// [Unverified] payload SessionStart có trường `model` hay không chưa được quan sát thật: thiếu hoặc không phải chuỗi thì im lặng.
+export function modelHintLine(input, cfg) {
+  if (input?.source !== 'startup' || cfg?.modelHint === false) return '';
+  return typeof input.model === 'string' && /opus/i.test(input.model) ? MODEL_HINT : '';
+}
+
 export function decide(input, deps = {}) {
   try {
     const d = { readFile: (p) => readFileSync(p, 'utf8'), existsSync, statSync, readdirSync, realpath: realpathSync.native, now: Date.now, listTracked: listTrackedHandoffs, loadConfig: readGateConfig, loadGate: resolveGate, gateTracked, gitRoots: (dir) => { const g = resolveGate(dir); return g && { top: g.top, main: g.main }; },
@@ -295,11 +303,14 @@ export function decide(input, deps = {}) {
     // Cùng nhóm bootstrapInject: tắt bootstrap thì không nhắc; đứng trước BOOTSTRAP và trừ vào ngân sách như modeNote.
     const baseNote = boot ? baselineLine(cwd, d) : null;
     if (baseNote) parts.push(baseNote);
+    // Cùng nhóm bootstrapInject; đứng sau baseNote, trước BOOTSTRAP và trừ vào ngân sách như hai dòng trên.
+    const hintNote = boot ? modelHintLine(input, cfg) : '';
+    if (hintNote) parts.push(hintNote);
     if (boot) parts.push(BOOTSTRAP);
     if (cfg?.handoffInject !== false) {
       try {
         const h = usableHandoff(cwd, cfg, d);
-        const room = MAX_TOTAL - (ledger ? ledger.length + 2 : 0) - (boot ? BOOTSTRAP.length + 2 : 0) - (modeNote ? modeNote.length + 2 : 0) - (baseNote ? baseNote.length + 2 : 0);
+        const room = MAX_TOTAL - (ledger ? ledger.length + 2 : 0) - (boot ? BOOTSTRAP.length + 2 : 0) - (modeNote ? modeNote.length + 2 : 0) - (baseNote ? baseNote.length + 2 : 0) - (hintNote ? hintNote.length + 2 : 0);
         if (h) parts.push(`Handoff của phiên trước (${show(cwd, h.file)}):\n${DATA_NOTE}\n${h.text}`.slice(0, room));
       } catch { /* handoff hỏng không được chặn ledger */ }
     }
