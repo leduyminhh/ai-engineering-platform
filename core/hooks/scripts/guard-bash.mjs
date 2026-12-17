@@ -1094,10 +1094,22 @@ function isModeChange(t) {
   return false;
 }
 
+// `aip permissions sync` ghi .claude/settings.json nên xếp cùng nhóm với đổi mode; `status`, `--help` hay thiếu subcommand cho qua. Cùng cách đi tuyến tính và cùng shortcut như isModeChange.
+function isPermissionsSync(t) {
+  let bin = false;
+  let sub = false;
+  for (const x of t) {
+    if (!bin) bin = AIP_BIN.test(x) || AIP_CLI.test(x);
+    else if (!sub) sub = x === 'permissions';
+    else if (x.replace(/^['"]|['"]$/g, '').toLowerCase() === 'sync') return true;
+  }
+  return false;
+}
+
 // Bộ nhận diện ghi file cấu hình quyền dùng chung cho guarded/confined (ask hoặc deny) và open (deny).
 function guardConfigHit(segs, naiveAll, cmd, msys) {
   const all = [...segs, ...naiveAll];
-  return all.some((t) => writesGuardConfig(t, msys)) || pipedIndirectConfigWrite(all) || opaqueConfigWrite(all, cmd) || substitutedConfigWrite(all, cmd) || all.some(isModeChange);
+  return all.some((t) => writesGuardConfig(t, msys)) || pipedIndirectConfigWrite(all) || opaqueConfigWrite(all, cmd) || substitutedConfigWrite(all, cmd) || all.some(isModeChange) || all.some(isPermissionsSync);
 }
 
 function writesGuardConfig(t, msys = true) {
@@ -1139,8 +1151,8 @@ const FULL_NO_BYPASS_TEXT = 'Lệnh đẩy code, gọi mạng hoặc deploy; pro
 const CONFIG_DENY_TEXT = 'Ghi vào file cấu hình quyền (`.claude/aip-gate.json`, `settings.json`) hoặc đổi mode bằng `aip mode` bị chặn với agent. Mở: người dùng tự chạy `aip mode` hoặc tự sửa file.';
 
 // open không hỏi, không rào: chỉ còn chặn ghi file cấu hình quyền và aip mode (K1, K12, K13). Kiểm rẻ chuỗi trước để lệnh thường không tốn parse.
-const OPEN_CHEAP = /aip-gate|settings(?:\.[\w-]+)?\.json|\bmode\b/i;
-const AIP_MODE_TEXT = /\b(?:aip|ai-engineering-platform|index\.mjs)\b[^\n;&|]{0,200}\bmode\b/i;
+const OPEN_CHEAP = /aip-gate|settings(?:\.[\w-]+)?\.json|\bmode\b|\bpermissions\b/i;
+const AIP_MODE_TEXT = /\b(?:aip|ai-engineering-platform|index\.mjs)\b[^\n;&|]{0,200}(?:\bmode\b|\bpermissions\b[^\n;&|]{0,200}\bsync\b)/i;
 function decideOpen(cmd, msys) {
   // Bỏ nháy trước khi kiểm: shell ghép `aip-"gate".json` thành tên thật nên kiểm trên chuỗi thô sẽ để lọt.
   if (!OPEN_CHEAP.test(cmd.replace(/["']/g, ''))) return null;
