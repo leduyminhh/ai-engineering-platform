@@ -1,6 +1,6 @@
 ---
 name: data-db-migration
-description: "Quản lý schema DB backend (Spring Boot + PostgreSQL; Python/Alembic chỉ hướng dẫn): ADOPT so Flyway/Liquibase để người dùng chọn; CHANGE viết expand/contract, verify DB test, không chạy production. Dùng khi người dùng muốn \"migrate db\", \"flyway\", \"bỏ ddl-auto\", \"đổi schema\", \"thêm cột\". Không dùng khi project đã chạy data-init (nhánh OLTP) → data-oltp-implement; làm cả tính năng dùng schema mới → workflow-feature."
+description: "Quản lý schema DB backend (Spring Boot + PostgreSQL; Python/Alembic chỉ hướng dẫn): ADOPT so Flyway/Liquibase để người dùng chọn; CHANGE viết expand/contract, verify DB test, không chạy production. Dùng khi người dùng muốn \"migrate db\", \"flyway\", \"bỏ ddl-auto\", \"đổi schema\", \"thêm cột\". Không dùng khi đã chạy data-init → data-oltp-implement."
 order: 5
 title: "Data DB Migration — Áp công cụ migration & viết thay đổi schema an toàn (recipe on-demand)"
 runsIn: execute

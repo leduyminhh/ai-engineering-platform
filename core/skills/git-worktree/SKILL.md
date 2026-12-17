@@ -1,6 +1,6 @@
 ---
 name: git-worktree
-description: "Tạo và dọn git worktree theo quy ước Parallel agents: kiểm trước, tên nhánh, đường dẫn, merge về nhánh tích hợp, dọn an toàn trên Windows. Dùng khi người dùng muốn \"tạo worktree\", \"chạy song song nhiều part\", \"cô lập nhánh đang làm\", \"dọn worktree\". Không dùng khi chỉ commit hoặc merge trên một cây làm việc → git-workflow."
+description: "Tạo và dọn git worktree theo quy ước Parallel agents: kiểm trước, tên nhánh, đường dẫn, merge về nhánh tích hợp, dọn an toàn trên Windows. Dùng khi người dùng muốn \"tạo worktree\", \"chạy song song nhiều part\", \"cô lập nhánh đang làm\", \"dọn worktree\". Không dùng khi chỉ commit/merge → git-workflow."
 order: 7
 title: "Git Worktree — tạo, merge, dọn worktree theo quy ước Parallel agents (dùng chung)"
 runsIn: execute

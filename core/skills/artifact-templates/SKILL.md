@@ -1,6 +1,6 @@
 ---
 name: artifact-templates
-description: "Cấp template chuẩn cho artifact của bộ, kèm validator và nguồn tham chiếu của từng loại; mục lục nằm trong skill này. Dùng khi người dùng muốn \"lấy template artifact\", \"mẫu workflow chuẩn\", \"tạo khung từ template\", \"chuẩn hóa cấu trúc artifact\". Không dùng khi cần soạn nội dung spec yêu cầu → engineering-spec-writing; ghi quyết định kiến trúc → engineering-adr."
+description: "Cấp template chuẩn cho artifact của bộ, kèm validator và nguồn tham chiếu của từng loại; mục lục nằm trong skill này. Dùng khi người dùng muốn \"lấy template artifact\", \"mẫu workflow chuẩn\", \"tạo khung từ template\", \"chuẩn hóa cấu trúc artifact\". Không dùng khi cần soạn spec → engineering-spec-writing."
 order: 4
 title: "Artifact Templates — template chuẩn cho các loại artifact (dùng chung)"
 runsIn: plan

@@ -1,11 +1,9 @@
 {
   "git-workflow": [
-    "engineering-release-notes",
     "git-release"
   ],
   "git-release": [
-    "git-workflow",
-    "ops-deploy-release"
+    "git-workflow"
   ],
   "backend-init": [
     "backend-migrate-architecture",
@@ -52,8 +50,7 @@
     "data-oltp-implement"
   ],
   "data-db-migration": [
-    "data-oltp-implement",
-    "workflow-feature"
+    "data-oltp-implement"
   ],
   "engineering-quality-gate": [
     "backend-code-review",
@@ -122,7 +119,6 @@
     "workflow-performance"
   ],
   "ops-deploy-release": [
-    "engineering-release-notes",
     "git-release"
   ],
   "ops-incident-troubleshooting": [

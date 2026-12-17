@@ -1,7 +1,6 @@
 {
   "workflow-orchestrator": [
-    "workflow-bugfix",
-    "workflow-feature"
+    "workflow-bugfix"
   ],
   "workflow-feature": [
     "workflow-bugfix"
