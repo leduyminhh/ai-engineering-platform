@@ -263,6 +263,40 @@
 - [ ] **Step 5:** Chạy `node test/permissions.test.mjs`, `node test/mode.test.mjs`, `node test/init.test.mjs`, `node test/validate.mjs --only 92-permissions --only 23-agent-permissions --only permission-modes --only living-spec`, `node test/validate.mjs --build --only versions`.
 - [ ] **Step 6:** Commit task.
 
+### Task 9: Nhận diện chặt, AC1.4 theo chữ, hook bắt dấu escape
+
+**Kind:** TOOLING
+**TDD:** có
+**Ước lượng:** 45 phút
+**Phủ AC:** AC1.4, AC5.5, AC7.4
+**Files:**
+- Modify: `cli/lib/permissions.mjs`
+- Modify: `cli/lib/mode.mjs`
+- Modify: `cli/lib/permissions-cli.mjs`
+- Modify: `core/hooks/scripts/guard-bash.mjs`
+- Modify: `docs/aip-gate.md`
+- Modify: `docs/aip-gate_VI.md`
+- Modify: `README.md`
+- Modify: `README_VI.md`
+- Modify: `docs/specs/hooks-gates/spec.md`
+- Modify: `docs/specs/cli-wizard/spec.md`
+- Modify: `core/.manifest.json`
+- Modify: `plugins/_versions.lock.json`
+- Test: `test/permissions.test.mjs`
+- Test: `test/mode.test.mjs`
+- Test: `test/contract/94-permission-modes.contract.mjs`
+
+**Interfaces:**
+- Consumes: `isAipGenerated`, `syncSettings`, `assertNotLinked`, `isPermissionsSync`, `isModeChange` (Task 1–6)
+- Produces: `isLegacyGenerated(text, allowEnvFiles)` trong `cli/lib/permissions.mjs`
+
+- [ ] **Step 1:** Test đỏ trước: AC5.5 (file thiếu một rule ở ask giữ nguyên byte ở confined/open; file dạng v1 cũ vẫn được thay bằng bản rỗng); AC1.4 (`sync`, `sync --dry-run` và sync khi file đã khớp, với `.claude` hoặc `settings.json` là link: exit 1, stderr nêu symlink/junction); AC7.4 (`aip permissions s\\ync`, `aip p\\ermissions sync`, `aip mode op\\en` bị hỏi/chặn như dạng thường; `status` vẫn qua).
+- [ ] **Step 2:** Sửa code: bỏ `recognitionText`/`recognizeText` đi qua `syncSettings`; thêm `isLegacyGenerated` so tập hợp với dạng v1; `applyMode` dùng `isAipGenerated || isLegacyGenerated`; `sync` gọi `assertNotLinked([file])` ngay sau khi đọc gate (trước nhánh dry-run); `guard-bash` bỏ `\\` trong token khi so `permissions`, `sync` và tên mode.
+- [ ] **Step 3:** Sửa tài liệu cho khớp (docs/aip-gate*.md, README*.md, hooks-gates R8/R31, cli-wizard R4); đối chiếu với code.
+- [ ] **Step 4:** Bump `core/.manifest.json` (patch, vì đổi `guard-bash`), `npm run build`, `node cli/lib/versions.mjs --lock`.
+- [ ] **Step 5:** Chạy test hẹp (permissions, mode, init, 94-permission-modes, 90-hooks, 99-permission-modes-standard, versions).
+- [ ] **Step 6:** Commit task.
+
 ## Kết quả tự soát
 
 `check-request.mjs` báo 12 cảnh báo, đều là nhiễu đã biết khi lập plan (script ghi rõ ở dòng 426:skip W7 khi file test chưa tồn tại):
