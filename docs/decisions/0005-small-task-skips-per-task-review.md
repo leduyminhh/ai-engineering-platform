@@ -67,3 +67,13 @@ Xem lại khi số nền cho thấy task cỡ Nhỏ vẫn sinh finding nặng �
 `DOCS` chuyển sang cỡ task Nhỏ khi đủ bốn điều kiện: (1) `Kind` là `FE-UI`, `TOOLING` hoặc `DOCS`; (2) TDD hiệu lực `không`; (3) không quá 5 file production; (4) `**Files:**` không chạm đường dẫn nhạy cảm và task không đổi contract API hay schema. Task `DOCS` chạm đường dẫn nhạy cảm hoặc có TDD hiệu lực `có` vẫn review từng task theo sàn.
 
 Theo quyết định người dùng ngày 2026-12-15. Trạng thái giữ `Accepted`; mục "Kết quả quyết định" ở trên là bản gốc 2026-11-11, giữ nguyên làm lịch sử.
+
+## Cập nhật 2026-12-17
+
+Theo quyết định người dùng ngày 2026-12-17, cỡ Nhỏ theo diff nới cho task `BE` và `FE-INT` có TDD hiệu lực `không`: không quá 3 file production, tổng dòng thêm cộng xoá của file production không quá 80 (đo sau commit bằng `git diff --numstat`), `**Files:**` không có đường dẫn nhạy cảm và task không đổi contract API hay schema. Cụm task liền kề cùng part, cùng `Kind`, cùng tầng, TDD `không` và không thuộc sàn được gom thành một đơn vị, tổng không quá 150 dòng, với một review ở cuối cụm. Task review sạch trả dạng ngắn tối đa 4.000 ký tự. Trần 5 file của cỡ Nhỏ cũ (`FE-UI`, `TOOLING`, `DOCS`) giữ nguyên.
+
+`DB`, `CT`, `E2E`, task có TDD hiệu lực `có` và task chạm đường dẫn nhạy cảm vẫn là cỡ Lớn, review từng task.
+
+Ngưỡng 80 và 150 chỉ dựa trên mẫu 12 task của một run thật ở project khác [Unverified]; chưa kiểm trên run khác. Hệ quả: lỗi logic ở task `BE` hoặc `FE-INT` nhỏ chỉ bị bắt ở review cuối. Giảm bằng ngưỡng 3 file và 80 dòng, cùng đối chiếu sau commit (nấc thứ hai: vượt ngưỡng thì nâng lên Lớn). Xem lại khi số đo của một run mới cho thấy task Nhỏ theo diff vẫn sinh finding nặng ở review cuối.
+
+Trạng thái giữ `Accepted`; mục "Kết quả quyết định" ở trên là bản gốc 2026-11-11, giữ nguyên làm lịch sử.
