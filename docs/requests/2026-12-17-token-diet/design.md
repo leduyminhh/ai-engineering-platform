@@ -237,3 +237,25 @@ Pin đọc các file sẽ đổi. Đổi pin nào phải ghi thêm dòng vào b�
 - **Đo trước/sau trên token thật** chỉ làm được cho hạng mục 5 (`firstTurn`) và ở các phiên mới sau khi merge; con số token ở hạng mục 2–3 là suy từ ký tự [Inference].
 - **Ngưỡng 250K dựa trên mô phỏng 13 phiên** (giới hạn ở mục "Nghiên cứu ngưỡng handoff"); nếu sau khi dùng thấy handoff quá dày hoặc quá thưa thì đổi `handoffAutoTokens`, không đổi code.
 - Câu hỏi mở: không còn; chờ người dùng duyệt G1.
+
+## Ruling khi chạy (chép từ ledger)
+
+- Cách chạy: subagent theo part, mỗi part một worktree riêng; part 01, 04, 02, 05, 03, 06 gộp `--no-ff` vào nhánh tích hợp (`ledger.mjs --rulings` liệt kê đủ).
+- Bump version và `versions --lock` hoãn tới part 06 (một lần cho cả request); vòng sửa sau review cuối bump thêm core 1.51.1. Chạy lại: `node test/validate.mjs --build`.
+- Master đi trước `83aaa061` sang `de2fac12` (permissions-standardization): gộp master vào nhánh tích hợp (merge `e0a88816`) trước part 06; xung đột `CLAUDE.md` và `package.json` giải theo bản token-diet cộng `permissions.test`. Số R của spec đổi thành hooks-gates R32/R33.
+- Part 02 không rút `backend-llm-integration`, `engineering-api-research` (D6 ghim nguyên văn) và chỉ rút đuôi `backend-migrate-architecture` (AC11.4); 22 mô tả khác rút thêm phần routable theo thử từng cụm, chỉ nhận khi điểm routing và danh sách miss không đổi; tổng Σ description 18.430 (trần 18.500).
+- Part 05 phải rút thêm ô Deep subagent và dòng Details của baseline để baseline ≤ 11.456 theo khoá floor; AGENTS.md vẫn byte-giống template.
+- Part 03 không tạo `step-details.md` cho 5 workflow (reference theo bước đã đủ), chỉ thêm cho brainstorming; 17 pin đọc qua `test/task-loop-text.mjs`.
+- Đo PostToolUse (Ruling part 01): ≈ 83–85 ms khi bị chặn tần suất, 177–223 ms khi đọc transcript; giữ chặn theo thời gian 30 giây thay vì bộ đếm. Chạy lại: `AIP_MEASURE_HANDOFF=1 node test/validate.mjs --only 89-handoff-auto`.
+- AC6.1 chưa đạt đúng chữ: ngoài `P4e AC1.3` còn hai ca timing `hook-copy-alias-brace AC3.4` đỏ cả trên bản chép sạch của master. Chạy lại: `node test/validate.mjs --only 99-path-permissions`.
+- Review cuối (reviewer opus + auditor): 4 finding major trong phạm vi đã sửa ở `067fa193` (init model làm `isAipGenerated` sai, lý do deny thiếu vế AC4.1, `.aip` thiếu `runs/`, còn ghi root `opus`); không blocker.
+
+## Minor đã phân loại (2026-12-17)
+
+- PostToolUse `.*` tốn một lần khởi động node mỗi lời gọi công cụ, khoảng 83–85 ms khi bị chặn tần suất (review cuối) — task review cuối — bỏ: chủ ý đã ghi Ruling part 01 và đo
+- Hai lời gọi Agent song song thiếu `model` trong cùng phiên: lời thứ hai gặp `EEXIST` và được qua, một subagent vẫn kế thừa opus (audit m4) — task review cuối — bỏ: fail-open chủ ý, an toàn
+- `aip handoff` (CLI) và hook chọn request khác nhau: CLI không lọc tuổi 24 giờ, không có trần 10 ledger, lọc part bằng `isDirectory` thay vì `includes('.')` (review cuối F5) — task review cuối — gộp follow-up F1 (handoff: CLI và hook dùng chung cách chọn request, bản nháp không ghi đè handoff viết tay quá hạn, lọc bí mật trong bản nháp)
+- Hook ghi đè `handoff.md` quá hạn mà không sao lưu; handoff viết tay cũ hơn 24 giờ bị thay bằng bản nháp cơ học (audit m2) — task review cuối — gộp follow-up F1 (handoff: CLI và hook dùng chung cách chọn request, bản nháp không ghi đè handoff viết tay quá hạn, lọc bí mật trong bản nháp)
+- Bản nháp handoff chép nguyên dòng ledger `Ruling:`, `Blocked:`, `Sự cố:` và subject commit mà không qua `secret-scrub` (audit m3) — task review cuối — gộp follow-up F1 (handoff: CLI và hook dùng chung cách chọn request, bản nháp không ghi đè handoff viết tay quá hạn, lọc bí mật trong bản nháp)
+- `transcript-usage.mjs:122,125` dùng đối tượng thường với khoá model/agent lấy từ transcript: model `__proto__` làm báo cáo sai (có từ trước nhánh này; audit m1) — task review cuối — gộp follow-up F2 (transcript-usage: khoá từ transcript và transcript quá lớn)
+- Transcript quá lớn (`ERR_STRING_TOO_LONG`) bị bỏ qua im lặng, báo cáo thiếu phiên mà không cảnh báo (audit n3) — task review cuối — gộp follow-up F2 (transcript-usage: khoá từ transcript và transcript quá lớn)
