@@ -1,6 +1,6 @@
 ---
 name: backend-migrate-architecture
-description: "Tái tổ chức src/ của backend hiện có sang kiến trúc đích (onion-ddd, hexagonal-ddd, hexagonal-cqrs, clean, layered), giữ nguyên hành vi, thêm ArchUnit/import-linter ép ranh giới tầng. Dùng khi người dùng muốn \"đổi kiến trúc\", \"chuyển sang Onion/Hexagonal/CQRS\", \"áp clean architecture\", \"restructure src\". Không dùng khi chỉ dọn code trong kiến trúc hiện tại → backend-refactor; project mới chưa có code → backend-init."
+description: "Tái tổ chức src/ của backend hiện có sang kiến trúc đích (onion-ddd, hexagonal-ddd, hexagonal-cqrs, clean, layered), giữ nguyên hành vi, thêm ArchUnit/import-linter ép ranh giới tầng. Dùng khi người dùng muốn \"đổi kiến trúc\", \"chuyển sang Onion/Hexagonal/CQRS\", \"áp clean architecture\", \"restructure src\". Không dùng khi project mới chưa có code → backend-init."
 order: 7
 title: "Backend Migrate — Kiến trúc mã nguồn (recipe on-demand)"
 runsIn: execute

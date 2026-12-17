@@ -6,20 +6,16 @@
     "git-workflow"
   ],
   "backend-init": [
-    "backend-migrate-architecture",
-    "backend-migrate-vault-consul"
+    "backend-migrate-architecture"
   ],
   "backend-implement": [
-    "backend-api-contract",
-    "workflow-feature"
+    "backend-api-contract"
   ],
   "backend-testing": [
-    "frontend-e2e-testing",
-    "workflow-bugfix"
+    "frontend-e2e-testing"
   ],
   "backend-code-review": [
-    "engineering-quality-gate",
-    "frontend-code-review"
+    "engineering-quality-gate"
   ],
   "backend-refactor": [
     "backend-migrate-architecture"
@@ -28,19 +24,15 @@
     "engineering-quality-gate"
   ],
   "backend-migrate-architecture": [
-    "backend-refactor"
+    "backend-init"
   ],
   "backend-api-contract": [
-    "backend-implement",
     "workflow-feature"
   ],
   "backend-fix": [
-    "backend-implement",
-    "backend-refactor",
     "workflow-bugfix"
   ],
   "backend-performance": [
-    "backend-fix",
     "workflow-performance"
   ],
   "data-oltp-implement": [
