@@ -49,6 +49,7 @@ tiết từng quy tắc của hook (H1–H6, cách giải đường dẫn) nằm
 | `handoffAutoTokens` | number | any | `250000` | Cỡ context (token) kích hoạt bản nháp. Số nguyên từ `50000` trở lên; giá trị khác coi như mặc định. |
 | `agentModelGuard` | string | any | `"once"` | `"once"`: từ chối một lần mỗi phiên và mỗi `subagent_type` khi gọi `Agent`/`Task` thiếu `model`. `"deny"`: từ chối mọi lần. `"off"`: không guard. Giá trị khác coi như `"once"`. Không bao giờ hỏi. |
 | `agentModelTypes` | array | any | `[]` | Các `subagent_type` guard áp thêm, ngoài trường hợp vắng và `general-purpose`, vd `["Explore"]`. Phần tử không phải chuỗi bị bỏ. |
+| `modelHint` | boolean | any | bật | `false` thì đầu phiên không nhắc một dòng rằng phiên mở bằng Opus nên dùng Sonnet (chỉ hiện khi `source` là `startup`, payload có `model` chứa `opus` và `bootstrapInject` không phải `false`). Payload SessionStart có trường `model` hay không là [Unverified]; thiếu trường thì hook im lặng. |
 
 Tên server MCP là `<server>` hoặc `plugin:<plugin>:<server>`, so khớp phân biệt hoa thường.
 

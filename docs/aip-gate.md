@@ -50,6 +50,7 @@ template for each mode. The detailed hook rules (H1–H6, path resolution) live 
 | `handoffAutoTokens` | number | any | `250000` | Context size, in tokens, that triggers the draft. An integer of at least `50000`; any other value means the default. |
 | `agentModelGuard` | string | any | `"once"` | `"once"`: deny an `Agent`/`Task` call without `model` once per session and `subagent_type`. `"deny"`: deny every time. `"off"`: no guard. Any other value means `"once"`. It never asks. |
 | `agentModelTypes` | array | any | `[]` | `subagent_type` values the guard covers in addition to a missing one and `general-purpose`, for example `["Explore"]`. Non-string items are ignored. |
+| `modelHint` | boolean | any | on | `false` skips the one-line reminder at session start that a session opened on Opus should use Sonnet (shown only when `source` is `startup`, the payload `model` contains `opus`, and `bootstrapInject` is not `false`). Whether the SessionStart payload carries `model` is [Unverified]; without it the hook stays silent. |
 
 MCP server names are `<server>` or `plugin:<plugin>:<server>`, matched case-sensitively.
 
