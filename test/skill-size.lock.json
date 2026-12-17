@@ -3,17 +3,9 @@
   "backend/backend-llm-integration": 12825,
   "backend/backend-migrate-architecture": 15570,
   "backend/backend-migrate-vault-consul": 19674,
-  "core/artifact-templates": 16968,
-  "core/brainstorming": 14151,
-  "core/plan-execution": 16850,
-  "core/principles": 24138,
+  "core/principles": 24137,
   "engineering/engineering-quality-gate": 17130,
   "engineering/engineering-spec-backfill": 13784,
   "engineering/engineering-spec-writing": 16254,
-  "frontend/frontend-code-review": 12968,
-  "workflows/workflow-bugfix": 14983,
-  "workflows/workflow-feature": 14936,
-  "workflows/workflow-orchestrator": 14926,
-  "workflows/workflow-performance": 14918,
-  "workflows/workflow-security-review": 14914
+  "frontend/frontend-code-review": 12968
 }
