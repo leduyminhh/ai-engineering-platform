@@ -45,8 +45,18 @@ tiết từng quy tắc của hook (H1–H6, cách giải đường dẫn) nằm
 | `handoffPath` | string | any | tự tìm | File `.md` trong cwd của phiên dùng làm handoff. Trỏ ra ngoài hoặc không phải `.md` thì bị bỏ. |
 | `handoffMaxAgeHours` | number | any | `24` | Tuổi tối đa của handoff và ledger được nạp. |
 | `statusStaleMinutes` | number | any | `30` | Ngưỡng phút im lặng để `aip status` xếp part vào "im lặng quá lâu". |
+| `handoffAuto` | boolean | any | bật | `false` thì hook `Stop` và `PostToolUse` không ghi bản nháp `handoff.md` khi context chạm `handoffAutoTokens`; chỉ nhắc `aip handoff`. |
+| `handoffAutoTokens` | number | any | `250000` | Cỡ context (token) kích hoạt bản nháp. Số nguyên từ `50000` trở lên; giá trị khác coi như mặc định. |
+| `agentModelGuard` | string | any | `"once"` | `"once"`: từ chối một lần mỗi phiên và mỗi `subagent_type` khi gọi `Agent`/`Task` thiếu `model`. `"deny"`: từ chối mọi lần. `"off"`: không guard. Giá trị khác coi như `"once"`. Không bao giờ hỏi. |
+| `agentModelTypes` | array | any | `[]` | Các `subagent_type` guard áp thêm, ngoài trường hợp vắng và `general-purpose`, vd `["Explore"]`. Phần tử không phải chuỗi bị bỏ. |
 
 Tên server MCP là `<server>` hoặc `plugin:<plugin>:<server>`, so khớp phân biệt hoa thường.
+
+## Bản nháp handoff và guard model của Agent
+
+**Bản nháp handoff.** Khi lượt assistant cuối trong transcript (đọc 512 KiB cuối) cho thấy context từ `handoffAutoTokens` trở lên, hook ghi `.aip/runs/<request>/handoff.md` một lần mỗi phiên. Bản nháp chỉ dựng từ ledger dở mới nhất và git: không bao giờ chứa chữ của transcript, tối đa 3.000 ký tự. Ledger dở là ledger chưa có `Plan: complete` hay `Part: complete` và được sửa trong vòng `handoffMaxAgeHours`. Hook không ghi khi không có ledger như vậy hoặc khi `.aip/` chưa tồn tại (hook không tạo nó); khi đó chỉ nhắc `aip handoff`. `handoff.md` trẻ hơn `handoffMaxAgeHours` không bao giờ bị ghi đè và hook im lặng trong trường hợp đó. Hook `Stop` kiểm ở cuối một lượt; hook `PostToolUse` kiểm tối đa mỗi 30 giây một lần cho mỗi phiên, vì một lượt tự chạy dài không bao giờ tới `Stop`. Cả hai không chặn và không buộc model dừng. Mặc định 250.000 lấy từ mô phỏng trên 13 phiên cục bộ trong `design.md` của request [Inference: mô hình chi phí với giá ghi cache giả định, không phải mức tiết kiệm đã đo]. Tắt bằng `{"handoffAuto": false}`; đổi cỡ bằng `{"handoffAutoTokens": 300000}`. `aip handoff [--request <slug>] [--print] [--force]` ghi cùng bản nháp theo yêu cầu.
+
+**Guard model của Agent.** Subagent khởi chạy không có `model` sẽ kế thừa model của phiên, thường là model đắt nhất. Hook `PreToolUse` cho `Agent` và `Task` từ chối một lời gọi như vậy một lần mỗi phiên và mỗi `subagent_type` (thiếu `subagent_type` tính là `general-purpose`), kèm lý do dặn model gọi lại ngay với `model` và không hỏi người dùng. Lời gọi lặp lại không `model` sẽ qua: đó là đường thoát khi công cụ báo lỗi với `model`. Agent của plugin (vd `backend:backend-fixer`) không bị áp mặc định; thêm loại khác qua `agentModelTypes`. Mode `open` đang hiệu lực thì guard tắt. Đặt `{"agentModelGuard": "off"}` để gỡ.
 
 ## Cảnh báo `&&` trong Bash
 
