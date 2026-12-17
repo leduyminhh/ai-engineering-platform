@@ -1,6 +1,6 @@
 ---
 name: frontend-data-integration
-description: "Nối UI React đã dựng với API thật theo contract OpenAPI: type sinh từ contract, data hook TanStack Query ở container/page, đủ loading/error/empty, test bằng msw; lệch contract thì dừng và báo drift. Dùng khi người dùng muốn \"nối API\", \"tích hợp API vào React\", \"data hook\", \"sinh type từ OpenAPI\", \"thay mock bằng API thật\". Không dùng khi contract API chưa chốt → backend-api-contract."
+description: "Nối UI React đã dựng với API thật theo contract OpenAPI: type sinh từ contract, data hook TanStack Query ở container/page, đủ loading/error/empty, test bằng msw; lệch contract thì dừng và báo drift. Dùng khi người dùng muốn \"nối API\", \"data hook\", \"thay mock bằng API thật\". Không dùng khi contract API chưa chốt → backend-api-contract."
 order: 7
 title: "Frontend Data Integration — Nối UI với API theo contract OpenAPI (recipe on-demand)"
 runsIn: execute

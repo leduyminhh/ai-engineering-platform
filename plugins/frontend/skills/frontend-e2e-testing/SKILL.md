@@ -1,6 +1,6 @@
 ---
 name: frontend-e2e-testing
-description: "Viết test đầu-cuối Playwright cho 3–5 luồng giá trị cao của frontend React đã nối API thật; chỉ chạy local/test, từ chối staging/production; test đỏ vì bug thật thì giữ đỏ, không sửa code production. Dùng khi người dùng muốn \"e2e\", \"test đầu-cuối\", \"Playwright\", \"test luồng người dùng\", \"smoke test FE\". Không dùng khi cần test component → frontend-testing."
+description: "Viết test đầu-cuối Playwright cho 3–5 luồng giá trị cao của frontend React đã nối API thật; chỉ chạy local/test, từ chối staging/production; test đỏ vì bug thật thì giữ đỏ, không sửa code production. Dùng khi người dùng muốn \"e2e\", \"test đầu-cuối\", \"Playwright\", \"smoke test FE\". Không dùng khi cần test component → frontend-testing."
 order: 8
 title: "Frontend E2E Testing — Test đầu-cuối Playwright cho vài luồng giá trị cao (recipe on-demand)"
 runsIn: execute

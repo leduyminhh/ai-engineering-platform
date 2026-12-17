@@ -1,6 +1,6 @@
 ---
 name: workflow-feature
-description: "Điều phối feature/user story end-to-end: làm rõ yêu cầu → tài liệu → plan → vòng task review từng task → review cuối → kết thúc nhánh. Dùng khi người dùng muốn \"làm feature\", \"thêm tính năng\", \"thêm endpoint\", \"implement user story\", \"làm chức năng mới end-to-end\". Không dùng khi chỉ sửa lỗi → workflow-bugfix."
+description: "Điều phối feature/user story end-to-end: làm rõ yêu cầu → tài liệu → plan → vòng task review từng task → review cuối → kết thúc nhánh. Dùng khi người dùng muốn \"làm feature\", \"thêm tính năng\", \"thêm endpoint\", \"làm chức năng mới end-to-end\". Không dùng khi chỉ sửa lỗi → workflow-bugfix."
 order: 1
 title: "Feature — implement end-to-end từ yêu cầu tới commit"
 kind: workflow

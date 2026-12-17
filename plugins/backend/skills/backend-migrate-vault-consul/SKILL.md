@@ -1,6 +1,6 @@
 ---
 name: backend-migrate-vault-consul
-description: "Migrate cấu hình backend project từ .env và file cấu hình phẳng sang Consul (config thường) + Vault (secrets): phân loại biến, sinh file consul-config/vault-secrets, seed và verify boot. Dùng khi người dùng muốn \"migrate .env sang vault/consul\", \"chuyển cấu hình sang Consul + Vault\", \"externalize config/secret\", \"đưa secret vào Vault\". Không dùng khi chỉ quét secret lộ → engineering-quality-gate."
+description: "Migrate cấu hình backend project từ .env và file cấu hình phẳng sang Consul (config thường) + Vault (secrets): phân loại biến, sinh file consul-config/vault-secrets, seed và verify boot. Dùng khi người dùng muốn \"chuyển cấu hình sang Consul + Vault\", \"externalize config/secret\", \"đưa secret vào Vault\". Không dùng khi chỉ quét secret lộ → engineering-quality-gate."
 order: 6
 title: "Backend Migrate — .env → Vault + Consul (recipe on-demand)"
 runsIn: execute
