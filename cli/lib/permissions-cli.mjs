@@ -1,8 +1,18 @@
 // Lớp I/O của `aip permissions sync|status`; phần tính toán thuần nằm ở permissions.mjs.
+import fs from 'node:fs';
 import path from 'node:path';
 import { EMPTY_PERMISSIONS, generated, loadPolicy, syncSettings } from './permissions.mjs';
-import { cliGate, assertNotLinked, readText, writeText } from './mode.mjs';
+import { cliGate, assertNotLinked } from './mode.mjs';
 import { modeName } from '../../core/hooks/scripts/gate-config.mjs';
+
+function readText(file) {
+  try { return fs.readFileSync(file, 'utf8'); } catch (e) { if (e.code === 'ENOENT') return null; e.message = `không đọc được ${file}: ${e.message}`; throw e; }
+}
+
+function writeText(file, text) {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, text, 'utf8');
+}
 
 export const PERMISSIONS_USAGE = 'Cách dùng: aip permissions sync|status [--dry-run]';
 const ARRAYS = ['allow', 'deny', 'ask'];
