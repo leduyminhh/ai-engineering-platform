@@ -11,13 +11,28 @@ export function formatUsageReport(r) {
   const since = r.sinceMs === null ? 'toàn bộ' : `từ ${new Date(r.sinceMs).toISOString().slice(0, 10)}`;
   const unknown = t.unknownModelCost ? ' (có model chưa rõ giá)' : '';
   const noCost = t.sessionsWithoutCost > 0 ? ` (${t.sessionsWithoutCost} phiên thiếu cost-state)` : '';
-  out.push(`Phiên: ${r.sessions} (${since}) | tiền: ${money(t.costUsd)}${noCost}${unknown} | subagent: ${pct(t.subagentShare)} token`);
+  // Không in tổng hai khoản: tiền model proxy (ngoài Anthropic) không rõ giá nên cộng vào sẽ làm tổng sai nghĩa.
+  const other = (t.otherModels ?? []).length > 0
+    ? ` | tiền ngoài Anthropic: ${money(t.costOtherUsd ?? null)} (${t.otherModels.length} model, không rõ giá, không cộng vào tổng)`
+    : '';
+  out.push(`Phiên: ${r.sessions} (${since}) | tiền Anthropic: ${money(t.costAnthropicUsd ?? null)}${noCost}${unknown}${other} | subagent: ${pct(t.subagentShare)} token`);
 
   out.push('');
   out.push(`${'Model'.padEnd(30)} ${'lượt'.padStart(6)} ${'input'.padStart(10)} ${'cache đọc'.padStart(12)} ${'cache tạo'.padStart(12)} ${'output'.padStart(10)} ${'%đọc'.padStart(6)} ${'tiền'.padStart(9)}`);
   for (const m of r.byModel) {
     out.push(`${m.model.padEnd(30)} ${n(m.turns, 6)} ${n(m.input, 10)} ${n(m.cacheRead, 12)} ${n(m.cacheCreate, 12)} ${n(m.output, 10)} ${n(pct(m.cacheReadPct), 6)} ${n(money(m.costUsd), 9)}`);
   }
+
+  const pairs = r.byAgentModel ?? [];
+  out.push('');
+  out.push(`Agent × model (${Math.min(10, pairs.length)}/${pairs.length} dòng đầu theo token)`);
+  out.push(`${'Agent'.padEnd(24)} ${'Model'.padEnd(30)} ${'lượt'.padStart(6)} ${'input'.padStart(10)} ${'cache đọc'.padStart(12)} ${'cache tạo'.padStart(12)} ${'output'.padStart(10)}`);
+  for (const p of pairs.slice(0, 10)) {
+    out.push(`${(p.agent ?? '(phiên chính)').padEnd(24)} ${p.model.padEnd(30)} ${n(p.turns, 6)} ${n(p.input, 10)} ${n(p.cacheRead, 12)} ${n(p.cacheCreate, 12)} ${n(p.output, 10)}`);
+  }
+
+  const f = t.firstTurn;
+  out.push(f && f.sessions > 0 ? `Lượt đầu: median ${f.median} max ${f.max} (${f.sessions} phiên)` : 'Lượt đầu: không có phiên nào bắt đầu trong cửa sổ');
 
   const s = r.signals;
   out.push('');
