@@ -145,9 +145,11 @@ Nhận diện "bản do aip sinh" so theo tập hợp, không so byte: khoá g�
 `deny`, `ask`; thiếu mảng tính là rỗng) có đúng bộ quy tắc của policy hiện tại, thứ tự nào cũng được, và khoá native nào
 có mặt thì bằng giá trị policy khai (policy mặc định không khai khoá nào, nên với nó, một khoá native trong file làm file
 thành sửa tay). Có khoá gốc khác, có quy tắc của bạn (kể cả quy tắc policy bạn đã chuyển sang mảng chặt hơn), có
-`defaultMode`, hoặc có khoá native khác giá trị thì file được coi là sửa tay và giữ nguyên byte. Việc nhận diện còn đi
-qua bản đã sync (kết quả như `aip permissions sync`, chỉ để so sánh, không bao giờ ghi) trừ khi lần sync đó phải gỡ quy
-tắc, nên file do policy cũ sinh vẫn được nhận. `aip mode guarded` chỉ sinh lại policy từ
+`defaultMode`, hoặc có khoá native khác giá trị thì file được coi là sửa tay và giữ nguyên byte. Ngoài policy hiện tại, chỉ đúng dạng do policy
+version 1 sinh (4 quy tắc `secrets`, không có khi `allowEnvFiles` bật; 7 quy tắc `ask`; không có `allow`; không khoá nào
+khác; so theo tập hợp) được nhận: `aip mode confined` hoặc `open` vẫn thay file đó. File chỉ thiếu một phần quy tắc của
+policy (bạn xoá bớt, ví dụ `Bash(git push *)` ở `ask`) là sửa tay và giữ nguyên byte. Nhận diện không đi qua
+`aip permissions sync`. `aip mode guarded` chỉ sinh lại policy từ
 bản rỗng ở trên; lệnh này không nâng file version 1 lên version 2 (chạy `aip permissions sync`), và trước khi sync,
 `aip mode status` vẫn in `đã sửa tay, còn quy tắc của aip` (trạng thái nội bộ `custom-with-aip-rules`) cho file version 1.
 
@@ -284,7 +286,7 @@ Chỉ phạm vi project (`-g` bị từ chối, exit 2; thiếu hoặc sai lện
   việc so khớp này. Quy tắc không còn trong policy được coi là của bạn và được giữ. Ngoại lệ duy nhất là quy tắc mà policy
   chỉ khai ở biến thể `allowEnvFiles` còn lại (các quy tắc `secrets` khi `allowEnvFiles` bật): nó bị gỡ dù nằm ở mảng nào.
 - Lỗi, exit 1 và không ghi gì: `settings.json` không phải JSON hợp lệ hoặc không phải object, một trong `allow`/`deny`/
-  `ask` không phải mảng, `aip-gate.json` hỏng, hoặc `.claude` hay file là symlink/junction vào lúc `sync` sắp ghi.
+  `ask` không phải mảng, `aip-gate.json` hỏng, hoặc `.claude` hay file là symlink/junction (báo trước mọi việc khác, kể cả khi có `--dry-run` hoặc file đã khớp).
 - `aip permissions status` chỉ đọc. Lệnh in nguồn policy, với từng mảng là số quy tắc policy đang có (`2/7`, kèm tên quy
   tắc còn thiếu, quy tắc policy mà `sync` sẽ gỡ khỏi mảng lỏng hơn và quy tắc bạn đã giữ ở mảng chặt hơn), và khi policy khai
   khoá native thì cả khoá file chưa có lẫn khoá khác giá trị. Lệnh exit 0 kể cả khi
@@ -293,7 +295,8 @@ Chỉ phạm vi project (`-g` bị từ chối, exit 2; thiếu hoặc sai lện
   `aip install --dry-run` và `aip --dry-run` đứng một mình cũng exit 2.
 - Agent chạy `aip permissions sync` là đang xin ghi lại `settings.json`: `guard-bash` hỏi ở `guarded`, từ chối ở
   `confined` và `open`. `status`, `--help` và thiếu lệnh con thì qua. Như với `aip mode`, chỉ lệnh gọi trực tiếp (`aip`,
-  `ai-engineering-platform`, `cli/index.mjs`) được nhận diện; script do agent tự viết vẫn lọt.
+  `ai-engineering-platform`, `cli/index.mjs`) được nhận diện; script do agent tự viết vẫn lọt. Dấu `\` chen vào `mode`, tên mode, `permissions` hay `sync` (`s\ync`, `op\en`) được bỏ
+  khi so các từ đó nên vẫn bị bắt; các kiểu escape khác của shell thì chưa được phủ.
 
 ## Cổng commit của `core:git-workflow`
 

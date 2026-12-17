@@ -7,7 +7,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { applyMode, statusOf, runMode } from "../cli/lib/mode.mjs";
 import { runAutonomy } from "../cli/lib/autonomy.mjs";
-import { buildClaudePermissions, loadPolicy, aipRules, leftoverIn, isAipGenerated, generated, EMPTY_PERMISSIONS } from "../cli/lib/permissions.mjs";
+import { buildClaudePermissions, loadPolicy, aipRules, leftoverIn, isAipGenerated, isLegacyGenerated, generated, EMPTY_PERMISSIONS } from "../cli/lib/permissions.mjs";
 
 const CLI = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "cli", "index.mjs");
 const dirs = [];
@@ -841,4 +841,67 @@ test("AC1.1: người dùng nới rule policy sang mảng lỏng hơn (push ask�
     assert.equal(cmd(runMode, sub, root).code, 0);
     assert.equal(fs.readFileSync(setPath(root), "utf8"), text, sub);
   }
+});
+
+// Dạng v1 cũ: 4 rule secrets (bỏ khi allowEnvFiles), 7 rule ask, không có allow.
+const v1Text = (allowEnvFiles, shuffle = false) => {
+  const p = JSON.parse(gen(allowEnvFiles)).permissions;
+  const v1 = { deny: p.deny, ask: p.ask };
+  if (shuffle) { v1.deny = [...v1.deny].reverse(); v1.ask = [...v1.ask].reverse(); }
+  return JSON.stringify({ permissions: v1 }, null, 2) + "\n";
+};
+
+test("AC5.5: file thiếu một phần rule của policy là sửa tay: aip mode confined|open giữ nguyên byte, kept-custom; guarded cũng giữ", () => {
+  const missing = {
+    "thiếu push ở ask": (p) => { p.ask = p.ask.filter((r) => r !== "Bash(git push *)"); },
+    "thiếu Read(.env) ở deny": (p) => { p.deny = p.deny.filter((r) => r !== "Read(.env)"); },
+    "thiếu một rule allow": (p) => { p.allow = p.allow.filter((r) => r !== "Bash(cat *)"); },
+    "v1 thiếu một rule ask": (p) => { delete p.allow; p.ask = p.ask.filter((r) => r !== "WebFetch"); },
+  };
+  for (const [name, edit] of Object.entries(missing)) {
+    const p = JSON.parse(gen());
+    edit(p.permissions);
+    const text = JSON.stringify(p, null, 2) + "\n";
+    assert.equal(applyMode("confined", {}, text, { allowEnvFiles: false }).settingsAction, "kept-custom", name);
+    for (const sub of ["confined", "open", "guarded"]) {
+      const root = tmp();
+      seed(root, {}, text);
+      const r = cmd(runMode, sub, root);
+      assert.equal(r.code, 0, r.err);
+      assert.equal(fs.readFileSync(setPath(root), "utf8"), text, `${name} ${sub}`);
+    }
+  }
+});
+
+test("AC5.5: file đúng dạng v1 cũ (kể cả đảo thứ tự, allowEnvFiles true/false) vẫn là bản aip sinh: confined|open thay bằng bản rỗng", () => {
+  for (const allowEnvFiles of [false, true]) {
+    for (const shuffle of [false, true]) {
+      for (const sub of ["confined", "open"]) {
+        const root = tmp();
+        seed(root, { allowEnvFiles }, v1Text(allowEnvFiles, shuffle));
+        const r = cmd(runMode, sub, root);
+        assert.equal(r.code, 0, r.err);
+        assert.equal(fs.readFileSync(setPath(root), "utf8"), EMPTY, `${sub} allowEnvFiles=${allowEnvFiles} shuffle=${shuffle}`);
+      }
+    }
+  }
+});
+
+test("AC5.5: isLegacyGenerated chỉ nhận đúng dạng v1; rule hay khoá người dùng thêm vào, khoá gốc lạ, hoặc allow có rule là sửa tay", () => {
+  assert.equal(isLegacyGenerated(v1Text(false), false), true);
+  assert.equal(isLegacyGenerated(v1Text(true), true), true);
+  assert.equal(isLegacyGenerated(v1Text(true), false), false, "allowEnvFiles lệch biến thể");
+  assert.equal(isLegacyGenerated(gen(), false), false, "bản v2 có allow không phải v1");
+  const v1 = JSON.parse(v1Text(false)).permissions;
+  const bad = {
+    "thêm rule người dùng": { permissions: { ...v1, deny: [...v1.deny, "Read(secret.txt)"] } },
+    "defaultMode": { permissions: { ...v1, defaultMode: "plan" } },
+    "additionalDirectories": { permissions: { ...v1, additionalDirectories: ["/x"] } },
+    "khoá gốc lạ": { env: { A: "1" }, permissions: v1 },
+    "allow có rule": { permissions: { ...v1, allow: ["Bash(ls *)"] } },
+    "thiếu rule ask": { permissions: { ...v1, ask: v1.ask.slice(1) } },
+  };
+  for (const [name, obj] of Object.entries(bad)) assert.equal(isLegacyGenerated(JSON.stringify(obj), false), false, name);
+  assert.equal(isLegacyGenerated(JSON.stringify({ permissions: { ...v1, allow: [] } }), false), true, "allow rỗng tính như không có");
+  assert.equal(isLegacyGenerated("không phải json", false), false);
 });

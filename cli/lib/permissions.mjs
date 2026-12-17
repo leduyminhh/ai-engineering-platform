@@ -123,12 +123,23 @@ export function leftoverIn(settingsText, policy = loadPolicy()) {
 // So theo tập hợp từng mảng nên đổi thứ tự phần tử không làm mất nhận diện; thiếu mảng là rỗng.
 // Khoá nào ngoài những gì aip sinh (khoá gốc, defaultMode, khoá native khác giá trị policy) là dấu của người dùng: trả false để aip mode không thay cả file và làm mất khoá đó.
 export function isAipGenerated(settingsText, allowEnvFiles, policy = loadPolicy()) {
+  return matchesPermissions(settingsText, buildClaudePermissions(policy, { allowEnvFiles: allowEnvFiles === true }).permissions);
+}
+
+// Dạng cố định do policy version 1 sinh (chưa có nhóm allow); file thiếu một rule so với dạng này là sửa tay, không phải bản v1.
+const LEGACY_V1_DENY = ['Read(.env)', 'Read(.env.local)', 'Read(.env.production)', 'Read(.env.development)'];
+const LEGACY_V1_ASK = ['Bash(git push *)', 'WebFetch', 'Bash(curl *)', 'Bash(wget *)', 'Bash(kubectl apply *)', 'Bash(terraform apply *)', 'Bash(helm upgrade *)'];
+
+export function isLegacyGenerated(settingsText, allowEnvFiles) {
+  return matchesPermissions(settingsText, { deny: allowEnvFiles === true ? [] : LEGACY_V1_DENY, ask: LEGACY_V1_ASK, allow: [] });
+}
+
+function matchesPermissions(settingsText, expected) {
   let parsed;
   try { parsed = JSON.parse(stripBom(settingsText)); } catch { return false; }
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed) || Object.keys(parsed).some((k) => k !== 'permissions')) return false;
   const p = parsed.permissions;
   if (!p || typeof p !== 'object' || Array.isArray(p)) return false;
-  const expected = buildClaudePermissions(policy, { allowEnvFiles: allowEnvFiles === true }).permissions;
   const nativeOk = Object.keys(p).every((k) => ACTIONS.includes(k) || (ROOT_KEYS.includes(k) && expected[k] !== undefined && deepEqual(p[k], expected[k])));
   return nativeOk && ACTIONS.every((a) => {
     const actual = p[a] === undefined ? [] : p[a];

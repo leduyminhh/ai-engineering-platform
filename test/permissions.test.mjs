@@ -331,16 +331,56 @@ test("AC1.6: settings.json hỏng hoặc không phải đối tượng → stder
   assert.equal(fs.existsSync(settingsOf(root)), false);
 });
 
-test("AC1.4: .claude là junction → stderr nêu symlink/junction, exit 1, file đích không đổi", () => {
+const linkErr = (r) => { assert.equal(r.code, 1, r.out); assert.match(r.err, /symlink|junction/); };
+
+// Junction trỏ thư mục nên dùng được không cần quyền; symlink file có thể bị từ chối (Windows không bật Developer Mode).
+const canFileSymlink = (() => {
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), "aip-perm-probe-"));
+  try { fs.writeFileSync(path.join(d, "a"), "x"); fs.symlinkSync(path.join(d, "a"), path.join(d, "b"), "file"); return true; } catch { return false; } finally { fs.rmSync(d, { recursive: true, force: true }); }
+})();
+
+test("AC1.4: .claude là junction → sync, sync --dry-run và sync khi file đã khớp đều exit 1, stderr nêu symlink/junction, file đích không đổi", () => {
+  for (const [label, content, mode] of [["file chưa khớp", V1], ["file đã khớp policy", generated(false)], ["bản rỗng ở confined", EMPTY_PERMISSIONS, "confined"], ["bản rỗng ở open", EMPTY_PERMISSIONS, "open"], ["file chưa có ở confined", null, "confined"], ["file chưa có ở guarded", null]]) {
+    for (const dryRun of [false, true]) {
+      const root = tmp();
+      const ext = fs.mkdtempSync(path.join(os.tmpdir(), "aip-perm-ext-"));
+      dirs.push(ext);
+      if (content !== null) put(path.join(ext, "settings.json"), content);
+      put(path.join(ext, "aip-gate.json"), JSON.stringify(mode ? { mode } : {}));
+      fs.symlinkSync(ext, path.join(root, ".claude"), "junction");
+      const r = cmd("sync", root, { dryRun });
+      linkErr(r);
+      assert.equal(r.out.includes("✓ đã ghi"), false, `${label} dryRun=${dryRun}`);
+      if (content !== null) assert.equal(fs.readFileSync(path.join(ext, "settings.json"), "utf8"), content, `${label} dryRun=${dryRun}`);
+      else assert.equal(fs.existsSync(path.join(ext, "settings.json")), false, `${label} dryRun=${dryRun}`);
+    }
+  }
+});
+
+test("AC1.4: settings.json là symlink → sync, sync --dry-run và sync khi file đã khớp đều exit 1, stderr nêu symlink/junction, file đích không đổi", { skip: canFileSymlink ? false : "môi trường không tạo được symlink file (cần quyền)" }, () => {
+  for (const content of [V1, generated(false)]) {
+    for (const dryRun of [false, true]) {
+      const root = tmp();
+      const ext = fs.mkdtempSync(path.join(os.tmpdir(), "aip-perm-ext-"));
+      dirs.push(ext);
+      put(path.join(ext, "real.json"), content);
+      fs.mkdirSync(path.join(root, ".claude"));
+      fs.symlinkSync(path.join(ext, "real.json"), settingsOf(root), "file");
+      linkErr(cmd("sync", root, { dryRun }));
+      assert.equal(fs.readFileSync(path.join(ext, "real.json"), "utf8"), content);
+    }
+  }
+});
+
+test("AC1.4: status vẫn chỉ đọc khi .claude là junction, không báo lỗi link", () => {
   const root = tmp();
   const ext = fs.mkdtempSync(path.join(os.tmpdir(), "aip-perm-ext-"));
   dirs.push(ext);
-  put(path.join(ext, "settings.json"), "{}\n");
+  put(path.join(ext, "settings.json"), V1);
   fs.symlinkSync(ext, path.join(root, ".claude"), "junction");
-  const r = cmd("sync", root);
-  assert.equal(r.code, 1);
-  assert.match(r.err, /symlink|junction/);
-  assert.equal(fs.readFileSync(path.join(ext, "settings.json"), "utf8"), "{}\n");
+  const r = cmd("status", root);
+  assert.equal(r.code, 0, r.err);
+  assert.doesNotMatch(r.err, /symlink|junction/);
 });
 
 test("AC6.1: status chỉ đọc: in nguồn policy, số rule từng mảng, rule aip thiếu; policy mặc định không khai khoá native nên không báo lệch; không ghi hay tạo file", () => {

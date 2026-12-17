@@ -32,6 +32,8 @@ function runUnsafe(sub, { root, dryRun, out, err, run }) {
   const mode = modeName(info.ignored.includes('mode') ? undefined : info.config?.mode);
   const policy = loadPolicy();
   const old = readText(file);
+  // Báo link ngay cả khi --dry-run hoặc file đã khớp để lỗi môi trường lộ ra sớm; status chỉ đọc nên không kiểm.
+  if (sub === 'sync') assertNotLinked([file]);
   return sub === 'status'
     ? status({ old, file, policy, allowEnvFiles, out })
     : sync({ old, file, policy, allowEnvFiles, mode, dryRun, out, err });
@@ -76,7 +78,6 @@ function sync({ old, file, policy, allowEnvFiles, mode, dryRun, out, err }) {
   else if (old !== null && !ARRAYS.some((n) => diff[n].added.length || diff[n].removed.length) && !diff.keys.added.length) out('Sắp lại thứ tự hoặc bỏ trùng lặp trong mảng rule; rule và khoá không đổi.');
   if (text === old) return 0;
   if (dryRun) { out('--dry-run: không ghi file.'); return 0; }
-  assertNotLinked([file]);
   writeText(file, text);
   out(`✓ đã ghi ${file}`);
   return 0;

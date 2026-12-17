@@ -1081,6 +1081,9 @@ function pipedIndirectConfigWrite(list) {
 const MODE_NAMES = new Set(['guarded', 'confined', 'open', 'ask', 'full']);
 const AIP_BIN = /^(?:.*[\\/])?(?:aip|ai-engineering-platform)(?:\.(?:cmd|ps1|exe))?$/i;
 const AIP_CLI = /(?:^|[\\/])cli[\\/]index\.mjs$/i;
+// Dấu `\` chen giữa token (`s\ync`, `op\en`) vẫn chạy như token gốc; chỉ bỏ khi so các từ khoá này, không bỏ ở AIP_BIN/AIP_CLI vì đó là đường dẫn Windows.
+const unesc = (x) => x.replace(/\\/g, '');
+const unquote = (x) => x.replace(/^['"]|['"]$/g, '');
 // Một lượt tuyến tính trên đoạn lệnh: sau binary rồi token `mode`, token nào mang tên mode cũng tính là đổi mode, kể cả khi cờ (có hoặc không có giá trị) chen giữa như `aip --skill a mode --provider claude open`; không cần biết cờ nào nhận giá trị.
 // shortcut: `aip install --skill mode open` (tên mode làm giá trị cờ sau `mode`) báo thừa; chấp nhận vì CLI không đoán được cờ nào có giá trị, nâng lên khi có bảng cờ dùng chung với args.mjs.
 function isModeChange(t) {
@@ -1088,8 +1091,8 @@ function isModeChange(t) {
   let mode = false;
   for (const x of t) {
     if (!bin) bin = AIP_BIN.test(x) || AIP_CLI.test(x);
-    else if (!mode) mode = x === 'mode';
-    else if (MODE_NAMES.has(x.replace(/^['"]|['"]$/g, '').toLowerCase())) return true;
+    else if (!mode) mode = unesc(x) === 'mode';
+    else if (MODE_NAMES.has(unesc(unquote(x)).toLowerCase())) return true;
   }
   return false;
 }
@@ -1100,8 +1103,8 @@ function isPermissionsSync(t) {
   let sub = false;
   for (const x of t) {
     if (!bin) bin = AIP_BIN.test(x) || AIP_CLI.test(x);
-    else if (!sub) sub = x === 'permissions';
-    else if (x.replace(/^['"]|['"]$/g, '').toLowerCase() === 'sync') return true;
+    else if (!sub) sub = unesc(x) === 'permissions';
+    else if (unesc(unquote(x)).toLowerCase() === 'sync') return true;
   }
   return false;
 }
@@ -1154,8 +1157,8 @@ const CONFIG_DENY_TEXT = 'Ghi vào file cấu hình quyền (`.claude/aip-gate.j
 const OPEN_CHEAP = /aip-gate|settings(?:\.[\w-]+)?\.json|\bmode\b|\bpermissions\b/i;
 const AIP_MODE_TEXT = /\b(?:aip|ai-engineering-platform|index\.mjs)\b[^\n;&|]{0,200}(?:\bmode\b|\bpermissions\b[^\n;&|]{0,200}\bsync\b)/i;
 function decideOpen(cmd, msys) {
-  // Bỏ nháy trước khi kiểm: shell ghép `aip-"gate".json` thành tên thật nên kiểm trên chuỗi thô sẽ để lọt.
-  if (!OPEN_CHEAP.test(cmd.replace(/["']/g, ''))) return null;
+  // Bỏ nháy và `\` trước khi kiểm: shell ghép `aip-"gate".json` hay `p\ermissions` thành tên thật nên kiểm trên chuỗi thô sẽ để lọt.
+  if (!OPEN_CHEAP.test(cmd.replace(/["'\\]/g, ''))) return null;
   const deny = { decision: 'deny', reason: CONFIG_DENY_TEXT };
   try {
     const segs = expandShells(parse(cmd).segs);
@@ -1163,7 +1166,7 @@ function decideOpen(cmd, msys) {
     return guardConfigHit(segs, naiveAll, cmd, msys) ? deny : null;
   } catch {
     // Lỗi parse không được thành popup (open không hỏi) cũng không được mở cổng ghi cấu hình.
-    return GUARD_CONFIG.test(cmd) || AIP_MODE_TEXT.test(cmd) ? deny : null;
+    return GUARD_CONFIG.test(cmd) || AIP_MODE_TEXT.test(cmd.replace(/\\/g, '')) ? deny : null;
   }
 }
 // Dòng liệt kê root chỉ là gợi ý cho agent: lỗi khi dựng nó không được làm mất deny, nên rơi về câu không có dòng root.
