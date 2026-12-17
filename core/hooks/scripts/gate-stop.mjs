@@ -7,6 +7,7 @@ import { pathToFileURL } from 'node:url';
 import { resolveGate, classifyPath } from './gate-config.mjs';
 import { trustedValue, gateTracked } from './gate-file.mjs';
 import { evolRemind } from './evol-remind.mjs';
+import { handoffAuto, makeHandoffDeps } from './handoff-auto.mjs';
 
 const EDIT_TOOLS = new Set(['Edit', 'Write', 'MultiEdit', 'NotebookEdit']);
 const SHELL_TOOLS = new Set(['Bash', 'PowerShell']);
@@ -174,10 +175,21 @@ function main() {
 }
 
 // Chỉ nhắc, không chặn: lỗi bất kỳ của việc dò ledger không được làm hỏng nhánh chặn ở trên.
+// Hai nguồn (nháp handoff, nhắc evol) ghép thành một systemMessage, handoff trước.
 function remind(input) {
   try {
     const cwd = path.resolve(input?.cwd || '.');
     const gate = resolveGate(cwd);
+    const msgs = [];
+    try { const h = handoffAuto(input, makeHandoffDeps(input, gate)); if (h?.systemMessage) msgs.push(h.systemMessage); } catch { /* handoff lỗi không được che nhắc evol */ }
+    const e = evolRemindFor(input, cwd, gate);
+    if (e?.systemMessage) msgs.push(e.systemMessage);
+    return msgs.length ? { systemMessage: msgs.join('\n') } : null;
+  } catch { return null; }
+}
+
+function evolRemindFor(input, cwd, gate) {
+  try {
     const cfg = gate?.config ?? {};
     return evolRemind(input, {
       main: gate?.main ?? gate?.top ?? cwd,

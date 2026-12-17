@@ -7,6 +7,7 @@
       { "matcher": "mcp__.*", "hooks": [ { "type": "command", "command": "node", "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/scripts/guard-mcp.mjs"], "timeout": 10 } ] },
       { "matcher": "Skill", "hooks": [ { "type": "command", "command": "node", "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/scripts/mark-git-workflow.mjs"], "timeout": 10 } ] }
     ],
+    "PostToolUse": [ { "matcher": ".*", "hooks": [ { "type": "command", "command": "node", "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/scripts/handoff-auto-post.mjs"], "timeout": 10 } ] } ],
     "UserPromptExpansion": [ { "matcher": "^(core:)?git-workflow$", "hooks": [ { "type": "command", "command": "node", "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/scripts/mark-git-workflow.mjs"], "timeout": 10 } ] } ],
     "SessionStart": [ { "hooks": [ { "type": "command", "command": "node", "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/scripts/session-start.mjs"], "timeout": 10 } ] } ],
     "Stop":         [ { "hooks": [ { "type": "command", "command": "node", "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/scripts/gate-stop.mjs"], "timeout": 10 } ] } ],

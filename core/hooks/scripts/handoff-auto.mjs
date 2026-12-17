@@ -122,9 +122,8 @@ function readTailBytes(file, maxBytes) {
 const gitOut = (cwd, ...args) => execFileSync('git', ['-C', cwd, ...args], { encoding: 'utf8', timeout: 3000, stdio: ['ignore', 'pipe', 'ignore'] }).trim();
 
 // deps thật cho hook: chỉ gọi git khi sắp ghi bản nháp (qua deps.git), nên phiên dưới ngưỡng không tốn lần spawn nào.
-export function makeHandoffDeps(input) {
+export function makeHandoffDeps(input, gate = resolveGate(path.resolve(input?.cwd || '.'))) {
   const cwd = path.resolve(input?.cwd || '.');
-  const gate = resolveGate(cwd);
   return {
     main: gate?.main ?? gate?.top ?? cwd,
     config: gate?.config ?? {},

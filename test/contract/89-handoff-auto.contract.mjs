@@ -283,7 +283,9 @@ export default async function run({ ok, ctx }) {
         const sidT = sidOf();
         exec('handoff-auto-post.mjs', { hook_event_name: 'PostToolUse', cwd: proj4, session_id: sidT, transcript_path: big });
         const throttled = runs(() => ({ hook_event_name: 'PostToolUse', cwd: proj4, session_id: sidT, transcript_path: big }));
-        console.log(`[đo] transcript ${(fs.statSync(big).size / 1048576).toFixed(1)} MB; PostToolUse trung vị: đọc transcript ${median(read).toFixed(0)} ms, bị chặn tần suất ${median(throttled).toFixed(0)} ms (20 lần mỗi loại)`);
+        const bare = [];
+        for (let i = 0; i < 20; i++) { const s = performance.now(); execFileSync(process.execPath, ['-e', '0'], { stdio: 'ignore' }); bare.push(performance.now() - s); }
+        console.log(`[đo] transcript ${(fs.statSync(big).size / 1048576).toFixed(1)} MB; PostToolUse trung vị: đọc transcript ${median(read).toFixed(0)} ms, bị chặn tần suất ${median(throttled).toFixed(0)} ms, node trần ${median(bare).toFixed(0)} ms (20 lần mỗi loại)`);
       }
     } finally {
       for (const s of sids) for (const p of ['aip-handoff-', 'aip-handoff-post-', 'aip-evol-remind-']) fs.rmSync(path.join(os.tmpdir(), p + s), { force: true });
