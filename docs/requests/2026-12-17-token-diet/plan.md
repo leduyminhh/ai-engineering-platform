@@ -12,7 +12,7 @@
 ## Bản đồ file
 | File | Trách nhiệm | Task |
 |---|---|---|
-| `docs/requests/2026-12-17-token-diet/baseline.md` | Số đo nền chạy lại sau khi gộp `master`, đối chiếu với bảng "Số đo nền" của design | Task 1 |
+| `docs/requests/2026-12-17-token-diet/research/baseline.md` | Số đo nền chạy lại sau khi gộp `master`, đối chiếu với bảng "Số đo nền" của design | Task 1 |
 
 ## Global Constraints
 - Khoá routing `test/routing/rank1.lock.json`: positive 83, negative 95; không hạ, không nới. Số đo hiện tại 196/234 và 160/168 (negative không còn biên).
@@ -40,7 +40,7 @@
 **Phủ AC:** AC6.4
 **Ước lượng:** 15'
 **Files:**
-- Create: `docs/requests/2026-12-17-token-diet/baseline.md`
+- Create: `docs/requests/2026-12-17-token-diet/research/baseline.md`
 - Test: `core/skills/artifact-templates/scripts/check-request.mjs`
 
 **Interfaces:**

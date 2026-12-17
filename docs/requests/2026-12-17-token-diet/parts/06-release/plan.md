@@ -89,7 +89,7 @@ Ngoại lệ trần 5 file: bump manifest là một thao tác cơ học trên nh
 
 - [ ] **Step 1:** `npm run build`, `node cli/lib/versions.mjs` (liệt kê manifest cần bump); bump đúng các manifest nó nêu (minor cho tính năng mới ở `core`; patch cho plugin chỉ đổi mô tả/thân skill), không bump manifest nào không được nêu.
 - [ ] **Step 2:** `npm run build` lại, `node cli/lib/versions.mjs --lock`; kết quả mong đợi: exit 0, `plugins/_versions.lock.json` đổi đúng các id đã bump.
-- [ ] **Step 3:** `node scripts/floor-score.mjs --lock` và `node scripts/skill-size.mjs --lock` (chỉ hạ); `node scripts/floor-score.mjs` tổng ≤ nền − 18.000 (nền ghi ở `baseline.md`); không đạt thì dừng và báo số thật.
+- [ ] **Step 3:** `node scripts/floor-score.mjs --lock` và `node scripts/skill-size.mjs --lock` (chỉ hạ); `node scripts/floor-score.mjs` tổng ≤ nền − 18.000 (nền ghi ở `research/baseline.md`); không đạt thì dừng và báo số thật.
 - [ ] **Step 4:** `node test/validate.mjs --only 60-versions`, `--only 59-floor`, `--only 71-skill-size` xanh; commit `chore(release): bump versions and lower floor locks` qua `core:git-workflow` (một commit riêng cho manifest và lock).
 
 ### Task 4: báo cáo số đo và full suite
@@ -103,7 +103,7 @@ Ngoại lệ trần 5 file: bump manifest là một thao tác cơ học trên nh
 - Test: `core/skills/artifact-templates/scripts/check-request.mjs`
 
 **Interfaces:**
-- Consumes: `docs/requests/2026-12-17-token-diet/baseline.md` (part gốc Task 1), mọi script đo
+- Consumes: `docs/requests/2026-12-17-token-diet/research/baseline.md` (part gốc Task 1), mọi script đo
 - Produces: `report.md` với bảng `đại lượng → trước → sau → lệnh`; số thật điền vào `CHANGELOG.md`
 
 - [ ] **Step 1:** Chạy đo sau: `node scripts/routing-score.mjs` (phải còn 196/234, 160/168), `node scripts/floor-score.mjs`, `node scripts/skill-size.mjs`, đo `CLAUDE.md`, Σ `description`, `task-loop*.md`; chạy `aip stats --usage` qua thư viện từ checkout chính (chỉ đọc) lấy `byAgentModel`, tiền Anthropic/ngoài Anthropic, `firstTurn`. AC7.5: nêu số lượt Opus của phiên chính nếu đã có phiên sau merge, nếu chưa thì ghi "chưa đo được".
