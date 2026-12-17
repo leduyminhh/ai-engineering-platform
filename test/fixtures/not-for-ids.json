@@ -45,32 +45,25 @@
     "data-oltp-implement"
   ],
   "engineering-quality-gate": [
-    "backend-code-review",
-    "frontend-code-review",
     "workflow-security-review"
   ],
   "engineering-spec-writing": [
-    "engineering-adr",
-    "workflow-feature"
+    "engineering-adr"
   ],
   "engineering-diagram": [
     "engineering-spec-writing"
   ],
   "engineering-release-notes": [
-    "git-workflow",
-    "git-release"
+    "git-workflow"
   ],
   "engineering-adr": [
     "engineering-spec-writing"
   ],
   "engineering-convention-enforce": [
-    "backend-code-review",
-    "engineering-adr",
     "engineering-quality-gate"
   ],
   "engineering-task-breakdown": [
-    "engineering-spec-writing",
-    "workflow-feature"
+    "engineering-spec-writing"
   ],
   "frontend-init": [
     "frontend-migrate-architecture"

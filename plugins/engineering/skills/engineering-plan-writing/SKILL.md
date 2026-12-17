@@ -1,6 +1,6 @@
 ---
 name: engineering-plan-writing
-description: "Lập plan.md thực thi từ design đã duyệt: bản đồ file, task theo kind, Interfaces, Global Constraints, Review Focus, tự soát 6 mục rồi chạy check-request.mjs. Dùng khi người dùng muốn \"viết plan\", \"lập kế hoạch triển khai\", \"plan.md từ design\", \"tách việc cho agent\". Không dùng khi cần bảng việc giao cho người → engineering-task-breakdown."
+description: "Lập plan.md thực thi từ design đã duyệt: bản đồ file, task theo kind, Interfaces, Global Constraints, Review Focus, tự soát 6 mục rồi chạy check-request.mjs. Dùng khi người dùng muốn \"viết plan\", \"lập kế hoạch triển khai\", \"plan.md từ design\", \"tách việc cho agent\". Không dùng khi cần bảng việc giao người → engineering-task-breakdown."
 order: 5
 title: "[Kế hoạch] Plan Writing — lập plan.md thực thi cho agent từ design đã duyệt"
 runsIn: execute
