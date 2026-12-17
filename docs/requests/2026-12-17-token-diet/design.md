@@ -150,7 +150,7 @@ Gom ở task cuối của plan gốc: bump manifest mọi plugin có nội dung 
 | 01-hooks | — | A | merged e30b7021 |
 | 02-static-text | — | A | đang làm |
 | 03-skill-bodies | 02-static-text | — | chưa làm |
-| 04-metrics | — | A | đang làm |
+| 04-metrics | — | A | merged d30d101e |
 | 05-default-model | 01-hooks, 04-metrics | — | chưa làm |
 | 06-release | 01-hooks, 02-static-text, 03-skill-bodies, 04-metrics, 05-default-model | — | chưa làm |
 
