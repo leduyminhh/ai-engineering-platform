@@ -157,12 +157,12 @@ Gom ở task cuối của plan gốc: bump manifest mọi plugin có nội dung 
 Lý do tách: bốn nhóm file rời nhau (hook/CLI handoff; `CLAUDE.md` + mô tả skill; thân skill; `cli/lib/transcript-usage.mjs` + script đo). Hai điểm buộc thứ tự: (1) 03 sau 02 vì cùng sửa các file của tám skill đích (02 sửa frontmatter `description`, 03 chỉ sửa thân), nên làm tuần tự để không xung đột; điểm routing chỉ phụ thuộc `description` nên 03 không được đổi dòng `description` nào (kiểm bằng `node scripts/routing-score.mjs` trước/sau); (2) 01 và 04 không chung file, nhưng cả 01 lẫn phiên `perm-standard` sửa `cli/index.mjs`/`args.mjs`: 01 giữ diff ở hai file đó dưới 30 dòng. Part 05 (hạng mục 7) chạy sau 01 vì cùng sửa `gate-file.mjs` (khoá `modelHint`) và `docs/aip-gate.md`, và sau 04 vì part 04 thêm `export` cho `BOOTSTRAP` ở `session-start.mjs` mà part 05 cũng sửa; các file riêng của nó là baseline, `model-routing.md`, `cli/lib/init.mjs`. Part 06 (release) gom bump version, lock, `CHANGELOG.md`, spec sống, README và báo cáo; chạy cuối vì mọi khoá và số đo chỉ chốt được khi các part khác xong. Plan gốc chỉ có Task 1 (gộp `master`, ghi số đo nền) và chạy trước các part. Part 01 gồm hai nhóm task nối tiếp (handoff rồi guard `Agent`) vì cùng sửa `gate-file.mjs` và `docs/aip-gate.md`. Task gộp cuối ở plan gốc (không part): bump version, lock, CHANGELOG, spec, README, hạ khoá.
 
 ## Ảnh hưởng spec
-- hooks-gates: thêm R30, thêm R31
+- hooks-gates: thêm R32, thêm R33
 - cli-wizard: thêm R13, thêm R14, đổi R1
 - skill-quality: thêm R11, thêm R12
 - baseline: đổi R7
 
-(hooks-gates/R30: Stop hook ghi bản nháp handoff khi context ≥ ngưỡng; R31: guard `Agent` thiếu `model`. cli-wizard/R13: `aip handoff`; R14: `aip stats --usage` tách tiền Anthropic/ngoài Anthropic, `byAgentModel`, `firstTurn`; R1 đổi mô tả đầu ra. skill-quality/R11: trần ký tự `SKILL.md` kèm khoá; R12: floor tĩnh có khoá. Số R chọn lại lúc gộp spec vì phiên `perm-standard` cũng thêm vào `cli-wizard` và `hooks-gates`.)
+(hooks-gates/R32: Stop và PostToolUse ghi bản nháp handoff khi context ≥ ngưỡng; R33: guard `Agent` thiếu `model`. cli-wizard/R13: `aip handoff`; R14: `aip stats --usage` tách tiền Anthropic/ngoài Anthropic, `byAgentModel`, `firstTurn`; R1 đổi mô tả đầu ra. skill-quality/R11: trần ký tự `SKILL.md` kèm khoá; R12: floor tĩnh có khoá. Số R đã chọn lại lúc gộp spec: phiên `perm-standard` đã dùng `hooks-gates/R30`, `R31` (spec hiện hành có R31 lớn nhất), nên hooks-gates lấy R32 và R33; `cli-wizard` (R12 lớn nhất), `skill-quality` (R10) và `baseline` (R15) giữ số dự kiến.)
 
 ## Ngoài phạm vi và anti-goal
 
