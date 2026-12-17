@@ -309,7 +309,7 @@ Project scope only (`-g` is rejected with exit 2; so is a missing or unknown sub
 - An agent that runs `aip permissions sync` is asking to rewrite `settings.json`: `guard-bash` asks in `guarded` and denies
   in `confined` and `open`. `status`, `--help` and a missing subcommand pass. As with `aip mode`, only a direct call
   (`aip`, `ai-engineering-platform`, `cli/index.mjs`) is recognised; a script the agent wrote still gets through. A backslash inserted into `mode`, a mode name, `permissions` or `sync`
-  (`s\ync`, `op\en`) is removed when those words are compared, so it is still caught; other shell escapes are not covered.
+  (`s\ync`, `op\en`) is removed when those words are compared, so it is still caught; other shell escapes are not covered (a backslash-newline inside a token and a backslash inside the binary name, `a\ip`, still get through).
 
 ## Commit gate for `core:git-workflow`
 

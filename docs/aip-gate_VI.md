@@ -296,7 +296,7 @@ Chỉ phạm vi project (`-g` bị từ chối, exit 2; thiếu hoặc sai lện
 - Agent chạy `aip permissions sync` là đang xin ghi lại `settings.json`: `guard-bash` hỏi ở `guarded`, từ chối ở
   `confined` và `open`. `status`, `--help` và thiếu lệnh con thì qua. Như với `aip mode`, chỉ lệnh gọi trực tiếp (`aip`,
   `ai-engineering-platform`, `cli/index.mjs`) được nhận diện; script do agent tự viết vẫn lọt. Dấu `\` chen vào `mode`, tên mode, `permissions` hay `sync` (`s\ync`, `op\en`) được bỏ
-  khi so các từ đó nên vẫn bị bắt; các kiểu escape khác của shell thì chưa được phủ.
+  khi so các từ đó nên vẫn bị bắt; các kiểu escape khác của shell thì chưa được phủ (`\` rồi xuống dòng chen trong token và `\` trong tên binary, `a\ip`, vẫn lọt).
 
 ## Cổng commit của `core:git-workflow`
 

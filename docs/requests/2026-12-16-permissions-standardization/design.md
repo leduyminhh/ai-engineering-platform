@@ -279,3 +279,11 @@ Người dùng chọn sửa thêm ở cổng G3 và chốt ba điểm; các ph�
 - Nhóm `allow` còn 8 lệnh (`ls`, `cat`, `pwd`, `head`, `tail`, `grep`, `wc`, `git status`); bỏ `echo`, `find`, `git diff` vì khớp theo tiền tố nên khớp cả dạng ghi. Các chỗ trên nói 11 rule (bảng hiện trạng, JSON mẫu mục Thiết kế) đọc theo số này.
 - `sync` theo thứ tự chặt `deny` > `ask` > `allow`: rule của policy nằm ở mảng chặt hơn mảng policy khai là rule người dùng siết chặt, giữ nguyên và không thêm vào mảng policy; chỉ gỡ khi mảng hiện tại lỏng hơn mảng policy khai. Thay quy tắc "gỡ rule nằm sai mảng" ở mục 3.
 - Policy mặc định không khai bốn khoá native (`additionalDirectories`, `blockWritesOutsideWorkingDirectories`, `blockReadsOutsideWorkingDirectories`, `sandbox`) vì chưa kiểm với Claude Code thật; `checkPolicy`, `buildClaudePermissions`, `syncSettings` vẫn nhận khi một policy khai chúng. Mục JSON mẫu và các câu về khoá native ở trên đọc là tuỳ chọn.
+
+### Vòng 2 sau G3 (Task 9, commit `c64d5e54`)
+
+Người dùng chọn thêm ba điểm; các Ruling và quyết định 14 ở trên về nhận diện qua `syncSettings`, về `assertNotLinked` chỉ ngay trước khi ghi và về AC1.4 là bản trước vòng này, nay bị thay:
+
+- `aip mode` chỉ coi là bản aip sinh khi file đúng policy hiện tại hoặc đúng dạng v1 cũ (`isAipGenerated || isLegacyGenerated`); file thiếu rule là sửa tay, giữ nguyên. Bản v2 mất cả nhóm `allow` trùng dạng v1 nên vẫn được nhận.
+- `aip permissions sync` báo symlink/junction ngay sau khi đọc file, kể cả `--dry-run` hoặc file đã khớp; `status` không kiểm.
+- `guard-bash` bỏ dấu `\` khi so `mode`, tên mode, `permissions`, `sync`. Còn lọt: `\` rồi xuống dòng chen trong token, `a\ip` ở tên binary, script con (đã ghi trong docs).
