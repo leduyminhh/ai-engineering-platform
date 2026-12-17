@@ -75,7 +75,7 @@ Model khi gọi agent (tham số `model`): implementer mặc định `sonnet`; t
 
 | Suy nghĩ | Thực tế |
 |---|---|
-| "Task nhỏ, bỏ review cho nhanh" | Chỉ task cỡ Nhỏ đủ cả bốn điều kiện ở mục "Cỡ task và review từng task" của `references/task-loop.md` mới bỏ review từng task; `BE`, `DB`, `CT`, `FE-INT`, `E2E` hoặc `**TDD:** có` luôn review. |
+| "Task nhỏ, bỏ review cho nhanh" | Chỉ cỡ Nhỏ ("Cỡ task và review từng task" của `references/task-loop.md`) bỏ review từng task; `BE`/`FE-INT` không TDD, Nhỏ theo diff (≤ 3 file, ≤ 80 dòng); `DB`, `CT`, `E2E`, `**TDD:** có` luôn review. |
 | "Agent báo xanh rồi" | Báo cáo agent là ý định; đối chiếu bằng diff và test do session chính chạy. |
 | "Finding này ngoài AC, sửa luôn cho tiện" | Khi nhận finding, theo `references/task-loop-review.md`: đổi hành vi ngoài AC là thẻ G3, không tự sửa. |
 | "Rủi ro này nhỏ, gộp vào task sau cho tiện" | Đổi hành vi ngoài AC đi thẻ G3 ở mọi mức severity; `Ruling:` không mở rộng `**Files:**` cho việc đó (khi nhận finding: `references/task-loop-review.md`). |
