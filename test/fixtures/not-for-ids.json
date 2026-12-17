@@ -69,16 +69,13 @@
     "frontend-migrate-architecture"
   ],
   "frontend-implement": [
-    "frontend-data-integration",
-    "workflow-feature"
+    "frontend-data-integration"
   ],
   "frontend-testing": [
-    "frontend-e2e-testing",
-    "workflow-bugfix"
+    "frontend-e2e-testing"
   ],
   "frontend-code-review": [
-    "engineering-quality-gate",
-    "backend-code-review"
+    "engineering-quality-gate"
   ],
   "frontend-refactor": [
     "frontend-migrate-architecture"
@@ -87,20 +84,15 @@
     "frontend-refactor"
   ],
   "frontend-data-integration": [
-    "backend-api-contract",
-    "frontend-implement"
+    "backend-api-contract"
   ],
   "frontend-e2e-testing": [
-    "frontend-performance",
     "frontend-testing"
   ],
   "frontend-fix": [
-    "frontend-implement",
-    "frontend-refactor",
     "workflow-bugfix"
   ],
   "frontend-performance": [
-    "frontend-fix",
     "workflow-performance"
   ],
   "ops-deploy-release": [

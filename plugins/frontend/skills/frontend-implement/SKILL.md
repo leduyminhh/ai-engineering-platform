@@ -1,6 +1,6 @@
 ---
 name: frontend-implement
-description: "Chuyển thiết kế có sẵn (HTML/CSS, Figma, ảnh) thành React component TypeScript đúng kiến trúc UI đã chọn, ưu tiên component library + Tailwind; chỉ presentational, không nối API/data/route. Dùng khi người dùng muốn \"code React từ Figma\", \"dựng UI từ HTML có sẵn\", \"chuyển mockup/ảnh sang component\", \"làm màn hình theo thiết kế\". Không dùng khi cần nối API thật → frontend-data-integration; làm feature end-to-end → workflow-feature."
+description: "Chuyển thiết kế có sẵn (HTML/CSS, Figma, ảnh) thành React component TypeScript đúng kiến trúc UI đã chọn, ưu tiên component library + Tailwind; chỉ presentational, không nối API/data/route. Dùng khi người dùng muốn \"code React từ Figma\", \"dựng UI từ HTML có sẵn\", \"chuyển mockup/ảnh sang component\", \"làm màn hình theo thiết kế\". Không dùng khi cần nối API thật → frontend-data-integration."
 order: 2
 title: "Frontend Implement — Sinh React component từ HTML/Figma/ảnh"
 runsIn: execute
