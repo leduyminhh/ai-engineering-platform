@@ -482,6 +482,14 @@ export default async function run({ ok, ctx }) {
       ok(fs.existsSync(path.join(claudeDir, 'plugins', 'core', 'hooks', 'scripts', 'gate-stop.mjs')), 'AC1.9: build claude ship gate-stop.mjs');
     }
   }
+  // token-diet part 01: PreToolUse Agent|Task gọi guard-agent.mjs (AC4.6)
+  {
+    const hooks = JSON.parse(fs.readFileSync(path.join(ctx.CORE_DIR, 'hooks', 'hooks.json'), 'utf8')).hooks;
+    const entry = (hooks.PreToolUse || []).find((e) => e.matcher === 'Agent|Task');
+    const expected = { type: 'command', command: 'node', args: ['${CLAUDE_PLUGIN_ROOT}/hooks/scripts/guard-agent.mjs'], timeout: 10 };
+    ok(entry?.hooks?.length === 1 && JSON.stringify(entry.hooks[0]) === JSON.stringify(expected), 'AC4.6: hooks.json core đăng ký PreToolUse matcher Agent|Task gọi guard-agent.mjs (timeout 10)');
+    ok(fs.existsSync(path.join(ctx.CORE_DIR, 'hooks', 'scripts', 'guard-agent.mjs')), 'AC4.6: guard-agent.mjs có trong core/hooks/scripts');
+  }
   // token-diet part 01: PostToolUse gọi handoff-auto-post.mjs (AC1.12)
   {
     const hooks = JSON.parse(fs.readFileSync(path.join(ctx.CORE_DIR, 'hooks', 'hooks.json'), 'utf8')).hooks;
@@ -490,7 +498,7 @@ export default async function run({ ok, ctx }) {
     ok(HOOK_EVENTS.includes('PostToolUse') && entry?.hooks?.length === 1 && JSON.stringify(entry.hooks[0]) === JSON.stringify(expected),
       'AC1.12: hooks.json core đăng ký PostToolUse matcher .* gọi handoff-auto-post.mjs (timeout 10)');
     if (fs.existsSync(claudeDir)) {
-      for (const f of ['handoff-auto-post.mjs', 'handoff-auto.mjs', 'handoff-draft.mjs']) {
+      for (const f of ['handoff-auto-post.mjs', 'handoff-auto.mjs', 'handoff-draft.mjs', 'guard-agent.mjs']) {
         ok(fs.existsSync(path.join(claudeDir, 'plugins', 'core', 'hooks', 'scripts', f)), `AC1.12: build claude ship ${f}`);
       }
     }
