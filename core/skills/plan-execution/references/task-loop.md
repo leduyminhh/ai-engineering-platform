@@ -88,28 +88,34 @@ Một lượt đọc `plan.md` trước Task 1, ghi kết quả vào ledger bằ
 Cỡ suy ra từ `**Kind:**`, TDD hiệu lực (dòng `**TDD:**` của brief, đã tính header `**Kiểm thử:**`) và `**Files:**` của task, không cần trường mới trong plan. Lý do: task Nhỏ (giao diện thuần, tooling hoặc tài liệu, ít file, không TDD, không đường dẫn nhạy cảm) ít rủi ro hơn chi phí một lượt review riêng, nên dồn về review cuối toàn nhánh; cách đọc từng điều kiện nằm ở [task-size.md](task-size.md).
 
 - **Nhỏ** khi đủ cả bốn: (1) `Kind` là `FE-UI`, `TOOLING` hoặc `DOCS`; (2) TDD hiệu lực `không` (dòng `**TDD:** không` của brief); (3) không quá 5 file production; (4) `**Files:**` không có đường dẫn migration, auth/phân quyền, secret/credential, CI hoặc hook, và task không đổi contract API hay schema.
-- **Lớn** là mọi task còn lại: `BE`, `DB`, `CT`, `FE-INT`, `E2E`, mọi task có TDD hiệu lực `có` (dòng `**TDD:** có` của brief), hoặc task chạm đường dẫn nhạy cảm ở điều kiện (4). Task Lớn đi vòng đầy đủ như các mục trên (implementer, task review, vòng sửa).
-- **Vừa** là các task cùng khuôn gom theo mục "Gom task nhỏ" bên dưới; cả cụm tính là Lớn nếu có một task Lớn; cụm gồm toàn task Nhỏ vẫn là Nhỏ (không review cụm, chỉ chịu review cuối).
+- **Nhỏ theo diff** là nấc xếp cỡ trước khi làm, đọc từ plan: `Kind` là `BE` hoặc `FE-INT`, TDD hiệu lực `không` (kể cả header `**Kiểm thử:** không viết test`), không quá 3 file production (không đếm dòng `Test:`), `**Files:**` không có đường dẫn nhạy cảm ở điều kiện (4) và task không đổi contract API hay schema; tổng dòng thêm cộng xoá không quá 80 dòng chỉ kiểm sau commit (đối chiếu sau commit bên dưới); ngưỡng 80 là [Unverified], lấy từ một run thật ở project khác.
+- **Lớn** là mọi task còn lại: `BE`/`FE-INT` ngoài Nhỏ theo diff, `DB`, `CT`, `E2E`, mọi task có TDD hiệu lực `có` (dòng `**TDD:** có` của brief), hoặc task chạm đường dẫn nhạy cảm ở điều kiện (4). Task Lớn đi vòng đầy đủ như các mục trên (implementer, task review, vòng sửa).
+- **Vừa** là các task cùng khuôn gom thành cụm theo mục "Gom task nhỏ" bên dưới; task thuộc sàn không vào cụm. Cụm gồm toàn task Nhỏ vẫn là Nhỏ (không review cụm, chỉ chịu review cuối).
 
 Khoá `Review từng task` trong mục `## Review` của `project-knowledge/quality-bar.md` (`chỉ cuối`, `theo cỡ`, `mọi task`; thiếu khoá thì lấy `theo cỡ`) đổi cách xếp cỡ:
 
 - **`theo cỡ`** (mặc định): xếp như các mục Nhỏ, Lớn và Vừa ở trên.
-- **`mọi task`**: mọi task là Lớn; không có cỡ Nhỏ, nên đối chiếu sau commit không áp dụng.
-- **`chỉ cuối`**: trước khi làm, chỉ sàn là Lớn; mọi task ngoài sàn xếp Nhỏ, không xét bốn điều kiện của Nhỏ (kể cả `BE` có TDD hiệu lực `không`). Đối chiếu sau commit vẫn áp dụng: task Nhỏ có file ngoài `**Files:**` hoặc chạm đường dẫn nhạy cảm vẫn bị nâng lên Lớn.
-- **Sàn** (mọi giá trị, kể cả `chỉ cuối`): task đụng đường dẫn nhạy cảm ở điều kiện (4), hoặc task có TDD hiệu lực `có`, luôn review từng task; `chỉ cuối` không hạ các task này xuống Nhỏ.
+- **`mọi task`**: mọi task là Lớn; không có cỡ Nhỏ (kể cả Nhỏ theo diff) và không gom cụm, mỗi task review riêng, nên đối chiếu sau commit không áp dụng.
+- **`chỉ cuối`**: trước khi làm, chỉ sàn là Lớn; mọi task ngoài sàn xếp Nhỏ, không xét điều kiện cỡ Nhỏ (kể cả `BE` có TDD hiệu lực `không`) và không áp ngưỡng 80 dòng. Đối chiếu sau commit vẫn áp dụng nhưng chỉ kiểm file ngoài `**Files:**` và đường dẫn nhạy cảm: task Nhỏ lệch ở hai điểm này vẫn bị nâng lên Lớn.
+- **Sàn** (mọi giá trị, kể cả `chỉ cuối`): task đụng đường dẫn nhạy cảm ở điều kiện (4), hoặc task có TDD hiệu lực `có`, luôn review từng task và không vào cụm gom; `chỉ cuối` không hạ các task này xuống Nhỏ.
 
 Task cỡ Nhỏ bỏ task review và vòng sửa, chỉ chịu review cuối toàn nhánh; implementer, brief, commit và ledger giữ nguyên. Phạm vi: các chế độ còn review từng task (tuần tự không part; part chạy Phiên riêng (`partRunner: session`) hoặc Tuần tự trong session gốc). Chế độ inline và part chạy Subagent (`partRunner: subagent`) không đổi vì vốn đã bỏ review từng task. Ở hai chế độ này sàn không thêm lượt review từng task; review cuối toàn nhánh đọc kỹ diff các task thuộc sàn.
 
 **Đối chiếu sau commit.** Với task cỡ Nhỏ (`theo cỡ` và `chỉ cuối`), ngay sau commit session chính chạy `git diff --name-only <BASE>..HEAD` và so với `**Files:**` của task:
 
 - Có file ngoài `**Files:**`, hoặc một file chạm đường dẫn nhạy cảm của điều kiện (4): nâng task lên cỡ Lớn, giao task review thường theo các bước trên (không ghi dòng cỡ nhỏ).
+- Task Nhỏ theo diff (không áp cho `chỉ cuối`): chạy thêm `git diff --numstat <BASE>..HEAD`; tổng thêm cộng xoá của file production không quá 80. Vượt 80, hoặc có file ngoài `**Files:**`, đường dẫn nhạy cảm hay file nhị phân (numstat in `-` thay cho số dòng): nâng lên Lớn và giao task review thường ngay. Cách đọc ở [task-size.md](task-size.md).
 - Không lệch: ghi dòng `Task <n>: complete (commits <a>..<b>, review cuối — cỡ nhỏ)` và sang task kế; final-review đọc kỹ diff các task ghi `cỡ nhỏ`.
 
 ## Gom task nhỏ
 
-Nhiều task nhỏ cùng khuôn (vd đổi một dòng ở nhiều file) có thể giao một lần và review như một đơn vị, miễn brief liệt kê
-từng file và reviewer kiểm **mỗi file có hunk tương ứng**; file nào không có hunk là `Missing`. Ledger vẫn ghi một dòng
-`Task <n>: complete` cho từng task. Cụm toàn task Nhỏ: bỏ review cụm, đối chiếu `git diff --name-only <BASE>..HEAD` với hợp các `**Files:**` của cụm, rồi ghi dòng `review cuối — cỡ nhỏ` cho từng task; cụm có một task Lớn thì review như một đơn vị theo đoạn trên.
+Nhiều task nhỏ cùng khuôn (vd đổi một dòng ở nhiều file) có thể giao một lần và review như một đơn vị. Cụm là các task liên tiếp thỏa đủ:
+
+- cùng part, cùng `Kind` và cùng tầng (lớp kiến trúc: domain, application, adapter; phía FE: hook, store, container; không xác định được tầng thì coi là khác tầng);
+- TDD hiệu lực `không` và không thuộc sàn: task TDD hiệu lực `có` hoặc chạm đường dẫn nhạy cảm không vào cụm, review từng task ở mọi giá trị của khoá `Review từng task`;
+- tổng dòng đổi không quá 150 dòng, đo sau commit (cách đo ở [task-size.md](task-size.md)); ngưỡng 150 là [Unverified], lấy từ một run thật ở project khác.
+
+Task khác part, `Kind` hoặc tầng bắt đầu cụm mới; khoá `mọi task` không gom. Một lần task review cho khoảng từ BASE của task đầu cụm tới head của task cuối cụm; brief vẫn liệt kê từng file và reviewer kiểm **mỗi file có hunk tương ứng**, file nào không có hunk là `Missing`. Ledger vẫn ghi một dòng `Task <n>: complete` cho từng task. Tổng đo sau commit vượt 150: đóng cụm ở task vừa xong và review ngay đơn vị đã có, không thêm task kế vào cụm. Cụm toàn task Nhỏ: bỏ review cụm, đối chiếu `git diff --name-only <BASE>..HEAD` với hợp các `**Files:**` của cụm, rồi ghi dòng `review cuối — cỡ nhỏ` cho từng task.
 
 ## Review cuối và các điểm cố định
 
