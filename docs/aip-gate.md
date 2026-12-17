@@ -249,8 +249,10 @@ that names the policy and `aip permissions sync`. The policy has five groups:
 | `production_deploy` | `ask` | `Bash(kubectl apply *)`, `Bash(terraform apply *)`, `Bash(helm upgrade *)` |
 | `allow` | `allow` | `Bash(ls *)`, `Bash(cat *)`, `Bash(echo *)`, `Bash(pwd *)`, `Bash(head *)`, `Bash(tail *)`, `Bash(grep *)`, `Bash(find *)`, `Bash(wc *)`, `Bash(git status *)`, `Bash(git diff *)` |
 
-`allow` holds specific read commands only. The policy validator (`checkPolicy`, run by the contract test) rejects any rule
-in that group outside these 11, so a bare `Bash`, `Bash(*)` or a write command cannot slip in by editing the file. With
+`allow` holds 11 specific commands that read or print. The source-policy validator (`checkPolicy`, run by the contract test,
+not by `init`, `sync` or `mode`) rejects any rule in that group outside these 11; it does not inspect a user's `settings.json`.
+Claude Code matches `Bash(<cmd> *)` by prefix, so a few of the 11 also match write forms: `find -delete` or `-exec`,
+`echo … > file`, `git diff --output=<file>`. [Unverified: how Claude Code matches prefixes and redirections was not checked.] With
 `allowEnvFiles` off the generated block has 4 `deny`, 7 `ask` and 11 `allow` rules.
 
 The block also carries four native keys (named after Claude Code's own permission settings), written inside `permissions`:

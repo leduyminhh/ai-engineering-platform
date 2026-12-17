@@ -239,8 +239,10 @@ Policy có năm nhóm:
 | `production_deploy` | `ask` | `Bash(kubectl apply *)`, `Bash(terraform apply *)`, `Bash(helm upgrade *)` |
 | `allow` | `allow` | `Bash(ls *)`, `Bash(cat *)`, `Bash(echo *)`, `Bash(pwd *)`, `Bash(head *)`, `Bash(tail *)`, `Bash(grep *)`, `Bash(find *)`, `Bash(wc *)`, `Bash(git status *)`, `Bash(git diff *)` |
 
-Nhóm `allow` chỉ gồm các lệnh đọc cụ thể. Bộ kiểm policy (`checkPolicy`, do contract test chạy) từ chối mọi quy tắc trong
-nhóm này ngoài 11 quy tắc trên, nên `Bash` trần, `Bash(*)` hay một lệnh ghi không lọt vào được bằng cách sửa file. Khi
+Nhóm `allow` gồm 11 lệnh cụ thể chỉ đọc hoặc in ra. Bộ kiểm policy nguồn (`checkPolicy`, do contract test chạy, không phải `init`,
+`sync` hay `mode`) từ chối mọi quy tắc trong nhóm này ngoài 11 quy tắc trên; nó không kiểm `settings.json` của người dùng.
+Claude Code khớp `Bash(<lệnh> *)` theo tiền tố, nên vài lệnh trong 11 lệnh còn khớp cả dạng ghi: `find -delete` hoặc `-exec`,
+`echo … > file`, `git diff --output=<file>`. [Unverified: cách Claude Code khớp tiền tố và chuyển hướng chưa được kiểm.] Khi
 `allowEnvFiles` tắt, khối sinh ra có 4 quy tắc `deny`, 7 `ask` và 11 `allow`.
 
 Khối này còn mang bốn khoá native (đặt tên theo cấu hình quyền của chính Claude Code), ghi bên trong `permissions`:
