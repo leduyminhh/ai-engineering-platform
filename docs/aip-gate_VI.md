@@ -278,7 +278,7 @@ Chỉ phạm vi project (`-g` bị từ chối, exit 2; thiếu hoặc sai lện
   `ask` không phải mảng, `aip-gate.json` hỏng, hoặc `.claude` hay file là symlink/junction vào lúc `sync` sắp ghi.
 - `aip permissions status` chỉ đọc. Lệnh in nguồn policy, với từng mảng là số quy tắc policy đang có (`2/7`, kèm tên quy
   tắc còn thiếu và quy tắc policy nằm sai mảng), khoá native file chưa có và khoá khác giá trị. Lệnh exit 0 kể cả khi
-  `settings.json` không có hoặc hỏng, và không bao giờ ghi.
+  `settings.json` không có hoặc hỏng (exit 1 khi `aip-gate.json` hỏng), và không bao giờ ghi.
 - Dùng sai (lệnh con lạ hoặc thiếu, đối số thừa, `-g`) thì exit 2; `--dry-run` chỉ hợp lệ với `aip permissions`:
   `aip install --dry-run` và `aip --dry-run` đứng một mình cũng exit 2.
 - Agent chạy `aip permissions sync` là đang xin ghi lại `settings.json`: `guard-bash` hỏi ở `guarded`, từ chối ở

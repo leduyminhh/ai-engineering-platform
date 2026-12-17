@@ -291,7 +291,7 @@ Project scope only (`-g` is rejected with exit 2; so is a missing or unknown sub
   write.
 - `aip permissions status` only reads. It prints the policy source, for each array how many policy rules are present
   (`2/7`, with the missing rules and the policy rules sitting in the wrong array named), the native keys the file lacks
-  and the ones whose value differs. It exits 0 even when `settings.json` is missing or broken, and it never writes.
+  and the ones whose value differs. It exits 0 even when `settings.json` is missing or broken (it exits 1 when `aip-gate.json` is broken), and it never writes.
 - A wrong use (unknown or missing subcommand, extra argument, `-g`) exits 2, and `--dry-run` is valid only with
   `aip permissions`: `aip install --dry-run` and a bare `aip --dry-run` also exit 2.
 - An agent that runs `aip permissions sync` is asking to rewrite `settings.json`: `guard-bash` asks in `guarded` and denies
