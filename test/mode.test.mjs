@@ -803,3 +803,16 @@ test("AC5.3: aip mode không ghi settings.json khi file có khoá hoặc rule ng
     }
   }
 });
+
+test("final-review F2: file mà sync phải GỠ rule (người dùng siết chặt hơn policy) vẫn là sửa tay; aip mode không thay bằng EMPTY", () => {
+  const strict = JSON.parse(gen());
+  strict.permissions.ask = strict.permissions.ask.filter((r) => r !== "Bash(git push *)");
+  strict.permissions.deny = [...strict.permissions.deny, "Bash(git push *)"];
+  const text = JSON.stringify(strict, null, 2) + "\n";
+  for (const sub of ["confined", "open", "guarded"]) {
+    const root = tmp();
+    seed(root, {}, text);
+    assert.equal(cmd(runMode, sub, root).code, 0);
+    assert.equal(fs.readFileSync(setPath(root), "utf8"), text, sub);
+  }
+});

@@ -37,13 +37,16 @@ function runUnsafe(sub, { root, dryRun, out, err, run }) {
     : sync({ old, file, policy, allowEnvFiles, mode, dryRun, out, err });
 }
 
+// Rule do người dùng viết có thể chứa ký tự điều khiển (OSC, ESC); in dạng \xNN để terminal không thực thi.
+const show = (r) => String(r).replace(/[\u0000-\u001f\u007f-\u009f]/g, (c) => `\\x${c.charCodeAt(0).toString(16).padStart(2, '0')}`);
+
 function printDiff(diff, warnings, out) {
   for (const name of ARRAYS) {
     const d = diff[name];
     out(`${name}: +${d.added.length} -${d.removed.length} =${d.unchanged.length}`);
-    for (const r of d.added) out(`  + ${r}`);
-    for (const r of d.removed) out(`  - ${r}`);
-    for (const r of d.unchanged) out(`  = ${r}`);
+    for (const r of d.added) out(`  + ${show(r)}`);
+    for (const r of d.removed) out(`  - ${show(r)}`);
+    for (const r of d.unchanged) out(`  = ${show(r)}`);
   }
   for (const k of diff.keys.added) out(`+ khoá ${k}`);
   for (const w of warnings) out(`⚠ ${w.key}: file=${JSON.stringify(w.user)} policy=${JSON.stringify(w.policy)}`);

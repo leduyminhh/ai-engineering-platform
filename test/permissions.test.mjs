@@ -355,5 +355,15 @@ test("review T4 AC1.2: diff mỗi mảng có dòng tổng +thêm -xoá =giữ", 
 test("AC7.1: spec hooks-gates còn R1–R31 liên tiếp, không R nào bị xoá", () => {
   const spec = fs.readFileSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "docs", "specs", "hooks-gates", "spec.md"), "utf8");
   const ids = [...spec.matchAll(/^- \*\*hooks-gates\/R(\d+)\*\*/gm)].map((m) => Number(m[1]));
-  assert.deepEqual([...new Set(ids)].sort((a, b) => a - b), Array.from({ length: 31 }, (_, i) => i + 1));
+  const sorted = [...new Set(ids)].sort((a, b) => a - b);
+  assert.ok(sorted.length >= 31 && sorted.every((n, i) => n === i + 1), "R1–R31 phải còn đủ và liên tiếp");
+});
+
+test("audit F4: diff không in nguyên ký tự điều khiển của rule người dùng", () => {
+  const root = tmp();
+  put(settingsOf(root), JSON.stringify({ permissions: { deny: ["Bash(echo \u001b]52;c;eA==\u0007 *)"] } }));
+  const r = cmd("sync", root, { dryRun: true });
+  assert.equal(r.code, 0, r.err);
+  assert.doesNotMatch(r.out, /[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/);
+  assert.match(r.out, /Bash\(echo \\x1b\]52;c;eA==\\x07 \*\)/);
 });

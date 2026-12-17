@@ -43,10 +43,13 @@ export function applyMode(mode, gate, settingsText, { allowEnvFiles, recognizeTe
   return { gate: next, settingsText, settingsAction: 'kept-custom', leftoverRules: leftoverIn(settingsText) };
 }
 
-// Bản đã sync chỉ để nhận diện, không bao giờ được ghi: file do policy cũ sinh (thiếu rule hoặc khoá mới) vẫn là bản aip sinh, còn file có rule hay khoá người dùng thì sync giữ lại nên vẫn bị coi là sửa tay.
+// Bản đã sync chỉ để nhận diện, không bao giờ được ghi: file do policy cũ sinh (sync chỉ THÊM rule hoặc khoá) vẫn là bản aip sinh. File có rule hay khoá người dùng thì sync giữ lại nên vẫn là sửa tay; file mà sync phải GỠ rule (rule policy nằm ở mảng khác, vd siết push sang deny) cũng là sửa tay, vì thay bằng bản rỗng rồi sinh lại sẽ làm mất phần đã siết.
 function recognitionText(text, allowEnvFiles) {
   if (text == null || stripBom(text) === EMPTY_PERMISSIONS) return text;
-  try { return syncSettings(text, loadPolicy(), { allowEnvFiles }).text; } catch { return text; }
+  try {
+    const r = syncSettings(text, loadPolicy(), { allowEnvFiles });
+    return ['deny', 'ask', 'allow'].some((a) => r.diff[a].removed.length) ? text : r.text;
+  } catch { return text; }
 }
 
 // `legacy` = tên cũ trong file (ask/full), `unrecognized` = giá trị khác ba tên và hai bí danh (chạy như guarded).

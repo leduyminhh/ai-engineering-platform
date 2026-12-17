@@ -9,7 +9,7 @@ export const POLICY_VERSION = 2;
 // Mỗi nhóm bắt buộc gắn một action cố định để file sinh ra không âm thầm hạ mức bảo vệ.
 const REQUIRED_GROUPS = { secrets: 'deny', git_push: 'ask', network: 'ask', production_deploy: 'ask', allow: 'allow' };
 
-// Nhóm allow chỉ được chứa lệnh đọc cụ thể; một rule rộng hơn (`Bash(*)`, `Bash(rm *)`) vô hiệu hoá lớp ask/deny.
+// Nhóm allow chỉ được chứa 11 lệnh cụ thể chỉ đọc hoặc in ra, nhưng khớp theo tiền tố nên find, echo, git diff còn khớp cả dạng ghi (-delete, > file, --output); một rule rộng hơn (`Bash(*)`, `Bash(rm *)`) vô hiệu hoá lớp ask/deny.
 const ALLOW_COMMANDS = ['ls', 'cat', 'echo', 'pwd', 'head', 'tail', 'grep', 'find', 'wc', 'git status', 'git diff'];
 const ALLOW_RULES = new Set(ALLOW_COMMANDS.map((c) => `Bash(${c} *)`));
 
@@ -52,7 +52,7 @@ export function checkPolicy(policy) {
     if (!Array.isArray(g.rules) || g.rules.length === 0) { errs.push(`${name}: rules rỗng`); continue; }
     for (const r of g.rules) {
       if (!isValidRule(r)) errs.push(`${name}: quy tắc không hợp lệ ${JSON.stringify(r)}`);
-      else if (action === 'allow' && !ALLOW_RULES.has(r)) errs.push(`${name}: chỉ nhận lệnh đọc cụ thể (${ALLOW_COMMANDS.join(', ')}), đang là ${JSON.stringify(r)}`);
+      else if (action === 'allow' && !ALLOW_RULES.has(r)) errs.push(`${name}: chỉ nhận 11 lệnh cụ thể (${ALLOW_COMMANDS.join(', ')}), đang là ${JSON.stringify(r)}`);
     }
   }
   for (const key of Object.keys(policy)) {

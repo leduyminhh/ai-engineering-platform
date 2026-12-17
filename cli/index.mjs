@@ -321,7 +321,8 @@ async function main() {
 
   if (args.help || cmd === 'help') { console.log(buildHelp()); return; }
 
-  if (args.dryRun && cmd !== 'permissions') { console.error('Cờ không hợp lệ: --dry-run (chỉ dùng với aip permissions sync|status)'); process.exitCode = 2; return; }
+  // `sync` là lệnh aip sync của nhánh master (cũng nhận --dry-run), không phải aip permissions sync.
+  if (args.dryRun && !['permissions', 'sync'].includes(cmd)) { console.error('Cờ không hợp lệ: --dry-run (chỉ dùng với aip permissions sync|status)'); process.exitCode = 2; return; }
 
   // không có lệnh -> wizard
   if (!cmd) return wizardFlow(undefined, { all: args.all });
