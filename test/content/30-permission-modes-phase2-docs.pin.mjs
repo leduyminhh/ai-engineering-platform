@@ -32,6 +32,6 @@ export default async function run({ ok, ctx }) {
     need(readRoots, ['fullReadRoots', 'fullRoots', 'tool-results', 'CLAUDE_CONFIG_DIR', 'session_id', '[Unverified'], 'root chỉ-đọc');
     need(probe, ['2.1.308', 'claude -p', '[Unverified'], 'bản ghi phép đo');
   }
-  const claude = raw('CLAUDE.md');
+  const claude = raw('CLAUDE.md') + raw('docs/architecture.md');
   ok(claude.includes('`fullReadRoots`') && /not tracked by git/.test(claude), 'P4e2 AC4.1: CLAUDE.md nhắc fullReadRoots và điều kiện not tracked by git');
 }

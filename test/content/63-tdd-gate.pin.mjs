@@ -18,7 +18,7 @@ export default async function run({ ok, ctx }) {
     const review = qb.slice(qb.indexOf('## Review'));
     ok(review.includes('TDD hiệu lực `có`') && !review.includes('`BE` có TDD'), 'AC4.3: quality-bar.template.md ## Review nêu sàn là task có TDD hiệu lực `có`');
 
-    for (const [name, text] of [['SKILL.md của artifact-templates', read('core', 'skills', 'artifact-templates', 'SKILL.md')], ['CLAUDE.md', read('CLAUDE.md')]]) {
+    for (const [name, text] of [['SKILL.md của artifact-templates', read('core', 'skills', 'artifact-templates', 'SKILL.md')], ['CLAUDE.md', read('CLAUDE.md') + read('docs', 'architecture.md')]]) {
       ok(count(text, 'W30') >= 1 && count(text, 'W31') >= 1, `AC4.3: ${name} nhắc W30 và W31`);
     }
     ok(/`có` với kind ngoài `BE`\/`TOOLING`\/`FE-INT`/.test(read('core', 'skills', 'artifact-templates', 'SKILL.md')), 'AC4.3: SKILL.md của artifact-templates ghi W21 với tập kind BE/TOOLING/FE-INT');

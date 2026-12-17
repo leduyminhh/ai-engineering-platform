@@ -1,6 +1,6 @@
 ---
 name: engineering-diagram
-description: "Chọn đúng loại diagram trước rồi sinh nguồn PlantUML renderable, đánh dấu [giả định] cho phần suy đoán; chỉ ghi vào docs/diagram/ khi người dùng xác nhận. Dùng khi người dùng muốn \"vẽ diagram\", \"sinh sơ đồ\", \"PlantUML\", \"sequence diagram\", \"ERD\". Không dùng khi cần viết cả spec yêu cầu → engineering-spec-writing."
+description: "Chọn đúng loại diagram trước rồi sinh nguồn PlantUML renderable, đánh dấu [giả định] cho phần suy đoán; chỉ ghi vào docs/diagram/ khi người dùng xác nhận. Dùng khi người dùng muốn \"vẽ diagram\", \"sinh sơ đồ\", \"PlantUML\", \"sequence diagram\", \"ERD\". Không dùng khi cần viết cả spec → engineering-spec-writing."
 order: 4
 title: "[Đặc tả] Diagram — chọn đúng loại rồi sinh PlantUML renderable"
 runsIn: execute

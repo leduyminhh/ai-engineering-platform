@@ -28,8 +28,8 @@ export default async function run({ ok, ctx }) {
     ok(perfSkill.length > 0, 'backend-performance: có SKILL.md');
     ok(/^order: 10$/m.test(perfSkill) && /^runsIn: execute$/m.test(perfSkill),
       'backend-performance: frontmatter order 10, runsIn execute');
-    ok(/^description: .*backend-fix/m.test(perfSkill) && /^description: .*backend-testing/m.test(perfSkill),
-      'backend-performance: description nêu ranh giới với backend-fix và backend-testing');
+    ok(/^description: .*Không dùng khi [^→]+→ (workflow-performance|backend-fix|backend-testing)/m.test(perfSkill),
+      'backend-performance: description nêu một ranh giới Không dùng khi → workflow-performance/backend-fix/backend-testing');
     for (const g of ['P1', 'P2', 'P3', 'P4', 'P5']) ok(new RegExp(`^\\| ${g} `, 'm').test(perfSkill), `backend-performance: bảng gate có ${g}`);
     ok(perfSkill.includes('`measure`') && perfSkill.includes('`profile`'), 'backend-performance: có 2 chế độ measure / profile');
     ok(/^\| P3 [^\n]*10%/m.test(perfSkill), 'backend-performance: P3 có ngưỡng độ lệch mặc định 10%');

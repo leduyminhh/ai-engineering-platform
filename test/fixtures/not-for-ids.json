@@ -1,27 +1,21 @@
 {
   "git-workflow": [
-    "engineering-release-notes",
     "git-release"
   ],
   "git-release": [
-    "git-workflow",
-    "ops-deploy-release"
+    "git-workflow"
   ],
   "backend-init": [
-    "backend-migrate-architecture",
-    "backend-migrate-vault-consul"
+    "backend-migrate-architecture"
   ],
   "backend-implement": [
-    "backend-api-contract",
-    "workflow-feature"
+    "backend-api-contract"
   ],
   "backend-testing": [
-    "frontend-e2e-testing",
-    "workflow-bugfix"
+    "frontend-e2e-testing"
   ],
   "backend-code-review": [
-    "engineering-quality-gate",
-    "frontend-code-review"
+    "engineering-quality-gate"
   ],
   "backend-refactor": [
     "backend-migrate-architecture"
@@ -30,19 +24,15 @@
     "engineering-quality-gate"
   ],
   "backend-migrate-architecture": [
-    "backend-refactor"
+    "backend-init"
   ],
   "backend-api-contract": [
-    "backend-implement",
     "workflow-feature"
   ],
   "backend-fix": [
-    "backend-implement",
-    "backend-refactor",
     "workflow-bugfix"
   ],
   "backend-performance": [
-    "backend-fix",
     "workflow-performance"
   ],
   "data-oltp-implement": [
@@ -52,51 +42,40 @@
     "data-oltp-implement"
   ],
   "data-db-migration": [
-    "data-oltp-implement",
-    "workflow-feature"
+    "data-oltp-implement"
   ],
   "engineering-quality-gate": [
-    "backend-code-review",
-    "frontend-code-review",
     "workflow-security-review"
   ],
   "engineering-spec-writing": [
-    "engineering-adr",
-    "workflow-feature"
+    "engineering-adr"
   ],
   "engineering-diagram": [
     "engineering-spec-writing"
   ],
   "engineering-release-notes": [
-    "git-workflow",
-    "git-release"
+    "git-workflow"
   ],
   "engineering-adr": [
     "engineering-spec-writing"
   ],
   "engineering-convention-enforce": [
-    "backend-code-review",
-    "engineering-adr",
     "engineering-quality-gate"
   ],
   "engineering-task-breakdown": [
-    "engineering-spec-writing",
-    "workflow-feature"
+    "engineering-spec-writing"
   ],
   "frontend-init": [
     "frontend-migrate-architecture"
   ],
   "frontend-implement": [
-    "frontend-data-integration",
-    "workflow-feature"
+    "frontend-data-integration"
   ],
   "frontend-testing": [
-    "frontend-e2e-testing",
-    "workflow-bugfix"
+    "frontend-e2e-testing"
   ],
   "frontend-code-review": [
-    "engineering-quality-gate",
-    "backend-code-review"
+    "engineering-quality-gate"
   ],
   "frontend-refactor": [
     "frontend-migrate-architecture"
@@ -105,24 +84,18 @@
     "frontend-refactor"
   ],
   "frontend-data-integration": [
-    "backend-api-contract",
-    "frontend-implement"
+    "backend-api-contract"
   ],
   "frontend-e2e-testing": [
-    "frontend-performance",
     "frontend-testing"
   ],
   "frontend-fix": [
-    "frontend-implement",
-    "frontend-refactor",
     "workflow-bugfix"
   ],
   "frontend-performance": [
-    "frontend-fix",
     "workflow-performance"
   ],
   "ops-deploy-release": [
-    "engineering-release-notes",
     "git-release"
   ],
   "ops-incident-troubleshooting": [

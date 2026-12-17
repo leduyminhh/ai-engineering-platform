@@ -1346,7 +1346,7 @@ export default async function run({ ok, ctx }) {
     const desc = descLine ? JSON.parse(descLine.slice('description: '.length)) : '';
     ok(desc.length > 0 && desc.length <= 500, `AC10.3: description của backend-migrate-architecture ≤ 500 ký tự (đếm được ${desc.length})`);
     ok(/kiến trúc đích \(onion-ddd, hexagonal-ddd, hexagonal-cqrs, clean, layered\)/.test(desc), 'AC10.3: description liệt kê đích onion-ddd, hexagonal-ddd, hexagonal-cqrs, clean, layered');
-    ok(/Không dùng khi[^→]*→ backend-refactor; project mới chưa có code → backend-init\.$/.test(desc) && /"áp clean architecture"/.test(desc), 'AC11.4: description giữ "Không dùng khi … → backend-init" và cụm trigger "áp clean architecture"');
+    ok(/Không dùng khi[^→]*→ backend-init\.$/.test(desc) && /"áp clean architecture"/.test(desc), 'AC11.4: description giữ "Không dùng khi … → backend-init" và cụm trigger "áp clean architecture"');
 
     // Bước 3 liệt kê năm kiểu; Clean là template riêng bốn vòng, không có biến thể CQRS.
     const KINDS = ['onion-ddd', 'hexagonal-ddd', 'hexagonal-cqrs', 'clean', 'layered'];
@@ -1415,8 +1415,8 @@ export default async function run({ ok, ctx }) {
     const CCDIR = [...ARCH, 'cross-cutting'];
     const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]));
     const OLD_NAME = oldRe('Hexagonal/Clean|Hexagonal ?\\+ ?Clean|Hexagonal-Clean|Clean ?\\+ ?CQRS');
-    const DESC_SHA = { 'backend-testing': '83377359f1924525103974f0dcbfe19f86991b65', 'backend-code-review': 'f5353b6514e6d8b18b9d3b24f1e495ab0e965ff8',
-      'backend-api-contract': 'bf4aa22f87aacf726190053085eeba5344caff81', 'backend-refactor': '85f3c6915f0ef0a46228dc5d50c1065b28072199' };
+    const DESC_SHA = { 'backend-testing': '745023ee51da1f6f9b1db6ead5bdaa3f644bdf16', 'backend-code-review': '36521a7cd3a272a310ff49c71098200fc00188a4',
+      'backend-api-contract': '585d6f768e3bd6930f48d6718283cf100b5a15da', 'backend-refactor': 'a58ac5e7f38b8308c8514e522d1e5358dd7ff585' };
 
     for (const [skill, want] of Object.entries(DESC_SHA)) {
       const line = read(...SK, skill, 'SKILL.md').split('\n').find((l) => l.startsWith('description: ')) ?? '';

@@ -504,7 +504,7 @@ export default async function run({ ok, ctx }) {
       'AC6.5: Parallel agents: sau mỗi merge part, bước file dùng chung (bump version, lock) chạy trước full suite');
     ok([tpl, ...moved].every((t) => !t.includes('t<n>') && !t.includes('**Song song:**')), 'AC7.1: AGENTS.template.md và 4 reference chuyển từ baseline không còn t<n> hay **Song song:** cấp task');
     for (const f of ['CLAUDE.md', 'README.md', 'README_VI.md']) {
-      const t = rd(f);
+      const t = f === 'CLAUDE.md' ? rd(f) + rd('docs/architecture.md') : rd(f);
       ok(!t.includes('t<n>') && t.includes('worktree-<slug>-p<nn>'), `AC7.1: ${f} không còn t<n>, dùng worktree-<slug>-p<nn>`);
     }
   }

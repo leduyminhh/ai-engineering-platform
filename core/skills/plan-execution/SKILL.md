@@ -1,6 +1,6 @@
 ---
 name: plan-execution
-description: "Thực thi plan.md đã duyệt theo vòng task: brief, giao agent theo kind, review từng task, sửa tối đa 3 vòng, commit, ledger, review cuối toàn nhánh rồi kết thúc nhánh. Dùng khi người dùng muốn \"thực thi plan\", \"chạy plan.md\", \"làm tiếp plan\", \"review từng task\". Không dùng khi cần viết plan → engineering-plan-writing; chỉ commit/merge → git-workflow."
+description: "Thực thi plan.md đã duyệt theo vòng task: brief, giao agent theo kind, review từng task, sửa tối đa 3 vòng, commit, ledger, review cuối toàn nhánh rồi kết thúc nhánh. Dùng khi người dùng muốn \"thực thi plan\", \"chạy plan.md\", \"làm tiếp plan\", \"review từng task\". Không dùng khi cần viết plan → engineering-plan-writing."
 order: 5
 title: "Plan Execution — vòng task, review từng task, review cuối, kết thúc nhánh (dùng chung)"
 runsIn: execute

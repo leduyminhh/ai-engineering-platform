@@ -1,6 +1,6 @@
 ---
 name: workflow-orchestrator
-description: "Phân loại yêu cầu để chọn 1 (hoặc tối đa 2 ứng viên) workflow đã cài, xác nhận với người dùng rồi chạy và tổng hợp kết quả. Dùng khi người dùng muốn \"không biết dùng workflow nào\", \"chọn workflow\", \"orchestrate\", \"làm giúp việc này theo quy trình\". Không dùng khi việc đã rõ là sửa bug → workflow-bugfix; làm feature → workflow-feature."
+description: "Phân loại yêu cầu để chọn 1 (hoặc tối đa 2 ứng viên) workflow đã cài, xác nhận với người dùng rồi chạy và tổng hợp kết quả. Dùng khi người dùng muốn \"chọn workflow\", \"orchestrate\", \"làm giúp việc này theo quy trình\". Không dùng khi đã rõ là sửa bug → workflow-bugfix."
 order: 0
 title: "Orchestrator — chọn và chạy workflow theo yêu cầu"
 kind: orchestrator

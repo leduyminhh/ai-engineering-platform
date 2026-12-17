@@ -1,6 +1,6 @@
 ---
 name: frontend-ui-inventory
-description: "Quét mã nguồn frontend để ghi project-knowledge/ui-inventory.md: component dùng chung, token, import cấm, ESLint đề xuất; chưa có thư mục UI thì ghi khung rỗng. Dùng khi người dùng muốn \"quét component dùng chung\", \"liệt kê UI đang dùng\", \"lập inventory UI\", \"cập nhật ui-inventory\". Không dùng khi dựng khung project mới → frontend-init; soát tái dùng UI trong PR → frontend-code-review; kiểm quy ước đặt tên → engineering-convention-enforce."
+description: "Quét mã nguồn frontend để ghi project-knowledge/ui-inventory.md: component dùng chung, token, import cấm, ESLint đề xuất; chưa có thư mục UI thì ghi khung rỗng. Dùng khi người dùng muốn \"liệt kê UI đang dùng\", \"lập inventory UI\", \"cập nhật ui-inventory\". Không dùng khi dựng khung project mới → frontend-init."
 order: 12
 title: "Frontend UI Inventory — Quét component dùng chung ra project-knowledge (recipe on-demand)"
 runsIn: execute

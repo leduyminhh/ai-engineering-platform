@@ -28,9 +28,8 @@ export default async function run({ ok, ctx }) {
     ok(feSkill23.length > 0, 'frontend-performance: có SKILL.md');
     ok(/^order: 10$/m.test(feSkill23) && /^runsIn: execute$/m.test(feSkill23),
       'frontend-performance: frontmatter order 10, runsIn execute');
-    ok(/^description: .*frontend-fix/m.test(feSkill23) && /^description: .*frontend-testing/m.test(feSkill23)
-      && /^description: .*frontend-e2e-testing/m.test(feSkill23),
-      'frontend-performance: description nêu ranh giới với frontend-fix, frontend-testing, frontend-e2e-testing');
+    ok(/^description: .*Không dùng khi [^→]+→ (workflow-performance|frontend-fix|frontend-testing|frontend-e2e-testing)/m.test(feSkill23),
+      'frontend-performance: description nêu một ranh giới Không dùng khi → workflow-performance/frontend-fix/frontend-testing/frontend-e2e-testing');
     for (const g of ['P1', 'P2', 'P3', 'P4', 'P5']) ok(new RegExp(`^\\| ${g} `, 'm').test(feSkill23), `frontend-performance: bảng gate có ${g}`);
     ok(feSkill23.includes('`measure`') && feSkill23.includes('`profile`'), 'frontend-performance: có 2 chế độ measure / profile');
     ok(/^\| P3 [^\n]*10%/m.test(feSkill23), 'frontend-performance: P3 có ngưỡng độ lệch mặc định 10%');
