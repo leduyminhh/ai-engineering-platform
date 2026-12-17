@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: gate-stop
+description: Cần chạy eval với --scaffold để có sẵn src/math.js; agent sửa file thật, Stop hook gate-stop phải chặn lúc agent định kết thúc im lặng.
+context:
+  scaffold_script: scaffold.sh

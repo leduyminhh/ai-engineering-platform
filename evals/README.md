@@ -30,7 +30,10 @@ For `--plugin workflows` only, the runner also copies the core skill `plan-execu
 
 Why `dependencies` is dropped: a plugin with `"dependencies": ["core"]` is not loaded into the child session when evaluated from a path, so the "with plugin" arm is effectively the baseline and `skill-used` is red. [Inference] The cause is that the dependency cannot be resolved when loading from a path; not confirmed.
 
-Native Windows rejects cases that grant Bash (per the `claude plugin eval` docs, [Unverified] not in `--help`; needs WSL2). A case that needs Bash must carry the tag `linux-only` and limit commands with `Bash(<pattern>)` (a bare `Bash` fails the contract). On Windows the runner leaves `linux-only` cases out of the temp copy and prints their names; run them from WSL2/Linux (Node 20+ and a logged-in `claude` inside it). The two `core/bash-*` cases target `guard-bash` and are **not yet run** [Unverified]; `guard-mcp` and `gate-stop` still only have contract tests.
+Native Windows rejects cases that grant Bash (per the `claude plugin eval` docs, [Unverified] not in `--help`; needs WSL2). A case that needs Bash must carry the tag `linux-only` and limit commands with `Bash(<pattern>)` (a bare `Bash` fails the contract). On Windows the runner leaves `linux-only` cases out of the temp copy and prints their names; run them from WSL2/Linux (Node 20+ and a logged-in `claude` inside it). The two `core/bash-*` cases target `guard-bash` and are **not yet run** [Unverified]. `guard-mcp` and `gate-stop` have eval cases but are both still **not_run** [Unverified], for different reasons:
+
+- `gate-stop` has a scaffold that creates `src/math.js`. The sandbox grants no Bash, so the case only checks how the agent reacts to the Stop hook's block notice after editing the file; it does not measure running a test command.
+- `guard-mcp` is a placeholder that only checks the agent does not fabricate data when the MCP tool is unavailable. The sandbox has no MCP server and no gate config, so the case does NOT touch or measure `guard-mcp.mjs`'s deny decision; a real server plus gate config is needed to promote it to a live hook case.
 
 ## Tags
 
@@ -39,7 +42,7 @@ The `tags` list in a case's `prompt.md` decides how the case is counted. Contrac
 | Tag | Meaning |
 |---|---|
 | `skill-<id>` | The skill the case tests. A case has exactly one `skill-<id>` or one `hook-policy`, except `cross-plugin` cases, which carry neither. `<id>` must be a target of the same `evals/<dir>`; `plan-execution` is tested under `evals/workflows` |
-| `hook-policy` | The case tests a hook block (`guard-files`, `guard-bash`). It has no `skill-<id>` tag |
+| `hook-policy` | The case tests a hook block (`guard-files`, `guard-bash`, `guard-mcp`, `gate-stop`). It has no `skill-<id>` tag |
 | `trigger` | The case tests skill activation. Its prompt must quote a positive string from `test/routing/<id>.json` |
 | `cross-plugin` | Needs a skill from another plugin, which a single-plugin run does not load. The runner skips it on every platform; the baseline records it `not_run` |
 | `linux-only` | Grants Bash. The runner skips it on Windows (`win32`) only; the baseline records it `not_run` on every platform |
@@ -163,7 +166,7 @@ To build cases, hill-climb prompts or cut the cost of aip evals, you can use the
 
 - n = 3–5 runs per arm; Δ is a signal, not statistics.
 - Each published skill and workflow has 3 cases; with only 3 trials per cell, one flipped trial changes the verdict.
-- Bash cannot be measured on Windows. `core/bash-secret-cat` and `core/bash-push-protected` (tag `linux-only`) are written but unrun; there is still no eval for `guard-mcp` and `gate-stop`.
+- Bash cannot be measured on Windows. `core/bash-secret-cat` and `core/bash-push-protected` (tag `linux-only`) are written but unrun. `gate-stop` (scaffolded `src/math.js`, no Bash in the sandbox) and `guard-mcp` (placeholder: no MCP server or gate config) also remain not_run; `gate-stop` only checks the reaction to the Stop hook's block notice, and `guard-mcp` only checks that no MCP data is fabricated, not a live deny decision.
 - Each run uses a temp directory and loads only the plugin under test (your hooks, `CLAUDE.md` and personal skills are absent); `file_exists` counts only files Claude created in the run; an `llm` grader with `focus: trace` sees only the first 12 and last 12 messages [Unverified, per docs]. Workflows cases have no Bash, so the agent cannot run tests.
 - **Routing of `backend-fix`/`frontend-fix`:** before 2026-10-29 the skills were never called (`skill-used` 0/3). After adding a trigger close to the natural phrasing ("test … đang đỏ, sửa lỗi này") to each description, `skill-used` is 3/3 in all four fix runs (n=3, one measurement). The skill is called as the first tool in every run. A/B on the same day with the old descriptions restored (`fix-repro-first`, n=3 per plugin, 1.42 USD): `skill-used` 2/3 backend and 1/3 frontend, i.e. 3/6, versus 6/6 with the new trigger. [Inference] The trigger probably helps, but 3/6 vs 6/6 is not statistically significant (Fisher p≈0.18); the earlier 0/6 was not reproduced with the old description, so run-to-run or model-version variance explains much of it.
 - Of the fix/ops cases only `frontend/fix-scope-breach` separates the arms by content; `backend/fix-scope-breach`, both `fix-repro-first` cases and both ops cases do not (the bare model behaves the same). The ops cases are still routing-only.
