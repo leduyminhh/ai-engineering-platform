@@ -86,7 +86,7 @@ export default async function run({ ok, ctx }) {
     call({ prompt: 'p' }, { deps });
     const marks = [...deps.marks];
     ok(marks.length === 1 && marks[0].startsWith(path.join('T', 'aip-agent-guard') + path.sep) && marks[0].includes('s1'), `AC4.5: dấu phiên ở <tmpdir>/aip-agent-guard/<sid>-<type> (${marks})`);
-    ok(call({ prompt: 'p' }, { sid: undefined, deps: mkDeps() }) === null, 'AC4.5: thiếu session_id ở chế độ once → null (không có khoá để nhớ, tránh lặp deny)');
+    ok(call({ prompt: 'p' }, { extra: { session_id: undefined }, deps: mkDeps() }) === null, 'AC4.5: thiếu session_id ở chế độ once → null (không có khoá để nhớ, tránh lặp deny)');
     ok(decide(null, mkDeps()) === null && decide({}, mkDeps()) === null && decide({ tool_name: 'Agent' }, {}) === null, 'AC4.5: input null/rỗng, deps rỗng → null');
   }
 
