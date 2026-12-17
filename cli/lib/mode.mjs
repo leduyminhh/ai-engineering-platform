@@ -92,7 +92,7 @@ export function gateLines({ ignored, why, lint }) {
   ];
 }
 
-function readText(file) {
+export function readText(file) {
   try { return fs.readFileSync(file, 'utf8'); } catch (e) { if (e.code === 'ENOENT') return null; e.message = `không đọc được ${file}: ${e.message}`; throw e; }
 }
 
@@ -104,7 +104,7 @@ export function assertNotLinked(files) {
   }
 }
 
-function writeText(file, text) {
+export function writeText(file, text) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, text, 'utf8');
 }
