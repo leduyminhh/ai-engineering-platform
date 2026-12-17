@@ -259,6 +259,57 @@ try {
   ok(rev.turns === 4 && rev.input === 8 && rev.cacheRead === 2 && rev.cacheCreate === 4 && rev.output === 6, 'P5c AC2.1: bySubagent cộng theo tên agent qua nhiều phiên');
 }
 
+// ---- token-diet part 04: byAgentModel, tách tiền Anthropic, firstTurn ----
+{
+  const sx = buildSessionUsage('s1', [
+    part(null, [turn('m1', 'claude-opus-5-5', u(10, 0, 0, 5)), turn('m2', 'claude-sonnet-5', u(1, 0, 0, 1), 1)]),
+    part('reviewer', [turn('a1', 'claude-sonnet-5', u(30, 0, 0, 10)), turn('a2', 'claude-sonnet-5', u(5, 0, 0, 1), 1)], 'a.jsonl'),
+  ]);
+  const keys = Object.values(sx.byAgentModel).map((x) => `${x.agent}|${x.model}`).sort().join();
+  ok(keys === 'null|claude-opus-5-5,null|claude-sonnet-5,reviewer|claude-sonnet-5', 'AC5.1: byAgentModel có đủ cặp agent/model, phiên chính agent null');
+  const rx = buildUsageReport([sx], { sinceMs: null });
+  ok(rx.byAgentModel.reduce((a, x) => a + x.turns, 0) === rx.totals.turns && rx.totals.turns === 4, 'AC5.1: tổng turns của byAgentModel bằng totals.turns');
+  const rev = rx.byAgentModel.find((x) => x.agent === 'reviewer');
+  ok(rev.model === 'claude-sonnet-5' && rev.turns === 2 && rev.input === 35 && rev.output === 11
+    && ['cacheRead', 'cacheCreate'].every((k) => k in rev), 'AC5.1: phần tử byAgentModel mang token theo cặp');
+
+  const sc = buildSessionUsage('s1', [part(null, [
+    turn('m1', 'claude-opus-5-5', u(1, 0, 0)), turn('m2', 'vendor/other-model', u(1, 0, 0), 1),
+    cost(15, { modelUsage: { 'claude-opus-5-5': { costUSD: 10 }, 'vendor/other-model': { costUSD: 5 } } }),
+  ])]);
+  const rc = buildUsageReport([sc], { sinceMs: null });
+  ok(rc.totals.costAnthropicUsd === 10 && rc.totals.costOtherUsd === 5 && rc.totals.costUsd === 15
+    && eq(rc.totals.otherModels, ['vendor/other-model']), 'AC5.3: tách tiền Anthropic và ngoài Anthropic, costUsd giữ nghĩa cũ');
+  const rn = buildUsageReport([build([turn('m1', 'claude-opus-5-5', u(1, 0, 0))])], { sinceMs: null });
+  ok(rn.totals.costAnthropicUsd === null && rn.totals.costOtherUsd === null && eq(rn.totals.otherModels, []), 'AC5.3: không có cost-state thì hai khoản tiền null');
+
+  const fh = fs.mkdtempSync(path.join(os.tmpdir(), 'aip-usage-first-'));
+  try {
+    const cwd = 'E:\\ft';
+    const dir = path.join(fh, '.claude', 'projects', projectSlug(cwd));
+    const w = (rel, sid, ...lines) => {
+      const f = path.join(dir, rel); fs.mkdirSync(path.dirname(f), { recursive: true });
+      fs.writeFileSync(f, lines.map((l) => j({ ...JSON.parse(l), sessionId: sid })).join('\n'));
+    };
+    const ctx = (n) => u(10, n - 10, 0, 1);
+    w('f1.jsonl', 'f1', turn('f1-a', 'x', ctx(100000), 0), turn('f1-b', 'x', ctx(150000), 5));
+    w('f2.jsonl', 'f2', turn('f2-b', 'x', ctx(250000), 6), turn('f2-a', 'x', ctx(200000), 1));
+    w('f3.jsonl', 'f3', turn('f3-a', 'x', ctx(300000), 2));
+    w('fork.jsonl', 'fk', turn('f1-a', 'x', ctx(100000), 30), turn('fk-own', 'x', ctx(400000), 31));
+    w('sub.jsonl', 'sub', j({ type: 'user', message: {} }));
+    w('sub/subagents/agent-q.jsonl', 'sub', turn('q1', 'x', ctx(900000), 3));
+    w('old.jsonl', 'old', turn('old-a', 'x', ctx(50000), -3 * 24 * 60), turn('old-b', 'x', ctx(60000), 4));
+
+    const ss = loadSessionUsage({ home: fh, cwd, sinceMs: T0 - DAY });
+    const rf = buildUsageReport(ss, { sinceMs: T0 - DAY });
+    ok(eq(rf.totals.firstTurn, { sessions: 3, median: 200000, max: 300000 }),
+      'AC5.4: firstTurn bỏ phiên chỉ có subagent, bản sao fork/resume và phiên bắt đầu trước cửa sổ');
+    const all = buildUsageReport(loadSessionUsage({ home: fh, cwd, sinceMs: null }), { sinceMs: null });
+    ok(all.totals.firstTurn.sessions === 4 && all.totals.firstTurn.max === 300000, 'AC5.4: không lọc since thì phiên cũ được tính một lần');
+    ok(eq(buildUsageReport([], { sinceMs: null }).totals.firstTurn, { sessions: 0, median: null, max: null }), 'AC5.4: không phiên nào thì firstTurn rỗng');
+  } finally { fs.rmSync(fh, { recursive: true, force: true }); }
+}
+
 // ---- CLI: aip stats --usage (chạy tiến trình thật, HOME/USERPROFILE trỏ thư mục tạm) ----
 {
   const CLI = fileURLToPath(new URL('../cli/index.mjs', import.meta.url));
