@@ -278,6 +278,28 @@ if (rsMod) {
       ok(res.sessions === 3, `AC2.4: chỉ đọc <mã gốc> và <mã gốc>--claude-worktrees-*, có subagent (có ${res.sessions})`);
       ok(res.signals.some((s) => s.kind === 'self-admit' && s.sidechain === true), 'AC2.4: tín hiệu subagent đọc từ <phiên>/subagents');
     }
+    // Hồi quy: project là thư mục con của repo git → transcript nằm ở thư mục mã hoá theo đường dẫn con, không phải gốc git
+    {
+      const repo = tmp('rs-git-');
+      const sub = path.join(repo, 'project-con');
+      const deep = path.join(sub, 'mod');
+      const b = at('feature/runtime-signal-capture');
+      const sessions = [
+        [projectDirName(sub), 's1', [userBlock(INT, b)]],
+        [`${projectDirName(sub)}--claude-worktrees-w1`, 's2', [userBlock(INT, b)]],
+        [projectDirName(repo), 's3', [userBlock(INT, b)]],
+        [`${projectDirName(sub)}-v2`, 's4', [userBlock(INT, b)]],
+        [`${projectDirName(repo)}-other-parent`, 's5', [userBlock(INT, b)]],
+      ];
+      const inRepo = (project) => scan({ requestDir: path.join(project, 'docs', 'requests', REQ), claudeDir: claudeTree(sessions), mainRoot: repo });
+      const res = inRepo(sub);
+      ok(res.sessions === 3 && res.signals.length === 3, `project con của repo git: đọc thư mục của project, worktree của nó và gốc git (có ${res.sessions}/${res.signals.length})`);
+      ok(!res.signals.some((s) => ['s4', 's5'].includes(s.sessionId)), 'project con: thư mục trùng tiền tố nhưng khác project không bị đọc');
+      const nested = inRepo(deep);
+      ok(nested.sessions === 3, `project cháu: thư mục tổ tiên tới gốc git cũng được thử, không đọc thư mục con của nó (có ${nested.sessions})`);
+      const atRoot = inRepo(repo);
+      ok(atRoot.sessions === 1 && atRoot.signals[0].sessionId === 's3', `project ở gốc git: chỉ đọc thư mục gốc, kết quả không đổi (có ${atRoot.sessions})`);
+    }
     // AC2.5 + AC6.3: 0 phiên vẫn chạy xong; thư mục fix- ghép cả slug bỏ fix-
     {
       const empty = tmp('rs-empty-');
@@ -288,6 +310,53 @@ if (rsMod) {
       ok(['fix/x', 'feature/x'].every((b) => requestBranches('2026-12-08-fix-x').includes(b)), 'AC6.3: requestBranches của thư mục fix- gồm fix/x và feature/x');
       const fixRes = run(claudeTree([[CODE, 'f1', [userBlock(INT, at('fix/x'))]], [CODE, 'f2', [userBlock(INT, at('feature/x'))]]]), '2026-12-08-fix-x');
       ok(fixRes.sessions === 2, `AC6.3: thư mục 2026-12-08-fix-x ghép fix/x và feature/x (có ${fixRes.sessions})`);
+    }
+    // Nhánh ngoài mẫu feature/fix/worktree (refactor/, claude/…): ghép qua --branch hoặc dòng `in-progress — nhánh <b>` của design.md
+    {
+      const old = { timestamp: '2026-12-07T23:59:59Z' };
+      const pick = (sessions, branches, requestDir = path.join('docs', 'requests', REQ)) => scan({ requestDir, claudeDir: claudeTree(sessions), mainRoot: MAIN_ROOT, branches });
+      const own = [[CODE, 'r1', [userBlock(INT, at('refactor/ten-request-p04'))]], [CODE, 'r2', [userBlock(INT, at('claude/ten-ngau-nhien-p05'))]]];
+      ok(pick(own, []).sessions === 0, 'nhánh refactor/ và claude/ không có --branch và không nhắc đường dẫn → không ghép');
+      const both = pick(own, ['refactor/ten-request-p04', 'claude/ten-ngau-nhien-p05']);
+      ok(both.sessions === 2 && both.signals.length === 2, `--branch: refactor/ và claude/ ghép dù phiên không nhắc đường dẫn (có ${both.sessions}/${both.signals.length})`);
+      ok(pick([[CODE, 'r3', [userBlock(INT, at('refactor/ten-request-p04', old))]]], ['refactor/ten-request-p04']).signals.length === 1, '--branch: dòng ghép theo nhánh không bị lọc ngày');
+      // không ghép nhầm: tên đúng chữ, không glob, không tiền tố; nhánh khác nhắc đường dẫn request khác thì bỏ
+      const other = [
+        [CODE, 'x1', [userBlock(INT, at('refactor/ten-request-p04-b'))]],
+        [CODE, 'x2', [userBlock(INT, at('refactor/other'))]],
+        [CODE, 'x3', [userBlock('xem docs/requests/2026-12-08-another-request/design.md', at('refactor/other')), userBlock(INT, at('refactor/other'))]],
+      ];
+      ok(pick(other, ['refactor/ten-request-p04']).sessions === 0, '--branch khớp đúng chữ: tiền tố và nhánh khác không bị ghép');
+      ok(pick(other, ['refactor/*']).sessions === 0, '--branch không phải glob');
+      ok(pick(other, ['refactor/ten-request-p04-b']).signals.length === 1, '--branch chỉ lấy dòng của nhánh được nêu');
+      // nhánh bảo vệ truyền qua --branch vẫn chịu điều kiện nhắc đường dẫn và lọc ngày
+      const prot = [
+        [CODE, 'pd1', [userBlock(INT, at('develop')), userBlock(INT, at('master')), userBlock(INT, at('main'))]],
+        [CODE, 'pd2', [userBlock(mention, at('develop')), userBlock(INT, at('develop'))]],
+        [CODE, 'pd3', [userBlock(mention, at('develop', old)), userBlock(INT, at('develop', old))]],
+      ];
+      const hit = pick(prot, ['develop', 'master', 'main', 'HEAD']);
+      ok(hit.sessions === 1 && hit.signals.length === 1 && hit.signals[0].sessionId === 'pd2', `--branch develop không hút phiên: chỉ phiên nhắc đường dẫn, đúng ngày (có ${hit.sessions}/${hit.signals.length})`);
+      // design.md: dòng trạng thái in-progress mang tên nhánh; hợp với --branch
+      const reqDir = path.join(tmp('rs-req-'), REQ);
+      fs.mkdirSync(reqDir, { recursive: true });
+      const design = (status) => fs.writeFileSync(path.join(reqDir, 'design.md'), `# Design\n- Ngày: 2026-12-08\n- Trạng thái: ${status}\n\n## Mục\ntext\n`);
+      design('in-progress — nhánh refactor/ten-request-p04');
+      ok(pick(own, [], reqDir).sessions === 1, 'design.md `in-progress — nhánh <b>` cho nhánh ghép không cần --branch');
+      ok(pick(own, ['claude/ten-ngau-nhien-p05'], reqDir).sessions === 2, 'nhánh từ design.md và --branch được hợp lại');
+      design('in-progress — PR nhánh `refactor/ten-request-p04`.');
+      ok(pick(own, [], reqDir).sessions === 1, 'design.md: dạng `PR nhánh` có backtick và dấu chấm cuối vẫn lấy đúng tên');
+      design('merged abc1234');
+      ok(pick(own, [], reqDir).sessions === 0, 'design.md đã merged không có tên nhánh → không ghép');
+      design('in-progress — nhánh develop');
+      ok(pick(prot, [], reqDir).sessions === 1, 'nhánh bảo vệ từ design.md cũng chỉ ghép khi nhắc đường dẫn');
+      // CLI: --branch lặp được, thiếu giá trị → exit 2
+      let printed = '';
+      const cliOut = { mainRoot: MAIN_ROOT, cwdRoot: MAIN_ROOT, stdout: (s) => { printed += s; }, stderr: () => {} };
+      const cd = claudeTree(own);
+      const rd = path.join('docs', 'requests', REQ);
+      ok(main(['scan', rd, '--claude-dir', cd, '--branch', 'refactor/ten-request-p04', '--branch', 'claude/ten-ngau-nhien-p05'], cliOut) === 0 && JSON.parse(printed).sessions === 2, 'CLI: --branch lặp được');
+      ok(main(['scan', rd, '--branch'], cliOut) === 2, 'CLI: --branch thiếu giá trị → exit 2');
     }
     // AC3.2: trần 50 theo thứ tự user-rejected > interrupt > self-admit > correction
     {

@@ -52,8 +52,9 @@ Vì vậy ghép theo `gitBranch` trước, đường dẫn sau. Đây là quyế
 11. **Dòng ngắt đi kèm từ chối không là tín hiệu riêng.** Trên transcript thật, 10/13 lần `user-rejected` có ngay sau đó dòng `[Request interrupted by user for tool use]`, và cả 10 dòng "for tool use" đều thuộc loại này. Ngắt thật là dòng `[Request interrupted by user]` (34 dòng). `scan` bỏ dòng "for tool use" đứng ngay sau một `user-rejected`; `nextPrompt` của lần từ chối là dòng user text đầu tiên sau đó.
 12. **Một dòng user text chỉ được dùng một lần.** Dòng đã làm `nextPrompt` của ngắt hoặc từ chối thì không xét lại thành `correction`.
 13. **Ghép theo `gitBranch` của từng dòng, không theo cả phiên.** 35/731 phiên đổi nhánh giữa chừng. Dòng có nhánh khớp request thì lấy; dòng có nhánh thuộc request khác (`feature/`, `fix/`, `worktree-…-p<nn>` khác slug) thì bỏ; dòng ở nhánh khác (vd `master`) chỉ lấy khi phiên đó có nhắc đường dẫn request.
-14. **Lọc ngày chỉ áp cho ghép theo đường dẫn.** Thư mục bugfix `-fix-` được tạo ở cuối Bước 9, nên ngày trong tên là ngày kết thúc; ghép theo nhánh không lọc ngày.
-15. **Thư mục transcript chọn theo tiền tố mã hoá của gốc repo chính** (`<mã>` và `<mã>--claude-worktrees-*`), không theo `git worktree list`, để worktree đã bị dọn trước tự rà soát vẫn được đọc. Gốc repo chính lấy như `workspace.mjs`.
+   *Bổ sung 2026-12-17 ([runtime-signals-branch-match](../2026-12-17-runtime-signals-branch-match/brief.md)):* project không đặt nhánh theo mẫu aip (`refactor/*`, `claude/*`, `chore/*`) chỉ còn đường nhắc đường dẫn nên quét ra 0 tín hiệu. Nhánh của request còn có thể khai tường minh: cờ `--branch <tên>` (lặp được, tên đúng chữ, không glob) và dòng `Trạng thái: in-progress — nhánh <b>` của `design.md`; hai nguồn hợp lại. Dòng có `gitBranch` khớp một nhánh khai tường minh thì lấy dù phiên không nhắc đường dẫn. Nhánh bảo vệ `master`, `main`, `develop`, `HEAD` không bao giờ thành nhánh khai tường minh: truyền qua `--branch` vẫn đi đường nhắc đường dẫn và lọc ngày. Request đã `merged` không còn tên nhánh trong `design.md`, nên phải truyền `--branch` tay.
+14. **Lọc ngày chỉ áp cho ghép theo đường dẫn.** Thư mục bugfix `-fix-` được tạo ở cuối Bước 9, nên ngày trong tên là ngày kết thúc; ghép theo nhánh không lọc ngày. *Bổ sung 2026-12-17:* nhánh khai tường minh (cờ hoặc `design.md`) cũng được tính là ghép theo nhánh nên không lọc ngày.
+15. **Thư mục transcript chọn theo tiền tố mã hoá của gốc repo chính** (`<mã>` và `<mã>--claude-worktrees-*`), không theo `git worktree list`, để worktree đã bị dọn trước tự rà soát vẫn được đọc. Gốc repo chính lấy như `workspace.mjs`. *Bổ sung 2026-12-17:* project là thư mục con của repo git (vd `repo-git/project-con`) có transcript ở thư mục mã hoá theo đường dẫn con (`…-repo-git-project-con`, `…-repo-git-project-con--claude-worktrees-*`), nên chỉ thử gốc git thì ra 0 phiên. `scan` thử thêm gốc project (cha của `docs/requests/<request>`) và mọi thư mục tổ tiên của nó tới gốc git, rồi gộp các thư mục khớp tiền tố (mỗi thư mục chỉ đọc một lần). Project nằm đúng ở gốc git thì chỉ còn một gốc, kết quả không đổi; `<requestDir>` không có dạng `docs/requests/<request>` thì chỉ dùng gốc git. Vẫn chỉ so tên thư mục trong `~/.claude/projects`, không đọc gì ngoài đó.
 16. **`--out` bị từ chối khi nằm dưới git root của cwd hoặc gốc repo chính**, so sau `realpath` của thư mục cha.
 17. **`validate` chỉ dùng nhóm mẫu chắc chắn** (khối khoá riêng, JWT, `Bearer`, gán khoá, tiền tố token, URL có mật khẩu). IPv4 và chuỗi dài lẫn chữ số chỉ dùng để lọc trích đoạn, vì chúng khớp mã commit, UUID, số phiên bản; nếu `validate` dùng thì `append` có thể bị chặn sau khi người dùng đã duyệt G3. `secret-scrub.mjs` xuất hai nhóm (`STRICT`, `BROAD`).
 18. **`self-admit` chỉ đọc khối `text` của assistant**, không đọc `thinking`.
@@ -74,9 +75,10 @@ Bước này không đổi số bước của `finish.md` và `self-review.md`; 
 ### Script `runtime-signals.mjs`
 Cách dùng:
 ```bash
-node <thư mục plan-execution>/scripts/runtime-signals.mjs scan <requestDir> [--claude-dir <dir>] [--out <file>]
+node <thư mục plan-execution>/scripts/runtime-signals.mjs scan <requestDir> [--claude-dir <dir>] [--out <file>] [--branch <tên>]...
 ```
 - `<requestDir>`: `docs/requests/<yyyy-mm-dd>-<slug>` hoặc `…-fix-<slug>`.
+- `--branch`: tên nhánh của request ngoài mẫu `feature/`, `fix/`, `worktree-…-p<nn>`; lặp được, đúng chữ (Quyết định 13).
 - `--claude-dir`: mặc định `CLAUDE_CONFIG_DIR` hoặc `~/.claude`.
 - `--out`: ghi JSON vào file; từ chối (exit 2) nếu đường dẫn nằm trong cây làm việc của repo. Không có `--out` thì in ra stdout.
 - Thoát 0 khi chạy xong, kể cả 0 phiên hay lỗi đọc một file (ghi vào `note`); thoát 2 khi sai cách dùng.
@@ -114,6 +116,7 @@ Bỏ qua: `toolDenialKind` khác `user-rejected`; content chỉ là `tool_result
 
 ### Ghép phiên với request
 - Tên request → các nhánh ứng viên: slug = tên thư mục bỏ tiền tố ngày; nếu có `fix-` thì thêm slug bỏ `fix-`. Nhánh khớp: `feature/<slug>`, `fix/<slug>`, `worktree-<slug>-p<nn>`.
+- Nhánh khai tường minh (Quyết định 13, bổ sung): cờ `--branch` và dòng `in-progress — nhánh <b>` của `design.md`, trừ nhánh bảo vệ; tính như nhánh ứng viên.
 - Xét theo từng dòng (Quyết định 13): dòng có `gitBranch` khớp một nhánh ứng viên thì lấy; dòng có nhánh của request khác thì bỏ.
 - Dòng có `gitBranch` không thuộc nhóm nhánh request nào (vd `master`) thì lấy nếu phiên đó có một dòng user text nhắc `docs/requests/<request>` hoặc `.aip/runs/<request>`.
 - Lọc ngày chỉ cho ghép theo đường dẫn (Quyết định 14): `timestamp` của dòng ≥ `00:00Z` của ngày trong tên request. Không có giới hạn trên.
