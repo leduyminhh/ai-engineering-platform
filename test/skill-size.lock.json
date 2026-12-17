@@ -1,0 +1,11 @@
+{
+  "backend/backend-code-review": 12760,
+  "backend/backend-llm-integration": 12825,
+  "backend/backend-migrate-architecture": 15570,
+  "backend/backend-migrate-vault-consul": 19674,
+  "core/principles": 24137,
+  "engineering/engineering-quality-gate": 17130,
+  "engineering/engineering-spec-backfill": 13784,
+  "engineering/engineering-spec-writing": 16254,
+  "frontend/frontend-code-review": 12968
+}

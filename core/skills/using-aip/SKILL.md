@@ -1,6 +1,6 @@
 ---
 name: using-aip
-description: "Quy tắc gọi skill trước khi hành động: kiểm skill áp dụng, ưu tiên theo thứ tự, nhận ra các cách tự biện minh để bỏ qua. Dùng khi người dùng muốn \"bắt đầu phiên mới\", \"chọn skill phù hợp\", \"có skill nào áp dụng không\", hoặc khi bắt đầu mọi hội thoại. Không dùng khi cần chọn một workflow cho yêu cầu cụ thể → workflow-orchestrator."
+description: "Quy tắc gọi skill trước khi hành động: kiểm skill áp dụng, ưu tiên theo thứ tự, nhận ra các cách tự biện minh để bỏ qua. Dùng khi người dùng muốn \"bắt đầu phiên mới\", \"chọn skill phù hợp\", \"có skill nào áp dụng không\", hoặc khi bắt đầu mọi hội thoại. Không dùng khi cần chọn workflow → workflow-orchestrator."
 order: 6
 title: "Using AIP — gọi skill trước khi hành động (dùng chung)"
 runsIn: execute

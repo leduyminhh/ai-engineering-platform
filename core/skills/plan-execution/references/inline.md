@@ -43,7 +43,7 @@ không ghi là quyết định bí mật. Chạy liên tục giữa các task; c
 
 Khi tự nhận sai một bước (đã sửa hay chưa), ghi thêm `Sự cố: <mô tả ngắn> — <artifact> — <bước>` bằng
 `ledger.mjs <plan.md> "Sự cố: …"`, `<artifact>` là file skill hay reference lẽ ra phải dẫn làm đúng; bước tự rà soát đọc lại bằng
-`ledger.mjs <plan.md> --incidents` (mục "Ledger" của `task-loop.md`).
+`ledger.mjs <plan.md> --incidents` (mục "Ledger" của `task-loop-ledger.md`).
 
 ## Review cuối
 
@@ -60,7 +60,7 @@ Sau đó kết thúc nhánh theo `finish.md` như thường: full suite một l�
 
 ## Subagent part
 
-Khi nhóm Song song chọn Subagent (`task-loop.md`, "Chế độ part" bước 3), mỗi part do một subagent nền (`general-purpose`,
+Khi nhóm Song song chọn Subagent (`task-loop-parts.md`, "Chế độ part" bước 3), mỗi part do một subagent nền (`general-purpose`,
 `model: sonnet`) làm theo "Vòng một task" của file này, chỉ cho plan của part mình, đóng vai session của part:
 
 - Code, test và commit chỉ trong worktree `.claude/worktrees/<slug>-p<nn>/`, trên nhánh `worktree-<slug>-p<nn>`. Mọi lệnh dùng
@@ -75,7 +75,7 @@ Khi nhóm Song song chọn Subagent (`task-loop.md`, "Chế độ part" bước 
   trong worktree làm cây bẩn và cản dọn worktree).
 - Không cần `task-<n>-report.md`: dòng ledger inline (bước 6, có `tests:` và `red:` khi TDD `có`) là bằng chứng của task.
 - Không review từng task (subagent không gọi được agent khác) và không review cuối; lỗi do review cuối toàn nhánh của session gốc bắt.
-- Không sửa `design.md` gốc hay Bảng part. Gặp loại dừng của `task-loop.md` thì ghi `Blocked: <lý do>` vào ledger part rồi trả `blocked` (hoặc `failed` khi không làm tiếp được) kèm `questions[]` thay vì tự quyết; session gốc gỡ theo mục "Part vướng" của `task-loop.md` và ghi `Unblocked:` vào ledger của part này.
+- Không sửa `design.md` gốc hay Bảng part. Gặp loại dừng của `task-loop-review.md` thì ghi `Blocked: <lý do>` vào ledger part rồi trả `blocked` (hoặc `failed` khi không làm tiếp được) kèm `questions[]` thay vì tự quyết; session gốc gỡ theo mục "Part vướng" của `task-loop-parts.md` và ghi `Unblocked:` vào ledger của part này.
 - Xong thì ghi `Part: complete <hash>` vào ledger của part, với `<hash>` là hash đầy đủ của HEAD nhánh part sau commit task
   cuối (`git -C <worktree> rev-parse HEAD`); session gốc merge khi thấy dòng đó.
 - Báo cáo cuối trả về phiên gốc mở bằng một dòng `aip-report` (khoá và luật ở contract, mục "Báo cáo giữa phiên (aip-report)"), đúng `status`: `completed` kèm `hash` và `tests`, hoặc `blocked`/`failed` kèm `note`. Dòng đó không thay `Part: complete` hay `Blocked:` trong ledger.

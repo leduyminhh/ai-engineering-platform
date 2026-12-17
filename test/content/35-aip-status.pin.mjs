@@ -1,4 +1,6 @@
 // Pin: docs/requests/2026-10-31-aip-status — dòng ledger mới + events.jsonl, skill aip-status.
+import { taskLoopText } from '../task-loop-text.mjs';
+
 export default async function run({ ok, ctx }) {
   const { fs, path, os, pathToFileURL, REPO_ROOT } = ctx;
 
@@ -58,7 +60,7 @@ export default async function run({ ok, ctx }) {
   // AC4.1–AC4.3: câu chữ task-loop/inline về dòng ledger mới và xử lý part vướng
   {
     const dir = path.join(REPO_ROOT, 'core', 'skills', 'plan-execution', 'references');
-    const loop = fs.readFileSync(path.join(dir, 'task-loop.md'), 'utf8');
+    const loop = taskLoopText();
     const inline = fs.readFileSync(path.join(dir, 'inline.md'), 'utf8');
     const part = loop.slice(loop.indexOf('## Part vướng'), loop.indexOf('## Gom task nhỏ'));
     ok(loop.includes('Task <n>: start (base <hash>)') && loop.includes('Task <n>: review <vòng> <spec_verdict>'),

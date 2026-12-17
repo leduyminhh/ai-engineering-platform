@@ -1,6 +1,6 @@
 ---
 name: engineering-convention-enforce
-description: "Đối chiếu mã nguồn với project-knowledge/code-convention.md về đặt tên và cấu trúc thư mục, báo lệch kèm file:line; chỉ đọc mặc định, thiếu chuẩn thì dừng. Dùng khi người dùng muốn \"enforce convention\", \"kiểm quy ước\", \"chuẩn hoá đặt tên\", \"kiểm cấu trúc thư mục\", \"convention check\". Không dùng khi cần đổi convention → engineering-adr; review correctness/thiết kế → backend-code-review; quét bằng tool → engineering-quality-gate."
+description: "Đối chiếu mã nguồn với project-knowledge/code-convention.md về đặt tên và cấu trúc thư mục, báo lệch kèm file:line; chỉ đọc mặc định, thiếu chuẩn thì dừng. Dùng khi người dùng muốn \"enforce convention\", \"kiểm quy ước\", \"chuẩn hoá đặt tên\", \"kiểm cấu trúc thư mục\", \"convention check\". Không dùng khi quét bằng tool → engineering-quality-gate."
 order: 10
 title: "[Chất lượng] Convention Enforce — kiểm & áp quy ước đặt tên + cấu trúc thư mục theo code-convention của project"
 runsIn: execute

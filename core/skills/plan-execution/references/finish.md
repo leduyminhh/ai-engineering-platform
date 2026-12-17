@@ -48,8 +48,8 @@ nhánh về trạng thái người dùng có thể quyết định, không tự 
    của bước 4 trước khi sang bước 5; đỏ thì dừng và báo như bước 4. Kết quả trình ở thẻ G3 (bước 7).
 5. **Gom `Ruling:`.** Đọc ledger (request chia part: ledger `root/` và mọi ledger part), liệt kê mọi dòng `Ruling:` (cùng `minor (deferred)` còn mở) và đưa vào trường `rulings`
    của `workflow_result` (định dạng theo contract đầu ra, `core:principles`); `Ruling:` lấy bằng `ledger.mjs <plan.md gốc> --rulings`. Trình các dòng này cho người dùng cùng
-   diff cả nhánh ở G3 (bước 7); dòng nào thuộc loại dừng hỏi của `task-loop.md` thì nêu riêng để người dùng quyết. Ruling mà review cuối gắn nhãn cần người dùng quyết (`ruling_review[]`: `matches: false`, cờ số đo không có lệnh chạy lại, lý do sai với code) cũng nêu riêng trong thẻ G3, kèm nhãn và lý do, không gộp vào danh sách Ruling thường.
-   Liệt kê trong thẻ G3 mọi finding **ngoài AC, đổi hành vi hoặc API** (`task-loop.md`, mục "Nhận review"), mỗi mục kèm hệ quả.
+   diff cả nhánh ở G3 (bước 7); dòng nào thuộc loại dừng hỏi của `task-loop-review.md` thì nêu riêng để người dùng quyết. Ruling mà review cuối gắn nhãn cần người dùng quyết (`ruling_review[]`: `matches: false`, cờ số đo không có lệnh chạy lại, lý do sai với code) cũng nêu riêng trong thẻ G3, kèm nhãn và lý do, không gộp vào danh sách Ruling thường.
+   Liệt kê trong thẻ G3 mọi finding **ngoài AC, đổi hành vi hoặc API** (`task-loop-review.md`, mục "Nhận review"), mỗi mục kèm hệ quả.
    Người dùng chọn "làm" cho mục nào thì ghi mục đó thành follow-up (request hoặc task riêng, làm sau khi nhánh xong); không chạy tiếp trong nhánh và không thêm lane mới.
 6. **Chọn nhánh gốc đề xuất** (nhánh sẽ merge vào hoặc làm đích của PR), không hỏi riêng: một ứng viên thì nêu nó trong
    tin nhắn G3; nhiều ứng viên thì không đoán, liệt kê và hỏi chọn ngay trong tin nhắn G3 (bước 7). Chạy
@@ -76,14 +76,14 @@ Khi có bước 4b, G3 có hai câu hỏi (`references/self-review.md`, mục "T
 | 2 | push + PR | Push nhánh feature (tên đã nêu ở G3) và mở PR qua Skill `core:git-workflow` (gọi lại nếu context đã compact). |
 | 3 | giữ nguyên | Commit docs ghi `Trạng thái` (xem "Chi tiết từng lựa chọn"); báo tên nhánh và commit đầu/cuối. |
 
-Không merge nhánh `feature/<slug>` vào nhánh gốc, không push khi người dùng chưa chọn (merge nhánh part vào `feature/<slug>` đã làm ở "Chế độ part" của `task-loop.md`; `mergeLocal: true` đã là chọn merge local); không trả lời rõ → áp lựa chọn mặc định (giữ nguyên) và nói như vậy.
+Không merge nhánh `feature/<slug>` vào nhánh gốc, không push khi người dùng chưa chọn (merge nhánh part vào `feature/<slug>` đã làm ở "Chế độ part" của `task-loop-parts.md`; `mergeLocal: true` đã là chọn merge local); không trả lời rõ → áp lựa chọn mặc định (giữ nguyên) và nói như vậy.
 
 ## Merge local theo khoá
 
 Áp cho hai cách kích hoạt: `mergeLocal: true` và người dùng đã duyệt rõ G3, hoặc người dùng chọn lựa chọn 1 (merge local) ở G3 khi thiếu khoá:
 
 1. Trước khi chuyển sang nhánh gốc, cây làm việc phải sạch ở file đã theo dõi (`git status --porcelain --untracked-files=no`
-   rỗng). Còn thay đổi → lỗi chặn (`task-loop.md`, mục "Báo cáo"): dừng, báo người dùng, không checkout, không stash.
+   rỗng). Còn thay đổi → lỗi chặn (`task-loop-review.md`, mục "Breaker và `Ruling:`", đoạn "Báo cáo"): dừng, báo người dùng, không checkout, không stash.
 2. Trước checkout, chạy `git merge-base --is-ancestor <nhánh feature> <nhánh gốc>`. Thoát 0 (nhánh feature đã là tổ tiên của nhánh gốc) → lỗi chặn: dừng, báo hash tip nhánh feature (`git rev-parse <nhánh feature>`) và tên nhánh gốc; không merge, không commit rỗng, không chạy bước 3–5 (không đặt `merged`, không xoá plan, không dọn); người dùng quyết có đặt `merged <hash>` và xoá plan không.
    Thoát khác 0 (nhánh feature không phải tổ tiên): chạy `git checkout <nhánh gốc>` (nhánh gốc đã nêu ở G3).
    - Checkout thoát khác 0 (vd nhánh gốc đang được worktree khác giữ) → lỗi chặn: dừng, báo tên nhánh gốc và nơi đang giữ nó (`git worktree list`); không `git merge`, không `git merge --abort`, không dọn; người dùng merge ở worktree đó hoặc chọn nhánh gốc khác.
@@ -140,7 +140,7 @@ archive các phiên con đã mở cho request này (phiên part, phiên thực t
 - Danh sách phiên con lấy từ công cụ quản lý phiên của môi trường (liệt kê phiên liên kết với session gốc, archive); phiên
   idle là phiên môi trường báo không đang chạy và không chờ người dùng. Không có công cụ, hoặc không xác định được danh
   sách hay trạng thái: không archive gì, ghi một dòng trong báo cáo.
-- Phiên part đã archive sau merge (bước 10 của "Chế độ part" trong `task-loop.md`) thì bỏ qua; phiên part chưa archive được lúc đó thì archive ở đây.
+- Phiên part đã archive sau merge (bước 10 của "Chế độ part" trong `task-loop-parts.md`) thì bỏ qua; phiên part chưa archive được lúc đó thì archive ở đây.
 - Phiên còn chạy hoặc đang chờ người dùng: giữ và nêu tên từng phiên.
 - `cleanup: true`: archive luôn, không hỏi thêm. `cleanup` không phải `true` (thiếu hoặc `false`, mặc định của `autonomy.mjs`):
   hỏi một câu gộp xoá nhánh feature và đóng phiên con; đây là câu hỏi duy nhất, cả hai đường merge local (theo khoá và lựa chọn tay) dùng chung.

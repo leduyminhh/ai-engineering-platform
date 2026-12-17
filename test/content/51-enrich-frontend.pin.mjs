@@ -24,8 +24,8 @@ export default async function run({ ok, ctx }) {
   const m = skill.match(/^description: "((?:[^"\\]|\\.)*)"$/m);
   const desc = m ? m[1].replace(/\\"/g, '"') : '';
   ok(desc.length > 0 && desc.length <= 500, 'AC5.3 frontend-manual-check: description ≤ 500 ký tự');
-  ok(desc.includes('frontend-e2e-testing') && desc.includes('frontend-testing'),
-    'AC5.3 frontend-manual-check: description nêu frontend-e2e-testing và frontend-testing');
+  ok(/Không dùng khi [^→]+→ frontend-(e2e-testing|testing)/.test(desc),
+    'AC5.3 frontend-manual-check: description nêu ranh giới Không dùng khi → frontend-e2e-testing hoặc frontend-testing');
 
   // AC5.2: walkthrough có bốn kết quả, sáu luật an toàn, mẫu báo cáo.
   const wt = read('references/walkthrough.md');

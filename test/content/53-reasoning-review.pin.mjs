@@ -1,4 +1,6 @@
 // Pin: docs/requests/2026-11-11-reasoning-review — giả định của implementer được reviewer xét; Ruling dựa vào số đo có lệnh chạy lại.
+import { taskLoopText } from '../task-loop-text.mjs';
+
 export default async function run({ ok, ctx }) {
   const { fs, path, REPO_ROOT } = ctx;
   const read = (...p) => fs.readFileSync(path.join(REPO_ROOT, ...p), 'utf8').replace(/\r\n/g, '\n');
@@ -35,7 +37,7 @@ export default async function run({ ok, ctx }) {
   ok(/giả định mới/.test(rr) && /assumption_review\[\]/.test(rr) && /`wrong`[^.]*`blocker`\/`major`[^.]*vòng sửa/.test(rr),
     'AC1.4: re-review chỉ xét giả định mới, wrong mức blocker/major giữ task trong vòng sửa');
 
-  const loop = flat(read(...PE, 'references', 'task-loop.md'));
+  const loop = flat(taskLoopText());
   const fr = flat(read(...PE, 'references', 'prompts', 'final-review.md'));
   const skill = flat(read(...PE, 'SKILL.md'));
   const fin = flat(read(...PE, 'references', 'finish.md'));

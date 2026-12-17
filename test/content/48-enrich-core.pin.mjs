@@ -1,4 +1,6 @@
 // Pin: part 01-core của request 2026-11-11-skill-enrichment-from-usage (cỡ task, vai phiên, luật git).
+import { taskLoopText } from '../task-loop-text.mjs';
+
 export default async function run({ ok, ctx }) {
   const { fs, path, REPO_ROOT } = ctx;
   const read = (rel) => {
@@ -50,7 +52,7 @@ export default async function run({ ok, ctx }) {
   ok(/git diff --name-only <BASE>\.\.HEAD/.test(sizeAll) && /\*\*Files:\*\*/.test(sizeAll), 'AC2.2: có bước đối chiếu git diff --name-only <BASE>..HEAD với **Files:**');
   ok(/nâng lên (cỡ )?Lớn/.test(sizeAll) && /đường dẫn nhạy cảm/.test(sizeAll), 'AC2.2: nhánh lệch hoặc nhạy cảm nâng lên cỡ Lớn');
   ok(/cỡ nhỏ/.test(sizeAll) && /partRunner: session/.test(sizeAll) && /subagent/.test(sizeAll) && /inline/.test(sizeAll), 'AC2.2: nêu phạm vi chế độ (session, không đổi ở inline và subagent)');
-  const d9 = taskLoop.split('\n').find((l) => /^Task <n>: complete \(commits <a>\.\.<b>, review cuối — cỡ nhỏ\)$/.test(l));
+  const d9 = taskLoopText().split('\n').find((l) => /^Task <n>: complete \(commits <a>\.\.<b>, review cuối — cỡ nhỏ\)$/.test(l));
   ok(!!d9, 'AC2.2: bảng Ledger có dòng D9 "review cuối — cỡ nhỏ"');
   if (d9) {
     const { spawnSync } = await import('node:child_process');

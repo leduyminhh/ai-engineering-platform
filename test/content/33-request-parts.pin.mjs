@@ -1,6 +1,8 @@
 // Pin: request parts, workspace .aip và trường TDD (docs/requests/2026-10-30-request-parts-aip-workspace). Task 2: task-brief chèn dòng TDD hiệu lực (AC5.2).
 import { spawnSync } from 'node:child_process';
 
+import { taskLoopText } from '../task-loop-text.mjs';
+
 export default async function run({ ok, ctx }) {
   const { fs, path, os, REPO_ROOT, pathToFileURL } = ctx;
 
@@ -504,7 +506,7 @@ export default async function run({ ok, ctx }) {
       'AC6.5: Parallel agents: sau mỗi merge part, bước file dùng chung (bump version, lock) chạy trước full suite');
     ok([tpl, ...moved].every((t) => !t.includes('t<n>') && !t.includes('**Song song:**')), 'AC7.1: AGENTS.template.md và 4 reference chuyển từ baseline không còn t<n> hay **Song song:** cấp task');
     for (const f of ['CLAUDE.md', 'README.md', 'README_VI.md']) {
-      const t = rd(f);
+      const t = f === 'CLAUDE.md' ? rd(f) + rd('docs/architecture.md') : rd(f);
       ok(!t.includes('t<n>') && t.includes('worktree-<slug>-p<nn>'), `AC7.1: ${f} không còn t<n>, dùng worktree-<slug>-p<nn>`);
     }
   }
@@ -536,7 +538,7 @@ export default async function run({ ok, ctx }) {
     ok(flat(rd('plugins', 'engineering', 'skills', 'engineering-plan-writing', 'SKILL.md')).includes('check-partition.mjs'),
       'AC2.4: engineering-plan-writing nêu chạy check-partition.mjs sau check-request.mjs');
 
-    const atSkill = flat(rd('core', 'skills', 'artifact-templates', 'SKILL.md'));
+    const atSkill = flat(rd('core', 'skills', 'artifact-templates', 'SKILL.md') + rd('core', 'skills', 'artifact-templates', 'references', 'template-index.md'));
     ok(['W19', 'W20', 'W21', 'P3', 'P4'].every((c) => atSkill.includes(c)) && !/task cùng nhóm \*\*Song song:\*\*/.test(atSkill),
       'AC2.4: artifact-templates SKILL mô tả W19–W21, P3, P4 và P1/P2 cấp part, không còn "task cùng nhóm **Song song:**"');
     ok(rd('plugins', 'engineering', 'skills', 'engineering-spec-writing', 'SKILL.md').includes('## Bảng part'),
@@ -548,7 +550,7 @@ export default async function run({ ok, ctx }) {
     const rd = (...p) => fs.readFileSync(path.join(REPO_ROOT, ...p), 'utf8').replace(/\r\n/g, '\n');
     const flat = (t) => t.replace(/\s+/g, ' ');
     const pe = (...p) => rd('core', 'skills', 'plan-execution', ...p);
-    const loop = pe('references', 'task-loop.md');
+    const loop = taskLoopText();
     const at = loop.indexOf('## Chế độ part');
     const mode = at >= 0 ? flat(loop.slice(at, loop.indexOf('\n## ', at + 1) < 0 ? undefined : loop.indexOf('\n## ', at + 1))) : '';
     ok(at >= 0, 'AC6.1: task-loop.md có mục "## Chế độ part"');

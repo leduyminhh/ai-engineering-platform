@@ -9,7 +9,7 @@ export default async function run({ ok, ctx }) {
   const gateDocs = [
     ['docs', 'aip-gate.md'],
     ['docs', 'aip-gate_VI.md'],
-    ['CLAUDE.md'],
+    ['docs', 'architecture.md'],
     ['core', 'skills', 'git-workflow', 'SKILL.md'],
   ];
 
@@ -20,7 +20,7 @@ export default async function run({ ok, ctx }) {
     ok(hasLine(text, /core:git-workflow/, /compact/, /again|gọi lại/), `AC5.2: ${name} có dòng nêu phải gọi lại core:git-workflow sau compact`);
   }
 
-  const claude = read('CLAUDE.md');
+  const claude = read('docs', 'architecture.md');
   const hooksLine = claude.split('\n').find((l) => l.startsWith('   **Hooks** —')) ?? '';
   ok(hooksLine.includes('mark-git-workflow.mjs'), 'AC5.2: CLAUDE.md đoạn **Hooks** nêu script ghi dấu mark-git-workflow.mjs');
 }

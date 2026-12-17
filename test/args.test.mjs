@@ -81,6 +81,14 @@ ok(parse(['stats', '--session', 'a.jsonl', '--json']).session === 'a.jsonl' && p
   ok(parse(['sync', '--scan=x']).scan === 'x' && parse(['sync']).scan === undefined && !parse(['sync']).dryRun, 'aip-sync: --scan=<dir>; mặc định không có scan/dryRun');
   for (const argv of [['sync', '--scan'], ['sync', '--scan', '--dry-run'], ['sync', '--scan=']]) ok(throws(argv)?.includes('--scan'), `aip-sync: thiếu giá trị bị từ chối: ${argv.join(' ')}`);
 }
+{
+  // token-diet AC1.9: aip handoff nhận --request <slug>, --print, --force; không đặt explicit (không vào wizard)
+  const throws = (argv) => { try { parse(argv); return null; } catch (e) { return e.message; } };
+  const a = parse(['handoff', '--request', '2026-12-17-x', '--print', '--force']);
+  ok(a.request === '2026-12-17-x' && a.print === true && a.force === true && !a.explicit && eq(a._, ['handoff']), 'AC1.9: handoff --request/--print/--force được parse');
+  ok(parse(['handoff', '--request=abc']).request === 'abc' && parse(['handoff']).request === undefined && !parse(['handoff']).print && !parse(['handoff']).force, 'AC1.9: --request=<slug>; mặc định không có cờ nào');
+  for (const argv of [['handoff', '--request'], ['handoff', '--request', '--print'], ['handoff', '--request=']]) ok(throws(argv)?.includes('--request'), `AC1.9: --request thiếu giá trị bị từ chối: ${argv.join(' ')}`);
+}
 
 if (fails.length) { for (const f of fails) console.error('✗', f); console.error(`\n${fails.length} FAIL / ${pass + fails.length}`); process.exit(1); }
 console.log(`args.test: ${pass} pass`);

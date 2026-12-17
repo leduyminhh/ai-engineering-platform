@@ -1,6 +1,6 @@
 ---
 name: backend-init
-description: "Dựng khung nền cho backend project (Java, Python) mới: project-knowledge, ADR đầu tiên, docs/, contracts, layout src/ phân tầng theo kiến trúc chọn; chạy một lần mỗi project. Dùng khi người dùng muốn \"khởi tạo backend\", \"dự án backend mới\", \"scaffold backend/API/service\", \"setup project backend mới\". Không dùng khi đã có mã nguồn và cần đổi kiến trúc → backend-migrate-architecture; cần externalize config/secret → backend-migrate-vault-consul."
+description: "Dựng khung nền cho backend project (Java, Python) mới: project-knowledge, ADR đầu tiên, docs/, contracts, layout src/ phân tầng theo kiến trúc chọn; chạy một lần mỗi project. Dùng khi người dùng muốn \"khởi tạo backend\", \"dự án backend mới\", \"setup project backend mới\". Không dùng khi đã có mã nguồn → backend-migrate-architecture."
 order: 1
 title: "Backend Init — Khởi tạo cấu trúc backend project"
 runsIn: plan

@@ -15,9 +15,9 @@ export default async function run({ ok, ctx }) {
       ok(s.length > 0, `${p}-fix: có SKILL.md`);
       ok(/^order: 9$/m.test(s) && /^runsIn: execute$/m.test(s),
         `${p}-fix: frontmatter order 9, runsIn execute`);
-      // §3.2: ranh giới với implement/refactor phải nằm trong description để trigger đúng skill.
-      ok(/^description: .*oracle/m.test(s) && /^description: .*-implement/m.test(s) && /^description: .*-refactor/m.test(s),
-        `${p}-fix: description nêu oracle và ranh giới với ${p}-implement / ${p}-refactor`);
+      // §3.2: ranh giới phải nằm trong description để trigger đúng skill; token-diet rút "Không dùng khi" về một cặp → id.
+      ok(/^description: .*oracle/m.test(s) && /^description: .*Không dùng khi [^→]+→ [a-z-]+/m.test(s),
+        `${p}-fix: description nêu oracle và một ranh giới "Không dùng khi … → id"`);
       for (const g of ['F1', 'F2', 'F3', 'F4', 'F5']) ok(s.includes(`| ${g} `), `${p}-fix: bảng gate có ${g}`);
       for (const m of ['`bug`', '`security`', '`performance`']) ok(s.includes(m), `${p}-fix: có chế độ ${m}`);
       ok(flat18(s).includes('không tự tuyên bố nhanh hơn') && flat18(s).includes('Bước 6'),

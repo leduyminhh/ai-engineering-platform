@@ -1,11 +1,13 @@
 // Pin tài liệu (không phải kiểm hành vi): khoá các câu của giao thức mở phiên part độc lập
 // (part 01 của docs/requests/2026-12-08-orchestrator-mode-followup). Không chạy giao thức.
+import { taskLoopText } from '../task-loop-text.mjs';
+
 export default async function run({ ok, ctx }) {
   const { fs, path, REPO_ROOT } = ctx;
   const read = (...rel) => fs.readFileSync(path.join(REPO_ROOT, ...rel), 'utf8');
   const refs = ['core', 'skills', 'plan-execution', 'references'];
   const orch = read(...refs, 'orchestrator.md');
-  const loop = read(...refs, 'task-loop.md');
+  const loop = taskLoopText();
   const ask = read(...refs, 'ask-user.md');
   const adr = read('docs', 'decisions', '0006-root-session-opens-part-sessions.md');
 
