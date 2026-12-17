@@ -1,4 +1,6 @@
 // Pin: quy tắc calc: trong AC và builder check cắt bớt tính năng (design B1–B3, C3) — câu chữ chỉ tồn tại trong tài liệu skill/agent.
+import { taskLoopText } from '../task-loop-text.mjs';
+
 export default async function run({ ok, ctx }) {
   const { fs, path, REPO_ROOT } = ctx;
   const read = (rel) => { try { return fs.readFileSync(path.join(REPO_ROOT, rel), 'utf8').replace(/\r\n/g, '\n'); } catch { return ''; } };
@@ -38,7 +40,7 @@ export default async function run({ ok, ctx }) {
   ok(!/src\/cart\.mjs|bước "Đi xem"/.test(RB), 'AC1.1: mục không dẫn file:line mẫu có thể bị bắt chước');
 
   const PE = 'core/skills/plan-execution/references';
-  const TL = read(`${PE}/task-loop.md`);
+  const TL = taskLoopText();
   const NR = (TL.match(/^## Nhận review[^\n]*\n([\s\S]*?)(?=^## |(?![\s\S]))/m) || [, ''])[1];
   ok(NR !== '', 'AC3.1: task-loop có mục "Nhận review"');
   ok(/\*\*trong phạm vi\*\* \(vi phạm AC hay tiêu chí đã duyệt, lỗi đúng\/sai với đầu vào hợp lệ của chính tính năng, test sai, lỗ hổng bảo mật\) → sửa/.test(NR), 'AC3.1: nhóm trong phạm vi nguyên văn → sửa');

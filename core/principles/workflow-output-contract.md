@@ -148,7 +148,7 @@ Kết quả không đạt bất kỳ luật nào là **đầu ra hỏng**. Xử 
 - **`status: blocked`** → `ask_user` ngay, không retry (đi cạnh `on_fail` tới `ask_user`/`blocked` nếu bước có); chuyển `questions[]` của worker cho người dùng.
   Luật này áp cho workflow không dùng vòng task. Trong vòng task của `plan-execution`, `blocked` kèm `questions[]` thì
   session chính thử trả lời từ spec/plan/design trước; trả lời được thì gửi lại câu trả lời (quyết định thì ghi dòng
-  `Ruling:`), không hỏi người dùng. Chỉ `ask_user` khi câu hỏi thuộc loại dừng của `task-loop.md` (không đảo ngược, bảo mật,
+  `Ruling:`), không hỏi người dùng. Chỉ `ask_user` khi thuộc loại dừng của `task-loop-review.md` (không đảo ngược, bảo mật,
   ngoài repo, schema DB, plan hỏng đến mức mọi hướng đều là đoán, phải đổi một AC người dùng đã duyệt).
 - **`status: completed` kèm `remaining_risks` không rỗng** → xong kèm lo ngại: đọc từng lo ngại, xử lý nếu thuộc phạm vi
   task, không thì chuyển cho reviewer; không tính là lỗi và không đi cạnh `on_fail`.

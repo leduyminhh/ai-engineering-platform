@@ -1,4 +1,6 @@
 // Pin: workflow tự đủ (docs/requests/2026-10-26-workflow-self-sufficient). Task 1: check-request kiểm kind của task + plan template (AC2.1).
+import { taskLoopText } from '../task-loop-text.mjs';
+
 export default async function run({ ok, ctx }) {
   const { fs, path, os, REPO_ROOT, pathToFileURL, featureSteps, wfText } = ctx;
   // Quét nội dung không lọc theo đuôi file; file nhị phân (có NUL hoặc không phải UTF-8 hợp lệ) trả null để bỏ qua.
@@ -326,7 +328,7 @@ export default async function run({ ok, ctx }) {
     const flat = (t) => t.replace(/\s+/g, ' ');
     const skillRaw = rd('SKILL.md');
     const skill = flat(skillRaw);
-    const loop = flat(rd('references', 'task-loop.md'));
+    const loop = flat(taskLoopText());
     const fin = flat(rd('references', 'finish.md'));
     const prompt = (n) => flat(rd('references', 'prompts', n + '.md'));
 

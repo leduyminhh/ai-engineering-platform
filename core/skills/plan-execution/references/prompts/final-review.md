@@ -46,7 +46,7 @@ Cách làm:
 Trả khối agent_result: khoá bắt buộc `findings` và `ruling_review[]` (mục "Agent result" và "Khoá bỏ được" của contract); `declined_to_judge[]` ghi điều bỏ qua kèm lý do; `validation[]`, `remaining_risks[]`, `questions[]` khi có.
 ```
 
-`review clean` = không còn blocker/major mở **trong phạm vi**; finding ngoài AC đi theo mục "Nhận review" của `task-loop.md`.
+`review clean` = không còn blocker/major mở **trong phạm vi**; finding ngoài AC đi theo mục "Nhận review" của `task-loop-review.md`.
 
 Sau review cuối, chỉ một lần sửa cho toàn bộ finding blocker/major trong phạm vi (một dispatch, `model: sonnet`: logic subagent theo bảng routing của baseline) và một lần re-review có
 phạm vi theo `prompts/re-review.md`; không có làn sửa thứ hai. Finding còn lại và `Ruling:` cần quyết trình người dùng ở

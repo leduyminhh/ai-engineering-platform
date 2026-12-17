@@ -1,12 +1,14 @@
 // Pin tài liệu (không phải kiểm hành vi): khoá các câu mà người đọc giao thức điều phối phải thấy,
 // và điểm nối từ SKILL.md và task-loop.md tới orchestrator.md. Không chạy giao thức.
+import { taskLoopText } from '../task-loop-text.mjs';
+
 export default async function run({ ok, ctx }) {
   const { fs, path, REPO_ROOT } = ctx;
   const base = path.join(REPO_ROOT, 'core', 'skills', 'plan-execution');
   const read = (rel) => fs.readFileSync(path.join(base, rel), 'utf8');
   const orch = read('references/orchestrator.md');
   const skill = read('SKILL.md');
-  const loop = read('references/task-loop.md');
+  const loop = taskLoopText();
 
   const gates = ['Duyệt design', 'Duyệt plan', 'Part vướng', 'G3 / kết thúc nhánh'];
   ok(gates.every((g) => orch.includes(g)) && orch.includes('Giữa hai part không hỏi người dùng'),

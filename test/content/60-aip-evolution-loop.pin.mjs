@@ -1,6 +1,8 @@
 // Pin: docs/requests/2026-12-07-aip-evolution-loop part 01 — tự rà soát cuối workflow: quy trình, schema và hai prompt của plan-execution.
 // AC kiểm ở nơi khác: AC1.7 và AC2.x (test/evol.test.mjs), AC3.x (90-hooks.contract, 35-artifact-templates.contract), AC6.1 của request aip-evolution-loop (pack-guard.test).
 
+import { taskLoopText } from '../task-loop-text.mjs';
+
 export default async function run({ ok, ctx }) {
   const { fs, path, REPO_ROOT } = ctx;
   // File chưa có thì trả '' để mỗi khẳng định đỏ riêng, không làm cả module lỗi.
@@ -64,7 +66,7 @@ export default async function run({ ok, ctx }) {
   ok(schema.includes('chứa mẫu bí mật') && schema.includes('secret-scrub.mjs'), 'AC5.3: evol-schema.md nêu ràng buộc mẫu bí mật của validate');
 
   // AC4.3: task-loop.md và inline.md dặn ghi Sự cố: khi agent tự nhận sai, lệnh ghi và lệnh đọc --incidents
-  const taskLoop = read(...pe, 'references', 'task-loop.md');
+  const taskLoop = taskLoopText();
   const inline = read(...pe, 'references', 'inline.md');
   for (const [name, text] of [['task-loop.md', taskLoop], ['inline.md', inline]]) {
     for (const s of ['tự nhận sai', 'Sự cố: <mô tả ngắn> — <artifact> — <bước>', 'ledger.mjs <plan.md> "Sự cố: …"', '--incidents']) {

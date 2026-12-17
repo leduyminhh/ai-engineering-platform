@@ -1,9 +1,11 @@
 // Pin: báo tiến độ tổng thể, cỡ task, Files đủ, spike giả định, luật phạm vi một chuẩn, cổng thừa (request 2026-11-10-workflow-progress-plan-quality).
+import { taskLoopText } from '../task-loop-text.mjs';
+
 export default async function run({ ok, ctx }) {
   const { fs, path, REPO_ROOT } = ctx;
   const read = (rel) => { try { return fs.readFileSync(path.join(REPO_ROOT, rel), 'utf8').replace(/\r\n/g, '\n'); } catch { return ''; } };
   const PE = 'core/skills/plan-execution';
-  const TL = read(`${PE}/references/task-loop.md`);
+  const TL = taskLoopText();
   const SK = read(`${PE}/SKILL.md`);
   const WF = ctx.wfText('feature');
   const PS = read('plugins/engineering/skills/engineering-plan-writing/references/plan-structure.md');

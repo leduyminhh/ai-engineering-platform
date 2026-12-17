@@ -1,5 +1,7 @@
 // Pin: gate Kiểm thử chung của request (docs/requests/2026-12-09-tdd-choice). Mỗi task của plan thêm một khối vào file này.
 
+import { taskLoopText } from '../task-loop-text.mjs';
+
 export default async function run({ ok, ctx }) {
   const { fs, path, REPO_ROOT } = ctx;
   const read = (...p) => fs.readFileSync(path.join(REPO_ROOT, ...p), 'utf8');
@@ -87,7 +89,7 @@ export default async function run({ ok, ctx }) {
   {
     const PE = ['core', 'skills', 'plan-execution', 'references'];
     const slice = (t, from, to) => { const a = t.indexOf(from); const b = t.indexOf(to, a + from.length); return a < 0 ? '' : t.slice(a, b < 0 ? undefined : b); };
-    const loop = read(...PE, 'task-loop.md');
+    const loop = taskLoopText();
     const size = read(...PE, 'task-size.md');
     const inl = read(...PE, 'inline.md');
     const qbs = read(...PE, 'quality-bar-setup.md');
@@ -228,7 +230,7 @@ export default async function run({ ok, ctx }) {
   // Review cuối F1 (AC1.1, AC4.2): cỡ thay đổi nhỏ không có plan.md, lựa chọn nằm ở dòng Kiểm thử: của requirement.md
   {
     const PE = ['core', 'skills', 'plan-execution', 'references'];
-    const loop4 = read(...PE, 'task-loop.md').split('\n').find((l) => l.startsWith('4. **Nhận `agent_result`**')) ?? '';
+    const loop4 = taskLoopText().split('\n').find((l) => l.startsWith('4. **Nhận `agent_result`**')) ?? '';
     ok(/không viết test[^\n]*(mọi task|mọi kind)[^\n]*không/.test(loop4), 'AC4.2: task-loop.md bước 4: dòng Kiểm thử: không viết test → mọi task là không (không đòi tdd)');
     const review = read(...PE, 'prompts', 'task-review.md').split('\n').filter((l) => l.includes('không viết test')).join(' ');
     ok(review.includes('requirement.md') && review.includes('Kiểm thử:'), 'AC4.2: task-review.md miễn cả khi dòng Kiểm thử: nằm ở requirement.md hoặc prompt');

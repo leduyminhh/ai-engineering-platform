@@ -45,7 +45,7 @@ Dùng khi người dùng muốn nhìn mọi request cùng lúc (việc đã xong
 
 ## Quy trình — xử lý phần vướng
 
-Khi người dùng bấm "Xử lý ↗" hoặc nhắn `xử lý vướng part <nn>`, xử lý part đó theo bảng xử lý vướng của `references/task-loop.md`
+Khi người dùng bấm "Xử lý ↗" hoặc nhắn `xử lý vướng part <nn>`, xử lý part đó theo bảng xử lý vướng của `references/task-loop-parts.md`
 (thuộc `plan-execution`). Skill không tự gỡ vướng khi người dùng chưa yêu cầu; việc session gốc đang chạy `plan-execution` tự gỡ các loại vướng "không hỏi" nằm ở bảng đó, không ở skill này.
 
 ## Ranh giới an toàn

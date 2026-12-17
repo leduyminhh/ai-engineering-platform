@@ -1,6 +1,8 @@
 // Pin: request parts, workspace .aip và trường TDD (docs/requests/2026-10-30-request-parts-aip-workspace). Task 2: task-brief chèn dòng TDD hiệu lực (AC5.2).
 import { spawnSync } from 'node:child_process';
 
+import { taskLoopText } from '../task-loop-text.mjs';
+
 export default async function run({ ok, ctx }) {
   const { fs, path, os, REPO_ROOT, pathToFileURL } = ctx;
 
@@ -548,7 +550,7 @@ export default async function run({ ok, ctx }) {
     const rd = (...p) => fs.readFileSync(path.join(REPO_ROOT, ...p), 'utf8').replace(/\r\n/g, '\n');
     const flat = (t) => t.replace(/\s+/g, ' ');
     const pe = (...p) => rd('core', 'skills', 'plan-execution', ...p);
-    const loop = pe('references', 'task-loop.md');
+    const loop = taskLoopText();
     const at = loop.indexOf('## Chế độ part');
     const mode = at >= 0 ? flat(loop.slice(at, loop.indexOf('\n## ', at + 1) < 0 ? undefined : loop.indexOf('\n## ', at + 1))) : '';
     ok(at >= 0, 'AC6.1: task-loop.md có mục "## Chế độ part"');

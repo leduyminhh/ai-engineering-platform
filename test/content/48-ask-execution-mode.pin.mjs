@@ -1,4 +1,6 @@
 // Pin: docs/requests/2026-11-11-ask-execution-mode — luôn hỏi cách thực thi plan, nhớ câu trả lời làm gợi ý (planRunner/partRunner).
+import { taskLoopText } from '../task-loop-text.mjs';
+
 export default async function run({ ok, ctx }) {
   const { fs, path, os, REPO_ROOT, pathToFileURL } = ctx;
   const { execFileSync } = await import('node:child_process');
@@ -142,7 +144,7 @@ export default async function run({ ok, ctx }) {
   {
     const read = (...p) => fs.readFileSync(path.join(skillDir, ...p), 'utf8');
     const flat = (s) => s.replace(/\s+/g, ' ');
-    const loop = flat(read('references', 'task-loop.md'));
+    const loop = flat(taskLoopText());
     const ask = flat(read('references', 'ask-user.md'));
     ok(/Hỏi người dùng một lần trước mỗi nhóm Song song \(mọi giá trị `partRunner`/.test(loop) && /ba lựa chọn/.test(loop) && /--set partRunner=/.test(loop),
       'AC2.1: task-loop.md hỏi ba lựa chọn trước mỗi nhóm Song song ở mọi giá trị partRunner và lưu gợi ý bằng --set');

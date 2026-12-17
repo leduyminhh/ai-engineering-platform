@@ -1,4 +1,6 @@
 // Pin: phát hiện từ lượt chạy eval + E2E 2026-11-02 — neo các quy tắc chỉ nằm trong tài liệu; đổi chữ mà giữ nghĩa thì sửa regex, đừng xoá dòng.
+import { taskLoopText } from '../task-loop-text.mjs';
+
 export default async function run({ ok, ctx }) {
   const { fs, path, REPO_ROOT } = ctx;
   const read = (rel) => { try { return fs.readFileSync(path.join(REPO_ROOT, rel), 'utf8').replace(/\r\n/g, '\n'); } catch { return ''; } };
@@ -15,7 +17,7 @@ export default async function run({ ok, ctx }) {
     ['F8', 'README_VI.md', /Bash\(node \*scripts\/\*\.mjs \*\)[\s\S]*không prefix `cd … &&`/, 'README_VI: mẫu allowedTools cho script skill'],
     ['F9', 'README.md', /outside both the session cwd and the git root/, 'README: gate-stop bỏ qua file ngoài cwd và gốc git'],
   ];
-  for (const [id, file, re, msg] of ANCHORS) ok(re.test(read(file)), `${id}: ${msg}`);
+  for (const [id, file, re, msg] of ANCHORS) ok(re.test(file.endsWith('/references/task-loop.md') ? taskLoopText() : read(file)), `${id}: ${msg}`);
 
   // F2: grader finding-label nhận nhãn tiếng Anh lẫn tiếng Việt (skill review xuất nhãn theo quy tắc ngôn ngữ).
   const label = (side, ext) => {
