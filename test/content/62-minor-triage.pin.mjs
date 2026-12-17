@@ -23,7 +23,7 @@ export default async function run({ ok, ctx }) {
     'AC1.4: design.template.md có hai mục Minor còn mở và Minor đã phân loại');
 
   const scopeFiles = [
-    ['CLAUDE.md'],
+    ['docs', 'architecture.md'],
     ['README.md'],
     ['README_VI.md'],
     ['core', 'skills', 'artifact-templates', 'references', 'docs-conventions.md'],

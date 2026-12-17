@@ -185,6 +185,7 @@ Pin đọc các file sẽ đổi. Đổi pin nào phải ghi thêm dòng vào b�
 |---|---|---|---|
 | `test/content/31-workflow-self-sufficient.pin.mjs:747-748` | `CLAUDE.md` gốc có `## Workflow defaults`, `plan-execution`, `workflow-feature` | 02 | Không đổi; mục giữ nguyên |
 | `test/content/11-db-change.pin.mjs:55`, `12-frontend-performance.pin.mjs:170-172` | `CLAUDE.md` gốc có câu "`data-db-migration` published", "`frontend` (12 skills published", "`frontend-performance`" | 02 | Không đổi; câu thuộc `## Conventions`, ở lại `CLAUDE.md` |
+| `test/content/23-agent-permissions`, `25-parallel-agents-docs`, `29-permission-modes-docs`, `30-permission-modes-phase2-docs`, `33-request-parts`, `48-ask-execution-mode`, `62-minor-triage`, `63-tdd-gate`, `65-git-workflow-gate`, `orchestrator-p6-docs` (`.pin.mjs`) | `CLAUDE.md` có khoá hook/mode/autonomy, `check-partition.mjs`, `W1–W31`, `P6`, cổng `core:git-workflow` (câu ở mục Architecture cũ) | 02 | Đổi: đọc `CLAUDE.md` + `docs/architecture.md` (62 và 65 đọc `docs/architecture.md` thay `CLAUDE.md`); nội dung khẳng định không đổi |
 | `test/routing/rank1.lock.json` + `test/contract/56-routing-score.contract.mjs` | điểm routing 83/95 | 02, 03 | Không đổi |
 | `test/contract/80-frontmatter.contract.mjs` | `description` ≤ 1024, có "Không dùng khi → id" | 02, 03 | Không đổi |
 | `test/contract/81-references.contract.mjs` | mục lục, ≤ 100 dòng có khối đầu, mỗi reference được `SKILL.md` nêu | 03 | Không đổi; file mới theo contract |

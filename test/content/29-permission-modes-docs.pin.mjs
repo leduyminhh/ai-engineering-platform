@@ -46,13 +46,13 @@ export default async function run({ ok, ctx }) {
   const breaking = unreleased.split('\n').find((l) => l.includes('BREAKING') && l.includes('confined')) ?? '';
   ok(['`deny`', '`ask`', '`full`', '`guarded`'].every((w) => breaking.includes(w)), 'AC5.5: CHANGELOG [Unreleased] có mục BREAKING nêu confined từ chối (deny) thay vì hỏi (ask) và bí danh ask/full');
 
-  const claude = raw('CLAUDE.md');
+  const claude = raw('CLAUDE.md') + raw('docs/architecture.md');
   // Dòng lệnh `aip mode` đã rời CLAUDE.md (167a3520); README ở trên vẫn pin lệnh, CLAUDE.md chỉ còn các khoá cấu hình.
   ok(['mode', 'fullKeep', 'fullRoots'].every((w) => claude.includes('`' + w + '`')),
     'P4e AC3.2: CLAUDE.md nhắc khoá mode/fullKeep/fullRoots');
 
   // AC7.1: chỉ ghim tên khoá fullPaths và ba giá trị allow, không ghim đoạn văn.
-  ok(['README.md', 'README_VI.md', 'CLAUDE.md'].every((f) => raw(f).includes('fullPaths')),
+  ok(['README.md', 'README_VI.md', 'CLAUDE.md'].every((f) => (f === 'CLAUDE.md' ? claude : raw(f)).includes('fullPaths')),
     'P4e AC7.1: README, README_VI và CLAUDE.md nêu khoá fullPaths');
   ok(claude.split('\n').some((l) => l.includes('fullPaths') && l.includes('fullRoots')),
     'P4e AC7.1: CLAUDE.md nêu fullPaths cạnh fullRoots');

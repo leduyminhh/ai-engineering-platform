@@ -36,7 +36,7 @@ export default async function run({ ok, ctx }) {
       ok(['core/permissions/policy.json', '.claude/settings.json', 'Cursor', 'Codex', 'Antigravity', 'allowEnvFiles'].every((w) => pol.includes(w)),
         `P4 AC3.2: ${f} có mục chính sách quyền (policy.json, settings.json, Cursor/Codex/Antigravity)`);
     }
-    const c = flat(read('CLAUDE.md'));
+    const c = flat(read('CLAUDE.md') + read('docs', 'architecture.md'));
     ok(c.includes('guard-mcp.mjs') && c.includes('mcpAllow') && c.includes('mcpDeny') && c.includes('permissions/policy.json'),
       'P4 AC3.2: CLAUDE.md mô tả guard-mcp và permissions/policy.json');
   }

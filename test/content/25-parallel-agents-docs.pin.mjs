@@ -34,7 +34,7 @@ export default async function run({ ok, ctx }) {
       const sec = upTo(read(file), lead, end);
       ok(sec !== '' && [...common, notRun].every((w) => sec.includes(w)), `P3 AC1.2: ${file} có đoạn ${lead} với công thức, bảng Verified/Unverified, URL worktrees và câu aip không tự chạy agent`);
     }
-    const claude = flat(read('CLAUDE.md'));
+    const claude = flat(read('CLAUDE.md') + read('docs', 'architecture.md'));
     ok(['check-partition.mjs', 'Parallel agents', 'worktree-<slug>-p<nn>'].every((w) => claude.includes(w)), 'P3 AC1.2: CLAUDE.md nhắc check-partition.mjs, Parallel agents và worktree-<slug>-p<nn>');
   }
 
