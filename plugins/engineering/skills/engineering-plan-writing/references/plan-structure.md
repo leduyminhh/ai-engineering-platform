@@ -36,6 +36,9 @@ của `self-review.md`); file thiếu ở đây làm implementer dừng `blocked
   tách gỡ API cũ khỏi viết lại test). Ngoại lệ trần file: thay đổi không tách được mà vẫn biên dịch và xanh (gỡ hay đổi
   tên API có nhiều caller) được vượt 5 file, ghi lý do một vế ở task và nêu ở G2; trần 30 phút vẫn áp. Tổng ước lượng
   của plan trình ở G2 để người dùng biết khi nào tới G3.
+- Gộp task `BE`/`FE-INT` liền kề, cùng tầng (lớp kiến trúc: domain, application, adapter; phía FE: hook, store, container)
+  khi ước lượng tổng dưới khoảng 70 dòng đổi thì viết thành một task, không tách thành hai; trần 30 phút và 5 file
+  production vẫn áp. Ngưỡng 70 là [Unverified], lấy từ một run thật ở project khác.
 
 ## Độ mịn step
 
