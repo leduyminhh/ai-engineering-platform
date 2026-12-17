@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { EMPTY_PERMISSIONS, generated, leftoverIn, isAipGenerated } from './permissions.mjs';
+import { EMPTY_PERMISSIONS, generated, leftoverIn, isAipGenerated, loadPolicy, syncSettings } from './permissions.mjs';
 import { locateGate, gateTracked, lsFiles, trustedValue, lintGate, GATE_KEYS } from '../../core/hooks/scripts/gate-file.mjs';
 import { modeName } from '../../core/hooks/scripts/gate-config.mjs';
 
@@ -23,7 +23,7 @@ const FENCE_KEYS = ['fullKeep', 'fullRoots', 'fullReadRoots', 'fullPaths'];
 const stripBom = (s) => s.replace(/^﻿/, '');
 
 // Chuyển giữa ba mode chỉ đổi khoá `mode` (guarded bỏ khoá), giữ khoá khác. confined/open xử lý settings.json như `full` cũ: thay bản aip sinh bằng bản rỗng.
-export function applyMode(mode, gate, settingsText, { allowEnvFiles }) {
+export function applyMode(mode, gate, settingsText, { allowEnvFiles, recognizeText }) {
   const name = modeName(mode);
   if (name === 'guarded') {
     const next = { ...(gate || {}) };
@@ -37,10 +37,16 @@ export function applyMode(mode, gate, settingsText, { allowEnvFiles }) {
   const next = { ...(gate || {}), mode: name };
   if (settingsText == null) return { gate: next, settingsText: null, settingsAction: 'absent', leftoverRules: [] };
   if (stripBom(settingsText) === EMPTY_PERMISSIONS) return { gate: next, settingsText, settingsAction: 'already-full', leftoverRules: [] };
-  if (isAipGenerated(settingsText, allowEnvFiles)) {
+  if (isAipGenerated(recognizeText ?? settingsText, allowEnvFiles)) {
     return { gate: next, settingsText: EMPTY_PERMISSIONS, settingsAction: 'replaced', leftoverRules: [] };
   }
   return { gate: next, settingsText, settingsAction: 'kept-custom', leftoverRules: leftoverIn(settingsText) };
+}
+
+// Bản đã sync chỉ để nhận diện, không bao giờ được ghi: file do policy cũ sinh (thiếu rule hoặc khoá mới) vẫn là bản aip sinh, còn file có rule hay khoá người dùng thì sync giữ lại nên vẫn bị coi là sửa tay.
+function recognitionText(text, allowEnvFiles) {
+  if (text == null || stripBom(text) === EMPTY_PERMISSIONS) return text;
+  try { return syncSettings(text, loadPolicy(), { allowEnvFiles }).text; } catch { return text; }
 }
 
 // `legacy` = tên cũ trong file (ask/full), `unrecognized` = giá trị khác ba tên và hai bí danh (chạy như guarded).
@@ -174,7 +180,7 @@ function runModeUnsafe(sub, { root, out, err, run }) {
   }
 
   const target = modeName(sub);
-  const r = applyMode(target, gate, settingsText, { allowEnvFiles });
+  const r = applyMode(target, gate, settingsText, { allowEnvFiles, recognizeText: recognitionText(settingsText, allowEnvFiles) });
   if (target === 'guarded') {
     assertNotLinked([...(info.config ? [gateFile] : []), ...(r.settingsAction === 'regenerated' ? [settingsFile] : [])]);
     if (info.config) writeText(gateFile, dump(r.gate));
