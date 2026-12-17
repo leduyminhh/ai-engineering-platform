@@ -261,6 +261,7 @@ aip check     [-g]
 aip update    [-g]        # git pull + build lại + cài lại các install đã ghi
 aip pack                  # đóng gói skill Cowork -> build/cowork/<skill>.zip
 aip list                  # adapter + plugin phát hiện được
+aip permissions sync|status [--dry-run]   # đồng bộ permissions của .claude/settings.json theo policy chuẩn, giữ quy tắc và khoá của bạn (chỉ phạm vi project)
 aip mode      guarded|confined|open|status   # chế độ quyền theo project (chỉ phạm vi project; tên cũ ask/full vẫn nhận); xem Hooks > Chế độ quyền
 aip autonomy  high|safe|status  # mức hỏi của luồng plan-execution (chỉ phạm vi project); xem Hooks > Mức tự chủ
 aip stats     [--session <path>] [--json] [--usage [--since <số ngày|yyyy-mm-dd>]]   # kích thước context, hoặc token + tiền theo model, từ transcript

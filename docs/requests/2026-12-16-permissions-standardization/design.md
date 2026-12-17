@@ -227,4 +227,47 @@ Không chia part.
 - **Project cũ**: `settings.json` v1 sẽ bị báo `custom-with-aip-rules` cho tới khi `aip permissions sync` — ghi trong thông điệp của `aip mode status`/`init --full`.
 - **Ngân sách test**: sửa 92/94/99 và pin tài liệu như brief; nếu `99-permission-modes-standard` cần thêm ca cho `aip permissions` thì ghi là test mới, không xoá ca cũ.
 - **Chưa spike**: chưa chạy [CC] thật để xác nhận `settings.json` v2 không lỗi và `blockWritesOutsideWorkingDirectories` hoạt động; đề nghị trial ở request trial riêng trước khi bàn gỡ H6.
-- **Chưa có ADR**: nên ghi ADR-0009 `Status: Proposed` sau khi người dùng duyệt G1 (hướng A, policy v2, nhận diện theo tập hợp, không port `defaultMode`).
+- **ADR**: [ADR-0009](../../decisions/0009-permissions-policy-v2-and-sync.md) `Proposed` đã ghi lúc kết thúc nhánh; người dùng chốt Status. Ghi chú gốc: nên ghi ADR-0009 `Status: Proposed` sau khi người dùng duyệt G1 (hướng A, policy v2, nhận diện theo tập hợp, không port `defaultMode`).
+
+## Ruling khi thực thi (2026-12-17)
+
+Chép từ ledger `.aip/runs/2026-12-16-permissions-standardization/root/progress.md` (git-ignore), kèm lệnh chạy lại.
+
+- Ruling: cách chạy subagent — người dùng chọn — nếu sai: chuyển inline từ task chưa complete
+- Ruling: không tạo project-knowledge/quality-bar.md — ngoài phạm vi request, dùng mặc định Review theo cỡ, lệnh kiểm npm test — nếu sai: thêm file ở request riêng
+- Ruling: P4e AC1.3 (test/contract/94-permission-modes.contract.mjs) đỏ có sẵn — đã đỏ ở BASE 6eb92f42 trên clone sạch (không có aip-gate.json), không do request này — nếu sai: AC8.3 cần sửa ca đó — chạy lại: `node test/validate.mjs --only 94-permission-modes`
+  chạy lại: node test/validate.mjs --only 94-permission-modes
+- Ruling: isAipGenerated coi khoá ngoài ba mảng (gốc, defaultMode, khoá native khác policy) là dấu người dùng nên không phải bản aip sinh — design mục 2 chỉ nói khoá khác không ảnh hưởng, mơ hồ giữa permissions và gốc; chọn hướng giữ dữ liệu, khớp AC4.3 cũ và Review Focus defaultMode sống sót qua aip mode — nếu sai: file có defaultMode sẽ báo custom-with-aip-rules thay vì aip-ask
+- Ruling: sync theo AC1.1 và design §3 — rule thuộc policy hiện tại nằm sai mảng bị gỡ (kể cả deny→ask), rule không còn trong policy giữ như rule người dùng; plan Step 1 'gỡ rule aip cũ' bị requirement thắng theo Priority — nếu sai: deny→ask hạ mức bảo vệ, rule aip v1 cũ không tự bị gỡ — chạy lại: `node test/permissions.test.mjs`
+  chạy lại: node test/permissions.test.mjs
+- Ruling: AC1.4 hiểu theo design §4 bước 5 — assertNotLinked chỉ gọi ngay trước khi ghi, nên file đã khớp hoặc --dry-run không báo link; AC1.2 hiểu là liệt kê từng rule kèm dòng tổng mỗi mảng — nếu sai: sync/dry-run trên .claude là junction vẫn exit 0 khi không có gì để ghi — chạy lại: `node test/permissions.test.mjs`
+  chạy lại: node test/permissions.test.mjs
+- Ruling: aip mode nhận diện bản aip sinh qua sync (không ghi) theo decision 14 và plan Step 3; guarded không nâng file v1 lên v2 (chạy aip permissions sync); file thiếu rule aip do người dùng xoá hoặc rule aip chuyển mảng vẫn coi là bản aip sinh vì không phân biệt được với file v1 — nếu sai: một vòng confined rồi guarded hoàn tác việc xoá rule aip hoặc nới deny thành allow (hướng siết chặt, không mất rule hay khoá người dùng) — chạy lại: `node test/mode.test.mjs`
+  chạy lại: node test/mode.test.mjs
+  cờ: thiếu phần
+- Ruling: hook-copy-alias-brace AC3.4 (test/contract/99-path-permissions.contract.mjs, ngưỡng 1 s) đỏ theo tải máy — cũng đỏ ở BASE 6eb92f42 trên clone sạch (1255 ms và 2028 ms) nên không do request này — nếu sai: AC8.3 cần xem lại ca timing — chạy lại: `node test/validate.mjs --only 99-path-permissions`
+  chạy lại: node test/validate.mjs --only 99-path-permissions
+- Ruling: review 1 Task 7 F1 không đúng — câu README 'aip mode guarded chỉ sinh lại settings.json khi file trùng byte với dạng confined/open' đúng với code (mode.mjs:32 so stripBom(settingsText) === EMPTY_PERMISSIONS), phần so theo tập hợp là nhận diện bản aip sinh ở confined/open và đã nói ở docs/aip-gate — nếu sai: README còn một câu byte lệch với aip-gate — chạy lại: `grep -n 'stripBom(settingsText) === EMPTY_PERMISSIONS' cli/lib/mode.mjs`
+  chạy lại: grep -n 'stripBom(settingsText) === EMPTY_PERMISSIONS' cli/lib/mode.mjs
+- Ruling: review 1 Task 7 F2 — không đổi nội dung policy (11 rule allow là AC đã duyệt ở G1, đổi AC thuộc 6 trường hợp dừng hỏi); đã sửa docs bỏ khẳng định 'chỉ lệnh đọc, không lọt lệnh ghi' và ghi dạng ghi khớp tiền tố [Unverified]; đưa câu hỏi 'giữ find, echo, git diff trong allow?' lên G3 — nếu sai: allow tự duyệt find -delete/-exec, echo > file, git diff --output ở guarded — chạy lại: `node test/validate.mjs --only 92-permissions`
+  chạy lại: node test/validate.mjs --only 92-permissions
+- Ruling: review cuối — aip mode chỉ nhận diện bản aip sinh qua sync khi sync chỉ THÊM rule; file mà sync phải gỡ rule (người dùng siết push sang deny) là sửa tay và giữ nguyên byte; thay phần chi phí 'hướng siết chặt' của Ruling nhận diện qua sync — nếu sai: file chỉ thiếu rule aip vẫn bị confined thay bằng bản rỗng (mất phần người dùng xoá bớt) — chạy lại: `node test/mode.test.mjs`
+  chạy lại: node test/mode.test.mjs
+- Ruling: review cuối — để người dùng quyết ở G3, không đổi trong nhánh: (Q1) sync dời rule người dùng từ deny/ask sang mảng lỏng hơn của policy (design §3, AC1.1); (Q3) giữ find, echo, git diff trong allow (AC2.1); (Q4) bốn khoá native và sandbox nằm trong permissions chưa kiểm với Claude Code thật (AC2.2); (Q5) AC1.4 chỉ báo link khi sắp ghi; nhận diện file thiếu rule aip là bản aip sinh — nếu sai: hạ quyền người dùng đã siết, allow tự duyệt dạng ghi, khoá native bị bỏ qua hoặc làm vỡ khối deny/ask — chạy lại: `node test/permissions.test.mjs`
+  chạy lại: node test/permissions.test.mjs
+
+## Minor đã phân loại (2026-12-17)
+
+Tất cả gộp follow-up; hai lỗi của review cuối và audit (nhận diện qua sync, ký tự điều khiển trong diff) đã sửa ở `9975e248`.
+
+- thiếu ca test additionalDirectories tương đối và WebFetch() / WebFetch(domain:x\n) ở contract 92 (F1, F2) — task 1 — gộp follow-up
+- checkPolicy chấp nhận omitWhen ở nhóm allow nên allowEnvFiles true có thể làm allow rỗng (F4, cli/lib/permissions.mjs) — task 1 — gộp follow-up
+- tên ca 'allow chứa Bash trần' dùng WebFetch; chưa có assert ba mảng rời nhau (F3, F5 nit) — task 1 — gộp follow-up
+- test aipRules đặt tên biến withEnv nhưng gọi allowEnvFiles false (F2, đã đổi tên trong vòng sửa 1; không phân biệt được hợp hai biến thể) — task 2 — gộp follow-up
+- hai test cuối của permissions.test.mjs thêm cùng commit code, chưa đỏ riêng (F1); diff không biểu diễn đổi thứ tự/bỏ trùng — Task 4 xử lý theo text !== old (F2); thiếu ca trùng rule người dùng (F3 nit) — task 3 — gộp follow-up
+- chưa có test settings.json là symlink (chỉ phủ .claude là junction); import hoist làm commit đỏ vỡ cả file (F5, F7) — task 4 — gộp follow-up
+- bản rỗng lưu CRLF không được nhận là bản rỗng (so byte); biến let sync che hàm sync trong status(); changelog cần ghi aip --dry-run không lệnh nay exit 2 — task 4 — gộp follow-up
+- file {} hoặc permissions sai kiểu bị aip mode confined thay bằng EMPTY (F2); thiếu test runMode cho rule người dùng không khoá, BOM, đảo thứ tự (F4); recognitionText nuốt lỗi loadPolicy và chạy cả ở guarded (F5); câu 'giữ nguyên (không phải bản do aip sinh…)' sai với file v1 ở guarded (F6); design §2 dòng 114 lệch decision 14, sửa ở Task 7 (Q1) — task 5 — gộp follow-up
+- phần mới của AIP_MODE_TEXT (nhánh catch decideOpen) không có test và có thể là mã chết (F2); thiếu test ghép lệnh ;, bash -c, $(...) và negative aip permissions diff (F5); OPEN_CHEAP thêm permissions làm lệnh chứa chữ này đi qua parse ở open (F3 nit); câu CONFIG_DENY_TEXT chỉ nêu aip mode (F4 nit) — task 6 — gộp follow-up
+- status chưa nhận diện file v1 còn aip mode confined thì có — docs đã mô tả, chưa đồng bộ code (F4); tag AC8.2–AC8.4 chỉ là truy vết, test AC7.1 chỉ kiểm R1–R31 liên tiếp (F6, F7); xung đột merge với aip-sync ở core/.manifest.json, lock, README, hai spec (F8); thiếu [Unverified] cho schema sandbox (F9); aip permissions status --dry-run được chấp nhận và bỏ qua (F10) — task 7 — gộp follow-up
+- comment permissions.mjs:12 và thông báo checkPolicy :55 còn nói 'chỉ lệnh đọc cụ thể' (overclaim trong code, nên đổi cùng quyết định về find/echo/git diff); README nói '11 specific commands' còn aip-gate nói 'chỉ đọc hoặc in ra' — task 7 — gộp follow-up

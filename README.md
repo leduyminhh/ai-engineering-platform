@@ -267,6 +267,7 @@ aip check     [-g]
 aip update    [-g]        # git pull + rebuild + reinstall tracked installs
 aip pack                  # bundle Cowork skills -> build/cowork/<skill>.zip
 aip list                  # discovered adapters + plugins
+aip permissions sync|status [--dry-run]   # bring .claude/settings.json permissions up to the standard policy, keeping your own rules and keys (project scope only)
 aip mode      guarded|confined|open|status   # per-project permission mode (project scope only; old names ask/full still accepted); see Hooks > Permission modes
 aip autonomy  high|safe|status  # how often plan-execution asks (project scope only); see Hooks > Autonomy
 aip stats     [--session <path>] [--json] [--usage [--since <days|yyyy-mm-dd>]]   # context size, or token + cost per model, from the transcript
