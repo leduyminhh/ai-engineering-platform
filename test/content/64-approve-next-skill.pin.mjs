@@ -71,6 +71,14 @@ export default async function run({ ok, ctx }) {
       `12-18 AC4.2, Q13: lệnh mẫu là claude "<ASCII không ký tự shell>", không --model, không -p/--print: ${line}`);
   }
   ok(section.includes('[A-Za-z0-9._/-]'), '12-18 Q13: mục nêu tập ký tự cho phép của đường dẫn');
+  // Sự cố i1: cwd chứa ' hoặc nháy cong ’ làm vỡ cd '<cwd>' (TerminatorExpectedAtEndOfString); cd -Path coi [ ] là wildcard.
+  // Thứ tự PowerShell → '' → bash → '\'' khoá đúng cách thoát cho đúng shell.
+  const fallback = section.slice(section.indexOf('**Dự phòng.**'));
+  const at = (s) => fallback.indexOf(s);
+  ok(section.includes('**Dự phòng.**') && at("PowerShell: `Set-Location -LiteralPath '<cwd>'`") >= 0
+    && ['‘', '’', '‚', '‛'].every((q) => fallback.includes(`\`${q}\``))
+    && at('PowerShell:') < at("`''`") && at("`''`") < at('bash:') && at('bash:') < at("`'\\''`"),
+    "i1: dự phòng dùng Set-Location -LiteralPath, nhân đôi ' và nháy cong ở PowerShell, '\\'' ở bash");
 
   // Hai SKILL.md chỉ trỏ tới hàng của bảng cổng, không chép lại danh sách lựa chọn (một nguồn, tránh lệch như thẻ duyệt brief).
   for (const [skill, row] of [['engineering-spec-writing', 'hàng G1'], ['engineering-plan-writing', 'hàng G2']]) {
