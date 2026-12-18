@@ -4,6 +4,7 @@ export default async function run({ ok, ctx }) {
   const { fs, path, os, execFileSync, pathToFileURL, CORE_DIR } = ctx;
   const hook = (name) => import(pathToFileURL(path.join(CORE_DIR, 'hooks', 'scripts', name)).href);
   const files = await hook('guard-files.mjs');
+  const bash = await hook('guard-bash.mjs');
   const { showArg } = await hook('gate-config.mjs');
 
   const git = (cwd, ...args) => execFileSync('git', ['-c', 'commit.gpgsign=false', ...args], { cwd, stdio: ['ignore', 'pipe', 'pipe'] });
@@ -36,6 +37,10 @@ export default async function run({ ok, ctx }) {
     try { return files.decide({ tool_name: tool, tool_input: ti, cwd, permission_mode: mode ?? 'default' }, { globalFile }); } catch (e) { return { decision: 'throw', reason: e.message }; }
   };
   const dec = (r) => r?.decision ?? null;
+  const fwd = (p) => p.replace(/\\/g, '/');
+  const bashCall = (command, cwd, mode, globalFile = G, tool = 'Bash') => {
+    try { return bash.decide({ tool_name: tool, tool_input: { command }, cwd, permission_mode: mode ?? 'default', session_id: 'sid-gl' }, { globalFile, currentBranch: () => 'feature/x', hasMark: () => true }); } catch (e) { return { decision: 'throw', reason: e.message }; }
+  };
   const ENV_D = { scopes: { [D]: { allowEnvFiles: true } } };
   const CONF_D = { scopes: { [D]: { mode: 'confined' } } };
 
@@ -148,10 +153,40 @@ export default async function run({ ok, ctx }) {
     }
 
     // ── Điểm vào thật truyền globalGateFile(): thư viện không tự đọc file global (Global Constraints)
-    for (const f of ['guard-files.mjs', 'guard-mcp.mjs', 'guard-agent.mjs', 'gate-stop.mjs', 'session-start.mjs', 'handoff-auto.mjs']) {
+    for (const f of ['guard-bash.mjs', 'guard-files.mjs', 'guard-mcp.mjs', 'guard-agent.mjs', 'gate-stop.mjs', 'session-start.mjs', 'handoff-auto.mjs']) {
       const src = fs.readFileSync(path.join(CORE_DIR, 'hooks', 'scripts', f), 'utf8');
       ok(src.includes('globalGateFile('), `AC1.1: ${f} gọi globalGateFile() ở điểm vào`);
     }
+    // ── AC3.5 Bash: rào confined theo scope ngoài git; trong repo con root là gốc git
+    setG(CONF_D);
+    {
+      const rows = [
+        ['touch <D>/x, cwd <D>', `touch "${fwd(path.join(D, 'x'))}"`, D, BYPASS, (d) => d === null],
+        ['touch <X>/x, cwd <D>', `touch "${fwd(path.join(X, 'x'))}"`, D, BYPASS, (d) => d === 'deny'],
+        ['touch <D>/other/x, cwd <D>/be', `touch "${fwd(path.join(D, 'other', 'x'))}"`, BE, BYPASS, (d) => d === 'deny'],
+        ['phiên thường, touch <X>/x', `touch "${fwd(path.join(X, 'x'))}"`, D, 'default', (d) => d !== 'deny'],
+      ];
+      for (const [name, command, cwd, perm, want] of rows) {
+        const r = bashCall(command, cwd, perm);
+        ok(want(dec(r)), `AC3.5: Bash ${name} → ${JSON.stringify(r)}`);
+      }
+    }
+
+    // ── AC3.7 Bash: ghi file global ở ba mode
+    {
+      const shown = showArg(fwd(G));
+      for (const [name, scopes, perm, want] of [['guarded', { [D]: {} }, 'default', 'ask'], ['confined', { [D]: { mode: 'confined' } }, BYPASS, 'deny'], ['open', { [D]: { mode: 'open' } }, BYPASS, 'deny']]) {
+        setG({ scopes });
+        const r = bashCall(`echo {} > "${fwd(G)}"`, D, perm);
+        const reason = fwd(String(r?.reason ?? ''));
+        ok(dec(r) === want && reason.includes(shown) && reason.includes('file global'), `AC3.7: Bash echo > file global ở ${name} → ${want}, reason nêu đường dẫn + "file global": ${JSON.stringify(r)}`);
+      }
+    }
+
+    // ── AC1.4 Bash: global hỏng → cat be/.env cwd <D> hỏi
+    setG('{ hỏng');
+    ok(dec(bashCall('cat be/.env', D)) === 'ask', 'AC1.4: global hỏng → Bash cat be/.env cwd <D> ask');
+
     // ── Hồi quy F1 (Task 2): file project hỏng dưới scope không được để scope nới quyền (ràng buộc "lỗi khi đọc tầng → hỏi nhiều hơn")
     {
       setG({ scopes: { [D]: { mode: 'confined', allowEnvFiles: true } } });
