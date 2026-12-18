@@ -178,3 +178,22 @@ Việc đo hiệu quả không chặn đóng request; mục tiêu số là [gi�
 | Số lần bump version | 5 (1.53.0 → 1.53.5) | không áp dụng | 1 mỗi nhánh |
 
 Cách đo: số subagent và số lần full suite đếm từ transcript; thời gian từ `events.jsonl` cạnh `progress.md` (từ `Task 1: start` tới `Part: complete`); số bump từ `git log` của `.manifest.json`. Kết quả ghi vào `report.md` cùng thư mục hoặc request kế tiếp. Xem lại ngưỡng 80 khi số đo cho thấy lượt gộp bỏ sót lỗi mà task review từng bắt (cùng điều kiện xem lại của ADR-0010).
+
+## Ruling trong lúc chạy (2026-12-18)
+
+Chép từ ledger (git-ignore) để giữ trong nhánh.
+
+- Cách chạy: người dùng chọn subagent mỗi task ở thẻ Cách thực thi.
+- Task 6 sửa thêm `workflows/bugfix/WORKFLOW.md`: AC3.1 đặt dòng `Suite: green` ở Evidence Bước 7 của file này, plan bỏ sót.
+- Task 2 (pin) không có task review riêng; review cuối toàn nhánh là lần đọc pin đầu tiên và bắt được một ca xanh giả (AC1.4 sau commit rút gọn), đã sửa ở vòng sửa review cuối.
+- AC1.5: `grep` ra `plugins/frontend/skills/frontend-migrate-architecture/SKILL.md:139`, là cổng G5 cuối migrate (full suite một lần cuối nhánh), không phải mỗi task; `plugins/frontend` không sửa theo design. Cổng G3 "tsc + test + build sau mỗi lô" của skill đó và bước build của `frontend-implementer` là follow-up.
+- AC3.3: `finish.md` dùng `git merge-base --is-ancestor <nhánh gốc> <nhánh feature>`; chữ AC ghi `<nhánh gốc> HEAD`, mà lúc merge HEAD là nhánh gốc nên lệnh theo chữ AC luôn thoát 0. Đổi chữ AC chờ người dùng.
+- Commit rút gọn `b9eb2e5d` sửa ba file ngoài `**Files:**` của Task 7 chỉ để giữ trần skill-size (trần chỉ được hạ).
+- Đo trên chính nhánh này: `node cli/lib/versions.mjs --lock` chạy lần hai sau khi nội dung đổi mà không đòi bump thêm (chạy lại: `node cli/lib/versions.mjs --lock`).
+
+## Minor đã phân loại (2026-12-18)
+
+- `versions.mjs` lặng lẽ về luật cũ khi không đọc được lock nhánh gốc hoặc `--base` thiếu giá trị — task 1 — sửa ngay (đã sửa 6bac7111)
+- `--base` bắt đầu bằng `-` thành option của `git show` (audit, CWE-88) — task 1 — sửa ngay (đã sửa 6bac7111)
+- `docs/architecture.md`, `README.md`, `README_VI.md` còn mô tả luật lock cũ — task 1 — sửa ngay (đã sửa b3189e58)
+- `semverGt` không xử lý pre-release — task 1 — bỏ (contract ép `X.Y.Z`, sai thì chặt hơn)
