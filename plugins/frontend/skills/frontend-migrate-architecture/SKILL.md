@@ -102,7 +102,7 @@ Thứ tự an toàn mặc định: **lá trước → gốc sau** (Feature-Based
 1. Tóm tắt ngắn + file dự kiến đụng tới.
 2. Dời/gom + cập nhật import/alias; nơi cần: thêm public API `index.ts` (FSD) và cho barrel re-export cũ/mới
    cùng tồn tại TẠM để giữ XANH. KHÔNG đổi logic/JSX/hành vi.
-3. **CỔNG G3:** `tsc` ✓ + test suite (gồm characterization) ✓ + build ✓. Đỏ → sửa hoặc revert lô đó, KHÔNG
+3. **CỔNG G3:** `tsc` ✓ + test suite (gồm characterization) ✓ + build ✓ (vòng task của `plan-execution`: chỉ `tsc` + test hẹp; full suite và build ở G5). Đỏ → sửa hoặc revert lô đó, KHÔNG
    đi tiếp.
 4. DỪNG cho người duyệt diff → commit (header ≤72, body tiếng Việt có dấu, nói đúng MỘT việc của lô).
 

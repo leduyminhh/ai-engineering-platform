@@ -144,7 +144,7 @@ phạm phụ thuộc nhất và nêu lý do. Mỗi LÔ của `mapping.md` là m�
    (cho code cũ/mới cùng tồn tại TẠM để giữ XANH). KHÔNG đổi logic nghiệp vụ.
 3. **CỔNG G3:** build ✓ + test suite (gồm characterization) ✓ + app boot ✓ (vòng task: chỉ `compile` + `test hẹp` + `test kiến trúc`; full suite ở G1/G5). Đỏ → sửa hoặc
    revert task đó, KHÔNG đi tiếp. Tối đa 3 vòng sửa mỗi lô; hết 3 vòng vẫn đỏ thì dừng, hỏi
-   người dùng và báo (ghi `kẹt` ở cột `Trạng thái`), không đi tiếp lô sau.
+   người dùng và báo (ghi `kẹt` ở cột `Trạng thái`).
 4. DỪNG cho người duyệt diff → commit (header ≤72, body tiếng Việt có dấu, nói đúng MỘT việc
    của task).
 5. Sau commit, ghi `xong <hash commit>` vào cột `Trạng thái` của mọi hàng trong lô. Phiên mới
@@ -185,7 +185,7 @@ rule ở `structure/rules/`: ghi `not_run` kèm lý do và hỏi người dùng 
 |---|------|------|--------|
 | G1 | Baseline build + test XANH trước khi bắt đầu | 1 | DỪNG, không migrate trên nền gãy |
 | G2 | Characterization test khóa hành vi vùng rủi ro thiếu test | 5 | Chưa dám refactor sâu vùng đó |
-| G3 | Build + test + boot XANH sau MỖI task | 7 | Sửa/revert task, không đi tiếp |
+| G3 | Build + test + boot XANH sau MỖI task (vòng task: bước 7) | 7 | Sửa/revert task, không đi tiếp |
 | G4 | Kiểm chiều phụ thuộc (ArchUnit / import-linter) | 8 | Kiến trúc chưa thành hình → chưa xong |
 | G5 | Hồi quy toàn bộ so baseline + lint + build | 9 | Không tuyên bố hoàn tất |
 | G6 | 1 task = 1 commit, DỪNG duyệt diff, không push main | Xuyên suốt | — |

@@ -36,7 +36,7 @@ component TypeScript ở mức presentational + tương tác cơ bản, bám ki�
 3. Ưu tiên tái dùng component-library của project; map token quan sát → token chuẩn trong `design-system.md`.
 4. Sinh component đúng tầng/slice theo blueprint, props typed, state/handler nội bộ cho tương tác cơ bản;
    KHÔNG fetch/API/route.
-5. Chạy `tsc` + lint (eslint-plugin-boundaries/Steiger) + build; **phải xanh** trước khi trả. Không xanh thì
+5. Chạy `tsc` + lint (eslint-plugin-boundaries/Steiger) + build; **phải xanh** trước khi trả. Trong vòng task (prompt theo `prompts/implementer.md`): `tsc` + lint + test hẹp, không build đầy đủ hay full suite. Không xanh thì
    sửa tiếp trong đúng scope, không mở rộng sang phần khác.
 6. Tự đối chiếu fidelity self-check (cấu trúc, token, các state hover/disabled/loading/empty, a11y cơ bản)
    trước khi báo hoàn thành.

@@ -69,7 +69,7 @@ export default async function run({ ok, ctx }) {
     // Regression (audit F1): ref bắt đầu bằng - thành option của git show; CLI phải từ chối trước khi đọc build hay ghi lock.
     for (const args of [['--lock', '--base'], ['--lock', '--base', '--output=x']]) {
       const r = spawnSync(process.execPath, [path.join(CORE_DIR, '..', 'cli', 'lib', 'versions.mjs'), ...args], { encoding: 'utf8' });
-      ok(r.status === 2, `regression: versions.mjs ${args.join(' ')} → exit 2 (${r.status})`);
+      ok(r.status === 2 && r.stderr.includes('--base cần một ref'), `regression: versions.mjs ${args.join(' ')} → exit 2 (${r.status})`);
     }
     const gone34 = diffLock({ a: { version: '1', hash: 'h' } }, { a: { version: '1', hash: 'h' }, gone: { version: '1', hash: 'g' } });
     ok(gone34.length === 1 && gone34[0].includes('không còn trong build'), 'diffLock: báo entry có trong lock nhưng không còn trong build');
