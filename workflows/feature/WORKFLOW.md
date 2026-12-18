@@ -56,7 +56,7 @@ Mỗi bước có đủ 8 trường. Bước kết thúc bằng checkpoint ngư�
 
 - **Thực hiện:** agent `engineering-spec-analyst` ghi tài liệu → agent `backend-implementer` (skill `backend-api-contract`, khi có API) chốt contract → session chính chạy builder check
 - **Đầu vào:** kết quả Bước 2
-- **Hành động:** ghi `requirement.md` (AC đo được), `design.md` (cỡ dự án), ADR, contract OpenAPI nếu có endpoint; cuối: builder check. Chi tiết → `references/documents.md`, mục Hành động (`references/task-breakdown.md`).
+- **Hành động:** ghi `requirement.md` (AC đo được), `design.md` (cỡ dự án), ADR, contract OpenAPI nếu có endpoint; cuối: builder check. Cỡ "thay đổi nhỏ": session chính tự ghi `requirement.md`. Chi tiết → `references/documents.md`, mục Hành động (`references/task-breakdown.md`).
 - **Ràng buộc:** trình tài liệu theo `ask-user.md`; agent chỉ ghi trong `docs/`, không code.
 - **Đầu ra:** `requirement.md` (+ `design.md`, `tasks.md`); contract hoặc "không có API".
 - **Gate:** AC đo được; builder check xong; spike và contract ổn hoặc nêu ở G1; người dùng đã duyệt (G1 = duyệt E2).
