@@ -55,3 +55,7 @@ bước kết thúc nhánh (`references/finish.md`).
 AC mới do người dùng chốt từ `questions[]` (mục 7): người dùng duyệt câu AC trong `design.md` trước; session chính thêm `### Task <n>` sửa vào plan gốc, có `**TDD:**`, `**Kind:**`, `**Phủ AC:**` (gồm AC mới) và `**Files:**` với `- Test:` (plan `không viết test`: không `**TDD:**`, không `- Test:`), đúng mẫu task của plan, để `check-request.mjs` không báo W6. Task này đi chung
 đúng một lần dispatch sửa và một lần re-review ở trên, không mở làn sửa thứ hai. Ghi BASE (bước 1 của `task-loop.md`) trước lần dispatch sửa; sau re-review, ghi dòng
 `Task <n>: complete (…)` của task này theo bước 9 của `task-loop.md`, để lần làm tiếp sau compact không làm lại task đó.
+
+## Lượt gộp
+
+Dùng cho đường một lượt ([task-size.md](../task-size.md)), thay task review, review cuối và bước 1 (sweep) của tự rà soát. Một subagent model `opus`, `context sạch`: không nhận kết luận của review nào khác. Tiêu chí là của review cuối ở file này (`spec_verdict`, đối chiếu AC, Review Focus, kiểm `tdd.red`/`tdd.green` qua mục Commits của review package) cộng tiêu chí của `sweep.md` (cùng thư mục; bug tái hiện được, `file:line`, cách tái hiện), không chép lại. Kết quả kiểm bằng `result-check.mjs --role final-review`.
