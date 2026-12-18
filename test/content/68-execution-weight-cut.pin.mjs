@@ -66,6 +66,9 @@ export default async function run({ ok, ctx }) {
   const small = flat(read('workflows', 'bugfix', 'references', 'small.md'));
   ok(has(small, ['20 dòng', 'sweep', 'context sạch', 'bỏ bước 1']), 'AC2.7: bugfix cỡ nhỏ giữ ngưỡng 20 dòng, Bước 8 thêm tiêu chí sweep, tự rà soát bỏ bước 1');
 
+  const gate = read('CLAUDE.md').split('\n').find((l) => l.startsWith('Version gate:')) || '';
+  ok(has(gate, ['--lock', '--base <ref>', 'master', 'một lần mỗi nhánh']), 'AC4.6: dòng Version gate của CLAUDE.md nêu --lock, --base <ref>, master, một lần mỗi nhánh');
+
   const fin = read(...PE, 'finish.md');
   ok(flat(fin).includes('`Suite: green <hash> — <lệnh> exit 0`') && flat(read('workflows', 'bugfix', 'WORKFLOW.md')).includes('`Suite: green <hash> — <lệnh> exit 0`'),
     'AC3.1: finish.md và Evidence Bước 7 của bugfix ghi Suite: green');

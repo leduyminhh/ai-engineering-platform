@@ -49,7 +49,9 @@ Phạm vi: các chế độ còn review từng task, tức tuần tự không pa
 
 Feature cỡ "thay đổi nhỏ" (không có `plan.md`) hoặc plan có `đúng một task` thì bỏ task review, re-review và sweep riêng, chỉ chạy một lượt review độc lập sau commit cuối. Điều kiện, đọc sau commit bằng `git diff --numstat <BASE>..HEAD`:
 
-- Tổng thêm cộng xoá của file production không quá 80 ([Unverified], tái dùng ngưỡng 80 của Nhỏ theo diff).
+- `<BASE>` là hash ở dòng `Task 1: start` của ledger (thay đổi nhỏ fullstack hai task đo chung từ BASE đó).
+- Không có task Kind `E2E`.
+- Tổng thêm cộng xoá của file production không quá 80 ([Unverified], tái dùng ngưỡng 80 của Nhỏ theo diff); file production là file không thuộc dòng `Test:` của task, hoặc khi không có plan là file không phải test/fixture.
 - Không file ngoài `**Files:**` của task (không có plan: ngoài `requirement.md`).
 - Không đường dẫn nhạy cảm theo điều kiện (4) của cỡ Nhỏ (hàng "Không đường dẫn nhạy cảm" ở trên).
 - Không file nhị phân (numstat in `-`, coi là vượt).
