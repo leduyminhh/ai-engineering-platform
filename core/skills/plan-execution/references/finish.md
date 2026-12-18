@@ -44,8 +44,9 @@ nhánh về trạng thái người dùng có thể quyết định, không tự 
 4. **Full suite** của mọi component bị chạm và component phụ thuộc vào chúng, chạy một lần, chọn theo component chứ không
    theo từng test. Lệnh lấy từ `project-knowledge/quality-bar.md`, mục `## Lệnh kiểm`: các dòng có `Phạm vi` trùng component bị chạm hoặc `toàn project`; component là thư mục chứa file build của file đã đổi (monorepo: `be`, `fe` hoặc tên module), cùng cách `references/quality-bar-setup.md` đặt `Phạm vi`. File thiếu, hoặc không dòng nào khớp: dò theo `references/quality-bar-setup.md`, ghi lệnh dò được vào evidence, không hỏi và không ghi đè hay thêm dòng vào file. Nếu thay đổi cần bước phát hành theo quy ước dự án (bump version, cập nhật lock), làm trước lần chạy
    này. Đỏ → dừng: sửa trong phạm vi plan rồi chạy lại, hoặc báo `blocked`. Không đưa menu khi suite còn đỏ.
+   Xanh thì session chính ghi một dòng ledger nguyên văn `Suite: green <hash> — <lệnh> exit 0` (hash là HEAD lúc chạy).
 4b. **Tự rà soát.** Làm theo `references/self-review.md` (năm bước; không chặn merge). Nếu bước sửa có commit thì chạy lại full suite
-   của bước 4 trước khi sang bước 5; đỏ thì dừng và báo như bước 4. Kết quả trình ở thẻ G3 (bước 7).
+   của bước 4 trước khi sang bước 5 khi điều kiện ở mục "Thứ tự sau bước sửa" của `self-review.md` đạt (commit sau `Suite: green` đụng ngoài thư mục request); đỏ thì dừng và báo như bước 4. Kết quả trình ở thẻ G3 (bước 7).
 5. **Gom `Ruling:`.** Đọc ledger (request chia part: ledger `root/` và mọi ledger part), liệt kê mọi dòng `Ruling:` (cùng `minor (deferred)` còn mở) và đưa vào trường `rulings`
    của `workflow_result` (định dạng theo contract đầu ra, `core:principles`); `Ruling:` lấy bằng `ledger.mjs <plan.md gốc> --rulings`. Trình các dòng này cho người dùng cùng
    diff cả nhánh ở G3 (bước 7); dòng nào thuộc loại dừng hỏi của `task-loop-review.md` thì nêu riêng để người dùng quyết. Ruling mà review cuối gắn nhãn cần người dùng quyết (`ruling_review[]`: `matches: false`, cờ số đo không có lệnh chạy lại, lý do sai với code) cũng nêu riêng trong thẻ G3, kèm nhãn và lý do, không gộp vào danh sách Ruling thường.
@@ -72,7 +73,7 @@ Khi có bước 4b, G3 có hai câu hỏi (`references/self-review.md`, mục "T
 
 | # | Lựa chọn | Việc làm |
 |---|---|---|
-| 1 | merge local | Làm theo "Merge local theo khoá" (cây sạch, `git merge --no-ff --no-commit`, full suite trên cây đã merge, đỏ hoặc conflict thì `git merge --abort`, xanh mới commit merge, rồi commit docs đặt `Trạng thái: merged <hash>`); chọn lựa chọn này là đồng ý cả ba commit. |
+| 1 | merge local | Làm theo "Merge local theo khoá" (cây sạch, `git merge --no-ff --no-commit`, full suite trên cây đã merge hoặc bỏ theo điều kiện ở bước 2, đỏ hoặc conflict thì `git merge --abort`, xanh mới commit merge, rồi commit docs đặt `Trạng thái: merged <hash>`); chọn lựa chọn này là đồng ý cả ba commit. |
 | 2 | push + PR | Push nhánh feature (tên đã nêu ở G3) và mở PR qua Skill `core:git-workflow` (gọi lại nếu context đã compact). |
 | 3 | giữ nguyên | Commit docs ghi `Trạng thái` (xem "Chi tiết từng lựa chọn"); báo tên nhánh và commit đầu/cuối. |
 
@@ -89,7 +90,7 @@ Không merge nhánh `feature/<slug>` vào nhánh gốc, không push khi người
    - Checkout thoát khác 0 (vd nhánh gốc đang được worktree khác giữ) → lỗi chặn: dừng, báo tên nhánh gốc và nơi đang giữ nó (`git worktree list`); không `git merge`, không `git merge --abort`, không dọn; người dùng merge ở worktree đó hoặc chọn nhánh gốc khác.
    - Checkout thoát 0: chạy `git merge --no-ff --no-commit <nhánh feature>` (local, không push), rồi xét kết quả:
      - Git từ chối bắt đầu (thoát khác 0 và `git rev-parse -q --verify MERGE_HEAD` không in gì; vd file chưa theo dõi bị ghi đè) → lỗi chặn: dừng, báo, không `git merge --abort` (không có merge để abort), không dọn.
-     - Có `MERGE_HEAD`: chạy full suite trên cây đã merge (chưa commit). Conflict hoặc suite đỏ → `git merge --abort` (nhánh gốc giữ nguyên như trước merge), dừng, báo là lỗi chặn, không dọn gì. Xanh mới commit merge (`git commit --no-edit`, message merge mặc định của git).
+     - Có `MERGE_HEAD`: chạy full suite trên cây đã merge (chưa commit), trừ khi bỏ được: `git merge-base --is-ancestor <nhánh gốc> <nhánh feature>` thoát 0 (chiều này: nhánh gốc không có commit mới, cây merge trùng cây đã test) và mọi commit sau hash dòng `Suite: green` mới nhất chỉ đụng `docs/requests/<request đang làm>/`. Thiếu dòng `Suite: green` hoặc điều kiện không đạt thì chạy như cũ. Conflict hoặc suite đỏ → `git merge --abort` (nhánh gốc giữ nguyên như trước merge), dừng, báo là lỗi chặn, không dọn gì. Xanh mới commit merge (`git commit --no-edit`, message merge mặc định của git).
 3. Đặt `Trạng thái` trong `design.md` thành `merged <hash merge>`, và xoá `plan.md` cùng `parts/*/plan.md` (nếu có):
    `check-request.mjs` W16 đòi xoá plan khi request đã `merged`. Commit thay đổi docs này qua Skill `core:git-workflow` (commit docs
    thứ ba của merge local, đã được G3 đồng ý), rồi chạy lại `check-request.mjs` trên thư mục request; cảnh báo còn lại ghi vào `remaining_risks`.
@@ -109,7 +110,7 @@ Ghi `Trạng thái` trong `design.md` bằng một commit docs trước khi kế
 Với hai trạng thái `in-progress`, dòng nhắc merge tay (xem mục "Ghi nhận") đi kèm tin nhắn G3 và `next_actions`.
 
 - **merge local** (lựa chọn tay, khi thiếu khoá `mergeLocal`; với `mergeLocal` xem "Merge local theo khoá"): nhánh gốc là nhánh protected thì cần người dùng đã chọn tường minh lựa chọn này. Làm bước 1–4 của "Merge local theo khoá"
-  (cây sạch, `git merge --no-ff --no-commit`, full suite trên cây đã merge; đỏ hoặc conflict thì `git merge --abort`; xanh mới commit merge rồi commit docs, dọn hoặc hỏi dọn theo `cleanup`).
+  (cây sạch, `git merge --no-ff --no-commit`, full suite trên cây đã merge hoặc bỏ theo điều kiện ở bước 2; đỏ hoặc conflict thì `git merge --abort`; xanh mới commit merge rồi commit docs, dọn hoặc hỏi dọn theo `cleanup`).
 - **push + PR**: không push lên nhánh protected; chỉ push nhánh feature đã nêu tên ở G3 (chọn lựa chọn này là xác nhận
   tên nhánh). Mô tả PR bằng tiếng Việt, tóm
   tắt thay đổi, kết quả test, các `Ruling:`; không thêm dòng `Co-Authored-By` hay attribution. Push và tạo PR theo
@@ -126,7 +127,7 @@ Với hai trạng thái `in-progress`, dòng nhắc merge tay (xem mục "Ghi nh
 
 ## Dọn theo khoá
 
-Chỉ khi `cleanup: true` và merge local đã xanh (full suite trên cây đã merge, bước 2 của "Merge local theo khoá"): tự gỡ
+Chỉ khi `cleanup: true` và merge local đã xanh (full suite trên cây đã merge, hoặc bỏ theo điều kiện ở bước 2 của "Merge local theo khoá"): tự gỡ
 worktree sạch thuộc `.claude/worktrees/` (theo `git-worktree`) và xoá nhánh mà `git merge-base --is-ancestor <nhánh> <nhánh gốc>`
 báo là tổ tiên của nhánh gốc. Phạm vi: nhánh feature vừa merge và các nhánh part `worktree-<slug>-p<nn>` của request. Xoá bằng
 `git branch -d <nhánh>` (git từ chối khi chưa merge; không dùng `-D`). Nhánh chưa merge và worktree còn thay đổi (kể cả

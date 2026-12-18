@@ -18,8 +18,7 @@ mã nguồn nghiệp vụ thì không migrate: dừng và chuyển sang `backend
 KHÔNG tách microservice, KHÔNG đổi logic nghiệp vụ.
 
 ## Tiền đề
-- Project có mã nguồn thật + VCS sạch có kiểm soát. **Baseline build + full test phải XANH
-  TRƯỚC khi bắt đầu** (bước 1); baseline đỏ → DỪNG, không migrate trên nền gãy.
+- Project có mã nguồn thật + VCS sạch có kiểm soát. **Baseline XANH** (bước 1, G1).
 - Đọc CLAUDE.md + `project-knowledge/` (đặc biệt `stack-profile.md`, `architecture.md`,
   `source-structure.md`) để biết ranh giới an toàn và idiom stack.
 - Bộ kiểu kiến trúc đích: `onion-ddd`, `hexagonal-ddd`, `hexagonal-cqrs`, `clean`, `layered`; xem
@@ -143,7 +142,7 @@ phạm phụ thuộc nhất và nêu lý do. Mỗi LÔ của `mapping.md` là m�
 1. Tóm tắt ngắn + file dự kiến đụng tới.
 2. Dời/tái tổ chức + sửa import/namespace/DI wiring; nơi cần: tách interface & đảo phụ thuộc
    (cho code cũ/mới cùng tồn tại TẠM để giữ XANH). KHÔNG đổi logic nghiệp vụ.
-3. **CỔNG G3:** build ✓ + test suite (gồm characterization) ✓ + app boot ✓. Đỏ → sửa hoặc
+3. **CỔNG G3:** build ✓ + test suite (gồm characterization) ✓ + app boot ✓ (vòng task: chỉ `compile` + `test hẹp` + `test kiến trúc`; full suite ở G1/G5). Đỏ → sửa hoặc
    revert task đó, KHÔNG đi tiếp. Tối đa 3 vòng sửa mỗi lô; hết 3 vòng vẫn đỏ thì dừng, hỏi
    người dùng và báo (ghi `kẹt` ở cột `Trạng thái`), không đi tiếp lô sau.
 4. DỪNG cho người duyệt diff → commit (header ≤72, body tiếng Việt có dấu, nói đúng MỘT việc

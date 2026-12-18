@@ -3,10 +3,10 @@
 Chạy một lần sau task cuối, khi mọi task đã `complete` trong ledger (khi có part: mọi part đã `merged <hash>` hoặc `bỏ`). Gọi `backend-reviewer` và/hoặc `frontend-reviewer` theo
 phía bị chạm (hai phía thì gọi song song), mỗi lần với `model: opus`. Diff toàn nhánh không chạm phía backend hay frontend (chỉ tooling, script, docs) thì gọi `general-purpose` với `model: opus` thay cho hai reviewer đó, cùng mẫu prompt bên dưới. Song song với đó là `engineering-quality-auditor`
 (quality + security gate) khi khoá `Auditor ở review cuối` trong `project-knowledge/quality-bar.md` (mục `## Review`) là `bật`
-(mặc định, cả khi thiếu file hoặc thiếu khoá); `tắt` thì không gọi auditor và không tính là bỏ review cuối. Auditor chỉ chạy ở review cuối nhánh, không chạy ở review từng task.
+(mặc định, cả khi thiếu file hoặc thiếu khoá); `tắt` thì không gọi auditor và không tính là bỏ review cuối. Diff không có file code production (chỉ Markdown, docs và file test) thì không gọi auditor. Auditor chỉ chạy ở review cuối nhánh, không chạy ở review từng task.
 
 Package là toàn nhánh: `node <thư mục skill plan-execution>/scripts/review-package.mjs <MERGE_BASE> <HEAD> --plan <plan.md>` với
-`MERGE_BASE` = `git merge-base HEAD <nhánh gốc>` và `<plan.md>` là plan gốc; luôn dùng `--plan` (package ghi vào workspace `.aip/`) để diff toàn nhánh không đổ vào context session chính.
+`MERGE_BASE` = `git merge-base HEAD <nhánh gốc>` (trừ lượt gộp: mục "Lượt gộp") và `<plan.md>` là plan gốc; luôn dùng `--plan` (package ghi vào workspace `.aip/`) để diff toàn nhánh không đổ vào context session chính.
 
 ```
 Review cuối toàn nhánh cho plan <đường dẫn plan.md>, chế độ final-review. Bạn chỉ đọc; không sửa file, không commit,
@@ -55,3 +55,7 @@ bước kết thúc nhánh (`references/finish.md`).
 AC mới do người dùng chốt từ `questions[]` (mục 7): người dùng duyệt câu AC trong `design.md` trước; session chính thêm `### Task <n>` sửa vào plan gốc, có `**TDD:**`, `**Kind:**`, `**Phủ AC:**` (gồm AC mới) và `**Files:**` với `- Test:` (plan `không viết test`: không `**TDD:**`, không `- Test:`), đúng mẫu task của plan, để `check-request.mjs` không báo W6. Task này đi chung
 đúng một lần dispatch sửa và một lần re-review ở trên, không mở làn sửa thứ hai. Ghi BASE (bước 1 của `task-loop.md`) trước lần dispatch sửa; sau re-review, ghi dòng
 `Task <n>: complete (…)` của task này theo bước 9 của `task-loop.md`, để lần làm tiếp sau compact không làm lại task đó.
+
+## Lượt gộp
+
+Dùng cho đường một lượt ([task-size.md](../task-size.md)), thay task review, review cuối và bước 1 (sweep) của tự rà soát. Một subagent model `opus`, `context sạch`: không nhận kết luận của review nào khác. Review package dùng dải `<BASE>..HEAD` với `<BASE>` là hash ở dòng `Task 1: start` (cùng dải đo ngưỡng), không dùng merge-base của nhánh. Tiêu chí là của review cuối ở file này (`spec_verdict`, đối chiếu AC, Review Focus, kiểm `tdd.red`/`tdd.green` qua mục Commits của review package) cộng tiêu chí của `sweep.md` (cùng thư mục; bug tái hiện được, `file:line`, cách tái hiện), không chép lại. Kết quả kiểm bằng `result-check.mjs --role final-review`. Auditor chạy song song theo cùng điều kiện ở đầu file. Bug tái hiện được mà lượt gộp tìm ra đi bước 2 của tự rà soát (`self-review.md`: viết test hồi quy trước rồi giao fixer), không mở thêm vòng sửa của review cuối.

@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
+import { execFileSync } from 'node:child_process';
 import { REPO_ROOT } from './plugins.mjs';
 
 export const LOCK_PATH = path.join(REPO_ROOT, 'plugins', '_versions.lock.json');
@@ -48,14 +49,33 @@ export function readLock(p = LOCK_PATH) {
   return fs.existsSync(p) ? JSON.parse(fs.readFileSync(p, 'utf8')) : {};
 }
 
-/** Thuần: lock mới từ build hiện tại; entry hash đổi nhưng version giữ nguyên bị từ chối (giữ entry cũ). */
-export function planLock(current, previous) {
+/** Lock của nhánh gốc qua `git show <ref>:plugins/_versions.lock.json`; đọc lỗi (shallow clone, ref thiếu) → null. */
+export function readBaseLock(ref = 'master') {
+  try {
+    const out = execFileSync('git', ['show', `${ref}:plugins/_versions.lock.json`], { cwd: REPO_ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+    return JSON.parse(out);
+  } catch { return null; }
+}
+
+function semverGt(a, b) {
+  const pa = a.split('.').map(Number);
+  const pb = b.split('.').map(Number);
+  for (let i = 0; i < 3; i++) if (pa[i] !== pb[i]) return pa[i] > pb[i];
+  return false;
+}
+
+/**
+ * Thuần: lock mới từ build hiện tại; entry hash đổi nhưng version chưa bump bị từ chối (giữ entry cũ).
+ * Có `base` (lock nhánh gốc) thì "đã bump" nghĩa là cao hơn bản ở nhánh gốc, nên mỗi nhánh chỉ bump một lần.
+ */
+export function planLock(current, previous, base = null) {
   const next = {};
   const refused = [];
   for (const id of Object.keys(current).sort()) {
     const cur = current[id];
     const old = previous[id];
-    if (old && old.hash !== cur.hash && old.version === cur.version) {
+    const notBumped = base ? Boolean(base[id]) && !semverGt(cur.version, base[id].version) : old?.version === cur.version;
+    if (old && old.hash !== cur.hash && notBumped) {
       refused.push({ id, version: cur.version, reason: 'nội dung build đổi nhưng version chưa bump' });
       next[id] = old;
     } else {
@@ -66,10 +86,10 @@ export function planLock(current, previous) {
 }
 
 /** Thuần: quyết định ghi lock. Build thiếu id đã có trong lock (build lọc --plugin) → không ghi, tránh xoá entry rồi lần sau thêm lại mà không so hash. */
-export function lockDecision(current, previous) {
+export function lockDecision(current, previous, base = null) {
   const missing = Object.keys(previous).filter((id) => !current[id]).sort();
   if (missing.length) return { write: false, code: 2, missing, refused: [], next: previous };
-  const { next, refused } = planLock(current, previous);
+  const { next, refused } = planLock(current, previous, base);
   return { write: refused.length === 0, code: refused.length ? 1 : 0, missing, refused, next };
 }
 
@@ -87,10 +107,16 @@ export function diffLock(current, lock) {
 }
 
 function main(argv) {
+  const bi = argv.indexOf('--base');
+  const baseRef = bi >= 0 ? argv[bi + 1] : 'master';
+  // Ref bắt đầu bằng - sẽ thành option của git show (vd --output=<file>), nên từ chối trước khi chạy git.
+  if (!baseRef || baseRef.startsWith('-')) { console.error('✗ --base cần một ref (vd master), không bắt đầu bằng -.'); return 2; }
   const current = currentVersions();
   if (!Object.keys(current).length) { console.error('Chưa có build/claude/plugins — chạy npm run build trước.'); return 2; }
   if (argv.includes('--lock')) {
-    const d = lockDecision(current, readLock());
+    const base = readBaseLock(baseRef);
+    if (!base) console.error(`Không đọc được lock ở ${baseRef} — áp luật cũ (version phải đổi mỗi lần nội dung build đổi).`);
+    const d = lockDecision(current, readLock(), base);
     if (d.missing.length) {
       console.error(`✗ Build thiếu ${d.missing.join(', ')} — chạy npm run build (đủ plugin) rồi --lock lại; gỡ plugin thật thì xoá entry trong lock bằng tay.`);
       return 2;

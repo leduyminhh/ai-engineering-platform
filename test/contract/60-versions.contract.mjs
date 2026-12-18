@@ -1,7 +1,8 @@
 // Contract versions: core manifest, semver, lock hash và doctor.
 // AC7.1 (2026-12-10-commit-via-git-workflow): lock phải khớp build sau khi bump core.
+import { spawnSync } from 'node:child_process';
 export default async function run({ ok, ctx }) {
-  const { fs, path, os, loadCore, CORE_DIR, hashDir, currentVersions, planLock, lockDecision, diffLock, readLock, parseClaudePluginList, parseClaudePluginJson, core, plugins, workflows, BUILD } = ctx;
+  const { fs, path, os, loadCore, CORE_DIR, hashDir, currentVersions, planLock, lockDecision, diffLock, readLock, readBaseLock, parseClaudePluginList, parseClaudePluginJson, core, plugins, workflows, BUILD } = ctx;
 
   // ─────────────────────────────────────────────────────────────────────────────
   // 34. Version gate: core manifest, semver + đồng bộ version, lock hash↔version, doctor (spec 2026-10-07 audit E5 / P0.3)
@@ -54,6 +55,22 @@ export default async function run({ ok, ctx }) {
     ok(!dRefuse.write && dRefuse.code === 1 && dRefuse.refused.length === 1, 'lockDecision: hash đổi version giữ → không ghi, exit 1');
     const dOk = lockDecision({ a: { version: '2', hash: 'h2' }, c: { version: '1', hash: 'x' } }, { a: { version: '1', hash: 'h' } });
     ok(dOk.write && dOk.code === 0 && dOk.next.c && dOk.next.a.version === '2', 'lockDecision: bump hợp lệ + plugin mới → ghi');
+    // AC4.1–AC4.5 (2026-12-18-execution-weight-cut): có lock nhánh gốc thì chỉ đòi bump một lần mỗi nhánh.
+    const prevB = { x: { version: '1.1.0', hash: 'h1' } };
+    const curB = { x: { version: '1.1.0', hash: 'h2' } };
+    ok(planLock(curB, prevB, { x: { version: '1.0.0', hash: 'h0' } }).refused.length === 0 && planLock(curB, prevB, { x: { version: '1.0.0', hash: 'h0' } }).next.x.hash === 'h2',
+      'AC4.1 planLock: version đã cao hơn lock nhánh gốc → cho cập nhật hash, không đòi bump nữa');
+    const eqB = planLock(curB, prevB, { x: { version: '1.1.0', hash: 'h1' } });
+    ok(eqB.refused.length === 1 && eqB.next.x.hash === 'h1', 'AC4.2 planLock: version bằng lock nhánh gốc → từ chối, giữ entry cũ');
+    const newB = planLock({ x: curB.x, y: { version: '0.1.0', hash: 'y2' } }, { ...prevB, y: { version: '0.1.0', hash: 'y1' } }, { x: { version: '1.0.0', hash: 'h0' } });
+    ok(newB.refused.length === 0 && newB.next.y.hash === 'y2', 'AC4.3 planLock: plugin không có trong lock nhánh gốc → cho');
+    ok(planLock(curB, prevB).refused.length === 1 && planLock(curB, prevB, null).refused.length === 1, 'AC4.4 planLock: không có lock nhánh gốc → luật cũ (hash đổi, version giữ → từ chối)');
+    ok(readBaseLock('refs/heads/__aip_khong_co_ref__') === null, 'AC4.5 readBaseLock: ref không đọc được → null (áp luật cũ)');
+    // Regression (audit F1): ref bắt đầu bằng - thành option của git show; CLI phải từ chối trước khi đọc build hay ghi lock.
+    for (const args of [['--lock', '--base'], ['--lock', '--base', '--output=x']]) {
+      const r = spawnSync(process.execPath, [path.join(CORE_DIR, '..', 'cli', 'lib', 'versions.mjs'), ...args], { encoding: 'utf8' });
+      ok(r.status === 2, `regression: versions.mjs ${args.join(' ')} → exit 2 (${r.status})`);
+    }
     const gone34 = diffLock({ a: { version: '1', hash: 'h' } }, { a: { version: '1', hash: 'h' }, gone: { version: '1', hash: 'g' } });
     ok(gone34.length === 1 && gone34[0].includes('không còn trong build'), 'diffLock: báo entry có trong lock nhưng không còn trong build');
     const sample = 'Installed plugins:\n\n  ❯ backend@ai-engineering-platform\n    Version: 1.2.0\n    Scope: user\n    Status: ✔ enabled\n\n  ❯ feature-dev@claude-plugins-official\n    Version: 2a8ad9f74633\n\n  ❯ workflows@ai-engineering-platform\n    Version: 1.0.0\n    Status: ✘ failed to load\n';

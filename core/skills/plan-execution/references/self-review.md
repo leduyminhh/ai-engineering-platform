@@ -26,6 +26,12 @@ Mốc so sánh là `git merge-base <nhánh gốc> HEAD`. Nhánh gốc lấy như
 
 Mỗi bước có giới hạn riêng, không mở rộng sang bước khác. Mẫu prompt của bước 1 và 5 nằm ở `references/prompts/`.
 
+Rút gọn:
+
+- Sau `lượt gộp` (đường một lượt của `task-size.md`) thì bỏ bước 1: lượt gộp đã mang tiêu chí sweep. Bước 2–4 giữ.
+- Bước 5 (grader) chỉ chạy khi ledger có dòng `Sự cố:` hoặc `Ruling:` (không tính Ruling khởi động: `cách chạy`, `kiểm thử`), hoặc lượt gộp hay bước 2 ra bug tái hiện được. Không thì bỏ bước 5.
+- `engineering-quality-auditor` bỏ khi diff không có file code production (chỉ Markdown, docs và file test).
+
 ### 1. Lượt quét độc lập
 
 - Một subagent mới, context sạch, chỉ đọc, theo `references/prompts/sweep.md`.
@@ -78,8 +84,9 @@ Mỗi bước có giới hạn riêng, không mở rộng sang bước khác. M�
 
 ## Thứ tự sau bước sửa
 
-- Bước 2 có commit: chạy bước 3 (nếu có), rồi chạy lại full suite của bước 4. Đỏ thì dừng và báo như `finish.md` bước 4.
-- Bước 2 không có commit: bước 4 dùng kết quả full suite của `finish.md` bước 4, không chạy lại.
+- Bước 2 có commit: chạy bước 3 (nếu có). Chạy lại full suite của bước 4 chỉ khi các commit sau hash của dòng ledger `Suite: green` đụng file ngoài `docs/requests/<request đang làm>/`. Xanh thì ghi dòng `Suite: green <hash mới> — <lệnh> exit 0` (HEAD lúc chạy, mẫu của `finish.md` bước 4); các bước sau so với dòng mới nhất. Đỏ thì dừng và báo như `finish.md` bước 4.
+- Mọi commit sau hash đó chỉ đụng `docs/requests/<request đang làm>/`, hoặc bước 2 không có commit: bước 4 dùng kết quả full suite của `finish.md` bước 4, không chạy lại.
+- Thiếu dòng `Suite: green`: như cũ, bước 2 có commit thì chạy lại.
 
 ## Thẻ G3
 
@@ -149,4 +156,5 @@ Subagent lỗi, hết thời gian, hoặc trả không đúng định dạng:
 - Thư mục ghi là `docs/requests/<yyyy-mm-dd>-fix-<slug>/`, chỉ chứa `evol.jsonl`. Chỉ dùng lại thư mục request có sẵn (ca chỉ có brief từ orchestrator) khi nó không có ledger `.aip/runs/<request>/` và chưa có `evol.jsonl` (`append` thoát 2 khi file đã có); mọi ca khác tạo thư mục `-fix-` mới.
 - `check-request.mjs` chỉ chạy khi thư mục có `design.md` hoặc `requirement.md`; không có thì `checkWarnings: []`.
 - Thư mục `<ngày>-fix-<slug>` ghép phiên theo cả slug đầy đủ lẫn slug bỏ tiền tố `fix-` (`fix/<slug>`, `feature/<slug>`); `scan` tự làm, không có cờ riêng.
+- Bugfix `cỡ nhỏ` (theo `workflows/bugfix/references/small.md`) bỏ bước 1, vì reviewer Bước 8 đã nhận tiêu chí sweep.
 - Sau duyệt có hai commit: commit sửa (như cũ) và commit `docs(evolution)`. Không có commit merge hay commit trạng thái.

@@ -4,7 +4,7 @@ Chi tiết Bước 3. Gate, Ràng buộc và Khi fail đầy đủ của bước
 
 ## Hành động
 
-- **Hành động:** `engineering-spec-analyst` ghi `requirement.md` (acceptance criteria đo được, phạm vi, bảng ứng
+- **Hành động:** cỡ "thay đổi nhỏ": session chính tự ghi `requirement.md` theo template, không giao agent, builder check giữ nguyên. Cỡ dự án: `engineering-spec-analyst` ghi `requirement.md` (acceptance criteria đo được, phạm vi, bảng ứng
   viên e2e; AC nêu kết quả số kèm `calc:`) và `design.md` chỉ khi cỡ dự án (2–3 hướng, hướng bị loại); ảnh hưởng kiến trúc thì viết thêm ADR đề
   xuất; thiếu đầu vào thì trả `blocked` + `questions[]`, session chính thử trả lời từ đầu vào đã chốt trước khi hỏi
   người dùng. Người dùng đã chọn tách task ở Bước 2 → đọc `references/task-breakdown.md`, mục Bước 3. Có endpoint

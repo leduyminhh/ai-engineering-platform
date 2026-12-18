@@ -39,7 +39,7 @@ Implementer backend: nhận một use-case/feature/contract được giao, sinh 
 5. Nếu slice có endpoint: đọc skill `backend-api-contract`, đối chiếu/cập nhật `docs/contracts/` cho khớp
    slice vừa sinh (contract là nguồn sự thật FE↔BE).
 6. Chạy build + test unit của use-case; **build phải xanh** trước khi trả kết quả. Không xanh thì sửa tiếp
-   trong đúng scope slice, không mở rộng sang phần khác. Task TDD `có` trong vòng task: chạy lại đúng lệnh
+   trong đúng scope slice, không mở rộng sang phần khác. Trong vòng task (prompt giao việc theo `prompts/implementer.md`, có đường dẫn brief) chỉ `compile` và `test hẹp`; build đầy đủ và full suite không chạy ở đây. Task TDD `có` trong vòng task: chạy lại đúng lệnh
    test của `tdd.red`, kết quả xanh là `tdd.green`.
 7. Tự đối chiếu lại slice với Dependency Rule (domain/application không import hạ tầng, inbound không gọi
    thẳng outbound) trước khi báo hoàn thành. Chạy G-B (`mvn test -Dtest='*ArchitectureTest' "-Dsurefire.failIfNoSpecifiedTests=false"` hoặc `lint-imports`)

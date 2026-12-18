@@ -44,3 +44,21 @@ Ngưỡng 80 là [Unverified], lấy từ một run thật ở project khác.
 Cụm gom ở mục "Gom task nhỏ" của [task-loop.md](task-loop.md) dùng cùng phép đo: sau commit của mỗi task, cộng dòng thêm và xoá của file production bằng `git diff --numstat <BASE>..HEAD` với BASE của task đó, rồi cộng vào tổng của cụm. Ví dụ 60 + 50 + 45 = 155 vượt 150: đóng cụm ở task thứ ba (task đã commit), review ngay đơn vị đã có, task kế mở cụm mới. Ngưỡng 150 là [Unverified], lấy từ một run thật ở project khác.
 
 Phạm vi: các chế độ còn review từng task, tức tuần tự không part và part chạy Phiên riêng (`partRunner: session`) hoặc Tuần tự trong session gốc. Chế độ inline và part chạy Subagent (`partRunner: subagent`) không đổi: chúng bỏ review từng task ở mọi cỡ và ghi dòng `complete` riêng của `inline.md`.
+
+## Đường một lượt
+
+Feature cỡ "thay đổi nhỏ" (không có `plan.md`) hoặc plan có `đúng một task` thì bỏ task review, re-review và sweep riêng, chỉ chạy một lượt review độc lập sau commit cuối. Điều kiện, đọc sau commit bằng `git diff --numstat <BASE>..HEAD`:
+
+- `<BASE>` là hash ở dòng `Task 1: start` của ledger (thay đổi nhỏ fullstack hai task đo chung từ BASE đó).
+- Không có task Kind `E2E`.
+- Tổng thêm cộng xoá của file production không quá 80 ([Unverified], tái dùng ngưỡng 80 của Nhỏ theo diff); file production là file không thuộc dòng `Test:` của task, hoặc khi không có plan là file không phải test/fixture và không nằm trong `docs/`.
+- Không file ngoài `**Files:**` của task (không có plan: ngoài `requirement.md`).
+- Không đường dẫn nhạy cảm theo điều kiện (4) của cỡ Nhỏ (hàng "Không đường dẫn nhạy cảm" ở trên).
+- Không file nhị phân (numstat in `-`, coi là vượt).
+
+Điều kiện áp cả task TDD `có`: lượt gộp đọc đúng dải `<BASE>..HEAD` mà task review sẽ đọc, nên vẫn có một lượt review độc lập.
+
+- `calc: 50 + 30 = 80`: không vượt, giữ đường một lượt.
+- `calc: 50 + 31 = 81`: vượt, về đường đầy đủ.
+
+Vượt điều kiện thì quay về `đường đầy đủ` (task review, review cuối, sweep riêng) và `không làm lại` phần đã xong: commit và test của task giữ nguyên, chỉ giao thêm các lượt review còn thiếu.

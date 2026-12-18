@@ -106,7 +106,7 @@ Mỗi bước có đủ 8 trường. Bước kết thúc bằng checkpoint ngư�
 - **Đầu ra:** toàn bộ test suite pass.
 - **Gate:** toàn bộ test pass; so với mốc đầu bước, file đổi (`git diff --name-only`) chỉ gồm file test (và fixture/mock).
 - **Khi fail:** test khác đỏ do fix gây ra → quay lại Bước 6 điều chỉnh fix, không nới test đang đỏ.
-- **Evidence:** lệnh chạy toàn bộ suite + exit code 0 + số liệu; file đổi so với đầu bước.
+- **Evidence:** dòng `Suite: green <hash> — <lệnh> exit 0` + số liệu; file đổi so với đầu bước.
 
 ### Bước 8 — Review
 

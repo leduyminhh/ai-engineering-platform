@@ -14,7 +14,7 @@ Chi tiết Bước 6. Gate, Ràng buộc và Khi fail đầy đủ của bước
   có test phủ thật không) và xét từng `Ruling:` (đối chiếu lý do với code, chạy lại lệnh `chạy lại:` chỉ đọc); `engineering-quality-auditor` chạy quality/security gate (chỉ ở bước
   này, không chạy theo task); validate lại từng finding (đọc `file:line`, loại finding không tái lập được). Phạm vi có
   API (Bước 3 có contract): reviewer đối chiếu endpoint/DTO thực tế với contract (thiếu/thừa field, kiểu sai, endpoint
-  lệch — drift contract↔code); auditor kiểm authorization của endpoint mới/đổi (kiểm quyền theo vai trò/chủ sở hữu tài
+  lệch — drift contract↔code); đường một lượt (`task-size.md` của `plan-execution`) thì review cuối là lượt gộp (một subagent `opus`, thay hai reviewer); auditor kiểm authorization của endpoint mới/đổi (kiểm quyền theo vai trò/chủ sở hữu tài
   nguyên, không lộ dữ liệu người khác) và input validation (ràng buộc schema contract được thực thi ở server). Sau đó
   đúng một lần sửa cho toàn bộ finding `blocker`/`major` trong phạm vi (một dispatch, `model: opus`) và một re-review có phạm vi; không
   có làn sửa thứ hai. Có `ui-check.md`: reviewer frontend đọc từng FAIL và xếp severity theo thang của `frontend-code-review` (walkthrough chỉ gán PASS hoặc FAIL); FAIL `blocker`/`major` trong phạm vi vào đúng một lần sửa nêu trên; sau lượt sửa đó chạy lại các bước FAIL đó đúng một lần (tối đa một lần, cùng cách chạy như Bước 5) và ghi kết quả vào Evidence. FAIL còn lại sau lần chạy lại thì ghi vào `remaining_risks` để trình ở Bước 7 (G3); vòng quay lại Bước 5 vì finding khác không chạy lại lượt kiểm.

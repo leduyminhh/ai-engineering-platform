@@ -46,7 +46,9 @@ node scripts/eval-baseline.mjs record|compare|delta|coverage …   # mốc eval 
 Version gate: Claude Code caches plugins **by version**, so any change to projected content must bump the
 plugin's `.manifest.json` version (core: `core/.manifest.json`). After `npm run build`, run
 `node cli/lib/versions.mjs --lock` to refresh `plugins/_versions.lock.json` (it refuses when content changed but
-the version did not); `npm test` fails if the lock does not match the build. `aip check` reports installed
+the version is not higher than in the base branch lock, read with `git show <ref>:plugins/_versions.lock.json`,
+`<ref>` = `master` or `--base <ref>`, so a branch bumps once; if that lock cannot be read it falls back to
+refusing whenever the version did not change); `npm test` fails if the lock does not match the build. `aip check` reports installed
 Claude plugins whose version differs from source.
 
 Tests that exercise install/uninstall read from `build/`; if validate fails with a missing `SKILL.md`, rebuild first (`npm run build`).

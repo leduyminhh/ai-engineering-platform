@@ -29,6 +29,7 @@ Một lượt đọc `plan.md` trước Task 1, ghi kết quả vào ledger bằ
 - Chỉ xét task có `**Interfaces:**` nối nhau (`Produces` của task A là `Consumes` của task B) hoặc cùng sửa một file:
   tên, kiểu, chữ ký phải khớp từng ký tự; lệch thì phán một hướng và ghi `Ruling:`.
 - Không có task nào chung interface hay file → không cần ghi gì thêm.
+- Soát quyết định plan còn `để ngỏ` (lựa chọn giữa hai cách, giá trị chưa chốt) mà implementer sẽ phải hỏi; gom vào `thẻ Cách thực thi` trước Task 1, không thêm điểm dừng, tôn trọng trần `4 câu` của [ask-user.md](ask-user.md). Sau thẻ đó, `` `blocked` `` của implementer được trả lời bằng `` `Ruling:` `` trừ `sáu loại dừng` ở "Ranh giới an toàn" của `SKILL.md`.
 - Bước rà này không thay `check-request.mjs`; plan còn cảnh báo ngoài W9 và W11 của năng lực chỉ khai `thêm` mà chưa có `docs/specs/<năng-lực>/spec.md` (finish.md tạo spec ở bước gộp) thì quay lại `engineering-plan-writing`.
 
 ## Các bước của một task
@@ -98,6 +99,8 @@ Khoá `Review từng task` trong mục `## Review` của `project-knowledge/qual
 - **`mọi task`**: mọi task là Lớn; không có cỡ Nhỏ (kể cả Nhỏ theo diff) và không gom cụm, mỗi task review riêng, nên đối chiếu sau commit không áp dụng.
 - **`chỉ cuối`**: trước khi làm, chỉ sàn là Lớn; mọi task ngoài sàn xếp Nhỏ, không xét điều kiện cỡ Nhỏ (kể cả `BE` có TDD hiệu lực `không`) và không áp ngưỡng 80 dòng. Đối chiếu sau commit vẫn áp dụng nhưng chỉ kiểm file ngoài `**Files:**` và đường dẫn nhạy cảm: task Nhỏ lệch ở hai điểm này vẫn bị nâng lên Lớn.
 - **Sàn** (mọi giá trị, kể cả `chỉ cuối`): task đụng đường dẫn nhạy cảm ở điều kiện (4), hoặc task có TDD hiệu lực `có`, luôn review từng task và không vào cụm gom; `chỉ cuối` không hạ các task này xuống Nhỏ.
+
+Đường một lượt ([task-size.md](task-size.md), mục "Đường một lượt"): task đạt điều kiện thì không giao task review, không re-review, ghi dòng ledger `` `Task <n>: complete (commits <a>..<b>, review gộp)` `` và chỉ chạy một lượt review độc lập (lượt gộp ở `prompts/final-review.md`) sau commit cuối. Đây là ngoại lệ của sàn TDD `có` (lượt gộp đọc cùng dải diff, ADR-0010 của repo aip); khoá `Review từng task` = `mọi task` thì không áp đường một lượt. Task `TOOLING` TDD `có` do session chính làm thì dòng `complete` vẫn kèm `red:`/`tests:` như bước 9.
 
 Task cỡ Nhỏ bỏ task review và vòng sửa, chỉ chịu review cuối toàn nhánh; implementer, brief, commit và ledger giữ nguyên. Phạm vi: các chế độ còn review từng task (tuần tự không part; part chạy Phiên riêng (`partRunner: session`) hoặc Tuần tự trong session gốc). Chế độ inline và part chạy Subagent (`partRunner: subagent`) không đổi vì vốn đã bỏ review từng task. Ở hai chế độ này sàn không thêm lượt review từng task; review cuối toàn nhánh đọc kỹ diff các task thuộc sàn.
 
