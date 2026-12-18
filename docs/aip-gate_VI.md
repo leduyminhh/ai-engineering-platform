@@ -80,7 +80,7 @@ sâu, rồi file project (chỉ khi `d` nằm trong repo git). Khoá sai kiểu 
 | `mode`, `allowEnvFiles`, `stopGate`, `bootstrapInject`, `handoffInject`, `ledgerInject`, `resumeWarn`, `bashChainWarn`, `handoffAuto`, `modelHint`, `handoffPath`, `handoffMaxAgeHours`, `statusStaleMinutes`, `handoffAutoTokens`, `agentModelGuard` | Tầng gần nhất có khoá thắng. File project có thể ghi đè scope theo cả hai chiều. |
 | `autonomy` | Gộp từng trường: mỗi trường lấy tầng gần nhất có đặt trường đó. |
 | `fullRoots`, `fullReadRoots`, `fullPaths`, `mcpDeny` | Hợp của mọi tầng: không tầng nào gỡ mục tầng khác đã thêm. |
-| `mcpAllow` | Giao của các tầng có khai khoá: tầng trên chỉ thu hẹp được danh sách. |
+| `mcpAllow` | Giao của các tầng có khai khoá: tầng trên chỉ thu hẹp được danh sách. Hai tầng khai danh sách không có phần chung thì không server nào được phép. |
 | `fullKeep`, `testCommands`, `exemptAgents`, `agentModelTypes` | Nguyên mảng của tầng gần nhất có khoá. |
 | `scopes` | Chỉ đọc ở file global. |
 

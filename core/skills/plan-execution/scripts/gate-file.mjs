@@ -170,6 +170,10 @@ function scopeKeyError(key, value) {
   return null;
 }
 
+// Giao mcpAllow giữa các tầng rỗng phải nghĩa là "không server nào"; [] thì guard-mcp coi là không khai và cho qua mọi server.
+// Ký tự NUL không thể có trong tên server nên giá trị này không khớp server nào.
+export const MCP_NONE = '\u0000';
+
 const UNION = new Set(['fullRoots', 'fullReadRoots', 'fullPaths', 'mcpDeny']);
 
 // Tầng ưu tiên tăng dần: cấp cao nhất file global → scope chứa dir (nông → sâu) → file project (chỉ trong repo git).
@@ -241,7 +245,10 @@ export function resolveLayered(dir, { git = defaultGit, tracked = gateTracked, g
       config[key] = out;
       sources[key] = has.map((l) => l.label);
     } else if (key === 'mcpAllow') {
-      config[key] = has.reduce((acc, l) => acc.filter((v) => l.vals[key].includes(v)), [...new Set(has[0].vals[key])]);
+      // Tầng chỉ có phần tử sai/rỗng coi như không khai (khớp nameList của guard-mcp).
+      const lists = has.map((l) => [...new Set(l.vals[key].filter((x) => typeof x === 'string').map((x) => x.trim()).filter(Boolean))]).filter((x) => x.length);
+      const inter = lists.reduce((acc, l) => acc.filter((v) => l.includes(v)), lists[0] ?? []);
+      config[key] = lists.length > 1 && !inter.length ? [MCP_NONE] : inter;
       sources[key] = has.map((l) => l.label);
     } else if (key === 'autonomy') {
       const out = {};
@@ -254,6 +261,16 @@ export function resolveLayered(dir, { git = defaultGit, tracked = gateTracked, g
       const last = has[has.length - 1];
       config[key] = last.vals[key];
       sources[key] = [last.label];
+    }
+  }
+
+  // File project hỏng hoặc git không xác định: không biết project định siết gì, nên khoá nới quyền của scope và global cũng bỏ (Ruling F1).
+  if (layers.length && project.inRepo && (project.gitUnknown || project.source === 'worktree-invalid' || project.mainInvalid)) {
+    for (const k of Object.keys(config)) {
+      if (GATE_KEYS[k]?.trust !== 'untracked') continue;
+      delete config[k];
+      delete sources[k];
+      ignored.push({ key: k, layer: 'project', reason: 'file project hỏng hoặc không xác định được git' });
     }
   }
 

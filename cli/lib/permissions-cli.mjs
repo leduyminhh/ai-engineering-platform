@@ -4,7 +4,7 @@ import path from 'node:path';
 import { EMPTY_PERMISSIONS, generated, loadPolicy, syncSettings } from './permissions.mjs';
 import { cliGate, assertNotLinked } from './mode.mjs';
 import { modeName } from '../../core/hooks/scripts/gate-config.mjs';
-import { globalGateFile } from '../../core/hooks/scripts/gate-file.mjs';
+import { MCP_NONE, globalGateFile } from '../../core/hooks/scripts/gate-file.mjs';
 
 function readText(file) {
   try { return fs.readFileSync(file, 'utf8'); } catch (e) { if (e.code === 'ENOENT') return null; e.message = `không đọc được ${file}: ${e.message}`; throw e; }
@@ -50,7 +50,7 @@ function layeredLines(layered, root, globalFile, allowEnvFiles) {
   const lines = [`Gate hiệu lực tại ${root}`];
   for (const [k, v] of Object.entries(config ?? {})) {
     const src = sources[k].length === 1 ? sources[k][0] : sources[k].map(shortLabel).join(' + ');
-    lines.push(`  ${k} = ${JSON.stringify(v)} [${src}]`);
+    lines.push(`  ${k} = ${k === 'mcpAllow' && v.includes(MCP_NONE) ? 'không server nào được phép (giao các tầng rỗng)' : JSON.stringify(v)} [${src}]`);
   }
   if (ignored.length) lines.push(`Khoá bị bỏ qua: ${ignored.map((i) => `${i.key} [${shortLabel(i.layer)}: ${reasonText(i.reason)}]`).join(', ')}`);
   // settings.json thường được commit cho cả nhóm nên sync/init chỉ xét allowEnvFiles của file project chưa bị git theo dõi.

@@ -168,6 +168,47 @@ export default async function run({ ok, ctx }) {
       reset();
     }
 
+    // ── AC2.1: giao mcpAllow rỗng (mỗi tầng có phần tử hợp lệ nhưng không trùng) phải fail-closed, không thành "không khai"
+    {
+      const none = (r) => { const v = r.config?.mcpAllow; return Array.isArray(v) && v.length > 0 && !v.some((x) => ['a', 'b'].includes(x)); };
+      writeJson(G, { mcpAllow: ['a'] });
+      writeJson(projFile(BE), { mcpAllow: ['b'] });
+      ok(none(resolve(BE, { tracked: () => false })), `AC2.1: global ['a'] giao project ['b'] → giá trị canh không khớp server nào: ${JSON.stringify(resolve(BE, { tracked: () => false }).config)}`);
+      writeJson(projFile(BE), { mcpAllow: ['  b '] });
+      ok(none(resolve(BE, { tracked: () => false })), 'AC2.1: so sau trim, vẫn rỗng');
+      writeJson(G, { mcpAllow: ['a', 'b'] });
+      writeJson(projFile(BE), { mcpAllow: ['b'] });
+      ok(JSON.stringify(resolve(BE, { tracked: () => false }).config?.mcpAllow) === '["b"]', 'AC2.1: giao không rỗng giữ nguyên');
+      writeJson(G, { mcpAllow: ['a'] });
+      writeJson(projFile(BE), { mcpAllow: [1, ''] });
+      ok(JSON.stringify(resolve(BE, { tracked: () => false }).config?.mcpAllow) === '["a"]', 'AC2.1: tầng chỉ có phần tử sai/rỗng coi như không khai');
+      reset();
+    }
+
+    // ── AC4.1–4.3: file project hỏng hoặc git không xác định → bỏ khoá untracked của mọi tầng (Ruling F1), ngay trong resolver
+    {
+      const MAIN2 = path.join(D, 'wtmain');
+      const WT = path.join(D, 'wt');
+      makeRepo(MAIN2);
+      git(MAIN2, 'worktree', 'add', '-q', WT, '-b', 'wt-branch');
+      writeJson(G, { scopes: { [D]: { allowEnvFiles: true, mode: 'confined' } } });
+      const cases = [
+        ['worktree-invalid', () => { writeJson(projFile(BE), '{ hỏng'); return resolve(BE, { tracked: () => false }); }],
+        ['mainInvalid', () => { writeJson(projFile(MAIN2), '{ hỏng'); return resolve(WT, { tracked: () => false }); }],
+        ['gitUnknown', () => resolve(BE, { git: () => { throw new Error('git lỗi'); }, tracked: () => false })],
+      ];
+      for (const [name, go] of cases) {
+        const r = go();
+        ok(r.config?.allowEnvFiles === undefined && r.config?.mode === undefined && r.ignored.some((i) => i.key === 'allowEnvFiles' && i.layer === 'project'), `AC4.1: ${name} → khoá untracked của scope bị bỏ, ghi ignored layer project: ${JSON.stringify({ c: r.config, i: r.ignored })}`);
+        fs.rmSync(projFile(BE), { force: true });
+        fs.rmSync(projFile(MAIN2), { force: true });
+      }
+      const okR = resolve(BE, { tracked: () => false });
+      ok(okR.config?.allowEnvFiles === true, 'AC4.1: đối chứng project hợp lệ không theo dõi → khoá của scope còn');
+      git(MAIN2, 'worktree', 'remove', '--force', WT);
+      reset();
+    }
+
     // ── File global hỏng: không khoá nào của global/scope có hiệu lực
     {
       writeJson(G, '{ hỏng');

@@ -228,6 +228,69 @@ export default async function run({ ok, ctx }) {
       }
     }
 
+    // ── AC2.1: giao mcpAllow rỗng giữa các tầng → không server nào được phép (fail-closed); đối chứng giao không rỗng
+    {
+      const mcp = await hook('guard-mcp.mjs');
+      const call = (srv) => dec(mcp.decide({ tool_name: `mcp__${srv}__x`, tool_input: {}, cwd: BE, permission_mode: 'default' }, { globalFile: G }));
+      const projBE = path.join(BE, '.claude', 'aip-gate.json');
+      setG({ mcpAllow: ['a'] });
+      writeJson(projBE, { mcpAllow: ['b'] });
+      const empty = ['a', 'b', 'z'].map(call);
+      setG({ mcpAllow: ['a', 'b'] });
+      writeJson(projBE, { mcpAllow: ['b'] });
+      const inter = ['a', 'b'].map(call);
+      fs.rmSync(path.join(BE, '.claude'), { recursive: true, force: true });
+      ok(JSON.stringify(empty) === '["deny","deny","deny"]' && JSON.stringify(inter) === '["deny",null]', `AC2.1: giao rỗng deny cả a/b/z (${empty}); giao ['b'] → a deny, b qua (${inter})`);
+    }
+
+    // ── AC1.5: globalFile trỏ tới file không tồn tại đi đúng đường cũ như globalFile undefined (cùng kết quả, cùng số lời gọi tracked)
+    {
+      const cfg = await hook('gate-config.mjs');
+      const projBE = path.join(BE, '.claude', 'aip-gate.json');
+      writeJson(projBE, { allowEnvFiles: true, mcpAllow: ['m'] });
+      const run = (globalFile) => {
+        let n = 0;
+        const tracked = () => { n++; return false; };
+        const opts = globalFile === undefined ? { tracked } : { tracked, globalFile };
+        const out = [
+          JSON.stringify(cfg.resolveGate(BE, opts)?.config),
+          JSON.stringify(cfg.gateForGuard(BE, opts).gate?.config),
+          cfg.envFilesAllowed(BE, opts),
+        ];
+        return { out, n };
+      };
+      const base = run(undefined);
+      for (const [name, g] of [['đường dẫn không tồn tại', path.join(tmp, 'khong-co.json')], ['null', null]]) {
+        const r = run(g);
+        ok(JSON.stringify(r) === JSON.stringify(base) && base.n > 0, `AC1.5: globalFile ${name} → cùng kết quả và cùng số lời gọi tracked như undefined (${r.n} / ${base.n})`);
+      }
+      fs.rmSync(path.join(BE, '.claude'), { recursive: true, force: true });
+    }
+
+    // ── R35 (F2): token đã parse không bị tách lại theo khoảng trắng; đường dẫn tuyệt đối ngoài scope có dấu cách/ngoặc/@ phải hỏi
+    {
+      const spaced = path.join(tmp, 'My Docs (x86)', 'a@corp');
+      fs.mkdirSync(spaced, { recursive: true });
+      setG(ENV_D);
+      const abs = fwd(path.join(spaced, '.env'));
+      const rows = [
+        ['Bash', `cat "${abs}"`],
+        ['Bash', `cat --file="${abs}"`],
+        ['Bash', `cat < "${abs}"`],
+        ['PowerShell', `Get-Content "${path.join(spaced, '.env')}"`],
+        ['PowerShell', `Get-Content -Path:"${path.join(spaced, '.env')}"`],
+        ['PowerShell', 'Get-Content Microsoft.PowerShell.Core\\FileSystem::\\\\host\\share\\.env'],
+        ['PowerShell', 'Get-Content -Path:\\\\host\\share\\.env'],
+      ];
+      for (const [tool, command] of rows) {
+        let calls = 0;
+        const count = (fn) => (...a) => { calls++; return fn(...a); };
+        const unc = command.includes('host');
+        const r = bashCall(command, D, 'default', G, tool, unc ? { allowEnv: count(() => true), reader: count(() => null) } : {});
+        ok(dec(r) === 'ask' && (!unc || calls === 0), `R35/AC3.10: ${tool} \`${command}\` → ask (được ${dec(r)}, ${calls} lời gọi allowEnv/reader)`);
+      }
+    }
+
     // ── Hồi quy F1 (Task 2): file project hỏng dưới scope không được để scope nới quyền (ràng buộc "lỗi khi đọc tầng → hỏi nhiều hơn")
     {
       setG({ scopes: { [D]: { mode: 'confined', allowEnvFiles: true } } });

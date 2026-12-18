@@ -84,7 +84,7 @@ type is ignored in its own layer and the layer below applies.
 | `mode`, `allowEnvFiles`, `stopGate`, `bootstrapInject`, `handoffInject`, `ledgerInject`, `resumeWarn`, `bashChainWarn`, `handoffAuto`, `modelHint`, `handoffPath`, `handoffMaxAgeHours`, `statusStaleMinutes`, `handoffAutoTokens`, `agentModelGuard` | The nearest layer that sets the key wins. A project file can override a scope in either direction. |
 | `autonomy` | Per field: each field takes the nearest layer that sets it. |
 | `fullRoots`, `fullReadRoots`, `fullPaths`, `mcpDeny` | Union of all layers: no layer removes an entry another layer added. |
-| `mcpAllow` | Intersection of the layers that set it: a higher layer can only narrow the list. |
+| `mcpAllow` | Intersection of the layers that set it: a higher layer can only narrow the list. When two layers set lists with nothing in common, no server is allowed. |
 | `fullKeep`, `testCommands`, `exemptAgents`, `agentModelTypes` | The whole array from the nearest layer that sets it. |
 | `scopes` | Read only from the global file. |
 

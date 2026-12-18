@@ -1,28 +1,23 @@
 // Đọc <git-root>/.claude/aip-gate.json cho các hook của core; không phải hook, chỉ được import.
 import path from 'node:path';
 import os from 'node:os';
-import { locateGate, gateTracked, lsFiles, trustedValue, resolveLayered, GATE_KEYS } from './gate-file.mjs';
+import { existsSync } from 'node:fs';
+import { locateGate, gateTracked, lsFiles, trustedValue, resolveLayered } from './gate-file.mjs';
 
 export { gateTracked, lsFiles };
 
 // Gate theo tầng: tin cậy đã kiểm trong resolver nên `file: null` để effectiveAs/trustedValue không hỏi git lần nữa.
 function layeredGate(dir, { globalFile, tracked } = {}) {
   const r = resolveLayered(dir, { globalFile, tracked });
-  const p = r.project;
-  // File project hỏng hoặc git không xác định: không biết project định siết gì, nên scope và global cũng không được nới quyền ở đây.
-  if (r.config && p.inRepo && (p.gitUnknown || p.source === 'worktree-invalid' || p.mainInvalid)) {
-    for (const k of Object.keys(r.config)) {
-      if (GATE_KEYS[k]?.trust !== 'untracked') continue;
-      delete r.config[k];
-      r.ignored.push({ key: k, layer: 'project', reason: 'file project hỏng hoặc không xác định được git' });
-    }
-  }
-  return { ...p, ...r, file: null, layered: true };
+  return { ...r.project, ...r, file: null, layered: true };
 }
 
-// Không truyền `globalFile` thì như trước: hook chỉ nhận cấu hình trong repo git (R4). Có `globalFile` (main() của hook) thì thêm tầng global và scope, kể cả ngoài git.
+// Không có file global (không truyền, null hoặc đường dẫn không tồn tại) thì như trước: hook chỉ nhận cấu hình trong repo git (R4) và không tốn lời gọi git thêm.
+// Có file global (kể cả hỏng) thì thêm tầng global và scope, kể cả ngoài git.
+const noGlobal = (opts) => !opts.globalFile || !existsSync(opts.globalFile);
+
 export function resolveGate(dir, opts = {}) {
-  if (opts.globalFile === undefined) {
+  if (noGlobal(opts)) {
     const g = locateGate(dir);
     // gitUnknown: không xác định được repo, giữ hành vi như ngoài repo.
     return g.inRepo && !g.gitUnknown ? g : null;
@@ -38,7 +33,7 @@ export function readGate(dir, opts = {}) {
 
 // Cho khoá chỉ siết (mcpAllow/mcpDeny): gitUnknown vẫn dùng file đã đọc được, file hỏng được báo riêng để hook hỏi thay vì bỏ qua im lặng.
 export function gateForGuard(dir, opts = {}) {
-  if (opts.globalFile === undefined) {
+  if (noGlobal(opts)) {
     const g = locateGate(dir);
     if (!g.inRepo) return { gate: null, invalid: null };
     return { gate: g.config ? g : null, invalid: g.source === 'worktree-invalid' ? g.file : (g.mainInvalid ?? null) };

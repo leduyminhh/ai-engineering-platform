@@ -46,9 +46,8 @@ function projectAutonomy(cwd, deps) {
 // File global hỏng, hoặc file project hỏng/không xác định được git trong repo: bỏ autonomy mọi tầng (mergeLocal/cleanup nới quyền), như hook.
 function layeredAutonomy(cwd, deps, globalFile) {
   const r = resolveLayered(cwd, { git: deps.git ?? defaultGit, tracked: deps.tracked ?? freshTracked, globalFile });
-  const p = r.project;
-  if (r.globalInvalid || (p.inRepo && (p.gitUnknown || p.source === 'worktree-invalid' || p.mainInvalid))) return { raw: undefined, ignored: 'unknown' };
-  const skipped = r.ignored.find((i) => i.key === 'autonomy' && i.layer.startsWith('project '));
+  if (r.globalInvalid) return { raw: undefined, ignored: 'unknown' };
+  const skipped = r.ignored.find((i) => i.key === 'autonomy' && i.layer.startsWith('project'));
   return { raw: r.config?.autonomy, ignored: !skipped ? null : skipped.reason === 'file project bị git theo dõi' ? 'tracked' : 'unknown' };
 }
 

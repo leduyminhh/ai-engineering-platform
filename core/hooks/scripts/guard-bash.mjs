@@ -12,7 +12,9 @@ const PROTECTED = new Set(['main', 'master', 'dev', 'develop']);
 // Biên gồm cả > : ` @ { , (vd x>.env, HEAD:.env, @.env, {a,.env}) vì tên file dính các ký tự này vẫn được lệnh đọc/ghi.
 const SECRET = /(^|[\s'"=/\\<>(:`@{,])(\.env(rc)?(\.(?!(example|sample|template)\b)[\w.-]+)?|(?!process\.env(?![\w.-]))[\w.-]+\.env|[\w.-]+\.(pem|jks|keystore|p12|pfx|key|ppk|p8)|id_(rsa|dsa|ecdsa|ed25519)(_sk)?(\.(?!pub\b)[\w.-]+)?|credentials(\.(json|ya?ml))?)(?=$|[\s'";&|)<>`,}:])/i;
 // R35: đường dẫn UNC (`//`, `\\`, `\\?\`, `FileSystem::\\`) không được chạm hệ thống file; trần số thư mục tra allowEnvFiles.
-const UNC_TOKEN = /^(?:FileSystem::)?(?:\/\/|\\\\)/i;
+const UNC_TOKEN = /^(?:(?:[\w.]+\\)?FileSystem::)?(?:\/\/|\\\\)/i;
+// Chỉ bỏ tiền tố rõ là cờ/chuyển hướng/gán (`<`, `@`, `(`, `--opt=`, `-Param:`, `VAR=`) và provider PowerShell; phần còn lại giữ nguyên (đường dẫn có dấu cách, @, ngoặc).
+const stripEnvPrefix = (tok) => tok.replace(/^[<@(]+/, '').replace(/^(?:-{1,2}[\w-]+[:=]|\w+=)/, '').replace(/^(?:[\w.]+\\)?FileSystem::(?!\/\/|\\\\)/i, '');
 const MAX_ENV_DIRS = 4;
 // SECRET bỏ nhánh .env: project bật "allowEnvFiles" thì chỉ khoá/credentials còn bị hỏi.
 const KEY_SECRET = /(^|[\s'"=/\\<>(:`@{,])([\w.-]+\.(pem|jks|keystore|p12|pfx|key|ppk|p8)|id_(rsa|dsa|ecdsa|ed25519)(_sk)?(\.(?!pub\b)[\w.-]+)?|credentials(\.(json|ya?ml))?)(?=$|[\s'";&|)<>`,}:])/i;
@@ -1999,12 +2001,12 @@ export function decide(input, { currentBranch = defaultBranch, globalFile, allow
   const envOk = () => (envMemo ??= (() => {
     try {
       // UNC trước mọi lời gọi hệ thống file/git: chỉ so chuỗi.
-      if (scans().some((text) => text.split(/[\s'"]+/).some((w) => SECRET.test(' ' + w) && UNC_TOKEN.test(w.replace(/^[^/\\\w]*/, ''))))) return false;
+      if (scans().some((text) => text.split(/[\s'"]+/).some((w) => SECRET.test(' ' + w) && UNC_TOKEN.test(stripEnvPrefix(w).replace(/^[^/\\\w]*/, ''))))) return false;
       const dirs = new Set();
       for (const { t, dir, unres } of walked()) {
-        for (const tok of t.flatMap((x) => x.split(/\s+/))) {
+        for (const tok of t) {
           if (!SECRET.test(' ' + tok)) continue;
-          const p = tok.slice(Math.max(tok.lastIndexOf('='), tok.lastIndexOf('@'), tok.lastIndexOf('<'), tok.lastIndexOf('(')) + 1);
+          const p = stripEnvPrefix(tok);
           if (unres || /[$~`%]/.test(p)) return false;
           if (/[*?[]/.test(p)) { dirs.add(path.resolve(cwd)); continue; }
           if (UNC_TOKEN.test(p)) return false;
