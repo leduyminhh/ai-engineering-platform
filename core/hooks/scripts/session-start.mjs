@@ -5,8 +5,9 @@ import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
-import { readGateConfig, resolveGate, gateTracked, modeName, showArg } from './gate-config.mjs';
+import { resolveGate, gateTracked, modeName, showArg } from './gate-config.mjs';
 import { markDir } from './mark-git-workflow.mjs';
+import { globalGateFile } from './gate-file.mjs';
 
 // Claude Code giới hạn additionalContext ở 10.000 ký tự; chừa chỗ cho phần bọc. Bootstrap, ledger và handoff chia chung ngân sách này.
 const MAX_TOTAL = 9000;
@@ -226,6 +227,14 @@ function resumeLine(input, handoff, cwd) {
   return `${cost} Cân nhắc mở phiên mới${rel ? ` từ ${rel}` : ''}.`;
 }
 
+// Gate theo tầng không còn `file`: nguồn lấy từ tầng gần nhất khai mode (`scope <dir>` hoặc file project).
+function modeSource(cwd, g) {
+  const label = g.sources?.mode?.[0];
+  if (label?.startsWith('scope ')) return `scope ${showArg(label.slice(6))}`;
+  const file = label?.startsWith('project ') ? label.slice(8) : g.file;
+  return file ? showArg(show(cwd, file)) : 'cấu hình';
+}
+
 // Hook không biết phiên có bypassPermissions hay không (SessionStart chưa được kiểm có permission_mode), nên chỉ báo mode trong file và điều kiện áp.
 // Chỉ báo khi file không bị git theo dõi: file đã commit không có hiệu lực nên báo sẽ gây hiểu nhầm. Lỗi ⇒ không có dòng.
 function modeLine(cwd, d, cfg0) {
@@ -238,7 +247,7 @@ function modeLine(cwd, d, cfg0) {
     const mode = modeName(cfg.mode);
     if (mode === 'guarded') return null;
     if (g.file && d.gateTracked(g.file) !== false) return null;
-    return `aip: mode hiệu lực = ${mode} (nguồn ${g.file ? showArg(show(cwd, g.file)) : 'cấu hình'}); chỉ áp khi phiên chạy bypassPermissions.`;
+    return `aip: mode hiệu lực = ${mode} (nguồn ${modeSource(cwd, g)}); chỉ áp khi phiên chạy bypassPermissions.`;
   } catch { return null; }
 }
 
@@ -275,7 +284,7 @@ export function modelHintLine(input, cfg) {
 
 export function decide(input, deps = {}) {
   try {
-    const d = { readFile: (p) => readFileSync(p, 'utf8'), existsSync, statSync, readdirSync, realpath: realpathSync.native, now: Date.now, listTracked: listTrackedHandoffs, loadConfig: readGateConfig, loadGate: resolveGate, gateTracked, gitRoots: (dir) => { const g = resolveGate(dir); return g && { top: g.top, main: g.main }; },
+    const d = { readFile: (p) => readFileSync(p, 'utf8'), existsSync, statSync, readdirSync, realpath: realpathSync.native, now: Date.now, listTracked: listTrackedHandoffs, loadConfig: (dir) => resolveGate(dir, { globalFile: deps.globalFile })?.config ?? null, loadGate: (dir) => resolveGate(dir, { globalFile: deps.globalFile }), gateTracked, gitRoots: (dir) => { const g = resolveGate(dir); return g && { top: g.top, main: g.main }; },
       baselineFile: path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'baseline.json'),
       isLink: (p) => { try { return lstatSync(p).isSymbolicLink(); } catch { return false; } }, ...deps };
     d.tracked ??= (p, root) => handoffTracked(d, p, root);
@@ -323,7 +332,7 @@ function main() {
   let input;
   // Pipe từ PowerShell 5.1 chèn BOM vào đầu stdin; JSON.parse lỗi sẽ làm hook im lặng cho qua.
   try { input = JSON.parse(readFileSync(0, 'utf8').replace(/^\uFEFF/, '')); } catch { return; }
-  const r = decide(input);
+  const r = decide(input, { globalFile: globalGateFile() });
   if (!r) return;
   process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: r.additionalContext } }));
 }

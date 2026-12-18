@@ -6,6 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { gateForGuard, openEffective } from './gate-config.mjs';
+import { globalGateFile } from './gate-file.mjs';
 
 const DEFAULT_TYPES = ['general-purpose'];
 
@@ -29,7 +30,7 @@ export function decide(input, deps = {}) {
     if (typeof ti?.model === 'string' && ti.model.trim()) return null;
     const type = typeof ti?.subagent_type === 'string' && ti.subagent_type.trim() ? ti.subagent_type.trim() : DEFAULT_TYPES[0];
 
-    const { config, tracked, locate = gateForGuard } = deps;
+    const { config, tracked, globalFile, locate = (d) => gateForGuard(d, { globalFile }) } = deps;
     // Vắng subagent_type được tính là general-purpose (mặc định của công cụ).
     const gate = config === undefined ? locate(input.cwd).gate : { config };
     const cfg = gate?.config && typeof gate.config === 'object' ? gate.config : {};
@@ -53,6 +54,7 @@ export function decide(input, deps = {}) {
 
 function realDeps() {
   return {
+    globalFile: globalGateFile(),
     tmpdir: () => os.tmpdir(),
     marker: {
       has: (m) => existsSync(m),

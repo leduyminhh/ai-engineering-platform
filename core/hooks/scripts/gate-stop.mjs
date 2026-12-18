@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { resolveGate, classifyPath } from './gate-config.mjs';
-import { trustedValue, gateTracked } from './gate-file.mjs';
+import { trustedValue, gateTracked, globalGateFile } from './gate-file.mjs';
 import { evolRemind } from './evol-remind.mjs';
 import { handoffAuto, makeHandoffDeps } from './handoff-auto.mjs';
 
@@ -108,7 +108,7 @@ function currentTurn(text, wholeFile) {
 
 export function decide(input, deps = {}) {
   try {
-    const { readFile = (p) => readFileSync(p, 'utf8'), loadConfig, loadGate = resolveGate, tracked = gateTracked, env = process.env, resolveRoots = (d) => resolveGate(d)?.roots } = deps;
+    const { readFile = (p) => readFileSync(p, 'utf8'), loadConfig, globalFile, loadGate = (d) => resolveGate(d, { globalFile }), tracked = gateTracked, env = process.env, resolveRoots = (d) => resolveGate(d, { globalFile })?.roots } = deps;
     if (input?.stop_hook_active === true || String(env.AIP_STOP_GATE || '').toLowerCase() === 'off') return null;
     const cwd = path.resolve(input?.cwd || '.');
     // `loadConfig` (seam test) tiêm cấu hình không có `file`, nên được coi là đáng tin như cấu hình tiêm ở fullEffective.
@@ -165,9 +165,10 @@ function main() {
   let input;
   // Pipe từ PowerShell 5.1 chèn BOM vào đầu stdin; JSON.parse lỗi sẽ làm hook im lặng cho qua.
   try { input = JSON.parse(readFileSync(0, 'utf8').replace(/^﻿/, '')); } catch { return; }
-  const d = decide(input);
+  const globalFile = globalGateFile();
+  const d = decide(input, { globalFile });
   if (!d) {
-    const msg = remind(input);
+    const msg = remind(input, globalFile);
     if (msg) process.stdout.write(JSON.stringify({ systemMessage: msg.systemMessage }));
     return;
   }
@@ -176,10 +177,10 @@ function main() {
 
 // Chỉ nhắc, không chặn: lỗi bất kỳ của việc dò ledger không được làm hỏng nhánh chặn ở trên.
 // Hai nguồn (nháp handoff, nhắc evol) ghép thành một systemMessage, handoff trước.
-function remind(input) {
+function remind(input, globalFile) {
   try {
     const cwd = path.resolve(input?.cwd || '.');
-    const gate = resolveGate(cwd);
+    const gate = resolveGate(cwd, { globalFile });
     const msgs = [];
     try { const h = handoffAuto(input, makeHandoffDeps(input, gate)); if (h?.systemMessage) msgs.push(h.systemMessage); } catch { /* handoff lỗi không được che nhắc evol */ }
     const e = evolRemindFor(input, cwd, gate);
