@@ -84,7 +84,7 @@ Rút gọn:
 
 ## Thứ tự sau bước sửa
 
-- Bước 2 có commit: chạy bước 3 (nếu có). Chạy lại full suite của bước 4 chỉ khi các commit sau hash của dòng ledger `Suite: green` đụng file ngoài `docs/requests/<request đang làm>/`. Đỏ thì dừng và báo như `finish.md` bước 4.
+- Bước 2 có commit: chạy bước 3 (nếu có). Chạy lại full suite của bước 4 chỉ khi các commit sau hash của dòng ledger `Suite: green` đụng file ngoài `docs/requests/<request đang làm>/`. Xanh thì ghi dòng `Suite: green <hash mới>` (HEAD lúc chạy, cùng mẫu `finish.md` bước 4); các bước sau so với dòng mới nhất. Đỏ thì dừng và báo như `finish.md` bước 4.
 - Mọi commit sau hash đó chỉ đụng `docs/requests/<request đang làm>/`, hoặc bước 2 không có commit: bước 4 dùng kết quả full suite của `finish.md` bước 4, không chạy lại.
 - Thiếu dòng `Suite: green`: như cũ, bước 2 có commit thì chạy lại.
 

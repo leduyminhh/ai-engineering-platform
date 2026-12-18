@@ -75,4 +75,8 @@ export default async function run({ ok, ctx }) {
   ok(has(sec(fin, 'Merge local theo khoá'), ['git merge-base --is-ancestor', '`Suite: green`', '`docs/requests/<request đang làm>/`']),
     'AC3.3: merge local bỏ suite khi nhánh gốc là tổ tiên và commit sau Suite: green chỉ đụng thư mục request');
   ok(flat(read('workflows', 'bugfix', 'references', 'commit.md')).includes('`Suite: green`'), 'AC3.3: bugfix commit.md khớp điều kiện bỏ suite lúc merge');
+  // Regression (sweep tự rà soát): dòng Suite: green mới sau khi chạy lại, dải diff của lượt gộp, file production không gồm docs/.
+  ok(has(sec(read(...PE, 'self-review.md'), 'Thứ tự sau bước sửa'), ['`Suite: green <hash mới>`']), 'regression: chạy lại suite xanh ở tự rà soát thì ghi dòng Suite: green mới');
+  ok(has(sec(read(...PE, 'prompts', 'final-review.md'), 'Lượt gộp'), ['`<BASE>..HEAD`', '`Task 1: start`']), 'regression: lượt gộp đọc dải <BASE>..HEAD từ dòng Task 1: start');
+  ok(has(sec(read(...PE, 'task-size.md'), 'Đường một lượt'), ['không nằm trong `docs/`']), 'regression: khi không có plan, file production không gồm docs/');
 }
