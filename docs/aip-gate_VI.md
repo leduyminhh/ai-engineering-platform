@@ -115,7 +115,7 @@ Vì sao tin scope: người sở hữu tài khoản tự khai trong file global.
 (xem Giới hạn của file global).
 
 Khi file project trong repo bị hỏng (JSON sai hoặc không phải đối tượng, ở worktree hay repo chính), hoặc git lỗi khi
-tìm gốc repo, hook còn bỏ các khoá `untracked` của file global và scope, nên file project hỏng không bao giờ để scope
+tìm gốc repo dù có `.git` ở trên, hook còn bỏ các khoá `untracked` của file global và scope, nên file project hỏng không bao giờ để scope
 nới quyền (ca file hỏng có test trong `test/contract/99-gate-layered-hooks.contract.mjs`; ca git lỗi đọc từ code). Khi
 file hợp lệ nhưng `git ls-files` không cho biết file có bị theo dõi hay không, chỉ khoá `untracked` của file project bị
 bỏ; khoá của global và scope vẫn giữ. `aip permissions` và `aip mode` gặp file project hỏng thì dừng với exit 1.

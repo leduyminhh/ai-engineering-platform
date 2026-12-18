@@ -119,7 +119,7 @@ Why a scope is trusted: it is written by the account owner in the global file. A
 scope's rights (see Limits of the global file).
 
 When the project file inside a repo is broken (invalid JSON or not an object, in the worktree or in the main repo), or
-git fails while locating the repo root, the hooks also drop the `untracked` keys of the global file and the scopes, so a
+git fails while locating the repo root although a `.git` exists above, the hooks also drop the `untracked` keys of the global file and the scopes, so a
 broken project file never lets a scope loosen permissions (the broken-file case is covered by
 `test/contract/99-gate-layered-hooks.contract.mjs`; the git-failure case is read from code). When the file is valid but
 `git ls-files` cannot tell whether it is tracked, only the project file's `untracked` keys are dropped; the global and
