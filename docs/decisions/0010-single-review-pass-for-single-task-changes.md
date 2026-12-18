@@ -1,6 +1,6 @@
 # ADR-0010: Thay đổi một task chỉ còn một lượt review độc lập
 
-- Trạng thái: Proposed
+- Trạng thái: Accepted
 - Ngày: 2026-12-18
 - Người quyết định: chủ repo chốt Status; request [2026-12-18-execution-weight-cut](../requests/2026-12-18-execution-weight-cut/design.md)
 

@@ -48,8 +48,8 @@ export default async function run({ ok, ctx }) {
 
   const adrFile = fs.readdirSync(path.join(REPO_ROOT, 'docs', 'decisions')).find((f) => f.startsWith('0010-'));
   const adr = adrFile ? read('docs', 'decisions', adrFile) : '';
-  ok(['## Bối cảnh và vấn đề', '## Yếu tố quyết định', '## Các phương án', '## Quyết định', '## Hệ quả'].every((h) => adr.includes(`\n${h}\n`)) && adr.includes('- Trạng thái: Proposed'),
-    'AC2.9: ADR-0010 đúng khung MADR, Trạng thái Proposed');
+  ok(['## Bối cảnh và vấn đề', '## Yếu tố quyết định', '## Các phương án', '## Quyết định', '## Hệ quả'].every((h) => adr.includes(`\n${h}\n`)) && adr.includes('- Trạng thái: Accepted'),
+    'AC2.9: ADR-0010 đúng khung MADR, Trạng thái Accepted (người dùng chốt sau merge)');
   ok(has(flat(adr), ['ADR-0005', '<BASE>..HEAD']), 'AC2.4: ADR-0010 nêu quan hệ ADR-0005 và lập luận dải diff <BASE>..HEAD');
 
   const sr = read(...PE, 'self-review.md');
@@ -81,4 +81,11 @@ export default async function run({ ok, ctx }) {
   ok(flat(read(...PE, 'prompts', 'final-review.md')).includes('trừ lượt gộp'), 'regression: mốc merge-base của review cuối nêu ngoại lệ lượt gộp');
   ok(has(sec(fin, 'Merge local theo khoá'), ['dòng `Suite: green` mới nhất']), 'regression: merge local so với dòng Suite: green mới nhất');
   ok(has(sec(read(...PE, 'task-size.md'), 'Đường một lượt'), ['không nằm trong `docs/`']), 'regression: khi không có plan, file production không gồm docs/');
+  // Follow-up sau merge: sự cố i1 (người ghi tài liệu cỡ thay đổi nhỏ), vòng task phía frontend, hàng G3 của bảng gate backend migrate.
+  const wfThuc = read('workflows', 'feature', 'WORKFLOW.md').split('\n').filter((l) => l.startsWith('- **Thực hiện:**'))[2] || '';
+  ok(wfThuc.includes('thay đổi nhỏ: session chính'), 'i1: Bước 3 workflow-feature dòng Thực hiện nêu thay đổi nhỏ do session chính ghi');
+  ok(has(flat(read('plugins', 'frontend', 'skills', 'frontend-migrate-architecture', 'SKILL.md')), ['vòng task', 'test hẹp']), 'follow-up: frontend-migrate G3 có ngoại lệ vòng task');
+  ok(has(flat(read('plugins', 'frontend', 'agents', 'frontend-implementer.md')), ['vòng task', '`prompts/implementer.md`']), 'follow-up: frontend-implementer trong vòng task không chạy build đầy đủ');
+  const g3Row = read('plugins', 'backend', 'skills', 'backend-migrate-architecture', 'SKILL.md').split('\n').find((l) => l.startsWith('| G3 |')) || '';
+  ok(g3Row.includes('vòng task'), 'follow-up: hàng G3 bảng gate backend migrate nêu ngoại lệ vòng task');
 }
