@@ -25,10 +25,9 @@ export function runPermissions(sub, { root, dryRun = false, out = console.log, e
 
 function runUnsafe(sub, { root, dryRun, out, err, run, globalFile }) {
   if (sub !== 'sync' && sub !== 'status') { err(PERMISSIONS_USAGE); return 2; }
-  const gateFile = path.join(root, '.claude', 'aip-gate.json');
   const file = path.join(root, '.claude', 'settings.json');
   const info = cliGate(root, { run, globalFile });
-  if (info.bad) { err(`Lỗi: ${info.bad} không phải đối tượng JSON hợp lệ; sửa tay trước khi chạy aip permissions (${gateFile}).`); return 1; }
+  if (info.bad) { err(`Lỗi: ${info.bad} không phải đối tượng JSON hợp lệ; sửa tay trước khi chạy aip permissions.`); return 1; }
   const allowEnvFiles = !info.ignored.includes('allowEnvFiles') && info.config?.allowEnvFiles === true;
   const mode = modeName(info.ignored.includes('mode') ? undefined : info.config?.mode);
   const policy = loadPolicy();

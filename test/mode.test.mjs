@@ -946,6 +946,14 @@ test("AC4.4: aip mode status ngoài git nêu mode hiệu lực từ scope và ng
   assert.ok(l.some((x) => x.startsWith("Chế độ: confined") && x.includes(`nguồn scope ${D}`)), l.join("\n"));
 });
 
+test("AC1.4: file global hỏng → aip mode status exit 1, stderr nêu đường dẫn file global", () => {
+  const { D, G } = layeredDir();
+  put(G, "{ hỏng");
+  const err = [];
+  assert.equal(runMode("status", { root: D, out: () => {}, err: (x) => err.push(x), globalFile: G }), 1);
+  assert.ok(err.join("\n").includes(G), err.join("\n"));
+});
+
 test("autonomy.mjs đọc autonomy theo tầng: scope bật mergeLocal; file project hỏng dưới scope thì về mặc định an toàn", () => {
   const { D, G } = layeredDir();
   put(G, JSON.stringify({ scopes: { [D]: { autonomy: { mergeLocal: true } } } }));
