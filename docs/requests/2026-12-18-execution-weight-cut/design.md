@@ -1,7 +1,7 @@
 # Thiết kế: Cắt phần nặng của quy trình thực thi
 
 - Ngày: 2026-12-18
-- Trạng thái: approved
+- Trạng thái: merged 996f9e72
 - Requirement: [requirement.md](requirement.md)
 
 ## Vấn đề và lý do
