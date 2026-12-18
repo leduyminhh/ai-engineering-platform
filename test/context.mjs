@@ -15,7 +15,7 @@ import { agentsFiles, whenToUse, WHEN_TO_USE_MAX, principlesDigest } from '../ad
 import { frontmatter, yamlScalar } from '../cli/lib/write.mjs';
 import { checkSkillBody, skillBodyWarning, checkDescription, notForTargets, quotedPhrases, triggerCollisions, checkFrontmatterYaml, checkDescriptionStyle, checkAgentDescription, DESCRIPTION_TARGET, AGENT_DESCRIPTION_MAX, SOURCE_KEYS, checkSourceKeys, checkPassthroughTypes, checkAgentTools, checkAgentModel, checkHooksJson, HOOK_EVENTS, checkEvalCase, EVAL_GRADER_TYPES } from '../cli/lib/conventions.mjs';
 import { lineOverlap, stepOverlap, titleOverlap } from './overlap.mjs';
-import { hashDir, currentVersions, planLock, lockDecision, diffLock, readLock } from '../cli/lib/versions.mjs';
+import { hashDir, currentVersions, planLock, lockDecision, diffLock, readLock, readBaseLock } from '../cli/lib/versions.mjs';
 import { parseClaudePluginList, parseClaudePluginJson } from '../cli/lib/install.mjs';
 
 const RUN_IN = ['plan', 'execute'];
@@ -109,7 +109,7 @@ export async function buildContext({ build = false, fails = [] } = {}) {
     checkSkillBody, skillBodyWarning, checkDescription, notForTargets, quotedPhrases, triggerCollisions, checkFrontmatterYaml,
     checkDescriptionStyle, checkAgentDescription, DESCRIPTION_TARGET, AGENT_DESCRIPTION_MAX, SOURCE_KEYS, checkSourceKeys, checkPassthroughTypes, checkAgentTools, checkAgentModel, checkHooksJson, HOOK_EVENTS, checkEvalCase, EVAL_GRADER_TYPES,
     lineOverlap, stepOverlap, titleOverlap,
-    hashDir, currentVersions, planLock, lockDecision, diffLock, readLock, parseClaudePluginList, parseClaudePluginJson,
+    hashDir, currentVersions, planLock, lockDecision, diffLock, readLock, readBaseLock, parseClaudePluginList, parseClaudePluginJson,
     RUN_IN, INVOKE_IN, listFilesRec, hasFiles, BUILD, claudeDir, claudeSkillDir,
     core, plugins, workflows, catalogSkillIds, allAgents,
     fxAgent, fxPlugin, fxWorkflows, fxCore, fxMk, byPath, wfText,
