@@ -24,13 +24,13 @@ node scripts/routing-score.mjs [--lock]   # điểm routing rank-1 trên descrip
 node scripts/floor-score.mjs [--lock] [--json]   # floor tĩnh (chữ nạp sẵn mỗi phiên, ký tự); npm test kiểm trần ở test/floor/floor.lock.json; --lock chỉ hạ
 node scripts/skill-size.mjs [--lock]   # cỡ SKILL.md đã build (trần 12.000, ngoại lệ ở test/skill-size.lock.json); --lock chỉ hạ
 npm run pack:verify # pack-guard: assert the npm-publish file set stays within policy
-node test/validate.mjs --only <substr>   # chạy một nhóm module (contract/content), vd --only versions
+node test/validate.mjs --only <substr>   # chạy một nhóm module, vd --only versions
 node test/install.test.mjs               # một file test, không cần build
 ```
 
-Version gate: đổi nội dung được chiếu thì bump `.manifest.json` của plugin (core: `core/.manifest.json`), sau `npm run build` chạy `node cli/lib/versions.mjs --lock`; `npm test` đỏ nếu lock lệch build.
+Version gate: đổi nội dung chiếu thì bump `.manifest.json` (core: `core/`) một lần mỗi nhánh, `npm run build`, `node cli/lib/versions.mjs --lock` (so với lock nhánh gốc `master`, `--base <ref>`); `npm test` đỏ nếu lock lệch build.
 
-Test cài/gỡ đọc từ `build/`: validate báo thiếu `SKILL.md` thì `npm run build` trước. Lệnh người dùng cuối: `node cli/index.mjs --help`.
+Test cài/gỡ đọc từ `build/`: validate báo thiếu `SKILL.md` thì `npm run build` trước. CLI: `node cli/index.mjs --help`.
 
 Kiến trúc chi tiết (pipeline chiếu, state, scope, wizard, packaging): [docs/architecture.md](docs/architecture.md) — đọc khi sửa `cli/` hoặc `adapters/`.
 
