@@ -549,12 +549,20 @@ export default async function run({ ok, ctx }) {
       const heavy = T + '/' + '{'.repeat(56) + '{a,b}'.repeat(8) + 'x'.repeat(3800);
       const many = Array(24).fill(heavy).join(' ');
       const shortAll = (n, tok) => Array(n).fill(tok).join(' ');
+      const ref = () => { const t0 = performance.now(); let s = 0; for (let i = 0; i < 6e7; i++) s += i % 7; globalThis.sink = s; return performance.now() - t0; };
+      const r0 = ref();
       const tCmd = run([\`rm \${many} \${OUT}/z\`, \`rm \${many}\`, \`cp \${T}/x \${T}/{a,b}\`, \`rm \${Array(5).fill(T + '/' + '{a,b}'.repeat(8) + '/f').join(' ')}\`]);
       const tShort = run([\`rm \${shortAll(800, '{a,b}'.repeat(8))} \${OUT}/z\`, \`rm \${shortAll(1600, '{,}'.repeat(8))}\`]);
-      console.log(JSON.stringify({ tCmd, tShort }));`;
-    const { tCmd, tShort } = JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', childScript, pathToFileURL(path.join(CORE_DIR, 'hooks', 'scripts', 'guard-bash.mjs')).href, P, T, OUT, JSON.stringify(config)], { encoding: 'utf8' }));
-    ok(tCmd < 1000, `hook-copy-alias-brace AC3.4: lệnh nhiều token brace xử lý dưới 1 giây (${Math.round(tCmd)} ms)`);
-    ok(tShort < 1000, `hook-copy-alias-brace AC3.4: nhiều token brace ngắn xử lý dưới 1 giây (${Math.round(tShort)} ms)`);
+      console.log(JSON.stringify({ tCmd, tShort, tRef: (r0 + ref()) / 2 }));`;
+    // Ngưỡng 1 giây tuyệt đối đỏ khi máy tải (CPU chậm 3–5 lần). Tải co giãn mọi mốc thời gian như nhau, nên so với vòng lặp mốc chạy cùng tiến trình và lấy tỉ lệ nhỏ nhất của 3 tiến trình (nhiễu chỉ làm lệch lên);
+    // máy chậm giữ nguyên tỉ lệ, còn mất ngân sách hay đổi bậc thuật toán đẩy mọi mẫu vượt trần (đo rảnh ≈ 4–7×; ngân sách ×16 → 49×, đệ quy đôi → 42×).
+    const MAX_RATIO = 20;
+    const guardUrl = pathToFileURL(path.join(CORE_DIR, 'hooks', 'scripts', 'guard-bash.mjs')).href;
+    const samples = Array.from({ length: 3 }, () => JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', childScript, guardUrl, P, T, OUT, JSON.stringify(config)], { encoding: 'utf8' })));
+    const ratio = (k) => Math.min(...samples.map((s) => s[k] / s.tRef));
+    const [rCmd, rShort] = [ratio('tCmd'), ratio('tShort')];
+    ok(rCmd < MAX_RATIO, `hook-copy-alias-brace AC3.4: lệnh nhiều token brace tốn dưới ${MAX_RATIO}× vòng lặp mốc (${rCmd.toFixed(1)}×)`);
+    ok(rShort < MAX_RATIO, `hook-copy-alias-brace AC3.4: nhiều token brace ngắn tốn dưới ${MAX_RATIO}× vòng lặp mốc (${rShort.toFixed(1)}×)`);
     // PowerShell không mở rộng brace: kết quả giữ như trước request.
     expectAll([[`Remove-Item ${T}/{..,x}/f`, null, 'hook-copy-alias-brace AC3.3'], [`Remove-Item ${O}/{a,b}`, 'deny', 'hook-copy-alias-brace AC3.3']], { tool: 'PowerShell' });
 
