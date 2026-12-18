@@ -1,4 +1,4 @@
-# ADR-0010: Cấu hình aip-gate theo tầng khai trong một file global có `scopes`
+# ADR-0011: Cấu hình aip-gate theo tầng khai trong một file global có `scopes`
 
 - Trạng thái: Proposed
 - Ngày: 2026-12-18

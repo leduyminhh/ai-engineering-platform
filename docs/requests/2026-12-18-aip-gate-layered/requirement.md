@@ -26,7 +26,7 @@ Hệ thống PHẢI cho người dùng khai cấu hình quyền của hook aip m
 
 ## Phạm vi
 
-- Trong phạm vi: resolver tầng trong `gate-file.mjs` (và bản sao); `gate-config.mjs`; các hook đọc gate (`guard-bash`, `guard-files`, `guard-mcp`, `guard-agent`, `gate-stop`, `session-start`, `handoff-auto`); `autonomy.mjs` chỉ đọc; CLI `aip permissions status|sync`, `aip mode status`, `aip init --full` (đọc `allowEnvFiles` hiệu lực); tài liệu `docs/aip-gate.md`, `docs/aip-gate_VI.md`; spec `hooks-gates`, `cli-wizard`; ADR-0010.
+- Trong phạm vi: resolver tầng trong `gate-file.mjs` (và bản sao); `gate-config.mjs`; các hook đọc gate (`guard-bash`, `guard-files`, `guard-mcp`, `guard-agent`, `gate-stop`, `session-start`, `handoff-auto`); `autonomy.mjs` chỉ đọc; CLI `aip permissions status|sync`, `aip mode status`, `aip init --full` (đọc `allowEnvFiles` hiệu lực); tài liệu `docs/aip-gate.md`, `docs/aip-gate_VI.md`; spec `hooks-gates`, `cli-wizard`; ADR-0011.
 - Ngoài phạm vi: lệnh CLI ghi file global (`aip mode -g`, `aip gate scope add`); tầng file đặt ở thư mục cha (hướng B, C); rule native của Claude Code trong `~/.claude/settings.json`; realpath cho đường dẫn; adapter Cursor/Codex/Antigravity.
 - Anti-goal: hook đọc bất kỳ `.claude/aip-gate.json` nào ở thư mục cha ngoài repo; một dòng ở tầng global bật `confined`/`open` cho mọi project; file project đã commit lấy lại được quyền nới.
 
@@ -40,7 +40,7 @@ Hệ thống PHẢI cho người dùng khai cấu hình quyền của hook aip m
 - File mới `<home>/.claude/aip-gate.json`, trong đó `<home>` là `os.userInfo().homedir` (thư mục hồ sơ của tài khoản hệ điều hành, không đọc từ biến môi trường), định dạng ở `design.md` mục Thiết kế.
 - `GATE_KEYS` thêm khoá `scopes` (chỉ có nghĩa ở file global).
 - Spec: `docs/specs/hooks-gates/spec.md` (R4, R6, R20, thêm R34, R35), `docs/specs/cli-wizard/spec.md` (R4).
-- Quyết định: [ADR-0010](../../decisions/0010-layered-aip-gate-global-scopes.md).
+- Quyết định: [ADR-0011](../../decisions/0011-layered-aip-gate-global-scopes.md).
 
 ## Tiêu chí chấp nhận
 

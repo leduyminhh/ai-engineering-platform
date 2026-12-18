@@ -13,7 +13,7 @@ Hook của `core` chỉ đọc `<git-root>/.claude/aip-gate.json`. Người làm
 
 Người dùng chọn ở bước làm rõ (2026-12-18):
 
-1. **Hướng A.** Tầng global và tầng thư mục gốc cùng khai trong một file global, thư mục gốc khai bằng khoá `scopes` theo đường dẫn tuyệt đối. Hook không đọc bất kỳ file cấu hình nào ở thư mục cha. Chi tiết và phương án bị loại ở [ADR-0010](../../decisions/0010-layered-aip-gate-global-scopes.md).
+1. **Hướng A.** Tầng global và tầng thư mục gốc cùng khai trong một file global, thư mục gốc khai bằng khoá `scopes` theo đường dẫn tuyệt đối. Hook không đọc bất kỳ file cấu hình nào ở thư mục cha. Chi tiết và phương án bị loại ở [ADR-0011](../../decisions/0011-layered-aip-gate-global-scopes.md).
 2. **Tầng global nhận mọi khoá trừ `mode`.** `mode: confined|open` chỉ khai được trong một scope hoặc file project.
 3. **Bash/PowerShell tra `allowEnvFiles` theo thư mục của file bí mật trong lệnh**, như `guard-files`; không giải được đường dẫn thì rơi về cwd.
 4. **TDD** cho resolver tầng và các guard khi tới bước code.
