@@ -11,6 +11,9 @@ import { envFilesAllowed, readGate, fullEffective, openEffective, modeName, full
 const PROTECTED = new Set(['main', 'master', 'dev', 'develop']);
 // Biên gồm cả > : ` @ { , (vd x>.env, HEAD:.env, @.env, {a,.env}) vì tên file dính các ký tự này vẫn được lệnh đọc/ghi.
 const SECRET = /(^|[\s'"=/\\<>(:`@{,])(\.env(rc)?(\.(?!(example|sample|template)\b)[\w.-]+)?|(?!process\.env(?![\w.-]))[\w.-]+\.env|[\w.-]+\.(pem|jks|keystore|p12|pfx|key|ppk|p8)|id_(rsa|dsa|ecdsa|ed25519)(_sk)?(\.(?!pub\b)[\w.-]+)?|credentials(\.(json|ya?ml))?)(?=$|[\s'";&|)<>`,}:])/i;
+// R35: đường dẫn UNC (`//`, `\\`, `\\?\`, `FileSystem::\\`) không được chạm hệ thống file; trần số thư mục tra allowEnvFiles.
+const UNC_TOKEN = /^(?:FileSystem::)?(?:\/\/|\\\\)/i;
+const MAX_ENV_DIRS = 4;
 // SECRET bỏ nhánh .env: project bật "allowEnvFiles" thì chỉ khoá/credentials còn bị hỏi.
 const KEY_SECRET = /(^|[\s'"=/\\<>(:`@{,])([\w.-]+\.(pem|jks|keystore|p12|pfx|key|ppk|p8)|id_(rsa|dsa|ecdsa|ed25519)(_sk)?(\.(?!pub\b)[\w.-]+)?|credentials(\.(json|ya?ml))?)(?=$|[\s'";&|)<>`,}:])/i;
 const GIT_OPTS_WITH_VALUE = new Set(['-C', '-c', '--git-dir', '--work-tree', '--namespace', '--config-env']);
@@ -1991,11 +1994,33 @@ export function decide(input, { currentBranch = defaultBranch, globalFile, allow
   // Cấu hình chỉ đọc khi lệnh đã nhắc tới file bí mật: lệnh thường không tốn thêm lời gọi git.
   const secretName = (re) => { for (const text of scans()) { const m = re.exec(text); if (m) return m[2]; } return ''; };
   const secretAsk = (re) => ask(secretText(secretName(re)));
-  if (hits(SECRET) && !full() && (hits(KEY_SECRET) || !allowEnv(cwd))) return secretAsk(hits(KEY_SECRET) ? KEY_SECRET : SECRET);
+  // R35: allowEnvFiles tra theo thư mục của từng file .env trong lệnh; mọi chỗ không chắc (UNC, biến, quá trần, lỗi) ⇒ không cho.
+  let envMemo;
+  const envOk = () => (envMemo ??= (() => {
+    try {
+      // UNC trước mọi lời gọi hệ thống file/git: chỉ so chuỗi.
+      if (scans().some((text) => text.split(/[\s'"]+/).some((w) => SECRET.test(' ' + w) && UNC_TOKEN.test(w.replace(/^[^/\\\w]*/, ''))))) return false;
+      const dirs = new Set();
+      for (const { t, dir, unres } of walked()) {
+        for (const tok of t.flatMap((x) => x.split(/\s+/))) {
+          if (!SECRET.test(' ' + tok)) continue;
+          const p = tok.slice(Math.max(tok.lastIndexOf('='), tok.lastIndexOf('@'), tok.lastIndexOf('<'), tok.lastIndexOf('(')) + 1);
+          if (unres || /[$~`%]/.test(p)) return false;
+          if (/[*?[]/.test(p)) { dirs.add(path.resolve(cwd)); continue; }
+          if (UNC_TOKEN.test(p)) return false;
+          dirs.add(path.dirname(path.resolve(dir, msys ? normalizeMsysPath(p) : p)));
+        }
+      }
+      if (dirs.size > MAX_ENV_DIRS) return false;
+      if (!dirs.size) dirs.add(path.resolve(cwd));
+      return [...dirs].every((d) => allowEnv(d));
+    } catch { return false; }
+  })());
+  if (hits(SECRET) && !full() && (hits(KEY_SECRET) || !envOk())) return secretAsk(hits(KEY_SECRET) ? KEY_SECRET : SECRET);
   // Ở full, bí mật chỉ mở trong root của project: đường dẫn bí mật nằm ngoài root hoặc không xác định được vẫn bị chặn (khớp guard-files).
   if (hits(SECRET) && full()) {
     // Cùng mẫu với H3: allowEnvFiles bật thì .env không phải bí mật ở đây nên không được xét tới root.
-    const secretRe = hits(KEY_SECRET) || !allowEnv(cwd) ? SECRET : KEY_SECRET;
+    const secretRe = hits(KEY_SECRET) || !envOk() ? SECRET : KEY_SECRET;
     if (hits(secretRe) && secretOutsideRoots(walked(), rootsOf(), secretRe, msys)) return deny(denySecretText(secretName(secretRe)));
   }
   return null;
