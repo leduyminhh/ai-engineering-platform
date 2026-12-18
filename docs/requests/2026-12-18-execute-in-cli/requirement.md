@@ -41,7 +41,7 @@ Ngoài phạm vi:
 - Ghi nhớ lựa chọn vào `.claude/aip-gate.json`.
 - Đổi thẻ duyệt brief của `brainstorming`.
 - Thẻ G1 cỡ dự án (`engineering-plan-writing` kế tiếp): giữ nguyên.
-- Thẻ G1 của workflow điều phối: giữ nguyên `Duyệt / Sửa design / Dừng` (xem quyết định của agent Q6).
+- Thẻ G1 của workflow điều phối cỡ dự án: giữ nguyên `Duyệt / Sửa design / Dừng` (xem Q6).
 
 ## Actor
 
@@ -79,7 +79,8 @@ Ngoài phạm vi:
 - **Q3** — Khi gọi công cụ terminal: cwd = đường dẫn tuyệt đối thư mục gốc repo (thư mục làm việc của session chính), title = `aip <slug>`. Session này không chạy `plan-execution`, kết thúc lượt bằng link tới tab và dòng `Tiếp theo:`.
 - **Q4** — Dự phòng: không có công cụ terminal, công cụ từ chối lệnh, người dùng từ chối, hoặc đường dẫn/cwd có ký tự ngoài ASCII. Khi đó in lệnh và thư mục chạy trong khối `powershell`, một lần, không thử lại. Mở rộng cwd không ASCII vào dự phòng là quyết định của agent.
 - **Q5** — Tài liệu nằm trong một mục mới `## Mở Claude CLI bên cạnh` của `ask-user.md`; hàng G1 và G2 trỏ tới mục này.
-- **Q6** — G1 của workflow điều phối giữ `Duyệt / Sửa design / Dừng`, không có lựa chọn CLI. Lý do: sau G1 workflow tự chạy tiếp trong session; người dùng chưa yêu cầu CLI ở G1 của workflow.
+- **Q6** — (đổi sau review cuối, người dùng chọn 2026-12-18) G1 của workflow điều phối cỡ thay đổi nhỏ có lựa chọn CLI: `Duyệt / Duyệt, mở Claude CLI bên cạnh / Sửa design / Dừng`; cỡ dự án giữ `Duyệt / Sửa design / Dừng`. Lý do: `workflow-feature` cỡ nhỏ bỏ Bước 4 nên không có G2; giữ Q6 cũ thì luồng mặc định cho feature nhỏ không có lựa chọn CLI.
+- **Q13** — (minor review cuối và audit, người dùng chọn sửa ngay) `<path>` chỉ gồm `[A-Za-z0-9._/-]`, sai thì rơi về dự phòng; dòng `cd` của dự phòng đặt đường dẫn trong nháy đơn; mục mới dặn nạp công cụ terminal bằng `ToolSearch` khi là công cụ hoãn; chọn CLI từ thẻ của workflow thì prompt gọi workflow đó tiếp từ sau cổng và `workflow_result` của phiên này ghi `status: blocked`, `next_actions[0]` là việc ở tab CLI.
 - **Q7** — Không ghi ADR: thay đổi là lựa chọn giao diện trong một thẻ hỏi, không đổi kiến trúc; đảo ngược dễ (xoá một dòng thẻ).
 - **Q8** — Giữ định dạng ô hiện có của hàng G1/G2 (đoạn "Chạy độc lập …: …;" rồi "Workflow điều phối: …"); đoạn độc lập của G1 tách hai biến thể theo cỡ việc. Pin 64 viết lại để đọc từng đoạn theo định dạng này.
 - **Q9** — `<path>`: request không chia part trỏ `docs/requests/<ngày>-<slug>/plan.md` (G2) hoặc `requirement.md` (G1 cỡ nhỏ); request có `## Bảng part` trỏ thư mục `docs/requests/<ngày>-<slug>/` để `plan-execution` tự chọn part. `<slug>` trong title là slug bỏ tiền tố ngày.
@@ -106,6 +107,7 @@ Ngoài phạm vi:
 - [ ] **AC1.2** — Given thẻ G1 cỡ thay đổi nhỏ (chỉ `requirement.md`, skill kế `plan-execution`), When đọc hàng `G1 duyệt design`, Then thẻ có đúng 4 lựa chọn theo thứ tự `Duyệt và chạy \`plan-execution\` ở đây (Recommended)` / `Duyệt, mở Claude CLI bên cạnh` / `Duyệt, chưa chạy` / `Sửa design`. calc: `1 + 1 + 1 + 1 = 4`
 - [ ] **AC1.3** — Given thẻ G1 cỡ dự án (có `design.md`, skill kế `engineering-plan-writing`), When đọc hàng `G1 duyệt design`, Then thẻ giữ nguyên 4 lựa chọn `Duyệt và chạy \`engineering-plan-writing\` ngay (Recommended)` / `Duyệt, chưa chạy` / `Sửa design` / `Dừng`, không có lựa chọn Claude CLI. calc: `1 + 1 + 1 + 1 = 4`
 - [ ] **AC1.4** — Given thẻ G2 của workflow điều phối (vd `workflow-feature`), When đọc hàng `G2 duyệt plan`, Then thẻ có đúng 4 lựa chọn `Duyệt (chạy liền tới G3)` / `Duyệt, mở Claude CLI bên cạnh` / `Sửa plan` / `Dừng`. calc: `1 + 1 + 1 + 1 = 4`
+- [ ] **AC1.5** — Given thẻ G1 của workflow điều phối, When đọc hàng `G1 duyệt design`, Then cỡ thay đổi nhỏ có đúng 4 lựa chọn `Duyệt` / `Duyệt, mở Claude CLI bên cạnh` / `Sửa design` / `Dừng`, và cỡ dự án có đúng 3 lựa chọn `Duyệt` / `Sửa design` / `Dừng`. calc: `1 + 1 + 1 + 1 = 4`
 - [ ] **AC2.1** — Given người dùng chọn `Duyệt, mở Claude CLI bên cạnh` ở G2 độc lập hoặc G1 cỡ nhỏ, When session chuẩn bị lệnh, Then lệnh là đúng một dòng dạng `claude "Use core:plan-execution to execute <path>"`, `<path>` là đường dẫn tương đối tới repo với dấu `/`, trỏ tới `plan.md` (G2) hoặc `requirement.md` (G1 cỡ nhỏ), và chỉ gồm ký tự ASCII in được.
 - [ ] **AC2.2** — Given cùng tình huống AC2.1, When session gọi công cụ terminal, Then cwd là đường dẫn tuyệt đối thư mục gốc repo, title là `aip <slug>`, command là lệnh ở AC2.1, và lệnh không chứa `--model` hay ` -p `.
 - [ ] **AC2.3** — Given công cụ terminal đã nhận lệnh AC2.2, When session kết thúc lượt, Then session không chạy `plan-execution`, không ghi ledger, không commit thêm sau lời gọi công cụ; tin nhắn có link tới tab (hoặc tên tab `aip <slug>`) và dòng cuối `Tiếp theo: <việc người dùng làm ở tab CLI>`.
@@ -113,7 +115,7 @@ Ngoài phạm vi:
 - [ ] **AC3.1** — Given session không có công cụ terminal (hoặc công cụ không nạp được), When người dùng chọn `Duyệt, mở Claude CLI bên cạnh`, Then session in đúng một khối lệnh (`powershell` trên Windows, `bash` nơi khác) chứa lệnh AC2.1 và thư mục chạy (cwd tuyệt đối), không chạy `plan-execution` ở session này, và kết thúc bằng dòng `Tiếp theo:` nêu việc chạy lệnh trong tab CLI mới.
 - [ ] **AC3.2** — Given công cụ terminal từ chối lệnh, hoặc người dùng từ chối khi được hỏi, When session xử lý, Then rơi về AC3.1 và không thử lại; số lần gọi công cụ terminal cho lệnh đó tối đa là 1. calc: `1 + 0 = 1`
 - [ ] **AC3.3** — Given `<path>` hoặc cwd chứa ký tự ngoài ASCII in được, When người dùng chọn lựa chọn CLI, Then session không gọi công cụ terminal và rơi về AC3.1.
-- [ ] **AC4.1** — Given pin `test/content/64-approve-next-skill.pin.mjs` sau cập nhật, When chạy pin, Then pin khớp AC1.1, AC1.2 (4 ô, nhãn, thứ tự, không `Dừng` trong thẻ độc lập), AC1.3 (4 ô cũ) và AC1.4; pin không còn khoá đúng chuỗi `Dừng` ở cuối thẻ độc lập G1/G2 cỡ nhỏ. calc: `1 + 1 + 1 + 1 = 4`
+- [ ] **AC4.1** — Given pin `test/content/64-approve-next-skill.pin.mjs` sau cập nhật, When chạy pin, Then pin khớp AC1.1, AC1.2 (4 ô, nhãn, thứ tự, không `Dừng` trong thẻ độc lập), AC1.3 (4 ô cũ), AC1.4 và AC1.5, mỗi danh sách gắn đúng ngữ cảnh (chạy độc lập hay workflow, cỡ nhỏ hay cỡ dự án); pin không còn khoá đúng chuỗi `Dừng` ở cuối thẻ độc lập G1/G2 cỡ nhỏ. calc: `1 + 1 + 1 + 1 = 4`
 - [ ] **AC4.2** — Given dòng lệnh mẫu trong mục `## Mở Claude CLI bên cạnh` của `ask-user.md`, When pin kiểm, Then dòng chỉ gồm ký tự ASCII in được (0x20–0x7E), chứa `claude "`, và không chứa `--model` hay ` -p `.
 - [ ] **AC4.3** — Given `core/.manifest.json` được bump version (bump minor so với bản đang ghi, 1.52.0) và `ask-user.md` đã sửa, When chạy `node cli/lib/versions.mjs --lock` sau `npm run build`, Then lock khớp build và `npm test` không báo lệch lock.
 - [ ] **AC4.4** — Given toàn bộ thay đổi, When chạy `npm test`, Then không có ca đỏ mới so với kết quả ghi nhận trước thay đổi (các ca đỏ có sẵn, nếu có, ghi rõ trong báo cáo).
