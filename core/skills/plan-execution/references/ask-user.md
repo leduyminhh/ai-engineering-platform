@@ -61,7 +61,7 @@ Câu hỏi nêu AC, câu chữ spec hay thay đổi nghĩa một AC đã duyệt
 
 **Trước khi mở.** Làm đúng phần việc của lựa chọn "Duyệt" cho tới trước lúc bắt đầu `plan-execution` (ghi trạng thái duyệt, commit tài liệu đã duyệt nếu luồng đang commit). Tạo hoặc chuyển nhánh thực thi do `plan-execution` ở phiên CLI lo.
 
-**Lệnh.** Một dòng, chỉ ký tự ASCII in được, không `--model` (CLI dùng model đã cấu hình), không `-p` (người dùng trả lời thẻ hỏi và G3 trong tab). Prompt viết tiếng Anh vì công cụ terminal từ chối ký tự ngoài ASCII:
+**Lệnh.** Một dòng, chỉ ký tự ASCII in được, không `--model` (CLI dùng model đã cấu hình), không `-p` (người dùng trả lời thẻ hỏi và G3 trong tab). Prompt viết tiếng Anh vì công cụ terminal từ chối ký tự ngoài ASCII ([Unverified] theo mô tả công cụ của app):
 
 ```powershell
 claude "Use core:plan-execution to execute docs/requests/<yyyy-mm-dd>-<slug>/plan.md"
@@ -69,6 +69,6 @@ claude "Use core:plan-execution to execute docs/requests/<yyyy-mm-dd>-<slug>/pla
 
 G1 cỡ thay đổi nhỏ thay `plan.md` bằng `requirement.md`; request có `## Bảng part` trỏ thư mục `docs/requests/<yyyy-mm-dd>-<slug>/` để `plan-execution` tự chọn part. Đường dẫn tương đối theo gốc repo, dấu `/`.
 
-**Mở tab.** Có công cụ terminal của app (Claude desktop: `run_in_terminal`; [Unverified] tên và tham số do app đặt, có thể đổi): gọi đúng một lần với `command` là lệnh trên, `cwd` là đường dẫn tuyệt đối gốc repo chính, `title` là `aip <slug>` (slug bỏ tiền tố ngày). Sau lời gọi, phiên này không chạy `plan-execution`, không ghi ledger, không commit thêm; tin nhắn cuối có link tới tab và dòng `Tiếp theo: <việc người dùng làm ở tab CLI>`.
+**Mở tab.** Có công cụ terminal của app (Claude desktop: `run_in_terminal`; [Unverified] tên và tham số do app đặt, có thể đổi): gọi đúng một lần với `command` là lệnh trên, `cwd` là đường dẫn tuyệt đối gốc repo của phiên này (thư mục làm việc hiện tại, kể cả khi là worktree), `title` là `aip <slug>` (slug bỏ tiền tố ngày). Sau lời gọi, phiên này không chạy `plan-execution`, không ghi ledger, không commit thêm; tin nhắn cuối có link tới tab và dòng `Tiếp theo: <việc người dùng làm ở tab CLI>`.
 
-**Dự phòng.** Không có công cụ terminal, công cụ hoặc hộp duyệt của app từ chối lệnh, hoặc đường dẫn hay `cwd` có ký tự ngoài ASCII: không gọi (hay gọi lại) công cụ, in một lần khối lệnh (`powershell` trên Windows, `bash` nơi khác) gồm dòng `cd` tới gốc repo và lệnh trên, rồi dừng như đoạn trên. [giả định] `claude` có trên PATH và plugin `core` đã cài cho CLI; thiếu thì tab báo lỗi, người dùng chạy lại sau khi cài.
+**Dự phòng.** Không có công cụ terminal, công cụ hoặc hộp duyệt của app từ chối lệnh, hoặc đường dẫn hay `cwd` có ký tự ngoài ASCII: không gọi (hay gọi lại) công cụ, in một lần khối lệnh (`powershell` trên Windows, `bash` nơi khác) gồm dòng `cd` tới gốc repo và lệnh trên; phiên này cũng không chạy `plan-execution`, và tin nhắn kết thúc bằng dòng `Tiếp theo: chạy lệnh trên trong một tab terminal mới`. [giả định] `claude` có trên PATH và plugin `core` đã cài cho CLI; thiếu thì tab báo lỗi, người dùng chạy lại sau khi cài.
