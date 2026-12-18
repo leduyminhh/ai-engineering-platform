@@ -18,8 +18,7 @@ mã nguồn nghiệp vụ thì không migrate: dừng và chuyển sang `backend
 KHÔNG tách microservice, KHÔNG đổi logic nghiệp vụ.
 
 ## Tiền đề
-- Project có mã nguồn thật + VCS sạch có kiểm soát. **Baseline build + full test phải XANH
-  TRƯỚC khi bắt đầu** (bước 1); baseline đỏ → DỪNG, không migrate trên nền gãy.
+- Project có mã nguồn thật + VCS sạch có kiểm soát. **Baseline XANH** (bước 1, G1).
 - Đọc CLAUDE.md + `project-knowledge/` (đặc biệt `stack-profile.md`, `architecture.md`,
   `source-structure.md`) để biết ranh giới an toàn và idiom stack.
 - Bộ kiểu kiến trúc đích: `onion-ddd`, `hexagonal-ddd`, `hexagonal-cqrs`, `clean`, `layered`; xem
@@ -61,7 +60,7 @@ vụ chưa; chưa có (chỉ `pom.xml`/`pyproject.toml`, thư mục rỗng) thì
 làm theo bước 2b ngay, nêu `backend-init` là bước kế. Chạy build + FULL test hiện trạng
 (vd Maven `mvn verify`, Gradle `./gradlew build`, Python `pytest` + lint). **Phải XANH mới đi
 tiếp** — đây là mốc so sánh hồi quy. Ghi lại lệnh + kết quả THẬT. Baseline đỏ → DỪNG, báo, đề
-xuất sửa trước khi migrate. Khi được gọi từ vòng task của `plan-execution`, mỗi lô hoặc bước chỉ `compile` cộng `test hẹp` cộng `test kiến trúc`; baseline và full suite thuộc bước đầu và bước cuối của nhánh, không lặp lại ở mỗi lô.
+xuất sửa trước khi migrate.
 
 ### 2a. Quét hiện trạng bằng subagent
 Chi tiết (thư mục, khuôn, lệnh kiểm): `references/scan-and-mapping.md`; khuôn `scan.md` và
@@ -186,7 +185,7 @@ rule ở `structure/rules/`: ghi `not_run` kèm lý do và hỏi người dùng 
 |---|------|------|--------|
 | G1 | Baseline build + test XANH trước khi bắt đầu | 1 | DỪNG, không migrate trên nền gãy |
 | G2 | Characterization test khóa hành vi vùng rủi ro thiếu test | 5 | Chưa dám refactor sâu vùng đó |
-| G3 | Build + test + boot XANH sau MỖI task | 7 | Sửa/revert task, không đi tiếp |
+| G3 | Build + test + boot XANH sau MỖI task (vòng task của `plan-execution`: chỉ `compile` + `test hẹp` + `test kiến trúc`) | 7 | Sửa/revert task, không đi tiếp |
 | G4 | Kiểm chiều phụ thuộc (ArchUnit / import-linter) | 8 | Kiến trúc chưa thành hình → chưa xong |
 | G5 | Hồi quy toàn bộ so baseline + lint + build | 9 | Không tuyên bố hoàn tất |
 | G6 | 1 task = 1 commit, DỪNG duyệt diff, không push main | Xuyên suốt | — |
