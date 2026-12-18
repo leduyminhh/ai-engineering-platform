@@ -1,14 +1,23 @@
 // Đọc <git-root>/.claude/aip-gate.json cho các hook của core; không phải hook, chỉ được import.
 import path from 'node:path';
 import os from 'node:os';
-import { locateGate, gateTracked, lsFiles, trustedValue, resolveLayered } from './gate-file.mjs';
+import { locateGate, gateTracked, lsFiles, trustedValue, resolveLayered, GATE_KEYS } from './gate-file.mjs';
 
 export { gateTracked, lsFiles };
 
 // Gate theo tầng: tin cậy đã kiểm trong resolver nên `file: null` để effectiveAs/trustedValue không hỏi git lần nữa.
 function layeredGate(dir, { globalFile, tracked } = {}) {
   const r = resolveLayered(dir, { globalFile, tracked });
-  return { ...r.project, ...r, file: null, layered: true };
+  const p = r.project;
+  // File project hỏng hoặc git không xác định: không biết project định siết gì, nên scope và global cũng không được nới quyền ở đây.
+  if (r.config && p.inRepo && (p.gitUnknown || p.source === 'worktree-invalid' || p.mainInvalid)) {
+    for (const k of Object.keys(r.config)) {
+      if (GATE_KEYS[k]?.trust !== 'untracked') continue;
+      delete r.config[k];
+      r.ignored.push({ key: k, layer: 'project', reason: 'file project hỏng hoặc không xác định được git' });
+    }
+  }
+  return { ...p, ...r, file: null, layered: true };
 }
 
 // Không truyền `globalFile` thì như trước: hook chỉ nhận cấu hình trong repo git (R4). Có `globalFile` (main() của hook) thì thêm tầng global và scope, kể cả ngoài git.

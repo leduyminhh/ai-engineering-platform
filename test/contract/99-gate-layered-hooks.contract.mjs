@@ -102,6 +102,18 @@ export default async function run({ ok, ctx }) {
         }
       }
     }
+
+    // ── Hồi quy F1 (Task 2): file project hỏng dưới scope không được để scope nới quyền (ràng buộc "lỗi khi đọc tầng → hỏi nhiều hơn")
+    {
+      setG({ scopes: { [D]: { mode: 'confined', allowEnvFiles: true } } });
+      const envRead = (perm) => dec(fileCall('Read', { file_path: path.join(BE, '.env') }, BE, perm));
+      const control = [envRead(BYPASS), envRead()];
+      writeJson(path.join(BE, '.claude', 'aip-gate.json'), '{ hỏng');
+      const broken = [envRead(BYPASS), envRead(), dec(fileCall('Write', { file_path: path.join(X, 'y') }, BE, BYPASS))];
+      fs.rmSync(path.join(BE, '.claude'), { recursive: true, force: true });
+      ok(JSON.stringify(control) === '[null,null]' && JSON.stringify(broken) === '["deny","deny",null]',
+        `AC1.4: file project hỏng dưới scope → guarded, allowEnvFiles của scope không áp (đối chứng ${control}, hỏng ${broken})`);
+    }
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
