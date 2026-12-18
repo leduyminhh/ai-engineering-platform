@@ -5,6 +5,7 @@ import { execFileSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import path from 'node:path';
 import { hasMark as hasGitWorkflowMark } from './mark-git-workflow.mjs';
+import { globalGateFile } from './gate-file.mjs';
 import { envFilesAllowed, readGate, fullEffective, openEffective, modeName, fullKeep, classifyPath, grantsOf, normalizeMsysPath, hasUnresolvedRef, showArg, isClaudeTmpRoot, denyOutsideText, CLAUDE_TMP_BLOCKED_TEXT } from './gate-config.mjs';
 
 const PROTECTED = new Set(['main', 'master', 'dev', 'develop']);
@@ -1152,14 +1153,29 @@ const DENY_INTERNAL_TEXT = 'Lỗi nội bộ khi kiểm lệnh nên bị từ ch
 const FULL_NO_BYPASS_TEXT = 'Lệnh đẩy code, gọi mạng hoặc deploy; project bật chế độ confined hoặc open nhưng phiên này vẫn hỏi. Đổi: `aip mode guarded`.';
 // Câu deny cho agent (D15): nêu việc bị chặn và cách mở; không gợi ý `aip mode open` vì chính lệnh đó cũng bị chặn khi agent chạy.
 const CONFIG_DENY_TEXT = 'Ghi vào file cấu hình quyền (`.claude/aip-gate.json`, `settings.json`) hoặc đổi mode bằng `aip mode` bị chặn với agent. Mở: người dùng tự chạy `aip mode` hoặc tự sửa file.';
+// File global áp cho mọi project nên reason nêu đủ đường dẫn (khớp guard-files).
+const globalConfigText = (file) => `Ghi vào file global cấu hình quyền \`${showArg(file.replace(/\\/g, '/'))}\` (áp cho mọi project).`;
+const globalConfigDenyText = (file) => `Ghi vào file global cấu hình quyền \`${showArg(file.replace(/\\/g, '/'))}\` bị chặn với agent. Mở: người dùng tự sửa file.`;
+// Chỉ dùng để chọn câu reason, không quyết định: lệnh nhắc tới file global theo đường dẫn tường minh (hoặc ~/$HOME + .claude/aip-gate.json).
+function mentionsGlobal(cmd, cwd, msys, globalFile) {
+  if (!globalFile) return false;
+  const want = path.resolve(globalFile).replace(/\\/g, '/');
+  const same = (p) => (process.platform === 'win32' ? p.toLowerCase() === want.toLowerCase() : p === want);
+  return cmd.split(/[\s'"<>|;&()]+/).some((t) => {
+    if (!/aip-gate\.json$/i.test(t)) return false;
+    if (/^(~|\$\{?HOME\b|\$env:USERPROFILE\b)[\\/]\.claude[\\/]aip-gate\.json$/i.test(t)) return true;
+    try { return same(path.resolve(cwd, msys ? normalizeMsysPath(t) : t).replace(/\\/g, '/')); } catch { return false; }
+  });
+}
 
 // open không hỏi, không rào: chỉ còn chặn ghi file cấu hình quyền và aip mode (K1, K12, K13). Kiểm rẻ chuỗi trước để lệnh thường không tốn parse.
 const OPEN_CHEAP = /aip-gate|settings(?:\.[\w-]+)?\.json|\bmode\b|\bpermissions\b/i;
 const AIP_MODE_TEXT = /\b(?:aip|ai-engineering-platform|index\.mjs)\b[^\n;&|]{0,200}(?:\bmode\b|\bpermissions\b[^\n;&|]{0,200}\bsync\b)/i;
-function decideOpen(cmd, msys) {
+function decideOpen(cmd, msys, globalHit = () => false) {
   // Bỏ nháy và `\` trước khi kiểm: shell ghép `aip-"gate".json` hay `p\ermissions` thành tên thật nên kiểm trên chuỗi thô sẽ để lọt.
   if (!OPEN_CHEAP.test(cmd.replace(/["'\\]/g, ''))) return null;
   const deny = { decision: 'deny', reason: CONFIG_DENY_TEXT };
+  try { if (globalHit()) deny.reason = globalConfigDenyText(globalHit()); } catch { /* chỉ mất câu riêng cho file global */ }
   try {
     const segs = expandShells(parse(cmd).segs);
     const naiveAll = expandShells(naiveSegments(cmd));
@@ -1860,7 +1876,7 @@ function secretScanText(cmd) {
   return [...keep(p.segs), ...keep(naiveSegments(c))].map((t) => withoutSearchPatterns(t).join(' ')).join('\n');
 }
 
-export function decide(input, { currentBranch = defaultBranch, allowEnv = envFilesAllowed, config, repoRoot, tracked, reader = readGate, hasMark = hasGitWorkflowMark } = {}) {
+export function decide(input, { currentBranch = defaultBranch, globalFile, allowEnv = (d) => envFilesAllowed(d, { globalFile }), config, repoRoot, tracked, reader = (d) => readGate(d, { globalFile }), hasMark = hasGitWorkflowMark } = {}) {
   const raw = String(input?.tool_input?.command ?? '');
   if (!raw) return null;
   braceLeft = BRACE_BUDGET;
@@ -1897,7 +1913,8 @@ export function decide(input, { currentBranch = defaultBranch, allowEnv = envFil
   try { const c = commitDeny(cmd, cwd, msys, effMode() !== 'open'); if (c) return c; } catch { /* lỗi đọc lệnh: các kiểm sau vẫn chạy */ }
   // Phiên/subagent chưa gọi Skill core:git-workflow kể từ compact/clear thì không được tạo commit; open bỏ cổng.
   try { if (effMode() !== 'open') { const g = gitWorkflowDeny(cmd, input, cwd, msys, hasMark); if (g) return g; } } catch { /* fail-open: lỗi cổng không chặn */ }
-  if (effMode() === 'open') return decideOpen(cmd, msys);
+  const globalHit = () => (mentionsGlobal(cmd, cwd, msys, globalFile) ? globalFile : false);
+  if (effMode() === 'open') return decideOpen(cmd, msys, globalHit);
   const deny = (text) => ({ decision: 'deny', reason: text });
   const ask = (text) => { let line = ''; try { line = summarize(cmd, msys); } catch { /* chỉ mất dòng tóm tắt */ } return { decision: 'ask', reason: line ? `${text}\n${line}` : text }; };
   // Lỗi bất ngờ ở confined + bypass thành chặn: ném lại sẽ để main() cho lệnh chưa được kiểm đi qua.
@@ -1922,7 +1939,8 @@ export function decide(input, { currentBranch = defaultBranch, allowEnv = envFil
     if (why && !(full() && !fullKeep(gate()).includes('push'))) return full() ? deny(pushText(why) + DENY_PUSH_OPEN) : ask(pushText(why));
   }
   if (guardConfigHit(segs, naiveAll, cmd, msys)) {
-    return full() ? deny(CONFIG_DENY_TEXT) : ask(CONFIG_TEXT);
+    const g = globalHit();
+    return full() ? deny(g ? globalConfigDenyText(g) : CONFIG_DENY_TEXT) : ask(g ? globalConfigText(g) : CONFIG_TEXT);
   }
   // Một lần mỗi decide, dùng chung cho H6 và kiểm bí mật để hai nơi không lệch kết quả. Hợp của cách nhìn scanWords và cách nhìn thô; lỗi nội bộ rơi về chữ chưa giải (hỏi ở guarded, chặn ở confined).
   let walkedAll;
@@ -2024,9 +2042,10 @@ function main() {
   let input;
   // Pipe từ PowerShell 5.1 chèn BOM vào đầu stdin; JSON.parse lỗi sẽ làm hook im lặng cho qua.
   try { input = JSON.parse(readFileSync(0, 'utf8').replace(/^﻿/, '')); } catch { return; }
-  const d = decide(input);
+  const globalFile = globalGateFile();
+  const d = decide(input, { globalFile });
   if (!d) {
-    const warn = chainWarning(input);
+    const warn = chainWarning(input, { reader: (dir) => readGate(dir, { globalFile }) });
     if (warn) process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', additionalContext: warn } }));
     return;
   }
