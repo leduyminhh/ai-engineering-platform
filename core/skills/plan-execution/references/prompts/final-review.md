@@ -6,7 +6,7 @@ phía bị chạm (hai phía thì gọi song song), mỗi lần với `model: op
 (mặc định, cả khi thiếu file hoặc thiếu khoá); `tắt` thì không gọi auditor và không tính là bỏ review cuối. Diff không có file code production (chỉ Markdown, docs và file test) thì không gọi auditor. Auditor chỉ chạy ở review cuối nhánh, không chạy ở review từng task.
 
 Package là toàn nhánh: `node <thư mục skill plan-execution>/scripts/review-package.mjs <MERGE_BASE> <HEAD> --plan <plan.md>` với
-`MERGE_BASE` = `git merge-base HEAD <nhánh gốc>` và `<plan.md>` là plan gốc; luôn dùng `--plan` (package ghi vào workspace `.aip/`) để diff toàn nhánh không đổ vào context session chính.
+`MERGE_BASE` = `git merge-base HEAD <nhánh gốc>` (trừ lượt gộp: mục "Lượt gộp") và `<plan.md>` là plan gốc; luôn dùng `--plan` (package ghi vào workspace `.aip/`) để diff toàn nhánh không đổ vào context session chính.
 
 ```
 Review cuối toàn nhánh cho plan <đường dẫn plan.md>, chế độ final-review. Bạn chỉ đọc; không sửa file, không commit,

@@ -5,7 +5,7 @@
   },
   "core": {
     "version": "1.54.0",
-    "hash": "227cba1f9a7b1e184e17c2cc410cb814e462e11535bfdc06ab7a5bd2c1271be3"
+    "hash": "cca4d8f997d5971c63df41a4aec07ab33ec6895fc358537a33396a92eaa2c0b3"
   },
   "data": {
     "version": "1.9.1",
@@ -25,6 +25,6 @@
   },
   "workflows": {
     "version": "3.27.0",
-    "hash": "6d02a0a8142f8db9dbcfe026039a5ed87ec97c9fa1a3fef0521199c18f756baa"
+    "hash": "5dc454f8baa4bc21bdc1d5528597f11bef705669aa3a71ecfc6c6c29d17daef7"
   }
 }
