@@ -107,11 +107,16 @@ export function diffLock(current, lock) {
 }
 
 function main(argv) {
+  const bi = argv.indexOf('--base');
+  const baseRef = bi >= 0 ? argv[bi + 1] : 'master';
+  // Ref bắt đầu bằng - sẽ thành option của git show (vd --output=<file>), nên từ chối trước khi chạy git.
+  if (!baseRef || baseRef.startsWith('-')) { console.error('✗ --base cần một ref (vd master), không bắt đầu bằng -.'); return 2; }
   const current = currentVersions();
   if (!Object.keys(current).length) { console.error('Chưa có build/claude/plugins — chạy npm run build trước.'); return 2; }
   if (argv.includes('--lock')) {
-    const bi = argv.indexOf('--base');
-    const d = lockDecision(current, readLock(), readBaseLock(bi >= 0 && argv[bi + 1] ? argv[bi + 1] : 'master'));
+    const base = readBaseLock(baseRef);
+    if (!base) console.error(`Không đọc được lock ở ${baseRef} — áp luật cũ (version phải đổi mỗi lần nội dung build đổi).`);
+    const d = lockDecision(current, readLock(), base);
     if (d.missing.length) {
       console.error(`✗ Build thiếu ${d.missing.join(', ')} — chạy npm run build (đủ plugin) rồi --lock lại; gỡ plugin thật thì xoá entry trong lock bằng tay.`);
       return 2;
