@@ -66,6 +66,7 @@ Dependency Rule của nó — refactor *trong* ranh giới, không dời ranh gi
 ### 1. Baseline XANH — CỔNG G1
 Chạy build + test + lint hiện trạng, ghi lệnh + kết quả THẬT — đây là mốc so hồi quy.
 - Baseline **đỏ** → DỪNG; không refactor trên nền gãy (báo + đề xuất ổn định trước).
+- Khi được gọi từ vòng task của `plan-execution`, mỗi bước chỉ `compile` cộng `test hẹp` cộng `test kiến trúc`; baseline và full suite thuộc bước đầu và bước cuối của nhánh, không lặp lại ở mỗi bước.
 - Vùng sẽ đụng **thiếu test** → sinh **characterization test khoá hành vi hiện tại TRƯỚC khi động
   code** (gọi qua điểm vào công khai, chốt output/side-effect quan sát được); xác nhận test mới XANH
   **trên code CŨ**. Trỏ `backend-testing` để viết test. Chi tiết cổng: [references/refactor-workflow.md](references/refactor-workflow.md).

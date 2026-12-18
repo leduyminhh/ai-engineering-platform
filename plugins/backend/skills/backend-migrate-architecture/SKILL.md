@@ -61,7 +61,7 @@ vụ chưa; chưa có (chỉ `pom.xml`/`pyproject.toml`, thư mục rỗng) thì
 làm theo bước 2b ngay, nêu `backend-init` là bước kế. Chạy build + FULL test hiện trạng
 (vd Maven `mvn verify`, Gradle `./gradlew build`, Python `pytest` + lint). **Phải XANH mới đi
 tiếp** — đây là mốc so sánh hồi quy. Ghi lại lệnh + kết quả THẬT. Baseline đỏ → DỪNG, báo, đề
-xuất sửa trước khi migrate.
+xuất sửa trước khi migrate. Khi được gọi từ vòng task của `plan-execution`, mỗi lô hoặc bước chỉ `compile` cộng `test hẹp` cộng `test kiến trúc`; baseline và full suite thuộc bước đầu và bước cuối của nhánh, không lặp lại ở mỗi lô.
 
 ### 2a. Quét hiện trạng bằng subagent
 Chi tiết (thư mục, khuôn, lệnh kiểm): `references/scan-and-mapping.md`; khuôn `scan.md` và
