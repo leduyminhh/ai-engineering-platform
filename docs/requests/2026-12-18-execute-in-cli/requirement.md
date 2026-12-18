@@ -88,6 +88,20 @@ Ngoài phạm vi:
 - **Q11** — [Inference] `run_in_terminal` là công cụ của app, không đi qua công cụ Bash nên hook `guard-bash` của repo không áp. Hộp duyệt của app là quyết định của người dùng: từ chối ở đó tính là "người dùng từ chối" của AC3.2.
 - **Q12** — Khối dự phòng ghi nhãn `powershell` trên Windows, `bash` trên nền tảng khác; dòng lệnh giữ nguyên vì một dòng `claude "…"` chạy được ở cả hai.
 
+## Minor đã phân loại (2026-12-18)
+
+Nguồn: review cuối (opus) và audit chất lượng/bảo mật; người dùng chọn sửa ngay.
+
+- Pin 64 không gắn danh sách lựa chọn với ngữ cảnh (đảo nhãn cỡ nhỏ/cỡ dự án vẫn xanh) — task 1 — sửa ngay (đã sửa 6a687cd4)
+- Pin 64 không cấm chép lệnh/tham số vào hàng G1/G2 — task 1 — sửa ngay (đã sửa 6a687cd4)
+- Pin 64 không bắt `-p` cuối dòng — task 1 — sửa ngay (đã sửa 6a687cd4)
+- Thông điệp pin dùng mã AC của request 2026-12-09 — task 1 — sửa ngay (đã sửa 6a687cd4)
+- Mục mới không dặn nạp `run_in_terminal` bằng `ToolSearch` — task 1 — sửa ngay (đã sửa 1af1b17d)
+- Chọn CLI ở thẻ của workflow chưa định nghĩa `workflow_result`, phiên CLI bỏ phần riêng của workflow — task 1 — sửa ngay (đã sửa 1af1b17d)
+- `<path>` chỉ giới hạn ASCII in được, còn `"`, `$`, dấu backtick (CWE-78, mức thấp) — task 1 — sửa ngay (đã sửa 1af1b17d)
+- Dòng `cd` của dự phòng không trích dẫn đường dẫn — task 1 — sửa ngay (đã sửa 1af1b17d)
+- Version 1.53.x gồm bump minor và patch vòng sửa — task 1 — bỏ: đạt AC4.3, lock khớp build
+
 ## Ảnh hưởng spec
 
 - workflows: sửa R40 (thẻ G1/G2 độc lập không còn `Dừng`, thêm lựa chọn Claude CLI), cập nhật ở bước kết thúc nhánh.
@@ -108,7 +122,7 @@ Ngoài phạm vi:
 - [ ] **AC1.3** — Given thẻ G1 cỡ dự án (có `design.md`, skill kế `engineering-plan-writing`), When đọc hàng `G1 duyệt design`, Then thẻ giữ nguyên 4 lựa chọn `Duyệt và chạy \`engineering-plan-writing\` ngay (Recommended)` / `Duyệt, chưa chạy` / `Sửa design` / `Dừng`, không có lựa chọn Claude CLI. calc: `1 + 1 + 1 + 1 = 4`
 - [ ] **AC1.4** — Given thẻ G2 của workflow điều phối (vd `workflow-feature`), When đọc hàng `G2 duyệt plan`, Then thẻ có đúng 4 lựa chọn `Duyệt (chạy liền tới G3)` / `Duyệt, mở Claude CLI bên cạnh` / `Sửa plan` / `Dừng`. calc: `1 + 1 + 1 + 1 = 4`
 - [ ] **AC1.5** — Given thẻ G1 của workflow điều phối, When đọc hàng `G1 duyệt design`, Then cỡ thay đổi nhỏ có đúng 4 lựa chọn `Duyệt` / `Duyệt, mở Claude CLI bên cạnh` / `Sửa design` / `Dừng`, và cỡ dự án có đúng 3 lựa chọn `Duyệt` / `Sửa design` / `Dừng`. calc: `1 + 1 + 1 + 1 = 4`
-- [ ] **AC2.1** — Given người dùng chọn `Duyệt, mở Claude CLI bên cạnh` ở G2 độc lập hoặc G1 cỡ nhỏ, When session chuẩn bị lệnh, Then lệnh là đúng một dòng dạng `claude "Use core:plan-execution to execute <path>"`, `<path>` là đường dẫn tương đối tới repo với dấu `/`, trỏ tới `plan.md` (G2) hoặc `requirement.md` (G1 cỡ nhỏ), và chỉ gồm ký tự ASCII in được.
+- [ ] **AC2.1** — Given người dùng chọn `Duyệt, mở Claude CLI bên cạnh` ở G2 độc lập hoặc G1 cỡ nhỏ, When session chuẩn bị lệnh, Then lệnh là đúng một dòng dạng `claude "Use core:plan-execution to execute <path>"` (thẻ của workflow điều phối: `claude "Use <workflow-id> to continue <path> after plan approval"`, theo Q13), `<path>` là đường dẫn tương đối tới repo với dấu `/`, trỏ tới `plan.md` (G2) hoặc `requirement.md` (G1 cỡ nhỏ), và chỉ gồm ký tự ASCII in được.
 - [ ] **AC2.2** — Given cùng tình huống AC2.1, When session gọi công cụ terminal, Then cwd là đường dẫn tuyệt đối thư mục gốc repo, title là `aip <slug>`, command là lệnh ở AC2.1, và lệnh không chứa `--model` hay ` -p `.
 - [ ] **AC2.3** — Given công cụ terminal đã nhận lệnh AC2.2, When session kết thúc lượt, Then session không chạy `plan-execution`, không ghi ledger, không commit thêm sau lời gọi công cụ; tin nhắn có link tới tab (hoặc tên tab `aip <slug>`) và dòng cuối `Tiếp theo: <việc người dùng làm ở tab CLI>`.
 - [ ] **AC2.4** — Given `core/skills/plan-execution/references/ask-user.md` sau sửa, When đọc, Then có mục `## Mở Claude CLI bên cạnh` chứa lệnh mẫu và luật AC2.1–AC2.3; hàng G1 (cỡ nhỏ) và G2 trỏ tới mục này thay vì chép luật.
