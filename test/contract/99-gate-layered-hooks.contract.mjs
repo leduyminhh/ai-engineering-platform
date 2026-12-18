@@ -38,8 +38,8 @@ export default async function run({ ok, ctx }) {
   };
   const dec = (r) => r?.decision ?? null;
   const fwd = (p) => p.replace(/\\/g, '/');
-  const bashCall = (command, cwd, mode, globalFile = G, tool = 'Bash') => {
-    try { return bash.decide({ tool_name: tool, tool_input: { command }, cwd, permission_mode: mode ?? 'default', session_id: 'sid-gl' }, { globalFile, currentBranch: () => 'feature/x', hasMark: () => true }); } catch (e) { return { decision: 'throw', reason: e.message }; }
+  const bashCall = (command, cwd, mode, globalFile = G, tool = 'Bash', extra = {}) => {
+    try { return bash.decide({ tool_name: tool, tool_input: { command }, cwd, permission_mode: mode ?? 'default', session_id: 'sid-gl' }, { globalFile, currentBranch: () => 'feature/x', hasMark: () => true, ...extra }); } catch (e) { return { decision: 'throw', reason: e.message }; }
   };
   const ENV_D = { scopes: { [D]: { allowEnvFiles: true } } };
   const CONF_D = { scopes: { [D]: { mode: 'confined' } } };
@@ -186,6 +186,47 @@ export default async function run({ ok, ctx }) {
     // ── AC1.4 Bash: global hỏng → cat be/.env cwd <D> hỏi
     setG('{ hỏng');
     ok(dec(bashCall('cat be/.env', D)) === 'ask', 'AC1.4: global hỏng → Bash cat be/.env cwd <D> ask');
+
+    // ── R35: guard-bash tra allowEnvFiles theo thư mục của từng file .env trong lệnh (phiên thường)
+    {
+      const OTHER = path.join(D, 'other');
+      makeRepo(OTHER);
+      const SUBS = ['s1', 's2', 's3', 's4', 's5'].map((n) => path.join(D, n));
+      for (const d of SUBS) makeRepo(d);
+      const projBE = path.join(BE, '.claude', 'aip-gate.json');
+      const rows = [
+        ['AC3.1', ENV_D, null, 'cat be/.env', D, 'Bash', null],
+        ['AC3.1', ENV_D, null, 'Get-Content be\\.env', D, 'PowerShell', null],
+        ['AC3.2', ENV_D, null, 'cat .env', X, 'Bash', 'ask'],
+        ['AC3.2', { scopes: { [D]: { allowEnvFiles: true }, [X]: { allowEnvFiles: true } } }, null, 'cat .env', X, 'Bash', null],
+        ['AC3.3', null, { allowEnvFiles: true }, 'cat be/.env', D, 'Bash', null],
+        ['AC3.3', null, { allowEnvFiles: true }, 'cat other/.env', D, 'Bash', 'ask'],
+        ['AC3.3', null, { allowEnvFiles: true }, 'cat be/.env other/.env', D, 'Bash', 'ask'],
+        ['AC3.3', ENV_D, { allowEnvFiles: false }, 'cat be/.env', D, 'Bash', 'ask'],
+        ['AC3.4', ENV_D, null, 'cat be/id_rsa', D, 'Bash', 'ask'],
+        ['AC3.4', ENV_D, null, 'cat be/credentials.json', D, 'Bash', 'ask'],
+        ['AC3.10', ENV_D, null, 'cat be/.env $X/.env', D, 'Bash', 'ask'],
+        ['AC3.10', ENV_D, null, `cat ${['s1', 's2', 's3', 's4', 's5'].map((n) => `${n}/.env`).join(' ')}`, D, 'Bash', 'ask'],
+        ['AC3.10', ENV_D, null, 'cat be/.env', D, 'Bash', null],
+        ['AC3.11', ENV_D, null, 'cat */.env', D, 'Bash', null],
+        ['AC3.11', ENV_D, null, 'grep -r KEY --include=*.env .', D, 'Bash', null],
+      ];
+      for (const [ac, gcfg, proj, command, cwd, tool, want] of rows) {
+        setG(gcfg);
+        if (proj) writeJson(projBE, proj); else fs.rmSync(path.join(BE, '.claude'), { recursive: true, force: true });
+        const r = bashCall(command, cwd, 'default', G, tool);
+        ok(dec(r) === want, `${ac}: ${tool} \`${command}\` cwd ${path.basename(cwd)} → ${want} (được ${JSON.stringify(r)?.slice(0, 200)})`);
+      }
+      fs.rmSync(path.join(BE, '.claude'), { recursive: true, force: true });
+      // UNC: hỏi bằng so chuỗi, không chạm hệ thống file hay git (đếm lời gọi qua seam allowEnv và reader)
+      setG(ENV_D);
+      for (const [command, tool] of [['cat //host/share/.env', 'Bash'], ['Get-Content \\\\host\\share\\.env', 'PowerShell'], ['Get-Content FileSystem::\\\\host\\share\\.env', 'PowerShell']]) {
+        let calls = 0;
+        const count = (fn) => (...a) => { calls++; return fn(...a); };
+        const r = bashCall(command, D, 'default', G, tool, { allowEnv: count(() => true), reader: count(() => null) });
+        ok(dec(r) === 'ask' && calls === 0, `AC3.10: ${tool} \`${command}\` → ask, 0 lời gọi allowEnv/reader (được ${dec(r)}, ${calls} lời gọi)`);
+      }
+    }
 
     // ── Hồi quy F1 (Task 2): file project hỏng dưới scope không được để scope nới quyền (ràng buộc "lỗi khi đọc tầng → hỏi nhiều hơn")
     {
