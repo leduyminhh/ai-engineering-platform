@@ -114,10 +114,11 @@ không hỏi git về file này: `~/.claude` có thể là repo dotfiles riêng.
 Vì sao tin scope: người sở hữu tài khoản tự khai trong file global. Repo clone vào dưới một scope nhận quyền của scope đó
 (xem Giới hạn của file global).
 
-Khi file project nằm trong repo mà file hỏng hoặc không xác định được trạng thái git, hook còn bỏ các khoá `untracked`
-của file global và scope, nên file project hỏng không bao giờ để scope nới quyền (ca file hỏng có test trong
-`test/contract/99-gate-layered-hooks.contract.mjs`; ca không xác định git đọc từ code). `aip permissions` và `aip mode`
-gặp file project hỏng thì dừng với exit 1.
+Khi file project trong repo bị hỏng (JSON sai hoặc không phải đối tượng, ở worktree hay repo chính), hoặc git lỗi khi
+tìm gốc repo, hook còn bỏ các khoá `untracked` của file global và scope, nên file project hỏng không bao giờ để scope
+nới quyền (ca file hỏng có test trong `test/contract/99-gate-layered-hooks.contract.mjs`; ca git lỗi đọc từ code). Khi
+file hợp lệ nhưng `git ls-files` không cho biết file có bị theo dõi hay không, chỉ khoá `untracked` của file project bị
+bỏ; khoá của global và scope vẫn giữ. `aip permissions` và `aip mode` gặp file project hỏng thì dừng với exit 1.
 
 ### allowEnvFiles theo từng file mà lệnh nhắc tới
 
@@ -148,6 +149,8 @@ chối). Ở `open`, bước kiểm file môi trường không chạy.
   tường minh.
 - Junction hay tên 8.3 (`CLAUDE~1`) trỏ tới `.claude` qua được kiểm tra file cấu hình ở cả ba chế độ, như mục Giới hạn ở
   cuối tài liệu này đã ghi.
+- `guard-bash` không cache kết quả tra `allowEnvFiles` theo gốc repo trong một lần gọi. Chi phí chỉ bị chặn bởi trần 4
+  thư mục: lệnh nhắc file env trong hơn 4 thư mục thì hỏi.
 - `aip status` không đọc file global hay scope; nó chỉ đọc file project.
 - `aip mode status` in dòng `git:` nói khoá `mode` bị bỏ qua khi thư mục hiện tại nằm ngoài repo git, dù mode đến từ scope.
   Mode của scope vẫn có hiệu lực; dòng đó gây hiểu nhầm (đọc từ `cli/lib/mode.mjs`, chưa chạy).

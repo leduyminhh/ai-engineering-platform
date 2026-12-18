@@ -118,10 +118,12 @@ that writer. Git is not consulted for it: `~/.claude` can be a dotfiles repo of 
 Why a scope is trusted: it is written by the account owner in the global file. A repo cloned under a scope inherits the
 scope's rights (see Limits of the global file).
 
-When the project file is inside a repo but is broken or its git state is unknown, the hooks also drop the `untracked`
-keys of the global file and the scopes, so a broken project file never lets a scope loosen permissions (the broken-file
-case is covered by `test/contract/99-gate-layered-hooks.contract.mjs`; the git-unknown case is read from code). `aip
-permissions` and `aip mode` stop with exit 1 on a broken project file instead.
+When the project file inside a repo is broken (invalid JSON or not an object, in the worktree or in the main repo), or
+git fails while locating the repo root, the hooks also drop the `untracked` keys of the global file and the scopes, so a
+broken project file never lets a scope loosen permissions (the broken-file case is covered by
+`test/contract/99-gate-layered-hooks.contract.mjs`; the git-failure case is read from code). When the file is valid but
+`git ls-files` cannot tell whether it is tracked, only the project file's `untracked` keys are dropped; the global and
+scope keys stay. `aip permissions` and `aip mode` stop with exit 1 on a broken project file instead.
 
 ### allowEnvFiles for each file a command names
 
@@ -152,6 +154,8 @@ denied). In `open` the env-file check does not run.
   paths that name it explicitly.
 - A junction or an 8.3 short name (`CLAUDE~1`) that points to `.claude` gets past the config-file check in all three
   modes, as in the Limits section at the end of this page.
+- `guard-bash` does not cache the `allowEnvFiles` lookup per repo root within one call. The cost is bounded only by the
+  cap of 4 directories: a command that names env files in more than 4 directories asks.
 - `aip status` does not read the global file or scopes. It reads the project file only.
 - `aip mode status` prints a `git:` line that says the `mode` key is ignored when the cwd is outside a git repo, even when
   the mode comes from a scope. The scope's mode is in effect; the line is misleading (read from `cli/lib/mode.mjs`, not run).
