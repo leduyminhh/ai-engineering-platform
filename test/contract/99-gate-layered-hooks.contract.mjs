@@ -1,0 +1,108 @@
+// Hook đọc aip-gate theo tầng: file global, scopes, file project (request 2026-12-18-aip-gate-layered).
+// Mọi ca truyền seam globalFile tới thư mục tạm, không đọc home thật.
+export default async function run({ ok, ctx }) {
+  const { fs, path, os, execFileSync, pathToFileURL, CORE_DIR } = ctx;
+  const hook = (name) => import(pathToFileURL(path.join(CORE_DIR, 'hooks', 'scripts', name)).href);
+  const files = await hook('guard-files.mjs');
+  const { showArg } = await hook('gate-config.mjs');
+
+  const git = (cwd, ...args) => execFileSync('git', ['-c', 'commit.gpgsign=false', ...args], { cwd, stdio: ['ignore', 'pipe', 'pipe'] });
+  const makeRepo = (dir) => {
+    fs.mkdirSync(dir, { recursive: true });
+    git(dir, 'init', '-q');
+    git(dir, 'config', 'user.name', 'aip-test');
+    git(dir, 'config', 'user.email', 'aip-test@example.com');
+    fs.writeFileSync(path.join(dir, 'README.md'), 'x\n');
+    git(dir, 'add', 'README.md');
+    git(dir, 'commit', '-q', '-m', 'init');
+  };
+  const writeJson = (file, obj) => {
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, typeof obj === 'string' ? obj : JSON.stringify(obj));
+  };
+
+  const tmp = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'aip-')));
+  const G = path.join(tmp, 'home', '.claude', 'aip-gate.json');
+  const D = path.join(tmp, 'DAPS');
+  const BE = path.join(D, 'be');
+  const X = path.join(tmp, 'other');
+  const P = path.join(tmp, 'proj');
+  fs.mkdirSync(X, { recursive: true });
+  makeRepo(BE);
+  makeRepo(P);
+  const setG = (obj) => (obj === null ? fs.rmSync(G, { force: true }) : writeJson(G, obj));
+  const BYPASS = 'bypassPermissions';
+  const fileCall = (tool, ti, cwd, mode, globalFile = G) => {
+    try { return files.decide({ tool_name: tool, tool_input: ti, cwd, permission_mode: mode ?? 'default' }, { globalFile }); } catch (e) { return { decision: 'throw', reason: e.message }; }
+  };
+  const dec = (r) => r?.decision ?? null;
+  const ENV_D = { scopes: { [D]: { allowEnvFiles: true } } };
+  const CONF_D = { scopes: { [D]: { mode: 'confined' } } };
+
+  try {
+    // ── AC1.2: mode ở cấp cao nhất global bị bỏ; mode trong scope nhận (phiên bypass)
+    setG({ mode: 'open' });
+    ok(dec(fileCall('Read', { file_path: path.join(X, '.env') }, X, BYPASS)) === 'deny', 'AC1.2: global mode open bị bỏ → guarded, Read <X>/.env deny');
+    setG(CONF_D);
+    ok(dec(fileCall('Write', { file_path: path.join(X, 'y') }, D, BYPASS)) === 'deny', 'AC1.2: scope <D> mode confined → confined ở <D> (Write <X>/y deny)');
+
+    // ── AC1.4: global hỏng → không scope nào có hiệu lực
+    setG('{ hỏng');
+    ok(dec(fileCall('Read', { file_path: path.join(BE, '.env') }, D)) === 'deny', 'AC1.4: global hỏng → Read <D>/be/.env deny');
+
+    // ── AC3.1, AC3.11 (Grep): scope <D> bật allowEnvFiles, phiên thường
+    setG(ENV_D);
+    ok(dec(fileCall('Read', { file_path: path.join(BE, '.env') }, D)) === null, 'AC3.1: Read <D>/be/.env → null');
+    ok(dec(fileCall('Grep', { pattern: 'KEY', glob: '.env*', path: D }, D)) === null, 'AC3.1/AC3.11: Grep glob .env* path <D> → null');
+
+    // ── AC3.2: thư mục không khai vẫn chặn; khai thêm scope thì mở
+    ok(dec(fileCall('Read', { file_path: path.join(X, '.env') }, X)) === 'deny', 'AC3.2: Read <X>/.env → deny');
+    setG({ scopes: { [D]: { allowEnvFiles: true }, [X]: { allowEnvFiles: true } } });
+    ok(dec(fileCall('Read', { file_path: path.join(X, '.env') }, X)) === null, 'AC3.2: thêm scope <X> → Read <X>/.env null');
+
+    // ── AC3.4: allowEnvFiles chỉ miễn file env
+    setG(ENV_D);
+    ok(dec(fileCall('Read', { file_path: path.join(BE, 'id_rsa') }, D)) === 'deny', 'AC3.4: Read <D>/be/id_rsa → deny');
+
+    // ── AC3.5: rào confined theo scope ngoài git (file tools)
+    setG(CONF_D);
+    ok(dec(fileCall('Write', { file_path: path.join(D, 'y') }, D, BYPASS)) === null, 'AC3.5: Write <D>/y, cwd <D>, bypass → null');
+    ok(dec(fileCall('Write', { file_path: path.join(X, 'y') }, D, BYPASS)) === 'deny', 'AC3.5: Write <X>/y, cwd <D>, bypass → deny');
+    ok(dec(fileCall('Write', { file_path: path.join(X, 'y') }, D)) !== 'deny', 'AC3.5: phiên thường không bị rào confined');
+
+    // ── AC3.6: global không có mode không làm thư mục khác thành "có cấu hình mode" (K14)
+    {
+      writeJson(path.join(P, '.claude', 'aip-gate.json'), { mode: 'confined' });
+      const plugin = path.join(os.homedir(), '.claude', 'plugins', 'aip-x', 'SKILL.md');
+      const pair = (g) => [
+        dec(fileCall('Read', { file_path: plugin }, P, BYPASS, g)),
+        dec(fileCall('Write', { file_path: path.join(X, 'y') }, P, BYPASS, g)),
+      ];
+      setG({ allowEnvFiles: true });
+      const withG = pair(G);
+      const without = pair(path.join(tmp, 'khong-co.json'));
+      ok(JSON.stringify(withG) === JSON.stringify(without) && withG[1] === 'deny', `AC3.6: có/không global cho cùng kết quả (${withG} / ${without})`);
+      fs.rmSync(path.join(P, '.claude'), { recursive: true, force: true });
+    }
+
+    // ── AC3.7: Write/Edit vào file global, ba mode; reason nêu đường dẫn và "file global"
+    {
+      const shown = showArg(G.replace(/\\/g, '/'));
+      const modes = [
+        ['guarded', { [D]: {} }, D, 'default', 'ask'],
+        ['confined', { [D]: { mode: 'confined' } }, D, BYPASS, 'deny'],
+        ['open', { [D]: { mode: 'open' } }, D, BYPASS, 'deny'],
+      ];
+      for (const [name, scopes, cwd, perm, want] of modes) {
+        for (const tool of ['Write', 'Edit']) {
+          setG({ scopes });
+          const r = fileCall(tool, tool === 'Write' ? { file_path: G, content: '{}' } : { file_path: G, old_string: '{', new_string: '{' }, cwd, perm);
+          const reason = String(r?.reason ?? '').replace(/\\/g, '/');
+          ok(dec(r) === want && reason.includes(shown) && reason.includes('file global'), `AC3.7: ${tool} file global ở ${name} → ${want}, reason nêu đường dẫn + "file global": ${JSON.stringify(r)}`);
+        }
+      }
+    }
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+}
