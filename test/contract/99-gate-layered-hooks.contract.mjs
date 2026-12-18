@@ -103,6 +103,55 @@ export default async function run({ ok, ctx }) {
       }
     }
 
+    // ── AC3.8: khoá từ global/scope tới gate-stop, guard-mcp, guard-agent (một test tham số; mỗi ca có đối chứng không có global)
+    {
+      const stop = await hook('gate-stop.mjs');
+      const mcp = await hook('guard-mcp.mjs');
+      const agent = await hook('guard-agent.mjs');
+      const transcript = JSON.stringify({ type: 'assistant', message: { content: [{ type: 'tool_use', name: 'Edit', input: { file_path: path.join(BE, 'src', 'a.js') } }] } });
+      const agentDeps = (g) => ({ globalFile: g, tmpdir: () => tmp, marker: { has: () => false, set: () => {} } });
+      const cases = [
+        ['gate-stop, scope stopGate false ở <D>/be', { scopes: { [D]: { stopGate: false } } }, null, 'block',
+          (g) => stop.decide({ hook_event_name: 'Stop', stop_hook_active: false, cwd: BE, transcript_path: 'tr.jsonl' }, { globalFile: g, readFile: () => transcript, env: {} })],
+        ['guard-mcp, global mcpDeny srv ở <X>', { mcpDeny: ['srv'] }, 'deny', null,
+          (g) => mcp.decide({ tool_name: 'mcp__srv__x', tool_input: {}, cwd: X, permission_mode: 'default' }, { globalFile: g })],
+        ['guard-agent, global agentModelGuard off ở <X>', { agentModelGuard: 'off' }, null, 'deny',
+          (g) => agent.decide({ tool_name: 'Agent', tool_input: { subagent_type: 'general-purpose', prompt: 'x' }, cwd: X, session_id: 'sid-gl' }, agentDeps(g))],
+      ];
+      for (const [name, gcfg, want, control, run] of cases) {
+        setG(gcfg);
+        const got = dec(run(G));
+        const base = dec(run(path.join(tmp, 'khong-co.json')));
+        ok(got === want && base === control, `AC3.8: ${name} → ${want} (đối chứng không global: ${control}); được ${got} / ${base}`);
+      }
+      // ── AC1.4 phần MCP: global hỏng → hỏi như khi file project hỏng
+      setG('{ hỏng');
+      const r = mcp.decide({ tool_name: 'mcp__srv__x', tool_input: {}, cwd: X, permission_mode: 'default' }, { globalFile: G });
+      ok(dec(r) === 'ask' && String(r.reason).includes(showArg(G)), `AC1.4: global hỏng → guard-mcp ask nêu file global: ${JSON.stringify(r)}`);
+    }
+
+    // ── AC3.9: session-start nêu nguồn của mode
+    {
+      const ss = await hook('session-start.mjs');
+      const line = (cwd, g = G) => String(ss.decide({ source: 'startup', cwd, session_id: 'sid-ss' }, { globalFile: g })?.additionalContext ?? '').split('\n')[0];
+      setG(CONF_D);
+      const a = line(D);
+      ok(a.startsWith(`aip: mode hiệu lực = confined (nguồn scope ${showArg(D)})`), `AC3.9: mode từ scope <D> → nguồn scope <D>: ${a.slice(0, 160)}`);
+      setG({ scopes: { [D]: { mode: 'confined' }, [BE]: { mode: 'open' } } });
+      const b = line(BE);
+      ok(b.startsWith(`aip: mode hiệu lực = open (nguồn scope ${showArg(BE)})`), `AC3.9: hai scope khai mode → nguồn tầng gần nhất <D>/be: ${b.slice(0, 160)}`);
+      setG(null);
+      writeJson(path.join(P, '.claude', 'aip-gate.json'), { mode: 'confined' });
+      const c = line(P);
+      ok(c.startsWith('aip: mode hiệu lực = confined (nguồn ') && c.includes('aip-gate.json') && !c.includes('nguồn scope'), `AC3.9: mode từ file project → nguồn là đường dẫn file: ${c.slice(0, 160)}`);
+      fs.rmSync(path.join(P, '.claude'), { recursive: true, force: true });
+    }
+
+    // ── Điểm vào thật truyền globalGateFile(): thư viện không tự đọc file global (Global Constraints)
+    for (const f of ['guard-files.mjs', 'guard-mcp.mjs', 'guard-agent.mjs', 'gate-stop.mjs', 'session-start.mjs', 'handoff-auto.mjs']) {
+      const src = fs.readFileSync(path.join(CORE_DIR, 'hooks', 'scripts', f), 'utf8');
+      ok(src.includes('globalGateFile('), `AC1.1: ${f} gọi globalGateFile() ở điểm vào`);
+    }
     // ── Hồi quy F1 (Task 2): file project hỏng dưới scope không được để scope nới quyền (ràng buộc "lỗi khi đọc tầng → hỏi nhiều hơn")
     {
       setG({ scopes: { [D]: { mode: 'confined', allowEnvFiles: true } } });
