@@ -10,14 +10,15 @@ import { envFilesAllowed, readGate, fullEffective, openEffective, modeName, full
 
 const PROTECTED = new Set(['main', 'master', 'dev', 'develop']);
 // Biên gồm cả > : ` @ { , (vd x>.env, HEAD:.env, @.env, {a,.env}) vì tên file dính các ký tự này vẫn được lệnh đọc/ghi.
-const SECRET = /(^|[\s'"=/\\<>(:`@{,])(\.env(rc)?(\.(?!(example|sample|template)\b)[\w.-]+)?|(?!process\.env(?![\w.-]))[\w.-]+\.env|[\w.-]+\.(pem|jks|keystore|p12|pfx|key|ppk|p8)|id_(rsa|dsa|ecdsa|ed25519)(_sk)?(\.(?!pub\b)[\w.-]+)?|credentials(\.(json|ya?ml))?)(?=$|[\s'";&|)<>`,}:])/i;
+// `\.*` trước biên: Win32 bỏ dấu chấm cuối nên `.env.`, `id_rsa.` vẫn là file thật.
+const SECRET = /(^|[\s'"=/\\<>(:`@{,])(\.env(rc)?(\.(?!(example|sample|template)\b)[\w.-]+)?|(?!process\.env(?![\w.-]))[\w.-]+\.env|[\w.-]+\.(pem|jks|keystore|p12|pfx|key|ppk|p8)|id_(rsa|dsa|ecdsa|ed25519)(_sk)?(\.(?!pub\b)[\w.-]+)?|credentials(\.(json|ya?ml))?)\.*(?=$|[\s'";&|)<>`,}:])/i;
 // R35: đường dẫn UNC (`//`, `\\`, `\\?\`, `FileSystem::\\`) không được chạm hệ thống file; trần số thư mục tra allowEnvFiles.
 const UNC_TOKEN = /^(?:(?:[\w.]+\\)?FileSystem::)?(?:\/\/|\\\\)/i;
 // Chỉ bỏ tiền tố rõ là cờ/chuyển hướng/gán (`<`, `@`, `(`, `--opt=`, `-Param:`, `VAR=`) và provider PowerShell; phần còn lại giữ nguyên (đường dẫn có dấu cách, @, ngoặc).
 const stripEnvPrefix = (tok) => tok.replace(/^[<@(]+/, '').replace(/^(?:-{1,2}[\w-]+[:=]|\w+=)/, '').replace(/^(?:[\w.]+\\)?FileSystem::(?!\/\/|\\\\)/i, '');
 const MAX_ENV_DIRS = 4;
 // SECRET bỏ nhánh .env: project bật "allowEnvFiles" thì chỉ khoá/credentials còn bị hỏi.
-const KEY_SECRET = /(^|[\s'"=/\\<>(:`@{,])([\w.-]+\.(pem|jks|keystore|p12|pfx|key|ppk|p8)|id_(rsa|dsa|ecdsa|ed25519)(_sk)?(\.(?!pub\b)[\w.-]+)?|credentials(\.(json|ya?ml))?)(?=$|[\s'";&|)<>`,}:])/i;
+const KEY_SECRET = /(^|[\s'"=/\\<>(:`@{,])([\w.-]+\.(pem|jks|keystore|p12|pfx|key|ppk|p8)|id_(rsa|dsa|ecdsa|ed25519)(_sk)?(\.(?!pub\b)[\w.-]+)?|credentials(\.(json|ya?ml))?)\.*(?=$|[\s'";&|)<>`,}:])/i;
 const GIT_OPTS_WITH_VALUE = new Set(['-C', '-c', '--git-dir', '--work-tree', '--namespace', '--config-env']);
 const PUSH_OPTS_WITH_VALUE = new Set(['-o', '--push-option', '--repo', '--receive-pack', '--exec']);
 
@@ -1011,11 +1012,12 @@ function matchesAsk(orig) {
 
 // File cấu hình của chính các hook (xem guard-files): lệnh nhắc tên file kèm lệnh ghi thì hỏi.
 // shortcut: heuristic đọc token, `node -e`/script con ghi file vẫn lọt; nâng lên khi cần chặn thật thì dùng quyền hệ thống file.
-const GUARD_CONFIG = /(?:\.claude[\\/]settings(?:\.[\w-]+)?|(?:^|[^\w.-])aip-gate)\.json(?![\w.-])/i;
+// Win32 bỏ dấu chấm cuối mỗi thành phần đường dẫn nên `aip-gate.json.` là chính file cấu hình; `.json.bak`, `.jsonx` thì không.
+const GUARD_CONFIG = /(?:\.claude[. ]*[\\/]settings(?:\.[\w-]+)?|(?:^|[^\w.-])aip-gate)\.json(?![\w-])(?!\.+[\w-])/i;
 const IN_PLACE_FLAG = /^(?:-[a-z]*i|--in-place)/i;
 // cp/mv vào thư mục .claude: tên file cấu hình nằm ở nguồn, không ở đích, nên phải ghép theo token.
-const CLAUDE_DIR = /(?:^|[\\/])\.claude[\\/]*$/i;
-const CONFIG_FILE_NAME = /^(?:settings(?:\.[\w-]+)?|aip-gate)\.json$/i;
+const CLAUDE_DIR = /(?:^|[\\/])\.claude[. ]*[\\/]*$/i;
+const CONFIG_FILE_NAME = /^(?:settings(?:\.[\w-]+)?|aip-gate)\.json[. ]*$/i;
 const COPY_MOVE = new Set(['cp', 'copy', 'copy-item', 'cpi', 'mv', 'move', 'move-item', 'mi']);
 // PowerShell gắn giá trị vào tham số (`-Path:x`) và nhận danh sách phân cách bằng dấu phẩy (`a,b`): tách trước khi lấy tên file.
 const hasConfigName = (a) => a.replace(/^-\w+:/, '').split(',').some((x) => CONFIG_FILE_NAME.test(x.split(/[\\/]/).pop()));
@@ -1167,7 +1169,8 @@ function mentionsGlobal(cmd, cwd, msys, globalFile) {
   const want = path.resolve(globalFile).replace(/\\/g, '/');
   const same = (p) => (process.platform === 'win32' ? p.toLowerCase() === want.toLowerCase() : p === want);
   return cmd.split(/[\s'"<>|;&()]+/).some((t) => {
-    if (!/aip-gate\.json$/i.test(t)) return false;
+    if (!/aip-gate\.json\.*$/i.test(t)) return false;
+    t = t.replace(/\.+$/, '');
     if (/^(~|\$\{?HOME\b|\$env:USERPROFILE\b)[\\/]\.claude[\\/]aip-gate\.json$/i.test(t)) return true;
     try { return same(path.resolve(cwd, msys ? normalizeMsysPath(t) : t).replace(/\\/g, '/')); } catch { return false; }
   });
@@ -2007,7 +2010,9 @@ export function decide(input, { currentBranch = defaultBranch, globalFile, allow
         for (const tok of t) {
           if (!SECRET.test(' ' + tok)) continue;
           const p = stripEnvPrefix(tok);
-          if (unres || /[$~`%]/.test(p)) return false;
+          if (unres || /[$~`%<>=]/.test(p)) return false;
+          // Token có khoảng trắng mà không phải đường dẫn tuyệt đối là cả câu lệnh (`sh -c "cat x/.env"`): không tách được thư mục nên không cho.
+          if (/\s/.test(p) && !/^(?:[a-z]:)?[\\/]/i.test(p)) return false;
           if (/[*?[]/.test(p)) { dirs.add(path.resolve(cwd)); continue; }
           if (UNC_TOKEN.test(p)) return false;
           dirs.add(path.dirname(path.resolve(dir, msys ? normalizeMsysPath(p) : p)));

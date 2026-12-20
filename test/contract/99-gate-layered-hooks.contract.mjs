@@ -281,6 +281,12 @@ export default async function run({ ok, ctx }) {
         ['PowerShell', `Get-Content -Path:"${path.join(spaced, '.env')}"`],
         ['PowerShell', 'Get-Content Microsoft.PowerShell.Core\\FileSystem::\\\\host\\share\\.env'],
         ['PowerShell', 'Get-Content -Path:\\\\host\\share\\.env'],
+        // Hồi quy: token có khoảng trắng, `<` giữa token hay nhiều `=` không được lột thành đường dẫn trong scope.
+        ['Bash', 'sh -c "cat ../other/.env"'],
+        ['Bash', 'bash -c "cat be/.env ../other/.env"'],
+        ['Bash', 'cat x<../other/.env'],
+        ['Bash', 'cat --opt=a=../other/.env'],
+        ['Bash', 'cat X=Y=../other/.env'],
       ];
       for (const [tool, command] of rows) {
         let calls = 0;
@@ -289,6 +295,26 @@ export default async function run({ ok, ctx }) {
         const r = bashCall(command, D, 'default', G, tool, unc ? { allowEnv: count(() => true), reader: count(() => null) } : {});
         ok(dec(r) === 'ask' && (!unc || calls === 0), `R35/AC3.10: ${tool} \`${command}\` → ask (được ${dec(r)}, ${calls} lời gọi allowEnv/reader)`);
       }
+    }
+
+    // ── Win32 bỏ dấu chấm/cách cuối mỗi thành phần đường dẫn: `aip-gate.json.` ghi đè `aip-gate.json`; cùng họ với .env/khoá
+    {
+      const cfgRows = ['.claude/aip-gate.json.', '".claude/aip-gate.json "', '.claude/aip-gate.json...', '.claude/settings.json.', '.claude/settings.local.json.', `${fwd(G)}.`, `${fwd(G)}...`];
+      const cfgSafe = ['.claude/aip-gate.json.bak', '.claude/aip-gate.jsonx'];
+      const modes = [['guarded', 'default', 'ask'], ['confined', BYPASS, 'deny'], ['open', BYPASS, 'deny']];
+      for (const [mode, perm, want] of modes) {
+        setG({ scopes: { [D]: { mode } } });
+        for (const f of cfgRows) {
+          const r = bashCall(`echo {} > ${f}`, D, perm);
+          ok(dec(r) === want, `Win32: ${mode} \`echo {} > ${f}\` → ${want} (được ${dec(r)})`);
+        }
+        for (const f of cfgSafe) ok(dec(bashCall(`echo {} > ${f}`, D, perm)) === null, `Win32: ${mode} \`echo {} > ${f}\` → null`);
+      }
+      setG(null);
+      for (const c of ['cat .env.', 'cat ".env "', 'cat id_rsa.', 'cat id_rsa...', 'cat a.pem.']) {
+        ok(dec(bashCall(c, D)) === 'ask', `Win32: \`${c}\` → ask (được ${dec(bashCall(c, D))})`);
+      }
+      for (const c of ['cat .env.example', 'cat id_rsa.pub']) ok(dec(bashCall(c, D)) === null, `Win32: \`${c}\` → null`);
     }
 
     // ── Hồi quy F1 (Task 2): file project hỏng dưới scope không được để scope nới quyền (ràng buộc "lỗi khi đọc tầng → hỏi nhiều hơn")
