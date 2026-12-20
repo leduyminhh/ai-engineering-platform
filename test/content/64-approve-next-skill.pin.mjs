@@ -1,5 +1,5 @@
 // Pin request 2026-12-09-approve-then-next-skill + 2026-12-18-execute-in-cli: hàng G1 và G2 của ask-user.md nối skill kế
-// bằng lựa chọn bấm được, gồm lựa chọn mở Claude CLI bên cạnh. Pin nhãn lựa chọn (token bấm được) theo đúng ngữ cảnh, thứ tự,
+// bằng lựa chọn bấm được, gồm lựa chọn mở Claude bên cạnh. Pin nhãn lựa chọn (token bấm được) theo đúng ngữ cảnh, thứ tự,
 // số ô, id skill có thật, lệnh mẫu và dòng trỏ của hai SKILL.md; không pin câu văn quanh chúng.
 
 export default async function run({ ok, ctx }) {
@@ -24,7 +24,7 @@ export default async function run({ ok, ctx }) {
     return opts.includes(' / ') ? [{ ctx: clause.slice(0, Math.max(at, 0)).toLowerCase(), opts: opts.split(' / ').map((o) => o.trim()) }] : [];
   });
   // Đổi chỗ nhãn ngữ cảnh (cỡ nhỏ ↔ cỡ dự án, độc lập ↔ workflow) làm agent hiện sai thẻ, nên danh sách phải khớp cả ngữ cảnh.
-  const CLI = 'Duyệt, mở Claude CLI bên cạnh';
+  const CLI = 'Duyệt, mở Claude bên cạnh';
   const SOLO = 'chạy độc lập';
   const FLOW = 'workflow điều phối';
   const has = (cell, words, want) => {
@@ -56,16 +56,18 @@ export default async function run({ ok, ctx }) {
     ok(exists('core', 'skills', id) || skillDirs.some((d) => exists(d, id)), `12-09 AC3.1: id \`${id}\` ở hàng G1/G2 là thư mục skill có thật`);
   }
 
-  // Luật mở CLI nằm một chỗ; hàng G1/G2 chỉ trỏ tới mục, không chép lệnh hay tham số.
-  const SECTION = '## Mở Claude CLI bên cạnh';
+  // Luật mở Claude nằm một chỗ; hàng G1/G2 chỉ trỏ tới mục, không chép lệnh hay tham số.
+  const SECTION = '## Mở Claude bên cạnh';
   const section = askUser.split(/\n(?=## )/).find((s) => s.startsWith(SECTION)) ?? '';
   ok(section !== '', `12-18 AC2.4: ask-user.md có mục "${SECTION}"`);
-  ok([choiceG1, choiceG2].every((c) => c.includes('Mở Claude CLI bên cạnh') && !/claude "|run_in_terminal|aip <slug>/.test(c)),
-    '12-18 AC2.4: hàng G1 và G2 trỏ tới mục Mở Claude CLI bên cạnh, không chép lệnh hay tham số');
+  ok([choiceG1, choiceG2].every((c) => c.includes('Mở Claude bên cạnh') && !/claude "|run_in_terminal|aip <slug>/.test(c)),
+    '12-18 AC2.4: hàng G1 và G2 trỏ tới mục Mở Claude bên cạnh, không chép lệnh hay tham số');
+  // Chữ CLI trong nhãn hay câu văn khiến agent gõ `claude cli ...`; lệnh chỉ là `claude`.
+  ok(![choiceG1, choiceG2, section].some((t) => /\bCLI\b|claude cli/i.test(t)), 'fix 12-20: hàng G1/G2 và mục Mở Claude bên cạnh không còn chữ CLI');
 
   // run_in_terminal từ chối ký tự ngoài ASCII; ", $ và backtick mở rộng trong chuỗi nháy kép của shell; --model và -p trái quyết định đã chốt.
   const commands = [...section.matchAll(/```\w*\n([\s\S]*?)```/g)].flatMap((m) => m[1].split('\n')).filter((l) => l.startsWith('claude '));
-  ok(commands.length > 0, '12-18 AC4.2: mục Mở Claude CLI bên cạnh có dòng lệnh mẫu bắt đầu bằng claude');
+  ok(commands.length > 0, '12-18 AC4.2: mục Mở Claude bên cạnh có dòng lệnh mẫu bắt đầu bằng claude');
   for (const line of commands) {
     ok(/^claude "[A-Za-z0-9 ._:<>/-]+"$/.test(line) && !line.includes('--model') && !/(^|\s)(-p|--print)(\s|$)/.test(line),
       `12-18 AC4.2, Q13: lệnh mẫu là claude "<ASCII không ký tự shell>", không --model, không -p/--print: ${line}`);
