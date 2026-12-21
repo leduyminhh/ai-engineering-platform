@@ -1,6 +1,6 @@
 # Thiết kế: Cấu hình aip-gate theo tầng (global, scope thư mục, project)
 - Ngày: 2026-12-18
-- Trạng thái: approved — người dùng duyệt G1 ngày 2026-12-18, gồm cả 5 quyết định của agent sau review bảo mật
+- Trạng thái: merged 67f0561a
 - Requirement: [requirement.md](requirement.md)
 
 ## Vấn đề và lý do
