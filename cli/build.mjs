@@ -21,6 +21,7 @@ import { loadPlugins, loadMarketplace, loadCore, loadWorkflows, loadPublished, R
 import { workflowGraphErrors } from './lib/workflows.mjs';
 import { writeFiles, ensureDir, rmrf } from './lib/write.mjs';
 import { writeWizardReport } from './lib/report.mjs';
+import { overlappingMarketplaces } from './lib/claude-marketplaces.mjs';
 
 const ADAPTERS_DIR = path.join(REPO_ROOT, 'adapters');
 const DEFAULT_OUT = path.join(REPO_ROOT, 'build');
@@ -105,10 +106,23 @@ async function main() {
     process.exit(1);
   }
 
+  const outDirOf = (adapter) => (args.out
+    ? (targets.length > 1 ? path.join(args.out, adapter.name) : args.out)
+    : path.join(DEFAULT_OUT, adapter.name));
+  // Kiểm mọi output trước khi xoá cái nào: rmrf giữa chừng đã đủ làm hook của phiên khác lỗi.
+  if (process.env.AIP_ALLOW_INSTALLED_BUILD !== '1') {
+    const hits = targets.flatMap((a) => overlappingMarketplaces(outDirOf(a)).map((m) => ({ ...m, outDir: outDirOf(a) })));
+    if (hits.length) {
+      for (const h of hits) console.error(`[lỗi] Không build: ${h.outDir} đang là nguồn plugin của marketplace Claude "${h.name}" (${h.path}); xoá nó làm hỏng hook và skill của mọi phiên Claude trên máy.`);
+      console.error('  - Build và test trong worktree (skill core:git-worktree), hoặc\n' +
+        '  - chuyển bản cài sang bản sao cố định: aip update -g (marketplace trỏ vào ~/.ai-engineering/marketplace/claude).\n' +
+        '  Biết mình đang làm gì thì đặt AIP_ALLOW_INSTALLED_BUILD=1.');
+      process.exit(1);
+    }
+  }
+
   for (const adapter of targets) {
-    const outDir = args.out
-      ? (targets.length > 1 ? path.join(args.out, adapter.name) : args.out)
-      : path.join(DEFAULT_OUT, adapter.name);
+    const outDir = outDirOf(adapter);
     rmrf(outDir);
     ensureDir(outDir);
     const files = await adapter.build(plugins, { outDir, marketplace, core, workflows, published: args.includeDraft ? null : loadPublished() });

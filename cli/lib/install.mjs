@@ -1,8 +1,10 @@
 // install / check / uninstall logic — file-copy theo provider × scope, track bằng manifest.
 // Zero-dependency. Build output (build/<provider>/) là nguồn copy; tự build nếu thiếu.
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { execFileSync, execSync } from 'node:child_process';
+import { directoryMarketplaces, samePath } from './claude-marketplaces.mjs';
 import { REPO_ROOT, loadPlugins, loadCore, loadMarketplace, loadPublished, loadWorkflows } from './plugins.mjs';
 import { expandWorkflowDeps, missingDeps, WORKFLOW_PROVIDERS } from './workflows.mjs';
 import { scopeRoot, manifestPath, PROVIDER_LAYOUT, PROVIDERS } from './paths.mjs';
@@ -142,8 +144,72 @@ export function ensureBuilt(provider) {
 /** scope của aip → --scope của `claude plugin` (global = toàn máy = user). */
 export function claudeCliScope(scope) { return scope === 'global' ? 'user' : 'project'; }
 
-/** Thư mục marketplace dạng directory mà `claude plugin marketplace add` trỏ tới (= build/claude). */
-export function claudeMarketplaceDir() { return path.join(BUILD_DIR, 'claude'); }
+// Bản sao chỉ dựng từ nhánh đã merge, không từ nhánh đang checkout của repo phát triển.
+const SNAPSHOT_REF = 'master';
+
+/**
+ * Thư mục marketplace dạng directory mà `claude plugin marketplace add` trỏ tới: bản sao cố định
+ * ngoài cây làm việc. Claude Code nạp hook/skill thẳng từ đây, nên không được là build/ của repo.
+ */
+export function claudeMarketplaceDir() { return path.join(scopeRoot('global'), '.ai-engineering', 'marketplace', 'claude'); }
+
+/**
+ * Dựng lại bản sao marketplace claude. Git checkout: cây của commit `ref` qua index tạm (không đụng
+ * index, cây làm việc, nhánh), build bằng cli/build.mjs của chính commit đó; commit không đổi thì giữ
+ * bản sao. Gói npm: build của gói. Đổi chỗ bằng rename để cửa sổ thiếu file ngắn nhất.
+ */
+export function refreshClaudeSnapshot({ repoRoot = REPO_ROOT, dest = claudeMarketplaceDir(),
+  ref = process.env.AIP_SNAPSHOT_REF || SNAPSHOT_REF } = {}) {
+  const git = (args, env = {}) => execFileSync('git', ['-C', repoRoot, ...args],
+    { encoding: 'utf8', stdio: 'pipe', env: { ...process.env, ...env } }).trim();
+  const fromGit = shouldGitPull(repoRoot);
+  let commit = null;
+  if (fromGit) {
+    try { commit = git(['rev-parse', '--verify', '--quiet', `${ref}^{commit}`]); } catch { /* báo dưới */ }
+    if (!commit) throw new Error(`Không tìm thấy "${ref}" trong ${repoRoot}: bản sao plugin chỉ dựng từ nhánh đã merge (đổi bằng AIP_SNAPSHOT_REF).`);
+    let cur = null;
+    try { cur = JSON.parse(fs.readFileSync(path.join(dest, '.aip-snapshot.json'), 'utf8')); } catch { /* chưa có */ }
+    if (cur && cur.commit === commit && fs.existsSync(path.join(dest, '.claude-plugin', 'marketplace.json'))) {
+      return { dir: dest, ref, commit, reused: true };
+    }
+  }
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'aip-snapshot-'));
+  const next = `${dest}.new`, old = `${dest}.old`;
+  const rm = (p) => { try { fs.rmSync(p, { recursive: true, force: true }); } catch { /* file đang mở: để lần sau dọn */ } };
+  try {
+    let src = repoRoot;
+    if (fromGit) {
+      src = path.join(tmp, 'src');
+      const env = { GIT_INDEX_FILE: path.join(tmp, 'index') };
+      git(['read-tree', commit], env);
+      git(['checkout-index', '-a', `--prefix=${src.split(path.sep).join('/')}/`], env);
+    }
+    fs.mkdirSync(path.dirname(dest), { recursive: true });
+    rm(next);
+    execFileSync(process.execPath, [path.join(src, 'cli', 'build.mjs'), '--target', 'claude', '--out', next],
+      { cwd: src, stdio: ['ignore', 'ignore', 'pipe'] });
+    fs.writeFileSync(path.join(next, '.aip-snapshot.json'),
+      JSON.stringify({ ref: fromGit ? ref : null, commit, builtAt: new Date().toISOString() }, null, 2) + '\n');
+    rm(old);
+    if (fs.existsSync(dest)) fs.renameSync(dest, old);
+    try { fs.renameSync(next, dest); } catch (err) { if (fs.existsSync(old)) fs.renameSync(old, dest); throw err; }
+  } catch (err) {
+    rm(next);
+    const detail = (err.stderr || err.message || '').toString().trim().split('\n').filter(Boolean).slice(-1)[0];
+    throw new Error(`Dựng bản sao plugin ở ${dest} lỗi, giữ bản cũ: ${detail}. File đang bị khoá thì đóng phiên Claude rồi chạy lại.`);
+  } finally {
+    rm(tmp);
+    rm(old);
+  }
+  return { dir: dest, ref: fromGit ? ref : null, commit, reused: false };
+}
+
+/** Marketplace đang đăng ký ở đường dẫn khác bản sao (vd build/ của repo) thì gỡ trước khi add lại. */
+function registerClaudeMarketplace(cmd) {
+  const reg = directoryMarketplaces().find((m) => m.name === cmd.marketplace);
+  if (reg && !samePath(reg.path, cmd.dir)) runClaudeCli(cmd.marketplaceRemove, { tolerate: true });
+  runClaudeCli(cmd.add, { tolerate: true }); // đã đăng ký đúng chỗ thì `claude` báo trùng → bỏ qua
+}
 
 /**
  * PURE: dựng đúng các argv cho `claude plugin …` (không thực thi — để test argv tất định).
@@ -301,14 +367,10 @@ function claudeDoctor(root) {
 
 /** Cài claude dạng plugin: đăng ký marketplace (idempotent) rồi install từng plugin đã chọn. */
 function installClaudePlugin({ pluginIds, scope }) {
-  const dir = claudeMarketplaceDir();
-  if (!fs.existsSync(path.join(dir, '.claude-plugin', 'marketplace.json'))) {
-    throw new Error(`Chưa build claude (thiếu ${path.join('build', 'claude', '.claude-plugin', 'marketplace.json')}).`);
-  }
+  const { dir } = refreshClaudeSnapshot();
   const marketplaceName = loadMarketplace().name;
   const cmd = claudePluginCommands({ pluginIds, scope, marketplaceName, marketplaceDir: dir });
-  // marketplace add: trùng (đã đăng ký) thì `claude` báo lỗi → bỏ qua, vẫn install tiếp.
-  runClaudeCli(cmd.add, { tolerate: true });
+  registerClaudeMarketplace(cmd);
   // FORCE core tươi trước khi cài domain (xem chú thích claudePluginCommands): làm mới snapshot rồi gỡ
   // core cũ để domain plugin kéo LẠI core tươi qua dependency — bust cache key-theo-version. Cả hai
   // tolerate: marketplace chưa từng update / core chưa cài đều không sao.
@@ -713,8 +775,6 @@ export function install({ providers, plugins, skills, scope = 'project', mode = 
   const m = readManifest(scope);
   const results = [];
   for (const provider of provs) {
-    ensureBuilt(provider);
-
     if (provider === 'claude' && mode === 'plugin') {
       // plugin-mode CHỈ cài NGUYÊN plugin (claude CLI không tách skill). Suy tập plugin DOMAIN từ
       // lựa chọn (khối + plugin của skill lẻ); loại core — core tự kéo qua dependency, không cài tường minh.
@@ -739,6 +799,7 @@ export function install({ providers, plugins, skills, scope = 'project', mode = 
       writeManifest(scope, m); // ghi sau từng provider: provider sau lỗi không được làm mất dấu provider đã xong
       continue;
     }
+    ensureBuilt(provider); // plugin-mode dựng bản sao riêng, không đụng build/ của repo
 
     // CỘNG DỒN: union khối+lẻ với entry cùng provider (skills-mode) — install thêm, không thay thế.
     const sel = resolveSelection({ plugins, skills });
@@ -961,9 +1022,11 @@ export function update({ scope = 'project', pull = true, providers, plugins, ski
     for (const e of legacy) delete e.managed;
     writeManifest(scope, m);
   }
-  const providersToBuild = [...new Set(targets.map((e) => e.provider))];
-  for (const p of providersToBuild) ensureBuilt(p); // "run build" cho đúng provider có entry khớp
+  // plugin-mode dựng bản sao riêng từ master: không build build/ của repo cho nó.
+  const providersToBuild = [...new Set(targets.filter((e) => e.mode !== 'plugin').map((e) => e.provider))];
+  for (const p of providersToBuild) ensureBuilt(p);
 
+  let snapshot = null;
   const entries = [];
   for (const e of targets) { // snapshot: install() bên dưới ghi lại manifest
     if (e.mode === 'plugin') {
@@ -971,10 +1034,11 @@ export function update({ scope = 'project', pull = true, providers, plugins, ski
         // KHÔNG dùng install-semantics (marketplace add + plugin install đều no-op khi đã cài cùng
         // version → cache giữ bản cũ). Phải FORCE: marketplace update + uninstall/install từng plugin.
         warnDraftSkillsDropped({ plugins: e.plugins });
-        const cmd = claudePluginRefreshCommands({
-          pluginIds: e.plugins, scope, marketplaceName: e.marketplace || loadMarketplace().name,
-        });
-        runClaudeCli(cmd.marketplaceUpdate, { tolerate: true }); // làm mới snapshot nguồn (dir = build/claude)
+        snapshot = snapshot || refreshClaudeSnapshot();
+        const marketplaceName = e.marketplace || loadMarketplace().name;
+        registerClaudeMarketplace(claudePluginCommands({ pluginIds: e.plugins, scope, marketplaceName, marketplaceDir: snapshot.dir }));
+        const cmd = claudePluginRefreshCommands({ pluginIds: e.plugins, scope, marketplaceName });
+        runClaudeCli(cmd.marketplaceUpdate, { tolerate: true });
         for (const p of cmd.pairs) {
           runClaudeCli(p.uninstall, { tolerate: true }); // chưa cài/lỗi lặt vặt → vẫn install tiếp
           runClaudeCli(p.install);                        // ném nếu install thật sự lỗi
@@ -996,5 +1060,5 @@ export function update({ scope = 'project', pull = true, providers, plugins, ski
       entries.push({ provider: e.provider, plugins: e.plugins, action: 'reinstall' });
     }
   }
-  return { scope, root, pulled, built: providersToBuild, entries, empty: false };
+  return { scope, root, pulled, built: providersToBuild, snapshot, entries, empty: false };
 }

@@ -16,8 +16,12 @@ process.on('exit', () => { for (const d of TMP_DIRS) { try { fs.rmSync(d, { recu
 
 const TMP = mkTmp('cwf-test-');
 process.env.AIE_INSTALL_ROOT = TMP;
+// Bản sao plugin dựng từ HEAD (CI checkout không có nhánh master); không đọc đăng ký marketplace thật của máy.
+process.env.AIP_SNAPSHOT_REF = 'HEAD';
+const CFG = mkTmp('cwf-claude-cfg-');
+process.env.CLAUDE_CONFIG_DIR = CFG;
 
-const { install, uninstall, update, check, linkDisabledForRoot, claudePluginCommands,
+const { install, uninstall, update, check, linkDisabledForRoot, claudePluginCommands, refreshClaudeSnapshot,
   claudePluginRefreshCommands, claudeCliScope, marketplacesToRemove,
   skillCatalog, allSkillsOf, resolveSelection, effectiveSkills, pluginsFromSelection,
   normFilter, entryMatches, offeredCatalog, publishedPluginIds, stripUnsupportedWorkflows, shouldGitPull,
@@ -367,6 +371,82 @@ ok(claudeCliScope('global') === 'user' && claudeCliScope('project') === 'project
   ok(!invoked && mf.installs.some((e) => e.mode === 'plugin' && e.marketplace === 'aip-test-fake-mkt'),
     `regression: skills-mode giữ nguyên entry plugin-mode của claude, không gọi claude CLI${invoked ? ` (đã gọi: ${invoked})` : ''}`);
   process.env.AIE_INSTALL_ROOT = TMP;
+}
+
+// ── pinned-plugin-install AC1.1: bản sao marketplace dựng từ cây đã commit của ref, đổi chỗ trọn vẹn ─────
+{
+  const dest = path.join(mkTmp('cwf-snap-'), 'claude');
+  fs.mkdirSync(dest);
+  fs.writeFileSync(path.join(dest, 'stale.txt'), 'x');
+  const head = spawnSync('git', ['-C', REPO, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).stdout.trim();
+  const r1 = refreshClaudeSnapshot({ dest, ref: 'HEAD' });
+  const meta = JSON.parse(fs.readFileSync(path.join(dest, '.aip-snapshot.json'), 'utf8'));
+  ok(!r1.reused && meta.commit === head && fs.existsSync(path.join(dest, '.claude-plugin/marketplace.json'))
+    && !fs.existsSync(path.join(dest, 'stale.txt')) && !fs.existsSync(`${dest}.new`) && !fs.existsSync(`${dest}.old`),
+    'pinned AC1.1: bản sao dựng từ commit HEAD, thay trọn bản cũ, không sót .new/.old');
+  ok(refreshClaudeSnapshot({ dest, ref: 'HEAD' }).reused === true, 'pinned AC1.1: cùng commit thì giữ bản sao');
+  let err = '';
+  try { refreshClaudeSnapshot({ dest, ref: 'aip-no-such-ref' }); } catch (e) { err = e.message; }
+  ok(/AIP_SNAPSHOT_REF/.test(err) && fs.existsSync(path.join(dest, '.claude-plugin/marketplace.json')),
+    `pinned AC1.1: ref không có thì báo lỗi, giữ bản sao cũ (${err})`);
+}
+
+// ── pinned-plugin-install AC1.2–1.3: plugin-mode đăng ký bản sao, chuyển đăng ký cũ ở build/ ─────
+{
+  const { loadMarketplace } = await import('../cli/lib/plugins.mjs');
+  const MKT_NAME = loadMarketplace().name;
+  const dir = mkTmp('cwf-snapmkt-');
+  process.env.AIE_INSTALL_ROOT = dir;
+  const snapDir = path.join(dir, '.ai-engineering', 'marketplace', 'claude');
+  const BIN = mkTmp('cwf-snapmkt-bin-');
+  const calls = path.join(BIN, 'calls.log');
+  fs.writeFileSync(path.join(BIN, 'claude.cmd'), `@echo %*>>"${calls}"\r\n`);
+  fs.writeFileSync(path.join(BIN, 'claude'), `#!/bin/sh\necho "$@" >> "${calls}"\n`, { mode: 0o755 });
+  const registerAt = (p) => {
+    fs.mkdirSync(path.join(CFG, 'plugins'), { recursive: true });
+    fs.writeFileSync(path.join(CFG, 'plugins', 'known_marketplaces.json'), JSON.stringify({ [MKT_NAME]: { source: { source: 'directory', path: p } } }));
+  };
+  const run = (fn) => {
+    fs.rmSync(calls, { force: true });
+    const saved = process.env.PATH;
+    process.env.PATH = `${BIN}${path.delimiter}${saved}`;
+    try { fn(); } finally { process.env.PATH = saved; }
+    return fs.existsSync(calls) ? fs.readFileSync(calls, 'utf8').split(/\r?\n/).map((l) => l.trim()).filter(Boolean) : [];
+  };
+  const idx = (lines, re) => lines.findIndex((l) => re.test(l));
+  const addSnap = (l) => l.startsWith('plugin marketplace add ') && l.includes(snapDir);
+
+  registerAt(path.join(REPO, 'build', 'claude'));
+  const l1 = run(() => install({ providers: 'claude', plugins: 'backend', mode: 'plugin', scope: 'global' }));
+  const iRm = idx(l1, /^plugin marketplace remove /);
+  ok(fs.existsSync(path.join(snapDir, '.claude-plugin/marketplace.json')) && iRm >= 0 && l1.findIndex(addSnap) > iRm
+    && !l1.some((l) => /^plugin marketplace add .*build/.test(l)),
+    `pinned AC1.2/1.3: install plugin-mode gỡ đăng ký ở build/ rồi add bản sao (${l1.join(' | ')})`);
+
+  registerAt(snapDir);
+  const l2 = run(() => update({ scope: 'global', pull: false }));
+  ok(idx(l2, /^plugin marketplace remove /) < 0 && l2.some(addSnap) && idx(l2, /^plugin install backend@/) >= 0,
+    `pinned AC1.2/1.3: update plugin-mode giữ đăng ký đúng bản sao, cài lại plugin (${l2.join(' | ')})`);
+  fs.rmSync(path.join(CFG, 'plugins'), { recursive: true, force: true });
+  process.env.AIE_INSTALL_ROOT = TMP;
+}
+
+// ── pinned-plugin-install AC2.1–2.2: build từ chối đè thư mục đang là nguồn marketplace ─────
+{
+  const out = mkTmp('cwf-guard-out-');
+  fs.writeFileSync(path.join(out, 'marker.txt'), 'x');
+  const cfg = mkTmp('cwf-guard-cfg-');
+  fs.mkdirSync(path.join(cfg, 'plugins'));
+  fs.writeFileSync(path.join(cfg, 'plugins', 'known_marketplaces.json'), JSON.stringify({ mkt: { source: { source: 'directory', path: out } } }));
+  const build = (extra) => spawnSync(process.execPath, [path.join(REPO, 'cli/build.mjs'), '--target', 'claude', '--out', out],
+    { cwd: REPO, encoding: 'utf8', env: { ...process.env, CLAUDE_CONFIG_DIR: cfg, AIP_ALLOW_INSTALLED_BUILD: '', ...extra } });
+  const refused = build({});
+  ok(refused.status !== 0 && /AIP_ALLOW_INSTALLED_BUILD/.test(refused.stderr) && /worktree/.test(refused.stderr)
+    && fs.existsSync(path.join(out, 'marker.txt')),
+    `pinned AC2.1: build từ chối, giữ nguyên thư mục nguồn (status ${refused.status})`);
+  const forced = build({ AIP_ALLOW_INSTALLED_BUILD: '1' });
+  ok(forced.status === 0 && fs.existsSync(path.join(out, '.claude-plugin/marketplace.json')),
+    `pinned AC2.2: AIP_ALLOW_INSTALLED_BUILD=1 thì build (status ${forced.status})`);
 }
 
 // ── skill-granular: cài LẺ 1 skill → chỉ skill đó (+ baseline principles) ─────
