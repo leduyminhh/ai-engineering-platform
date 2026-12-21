@@ -11,7 +11,7 @@ export function permissionsHelp({ dir = 'E:/Work/DAPS' } = {}) {
     `  open: ${MODE_DEFS.open}`,
     '  confined/open chỉ có hiệu lực khi phiên chạy bypassPermissions.',
     '',
-    '3 TẦNG (tầng dưới thắng khi cùng khoá)',
+    '3 TẦNG (khoá đơn: tầng dưới thắng; khoá danh sách: gộp)',
     '  global   ~/.claude/aip-gate.json         mcpDeny, allowEnvFiles… (không có mode)',
     '     ↓',
     `  scope    scopes["${dir}"]   mode, allowEnvFiles… cho cả cây thư mục`,

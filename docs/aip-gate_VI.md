@@ -14,7 +14,7 @@ File này chỉnh hành vi các hook của plugin `core` theo từng project: ch
 
 `confined` và `open` chỉ hiệu lực khi phiên chạy `bypassPermissions` ([Ba chế độ](#ba-chế-độ)); thiếu thì chạy như `guarded`.
 
-Ba tầng, tầng dưới thắng khi cùng khoá:
+Ba tầng; khoá đơn thì tầng dưới thắng, khoá danh sách được gộp ([Thứ tự tầng và cách gộp](#thứ-tự-tầng-và-cách-gộp)):
 
 ```text
   global   ~/.claude/aip-gate.json         mcpDeny, allowEnvFiles… (không có mode)
@@ -272,7 +272,7 @@ aip **không** đặt `defaultMode`, `denyInsteadOfPrompting` hay `disableBypass
 
 Chỉ phạm vi project.
 
-- `aip permissions sync [--dry-run]` đưa `.claude/settings.json` về đúng policy mà không đụng phần của bạn: thêm quy tắc policy còn thiếu, gỡ quy tắc policy nằm ở mảng lỏng hơn mảng policy khai (vd `Bash(git push *)` trong `allow`), giữ mọi quy tắc và khoá khác của bạn. Khoá native của policy chỉ được thêm khi file chưa có; khoá có sẵn khác giá trị policy thì giữ của bạn và in cảnh báo. Lệnh in diff từng mảng (`<mảng>: +<thêm> -<gỡ> =<giữ>`, rồi từng quy tắc), khoá thêm và cảnh báo. `--dry-run` in như vậy mà không ghi; file đã khớp thì không bị ghi lại.
+- `aip permissions sync [--dry-run]` đưa `.claude/settings.json` về đúng policy mà không đụng phần của bạn: thêm quy tắc policy còn thiếu, gỡ quy tắc policy nằm ở mảng lỏng hơn mảng policy khai (vd `Bash(git push *)` trong `allow`), giữ mọi quy tắc và khoá khác của bạn. Khoá native của policy chỉ được thêm khi file chưa có; khoá có sẵn khác giá trị policy thì giữ của bạn và in cảnh báo. Lệnh in diff từng mảng (`<mảng>: +<thêm> -<gỡ> =<giữ nguyên>`, rồi từng quy tắc mang tiền tố `+`, `-` hoặc `=`), khoá thêm và cảnh báo. `--dry-run` in như vậy mà không ghi; file đã khớp thì không bị ghi lại.
 - Chưa có `settings.json` thì `sync` tạo mới: bản rỗng `{"permissions":{"deny":[],"ask":[]}}` khi `aip-gate.json` có mode `confined` hoặc `open`, bản đầy đủ ở ca khác. Bản rỗng đã có ở `confined` hoặc `open` thì để nguyên và gợi ý chạy `aip mode guarded` trước.
 - `allowEnvFiles: true` (từ file git không theo dõi) khiến `sync` gỡ cả `Read(.env)` và ba quy tắc `secrets` còn lại khỏi `deny`.
 - Mảng xếp theo độ chặt `deny` > `ask` > `allow`. Quy tắc bạn viết đúng cú pháp một quy tắc policy được coi là của policy, nhưng chỉ bị sửa khi nằm ở mảng **lỏng hơn**: `Bash(git push *)` trong `allow` bị gỡ và thêm vào `ask`. Ở mảng **chặt hơn** (`Bash(git push *)` hay `Bash(cat *)` trong `deny`) thì coi như bạn đã siết: `sync` giữ nguyên, không gỡ và không thêm lại vào mảng của policy; bản sao còn trong mảng của policy thì ở yên. Quy tắc viết khác đi (vd `Bash(ls -la *)`) nằm ngoài việc so khớp, và quy tắc không còn trong policy là của bạn và được giữ. Ngoại lệ duy nhất: quy tắc policy chỉ khai ở biến thể `allowEnvFiles` còn lại (các quy tắc `secrets` khi `allowEnvFiles` bật) bị gỡ dù ở mảng nào.
