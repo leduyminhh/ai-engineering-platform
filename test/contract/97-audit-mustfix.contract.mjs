@@ -138,7 +138,7 @@ export default async function run({ ok, ctx }) {
       // File giả nằm trong <cha>/.git/modules/.claude: chỉ đọc được nếu "gốc chính" bị tính nhầm thành dirname(common-dir).
       fs.mkdirSync(path.join(gitDir, 'modules', '.claude'), { recursive: true });
       fs.writeFileSync(path.join(gitDir, 'modules', '.claude', 'aip-gate.json'), JSON.stringify({ autonomy: { mergeLocal: true } }));
-      const r = resolveAutonomy(topDir, { git: fakeGit(topDir, path.join(gitDir, 'modules', 'mod')), tracked: () => false });
+      const r = resolveAutonomy(topDir, { git: fakeGit(topDir, path.join(gitDir, 'modules', 'mod')), tracked: () => false, globalFile: null });
       ok(r.value.mergeLocal === false, 'AC8.1: autonomy.mjs trong submodule không đọc cấu hình từ <cha>/.git/modules');
     } finally { fs.rmSync(sm, { recursive: true, force: true }); }
 

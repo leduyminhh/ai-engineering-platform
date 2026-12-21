@@ -238,7 +238,7 @@ const settingsOf = (r) => path.join(r, ".claude", "settings.json");
 const gateOf = (r) => path.join(r, ".claude", "aip-gate.json");
 const cmd = (sub, root, extra = {}) => {
   const out = [], err = [];
-  const code = runPermissions(sub, { root, out: (l) => out.push(l), err: (l) => err.push(l), ...extra });
+  const code = runPermissions(sub, { root, out: (l) => out.push(l), err: (l) => err.push(l), globalFile: null, ...extra });
   return { code, out: out.join("\n"), err: err.join("\n") };
 };
 const V1 = JSON.stringify({ permissions: { deny: ["Read(.env)", "Read(secret.txt)"], ask: ["Bash(git push *)", "WebFetch", "Bash(rm -rf tmp *)"] }, env: { A: "1" } }, null, 2) + "\n";
