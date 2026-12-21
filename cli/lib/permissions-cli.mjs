@@ -15,7 +15,7 @@ function writeText(file, text) {
   fs.writeFileSync(file, text, 'utf8');
 }
 
-export const PERMISSIONS_USAGE = 'Cách dùng: aip permissions sync|status [--dry-run]';
+export const PERMISSIONS_USAGE = 'Cách dùng: aip permissions sync|status [--dry-run] | env on|off --scope <thư mục> | help';
 const ARRAYS = ['allow', 'deny', 'ask'];
 const stripBom = (t) => t.replace(/^\uFEFF/, '');
 
