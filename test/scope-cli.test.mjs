@@ -630,3 +630,17 @@ test("AC3.1: file project bị git theo dõi hoặc ngoài repo → không ghim 
   assert.ok(!fs.existsSync(projGate(nonRepo)));
   assert.ok(c2.text().includes("⚠"), c2.text());
 });
+
+test("AC3.1: file project đã vào index rồi bị xoá khỏi đĩa vẫn là tracked → không ghim", () => {
+  const G = gfile();
+  const D = tmp();
+  putG(G, { scopes: { [fwd(D)]: { mode: "open" } } });
+  const be = repoUnder(D);
+  putG(projGate(be), { mode: "confined" });
+  execFileSync("git", ["add", "-f", ".claude/aip-gate.json"], { cwd: be });
+  fs.rmSync(projGate(be));
+  const c = cap();
+  assert.equal(runMode("guarded", { root: be, globalFile: G, out: c.out, err: c.err }), 0, c.errText());
+  assert.ok(!fs.existsSync(projGate(be)), "không tạo lại file đã theo dõi");
+  assert.ok(c.text().includes("⚠") && c.text().includes("theo dõi"), c.text());
+});
