@@ -155,12 +155,12 @@ export function globalGateFile(homedir) {
   return homedir ? path.join(homedir, '.claude', 'aip-gate.json') : null;
 }
 
-const normDir = (p) => {
+export const normDir = (p) => {
   const n = path.resolve(p).replace(/\\/g, '/').replace(/\/+$/, '');
   return process.platform === 'win32' ? n.toLowerCase() : n;
 };
 
-function scopeKeyError(key, value) {
+export function scopeKeyError(key, value) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return 'giá trị scope không phải đối tượng';
   if (key.startsWith('~')) return 'khoá scope bắt đầu bằng ~';
   if (/[$`]/.test(key)) return 'khoá scope chứa $ hoặc backtick';

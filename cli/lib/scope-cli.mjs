@@ -1,0 +1,70 @@
+// aip mode|permissions … --scope <dir>: ghi và xem khoá `scopes` của file global (<home>/.claude/aip-gate.json).
+// Phần thuần (scopeKeyOf, applyScope) tách khỏi I/O như mode.mjs. Zero-dependency.
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { scopeKeyError, normDir } from '../../core/hooks/scripts/gate-file.mjs';
+
+const fwd = (p) => p.replace(/\\/g, '/');
+
+function accountHome() {
+  try { return os.userInfo().homedir; } catch { return null; }
+}
+
+/**
+ * Đường dẫn người dùng gõ → khoá scope hợp lệ, hoặc { error, code: 2 }.
+ * Đi qua cùng scopeKeyError của resolver để khoá ghi ra không bị resolver bỏ qua.
+ */
+export function scopeKeyOf(dir, { home = accountHome(), yes = false, mustExist = true } = {}) {
+  const fail = (error) => ({ error, code: 2 });
+  if (typeof dir !== 'string' || !dir.trim()) return fail('--scope cần một thư mục tuyệt đối');
+  const raw = dir.trim();
+  const rawErr = scopeKeyError(raw, {});
+  if (rawErr) return fail(`--scope "${raw}": ${rawErr}`);
+  const resolved = path.resolve(raw);
+  const isRoot = path.parse(resolved).root === resolved;
+  const isHome = home != null && normDir(resolved) === normDir(home);
+  if ((isRoot || isHome) && !yes) {
+    return fail(`--scope "${raw}" là ${isRoot ? 'gốc ổ đĩa' : 'thư mục home'}, quyền sẽ phủ mọi project dưới đó; thêm --yes nếu đúng là ý bạn`);
+  }
+  if (mustExist) {
+    let st;
+    try { st = fs.statSync(resolved); } catch { return fail(`--scope "${raw}" không tồn tại`); }
+    if (!st.isDirectory()) return fail(`--scope "${raw}" không phải thư mục`);
+  }
+  // Gốc ổ đĩa giữ dấu / cuối (`E:/`): bỏ nó thì `E:` không qua scopeKeyError.
+  const key = isRoot ? fwd(resolved) : fwd(resolved).replace(/\/+$/, '');
+  const keyErr = scopeKeyError(key, {});
+  return keyErr ? fail(`--scope "${raw}": ${keyErr}`) : { key };
+}
+
+const isObject = (v) => v && typeof v === 'object' && !Array.isArray(v);
+
+/**
+ * Áp một thay đổi lên `scopes[<key>]` mà không đụng khoá nào khác (kể cả thứ tự).
+ * `patch` gộp vào mục; `remove` gỡ cả mục. Hai khoá trùng sau chuẩn hoá thì ném lỗi: resolver bỏ qua cả hai nên không đoán khoá nào cần sửa.
+ */
+export function applyScope(config, { key, patch, remove = false }) {
+  const scopes = config.scopes;
+  if (scopes !== undefined && !isObject(scopes)) throw new Error('khoá "scopes" của file global không phải đối tượng; sửa tay trước');
+  const entries = Object.entries(scopes ?? {});
+  const target = normDir(key);
+  const same = entries.filter(([k]) => normDir(k) === target).map(([k]) => k);
+  if (same.length > 1) throw new Error(`hai khoá scope trùng nhau sau chuẩn hoá: ${same.map((k) => JSON.stringify(k)).join(', ')}; gộp tay thành một trước`);
+  const existingKey = same[0] ?? null;
+  const entry = existingKey ? scopes[existingKey] : undefined;
+
+  if (remove) {
+    if (!existingKey) return { config, existingKey, removedKeys: [], changed: false };
+    const removedKeys = isObject(entry) ? Object.keys(entry) : [];
+    const next = Object.fromEntries(entries.filter(([k]) => k !== existingKey));
+    return { config: { ...config, scopes: next }, existingKey, removedKeys, changed: true };
+  }
+
+  if (entry !== undefined && !isObject(entry)) throw new Error(`mục scope ${JSON.stringify(existingKey)} không phải đối tượng; sửa tay trước`);
+  const merged = { ...(entry ?? {}), ...patch };
+  const next = existingKey
+    ? Object.fromEntries(entries.map(([k, v]) => [k, k === existingKey ? merged : v]))
+    : { ...(scopes ?? {}), [key]: merged };
+  return { config: { ...config, scopes: next }, existingKey, removedKeys: [], changed: JSON.stringify(entry) !== JSON.stringify(merged) };
+}
