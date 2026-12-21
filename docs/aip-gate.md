@@ -136,7 +136,11 @@ denied). In `open` the env-file check does not run.
 
 - A UNC path, a variable, `~` or a path the hook cannot resolve asks.
 - More than four different directories in one command ask (the cap bounds the git calls).
-- A wildcard (`cat */.env`, `grep -r --include=*.env .`) is decided by `allowEnvFiles` in the working directory.
+- A wildcard is decided by `allowEnvFiles` in the folder before its first wildcard part (`cat */.env` in the working
+  directory, `cat ../*/.env` in the parent). A wildcard part after which `..` can appear (`.*`, `*/..`) asks.
+- Every other path in the same command counts too: `git -C ../x show HEAD:.env`, `tar -C ../x`, `find ../x -name .env`
+  and `grep -r KEY ../x --include=.env` need `allowEnvFiles` in `../x` as well. Bash braces (`{../x,.}/.env`) are
+  expanded and each branch is checked.
 - Key files and `credentials*` are blocked as before.
 
 ### Limits of the global file
@@ -149,8 +153,8 @@ denied). In `open` the env-file check does not run.
   NTFS 8.3 names (`DAPS~1`) do not match a scope and fall back to asking.
 - A project file that is untracked but was not written by you (a tarball, an install script) still passes the third
   condition of `confined`/`open`, as noted in the Limits section below.
-- A wildcard or recursive search started from a parent folder (`cat */.env`, `grep -r --include=*.env .`) is decided by
-  `allowEnvFiles` in the working directory. A nested repo under a scope with `allowEnvFiles: false` is checked only for
+- A wildcard or recursive search (`cat */.env`, `grep -r --include=*.env .`) is decided by `allowEnvFiles` in the folder
+  it starts from. A nested repo under a scope with `allowEnvFiles: false` is checked only for
   paths that name it explicitly.
 - A junction or an 8.3 short name (`CLAUDE~1`) that points to `.claude` gets past the config-file check in all three
   modes, as in the Limits section at the end of this page.

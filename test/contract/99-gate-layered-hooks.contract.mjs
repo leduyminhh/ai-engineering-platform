@@ -228,6 +228,40 @@ export default async function run({ ok, ctx }) {
       }
     }
 
+    // ── R35 hồi quy: scope <BE> bật allowEnvFiles không mở .env của thư mục anh em <D>/other qua glob, brace, -C hay thư mục tìm
+    {
+      fs.mkdirSync(path.join(BE, 'sub'), { recursive: true });
+      setG({ scopes: { [BE]: { allowEnvFiles: true } } });
+      const rows = [
+        ...[
+          'cat ../*/.env', 'cat ../o*/.env', 'cat {../other,.}/.env', 'git -C ../other show HEAD:.env', 'tar -C ../other -cf - .env',
+          'tar --directory=../other -cf - .env', 'tar -C../other -cf - .env', 'find ../other -name .env', 'find {..,.} -name .env', 'find .* -name .env', 'grep -r KEY ../other --include=.env',
+          'GIT_DIR=../other/.git git show HEAD:.env', 'git -c core.worktree=../other diff -- .env', 'echo ../other | xargs -I{} cat {}/.env',
+        ].map((c) => ['Bash', c, 'ask']),
+        ...[
+          'Get-Content ../*/.env', 'git -C ../other show HEAD:.env', 'Get-ChildItem ../other -Recurse -Filter .env', 'gc .env,../other/.env', "'.env','../other/.env' | gc",
+          'gci ../other -Force | ? Name -eq .env | gc',
+        ].map((c) => ['PowerShell', c, 'ask']),
+        ...[
+          'cat .env', 'cat */.env', 'cat sub/*/.env', 'cat {sub,.}/.env', 'find . -name .env', 'find sub -name .env', 'git show HEAD:.env', 'git -C sub show HEAD:.env',
+          'tar -C sub -cf - .env', "grep -E 'x$' .env", "sed -i 's/^A=.*$/A=1/' .env", 'cat .env > /dev/null', "awk -F= '{print $1}' .env",
+          'cat .env src/a.js lib/b.js test/c.js docs/d.md',
+        ].map((c) => ['Bash', c, null]),
+        ...['Get-Content .env', 'Get-Content sub/*/.env'].map((c) => ['PowerShell', c, null]),
+      ];
+      for (const [tool, command, want] of rows) {
+        const r = bashCall(command, BE, 'default', G, tool);
+        ok(dec(r) === want, `R35 anh em: ${tool} \`${command}\` cwd be → ${want} (được ${dec(r)})`);
+      }
+      // `/\srv` và `\/srv` resolve thành UNC: hỏi mà không tra allowEnv/reader.
+      for (const [command, tool] of [["find '/\\srv\\share' -name .env", 'Bash'], ['Get-ChildItem \\/srv/share -Filter .env', 'PowerShell']]) {
+        let calls = 0;
+        const count = (fn) => (...a) => { calls++; return fn(...a); };
+        const r = bashCall(command, BE, 'default', G, tool, { allowEnv: count(() => true), reader: count(() => null) });
+        ok(dec(r) === 'ask' && calls === 0, `R35 anh em UNC: ${tool} \`${command}\` → ask, 0 lời gọi (được ${dec(r)}, ${calls})`);
+      }
+    }
+
     // ── AC2.1: giao mcpAllow rỗng giữa các tầng → không server nào được phép (fail-closed); đối chứng giao không rỗng
     {
       const mcp = await hook('guard-mcp.mjs');
