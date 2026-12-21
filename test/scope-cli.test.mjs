@@ -388,3 +388,39 @@ test("AC2.2: scopes khi thiếu file global → Không có file global, exit 0",
   assert.equal(runScopes({ globalFile: G, out: c.out, err: c.err }), 0);
   assert.ok(c.text().includes("Không có file global"));
 });
+
+test("AC2.1: scope bao phủ in nông trước sâu, thư mục anh em cùng tiền tố không bao phủ", () => {
+  const G = gfile();
+  const D = tmp();
+  const D2 = `${D}2`;
+  fs.mkdirSync(D2);
+  dirs.push(D2);
+  const be = path.join(D, "be");
+  fs.mkdirSync(be);
+  putG(G, { scopes: { [fwd(be)]: { mode: "confined" }, [fwd(D)]: { mode: "open" }, [fwd(D2)]: { mode: "open" } } });
+  const c = cap();
+  runScopeStatus({ dir: path.join(be, "sub"), globalFile: G, out: c.out, err: c.err });
+  const i = c.o.findIndex((l) => l.startsWith("Scope bao phủ"));
+  assert.ok(i >= 0, "có khối bao phủ");
+  const cover = c.o.slice(i + 1, i + 3);
+  assert.ok(cover[0].includes(fwd(D)) && cover[1].includes(fwd(be)), cover.join(" | "));
+  assert.ok(!c.o.slice(i, i + 4).some((l) => l.includes(fwd(D2))), "D2 không bao phủ be/sub");
+});
+
+test("AC2.2: scopes nêu lý do khoá bị bỏ qua, khoá trùng bị bỏ cả hai; status không in khoá trùng như scope hiệu lực", () => {
+  const G = gfile();
+  const D = tmp();
+  putG(G, { mode: "open", scopes: { [fwd(D)]: { mode: "open" }, [`${fwd(D)}/`]: { mode: "confined" }, rel: { mode: "open" } } });
+  const c = cap();
+  assert.equal(runScopes({ globalFile: G, out: c.out, err: c.err }), 0);
+  const skipped = c.o.find((l) => l.startsWith("Khoá bị bỏ qua"));
+  assert.ok(/scopes\.rel \[.+\]/.test(skipped) && skipped.includes("trùng"), skipped);
+  assert.ok(c.o.includes("Không có scope hợp lệ nào."));
+  assert.ok(c.text().includes('"mode" ở cấp cao nhất'));
+  const before = fs.readFileSync(G);
+  const s = cap();
+  runScopeStatus({ dir: D, globalFile: G, out: s.out, err: s.err });
+  runScopeStatus({ dir: D, globalFile: G, out: s.out, err: s.err });
+  assert.ok(s.text().includes("Không có scope tại"), "khoá trùng không phải mục hiệu lực");
+  assert.ok(before.equals(fs.readFileSync(G)));
+});
