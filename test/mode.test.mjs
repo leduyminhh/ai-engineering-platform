@@ -5,10 +5,13 @@ import os from "node:os";
 import path from "node:path";
 import { execFileSync, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { applyMode, statusOf, runMode } from "../cli/lib/mode.mjs";
-import { runAutonomy } from "../cli/lib/autonomy.mjs";
+import { applyMode, statusOf, runMode as runModeReal } from "../cli/lib/mode.mjs";
+import { runAutonomy as runAutonomyReal } from "../cli/lib/autonomy.mjs";
 import { init, readAllowEnvFiles } from "../cli/lib/init.mjs";
 import { buildClaudePermissions, loadPolicy, aipRules, leftoverIn, isAipGenerated, isLegacyGenerated, generated, EMPTY_PERMISSIONS } from "../cli/lib/permissions.mjs";
+// Không đọc ~/.claude/aip-gate.json thật của máy chạy test: globalGateFile() theo hồ sơ tài khoản, HOME/USERPROFILE không đổi được.
+const runMode = (sub, o) => runModeReal(sub, { globalFile: null, ...o });
+const runAutonomy = (sub, o) => runAutonomyReal(sub, { globalFile: null, ...o });
 
 const CLI = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "cli", "index.mjs");
 const dirs = [];

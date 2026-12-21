@@ -81,7 +81,7 @@ export default async function run({ ok, ctx }) {
     git('init');
     git('add', '.claude/aip-gate.json');
     const lines = [];
-    runMode('status', { root, out: (l) => lines.push(l) });
+    runMode('status', { root, out: (l) => lines.push(l), globalFile: null });
     ok(/Khoá bị bỏ qua[^\n]*fullPaths/.test(lines.join('\n')), 'AC1.2: fullPaths trong aip-gate.json bị git theo dõi → liệt kê ở "Khoá bị bỏ qua"');
   } finally { fs.rmSync(root, { recursive: true, force: true }); }
 
