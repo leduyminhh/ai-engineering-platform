@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { scopeKeyOf, applyScope } from "../cli/lib/scope-cli.mjs";
+import { scopeKeyOf, applyScope, runScopeSet, runScopeUnset } from "../cli/lib/scope-cli.mjs";
 
 const dirs = [];
 const tmp = (prefix = "aip-scope-") => {
@@ -149,4 +149,143 @@ test("AC1.4: scopeKeyOf (win32) từ chối tên 8.3 và đoạn kết thúc b�
   assert.ok(scopeKeyOf(path.join(d, "Long ", "x"), { home, mustExist: false }).error);
   const short = path.join(process.env.SystemDrive + "\\", "PROGRA~1");
   if (fs.existsSync(short)) assert.ok(/8\.3/.test(scopeKeyOf(short, { home }).error), "tên 8.3 thật");
+});
+
+// ---- Task 2: runScopeSet / runScopeUnset ----
+const cap = () => {
+  const o = [];
+  const e = [];
+  return { out: (l = "") => o.push(String(l)), err: (l = "") => e.push(String(l)), o, e, text: () => o.join("\n"), errText: () => e.join("\n") };
+};
+const gfile = () => path.join(tmp("aip-g-"), ".claude", "aip-gate.json");
+const putG = (g, obj) => { fs.mkdirSync(path.dirname(g), { recursive: true }); fs.writeFileSync(g, typeof obj === "string" ? obj : JSON.stringify(obj, null, 2) + "\n"); };
+const readG = (g) => JSON.parse(fs.readFileSync(g, "utf8"));
+const REAL = { readFileSync: fs.readFileSync, writeFileSync: fs.writeFileSync, renameSync: fs.renameSync, unlinkSync: fs.unlinkSync, mkdirSync: fs.mkdirSync };
+
+test("AC1.1: set tạo file global từ chưa có, nêu đường dẫn, điều kiện bypassPermissions, hiệu lực; đổi mode giữ một khoá", () => {
+  const G = gfile();
+  const D = tmp();
+  const c = cap();
+  assert.equal(runScopeSet({ mode: "open" }, { dir: D, globalFile: G, out: c.out, err: c.err }), 0, c.errText());
+  assert.deepEqual(readG(G), { scopes: { [fwd(D)]: { mode: "open" } } });
+  const text = c.text();
+  assert.ok(text.includes(G), "nêu đường dẫn file global");
+  assert.ok(text.includes("chỉ có hiệu lực khi phiên chạy bypassPermissions"));
+  assert.ok(text.includes(`mode = "open" [scope ${fwd(D)}]`), "dòng hiệu lực nêu nguồn scope");
+  const c2 = cap();
+  assert.equal(runScopeSet({ mode: "confined" }, { dir: D, globalFile: G, out: c2.out, err: c2.err }), 0);
+  assert.deepEqual(readG(G), { scopes: { [fwd(D)]: { mode: "confined" } } });
+  assert.ok(!fs.readdirSync(path.dirname(G)).some((f) => f.endsWith(".tmp")), "không để file tạm");
+});
+
+test("AC1.9: confined/open và env on có cảnh báo repo clone dưới scope; hiệu lực nêu nguồn", () => {
+  const G = gfile();
+  const D = tmp();
+  const c = cap();
+  runScopeSet({ allowEnvFiles: true }, { dir: D, globalFile: G, out: c.out, err: c.err });
+  const text = c.text();
+  assert.ok(text.includes("nhận quyền của scope"), "cảnh báo repo clone dưới scope");
+  assert.ok(text.includes(`Gate hiệu lực tại`), "khối hiệu lực");
+  assert.ok(text.includes(`allowEnvFiles = true [scope ${fwd(D)}]`));
+});
+
+test("AC1.5: --dry-run in nội dung scope, không ghi file, không tạo thư mục .claude", () => {
+  const G = gfile();
+  const D = tmp();
+  const c = cap();
+  assert.equal(runScopeSet({ mode: "open" }, { dir: D, globalFile: G, dryRun: true, out: c.out, err: c.err }), 0);
+  assert.ok(c.text().includes('"mode": "open"'));
+  assert.ok(!fs.existsSync(path.dirname(G)), "thư mục .claude không được tạo");
+  putG(G, { mcpDeny: ["a"] });
+  const before = fs.readFileSync(G);
+  runScopeSet({ mode: "open" }, { dir: D, globalFile: G, dryRun: true, out: cap().out, err: cap().err });
+  assert.ok(before.equals(fs.readFileSync(G)), "file có sẵn không đổi byte");
+});
+
+test("AC1.6: lỗi đổi tên → exit 1, file giữ nguyên byte, không còn file tạm", () => {
+  const G = gfile();
+  const D = tmp();
+  putG(G, { mcpDeny: ["a"] });
+  const before = fs.readFileSync(G);
+  const c = cap();
+  const code = runScopeSet({ mode: "open" }, { dir: D, globalFile: G, out: c.out, err: c.err, fsApi: { ...REAL, renameSync: () => { throw new Error("boom"); } } });
+  assert.equal(code, 1);
+  assert.ok(c.errText().includes("boom"));
+  assert.ok(before.equals(fs.readFileSync(G)));
+  assert.ok(!fs.readdirSync(path.dirname(G)).some((f) => f.endsWith(".tmp")));
+});
+
+test("AC1.6: nội dung file đổi giữa lúc đọc và lúc đổi tên → exit 1, không ghi", () => {
+  const G = gfile();
+  const D = tmp();
+  putG(G, { mcpDeny: ["a"] });
+  const before = fs.readFileSync(G);
+  let reads = 0;
+  const fsApi = { ...REAL, readFileSync: (f, ...a) => { const r = REAL.readFileSync(f, ...a); return String(f) === G && ++reads >= 2 ? r + " " : r; } };
+  const c = cap();
+  assert.equal(runScopeSet({ mode: "open" }, { dir: D, globalFile: G, out: c.out, err: c.err, fsApi }), 1);
+  assert.ok(c.errText().includes("đổi"), c.errText());
+  assert.ok(before.equals(fs.readFileSync(G)));
+  assert.ok(!fs.readdirSync(path.dirname(G)).some((f) => f.endsWith(".tmp")));
+});
+
+test("AC1.6: file global là symlink → exit 1, đích không đổi", (t) => {
+  const real = path.join(tmp("aip-real-"), "real.json");
+  fs.writeFileSync(real, "{}\n");
+  const G = gfile();
+  fs.mkdirSync(path.dirname(G), { recursive: true });
+  try { fs.symlinkSync(real, G); } catch { t.skip("không tạo được symlink trên máy này"); return; }
+  const c = cap();
+  assert.equal(runScopeSet({ mode: "open" }, { dir: tmp(), globalFile: G, out: c.out, err: c.err }), 1);
+  assert.equal(fs.readFileSync(real, "utf8"), "{}\n");
+});
+
+test("AC1.7: file global hỏng → exit 1, stderr nêu đường dẫn, không ghi", () => {
+  for (const bad of ["{ hỏng", "[1]"]) {
+    const G = gfile();
+    putG(G, bad);
+    const c = cap();
+    assert.equal(runScopeSet({ mode: "open" }, { dir: tmp(), globalFile: G, out: c.out, err: c.err }), 1);
+    assert.ok(c.errText().includes(G));
+    assert.equal(fs.readFileSync(G, "utf8"), bad);
+  }
+});
+
+test("AC1.7: mode ở cấp cao nhất giữ nguyên, có cảnh báo bị bỏ qua; mọi khoá ngoài mục scope không đổi", () => {
+  const G = gfile();
+  const D = tmp();
+  putG(G, { mode: "open", mcpDeny: ["a"], futureKey: 1 });
+  const c = cap();
+  assert.equal(runScopeSet({ allowEnvFiles: true }, { dir: D, globalFile: G, out: c.out, err: c.err }), 0);
+  const after = readG(G);
+  assert.equal(after.mode, "open");
+  assert.deepEqual({ ...after, scopes: undefined }, { mode: "open", mcpDeny: ["a"], futureKey: 1, scopes: undefined });
+  assert.ok(c.text().includes("bị bỏ qua"));
+});
+
+test("AC1.8: unset gỡ cả mục và liệt kê khoá; không có mục thì exit 0 không ghi", () => {
+  const G = gfile();
+  const D = tmp();
+  putG(G, { scopes: { [fwd(D)]: { mode: "open", allowEnvFiles: true } } });
+  const c = cap();
+  assert.equal(runScopeUnset({ dir: D, globalFile: G, out: c.out, err: c.err }), 0);
+  assert.ok(c.text().includes("mode") && c.text().includes("allowEnvFiles"));
+  assert.deepEqual(readG(G).scopes, {});
+  const before = fs.readFileSync(G);
+  const c2 = cap();
+  assert.equal(runScopeUnset({ dir: D, globalFile: G, out: c2.out, err: c2.err }), 0);
+  assert.ok(c2.text().includes("Không có scope"));
+  assert.ok(before.equals(fs.readFileSync(G)));
+});
+
+test("AC1.4: đường dẫn sai → exit 2, file global giữ nguyên byte", () => {
+  const G = gfile();
+  putG(G, { mcpDeny: ["a"] });
+  const before = fs.readFileSync(G);
+  for (const dir of ["be", "~/x", "$HOME/x", path.join(tmp(), "khong-ton-tai")]) {
+    const c = cap();
+    assert.equal(runScopeSet({ mode: "open" }, { dir, globalFile: G, out: c.out, err: c.err }), 2, dir);
+    assert.ok(c.errText().length > 0);
+  }
+  assert.ok(before.equals(fs.readFileSync(G)));
 });
