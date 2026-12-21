@@ -92,7 +92,7 @@ Ngoài phạm vi:
 
 ## Tiêu chí chấp nhận
 
-- [ ] **AC1.1** — Given `startup-details.md` mục "Cách thực thi" và hàng "Cách thực thi" của `ask-user.md`, When request có `## Bảng part`, Then thẻ có đúng ba lựa chọn "Subagent + review từng task" (`subagent`), "Inline" (`inline`), "Chạy theo part", và không còn "Phiên riêng mỗi part"; request không có Bảng part thì thẻ chỉ có hai lựa chọn đầu. calc: `1 + 1 + 1 = 3`
+- [ ] **AC1.1** — Given `startup-details.md` mục "Cách thực thi" và hàng "Cách thực thi" của `ask-user.md`, When request có `## Bảng part`, Then thẻ có ba lựa chọn gốc "Subagent + review từng task" (`subagent`), "Inline" (`inline`), "Chạy theo part", và không còn "Phiên riêng mỗi part"; lựa chọn "Điều phối part" (`orchestrator`) giữ nguyên điều kiện hiện có và chỉ là lựa chọn thứ tư khi đủ điều kiện; request không có Bảng part thì thẻ chỉ có hai lựa chọn đầu. calc: `1 + 1 + 1 = 3`
 - [ ] **AC1.2** — Given `planRunner` bất kỳ, When thẻ Cách thực thi hiện ba lựa chọn, Then thứ tự đứng đầu vẫn theo `planRunner` cho hai lựa chọn đầu, "Chạy theo part" đứng thứ ba, và câu hỏi không bị bỏ.
 - [ ] **AC1.3** — Given người dùng chọn "Chạy theo part", When phiên gốc ghi ledger và lưu gợi ý, Then ledger `root/` có `Ruling: cách chạy part`, không chạy `autonomy.mjs --set` cho lựa chọn này (Q5), và `Ruling: cách chạy session` cũ được đọc như `part`.
 - [ ] **AC2.1** — Given `task-loop-parts.md` bước 3, When đọc, Then thẻ Cách chạy part chỉ hỏi khi người dùng đã chọn "Chạy theo part", một lần trước mỗi nhóm Song song, và nhóm bị `check-partition.mjs` báo P1/P2/P4 chạy tuần tự không hỏi.
