@@ -78,6 +78,42 @@ export default async function run({ ok, ctx }) {
   ok(start({ initiation: 'own_initiative' }, START, { mcpAllow: ['ccd_session'] })?.decision === 'deny', 'AC10.1: chặn kể cả khi mcpAllow cho phép server');
   ok(start({ initiation: 'own_initiative', model: 'sonnet' }, START, { mcpDeny: ['ccd_session'] })?.decision === 'deny', 'AC10.1: mcpDeny vẫn chặn khi có model (không đổi)');
 
+  // 12-21: lệnh claude qua công cụ terminal phải mang cờ permission của phiên cha.
+  const TERM = 'mcp__terminal__run_in_terminal';
+  const term = (command, mode, config = null, tool = TERM, extra = {}) => decide({
+    tool_name: tool, tool_input: { command, ...extra }, cwd: '.', permission_mode: mode,
+  }, { config });
+  const flagCases = [
+    ['AC3.1: bypass + --dangerously-skip-permissions', 'claude --dangerously-skip-permissions "x"', 'bypassPermissions', false, ''],
+    ['AC3.1: bypass + --permission-mode bypassPermissions', 'claude --permission-mode bypassPermissions "x"', 'bypassPermissions', false, ''],
+    ['AC3.1: bypass thiếu cờ', 'claude "x"', 'bypassPermissions', true, '--dangerously-skip-permissions'],
+    ['AC3.1: bypass nâng quyền khi cha default', 'claude --dangerously-skip-permissions "x"', 'default', true, '--dangerously-skip-permissions'],
+    ['AC3.1: default không cờ', 'claude "x"', 'default', false, ''],
+    ['AC3.1: acceptEdits đúng cờ', 'claude --permission-mode acceptEdits "x"', 'acceptEdits', false, ''],
+    ['AC3.1: acceptEdits cờ dạng =', 'claude --permission-mode=acceptEdits "x"', 'acceptEdits', false, ''],
+    ['AC3.1: acceptEdits thiếu cờ', 'claude "x"', 'acceptEdits', true, '--permission-mode acceptEdits'],
+    ['AC3.1: plan nhận cờ acceptEdits', 'claude --permission-mode acceptEdits "x"', 'plan', true, '--permission-mode plan'],
+    ['AC3.1: hai cờ trái nghĩa', 'claude --dangerously-skip-permissions --permission-mode plan "x"', 'bypassPermissions', true, '--dangerously-skip-permissions'],
+  ];
+  for (const [name, command, mode, deny, flag] of flagCases) {
+    const r = term(command, mode);
+    ok(deny ? r?.decision === 'deny' && r.reason.includes(flag) : r === null, `12-21 ${name}`);
+  }
+  ok(term('npm run dev', 'bypassPermissions') === null, '12-21 AC3.2: lệnh không bắt đầu bằng claude → null');
+  ok(term('claude "x"', undefined) === null, '12-21 AC3.2: thiếu permission_mode → null');
+  ok(term('claude "x"', 'khongCoMode') === null, '12-21 AC3.2: mode ngoài bảng → null');
+  ok(term('claude "x"', 'bypassPermissions', null, 'mcp__terminal__list_terminal_tabs') === null,
+    '12-21 AC3.2: tool khác cùng server → null');
+  ok(term('claude "x"', 'bypassPermissions', null, 'mcp__other__run_in_terminal')?.decision === 'deny',
+    '12-21 AC3.2: tool __run_in_terminal của server khác vẫn xét');
+  ok(term('Claude.exe "x"', 'bypassPermissions')?.decision === 'deny', '12-21 Q4: Claude.exe được xét như claude');
+  ok(term('claude "x"', 'bypassPermissions', null, TERM, { tab_id: 'tab-1' })?.decision === 'deny',
+    '12-21 Q4: có tab_id thay cwd vẫn xét');
+  ok(term('claude "x"', 'bypassPermissions', { mode: 'open' }) === null,
+    '12-21 AC3.3: phiên bypass ở mode open bỏ qua kiểm cờ');
+  ok(term('claude "x"', 'bypassPermissions', { mode: 'open', mcpDeny: ['terminal'] })?.decision === 'deny',
+    '12-21 AC3.3: mcpDeny chặn server terminal dù mode open bỏ qua kiểm cờ');
+
   const run = (stdin, cwd) => execFileSync('node', [script], { input: stdin, encoding: 'utf8', cwd, stdio: ['pipe', 'pipe', 'ignore'] });
   ok(run('') === '' && run('nope') === '' && run('{}') === '', 'AC2.5: CLI input rỗng/hỏng/{} → exit 0, không in gì');
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'aip-mcp-'));
@@ -98,6 +134,11 @@ export default async function run({ ok, ctx }) {
     ok(deny.hookSpecificOutput?.permissionDecision === 'deny' && /mcpDeny/.test(deny.hookSpecificOutput?.permissionDecisionReason || ''), 'AC2.4: CLI mcpDeny trong git repo → in JSON deny');
     ok(run(JSON.stringify({ tool_name: 'mcp__a__t', cwd: repo }), repo) === '', 'AC2.4: CLI mcpDeny không chặn server khác → không in gì');
     ok(run(payload(plain), plain) === '', 'AC2.2: CLI thư mục không phải git → không in gì');
+    const termCli = run(JSON.stringify({ tool_name: TERM, tool_input: { command: 'claude "x"' }, cwd: plain, permission_mode: 'bypassPermissions' }), plain);
+    const termOut = JSON.parse(termCli || '{}');
+    ok(termOut.hookSpecificOutput?.permissionDecision === 'deny'
+      && termOut.hookSpecificOutput?.permissionDecisionReason.includes('--dangerously-skip-permissions'),
+    '12-21 AC3.4: CLI chặn claude thiếu cờ ở thư mục không phải git, lý do nêu cờ đúng');
     const sess = (tool_input) => JSON.stringify({ tool_name: START, tool_input, cwd: plain });
     const sd = JSON.parse(run(sess({ initiation: 'own_initiative' }), plain) || '{}');
     ok(sd.hookSpecificOutput?.permissionDecision === 'deny' && /model/.test(sd.hookSpecificOutput?.permissionDecisionReason || ''), 'AC10.1: CLI start_session thiếu model, không có aip-gate.json → deny');

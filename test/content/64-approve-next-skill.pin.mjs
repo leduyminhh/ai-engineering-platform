@@ -1,6 +1,6 @@
-// Pin request 2026-12-09-approve-then-next-skill + 2026-12-18-execute-in-cli: hàng G1 và G2 của ask-user.md nối skill kế
-// bằng lựa chọn bấm được, gồm lựa chọn mở Claude bên cạnh. Pin nhãn lựa chọn (token bấm được) theo đúng ngữ cảnh, thứ tự,
-// số ô, id skill có thật, lệnh mẫu và dòng trỏ của hai SKILL.md; không pin câu văn quanh chúng.
+// Pin request 2026-12-09-approve-then-next-skill + 2026-12-18-execute-in-cli + 2026-12-21-gate-open-claude-terminal:
+// hàng G1 và G2 của ask-user.md nối skill kế bằng lựa chọn bấm được, gồm lựa chọn mở Claude bên cạnh ở mọi cỡ việc.
+// Pin nhãn lựa chọn theo ngữ cảnh, thứ tự, số ô, bảng cờ permission, lệnh mẫu và dòng trỏ; không pin câu văn quanh chúng.
 
 export default async function run({ ok, ctx }) {
   const { fs, path, REPO_ROOT } = ctx;
@@ -40,13 +40,13 @@ export default async function run({ ok, ctx }) {
     '12-18 AC1.1: G2 chạy độc lập có đúng 4 lựa chọn theo thứ tự, không có Dừng');
   ok(has(choiceG1, [SOLO, 'cỡ thay đổi nhỏ'], ['Duyệt và chạy `plan-execution` ở đây (Recommended)', CLI, 'Duyệt, chưa chạy', 'Sửa design']),
     '12-18 AC1.2: G1 chạy độc lập cỡ thay đổi nhỏ có đúng 4 lựa chọn theo thứ tự');
-  ok(has(choiceG1, [SOLO, 'cỡ dự án'], ['Duyệt và chạy `engineering-plan-writing` ngay (Recommended)', 'Duyệt, chưa chạy', 'Sửa design', 'Dừng']),
-    '12-18 AC1.3: G1 chạy độc lập cỡ dự án giữ nguyên 4 lựa chọn, không có lựa chọn CLI');
+  ok(has(choiceG1, [SOLO, 'cỡ dự án'], ['Duyệt và chạy `engineering-plan-writing` ngay (Recommended)', CLI, 'Duyệt, chưa chạy', 'Sửa design']),
+    '12-21 AC1.1: G1 chạy độc lập cỡ dự án có đúng 4 lựa chọn, CLI đứng thứ hai, không có Dừng');
   ok(has(choiceG2, [FLOW], ['Duyệt (chạy liền tới G3)', CLI, 'Sửa plan', 'Dừng']),
     '12-18 AC1.4: G2 workflow điều phối có đúng 4 lựa chọn theo thứ tự');
   ok(has(choiceG1, [FLOW, 'cỡ thay đổi nhỏ'], ['Duyệt', CLI, 'Sửa design', 'Dừng'])
-    && has(choiceG1, [FLOW, 'cỡ dự án'], ['Duyệt', 'Sửa design', 'Dừng']),
-    '12-18 AC1.5: G1 workflow điều phối cỡ nhỏ có lựa chọn CLI, cỡ dự án giữ Duyệt / Sửa design / Dừng');
+    && has(choiceG1, [FLOW, 'cỡ dự án'], ['Duyệt', CLI, 'Sửa design', 'Dừng']),
+    '12-21 AC1.2: G1 workflow điều phối cả hai cỡ có CLI đứng thứ hai');
 
   // Đổi tên hay xoá skill không được để lại id chết trong bảng cổng.
   const idsOf = (cell) => [...new Set([...cell.matchAll(/`([a-z]+(?:-[a-z]+)*)`/g)].map((m) => m[1]))];
@@ -65,12 +65,33 @@ export default async function run({ ok, ctx }) {
   // Chữ CLI trong nhãn hay câu văn khiến agent gõ `claude cli ...`; lệnh chỉ là `claude`.
   ok(![choiceG1, choiceG2, section].some((t) => /\bCLI\b|claude cli/i.test(t)), 'fix 12-20: hàng G1/G2 và mục Mở Claude bên cạnh không còn chữ CLI');
 
+  // 12-21 AC2.1: bảng cờ theo mode của phiên cha; cờ chỉ gồm [A-Za-z-] và khoảng trắng.
+  const modeRows = [
+    ['default', '(không cờ)'],
+    ['bypassPermissions', '`--dangerously-skip-permissions`'],
+    ['acceptEdits', '`--permission-mode acceptEdits`'],
+    ['plan', '`--permission-mode plan`'],
+    ['auto', '`--permission-mode auto`'],
+    ['dontAsk', '`--permission-mode dontAsk`'],
+  ];
+  for (const [mode, flag] of modeRows) {
+    ok(section.includes(`| \`${mode}\` | ${flag} |`), `12-21 AC2.1: bảng cờ có dòng ${mode} → ${flag}`);
+  }
+
+  // 12-21 AC2.2: mẫu lệnh G1 cỡ dự án, cả hai ngữ cảnh, và luật gọi lại tối đa 2 lần.
+  ok(section.includes('claude <permission-flag> "Use engineering:engineering-plan-writing to write the plan for docs/requests/<yyyy-mm-dd>-<slug>/design.md"'),
+    '12-21 AC2.2: mẫu G1 cỡ dự án chạy độc lập trỏ engineering:engineering-plan-writing');
+  ok(section.includes('claude <permission-flag> "Use <workflow-id> to continue docs/requests/<yyyy-mm-dd>-<slug>/design.md after spec approval"'),
+    '12-21 AC2.2: mẫu G1 cỡ dự án workflow trỏ after spec approval');
+  ok(/tối đa 2 lần/.test(section) && /lần hai/.test(section) && /Dự phòng/.test(section),
+    '12-21 AC2.2: luật gọi lại tối đa 2 lần, lần hai chỉ khi hook từ chối vì cờ lệch, rơi về dự phòng');
+
   // run_in_terminal từ chối ký tự ngoài ASCII; ", $ và backtick mở rộng trong chuỗi nháy kép của shell; --model và -p trái quyết định đã chốt.
   const commands = [...section.matchAll(/```\w*\n([\s\S]*?)```/g)].flatMap((m) => m[1].split('\n')).filter((l) => l.startsWith('claude '));
   ok(commands.length > 0, '12-18 AC4.2: mục Mở Claude bên cạnh có dòng lệnh mẫu bắt đầu bằng claude');
   for (const line of commands) {
-    ok(/^claude "[A-Za-z0-9 ._:<>/-]+"$/.test(line) && !line.includes('--model') && !/(^|\s)(-p|--print)(\s|$)/.test(line),
-      `12-18 AC4.2, Q13: lệnh mẫu là claude "<ASCII không ký tự shell>", không --model, không -p/--print: ${line}`);
+    ok(/^claude <permission-flag> "[A-Za-z0-9 ._:<>/-]+"$/.test(line) && !line.includes('--model') && !/(^|\s)(-p|--print)(\s|$)/.test(line),
+      `12-21 AC2.1, Q13: lệnh mẫu là claude <permission-flag> "<ASCII không ký tự shell>", không --model, không -p/--print: ${line}`);
   }
   ok(section.includes('[A-Za-z0-9._/-]'), '12-18 Q13: mục nêu tập ký tự cho phép của đường dẫn');
   // Sự cố i1: cwd chứa ' hoặc nháy cong ’ làm vỡ cd '<cwd>' (TerminatorExpectedAtEndOfString); cd -Path coi [ ] là wildcard.
@@ -92,4 +113,11 @@ export default async function run({ ok, ctx }) {
   // 12-09 Q4: requirement.md và design.md chung một thẻ G1; câu "mỗi file một gate" làm agent hiện thẻ riêng cho requirement.md.
   ok(!/mỗi file[\s\S]{0,80}một gate/.test(read('plugins', 'engineering', 'skills', 'engineering-spec-writing', 'SKILL.md')),
     '12-09 Q4: engineering-spec-writing/SKILL.md không còn câu "mỗi file một gate"');
+
+  // 12-21 AC1.4: workflow-feature không giữ danh sách riêng ở G1/G2, chỉ trỏ tới hàng của bảng cổng.
+  for (const [file, row] of [['documents', 'hàng G1'], ['plan-step', 'hàng G2']]) {
+    const text = read('workflows', 'feature', 'references', `${file}.md`);
+    ok(!text.includes('Duyệt / Sửa / Dừng') && text.includes(row) && text.includes('ask-user.md'),
+      `12-21 AC1.4: workflows/feature/references/${file}.md trỏ ${row} của ask-user.md, không chép danh sách`);
+  }
 }
