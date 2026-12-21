@@ -40,7 +40,7 @@ export default async function run({ ok, ctx }) {
     '12-18 AC1.1: G2 chạy độc lập có đúng 4 lựa chọn theo thứ tự, không có Dừng');
   ok(has(choiceG1, [SOLO, 'cỡ thay đổi nhỏ'], ['Duyệt và chạy `plan-execution` ở đây (Recommended)', CLI, 'Duyệt, chưa chạy', 'Sửa design']),
     '12-18 AC1.2: G1 chạy độc lập cỡ thay đổi nhỏ có đúng 4 lựa chọn theo thứ tự');
-  ok(has(choiceG1, [SOLO, 'cỡ dự án'], ['Duyệt và chạy `engineering-plan-writing` ngay (Recommended)', CLI, 'Duyệt, chưa chạy', 'Sửa design']),
+  ok(has(choiceG1, [SOLO, 'cỡ dự án'], ['Duyệt và chạy `engineering-plan-writing` ở đây (Recommended)', CLI, 'Duyệt, chưa chạy', 'Sửa design']),
     '12-21 AC1.1: G1 chạy độc lập cỡ dự án có đúng 4 lựa chọn, CLI đứng thứ hai, không có Dừng');
   ok(has(choiceG2, [FLOW], ['Duyệt (chạy liền tới G3)', CLI, 'Sửa plan', 'Dừng']),
     '12-18 AC1.4: G2 workflow điều phối có đúng 4 lựa chọn theo thứ tự');
