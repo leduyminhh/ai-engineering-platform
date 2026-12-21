@@ -11,6 +11,19 @@ function accountHome() {
   try { return os.userInfo().homedir; } catch { return null; }
 }
 
+// Chỉ đoạn có dạng ~<số> mới hỏi realpath, nên tên thật như `build~2` không bị từ chối; đường dẫn chưa tồn tại để bước statSync báo.
+function hasShortName(resolved) {
+  const parts = resolved.split(path.sep);
+  for (let i = 1; i < parts.length; i++) {
+    if (!/~\d/.test(parts[i])) continue;
+    try {
+      const real = path.basename(fs.realpathSync.native(parts.slice(0, i + 1).join(path.sep)));
+      if (real.toLowerCase() !== parts[i].toLowerCase()) return true;
+    } catch { /* không tồn tại */ }
+  }
+  return false;
+}
+
 /**
  * Đường dẫn người dùng gõ → khoá scope hợp lệ, hoặc { error, code: 2 }.
  * Đi qua cùng scopeKeyError của resolver để khoá ghi ra không bị resolver bỏ qua.
@@ -18,13 +31,15 @@ function accountHome() {
 export function scopeKeyOf(dir, { home = accountHome(), yes = false, mustExist = true } = {}) {
   const fail = (error) => ({ error, code: 2 });
   if (typeof dir !== 'string' || !dir.trim()) return fail('--scope cần một thư mục tuyệt đối');
-  const raw = dir.trim();
+  // Không trim: dấu cách ở cuối đoạn cuối là một phần tên thư mục trên Windows và phải bị kiểm bên dưới.
+  const raw = dir;
   const rawErr = scopeKeyError(raw, {});
   if (rawErr) return fail(`--scope "${raw}": ${rawErr}`);
   const resolved = path.resolve(raw);
   // Resolver không realpath: tên 8.3 hoặc đoạn kết thúc bằng dấu cách/chấm không khớp cwd thật, scope sẽ vô hiệu im lặng.
-  if (process.platform === 'win32' && resolved.split(path.sep).some((s) => /~\d/.test(s) || /[ .]$/.test(s))) {
-    return fail(`--scope "${raw}": tên rút gọn 8.3 hoặc đoạn kết thúc bằng dấu cách/chấm; dùng tên đầy đủ của thư mục`);
+  if (process.platform === 'win32') {
+    if (resolved.split(path.sep).some((s) => /[ .]$/.test(s))) return fail(`--scope "${raw}": có đoạn kết thúc bằng dấu cách hoặc chấm; Windows bỏ ký tự đó nên scope sẽ không khớp`);
+    if (hasShortName(resolved)) return fail(`--scope "${raw}": chứa tên rút gọn 8.3; dùng tên đầy đủ của thư mục`);
   }
   const isRoot = path.parse(resolved).root === resolved;
   const isHome = home != null && normDir(resolved) === normDir(home);

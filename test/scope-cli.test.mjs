@@ -135,13 +135,18 @@ test("AC1.3: applyScope bỏ qua khoá resolver loại (tương đối, ~) khi t
   assert.equal(rm.changed, false);
 });
 
-test("AC1.4: scopeKeyOf (win32) từ chối tên 8.3 và đoạn kết thúc bằng dấu cách hoặc chấm", (t) => {
+test("AC1.4: scopeKeyOf (win32) từ chối tên 8.3 và đoạn kết thúc bằng dấu cách hoặc chấm; tên thật có ~số được nhận", (t) => {
   if (!WIN) { t.skip("chỉ áp cho win32"); return; }
   const home = tmp("aip-home-");
   const d = tmp();
-  fs.mkdirSync(path.join(d, "LongDirName"));
-  assert.ok(scopeKeyOf(path.join(d, "LongDirName"), { home }).key);
-  assert.ok(scopeKeyOf(path.join(d, "LONGDI~1"), { home, mustExist: false }).error);
-  assert.ok(scopeKeyOf(`${path.join(d, "LongDirName")}.`, { home, mustExist: false }).error);
+  const long = path.join(d, "LongDirName");
+  fs.mkdirSync(long);
+  fs.mkdirSync(path.join(d, "build~2"));
+  assert.ok(scopeKeyOf(long, { home }).key);
+  assert.ok(scopeKeyOf(path.join(d, "build~2"), { home }).key, "tên thật build~2 không phải 8.3");
+  assert.ok(scopeKeyOf(`${long}.`, { home, mustExist: false }).error);
+  assert.ok(scopeKeyOf(`${long} `, { home, mustExist: false }).error, "dấu cách cuối đoạn cuối");
   assert.ok(scopeKeyOf(path.join(d, "Long ", "x"), { home, mustExist: false }).error);
+  const short = path.join(process.env.SystemDrive + "\\", "PROGRA~1");
+  if (fs.existsSync(short)) assert.ok(/8\.3/.test(scopeKeyOf(short, { home }).error), "tên 8.3 thật");
 });
