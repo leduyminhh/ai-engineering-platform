@@ -131,7 +131,11 @@ chối). Ở `open`, bước kiểm file môi trường không chạy.
 
 - Đường dẫn UNC, biến, `~` hoặc đường dẫn hook không giải được thì hỏi.
 - Quá bốn thư mục khác nhau trong một lệnh thì hỏi (trần này giới hạn số lần gọi git).
-- Ký tự đại diện (`cat */.env`, `grep -r --include=*.env .`) được quyết theo `allowEnvFiles` ở thư mục làm việc.
+- Ký tự đại diện được quyết theo `allowEnvFiles` ở thư mục đứng trước đoạn có ký tự đại diện đầu tiên (`cat */.env` ở
+  thư mục làm việc, `cat ../*/.env` ở thư mục cha). Đoạn đại diện mà sau nó có thể ra `..` (`.*`, `*/..`) thì hỏi.
+- Mọi đường dẫn khác trong cùng lệnh cũng được tính: `git -C ../x show HEAD:.env`, `tar -C ../x`, `find ../x -name .env`
+  và `grep -r KEY ../x --include=.env` cần `allowEnvFiles` ở cả `../x`. Brace của Bash (`{../x,.}/.env`) được mở và
+  từng nhánh được kiểm.
 - Khoá (key) và `credentials*` vẫn bị chặn như trước.
 
 ### Giới hạn của file global
@@ -144,8 +148,8 @@ chối). Ở `open`, bước kiểm file môi trường không chạy.
   8.3 (`DAPS~1`) không khớp scope và rơi về hỏi.
 - File project chưa được git theo dõi nhưng không do bạn ghi (tarball, script cài đặt) vẫn qua điều kiện thứ ba, như
   đã ghi ở mục Giới hạn bên dưới của tài liệu này.
-- Tìm kiếm ký tự đại diện hoặc đệ quy bắt đầu từ thư mục cha (`cat */.env`, `grep -r --include=*.env .`) được quyết theo
-  `allowEnvFiles` ở thư mục làm việc. Repo con nằm dưới scope có `allowEnvFiles: false` chỉ được kiểm với đường dẫn nêu
+- Ký tự đại diện hoặc tìm đệ quy (`cat */.env`, `grep -r --include=*.env .`) được quyết theo `allowEnvFiles` ở thư mục
+  nó bắt đầu. Repo con nằm dưới scope có `allowEnvFiles: false` chỉ được kiểm với đường dẫn nêu
   tường minh.
 - Junction hay tên 8.3 (`CLAUDE~1`) trỏ tới `.claude` qua được kiểm tra file cấu hình ở cả ba chế độ, như mục Giới hạn ở
   cuối tài liệu này đã ghi.
