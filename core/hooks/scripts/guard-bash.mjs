@@ -1086,7 +1086,7 @@ function pipedIndirectConfigWrite(list) {
 
 // `aip mode <đổi mode>` do agent chạy là ghi aip-gate.json (K12); `status`, `--help` hay thiếu đối số cho qua.
 // shortcut: chỉ nhận lệnh gọi trực tiếp (aip, ai-engineering-platform, cli/index.mjs, kể cả sau npx); script con do agent viết vẫn lọt, nâng lên khi cần chặn thật thì dùng quyền hệ thống file.
-const MODE_NAMES = new Set(['guarded', 'confined', 'open', 'ask', 'full']);
+const MODE_NAMES = new Set(['guarded', 'confined', 'open', 'ask', 'full', 'unset']);
 const AIP_BIN = /^(?:.*[\\/])?(?:aip|ai-engineering-platform)(?:\.(?:cmd|ps1|exe))?$/i;
 const AIP_CLI = /(?:^|[\\/])cli[\\/]index\.mjs$/i;
 // Dấu `\` chen giữa token (`s\ync`, `op\en`) vẫn chạy như token gốc; chỉ bỏ khi so các từ khoá này, không bỏ ở AIP_BIN/AIP_CLI vì đó là đường dẫn Windows.
@@ -1105,14 +1105,20 @@ function isModeChange(t) {
   return false;
 }
 
-// `aip permissions sync` ghi .claude/settings.json nên xếp cùng nhóm với đổi mode; `status`, `--help` hay thiếu subcommand cho qua. Cùng cách đi tuyến tính và cùng shortcut như isModeChange.
+// `aip permissions sync` ghi .claude/settings.json và `aip permissions env on|off` ghi scope vào file global nên xếp cùng nhóm với đổi mode; `status`, `help`, `--help`, `env` thiếu on|off hay thiếu subcommand cho qua. Cùng cách đi tuyến tính và cùng shortcut như isModeChange.
 function isPermissionsSync(t) {
   let bin = false;
   let sub = false;
+  let env = false;
   for (const x of t) {
     if (!bin) bin = AIP_BIN.test(x) || AIP_CLI.test(x);
     else if (!sub) sub = unesc(x) === 'permissions';
-    else if (unesc(unquote(x)).toLowerCase() === 'sync') return true;
+    else {
+      const w = unesc(unquote(x)).toLowerCase();
+      if (w === 'sync') return true;
+      if (env && (w === 'on' || w === 'off')) return true;
+      if (w === 'env') env = true;
+    }
   }
   return false;
 }
