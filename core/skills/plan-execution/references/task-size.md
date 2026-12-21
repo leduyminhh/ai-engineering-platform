@@ -43,7 +43,7 @@ Ngưỡng 80 là [Unverified], lấy từ một run thật ở project khác.
 
 Cụm gom ở mục "Gom task nhỏ" của [task-loop.md](task-loop.md) dùng cùng phép đo: sau commit của mỗi task, cộng dòng thêm và xoá của file production bằng `git diff --numstat <BASE>..HEAD` với BASE của task đó, rồi cộng vào tổng của cụm. Ví dụ 60 + 50 + 45 = 155 vượt 150: đóng cụm ở task thứ ba (task đã commit), review ngay đơn vị đã có, task kế mở cụm mới. Ngưỡng 150 là [Unverified], lấy từ một run thật ở project khác.
 
-Phạm vi: các chế độ còn review từng task, tức tuần tự không part và part chạy Phiên riêng (`partRunner: session`) hoặc Tuần tự trong session gốc. Chế độ inline và part chạy Subagent (`partRunner: subagent`) không đổi: chúng bỏ review từng task ở mọi cỡ và ghi dòng `complete` riêng của `inline.md`.
+Phạm vi: các chế độ còn review từng task, tức tuần tự không part và part chạy Phiên riêng (`partRunner: session`), Tuần tự trong session gốc hoặc Subagent + review từng task, song song (`partRunner: subagent`). Cỡ Nhỏ, sàn review và gom task nhỏ áp cho part `subagent` có review như vòng task thường. Chỉ chế độ inline và part của chế độ điều phối part (`orchestrator.md`) giữ nguyên: chúng bỏ review từng task ở mọi cỡ và ghi dòng `complete` riêng của `inline.md`.
 
 ## Đường một lượt
 
