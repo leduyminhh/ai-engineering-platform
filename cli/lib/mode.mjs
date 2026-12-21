@@ -194,9 +194,10 @@ function runModeUnsafe(sub, { root, out, err, run, globalFile }) {
     const wantPin = inherited !== null && inherited.mode !== 'guarded';
     // File project bị git theo dõi hoặc không xác định được thì khoá mode bị bỏ qua: ghim cũng vô hiệu, nên không ghi mà chỉ cảnh báo.
     // File chưa có thì gitStateOf luôn 'unknown' (không realpath được); file sắp tạo mới chỉ cần nằm trong repo là chưa theo dõi.
-    // Mục đã có trong index nhưng bị xoá khỏi đĩa vẫn là tracked.
+    // Mục đã có trong index nhưng bị xoá khỏi đĩa vẫn là tracked; hỏi từ gốc repo vì cả thư mục .claude có thể không còn để chạy git.
+    const trackedAtRoot = () => { try { return (run ?? lsFiles)(root, ':(icase).claude/aip-gate.json') === 0; } catch { return false; } };
     const gitState = !wantPin ? null : fs.existsSync(gateFile) ? gitStateOf(gateFile, run && { run })
-      : gateTracked(gateFile, { run: run ?? ((dir, spec) => lsFiles(dir, spec)) }) === true ? 'tracked'
+      : trackedAtRoot() ? 'tracked'
       : gitExit(root, ['rev-parse', '--is-inside-work-tree']) === 0 ? 'open' : 'unknown';
     const pin = wantPin && (gitState === 'ignored' || gitState === 'open');
     if (pin) r.gate = { ...r.gate, mode: 'guarded' };

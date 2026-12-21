@@ -1122,7 +1122,8 @@ function pipedIndirectConfigWrite(list) {
 // `aip mode <đổi mode>` do agent chạy là ghi aip-gate.json (K12); `status`, `--help` hay thiếu đối số cho qua.
 // shortcut: chỉ nhận lệnh gọi trực tiếp (aip, ai-engineering-platform, cli/index.mjs, kể cả sau npx); script con do agent viết vẫn lọt, nâng lên khi cần chặn thật thì dùng quyền hệ thống file.
 const MODE_NAMES = new Set(['guarded', 'confined', 'open', 'ask', 'full', 'unset']);
-const AIP_BIN = /^(?:.*[\\/])?(?:aip|ai-engineering-platform)(?:\.(?:cmd|ps1|exe))?$/i;
+// Hậu tố `@<spec>` là cách npx/pnpm dlx chọn phiên bản; spec không chứa khoảng trắng hay dấu đường dẫn.
+const AIP_BIN = /^(?:.*[\\/])?(?:aip|ai-engineering-platform)(?:@[^\s\\/]+)?(?:\.(?:cmd|ps1|exe))?$/i;
 const AIP_CLI = /(?:^|[\\/])cli[\\/]index\.mjs$/i;
 // Dấu `\` chen giữa token (`s\ync`, `op\en`) vẫn chạy như token gốc; chỉ bỏ khi so các từ khoá này, không bỏ ở AIP_BIN/AIP_CLI vì đó là đường dẫn Windows.
 const unesc = (x) => x.replace(/\\/g, '');

@@ -28,6 +28,6 @@ export function permissionsHelp({ dir = 'E:/Work/DAPS' } = {}) {
     '  aip mode status [--scope <dir>]    chế độ hiện tại và nguồn của nó',
     '  aip mode guarded [--scope <dir>]   về hỏi như mặc định (scope: ghi guarded tường minh)',
     '  aip mode unset --scope <dir>       gỡ hẳn scope khỏi file global',
-    '  --dry-run xem trước thay đổi, không ghi; --yes cần khi scope là thư mục home hoặc gốc ổ đĩa.',
+    '  --dry-run xem trước, không ghi; --yes/-y cần khi scope là thư mục home hoặc gốc ổ đĩa.',
   ];
 }

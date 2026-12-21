@@ -1,5 +1,6 @@
 // aip mode|permissions … --scope <dir>: ghi và xem khoá `scopes` của file global (<home>/.claude/aip-gate.json).
 // Phần thuần (scopeKeyOf, applyScope) tách khỏi I/O như mode.mjs. Zero-dependency.
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -114,10 +115,16 @@ function readGlobal(globalFile, fsApi) {
 function writeAtomic(globalFile, nextText, before, fsApi) {
   assertNotLinked([globalFile]);
   fsApi.mkdirSync(path.dirname(globalFile), { recursive: true });
-  const tmp = `${globalFile}.${process.pid}.tmp`;
+  // Hậu tố ngẫu nhiên để tên không đoán được từ pid; wx vẫn chặn đè nếu trùng.
+  const tmp = `${globalFile}.${process.pid}.${crypto.randomBytes(4).toString('hex')}.tmp`;
   let created = false;
   try {
-    fsApi.writeFileSync(tmp, nextText, { encoding: 'utf8', flag: 'wx' });
+    try {
+      fsApi.writeFileSync(tmp, nextText, { encoding: 'utf8', flag: 'wx' });
+    } catch (w) {
+      if (w?.code === 'EEXIST') w.message += ` (file tạm ${tmp} đã có sẵn; kiểm tra rồi xoá nó trước khi chạy lại)`;
+      throw w;
+    }
     created = true;
     if (readGlobal(globalFile, fsApi).text !== before) throw new Error(`${globalFile} đã đổi trong lúc ghi; chạy lại lệnh`);
     fsApi.renameSync(tmp, globalFile);

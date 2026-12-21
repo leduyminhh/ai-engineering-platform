@@ -6,6 +6,7 @@ import path from "node:path";
 import { execFileSync, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { parse } from "../cli/lib/args.mjs";
+import { resolveLayered } from "../core/hooks/scripts/gate-file.mjs";
 import { runGateCommand } from "../cli/lib/gate-dispatch.mjs";
 import { runMode } from "../cli/lib/mode.mjs";
 import { scopeKeyOf, applyScope, runScopeSet, runScopeUnset, runScopeStatus, runScopes } from "../cli/lib/scope-cli.mjs";
@@ -34,7 +35,8 @@ test("AC1.4: scopeKeyOf từ chối đường dẫn sai, thư mục không tồn
     [file, "file thường"],
     [path.parse(os.tmpdir()).root, "gốc ổ đĩa"],
     [home, "home"],
-    ...(WIN ? [["/Work/DAPS", "thiếu ổ"], ["/e/Work", "MSYS"]] : []),
+    [`${path.parse(os.tmpdir()).root}a/..`, "dẫn về gốc ổ đĩa"],
+    ...(WIN ? [["/Work/DAPS", "thiếu ổ"], ["/e/Work", "MSYS"], ["E:", "ổ không có /"], ["E:x", "ổ + đường dẫn tương đối theo ổ"], ["\\\\?\\E:\\x", "tiền tố \\\\?\\"]] : []),
   ];
   for (const [dir, why] of bad) {
     const r = scopeKeyOf(dir, { home });
@@ -42,6 +44,9 @@ test("AC1.4: scopeKeyOf từ chối đường dẫn sai, thư mục không tồn
     assert.equal(r.code, 2, `${why}: mã 2`);
     assert.equal(r.key, undefined);
   }
+  // Đường dẫn dẫn về gốc ổ chỉ qua khi --yes, và khoá ra là chính gốc ổ.
+  const dotdot = `${path.parse(os.tmpdir()).root}a/..`;
+  assert.equal(scopeKeyOf(dotdot, { home, yes: true, mustExist: false }).key, fwd(path.parse(os.tmpdir()).root));
 });
 
 test("AC1.4: --yes cho phép gốc ổ đĩa và home, khoá giữ dạng hợp lệ", () => {
@@ -323,15 +328,27 @@ test("AC1.7: unset qua I/O giữ khoá lạ và khoá cấp cao nhất", () => {
   assert.deepEqual(readG(G), { mcpDeny: ["a"], futureKey: 1, scopes: {} });
 });
 
-test("AC1.6: wx thất bại vì file tạm có sẵn → không xoá file đó", () => {
+test("AC1.6: wx thất bại vì file tạm có sẵn → exit 1, nêu đường dẫn file tạm (tên không đoán được), không xoá file đó, file global không đổi", () => {
   const G = gfile();
   const D = tmp();
   putG(G, { mcpDeny: ["a"] });
-  const tmpFile = `${G}.${process.pid}.tmp`;
-  fs.writeFileSync(tmpFile, "của người khác");
+  const before = fs.readFileSync(G);
+  let tmpFile = null;
+  const fsApi = {
+    ...REAL,
+    writeFileSync: (f, data, opts) => {
+      if (opts?.flag !== "wx") return REAL.writeFileSync(f, data, opts);
+      tmpFile = String(f);
+      REAL.writeFileSync(tmpFile, "của người khác");
+      throw Object.assign(new Error("EEXIST: file already exists"), { code: "EEXIST" });
+    },
+  };
   const c = cap();
-  assert.equal(runScopeSet({ mode: "open" }, { dir: D, globalFile: G, out: c.out, err: c.err }), 1);
+  assert.equal(runScopeSet({ mode: "open" }, { dir: D, globalFile: G, out: c.out, err: c.err, fsApi }), 1);
+  assert.ok(tmpFile && tmpFile.startsWith(`${G}.`) && /\.[0-9a-f]{8}\.tmp$/.test(tmpFile), `tên file tạm có hậu tố ngẫu nhiên: ${tmpFile}`);
+  assert.ok(c.errText().includes(tmpFile), c.errText());
   assert.equal(fs.readFileSync(tmpFile, "utf8"), "của người khác");
+  assert.ok(before.equals(fs.readFileSync(G)));
 });
 
 // ---- Task 3: runScopeStatus / runScopes ----
@@ -643,4 +660,20 @@ test("AC3.1: file project đã vào index rồi bị xoá khỏi đĩa vẫn là
   assert.equal(runMode("guarded", { root: be, globalFile: G, out: c.out, err: c.err }), 0, c.errText());
   assert.ok(!fs.existsSync(projGate(be)), "không tạo lại file đã theo dõi");
   assert.ok(c.text().includes("⚠") && c.text().includes("theo dõi"), c.text());
+});
+
+test("AC3.1: file project đã commit nhưng cả thư mục .claude bị xoá khỏi đĩa vẫn là tracked → không ghim, resolver vẫn thấy mode của scope", () => {
+  const G = gfile();
+  const D = tmp();
+  putG(G, { scopes: { [fwd(D)]: { mode: "open" } } });
+  const be = repoUnder(D);
+  putG(projGate(be), { mode: "confined" });
+  execFileSync("git", ["add", "-f", ".claude/aip-gate.json"], { cwd: be });
+  execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", "commit", "-q", "-m", "x"], { cwd: be });
+  fs.rmSync(path.join(be, ".claude"), { recursive: true, force: true });
+  const c = cap();
+  assert.equal(runMode("guarded", { root: be, globalFile: G, out: c.out, err: c.err }), 0, c.errText());
+  assert.ok(!fs.existsSync(path.join(be, ".claude")), "không tạo lại .claude / file đã theo dõi");
+  assert.ok(c.text().includes("⚠") && c.text().includes("theo dõi") && c.text().includes("open"), c.text());
+  assert.equal(resolveLayered(be, { globalFile: G }).config.mode, "open");
 });

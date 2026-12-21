@@ -10,9 +10,13 @@ export default async function run({ ok, ctx }) {
   const writes = [`aip mode open --scope ${X}`, `aip mode guarded --scope ${X}`, `aip mode unset --scope ${X}`, `aip -y mode unset --scope ${X}`,
     `aip mode --scope ${X} unset`, `npx aip mode unset --scope ${X}`, `aip permissions env on --scope ${X}`, `aip permissions env off --scope ${X}`,
     `npx aip permissions env on --scope ${X}`, `aip permissions --yes env on --scope ${X}`, `node cli/index.mjs mode unset --scope ${X}`,
-    'aip mode un\\set --scope x', 'aip permissions e\\nv on --scope x'];
+    'aip mode un\\set --scope x', 'aip permissions e\\nv on --scope x',
+    // Token binary có hậu tố phiên bản (npx/pnpm dlx tải đúng bản) vẫn là lệnh aip.
+    `npx ai-engineering-platform@latest mode open --scope ${X}`, `npx -y ai-engineering-platform@1.0 permissions env on --scope ${X}`,
+    `pnpm dlx ai-engineering-platform@1 permissions env on --scope ${X}`, `npx aip@next mode unset --scope ${X}`, `npx ai-engineering-platform@1.0.0 permissions sync`];
   const passes = [`aip mode status --scope ${X}`, 'aip mode scopes', 'aip mode help', 'aip mode status', 'aip permissions status', 'aip permissions help',
-    'aip permissions env --help', 'aip permissions env', 'aip permissions', 'echo mode unset', 'echo permissions env on'];
+    'aip permissions env --help', 'aip permissions env', 'aip permissions', 'echo mode unset', 'echo permissions env on',
+    'npx ai-engineering-platform@latest mode status', 'npx -y ai-engineering-platform@1.0 permissions status'];
 
   for (const c of writes) {
     for (const pm of ['bypassPermissions', 'default']) {
