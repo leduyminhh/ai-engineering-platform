@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { scopeKeyOf, applyScope, runScopeSet, runScopeUnset } from "../cli/lib/scope-cli.mjs";
+import { scopeKeyOf, applyScope, runScopeSet, runScopeUnset, runScopeStatus, runScopes } from "../cli/lib/scope-cli.mjs";
 
 const dirs = [];
 const tmp = (prefix = "aip-scope-") => {
@@ -327,4 +327,64 @@ test("AC1.6: wx thất bại vì file tạm có sẵn → không xoá file đó"
   const c = cap();
   assert.equal(runScopeSet({ mode: "open" }, { dir: D, globalFile: G, out: c.out, err: c.err }), 1);
   assert.equal(fs.readFileSync(tmpFile, "utf8"), "của người khác");
+});
+
+// ---- Task 3: runScopeStatus / runScopes ----
+test("AC2.1: status --scope in file global, mục khớp, scope bao phủ và gate hiệu lực; không ghi file", () => {
+  const G = gfile();
+  const D = tmp();
+  const be = path.join(D, "be");
+  fs.mkdirSync(be);
+  putG(G, { scopes: { [fwd(D)]: { mode: "open" }, [fwd(be)]: { allowEnvFiles: true } } });
+  const before = fs.readFileSync(G);
+  const c = cap();
+  assert.equal(runScopeStatus({ dir: be, globalFile: G, out: c.out, err: c.err }), 0, c.errText());
+  const t = c.text();
+  assert.ok(t.includes(G));
+  assert.ok(t.includes('"allowEnvFiles": true'), "nội dung mục khớp");
+  assert.ok(t.includes(`bao phủ`) && t.includes(fwd(D)), "scope bao phủ");
+  assert.ok(t.includes("Gate hiệu lực tại"));
+  assert.ok(t.includes(`mode = "open" [scope ${fwd(D)}]`));
+  assert.ok(t.includes(`allowEnvFiles = true [scope ${fwd(be)}]`));
+  assert.ok(before.equals(fs.readFileSync(G)), "không ghi file");
+  const c2 = cap();
+  assert.equal(runScopeStatus({ dir: path.join(be, "sub"), globalFile: G, out: c2.out, err: c2.err }), 0);
+  assert.ok(c2.text().includes("Không có scope tại"));
+  assert.ok(c2.text().includes(fwd(D)), "vẫn in scope bao phủ");
+});
+
+test("AC2.1: status --scope khi thiếu file global và khi file hỏng", () => {
+  const G = gfile();
+  const c = cap();
+  assert.equal(runScopeStatus({ dir: tmp(), globalFile: G, out: c.out, err: c.err }), 0);
+  assert.ok(c.text().includes("Không có file global"));
+  putG(G, "[1]");
+  const c2 = cap();
+  assert.equal(runScopeStatus({ dir: tmp(), globalFile: G, out: c2.out, err: c2.err }), 1);
+  assert.ok(c2.errText().includes(G));
+});
+
+test("AC2.2: scopes liệt kê mỗi scope một dòng; khoá sai ở dòng Khoá bị bỏ qua kèm lý do", () => {
+  const G = gfile();
+  const D = tmp();
+  const E = tmp();
+  putG(G, { scopes: { [fwd(D)]: { mode: "open", allowEnvFiles: true }, [fwd(E)]: { stopGate: false }, rel: { mode: "open" } } });
+  const before = fs.readFileSync(G);
+  const c = cap();
+  assert.equal(runScopes({ globalFile: G, out: c.out, err: c.err }), 0, c.errText());
+  const lines = c.o;
+  const dLine = lines.find((l) => l.includes(fwd(D)) && !l.startsWith("Khoá bị bỏ qua"));
+  assert.ok(dLine && dLine.includes("mode=open") && dLine.includes("allowEnvFiles"), dLine);
+  const eLine = lines.find((l) => l.includes(fwd(E)));
+  assert.ok(eLine && eLine.includes("mode=-") && eLine.includes("stopGate"), eLine);
+  const skipped = lines.find((l) => l.startsWith("Khoá bị bỏ qua"));
+  assert.ok(skipped && skipped.includes("rel"), skipped);
+  assert.ok(before.equals(fs.readFileSync(G)));
+});
+
+test("AC2.2: scopes khi thiếu file global → Không có file global, exit 0", () => {
+  const G = gfile();
+  const c = cap();
+  assert.equal(runScopes({ globalFile: G, out: c.out, err: c.err }), 0);
+  assert.ok(c.text().includes("Không có file global"));
 });
