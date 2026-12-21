@@ -20,7 +20,7 @@ export function permissionsHelp({ dir = 'E:/Work/DAPS' } = {}) {
     '',
     `VÍ DỤ (thay ${dir} bằng thư mục của bạn)`,
     `  1. Cả workspace nhiều repo, full quyền:   aip mode open --scope ${dir}`,
-    '  2. Một project confined, chặn push:       aip mode confined          (chạy ở gốc repo)',
+    '  2. Một project confined, chặn push nhánh gốc:  aip mode confined          (chạy ở gốc repo)',
     `  3. Cho đọc .env trong một thư mục:        aip permissions env on --scope ${dir}/be-iam`,
     '  4. Xem gate hiệu lực:                     aip permissions status     aip mode scopes',
     '',

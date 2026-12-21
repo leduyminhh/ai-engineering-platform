@@ -62,8 +62,12 @@ test("AC5.3: mọi lệnh trong ví dụ chạy được (exit 0) trên thư m�
   execFileSync("git", ["init", "-q"], { cwd: repo });
   const examples = permissionsHelp({}).filter((l) => /^\s+[1-9]\. /.test(l));
   const cmds = examples.flatMap((l) => l.trim().split(/\s{2,}/).filter((p) => p.startsWith("aip ")));
-  assert.ok(cmds.length >= 4, cmds.join(" | "));
-  for (const cmd of cmds) {
+  assert.equal(cmds.length, 5, cmds.join(" | "));
+  // Mục KIỂM TRA / QUAY VỀ: chạy status → guarded → unset trên scope vừa ghi bởi ví dụ 1.
+  const back = permissionsHelp({}).filter((l) => /^\s+aip mode /.test(l))
+    .map((l) => l.trim().split(/\s{2,}/)[0].replace("[--scope <dir>]", "--scope <dir>").replace("<dir>", DEFAULT_DIR));
+  assert.deepEqual(back.map((c) => c.split(" ")[2]), ["status", "guarded", "unset"], back.join(" | "));
+  for (const cmd of [...cmds, ...back]) {
     const argv = cmd.replace(/^aip /, "").replaceAll(DEFAULT_DIR, fwd(D)).split(/\s+/);
     const c = cap();
     assert.equal(runGateCommand(parse(argv), { globalFile: G, cwd: repo, out: c.out, err: c.err }), 0, `${cmd}\n${c.text()}`);
