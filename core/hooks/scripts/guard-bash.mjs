@@ -1184,7 +1184,7 @@ function mentionsGlobal(cmd, cwd, msys, globalFile) {
 
 // open không hỏi, không rào: chỉ còn chặn ghi file cấu hình quyền và aip mode (K1, K12, K13). Kiểm rẻ chuỗi trước để lệnh thường không tốn parse.
 const OPEN_CHEAP = /aip-gate|settings(?:\.[\w-]+)?\.json|\bmode\b|\bpermissions\b/i;
-const AIP_MODE_TEXT = /\b(?:aip|ai-engineering-platform|index\.mjs)\b[^\n;&|]{0,200}(?:\bmode\b|\bpermissions\b[^\n;&|]{0,200}\bsync\b)/i;
+const AIP_MODE_TEXT = /\b(?:aip|ai-engineering-platform|index\.mjs)\b[^\n;&|]{0,200}(?:\bmode\b|\bpermissions\b[^\n;&|]{0,200}\b(?:sync|env)\b)/i;
 function decideOpen(cmd, msys, globalHit = () => false) {
   // Bỏ nháy và `\` trước khi kiểm: shell ghép `aip-"gate".json` hay `p\ermissions` thành tên thật nên kiểm trên chuỗi thô sẽ để lọt.
   if (!OPEN_CHEAP.test(cmd.replace(/["'\\]/g, ''))) return null;

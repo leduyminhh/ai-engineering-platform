@@ -21,6 +21,10 @@ export default async function run({ ok, ctx }) {
     }
     for (const mode of ['confined', 'open']) ok(dec(c, mode, 'bypassPermissions')?.decision === 'deny', `AC4.1: ${mode}: \`${c}\` → deny`);
   }
+  // Lỗi parse (nháy không đóng) ở open: nhánh dự phòng theo chuỗi vẫn phải chặn lệnh ghi scope, và không chặn lệnh thường.
+  ok(dec(`aip permissions env on --scope ${X} 'tiếng`, 'open', 'bypassPermissions')?.decision === 'deny', 'AC4.1: open, parse lỗi: permissions env on → deny');
+  ok(dec(`aip mode unset --scope ${X} 'tiếng`, 'open', 'bypassPermissions')?.decision === 'deny', 'AC4.1: open, parse lỗi: mode unset → deny');
+  ok(dec(`ls 'tiếng`, 'open', 'bypassPermissions') === null, 'AC4.1: open, parse lỗi: lệnh thường → không quyết định');
   for (const c of passes) {
     for (const mode of ['guarded', 'confined', 'open']) ok(dec(c, mode, 'bypassPermissions') === null, `AC4.1: ${mode}: \`${c}\` → không quyết định`);
   }
