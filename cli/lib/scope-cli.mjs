@@ -168,3 +168,55 @@ function mutate({ patch, remove = false }, { dir, dryRun = false, yes = false, g
 export const runScopeSet = (patch, opts) => mutate({ patch }, opts);
 /** aip mode unset --scope D. */
 export const runScopeUnset = (opts) => mutate({ remove: true }, opts);
+
+const depthOf = (key) => normDir(key).split('/').filter(Boolean).length;
+
+/** aip mode status --scope D: mục khớp chính xác, scope bao phủ và gate hiệu lực tại D. Chỉ đọc. */
+export function runScopeStatus({ dir, globalFile, out = console.log, err = console.error, fsApi = FS }) {
+  try {
+    if (!globalFile) { err('Lỗi: không xác định được thư mục home của tài khoản nên không biết file global nằm đâu.'); return 1; }
+    const k = scopeKeyOf(dir, { yes: true, mustExist: false });
+    if (k.error) { err(`Lỗi: ${k.error}`); return k.code; }
+    const { text, config } = readGlobal(globalFile, fsApi);
+    if (text === null) { out(`Không có file global (${globalFile})`); return 0; }
+    out(`File global: ${globalFile}`);
+    const valid = Object.entries(isObject(config.scopes) ? config.scopes : {}).filter(([key, v]) => !scopeKeyError(key, v));
+    const target = normDir(k.key);
+    const exact = valid.find(([key]) => normDir(key) === target);
+    out(exact ? `Scope tại ${exact[0]}: ${JSON.stringify(exact[1], null, 2)}` : `Không có scope tại ${k.key}`);
+    const covering = valid.filter(([key]) => normDir(key) !== target && target.startsWith(`${normDir(key).replace(/\/$/, '')}/`)).sort((a, b) => depthOf(a[0]) - depthOf(b[0]));
+    if (covering.length) {
+      out('Scope bao phủ (nông → sâu):');
+      for (const [key, v] of covering) out(`  ${key}  mode=${v.mode ?? '-'}`);
+    }
+    const root = path.resolve(dir);
+    for (const l of layeredLines(resolveLayered(root, { globalFile }), root, globalFile, false)) out(l);
+    return 0;
+  } catch (e) { err(`Lỗi: ${e.message}`); return 1; }
+}
+
+/** aip mode scopes: mọi scope trong file global, mục sai hoặc trùng ở dòng riêng. Chỉ đọc. */
+export function runScopes({ globalFile, out = console.log, err = console.error, fsApi = FS }) {
+  try {
+    if (!globalFile) { err('Lỗi: không xác định được thư mục home của tài khoản nên không biết file global nằm đâu.'); return 1; }
+    const { text, config } = readGlobal(globalFile, fsApi);
+    if (text === null) { out(`Không có file global (${globalFile})`); return 0; }
+    out(`File global: ${globalFile}`);
+    const entries = Object.entries(isObject(config.scopes) ? config.scopes : {});
+    const dup = new Map();
+    for (const [key, v] of entries) if (!scopeKeyError(key, v)) dup.set(normDir(key), (dup.get(normDir(key)) ?? 0) + 1);
+    const skipped = [];
+    let shown = 0;
+    for (const [key, v] of entries) {
+      const why = scopeKeyError(key, v) ?? (dup.get(normDir(key)) > 1 ? 'khoá scope trùng sau chuẩn hoá' : null);
+      if (why) { skipped.push(`scopes.${key} [${why}]`); continue; }
+      const others = Object.keys(v).filter((x) => x !== 'mode');
+      out(`${key}  mode=${v.mode ?? '-'}${others.length ? `  khác: ${others.join(', ')}` : ''}`);
+      shown++;
+    }
+    if (!shown) out('Không có scope hợp lệ nào.');
+    if (skipped.length) out(`Khoá bị bỏ qua: ${skipped.join(', ')}`);
+    if (config.mode !== undefined) out('⚠ "mode" ở cấp cao nhất của file global bị bỏ qua (mode chỉ khai trong scope).');
+    return 0;
+  } catch (e) { err(`Lỗi: ${e.message}`); return 1; }
+}
