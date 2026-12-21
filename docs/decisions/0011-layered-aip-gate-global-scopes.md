@@ -1,6 +1,6 @@
 # ADR-0011: Cấu hình aip-gate theo tầng khai trong một file global có `scopes`
 
-- Trạng thái: Proposed
+- Trạng thái: Accepted (2026-12-21)
 - Ngày: 2026-12-18
 - Người quyết định: chủ repo chốt Status; request [2026-12-18-aip-gate-layered](../requests/2026-12-18-aip-gate-layered/design.md)
 
