@@ -134,3 +134,13 @@ Cách rút: bỏ câu nhắc lại điều bảng đã nói, ví dụ "xem Giớ
 
 - Ghi `fullRoots`, `fullPaths`, `mcpDeny`… bằng lệnh; `aip mode -g`; cấp global `allowEnvFiles` bằng lệnh.
 - Cursor/Codex/Antigravity.
+
+Câu hỏi đổi hành vi còn chờ người dùng quyết, nêu ở G3 (2026-12-21, review cuối và review bảo mật). Mỗi câu đổi D4, AC hoặc API đã duyệt nên chưa làm trong nhánh:
+
+- **F1 — thư mục cha của home:** có đòi `--yes` khi scope là thư mục cha của home (`C:/Users`, `/home`) không? Hiện chỉ gốc ổ đĩa và chính home bị đòi. Làm thì đổi D4 và AC1.4.
+- **F2 — `-y`:** `-y` đang hoạt động như `--yes`, nên vượt được lớp chặn gốc ổ đĩa và home (đã ghi trong help và docs). Có bỏ việc này không? Làm thì đổi cờ dùng chung của CLI.
+- **F3 — scope qua alias:** scope ghi qua junction hoặc `C:\Documents and Settings` không khớp thư mục thật nên không có hiệu lực, nhưng CLI vẫn báo đã áp. Có để CLI từ chối dựa trên `realpath` không? Cách này cũng bao luôn tên 8.3. Rủi ro chỉ có ở scope siết quyền.
+- **F4 — cắt chữ tài liệu:** AC6.2 chỉ đạt về số dòng. `docs/aip-gate_VI.md` giảm 0,9% ký tự, `docs/aip-gate.md` tăng 3,9%. Có làm một vòng cắt thật khoảng 20–30% chữ, đối chiếu lại `docs-map.md`, không?
+- **F5 — câu popup:** có đổi câu popup của hook để nói rõ "áp cho mọi project" khi lệnh có `--scope` không? Chỉ là câu chữ, không đổi quyền.
+
+Minor đã hoãn (ledger Task 11): file tạm sót lại khi ghi lỗi giữa chừng (file global không đổi); regex nhận nhầm `git log aip@v1 -- mode open`.
