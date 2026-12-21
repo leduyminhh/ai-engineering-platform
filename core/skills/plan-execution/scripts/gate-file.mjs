@@ -3,6 +3,7 @@
 // sửa file này thì chép nguyên sang bản kia (test/contract/98-gate-file.contract.mjs báo lệch). Chỉ import built-in `node:`.
 import { readFileSync, existsSync, realpathSync, lstatSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
+import os from 'node:os';
 import path from 'node:path';
 
 // `untracked`: khoá nới quyền, chỉ có hiệu lực khi file không bị git theo dõi, vì file đã commit đến từ clone mà người dùng chưa xét.
@@ -39,6 +40,8 @@ export const GATE_KEYS = Object.freeze({
   agentModelTypes: { type: 'array', trust: 'any' },
   // Chỉ tắt một dòng nhắc ở SessionStart, không nới quyền nào.
   modelHint: { type: 'boolean', trust: 'any' },
+  // `global`: chỉ có nghĩa ở file global; ở file project và trong scope bị bỏ qua.
+  scopes: { type: 'object', trust: 'global' },
 });
 
 const gateFileOf = (root) => path.join(root, '.claude', 'aip-gate.json');
@@ -46,9 +49,11 @@ const gateFileOf = (root) => path.join(root, '.claude', 'aip-gate.json');
 const defaultGit = (args, cwd) => execFileSync('git', ['-C', cwd, ...args], { encoding: 'utf8', timeout: 3000, stdio: ['ignore', 'pipe', 'ignore'] }).trim();
 
 // null = file thiếu hẳn; { invalid } = tồn tại nhưng không đọc/parse được hoặc không phải đối tượng; { config } = hợp lệ.
-export function readGateAt(root) {
+export const readGateAt = (root) => readJsonFile(gateFileOf(root));
+
+function readJsonFile(file) {
   let raw;
-  try { raw = readFileSync(gateFileOf(root), 'utf8'); } catch (e) { return e?.code === 'ENOENT' ? null : { invalid: true }; }
+  try { raw = readFileSync(file, 'utf8'); } catch (e) { return e?.code === 'ENOENT' ? null : { invalid: true }; }
   try {
     const config = JSON.parse(raw.replace(/^﻿/, ''));
     return config && typeof config === 'object' && !Array.isArray(config) ? { config } : { invalid: true };
@@ -140,4 +145,137 @@ export function lintGate(config) {
     else if (typeOf(v) !== meta.type) badType.push(k);
   }
   return { unknown, badType };
+}
+
+// Theo hồ sơ tài khoản, không theo HOME/USERPROFILE/CLAUDE_CONFIG_DIR: repo lạ có thể đặt các biến đó để trỏ gốc tin cậy vào chính nó.
+export function globalGateFile(homedir) {
+  if (homedir == null) {
+    try { homedir = os.userInfo().homedir; } catch { return null; }
+  }
+  return homedir ? path.join(homedir, '.claude', 'aip-gate.json') : null;
+}
+
+const normDir = (p) => {
+  const n = path.resolve(p).replace(/\\/g, '/').replace(/\/+$/, '');
+  return process.platform === 'win32' ? n.toLowerCase() : n;
+};
+
+function scopeKeyError(key, value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return 'giá trị scope không phải đối tượng';
+  if (key.startsWith('~')) return 'khoá scope bắt đầu bằng ~';
+  if (/[$`]/.test(key)) return 'khoá scope chứa $ hoặc backtick';
+  if (/^[\\/]{2}/.test(key)) return 'khoá scope là đường dẫn UNC';
+  if (process.platform === 'win32' && !/^[A-Za-z]:[\\/]/.test(key)) return 'khoá scope thiếu ổ đĩa (hoặc dạng MSYS)';
+  if (!path.isAbsolute(key)) return 'khoá scope không phải đường dẫn tuyệt đối';
+  return null;
+}
+
+// Giao mcpAllow giữa các tầng rỗng phải nghĩa là "không server nào"; [] thì guard-mcp coi là không khai và cho qua mọi server.
+// Ký tự NUL không thể có trong tên server nên giá trị này không khớp server nào.
+export const MCP_NONE = '\u0000';
+
+const UNION = new Set(['fullRoots', 'fullReadRoots', 'fullPaths', 'mcpDeny']);
+
+// Tầng ưu tiên tăng dần: cấp cao nhất file global → scope chứa dir (nông → sâu) → file project (chỉ trong repo git).
+// Kiểm tin cậy chạy ở đây nên config trả về không còn `file`; khoá untracked của file project bị theo dõi rơi về tầng dưới.
+// Chỉ đọc file global khi được truyền `globalFile`, để thư viện và test không phụ thuộc home thật.
+export function resolveLayered(dir, { git = defaultGit, tracked = gateTracked, globalFile = null } = {}) {
+  const ignored = [];
+  const layers = [];
+  const take = (label, cfg, skip = () => null) => {
+    const vals = {};
+    for (const [k, v] of Object.entries(cfg)) {
+      const meta = GATE_KEYS[k];
+      if (!meta) continue;
+      const why = skip(k) ?? (typeOf(v) !== meta.type ? `sai kiểu (cần ${meta.type})` : null);
+      if (why) ignored.push({ key: k, layer: label, reason: why });
+      else vals[k] = v;
+    }
+    layers.push({ label, vals });
+  };
+
+  let globalInvalid = null;
+  const scopeLayers = [];
+  const g = globalFile ? readJsonFile(globalFile) : null;
+  if (g?.invalid) globalInvalid = globalFile;
+  else if (g) {
+    take('global', g.config, (k) => (k === 'mode' ? 'tầng global không nhận mode' : null));
+    const scopes = layers[0].vals.scopes;
+    delete layers[0].vals.scopes;
+    const byNorm = new Map();
+    for (const [key, value] of Object.entries(scopes ?? {})) {
+      const why = scopeKeyError(key, value);
+      if (why) { ignored.push({ key: `scopes.${key}`, layer: 'global', reason: why }); continue; }
+      const n = normDir(key);
+      byNorm.set(n, [...(byNorm.get(n) ?? []), key]);
+    }
+    const target = normDir(dir || '.');
+    for (const [n, keys] of byNorm) {
+      if (keys.length > 1) {
+        for (const key of keys) ignored.push({ key: `scopes.${key}`, layer: 'global', reason: `khoá scope trùng sau chuẩn hoá (${keys.join(', ')})` });
+      } else if (target === n || target.startsWith(`${n}/`)) {
+        scopeLayers.push({ key: keys[0], depth: n.split('/').filter(Boolean).length });
+      }
+    }
+    scopeLayers.sort((a, b) => a.depth - b.depth);
+    for (const s of scopeLayers) {
+      take(`scope ${s.key}`, scopes[s.key], (k) => (k === 'scopes' ? 'scopes lồng trong scope' : null));
+      s.layer = layers[layers.length - 1];
+    }
+  }
+
+  const project = locateGate(dir, { git });
+  if (project.inRepo && project.config) {
+    const label = `project ${project.file}`;
+    const hasUntracked = Object.keys(project.config).some((k) => GATE_KEYS[k]?.trust === 'untracked');
+    const state = hasUntracked ? tracked(project.file) : false;
+    const why = state === true ? 'file project bị git theo dõi' : 'không xác định file project có bị git theo dõi';
+    take(label, project.config, (k) => (k === 'scopes' ? 'scopes chỉ đọc ở file global'
+      : GATE_KEYS[k]?.trust === 'untracked' && state !== false ? why : null));
+  }
+
+  const config = {};
+  const sources = {};
+  for (const key of Object.keys(GATE_KEYS)) {
+    const has = layers.filter((l) => Object.hasOwn(l.vals, key));
+    if (!has.length) continue;
+    if (UNION.has(key)) {
+      const out = [];
+      for (const l of has) for (const v of l.vals[key]) if (typeof v !== 'string' || !out.includes(v)) out.push(v);
+      config[key] = out;
+      sources[key] = has.map((l) => l.label);
+    } else if (key === 'mcpAllow') {
+      // Tầng chỉ có phần tử sai/rỗng coi như không khai (khớp nameList của guard-mcp).
+      const lists = has.map((l) => [...new Set(l.vals[key].filter((x) => typeof x === 'string').map((x) => x.trim()).filter(Boolean))]).filter((x) => x.length);
+      const inter = lists.reduce((acc, l) => acc.filter((v) => l.includes(v)), lists[0] ?? []);
+      config[key] = lists.length > 1 && !inter.length ? [MCP_NONE] : inter;
+      sources[key] = has.map((l) => l.label);
+    } else if (key === 'autonomy') {
+      const out = {};
+      const won = {};
+      for (const l of has) for (const [f, v] of Object.entries(l.vals[key])) { out[f] = v; won[f] = l.label; }
+      if (!Object.keys(out).length) continue;
+      config[key] = out;
+      sources[key] = has.map((l) => l.label).filter((lb) => Object.values(won).includes(lb));
+    } else {
+      const last = has[has.length - 1];
+      config[key] = last.vals[key];
+      sources[key] = [last.label];
+    }
+  }
+
+  // File project hỏng hoặc git không xác định: không biết project định siết gì, nên khoá nới quyền của scope và global cũng bỏ (Ruling F1).
+  if (layers.length && project.inRepo && (project.gitUnknown || project.source === 'worktree-invalid' || project.mainInvalid)) {
+    for (const k of Object.keys(config)) {
+      if (GATE_KEYS[k]?.trust !== 'untracked') continue;
+      delete config[k];
+      delete sources[k];
+      ignored.push({ key: k, layer: 'project', reason: 'file project hỏng hoặc không xác định được git' });
+    }
+  }
+
+  const modeScope = [...scopeLayers].reverse().find((s) => Object.hasOwn(s.layer.vals, 'mode'));
+  const roots = project.inRepo ? project.roots : modeScope ? [path.resolve(modeScope.key)] : [];
+  const modeSet = Boolean(modeScope) || Boolean(project.inRepo && project.file);
+  return { config: layers.length ? config : null, sources, ignored, roots, inRepo: project.inRepo, project, modeSet, globalInvalid };
 }

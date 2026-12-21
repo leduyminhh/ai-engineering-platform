@@ -94,9 +94,10 @@ export default async function run({ ok, ctx }) {
   {
     const keys = Object.keys(gf.GATE_KEYS ?? {});
     const byTrust = (t) => keys.filter((k) => gf.GATE_KEYS[k].trust === t).sort();
-    ok(keys.length === 25, `AC2.1/AC1.1: GATE_KEYS có 25 khoá, gồm fullPaths, bashChainWarn, handoffAuto, handoffAutoTokens, agentModelGuard, agentModelTypes, modelHint (đang ${keys.length})`);
+    ok(keys.length === 26, `AC2.1/AC1.1: GATE_KEYS có 26 khoá (thêm scopes), gồm fullPaths, bashChainWarn, handoffAuto, handoffAutoTokens, agentModelGuard, agentModelTypes, modelHint (đang ${keys.length})`);
     ok(JSON.stringify(byTrust('untracked')) === JSON.stringify([...UNTRACKED].sort()), `AC2.1/AC1.1: đúng 10 khoá untracked (gồm fullPaths): ${byTrust('untracked')}`);
     ok(JSON.stringify(byTrust('any')) === JSON.stringify([...ANY].sort()), `AC2.1: đúng 15 khoá any: ${byTrust('any')}`);
+    ok(JSON.stringify(byTrust('global')) === '["scopes"]' && gf.GATE_KEYS.scopes?.type === 'object', `AC1.3: scopes là khoá duy nhất trust global, kiểu object: ${byTrust('global')}`);
     ok(gf.GATE_KEYS.modelHint?.type === 'boolean', 'AC7.3: modelHint là boolean');
     ok(gf.GATE_KEYS.handoffAuto?.type === 'boolean' && gf.GATE_KEYS.handoffAutoTokens?.type === 'number', 'AC1.1: handoffAuto là boolean, handoffAutoTokens là number');
     ok(gf.GATE_KEYS.agentModelGuard?.type === 'string' && gf.GATE_KEYS.agentModelTypes?.type === 'array', 'AC4.1: agentModelGuard là string, agentModelTypes là array');

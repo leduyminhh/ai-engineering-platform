@@ -8,7 +8,7 @@ import { existsSync, lstatSync, mkdirSync, realpathSync, renameSync, writeFileSy
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { locateGate, readGateAt, gateTracked, lsFiles, trustedValue } from './gate-file.mjs';
+import { locateGate, readGateAt, gateTracked, lsFiles, trustedValue, resolveLayered, globalGateFile } from './gate-file.mjs';
 
 export const DEFAULTS = Object.freeze({ mergeLocal: false, cleanup: false, partRunner: 'session', planRunner: 'subagent' });
 const RUNNERS = new Set(['subagent', 'session', 'sequential']);
@@ -23,11 +23,10 @@ const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 
 // ignored: 'tracked' | 'unknown' khi file có khoá autonomy bị bỏ qua (khoá `untracked` của gate-file.mjs), ngược lại null.
 // File hỏng của worktree vẫn che repo chính và cho mặc định an toàn, như hook.
+// Có file global thì đọc theo tầng (global → scope → project); không có thì giữ đường cũ (ngoài git vẫn đọc file của thư mục).
 export function resolveAutonomy(cwd = process.cwd(), deps = {}) {
-  const g = locateGate(cwd, { git: deps.git ?? defaultGit });
-  let state = false;
-  const raw = trustedValue(g, 'autonomy', { tracked: (f) => (state = (deps.tracked ?? freshTracked)(f)) });
-  const ignored = state === true ? 'tracked' : state === null ? 'unknown' : null;
+  const globalFile = deps.globalFile === undefined ? globalGateFile() : deps.globalFile;
+  const { raw, ignored } = globalFile && existsSync(globalFile) ? layeredAutonomy(cwd, deps, globalFile) : projectAutonomy(cwd, deps);
   const a = isObj(raw) ? raw : {};
   return { ignored, value: {
     mergeLocal: typeof a.mergeLocal === 'boolean' ? a.mergeLocal : DEFAULTS.mergeLocal,
@@ -35,6 +34,21 @@ export function resolveAutonomy(cwd = process.cwd(), deps = {}) {
     partRunner: RUNNERS.has(a.partRunner) ? a.partRunner : DEFAULTS.partRunner,
     planRunner: PLAN_RUNNERS.has(a.planRunner) ? a.planRunner : DEFAULTS.planRunner,
   } };
+}
+
+function projectAutonomy(cwd, deps) {
+  const g = locateGate(cwd, { git: deps.git ?? defaultGit });
+  let state = false;
+  const raw = trustedValue(g, 'autonomy', { tracked: (f) => (state = (deps.tracked ?? freshTracked)(f)) });
+  return { raw, ignored: state === true ? 'tracked' : state === null ? 'unknown' : null };
+}
+
+// File global hỏng, hoặc file project hỏng/không xác định được git trong repo: bỏ autonomy mọi tầng (mergeLocal/cleanup nới quyền), như hook.
+function layeredAutonomy(cwd, deps, globalFile) {
+  const r = resolveLayered(cwd, { git: deps.git ?? defaultGit, tracked: deps.tracked ?? freshTracked, globalFile });
+  if (r.globalInvalid) return { raw: undefined, ignored: 'unknown' };
+  const skipped = r.ignored.find((i) => i.key === 'autonomy' && i.layer.startsWith('project'));
+  return { raw: r.config?.autonomy, ignored: !skipped ? null : skipped.reason === 'file project bị git theo dõi' ? 'tracked' : 'unknown' };
 }
 
 export const readAutonomy = (cwd, deps) => resolveAutonomy(cwd, deps).value;

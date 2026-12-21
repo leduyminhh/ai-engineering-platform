@@ -8,18 +8,154 @@ tiết từng quy tắc của hook (H1–H6, cách giải đường dẫn) nằm
 
 ## File nằm ở đâu, được đọc thế nào
 
-- Đường dẫn: `<git-root>/.claude/aip-gate.json`. Không có bản global, không thừa kế từ thư mục cha. Ngoài repo git thì
-  hook không đọc file nào.
+- Hook đọc ba tầng, từ ưu tiên thấp tới cao: file global `<home>/.claude/aip-gate.json`, các mục `scopes` của file đó
+  chứa thư mục hiện tại (nông tới sâu), và file project bên dưới. Xem [File global và scopes](#file-global-và-scopes)
+  về file global, cách gộp và mô hình tin cậy.
+- Đường dẫn project: `<git-root>/.claude/aip-gate.json`. Ngoài repo git thì hook không đọc file project; file global và
+  scope khớp vẫn có hiệu lực. Hook không bao giờ đọc file ở thư mục cha.
 - Trong worktree: hook đọc file ở gốc worktree trước, thiếu thì lấy file của repo chính. File của worktree tồn tại mà
   hỏng (JSON lỗi, không phải đối tượng) thì coi như không có cấu hình, không rơi về repo chính.
 - Mỗi khoá có một mức tin cậy:
-  - **untracked**: khoá nới quyền. Chỉ có hiệu lực khi git **không** theo dõi file. File đã commit (đến từ clone mà bạn
-    chưa xét) thì khoá rơi về mặc định.
+  - **untracked**: khoá nới quyền. Trong file project chỉ có hiệu lực khi git **không** theo dõi file. File đã commit (đến
+    từ clone mà bạn chưa xét) thì khoá rơi về mặc định. File global và các mục `scopes` được tin với các khoá này (trừ
+    `mode` ở cấp cao nhất của file global).
   - **any**: khoá siết hoặc trung tính, file đã commit vẫn có hiệu lực.
 - Nên thêm `.claude/aip-gate.json` vào `.gitignore`. `aip mode status` và `aip autonomy status` in trạng thái git của
   file và dòng `Khoá bị bỏ qua` khi có khoá không có hiệu lực.
 - Không sửa file này bằng Write/Edit của agent: hook hỏi ở `guarded` và từ chối ở `confined`, `open`. Dùng `aip mode`,
-  `aip autonomy`, hoặc tự sửa tay.
+  `aip autonomy`, hoặc tự sửa tay. File global được bảo vệ tương tự (đường dẫn kết thúc bằng `.claude/aip-gate.json`).
+
+## File global và scopes
+
+Dùng file global cho cấu hình áp cho nhiều project, ví dụ một thư mục chứa nhiều repo nhưng bản thân nó không phải repo.
+Một scope cấp khoá riêng cho một thư mục tuyệt đối.
+
+### File global nằm ở đâu
+
+- Đường dẫn: `<home>/.claude/aip-gate.json`, trong đó `<home>` là `os.userInfo().homedir`, thư mục home của hồ sơ tài khoản.
+- Không đọc `HOME`, `USERPROFILE` hay `CLAUDE_CONFIG_DIR`. Một repo có thể đặt các biến đó qua khoá `env` của
+  `.claude/settings.json` đã commit, rồi trỏ file global vào một file trong chính repo đó. [Unverified: chưa đo khoá `env`
+  của settings project có tới tiến trình hook không.] Trên Windows, khi `USERPROFILE` và `HOME` cùng trỏ tới `C:\evil`,
+  `os.homedir()` trả `C:\evil` còn `os.userInfo().homedir` trả đường dẫn hồ sơ (spike 2026-12-18, đo lại khi viết tài liệu
+  này). [Unverified trên POSIX: tài liệu Node nói `os.userInfo()` đọc mục passwd; chưa đo.]
+- Hệ quả: đặt `CLAUDE_CONFIG_DIR` thì file global vẫn nằm ở `<home>/.claude/`.
+- Thiếu file global thì không có tầng global. File global hỏng (không phải đối tượng JSON) làm `aip permissions` và
+  `aip mode` dừng với mã 1; không khoá nào của file global hay scope có hiệu lực, còn `guard-mcp` hỏi như khi file project
+  hỏng.
+
+### Định dạng
+
+File global nhận các khoá như file project, cộng thêm `scopes`:
+
+```json
+{
+  "mcpDeny": ["plugin:data:hex"],
+  "scopes": {
+    "E:/Work/DAPS": { "allowEnvFiles": true },
+    "E:/Work/deploy/FIS/envNew": { "allowEnvFiles": true }
+  }
+}
+```
+
+`mode` ở cấp cao nhất của file global bị bỏ qua (dòng trạng thái ghi `tầng global không nhận mode`). Trong một scope,
+`mode` có tác dụng, nên một scope có thể đặt `confined` hoặc `open` cho thư mục của nó.
+
+Quy tắc scope:
+
+- Khoá scope là đường dẫn tuyệt đối. Trên Windows phải bắt đầu bằng ổ đĩa: `E:/Work/DAPS` hợp lệ, còn `/Work/DAPS` và dạng
+  MSYS `/e/Work` bị bỏ qua chứ không đoán. Khoá bắt đầu bằng `~`, đường dẫn UNC, hoặc chứa `$` hay backtick cũng bị bỏ qua.
+- Hai khoá trùng nhau sau khi chuẩn hoá (dấu gạch, hoa thường trên Windows, dấu `/` cuối) thì cả hai bị bỏ qua.
+- Giá trị không phải đối tượng thì bị bỏ qua. `scopes` lồng trong một scope cũng bị bỏ qua.
+- Mục bị bỏ qua được `aip permissions status` liệt kê ở dòng `Khoá bị bỏ qua`.
+- Scope áp cho thư mục bằng hoặc nằm dưới khoá của nó, so theo từng đoạn đường dẫn: `E:/Work/DAPS` không khớp
+  `E:/Work/DAPS2`. Đường dẫn không đi qua realpath (xem Giới hạn của file global).
+
+### Thứ tự tầng và cách gộp
+
+Với một thư mục `d`, các tầng áp theo thứ tự, ưu tiên thấp trước: cấp cao nhất của file global, các scope khớp từ nông tới
+sâu, rồi file project (chỉ khi `d` nằm trong repo git). Khoá sai kiểu ở một tầng bị bỏ qua ở tầng đó, tầng dưới vẫn áp.
+
+| Khoá | Cách gộp các tầng |
+|---|---|
+| `mode`, `allowEnvFiles`, `stopGate`, `bootstrapInject`, `handoffInject`, `ledgerInject`, `resumeWarn`, `bashChainWarn`, `handoffAuto`, `modelHint`, `handoffPath`, `handoffMaxAgeHours`, `statusStaleMinutes`, `handoffAutoTokens`, `agentModelGuard` | Tầng gần nhất có khoá thắng. File project có thể ghi đè scope theo cả hai chiều. |
+| `autonomy` | Gộp từng trường: mỗi trường lấy tầng gần nhất có đặt trường đó. |
+| `fullRoots`, `fullReadRoots`, `fullPaths`, `mcpDeny` | Hợp của mọi tầng: không tầng nào gỡ mục tầng khác đã thêm. |
+| `mcpAllow` | Giao của các tầng có khai khoá: tầng trên chỉ thu hẹp được danh sách. Hai tầng khai danh sách không có phần chung thì không server nào được phép. |
+| `fullKeep`, `testCommands`, `exemptAgents`, `agentModelTypes` | Nguyên mảng của tầng gần nhất có khoá. |
+| `scopes` | Chỉ đọc ở file global. |
+
+Dòng trạng thái cho biết mỗi giá trị đến từ đâu. Ví dụ, từ một fixture có file global như trên, scope `D` có
+`allowEnvFiles: true` và `fullRoots: ["R1"]`, và file project ở `D/be` (git không theo dõi) có `mode: "confined"`,
+`fullRoots: ["R2"]`, `mcpDeny: ["b"]`, chạy từ `D/be` với `aip permissions status`:
+
+```text
+Gate hiệu lực tại <D>/be
+  mode = "confined" [project <D>/be/.claude/aip-gate.json]
+  allowEnvFiles = true [scope <D>]
+  fullRoots = ["<R1>","<R2>"] [scope <D> + project]
+  mcpDeny = ["a","b"] [global + project]
+```
+
+Khi file project bị git theo dõi, dòng `Khoá bị bỏ qua: mode [project: đang được git theo dõi], fullRoots [project: đang được git theo dõi]`
+xuất hiện và dòng `mode` biến khỏi khối.
+
+### Mô hình tin cậy
+
+| Tầng | Khoá `untracked` (nới quyền) | Khoá `any` |
+|---|---|---|
+| File global | Tin, trừ `mode` ở cấp cao nhất (bị bỏ qua) | Tin |
+| Scope | Tin | Tin |
+| File project | Chỉ tin khi git không theo dõi file. Bị theo dõi, hoặc git không xác định được, thì khoá đó rơi xuống tầng dưới. | Tin |
+
+Vì sao tin file global: nó nằm trong thư mục cấu hình Claude của hồ sơ tài khoản. Ai ghi được vào đó thì đã sửa được
+`<home>/.claude/settings.json` (thêm hook, thêm quy tắc `allow`), nên file global không thêm quyền mới cho người đó. Hook
+không hỏi git về file này: `~/.claude` có thể là repo dotfiles riêng.
+
+Vì sao tin scope: người sở hữu tài khoản tự khai trong file global. Repo clone vào dưới một scope nhận quyền của scope đó
+(xem Giới hạn của file global).
+
+Khi file project trong repo bị hỏng (JSON sai hoặc không phải đối tượng, ở worktree hay repo chính), hoặc git lỗi khi
+tìm gốc repo dù có `.git` ở trên, hook còn bỏ các khoá `untracked` của file global và scope, nên file project hỏng không bao giờ để scope
+nới quyền (ca file hỏng có test trong `test/contract/99-gate-layered-hooks.contract.mjs`; ca git lỗi đọc từ code). Khi
+file hợp lệ nhưng `git ls-files` không cho biết file có bị theo dõi hay không, chỉ khoá `untracked` của file project bị
+bỏ; khoá của global và scope vẫn giữ. `aip permissions` và `aip mode` gặp file project hỏng thì dừng với exit 1.
+
+### allowEnvFiles theo từng file mà lệnh nhắc tới
+
+`allowEnvFiles` được tra ở chính thư mục của file, không chỉ ở thư mục làm việc. Với mỗi file trông như file môi trường
+mà lệnh Bash hoặc PowerShell nhắc tới, hook tra `allowEnvFiles` ở thư mục của file đó. Nên `cat DAPS/be-admin-management/.env`
+chạy từ thư mục cha được cho qua khi `E:/Work/DAPS` là scope có `allowEnvFiles: true`.
+
+Ở `guarded`, các trường hợp dưới đây đều hỏi. Ở `confined`, quy tắc rào root quyết thay (file bí mật ngoài root bị từ
+chối). Ở `open`, bước kiểm file môi trường không chạy.
+
+- Đường dẫn UNC, biến, `~` hoặc đường dẫn hook không giải được thì hỏi.
+- Quá bốn thư mục khác nhau trong một lệnh thì hỏi (trần này giới hạn số lần gọi git).
+- Ký tự đại diện (`cat */.env`, `grep -r --include=*.env .`) được quyết theo `allowEnvFiles` ở thư mục làm việc.
+- Khoá (key) và `credentials*` vẫn bị chặn như trước.
+
+### Giới hạn của file global
+
+- Repo clone vào dưới một scope nhận `allowEnvFiles`, `fullRoots` và các khoá nới quyền khác của scope. Khai scope hẹp
+  nhất có thể. Hook không chặn scope rộng như `E:/` bằng code.
+- Script do agent viết (`node x.mjs`) vẫn sửa được file global, và khi đó mọi project bị ảnh hưởng. Hook không phải ranh
+  giới chống agent bị chiếm quyền.
+- Đường dẫn không đi qua realpath. Junction hay symlink trong scope trỏ ra ngoài vẫn được coi là nằm trong scope. Tên
+  8.3 (`DAPS~1`) không khớp scope và rơi về hỏi.
+- File project chưa được git theo dõi nhưng không do bạn ghi (tarball, script cài đặt) vẫn qua điều kiện thứ ba, như
+  đã ghi ở mục Giới hạn bên dưới của tài liệu này.
+- Tìm kiếm ký tự đại diện hoặc đệ quy bắt đầu từ thư mục cha (`cat */.env`, `grep -r --include=*.env .`) được quyết theo
+  `allowEnvFiles` ở thư mục làm việc. Repo con nằm dưới scope có `allowEnvFiles: false` chỉ được kiểm với đường dẫn nêu
+  tường minh.
+- Junction hay tên 8.3 (`CLAUDE~1`) trỏ tới `.claude` qua được kiểm tra file cấu hình ở cả ba chế độ, như mục Giới hạn ở
+  cuối tài liệu này đã ghi.
+- `guard-bash` không cache kết quả tra `allowEnvFiles` theo gốc repo trong một lần gọi. Chi phí chỉ bị chặn bởi trần 4
+  thư mục: lệnh nhắc file env trong hơn 4 thư mục thì hỏi.
+- `aip status` không đọc file global hay scope; nó chỉ đọc file project.
+- `aip mode status` in dòng `git:` nói khoá `mode` bị bỏ qua khi thư mục hiện tại nằm ngoài repo git, dù mode đến từ scope.
+  Mode của scope vẫn có hiệu lực; dòng đó gây hiểu nhầm (đọc từ `cli/lib/mode.mjs`, chưa chạy).
+- `aip permissions sync` và `aip init --full` chỉ xét `allowEnvFiles` của file project. Một `settings.json` còn quy tắc
+  `Read(.env)` deny vẫn giữ quy tắc đó khi scope đặt `allowEnvFiles: true`; `aip permissions status` in một dòng nhắc việc này.
 
 ## Bảng khoá
 
@@ -50,6 +186,7 @@ tiết từng quy tắc của hook (H1–H6, cách giải đường dẫn) nằm
 | `agentModelGuard` | string | any | `"once"` | `"once"`: từ chối một lần mỗi phiên và mỗi `subagent_type` khi gọi `Agent`/`Task` thiếu `model`. `"deny"`: từ chối mọi lần. `"off"`: không guard. Giá trị khác coi như `"once"`. Không bao giờ hỏi. |
 | `agentModelTypes` | array | any | `[]` | Các `subagent_type` guard áp thêm, ngoài trường hợp vắng và `general-purpose`, vd `["Explore"]`. Phần tử không phải chuỗi bị bỏ. |
 | `modelHint` | boolean | any | bật | `false` thì đầu phiên không nhắc một dòng rằng phiên mở bằng Opus nên dùng Sonnet (chỉ hiện khi `source` là `startup`, payload có `model` chứa `opus` và `bootstrapInject` không phải `false`). Payload SessionStart có trường `model` hay không là [Unverified]; thiếu trường thì hook im lặng. |
+| `scopes` | object | chỉ global | không có | Chỉ ở file global (`<home>/.claude/aip-gate.json`): khoá theo thư mục, xem [File global và scopes](#file-global-và-scopes). File project bỏ qua khoá này. |
 
 Tên server MCP là `<server>` hoặc `plugin:<plugin>:<server>`, so khớp phân biệt hoa thường.
 
@@ -84,12 +221,13 @@ dưới đây) và, khi file còn dùng tên cũ, một dòng gợi ý chạy l�
 1. `aip-gate.json` có `"mode": "confined"` hoặc `"mode": "open"` (`"full"` tính là `confined`).
 2. Phiên chạy với `permission_mode` là `bypassPermissions` (khởi động `claude --permission-mode bypassPermissions` hoặc
    đặt trong settings người dùng; settings của project không bật được bypass).
-3. Git không theo dõi `aip-gate.json`.
+3. Tầng đặt `mode` đáng tin: một mục `scopes` luôn đáng tin; file project thì git không được theo dõi (xem
+   [Mô hình tin cậy](#mô-hình-tin-cậy)).
 
 Thiếu một điều kiện thì chạy như `guarded`. Phiên không bypass trong project `confined` hoặc `open` thì `guard-bash` tự
 hỏi với `git push`, `curl`, `wget`, `kubectl apply`, `terraform apply`, `helm upgrade`, vì quy tắc `ask` của
 `settings.json` đã bị gỡ. Khi phiên bắt đầu trong project như vậy, hook in một dòng
-`aip: mode hiệu lực = <mode> (nguồn <file>)` để bạn thấy file đang xin chế độ nào; hook không biết phiên có bypass hay
+`aip: mode hiệu lực = <mode> (nguồn <file>)` (hoặc `(nguồn scope <dir>)` khi một scope đặt mode) để bạn thấy cấu hình đang xin chế độ nào; hook không biết phiên có bypass hay
 không.
 
 Với công cụ file (Read, Grep, Edit, Write, MultiEdit, NotebookEdit), mode dùng để quyết là mức chặt hơn giữa mode theo

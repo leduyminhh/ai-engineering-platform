@@ -535,3 +535,92 @@ test("AC1.1: policy khai cùng một rule ở hai nhóm thì lấy mảng chặt
 
 // Truy vết: AC3.2 phủ bởi test/contract/92-permissions.contract.mjs; AC4.2 phủ bởi test/init.test.mjs (init --full với allowEnvFiles);
 // AC8.1 phủ bởi các pin docs 23-agent-permissions và 99-permission-modes-standard (validate --only 23-agent-permissions).
+
+// ── aip-gate theo tầng (request 2026-12-18-aip-gate-layered): khối gate hiệu lực của `aip permissions status|sync`.
+import { init as initProject } from "../cli/lib/init.mjs";
+const layered = () => {
+  const D = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), "aip-perm-gl-")));
+  dirs.push(D);
+  const repo = (name) => { const r = path.join(D, name); fs.mkdirSync(r); execFileSync("git", ["init", "-q"], { cwd: r }); return r; };
+  return { D, G: path.join(D, "home", ".claude", "aip-gate.json"), BE: repo("be"), repo };
+};
+const lines = (r) => r.out.split("\n");
+// Khối gate: dòng tiêu đề rồi các dòng thụt hai dấu cách ngay sau nó.
+const gateBlock = (r, root) => {
+  const l = lines(r);
+  const i = l.indexOf(`Gate hiệu lực tại ${root}`);
+  assert.ok(i >= 0, r.out);
+  const out = [];
+  for (let k = i + 1; k < l.length && l[k].startsWith("  "); k++) out.push(l[k].trim());
+  return out;
+};
+const SECRET_RULES = loadPolicy().groups.secrets.rules;
+
+test("AC4.1/AC4.2: status in khối gate hiệu lực theo tầng kèm nguồn; ngoài git không có dòng project; không có file global thì chỉ thêm một dòng", () => {
+  const { D, G, BE } = layered();
+  const R1 = path.join(D, "r1"), R2 = path.join(D, "r2");
+  put(G, JSON.stringify({ mcpDeny: ["a"], scopes: { [D]: { allowEnvFiles: true, fullRoots: [R1] } } }));
+  put(gateOf(BE), JSON.stringify({ mode: "confined", fullRoots: [R2], mcpDeny: ["b"] }));
+  const r = cmd("status", BE, { globalFile: G });
+  assert.equal(r.code, 0, r.err);
+  const block = gateBlock(r, BE);
+  assert.equal(block.length, 4, block.join("\n"));
+  assert.ok(block.includes(`allowEnvFiles = true [scope ${D}]`), block.join("\n"));
+  assert.ok(block.some((l) => /^mode = "confined" \[project .*aip-gate\.json\]$/.test(l)), block.join("\n"));
+  assert.ok(block.includes(`fullRoots = ${JSON.stringify([R1, R2])} [scope ${D} + project]`), block.join("\n"));
+  assert.ok(block.includes('mcpDeny = ["a","b"] [global + project]'), block.join("\n"));
+  assert.ok(lines(r).indexOf(`Gate hiệu lực tại ${BE}`) < lines(r).findIndex((l) => l.startsWith("Nguồn policy")), "khối gate đứng trước phần policy");
+
+  const out = cmd("status", D, { globalFile: G });
+  assert.equal(out.code, 0, out.err);
+  const b2 = gateBlock(out, D);
+  assert.ok(b2.includes(`allowEnvFiles = true [scope ${D}]`), b2.join("\n"));
+  assert.ok(!b2.some((l) => l.includes("[project")), b2.join("\n"));
+
+  const none = path.join(D, "khong-co", "aip-gate.json");
+  const r3 = cmd("status", BE, { globalFile: none });
+  const old = cmd("status", BE, { globalFile: null });
+  assert.equal(r3.code, 0, r3.err);
+  assert.equal(lines(r3)[0], `Không có file global (${none})`);
+  assert.equal(lines(r3).slice(1).join("\n"), old.out);
+});
+
+test("AC4.3 + AC1.3: status liệt kê khoá bị bỏ qua theo tầng và lý do, gồm khoá scope sai", () => {
+  const { D, G, BE } = layered();
+  put(G, JSON.stringify({ mode: "open", scopes: { [D]: { stopGate: "x" }, "tuong-doi/x": {} } }));
+  put(gateOf(BE), JSON.stringify({ allowEnvFiles: true }));
+  execFileSync("git", ["add", "-f", ".claude/aip-gate.json"], { cwd: BE });
+  const r = cmd("status", BE, { globalFile: G });
+  assert.equal(r.code, 0, r.err);
+  const line = lines(r).find((l) => l.startsWith("Khoá bị bỏ qua:"));
+  assert.ok(line, r.out);
+  for (const part of ["mode [global: tầng global không nhận mode]", "allowEnvFiles [project: đang được git theo dõi]", `stopGate [scope ${D}: sai kiểu, cần boolean]`, "scopes.tuong-doi/x [global: "]) {
+    assert.ok(line.includes(part), `${part}\n${line}`);
+  }
+});
+
+test("AC1.4: file global hỏng → status và sync exit 1, stderr nêu file, không ghi", () => {
+  const { G, BE } = layered();
+  put(G, "{ hỏng");
+  for (const sub of ["status", "sync"]) {
+    const r = cmd(sub, BE, { globalFile: G });
+    assert.equal(r.code, 1, `${sub}: ${r.out}`);
+    assert.ok(r.err.includes(G), r.err);
+  }
+  assert.equal(fs.existsSync(path.join(BE, ".claude")), false);
+});
+
+test("AC4.5: allowEnvFiles từ scope không bỏ rule secrets khi sync/init --full; status nhắc nguồn scope", () => {
+  const { D, G, BE, repo } = layered();
+  put(G, JSON.stringify({ scopes: { [D]: { allowEnvFiles: true } } }));
+  assert.equal(cmd("sync", BE, { globalFile: G }).code, 0);
+  const BE2 = repo("be2");
+  initProject({ root: BE2, full: true });
+  for (const root of [BE, BE2]) {
+    const deny = JSON.parse(fs.readFileSync(settingsOf(root), "utf8")).permissions.deny;
+    assert.equal(SECRET_RULES.filter((x) => deny.includes(x)).length, 4, `${root}: ${deny}`);
+  }
+  const r = cmd("status", BE, { globalFile: G });
+  assert.equal(r.code, 0, r.err);
+  assert.ok(lines(r).some((l) => l.includes("allowEnvFiles") && l.includes(`scope ${D}`) && l.includes("secrets") && !l.startsWith("  ")), r.out);
+});

@@ -3,6 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { gateForGuard, fullEffective, openEffective, showArg } from './gate-config.mjs';
+import { globalGateFile } from './gate-file.mjs';
 
 // mcp__<server>__<tool> → server; mcp__plugin_<plugin>_<server>__<tool> → "plugin:<plugin>:<server>" (tên plugin không chứa "_").
 export function parseMcpTool(name) {
@@ -44,7 +45,7 @@ export function decide(input, deps = {}) {
   }
 }
 
-function decideInner(input, { config, tracked, locate = gateForGuard } = {}, ctx) {
+function decideInner(input, { config, tracked, globalFile, locate = (d) => gateForGuard(d, { globalFile }) } = {}, ctx) {
   const t = parseMcpTool(input?.tool_name);
   if (!t) return null;
   let cached;
@@ -83,7 +84,7 @@ function main() {
   let input;
   // Pipe từ PowerShell 5.1 chèn BOM vào đầu stdin; JSON.parse lỗi sẽ làm hook im lặng cho qua.
   try { input = JSON.parse(readFileSync(0, 'utf8').replace(/^﻿/, '')); } catch { return; }
-  const d = decide(input);
+  const d = decide(input, { globalFile: globalGateFile() });
   if (!d) return;
   process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: d.decision, permissionDecisionReason: d.reason } }));
 }

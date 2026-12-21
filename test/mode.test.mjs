@@ -929,3 +929,38 @@ test("AC5.5: isLegacyGenerated chỉ nhận đúng dạng v1; rule hay khoá ng�
   assert.equal(isLegacyGenerated(JSON.stringify({ permissions: { ...v1, allow: [] } }), false), true, "allow rỗng tính như không có");
   assert.equal(isLegacyGenerated("không phải json", false), false);
 });
+
+// ── aip-gate theo tầng (request 2026-12-18-aip-gate-layered).
+import { resolveAutonomy } from "../core/skills/plan-execution/scripts/autonomy.mjs";
+const layeredDir = () => {
+  const D = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), "aip-mode-gl-")));
+  dirs.push(D);
+  return { D, G: path.join(D, "home", ".claude", "aip-gate.json") };
+};
+
+test("AC4.4: aip mode status ngoài git nêu mode hiệu lực từ scope và nguồn scope <D>", () => {
+  const { D, G } = layeredDir();
+  put(G, JSON.stringify({ scopes: { [D]: { mode: "confined" } } }));
+  const l = [];
+  assert.equal(runMode("status", { root: D, out: (x) => l.push(x), globalFile: G }), 0);
+  assert.ok(l.some((x) => x.startsWith("Chế độ: confined") && x.includes(`nguồn scope ${D}`)), l.join("\n"));
+});
+
+test("AC1.4: file global hỏng → aip mode status exit 1, stderr nêu đường dẫn file global", () => {
+  const { D, G } = layeredDir();
+  put(G, "{ hỏng");
+  const err = [];
+  assert.equal(runMode("status", { root: D, out: () => {}, err: (x) => err.push(x), globalFile: G }), 1);
+  assert.ok(err.join("\n").includes(G), err.join("\n"));
+});
+
+test("autonomy.mjs đọc autonomy theo tầng: scope bật mergeLocal; file project hỏng dưới scope thì về mặc định an toàn", () => {
+  const { D, G } = layeredDir();
+  put(G, JSON.stringify({ scopes: { [D]: { autonomy: { mergeLocal: true } } } }));
+  assert.equal(resolveAutonomy(D, { globalFile: G }).value.mergeLocal, true);
+  const repo = path.join(D, "be");
+  fs.mkdirSync(repo);
+  execFileSync("git", ["init", "-q"], { cwd: repo });
+  put(gatePath(repo), "{ hỏng");
+  assert.equal(resolveAutonomy(repo, { globalFile: G }).value.mergeLocal, false);
+});

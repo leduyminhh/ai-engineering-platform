@@ -4,6 +4,7 @@ import path from 'node:path';
 import { EMPTY_PERMISSIONS, generated, loadPolicy, syncSettings } from './permissions.mjs';
 import { cliGate, assertNotLinked } from './mode.mjs';
 import { modeName } from '../../core/hooks/scripts/gate-config.mjs';
+import { MCP_NONE, globalGateFile } from '../../core/hooks/scripts/gate-file.mjs';
 
 function readText(file) {
   try { return fs.readFileSync(file, 'utf8'); } catch (e) { if (e.code === 'ENOENT') return null; e.message = `không đọc được ${file}: ${e.message}`; throw e; }
@@ -18,25 +19,45 @@ export const PERMISSIONS_USAGE = 'Cách dùng: aip permissions sync|status [--dr
 const ARRAYS = ['allow', 'deny', 'ask'];
 const stripBom = (t) => t.replace(/^\uFEFF/, '');
 
-export function runPermissions(sub, { root, dryRun = false, out = console.log, err = console.error, run } = {}) {
-  try { return runUnsafe(sub, { root, dryRun, out, err, run }); } catch (e) { err(`Lỗi: ${e.message}`); return 1; }
+export function runPermissions(sub, { root, dryRun = false, out = console.log, err = console.error, run, globalFile = globalGateFile() } = {}) {
+  try { return runUnsafe(sub, { root, dryRun, out, err, run, globalFile }); } catch (e) { err(`Lỗi: ${e.message}`); return 1; }
 }
 
-function runUnsafe(sub, { root, dryRun, out, err, run }) {
+function runUnsafe(sub, { root, dryRun, out, err, run, globalFile }) {
   if (sub !== 'sync' && sub !== 'status') { err(PERMISSIONS_USAGE); return 2; }
-  const gateFile = path.join(root, '.claude', 'aip-gate.json');
   const file = path.join(root, '.claude', 'settings.json');
-  const info = cliGate(root, { run });
-  if (info.bad) { err(`Lỗi: ${info.bad} không phải đối tượng JSON hợp lệ; sửa tay trước khi chạy aip permissions (${gateFile}).`); return 1; }
+  const info = cliGate(root, { run, globalFile });
+  if (info.bad) { err(`Lỗi: ${info.bad} không phải đối tượng JSON hợp lệ; sửa tay trước khi chạy aip permissions.`); return 1; }
   const allowEnvFiles = !info.ignored.includes('allowEnvFiles') && info.config?.allowEnvFiles === true;
   const mode = modeName(info.ignored.includes('mode') ? undefined : info.config?.mode);
   const policy = loadPolicy();
   const old = readText(file);
   // Báo link ngay cả khi --dry-run hoặc file đã khớp để lỗi môi trường lộ ra sớm; status chỉ đọc nên không kiểm.
   if (sub === 'sync') assertNotLinked([file]);
+  if (sub === 'status') for (const l of layeredLines(info.layered, root, globalFile, allowEnvFiles)) out(l);
   return sub === 'status'
     ? status({ old, file, policy, allowEnvFiles, out })
     : sync({ old, file, policy, allowEnvFiles, mode, dryRun, out, err });
+}
+
+// Khối gate hiệu lực theo tầng của status. Nhiều nguồn thì rút `project <file>` thành `project` cho gọn.
+const shortLabel = (l) => (l.startsWith('project ') ? 'project' : l);
+const reasonText = (r) => (r === 'file project bị git theo dõi' ? 'đang được git theo dõi' : r.replace(/^sai kiểu \(cần (\w+)\)$/, 'sai kiểu, cần $1'));
+function layeredLines(layered, root, globalFile, allowEnvFiles) {
+  if (!globalFile) return [];
+  if (!fs.existsSync(globalFile)) return [`Không có file global (${globalFile})`];
+  const { config, sources, ignored } = layered;
+  const lines = [`Gate hiệu lực tại ${root}`];
+  for (const [k, v] of Object.entries(config ?? {})) {
+    const src = sources[k].length === 1 ? sources[k][0] : sources[k].map(shortLabel).join(' + ');
+    lines.push(`  ${k} = ${k === 'mcpAllow' && v.includes(MCP_NONE) ? 'không server nào được phép (giao các tầng rỗng)' : JSON.stringify(v)} [${src}]`);
+  }
+  if (ignored.length) lines.push(`Khoá bị bỏ qua: ${ignored.map((i) => `${i.key} [${shortLabel(i.layer)}: ${reasonText(i.reason)}]`).join(', ')}`);
+  // settings.json thường được commit cho cả nhóm nên sync/init chỉ xét allowEnvFiles của file project chưa bị git theo dõi.
+  if (config?.allowEnvFiles === true && !allowEnvFiles) {
+    lines.push(`allowEnvFiles hiệu lực = true từ ${sources.allowEnvFiles.join(' + ')} nhưng settings.json vẫn giữ rule secrets (sync và init chỉ xét file project chưa bị git theo dõi).`);
+  }
+  return lines;
 }
 
 // Rule do người dùng viết có thể chứa ký tự điều khiển (OSC, ESC); in dạng \xNN để terminal không thực thi.

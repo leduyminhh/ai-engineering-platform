@@ -5,13 +5,20 @@ import { execFileSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import path from 'node:path';
 import { hasMark as hasGitWorkflowMark } from './mark-git-workflow.mjs';
+import { globalGateFile } from './gate-file.mjs';
 import { envFilesAllowed, readGate, fullEffective, openEffective, modeName, fullKeep, classifyPath, grantsOf, normalizeMsysPath, hasUnresolvedRef, showArg, isClaudeTmpRoot, denyOutsideText, CLAUDE_TMP_BLOCKED_TEXT } from './gate-config.mjs';
 
 const PROTECTED = new Set(['main', 'master', 'dev', 'develop']);
 // Biên gồm cả > : ` @ { , (vd x>.env, HEAD:.env, @.env, {a,.env}) vì tên file dính các ký tự này vẫn được lệnh đọc/ghi.
-const SECRET = /(^|[\s'"=/\\<>(:`@{,])(\.env(rc)?(\.(?!(example|sample|template)\b)[\w.-]+)?|(?!process\.env(?![\w.-]))[\w.-]+\.env|[\w.-]+\.(pem|jks|keystore|p12|pfx|key|ppk|p8)|id_(rsa|dsa|ecdsa|ed25519)(_sk)?(\.(?!pub\b)[\w.-]+)?|credentials(\.(json|ya?ml))?)(?=$|[\s'";&|)<>`,}:])/i;
+// `\.*` trước biên: Win32 bỏ dấu chấm cuối nên `.env.`, `id_rsa.` vẫn là file thật.
+const SECRET = /(^|[\s'"=/\\<>(:`@{,])(\.env(rc)?(\.(?!(example|sample|template)\b)[\w.-]+)?|(?!process\.env(?![\w.-]))[\w.-]+\.env|[\w.-]+\.(pem|jks|keystore|p12|pfx|key|ppk|p8)|id_(rsa|dsa|ecdsa|ed25519)(_sk)?(\.(?!pub\b)[\w.-]+)?|credentials(\.(json|ya?ml))?)\.*(?=$|[\s'";&|)<>`,}:])/i;
+// R35: đường dẫn UNC (`//`, `\\`, `\\?\`, `FileSystem::\\`) không được chạm hệ thống file; trần số thư mục tra allowEnvFiles.
+const UNC_TOKEN = /^(?:(?:[\w.]+\\)?FileSystem::)?(?:\/\/|\\\\)/i;
+// Chỉ bỏ tiền tố rõ là cờ/chuyển hướng/gán (`<`, `@`, `(`, `--opt=`, `-Param:`, `VAR=`) và provider PowerShell; phần còn lại giữ nguyên (đường dẫn có dấu cách, @, ngoặc).
+const stripEnvPrefix = (tok) => tok.replace(/^[<@(]+/, '').replace(/^(?:-{1,2}[\w-]+[:=]|\w+=)/, '').replace(/^(?:[\w.]+\\)?FileSystem::(?!\/\/|\\\\)/i, '');
+const MAX_ENV_DIRS = 4;
 // SECRET bỏ nhánh .env: project bật "allowEnvFiles" thì chỉ khoá/credentials còn bị hỏi.
-const KEY_SECRET = /(^|[\s'"=/\\<>(:`@{,])([\w.-]+\.(pem|jks|keystore|p12|pfx|key|ppk|p8)|id_(rsa|dsa|ecdsa|ed25519)(_sk)?(\.(?!pub\b)[\w.-]+)?|credentials(\.(json|ya?ml))?)(?=$|[\s'";&|)<>`,}:])/i;
+const KEY_SECRET = /(^|[\s'"=/\\<>(:`@{,])([\w.-]+\.(pem|jks|keystore|p12|pfx|key|ppk|p8)|id_(rsa|dsa|ecdsa|ed25519)(_sk)?(\.(?!pub\b)[\w.-]+)?|credentials(\.(json|ya?ml))?)\.*(?=$|[\s'";&|)<>`,}:])/i;
 const GIT_OPTS_WITH_VALUE = new Set(['-C', '-c', '--git-dir', '--work-tree', '--namespace', '--config-env']);
 const PUSH_OPTS_WITH_VALUE = new Set(['-o', '--push-option', '--repo', '--receive-pack', '--exec']);
 
@@ -1005,11 +1012,12 @@ function matchesAsk(orig) {
 
 // File cấu hình của chính các hook (xem guard-files): lệnh nhắc tên file kèm lệnh ghi thì hỏi.
 // shortcut: heuristic đọc token, `node -e`/script con ghi file vẫn lọt; nâng lên khi cần chặn thật thì dùng quyền hệ thống file.
-const GUARD_CONFIG = /(?:\.claude[\\/]settings(?:\.[\w-]+)?|(?:^|[^\w.-])aip-gate)\.json(?![\w.-])/i;
+// Win32 bỏ dấu chấm cuối mỗi thành phần đường dẫn nên `aip-gate.json.` là chính file cấu hình; `.json.bak`, `.jsonx` thì không.
+const GUARD_CONFIG = /(?:\.claude[. ]*[\\/]settings(?:\.[\w-]+)?|(?:^|[^\w.-])aip-gate)\.json(?![\w-])(?!\.+[\w-])/i;
 const IN_PLACE_FLAG = /^(?:-[a-z]*i|--in-place)/i;
 // cp/mv vào thư mục .claude: tên file cấu hình nằm ở nguồn, không ở đích, nên phải ghép theo token.
-const CLAUDE_DIR = /(?:^|[\\/])\.claude[\\/]*$/i;
-const CONFIG_FILE_NAME = /^(?:settings(?:\.[\w-]+)?|aip-gate)\.json$/i;
+const CLAUDE_DIR = /(?:^|[\\/])\.claude[. ]*[\\/]*$/i;
+const CONFIG_FILE_NAME = /^(?:settings(?:\.[\w-]+)?|aip-gate)\.json[. ]*$/i;
 const COPY_MOVE = new Set(['cp', 'copy', 'copy-item', 'cpi', 'mv', 'move', 'move-item', 'mi']);
 // PowerShell gắn giá trị vào tham số (`-Path:x`) và nhận danh sách phân cách bằng dấu phẩy (`a,b`): tách trước khi lấy tên file.
 const hasConfigName = (a) => a.replace(/^-\w+:/, '').split(',').some((x) => CONFIG_FILE_NAME.test(x.split(/[\\/]/).pop()));
@@ -1152,14 +1160,30 @@ const DENY_INTERNAL_TEXT = 'Lỗi nội bộ khi kiểm lệnh nên bị từ ch
 const FULL_NO_BYPASS_TEXT = 'Lệnh đẩy code, gọi mạng hoặc deploy; project bật chế độ confined hoặc open nhưng phiên này vẫn hỏi. Đổi: `aip mode guarded`.';
 // Câu deny cho agent (D15): nêu việc bị chặn và cách mở; không gợi ý `aip mode open` vì chính lệnh đó cũng bị chặn khi agent chạy.
 const CONFIG_DENY_TEXT = 'Ghi vào file cấu hình quyền (`.claude/aip-gate.json`, `settings.json`) hoặc đổi mode bằng `aip mode` bị chặn với agent. Mở: người dùng tự chạy `aip mode` hoặc tự sửa file.';
+// File global áp cho mọi project nên reason nêu đủ đường dẫn (khớp guard-files).
+const globalConfigText = (file) => `Ghi vào file global cấu hình quyền \`${showArg(file.replace(/\\/g, '/'))}\` (áp cho mọi project).`;
+const globalConfigDenyText = (file) => `Ghi vào file global cấu hình quyền \`${showArg(file.replace(/\\/g, '/'))}\` bị chặn với agent. Mở: người dùng tự sửa file.`;
+// Chỉ dùng để chọn câu reason, không quyết định: lệnh nhắc tới file global theo đường dẫn tường minh (hoặc ~/$HOME + .claude/aip-gate.json).
+function mentionsGlobal(cmd, cwd, msys, globalFile) {
+  if (!globalFile) return false;
+  const want = path.resolve(globalFile).replace(/\\/g, '/');
+  const same = (p) => (process.platform === 'win32' ? p.toLowerCase() === want.toLowerCase() : p === want);
+  return cmd.split(/[\s'"<>|;&()]+/).some((t) => {
+    if (!/aip-gate\.json\.*$/i.test(t)) return false;
+    t = t.replace(/\.+$/, '');
+    if (/^(~|\$\{?HOME\b|\$env:USERPROFILE\b)[\\/]\.claude[\\/]aip-gate\.json$/i.test(t)) return true;
+    try { return same(path.resolve(cwd, msys ? normalizeMsysPath(t) : t).replace(/\\/g, '/')); } catch { return false; }
+  });
+}
 
 // open không hỏi, không rào: chỉ còn chặn ghi file cấu hình quyền và aip mode (K1, K12, K13). Kiểm rẻ chuỗi trước để lệnh thường không tốn parse.
 const OPEN_CHEAP = /aip-gate|settings(?:\.[\w-]+)?\.json|\bmode\b|\bpermissions\b/i;
 const AIP_MODE_TEXT = /\b(?:aip|ai-engineering-platform|index\.mjs)\b[^\n;&|]{0,200}(?:\bmode\b|\bpermissions\b[^\n;&|]{0,200}\bsync\b)/i;
-function decideOpen(cmd, msys) {
+function decideOpen(cmd, msys, globalHit = () => false) {
   // Bỏ nháy và `\` trước khi kiểm: shell ghép `aip-"gate".json` hay `p\ermissions` thành tên thật nên kiểm trên chuỗi thô sẽ để lọt.
   if (!OPEN_CHEAP.test(cmd.replace(/["'\\]/g, ''))) return null;
   const deny = { decision: 'deny', reason: CONFIG_DENY_TEXT };
+  try { if (globalHit()) deny.reason = globalConfigDenyText(globalHit()); } catch { /* chỉ mất câu riêng cho file global */ }
   try {
     const segs = expandShells(parse(cmd).segs);
     const naiveAll = expandShells(naiveSegments(cmd));
@@ -1860,7 +1884,7 @@ function secretScanText(cmd) {
   return [...keep(p.segs), ...keep(naiveSegments(c))].map((t) => withoutSearchPatterns(t).join(' ')).join('\n');
 }
 
-export function decide(input, { currentBranch = defaultBranch, allowEnv = envFilesAllowed, config, repoRoot, tracked, reader = readGate, hasMark = hasGitWorkflowMark } = {}) {
+export function decide(input, { currentBranch = defaultBranch, globalFile, allowEnv = (d) => envFilesAllowed(d, { globalFile }), config, repoRoot, tracked, reader = (d) => readGate(d, { globalFile }), hasMark = hasGitWorkflowMark } = {}) {
   const raw = String(input?.tool_input?.command ?? '');
   if (!raw) return null;
   braceLeft = BRACE_BUDGET;
@@ -1897,7 +1921,8 @@ export function decide(input, { currentBranch = defaultBranch, allowEnv = envFil
   try { const c = commitDeny(cmd, cwd, msys, effMode() !== 'open'); if (c) return c; } catch { /* lỗi đọc lệnh: các kiểm sau vẫn chạy */ }
   // Phiên/subagent chưa gọi Skill core:git-workflow kể từ compact/clear thì không được tạo commit; open bỏ cổng.
   try { if (effMode() !== 'open') { const g = gitWorkflowDeny(cmd, input, cwd, msys, hasMark); if (g) return g; } } catch { /* fail-open: lỗi cổng không chặn */ }
-  if (effMode() === 'open') return decideOpen(cmd, msys);
+  const globalHit = () => (mentionsGlobal(cmd, cwd, msys, globalFile) ? globalFile : false);
+  if (effMode() === 'open') return decideOpen(cmd, msys, globalHit);
   const deny = (text) => ({ decision: 'deny', reason: text });
   const ask = (text) => { let line = ''; try { line = summarize(cmd, msys); } catch { /* chỉ mất dòng tóm tắt */ } return { decision: 'ask', reason: line ? `${text}\n${line}` : text }; };
   // Lỗi bất ngờ ở confined + bypass thành chặn: ném lại sẽ để main() cho lệnh chưa được kiểm đi qua.
@@ -1922,7 +1947,8 @@ export function decide(input, { currentBranch = defaultBranch, allowEnv = envFil
     if (why && !(full() && !fullKeep(gate()).includes('push'))) return full() ? deny(pushText(why) + DENY_PUSH_OPEN) : ask(pushText(why));
   }
   if (guardConfigHit(segs, naiveAll, cmd, msys)) {
-    return full() ? deny(CONFIG_DENY_TEXT) : ask(CONFIG_TEXT);
+    const g = globalHit();
+    return full() ? deny(g ? globalConfigDenyText(g) : CONFIG_DENY_TEXT) : ask(g ? globalConfigText(g) : CONFIG_TEXT);
   }
   // Một lần mỗi decide, dùng chung cho H6 và kiểm bí mật để hai nơi không lệch kết quả. Hợp của cách nhìn scanWords và cách nhìn thô; lỗi nội bộ rơi về chữ chưa giải (hỏi ở guarded, chặn ở confined).
   let walkedAll;
@@ -1973,11 +1999,35 @@ export function decide(input, { currentBranch = defaultBranch, allowEnv = envFil
   // Cấu hình chỉ đọc khi lệnh đã nhắc tới file bí mật: lệnh thường không tốn thêm lời gọi git.
   const secretName = (re) => { for (const text of scans()) { const m = re.exec(text); if (m) return m[2]; } return ''; };
   const secretAsk = (re) => ask(secretText(secretName(re)));
-  if (hits(SECRET) && !full() && (hits(KEY_SECRET) || !allowEnv(cwd))) return secretAsk(hits(KEY_SECRET) ? KEY_SECRET : SECRET);
+  // R35: allowEnvFiles tra theo thư mục của từng file .env trong lệnh; mọi chỗ không chắc (UNC, biến, quá trần, lỗi) ⇒ không cho.
+  let envMemo;
+  const envOk = () => (envMemo ??= (() => {
+    try {
+      // UNC trước mọi lời gọi hệ thống file/git: chỉ so chuỗi.
+      if (scans().some((text) => text.split(/[\s'"]+/).some((w) => SECRET.test(' ' + w) && UNC_TOKEN.test(stripEnvPrefix(w).replace(/^[^/\\\w]*/, ''))))) return false;
+      const dirs = new Set();
+      for (const { t, dir, unres } of walked()) {
+        for (const tok of t) {
+          if (!SECRET.test(' ' + tok)) continue;
+          const p = stripEnvPrefix(tok);
+          if (unres || /[$~`%<>=]/.test(p)) return false;
+          // Token có khoảng trắng mà không phải đường dẫn tuyệt đối là cả câu lệnh (`sh -c "cat x/.env"`): không tách được thư mục nên không cho.
+          if (/\s/.test(p) && !/^(?:[a-z]:)?[\\/]/i.test(p)) return false;
+          if (/[*?[]/.test(p)) { dirs.add(path.resolve(cwd)); continue; }
+          if (UNC_TOKEN.test(p)) return false;
+          dirs.add(path.dirname(path.resolve(dir, msys ? normalizeMsysPath(p) : p)));
+        }
+      }
+      if (dirs.size > MAX_ENV_DIRS) return false;
+      if (!dirs.size) dirs.add(path.resolve(cwd));
+      return [...dirs].every((d) => allowEnv(d));
+    } catch { return false; }
+  })());
+  if (hits(SECRET) && !full() && (hits(KEY_SECRET) || !envOk())) return secretAsk(hits(KEY_SECRET) ? KEY_SECRET : SECRET);
   // Ở full, bí mật chỉ mở trong root của project: đường dẫn bí mật nằm ngoài root hoặc không xác định được vẫn bị chặn (khớp guard-files).
   if (hits(SECRET) && full()) {
     // Cùng mẫu với H3: allowEnvFiles bật thì .env không phải bí mật ở đây nên không được xét tới root.
-    const secretRe = hits(KEY_SECRET) || !allowEnv(cwd) ? SECRET : KEY_SECRET;
+    const secretRe = hits(KEY_SECRET) || !envOk() ? SECRET : KEY_SECRET;
     if (hits(secretRe) && secretOutsideRoots(walked(), rootsOf(), secretRe, msys)) return deny(denySecretText(secretName(secretRe)));
   }
   return null;
@@ -2024,9 +2074,10 @@ function main() {
   let input;
   // Pipe từ PowerShell 5.1 chèn BOM vào đầu stdin; JSON.parse lỗi sẽ làm hook im lặng cho qua.
   try { input = JSON.parse(readFileSync(0, 'utf8').replace(/^﻿/, '')); } catch { return; }
-  const d = decide(input);
+  const globalFile = globalGateFile();
+  const d = decide(input, { globalFile });
   if (!d) {
-    const warn = chainWarning(input);
+    const warn = chainWarning(input, { reader: (dir) => readGate(dir, { globalFile }) });
     if (warn) process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', additionalContext: warn } }));
     return;
   }

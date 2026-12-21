@@ -9,18 +9,158 @@ template for each mode. The detailed hook rules (H1–H6, path resolution) live 
 
 ## Where the file lives and how it is read
 
-- Path: `<git-root>/.claude/aip-gate.json`. There is no global copy and no inheritance from parent directories. Outside a
-  git repo the hooks read no file.
+- The hooks read three layers, from the lowest priority to the highest: the global file `<home>/.claude/aip-gate.json`,
+  the `scopes` entries of that file that contain the directory (shallow to deep), and the project file below. See
+  [Global file and scopes](#global-file-and-scopes) for the global file, the merge rules and the trust model.
+- Project path: `<git-root>/.claude/aip-gate.json`. Outside a git repo the hooks read no project file; the global file and
+  matching scopes still apply. A file in a parent directory is never read.
 - In a worktree: the hooks read the file at the worktree root first, then fall back to the main repo. A worktree file
   that exists but is broken (invalid JSON, not an object) counts as no configuration; it does not fall back.
 - Each key has a trust level:
-  - **untracked**: a loosening key. It only takes effect when git does **not** track the file. A committed file (which
-    may come from a clone you have not reviewed) makes the key fall back to its default.
+  - **untracked**: a loosening key. In the project file it only takes effect when git does **not** track the file. A
+    committed file (which may come from a clone you have not reviewed) makes the key fall back to its default. The
+    global file and `scopes` entries are trusted for these keys (except top-level `mode` in the global file).
   - **any**: a tightening or neutral key; it applies even from a committed file.
 - Add `.claude/aip-gate.json` to `.gitignore`. `aip mode status` and `aip autonomy status` print the file's git state and
   an ignored-keys line when some key has no effect.
 - Do not let an agent edit this file with Write/Edit: the hook asks in `guarded` and denies in `confined` and `open`.
+  The global file is covered the same way (path ending in `.claude/aip-gate.json`).
   Use `aip mode`, `aip autonomy`, or edit it yourself.
+
+## Global file and scopes
+
+Use the global file for settings that cover several projects, for example a folder that holds several repos but is not
+a repo itself. A scope gives one absolute directory its own keys.
+
+### Where the global file lives
+
+- Path: `<home>/.claude/aip-gate.json`, where `<home>` is `os.userInfo().homedir`, the home directory of the account profile.
+- It is not read from `HOME`, `USERPROFILE` or `CLAUDE_CONFIG_DIR`. A repo can set those through the `env` key of a
+  committed `.claude/settings.json` and point the global file at a file inside that repo. [Unverified: not measured whether
+  the `env` key of a project settings file reaches hook processes.] On Windows, with `USERPROFILE` and `HOME` set to
+  `C:\evil`, `os.homedir()` returned `C:\evil` and `os.userInfo().homedir` returned the profile path (spike of 2026-12-18,
+  [design](../docs/requests/2026-12-18-aip-gate-layered/design.md) §1). [Unverified on POSIX: the Node docs say
+  `os.userInfo()` reads the passwd entry; not measured.]
+- Consequence: if you set `CLAUDE_CONFIG_DIR`, the global file still goes in `<home>/.claude/`.
+- A missing global file means no global layer. A broken one (not a JSON object) stops `aip permissions` and `aip mode` with
+  exit 1 and no key from the global file or any scope applies; `guard-mcp` then asks, as it does for a broken project file.
+
+### Format
+
+The global file takes the same keys as the project file, plus `scopes`:
+
+```json
+{
+  "mcpDeny": ["plugin:data:hex"],
+  "scopes": {
+    "E:/Work/DAPS": { "allowEnvFiles": true },
+    "E:/Work/deploy/FIS/envNew": { "allowEnvFiles": true }
+  }
+}
+```
+
+`mode` at the top level of the global file is ignored (the status line reads `tầng global không nhận mode`). Inside a
+scope, `mode` works, so a scope can set `confined` or `open` for its folder.
+
+Scope rules:
+
+- A scope key is an absolute path. On Windows it must start with a drive letter: `E:/Work/DAPS` is valid, while `/Work/DAPS`
+  and the MSYS form `/e/Work` are ignored, not guessed. Keys that start with `~`, are UNC paths, or contain `$` or a
+  backtick are ignored.
+- Two keys that are the same after normalization (slashes, case on Windows, trailing slash) are both ignored.
+- A value that is not an object is ignored. A `scopes` object inside a scope is ignored.
+- Ignored entries are listed by `aip permissions status` under `Khoá bị bỏ qua`.
+- A scope applies to a directory that equals its key or sits below it, compared segment by segment: `E:/Work/DAPS` does
+  not match `E:/Work/DAPS2`. Paths are not resolved with realpath (see Limits of the global file).
+
+### Layers and merge
+
+For a directory `d`, the layers apply in this order, lowest priority first: the top level of the global file, the matching
+scopes from the shallowest to the deepest, and the project file (only when `d` is inside a git repo). A key with the wrong
+type is ignored in its own layer and the layer below applies.
+
+| Keys | How the layers combine |
+|---|---|
+| `mode`, `allowEnvFiles`, `stopGate`, `bootstrapInject`, `handoffInject`, `ledgerInject`, `resumeWarn`, `bashChainWarn`, `handoffAuto`, `modelHint`, `handoffPath`, `handoffMaxAgeHours`, `statusStaleMinutes`, `handoffAutoTokens`, `agentModelGuard` | The nearest layer that sets the key wins. A project file can override a scope in either direction. |
+| `autonomy` | Per field: each field takes the nearest layer that sets it. |
+| `fullRoots`, `fullReadRoots`, `fullPaths`, `mcpDeny` | Union of all layers: no layer removes an entry another layer added. |
+| `mcpAllow` | Intersection of the layers that set it: a higher layer can only narrow the list. When two layers set lists with nothing in common, no server is allowed. |
+| `fullKeep`, `testCommands`, `exemptAgents`, `agentModelTypes` | The whole array from the nearest layer that sets it. |
+| `scopes` | Read only from the global file. |
+
+The status output shows where each value came from. Example, from a fixture with the global file above, a scope `D` with
+`allowEnvFiles: true` and `fullRoots: ["R1"]`, and a project file in `D/be` (not tracked by git) with
+`mode: "confined"`, `fullRoots: ["R2"]` and `mcpDeny: ["b"]`, run from `D/be` with `aip permissions status`:
+
+```text
+Gate hiệu lực tại <D>/be
+  mode = "confined" [project <D>/be/.claude/aip-gate.json]
+  allowEnvFiles = true [scope <D>]
+  fullRoots = ["<R1>","<R2>"] [scope <D> + project]
+  mcpDeny = ["a","b"] [global + project]
+```
+
+When the project file is tracked by git, the status adds `Khoá bị bỏ qua: mode [project: đang được git theo dõi], fullRoots [project: đang được git theo dõi]`
+and the `mode` line disappears from the block.
+
+### Trust model
+
+| Layer | `untracked` keys (loosening) | `any` keys |
+|---|---|---|
+| Global file | Trusted, except top-level `mode` (ignored) | Trusted |
+| Scope | Trusted | Trusted |
+| Project file | Trusted only when git does not track the file. Tracked, or git cannot tell, drops the key so a lower layer applies. | Trusted |
+
+Why the global file is trusted: it sits in the Claude config folder of the account profile. Whoever can write there can
+already edit `<home>/.claude/settings.json` (add hooks, add `allow` rules), so the global file adds no new permission for
+that writer. Git is not consulted for it: `~/.claude` can be a dotfiles repo of its own.
+
+Why a scope is trusted: it is written by the account owner in the global file. A repo cloned under a scope inherits the
+scope's rights (see Limits of the global file).
+
+When the project file inside a repo is broken (invalid JSON or not an object, in the worktree or in the main repo), or
+git fails while locating the repo root although a `.git` exists above, the hooks also drop the `untracked` keys of the global file and the scopes, so a
+broken project file never lets a scope loosen permissions (the broken-file case is covered by
+`test/contract/99-gate-layered-hooks.contract.mjs`; the git-failure case is read from code). When the file is valid but
+`git ls-files` cannot tell whether it is tracked, only the project file's `untracked` keys are dropped; the global and
+scope keys stay. `aip permissions` and `aip mode` stop with exit 1 on a broken project file instead.
+
+### allowEnvFiles for each file a command names
+
+`allowEnvFiles` is looked up where the file is, not only in the working directory. For each env-looking file a Bash or
+PowerShell command names, the hook checks `allowEnvFiles` in that file's directory. So `cat DAPS/be-admin-management/.env`
+run from a parent folder is allowed when `E:/Work/DAPS` is a scope with `allowEnvFiles: true`.
+
+In `guarded`, each case below asks. In `confined` the root rule decides instead (a secret file outside the roots is
+denied). In `open` the env-file check does not run.
+
+- A UNC path, a variable, `~` or a path the hook cannot resolve asks.
+- More than four different directories in one command ask (the cap bounds the git calls).
+- A wildcard (`cat */.env`, `grep -r --include=*.env .`) is decided by `allowEnvFiles` in the working directory.
+- Key files and `credentials*` are blocked as before.
+
+### Limits of the global file
+
+- A repo cloned under a scope gets the scope's `allowEnvFiles`, `fullRoots` and the other loosening keys. Keep scopes as
+  narrow as you can. The hooks do not block a broad scope such as `E:/` by code.
+- A script an agent writes (`node x.mjs`) can still change the global file, and then every project is affected. The hooks
+  are not a boundary against a hijacked agent.
+- Paths are not resolved with realpath. A junction or symlink inside a scope that points outside it is treated as inside.
+  NTFS 8.3 names (`DAPS~1`) do not match a scope and fall back to asking.
+- A project file that is untracked but was not written by you (a tarball, an install script) still passes the third
+  condition of `confined`/`open`, as noted in the Limits section below.
+- A wildcard or recursive search started from a parent folder (`cat */.env`, `grep -r --include=*.env .`) is decided by
+  `allowEnvFiles` in the working directory. A nested repo under a scope with `allowEnvFiles: false` is checked only for
+  paths that name it explicitly.
+- A junction or an 8.3 short name (`CLAUDE~1`) that points to `.claude` gets past the config-file check in all three
+  modes, as in the Limits section at the end of this page.
+- `guard-bash` does not cache the `allowEnvFiles` lookup per repo root within one call. The cost is bounded only by the
+  cap of 4 directories: a command that names env files in more than 4 directories asks.
+- `aip status` does not read the global file or scopes. It reads the project file only.
+- `aip mode status` prints a `git:` line that says the `mode` key is ignored when the cwd is outside a git repo, even when
+  the mode comes from a scope. The scope's mode is in effect; the line is misleading (read from `cli/lib/mode.mjs`, not run).
+- `aip permissions sync` and `aip init --full` look at `allowEnvFiles` of the project file only. A `settings.json` with a
+  `Read(.env)` deny keeps it when a scope sets `allowEnvFiles: true`; `aip permissions status` prints a line that says so.
 
 ## Keys
 
@@ -51,6 +191,7 @@ template for each mode. The detailed hook rules (H1–H6, path resolution) live 
 | `agentModelGuard` | string | any | `"once"` | `"once"`: deny an `Agent`/`Task` call without `model` once per session and `subagent_type`. `"deny"`: deny every time. `"off"`: no guard. Any other value means `"once"`. It never asks. |
 | `agentModelTypes` | array | any | `[]` | `subagent_type` values the guard covers in addition to a missing one and `general-purpose`, for example `["Explore"]`. Non-string items are ignored. |
 | `modelHint` | boolean | any | on | `false` skips the one-line reminder at session start that a session opened on Opus should use Sonnet (shown only when `source` is `startup`, the payload `model` contains `opus`, and `bootstrapInject` is not `false`). Whether the SessionStart payload carries `model` is [Unverified]; without it the hook stays silent. |
+| `scopes` | object | global only | none | Only in the global file (`<home>/.claude/aip-gate.json`): per-directory keys, see [Global file and scopes](#global-file-and-scopes). Ignored in the project file. |
 
 MCP server names are `<server>` or `plugin:<plugin>:<server>`, matched case-sensitively.
 
@@ -87,12 +228,13 @@ effective mode, its one-line meaning (the sentences below) and, when the file st
 1. `aip-gate.json` has `"mode": "confined"` or `"mode": "open"` (`"full"` counts as `confined`).
 2. The session runs with `permission_mode` `bypassPermissions` (start `claude --permission-mode bypassPermissions` or set
    it in your user settings; project settings cannot turn on bypass).
-3. Git does not track `aip-gate.json`.
+3. The layer that sets `mode` is trusted: a `scopes` entry always is; the project file must not be tracked by git (see
+   [Trust model](#trust-model)).
 
 If any one is missing, the hooks behave as `guarded`. In a `confined` or `open` project with a non-bypass session,
 `guard-bash` asks on `git push`, `curl`, `wget`, `kubectl apply`, `terraform apply` and `helm upgrade` itself, because the
 `ask` rules in `settings.json` were removed. When a session starts in such a project the hook prints one line,
-`aip: mode hiệu lực = <mode> (nguồn <file>)`, so you can see which mode the file asks for; it cannot tell whether the
+`aip: mode hiệu lực = <mode> (nguồn <file>)` (or `(nguồn scope <dir>)` when a scope sets the mode), so you can see which mode the configuration asks for; it cannot tell whether the
 session is in bypass.
 
 For the file tools (Read, Grep, Edit, Write, MultiEdit, NotebookEdit) the mode that decides is the stricter of the mode of the

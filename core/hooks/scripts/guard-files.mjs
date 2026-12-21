@@ -4,7 +4,7 @@ import { readFileSync, existsSync, realpathSync, statSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { locateGate } from './gate-file.mjs';
+import { locateGate, globalGateFile } from './gate-file.mjs';
 import { envFilesAllowed, fullEffective, openEffective, readGate, classifyPath, grantsOf, normalizeMsysPath, showArg, isClaudeTmpRoot, denyOutsideText, CLAUDE_TMP_BLOCKED_TEXT } from './gate-config.mjs';
 
 const WRITE_TOOLS = new Set(['Edit', 'Write', 'MultiEdit', 'NotebookEdit']);
@@ -83,6 +83,14 @@ const SCOPE_LOCK = /(^|\/)hooks\/scope-lock\.json$/i;
 const guardConfigAsk = (file) => ({ decision: 'ask', reason: `Ghi vào file cấu hình quyền \`${showArg(path.basename(file))}\`.` });
 // Câu deny cho agent (D15): nêu việc bị chặn và cách mở.
 const guardConfigDeny = (file) => ({ decision: 'deny', reason: `Ghi vào file cấu hình quyền \`${showArg(path.basename(file))}\` bị chặn với agent. Mở: người dùng tự sửa file hoặc tự chạy \`aip mode\`.` });
+// File global áp cho mọi project nên reason nêu đủ đường dẫn, không chỉ tên file như file project.
+const globalConfigAsk = (file) => ({ decision: 'ask', reason: `Ghi vào file global cấu hình quyền \`${showArg(file)}\` (áp cho mọi project).` });
+const globalConfigDeny = (file) => ({ decision: 'deny', reason: `Ghi vào file global cấu hình quyền \`${showArg(file)}\` bị chặn với agent. Mở: người dùng tự sửa file.` });
+const sameFile = (a, b) => {
+  const n = (p) => path.resolve(String(p)).replace(/\\/g, '/');
+  return process.platform === 'win32' ? n(a).toLowerCase() === n(b).toLowerCase() : n(a) === n(b);
+};
+const isGlobalConfig = (abs, globalFile) => Boolean(globalFile) && sameFile(stripAliases(abs), globalFile);
 const DENY_INTERNAL = { decision: 'deny', reason: 'Lỗi nội bộ khi kiểm file nên bị từ chối. Mở: thử lại với đường dẫn khác hoặc người dùng chạy `aip mode open`.' };
 
 const SECRET_DENY = { decision: 'deny', reason: 'File bí mật (.env/khoá/credentials) — nguyên tắc nền không đọc/sửa; nhờ người dùng thao tác trực tiếp nếu thật sự cần.' };
@@ -124,7 +132,10 @@ export function decide(input, deps = {}) {
   } catch (e) {
     // Lỗi sau bước xác định mode không được tự mở cổng (K15): confined chặn, open chỉ chặn đích là file cấu hình, guarded fail-open như main().
     if (ctx.mode === 'confined') return DENY_INTERNAL;
-    if (ctx.mode === 'open') return configTarget(input, deps) ? guardConfigDeny(configTarget(input, deps)) : null;
+    if (ctx.mode === 'open') {
+      const t = configTarget(input, deps);
+      return t ? (isGlobalConfig(t, deps.globalFile) ? globalConfigDeny(t) : guardConfigDeny(t)) : null;
+    }
     throw e;
   }
 }
@@ -150,7 +161,7 @@ function inspectGate(dir) {
 }
 const isDir = (p) => { try { return statSync(p).isDirectory(); } catch { return false; } };
 
-function decideInner(input, { scopes, repoRoot, rootOf = gitRoot, ignoreCase = process.platform === 'win32', allowEnv = envFilesAllowed, config, tracked, reader = readGate, inspect = inspectGate, isDirectory = isDir } = {}, ctx) {
+function decideInner(input, { scopes, repoRoot, rootOf = gitRoot, ignoreCase = process.platform === 'win32', globalFile, allowEnv = (d) => envFilesAllowed(d, { globalFile }), config, tracked, reader = (d) => readGate(d, { globalFile, tracked }), inspect = inspectGate, isDirectory = isDir } = {}, ctx) {
   const ti = input?.tool_input;
   const file = ti?.file_path || ti?.notebook_path || (input?.tool_name === 'Grep' ? ti?.path : undefined);
   const cwd = path.resolve(input?.cwd || '.');
@@ -167,7 +178,8 @@ function decideInner(input, { scopes, repoRoot, rootOf = gitRoot, ignoreCase = p
     if (!bypass || isUnc(dir)) return 'guarded';
     try {
       const g = config === undefined ? gateAt(dir) : { config };
-      if (!g?.config) return config === undefined && inspect(dir) === 'invalid' ? 'guarded' : null;
+      // Gate theo tầng mà không tầng scope/project nào khai mode (vd global chỉ có allowEnvFiles): vẫn là thư mục không có cấu hình mode (K14).
+      if (!g?.config || (g.layered && !g.modeSet)) return config === undefined && inspect(dir) === 'invalid' ? 'guarded' : null;
       return openEffective(g, input, { tracked }) ? 'open' : fullEffective(g, input, { tracked }) ? 'confined' : 'guarded';
     } catch { return 'guarded'; }
   };
@@ -196,6 +208,8 @@ function decideInner(input, { scopes, repoRoot, rootOf = gitRoot, ignoreCase = p
   ctx.mode = mode;
   if (mode === 'guarded' && isSecretPath(abs, target) && (isSecretPath(abs, target, KEY_SECRET) || !allowEnvAt(path.dirname(target)))) return SECRET_DENY;
   const write = WRITE_TOOLS.has(input.tool_name);
+  // Trước rào confined: deny ngoài root sẽ che mất reason nêu đây là file global.
+  if (write && isGlobalConfig(abs, globalFile)) return mode === 'guarded' ? globalConfigAsk(abs) : globalConfigDeny(abs);
   if (mode === 'open') {
     const cfgFile = configTarget(input, { });
     if (cfgFile) return guardConfigDeny(cfgFile);
@@ -221,7 +235,7 @@ function main() {
   let input;
   // Pipe từ PowerShell 5.1 chèn BOM vào đầu stdin; JSON.parse lỗi sẽ làm hook im lặng cho qua.
   try { input = JSON.parse(readFileSync(0, 'utf8').replace(/^﻿/, '')); } catch { return; }
-  const d = decide(input);
+  const d = decide(input, { globalFile: globalGateFile() });
   if (!d) return;
   process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: d.decision, permissionDecisionReason: d.reason } }));
 }

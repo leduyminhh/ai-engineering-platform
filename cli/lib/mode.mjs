@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { EMPTY_PERMISSIONS, generated, leftoverIn, isAipGenerated, isLegacyGenerated } from './permissions.mjs';
-import { locateGate, gateTracked, lsFiles, trustedValue, lintGate, GATE_KEYS } from '../../core/hooks/scripts/gate-file.mjs';
+import { locateGate, gateTracked, lsFiles, trustedValue, lintGate, GATE_KEYS, resolveLayered, globalGateFile } from '../../core/hooks/scripts/gate-file.mjs';
 import { modeName } from '../../core/hooks/scripts/gate-config.mjs';
 
 // Ba câu định nghĩa dùng chung cho help, status, spec, docs và README (pin test so với hằng này).
@@ -72,17 +72,20 @@ export function modeRoot(cwd = process.cwd()) { return path.resolve(gitRoot(cwd)
 // aip-gate.json cho lệnh CLI, cùng thứ tự đọc với hook. `bad` = đường dẫn file hỏng (lệnh phải dừng, không ghi).
 // `ignored` = khoá nới quyền mà hook bỏ qua vì file bị git theo dõi hoặc không xác định; `copy` = phần được chép khi worktree tạo file
 // riêng từ file repo chính, bỏ các khoá đó để file worktree chưa theo dõi không đưa lại hiệu lực cho chúng.
-export function cliGate(root, { run } = {}) {
+// `globalFile` (đường dẫn) thêm `layered` = gate theo tầng như hook; file global hỏng cũng là `bad`. Không truyền hoặc null: chỉ file project.
+export function cliGate(root, { run, globalFile } = {}) {
   const g = locateGate(root);
   const bad = g.source === 'worktree-invalid' ? g.file : g.mainInvalid;
   if (bad) return { g, bad };
+  const layered = globalFile ? resolveLayered(root, { tracked: (f) => gateTracked(f, { run: run ?? ((dir, spec) => lsFiles(dir, spec)) }), globalFile }) : null;
+  if (layered?.globalInvalid) return { g, bad: globalFile };
   // Bỏ cache của gateTracked: trạng thái git có thể đổi giữa hai lần gọi trong cùng một tiến trình.
   let state;
   const tracked = (f) => (state === undefined ? (state = gateTracked(f, { run: run ?? ((dir, spec) => lsFiles(dir, spec)) })) : state);
   const config = g.config ?? {};
   const ignored = Object.keys(config).filter((k) => GATE_KEYS[k]?.trust === 'untracked' && trustedValue(g, k, { tracked }) === undefined);
   const copy = Object.fromEntries(Object.entries(config).filter(([k]) => !(g.source === 'main' && ignored.includes(k))));
-  return { g, config: g.config, ignored, why: state === true ? 'đang được git theo dõi' : 'không xác định được trạng thái git', lint: lintGate(config), copy };
+  return { g, config: g.config, ignored, why: state === true ? 'đang được git theo dõi' : 'không xác định được trạng thái git', lint: lintGate(config), copy, layered };
 }
 
 export function gateLines({ ignored, why, lint }) {
@@ -142,15 +145,15 @@ const SETTINGS_LABEL = {
   absent: 'không có file',
 };
 
-export function runMode(sub, { root, out = console.log, err = console.error, run }) {
-  try { return runModeUnsafe(sub, { root, out, err, run }); } catch (e) { err(`Lỗi: ${e.message}`); return 1; }
+export function runMode(sub, { root, out = console.log, err = console.error, run, globalFile = globalGateFile() }) {
+  try { return runModeUnsafe(sub, { root, out, err, run, globalFile }); } catch (e) { err(`Lỗi: ${e.message}`); return 1; }
 }
 
-function runModeUnsafe(sub, { root, out, err, run }) {
+function runModeUnsafe(sub, { root, out, err, run, globalFile }) {
   const gateFile = path.join(root, '.claude', 'aip-gate.json');
   const settingsFile = path.join(root, '.claude', 'settings.json');
 
-  const info = cliGate(root, { run });
+  const info = cliGate(root, { run, globalFile });
   if (info.bad) { err(`Lỗi: ${info.bad} không phải đối tượng JSON hợp lệ; sửa tay trước khi chạy aip mode.`); return 1; }
   const found = info.g;
   const gate = info.config ? info.copy : null;
@@ -161,8 +164,16 @@ function runModeUnsafe(sub, { root, out, err, run }) {
   if (sub === 'status') {
     const modeIgnored = info.ignored.includes('mode');
     const s = statusOf({ ...info.config, mode: modeIgnored ? undefined : info.config?.mode, allowEnvFiles }, settingsText);
-    out(`Chế độ: ${s.mode}${info.config?.mode === undefined ? ' (mặc định, aip-gate.json không có khóa mode)' : modeIgnored ? ' (khoá mode bị bỏ qua, xem dòng "Khoá bị bỏ qua")' : ''}`);
-    out(`Ý nghĩa: ${MODE_DEFS[s.mode]}`);
+    // Mode đến từ scope của file global (không có ở file project) thì nêu mode đó và nguồn scope.
+    const scopeSrc = info.layered?.sources.mode?.[0];
+    if (scopeSrc?.startsWith('scope ')) {
+      const m = modeName(info.layered.config.mode);
+      out(`Chế độ: ${m} (nguồn ${scopeSrc})`);
+      out(`Ý nghĩa: ${MODE_DEFS[m]}`);
+    } else {
+      out(`Chế độ: ${s.mode}${info.config?.mode === undefined ? ' (mặc định, aip-gate.json không có khóa mode)' : modeIgnored ? ' (khoá mode bị bỏ qua, xem dòng "Khoá bị bỏ qua")' : ''}`);
+      out(`Ý nghĩa: ${MODE_DEFS[s.mode]}`);
+    }
     out(`Nguồn: ${!found.file ? 'không có' : found.source === 'main' ? `${found.file} (repo chính; worktree này chưa có aip-gate.json)` : found.file}`);
     out(`settings.json: ${SETTINGS_LABEL[s.settings]}`);
     for (const r of s.leftoverRules) out(`  - ${r}`);

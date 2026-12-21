@@ -1,27 +1,47 @@
 // Đọc <git-root>/.claude/aip-gate.json cho các hook của core; không phải hook, chỉ được import.
 import path from 'node:path';
 import os from 'node:os';
-import { locateGate, gateTracked, lsFiles, trustedValue } from './gate-file.mjs';
+import { existsSync } from 'node:fs';
+import { locateGate, gateTracked, lsFiles, trustedValue, resolveLayered } from './gate-file.mjs';
 
 export { gateTracked, lsFiles };
 
-// Hook chỉ nhận cấu hình trong repo git (R4): thư mục ngoài repo không có gốc nào để neo, kể cả khi thư mục cha có file.
-export function resolveGate(dir) {
-  const g = locateGate(dir);
-  // gitUnknown: không xác định được repo, giữ hành vi như ngoài repo.
-  return g.inRepo && !g.gitUnknown ? g : null;
+// Gate theo tầng: tin cậy đã kiểm trong resolver nên `file: null` để effectiveAs/trustedValue không hỏi git lần nữa.
+function layeredGate(dir, { globalFile, tracked } = {}) {
+  const r = resolveLayered(dir, { globalFile, tracked });
+  return { ...r.project, ...r, file: null, layered: true };
 }
 
-export function readGate(dir) {
-  const g = resolveGate(dir);
+// Không có file global (không truyền, null hoặc đường dẫn không tồn tại) thì như trước: hook chỉ nhận cấu hình trong repo git (R4) và không tốn lời gọi git thêm.
+// Có file global (kể cả hỏng) thì thêm tầng global và scope, kể cả ngoài git.
+const noGlobal = (opts) => !opts.globalFile || !existsSync(opts.globalFile);
+
+export function resolveGate(dir, opts = {}) {
+  if (noGlobal(opts)) {
+    const g = locateGate(dir);
+    // gitUnknown: không xác định được repo, giữ hành vi như ngoài repo.
+    return g.inRepo && !g.gitUnknown ? g : null;
+  }
+  const g = layeredGate(dir, opts);
+  return g.config || (g.inRepo && !g.gitUnknown) ? g : null;
+}
+
+export function readGate(dir, opts = {}) {
+  const g = resolveGate(dir, opts);
   return g?.config ? g : null;
 }
 
 // Cho khoá chỉ siết (mcpAllow/mcpDeny): gitUnknown vẫn dùng file đã đọc được, file hỏng được báo riêng để hook hỏi thay vì bỏ qua im lặng.
-export function gateForGuard(dir) {
-  const g = locateGate(dir);
-  if (!g.inRepo) return { gate: null, invalid: null };
-  return { gate: g.config ? g : null, invalid: g.source === 'worktree-invalid' ? g.file : (g.mainInvalid ?? null) };
+export function gateForGuard(dir, opts = {}) {
+  if (noGlobal(opts)) {
+    const g = locateGate(dir);
+    if (!g.inRepo) return { gate: null, invalid: null };
+    return { gate: g.config ? g : null, invalid: g.source === 'worktree-invalid' ? g.file : (g.mainInvalid ?? null) };
+  }
+  const g = layeredGate(dir, opts);
+  const p = g.project;
+  const projectInvalid = p.inRepo ? (p.source === 'worktree-invalid' ? p.file : (p.mainInvalid ?? null)) : null;
+  return { gate: g.config ? g : null, invalid: g.globalInvalid ?? projectInvalid };
 }
 
 export function readGateConfig(dir) {
@@ -70,8 +90,8 @@ export function fullRoots(config) {
   return v.filter((x) => typeof x === 'string' && path.isAbsolute(x)).map((x) => path.resolve(x));
 }
 
-export function envFilesAllowed(dir, { tracked } = {}) {
-  return trustedValue(resolveGate(dir), 'allowEnvFiles', { tracked }) === true;
+export function envFilesAllowed(dir, { tracked, globalFile } = {}) {
+  return trustedValue(resolveGate(dir, { globalFile, tracked }), 'allowEnvFiles', { tracked }) === true;
 }
 
 // Chuỗi do agent cung cấp (đường dẫn, token lệnh) đi vào reason hiện cho người dùng: bỏ xuống dòng/backtick để không làm giả dòng hay đóng khối trích, cắt giữ phần đuôi (tên file) để tên file hoặc phần cuối đường dẫn không bị đẩy ra ngoài.
