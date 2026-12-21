@@ -68,4 +68,40 @@ export default async function run({ ok, ctx }) {
       && /không chạy `node <thư mục skill plan-execution>\/scripts\/autonomy\.mjs --set partRunner=<giá trị>`/.test(loop),
       'AC4.1/AC4.2: task-loop-parts.md định nghĩa CLI, đọc session như subagent (partRunner, cột Chạy, Ruling), không in khối bàn giao dán tay, không chạy --set partRunner ở CLI');
   }
+
+  // AC3.1–AC3.4: mục "Subagent + review song song" trong task-loop-parts.md
+  {
+    const partsRef = read(...refs, 'task-loop-parts.md');
+    const at = partsRef.indexOf('### Subagent + review song song');
+    const end = at < 0 ? -1 : partsRef.indexOf('\n## ', at);
+    const seq = at < 0 ? '' : flat(partsRef.slice(at, end < 0 ? undefined : end));
+    ok(seq.includes('`.claude/worktrees/<slug>-p<nn>/`') && seq.includes('`worktree-<slug>-p<nn>`')
+      && seq.includes('Không giao cả part cho một subagent'),
+      'AC3.1: mục Subagent + review song song nêu worktree .claude/worktrees/<slug>-p<nn>, nhánh worktree-<slug>-p<nn>, không giao cả part cho một subagent');
+    const chain = ['task-brief.mjs', 'implementer', 'subagent nền', 'review-package.mjs', 'reviewer nền', 'sửa tối đa 3 vòng', 'core:git-workflow', 'ledger part'];
+    const pos = chain.map((s) => seq.indexOf(s));
+    ok(pos.every((p) => p >= 0) && pos.every((p, i) => i === 0 || p > pos[i - 1]),
+      'AC3.1: mục Subagent + review song song nêu chuỗi brief → implementer nền → review package → reviewer nền → sửa tối đa 3 vòng → commit qua core:git-workflow → ledger part');
+    ok(/tối đa 3 part có việc nền cùng lúc/.test(seq) && /part thứ tư trở đi chờ trong cùng nhóm/.test(seq),
+      'AC3.2: mục Subagent + review song song nêu trần 3 part có việc nền cùng lúc, part sau chờ trong cùng nhóm');
+    ok(seq.includes('đọc ledger từng part và `dispatch.mjs status`') && /không nhắn "đang chờ"/.test(seq) && seq.includes('không dựa vào trí nhớ hội thoại'),
+      'AC3.3: mục Subagent + review song song nêu đọc ledger từng part và dispatch.mjs status khi được đánh thức, không nhắn "đang chờ"');
+    ok(seq.includes('`Part: complete <hash>`') && /theo bước 7 hiện có, mỗi lần một part, ở foreground/.test(seq),
+      'AC3.4: mục Subagent + review song song nêu Part: complete rồi merge theo bước 7 hiện có, mỗi lần một part');
+  }
+
+  // AC3.5: câu cấm chờ nền có ngoại lệ nhóm Song song; task-loop.md và task-size.md bỏ câu cũ, chỉ giữ cho inline/điều phối
+  {
+    const partsRef = flat(read(...refs, 'task-loop-parts.md'));
+    const loopRef = flat(read(...refs, 'task-loop.md'));
+    const sizeRef = flat(read(...refs, 'task-size.md'));
+    ok(/không kết thúc lượt chỉ để chờ subagent nền; ngoại lệ: ở nhóm Song song/.test(partsRef),
+      'AC3.5: câu cấm kết thúc lượt chờ subagent nền ở bước 3 có ngoại lệ cho nhóm Song song');
+    for (const [name, text] of [['task-loop.md', loopRef], ['task-size.md', sizeRef]]) {
+      ok(!/part chạy Subagent \(`partRunner: subagent`\) không đổi/.test(text)
+        && text.includes('chế độ inline và part của chế độ điều phối part')
+        && text.includes('Cỡ Nhỏ, sàn review và gom task nhỏ áp cho part `subagent` có review'),
+        `AC3.5: ${name} bỏ câu part Subagent không đổi, nêu cỡ Nhỏ/sàn/gom áp cho part subagent có review, chỉ inline và điều phối giữ nguyên`);
+    }
+  }
 }
