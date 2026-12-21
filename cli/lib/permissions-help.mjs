@@ -16,7 +16,7 @@ export function permissionsHelp({ dir = 'E:/Work/DAPS' } = {}) {
     '     ↓',
     `  scope    scopes["${dir}"]   mode, allowEnvFiles… cho cả cây thư mục`,
     '     ↓',
-    '  project  <repo>/.claude/aip-gate.json    ghi đè scope (chỉ khi git không theo dõi file)',
+    '  project  <repo>/.claude/aip-gate.json    ghi đè scope (khoá nới quyền: chỉ khi git không theo dõi)',
     '',
     `VÍ DỤ (thay ${dir} bằng thư mục của bạn)`,
     `  1. Cả workspace nhiều repo, full quyền:   aip mode open --scope ${dir}`,
