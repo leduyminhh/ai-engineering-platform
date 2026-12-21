@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { scopeKeyError, normDir, resolveLayered } from '../../core/hooks/scripts/gate-file.mjs';
 import { assertNotLinked } from './mode.mjs';
+import { classifyScopes, depthOf } from './scope-match.mjs';
 import { layeredLines } from './permissions-cli.mjs';
 
 const fwd = (p) => p.replace(/\\/g, '/');
@@ -171,22 +172,6 @@ function mutate({ patch, remove = false }, { dir, dryRun = false, yes = false, g
 export const runScopeSet = (patch, opts) => mutate({ patch }, opts);
 /** aip mode unset --scope D. */
 export const runScopeUnset = (opts) => mutate({ remove: true }, opts);
-
-// Cùng luật với resolveLayered: khoá sai hoặc trùng sau chuẩn hoá bị bỏ qua.
-function classifyScopes(config) {
-  const entries = Object.entries(isObject(config.scopes) ? config.scopes : {});
-  const count = new Map();
-  for (const [key, v] of entries) if (!scopeKeyError(key, v)) count.set(normDir(key), (count.get(normDir(key)) ?? 0) + 1);
-  const valid = [];
-  const skipped = [];
-  for (const [key, v] of entries) {
-    const why = scopeKeyError(key, v) ?? (count.get(normDir(key)) > 1 ? 'khoá scope trùng sau chuẩn hoá' : null);
-    if (why) skipped.push(`scopes.${key} [${why}]`); else valid.push([key, v]);
-  }
-  return { valid, skipped };
-}
-
-const depthOf = (key) => normDir(key).split('/').filter(Boolean).length;
 
 /** aip mode status --scope D: mục khớp chính xác, scope bao phủ và gate hiệu lực tại D. Chỉ đọc. */
 export function runScopeStatus({ dir, globalFile, out = console.log, err = console.error, fsApi = FS }) {
