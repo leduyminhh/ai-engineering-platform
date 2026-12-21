@@ -191,18 +191,21 @@ function runModeUnsafe(sub, { root, out, err, run, globalFile }) {
   if (target === 'guarded') {
     // Xoá khoá mode không đủ khi một scope đặt mode khác: project sẽ nhận lại mode của scope, nên phải ghim guarded tường minh.
     const inherited = scopeModeAt(root, globalFile);
-    const pin = inherited !== null && inherited.mode !== 'guarded';
+    const wantPin = inherited !== null && inherited.mode !== 'guarded';
+    // File project bị git theo dõi hoặc không xác định được thì khoá mode bị bỏ qua: ghim cũng vô hiệu, nên không ghi mà chỉ cảnh báo.
+    // File chưa có thì gitStateOf luôn 'unknown' (không realpath được); file sắp tạo mới chỉ cần nằm trong repo là chưa theo dõi.
+    const gitState = !wantPin ? null : fs.existsSync(gateFile) ? gitStateOf(gateFile, run && { run })
+      : gitExit(root, ['rev-parse', '--is-inside-work-tree']) === 0 ? 'open' : 'unknown';
+    const pin = wantPin && (gitState === 'ignored' || gitState === 'open');
     if (pin) r.gate = { ...r.gate, mode: 'guarded' };
     const writeGate = Boolean(info.config) || pin;
     assertNotLinked([...(writeGate ? [gateFile] : []), ...(r.settingsAction === 'regenerated' ? [settingsFile] : [])]);
     if (writeGate) writeText(gateFile, dump(r.gate));
     if (r.settingsAction === 'regenerated') writeText(settingsFile, r.settingsText);
     out(`✓ mode=guarded tại ${root}`);
-    if (pin) {
-      out(`  Giữ "mode": "guarded" tường minh vì scope ${inherited.key} đặt ${inherited.mode}; bỏ khoá thì project nhận lại ${inherited.mode}.`);
-      if (gitStateOf(gateFile, run && { run }) === 'tracked') out(`  ⚠ aip-gate.json đang được git theo dõi nên khoá mode bị bỏ qua: project vẫn nhận ${inherited.mode} từ scope.`);
-    }
-    if (found.source === 'main') out(`  ghi ${gateFile} (không có khóa mode): file này che file aip-gate.json của repo chính cho worktree này.`);
+    if (pin) out(`  Giữ "mode": "guarded" tường minh vì scope ${inherited.key} đặt ${inherited.mode}; bỏ khoá thì project nhận lại ${inherited.mode}.`);
+    else if (wantPin) out(`  ⚠ ${gitLabel('mode')[gitState]}: project vẫn nhận ${inherited.mode} từ scope ${inherited.key}. Đặt guarded cho scope bằng aip mode guarded --scope <thư mục>, hoặc bỏ file khỏi git.`);
+    if (found.source === 'main' && !pin) out(`  ghi ${gateFile} (không có khóa mode): file này che file aip-gate.json của repo chính cho worktree này.`);
     if (r.settingsAction === 'regenerated') out('  settings.json: đã sinh lại policy chuẩn.');
     if (r.settingsAction === 'kept') out('  settings.json: giữ nguyên (không phải bản do aip sinh cho confined/open).');
     return 0;

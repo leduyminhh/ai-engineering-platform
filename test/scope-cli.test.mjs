@@ -611,3 +611,22 @@ test("AC3.1: scope sâu hơn đặt guarded thì scope nông open không buộc 
   assert.equal(runMode("guarded", { root: be, globalFile: G, out: cap().out, err: cap().err }), 0);
   assert.equal(JSON.parse(fs.readFileSync(projGate(be), "utf8")).mode, undefined);
 });
+
+test("AC3.1: file project bị git theo dõi hoặc ngoài repo → không ghim vô hiệu, chỉ cảnh báo project vẫn nhận mode của scope", () => {
+  const G = gfile();
+  const D = tmp();
+  putG(G, { scopes: { [fwd(D)]: { mode: "open" } } });
+  const be = repoUnder(D);
+  putG(projGate(be), { mode: "confined" });
+  execFileSync("git", ["add", "-f", ".claude/aip-gate.json"], { cwd: be });
+  const c = cap();
+  assert.equal(runMode("guarded", { root: be, globalFile: G, out: c.out, err: c.err }), 0, c.errText());
+  assert.equal(JSON.parse(fs.readFileSync(projGate(be), "utf8")).mode, undefined, "không ghim khoá vô hiệu vào file đã theo dõi (hành vi cũ: bỏ khoá mode)");
+  assert.ok(c.text().includes("⚠") && c.text().includes("open"), c.text());
+  const nonRepo = path.join(D, "plain");
+  fs.mkdirSync(nonRepo);
+  const c2 = cap();
+  assert.equal(runMode("guarded", { root: nonRepo, globalFile: G, out: c2.out, err: c2.err }), 0, c2.errText());
+  assert.ok(!fs.existsSync(projGate(nonRepo)));
+  assert.ok(c2.text().includes("⚠"), c2.text());
+});
