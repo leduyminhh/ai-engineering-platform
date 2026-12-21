@@ -7,6 +7,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { parse } from "../cli/lib/args.mjs";
 import { runGateCommand } from "../cli/lib/gate-dispatch.mjs";
+import { runMode } from "../cli/lib/mode.mjs";
 import { scopeKeyOf, applyScope, runScopeSet, runScopeUnset, runScopeStatus, runScopes } from "../cli/lib/scope-cli.mjs";
 
 const dirs = [];
@@ -553,4 +554,60 @@ test("AC1.8: unset mục ghim guarded hoặc allowEnvFiles=false cảnh báo quy
   const c2 = cap();
   runScopeUnset({ dir: D, globalFile: G, out: c2.out, err: c2.err });
   assert.ok(!c2.text().includes("ghim guarded"));
+});
+
+// ---- Task 5: aip mode guarded ở project khi scope đặt mode khác ----
+const repoUnder = (D, name = "be") => {
+  const r = path.join(D, name);
+  fs.mkdirSync(r, { recursive: true });
+  execFileSync("git", ["init", "-q"], { cwd: r });
+  return r;
+};
+const projGate = (r) => path.join(r, ".claude", "aip-gate.json");
+
+test("AC3.1: aip mode guarded ở project dưới scope open ghi guarded tường minh và status báo guarded từ file project", () => {
+  const G = gfile();
+  const D = tmp();
+  const be = repoUnder(D);
+  putG(G, { scopes: { [fwd(D)]: { mode: "open" } } });
+  const c = cap();
+  assert.equal(runMode("guarded", { root: be, globalFile: G, out: c.out, err: c.err }), 0, c.errText());
+  assert.equal(JSON.parse(fs.readFileSync(projGate(be), "utf8")).mode, "guarded");
+  assert.ok(c.text().includes("tường minh"), c.text());
+  const s = cap();
+  assert.equal(runMode("status", { root: be, globalFile: G, out: s.out, err: s.err }), 0);
+  assert.ok(s.text().includes("Chế độ: guarded"), s.text());
+  assert.ok(s.text().includes(projGate(be)), "nguồn là file project");
+});
+
+test("AC3.1: project đang confined dưới scope open → guarded vẫn ghi tường minh, giữ khoá khác", () => {
+  const G = gfile();
+  const D = tmp();
+  const be = repoUnder(D);
+  putG(G, { scopes: { [fwd(D)]: { mode: "open" } } });
+  putG(projGate(be), { mode: "confined", mcpDeny: ["x"] });
+  assert.equal(runMode("guarded", { root: be, globalFile: G, out: cap().out, err: cap().err }), 0);
+  assert.deepEqual(JSON.parse(fs.readFileSync(projGate(be), "utf8")), { mode: "guarded", mcpDeny: ["x"] });
+});
+
+test("AC3.1: không scope nào đặt mode khác guarded → bỏ khoá mode như cũ", () => {
+  for (const globalCfg of [null, { scopes: { "@D": { allowEnvFiles: true } } }, { scopes: { "@D": { mode: "guarded" } } }]) {
+    const G = gfile();
+    const D = tmp();
+    const be = repoUnder(D);
+    if (globalCfg) putG(G, JSON.parse(JSON.stringify(globalCfg).replace("@D", fwd(D))));
+    putG(projGate(be), { mode: "confined", mcpDeny: ["x"] });
+    assert.equal(runMode("guarded", { root: be, globalFile: G, out: cap().out, err: cap().err }), 0);
+    assert.deepEqual(JSON.parse(fs.readFileSync(projGate(be), "utf8")), { mcpDeny: ["x"] }, JSON.stringify(globalCfg));
+  }
+});
+
+test("AC3.1: scope sâu hơn đặt guarded thì scope nông open không buộc ghi tường minh", () => {
+  const G = gfile();
+  const D = tmp();
+  const be = repoUnder(D);
+  putG(G, { scopes: { [fwd(D)]: { mode: "open" }, [fwd(be)]: { mode: "guarded" } } });
+  putG(projGate(be), { mode: "confined" });
+  assert.equal(runMode("guarded", { root: be, globalFile: G, out: cap().out, err: cap().err }), 0);
+  assert.equal(JSON.parse(fs.readFileSync(projGate(be), "utf8")).mode, undefined);
 });
