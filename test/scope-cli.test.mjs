@@ -123,3 +123,25 @@ test("AC1.8: unset gỡ cả mục và liệt kê khoá đã gỡ; không có m�
   assert.equal(none.changed, false);
   assert.deepEqual(none.removedKeys, []);
 });
+
+test("AC1.3: applyScope bỏ qua khoá resolver loại (tương đối, ~) khi tìm mục hiện có, không khớp nhầm theo cwd", () => {
+  const key = fwd(path.resolve("proj"));
+  const cfg = { scopes: { proj: { mode: "open" }, "~/x": { mode: "open" } } };
+  const r = applyScope(cfg, { key, patch: { mode: "confined" } });
+  assert.equal(r.existingKey, null);
+  assert.deepEqual(r.config.scopes.proj, { mode: "open" });
+  assert.deepEqual(r.config.scopes[key], { mode: "confined" });
+  const rm = applyScope(cfg, { key, remove: true });
+  assert.equal(rm.changed, false);
+});
+
+test("AC1.4: scopeKeyOf (win32) từ chối tên 8.3 và đoạn kết thúc bằng dấu cách hoặc chấm", (t) => {
+  if (!WIN) { t.skip("chỉ áp cho win32"); return; }
+  const home = tmp("aip-home-");
+  const d = tmp();
+  fs.mkdirSync(path.join(d, "LongDirName"));
+  assert.ok(scopeKeyOf(path.join(d, "LongDirName"), { home }).key);
+  assert.ok(scopeKeyOf(path.join(d, "LONGDI~1"), { home, mustExist: false }).error);
+  assert.ok(scopeKeyOf(`${path.join(d, "LongDirName")}.`, { home, mustExist: false }).error);
+  assert.ok(scopeKeyOf(path.join(d, "Long ", "x"), { home, mustExist: false }).error);
+});

@@ -22,6 +22,10 @@ export function scopeKeyOf(dir, { home = accountHome(), yes = false, mustExist =
   const rawErr = scopeKeyError(raw, {});
   if (rawErr) return fail(`--scope "${raw}": ${rawErr}`);
   const resolved = path.resolve(raw);
+  // Resolver không realpath: tên 8.3 hoặc đoạn kết thúc bằng dấu cách/chấm không khớp cwd thật, scope sẽ vô hiệu im lặng.
+  if (process.platform === 'win32' && resolved.split(path.sep).some((s) => /~\d/.test(s) || /[ .]$/.test(s))) {
+    return fail(`--scope "${raw}": tên rút gọn 8.3 hoặc đoạn kết thúc bằng dấu cách/chấm; dùng tên đầy đủ của thư mục`);
+  }
   const isRoot = path.parse(resolved).root === resolved;
   const isHome = home != null && normDir(resolved) === normDir(home);
   if ((isRoot || isHome) && !yes) {
@@ -49,7 +53,8 @@ export function applyScope(config, { key, patch, remove = false }) {
   if (scopes !== undefined && !isObject(scopes)) throw new Error('khoá "scopes" của file global không phải đối tượng; sửa tay trước');
   const entries = Object.entries(scopes ?? {});
   const target = normDir(key);
-  const same = entries.filter(([k]) => normDir(k) === target).map(([k]) => k);
+  // Khoá resolver bỏ qua (tương đối, ~, UNC…) không phải mục thật: normDir giải khoá tương đối theo cwd nên nếu không lọc sẽ khớp nhầm.
+  const same = entries.filter(([k]) => !scopeKeyError(k, {}) && normDir(k) === target).map(([k]) => k);
   if (same.length > 1) throw new Error(`hai khoá scope trùng nhau sau chuẩn hoá: ${same.map((k) => JSON.stringify(k)).join(', ')}; gộp tay thành một trước`);
   const existingKey = same[0] ?? null;
   const entry = existingKey ? scopes[existingKey] : undefined;

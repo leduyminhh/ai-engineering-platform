@@ -70,7 +70,7 @@
 
 **Interfaces:**
 - Consumes: `scopeKeyError(key, value)` và `normDir(p)` của `gate-file.mjs` (chưa export), `globalGateFile()`.
-- Produces: `scopeKeyOf(dir, { platform, home, exists, yes })` → `{ key }` hoặc `{ error: string, code: 2 }`; `applyScope(config, { key, patch, remove })` → `{ config, existingKey, removedKeys, changed }`, ném `Error` khi hai khoá trùng sau chuẩn hoá; `scopeKeyError`, `normDir` (export mới).
+- Produces: `scopeKeyOf(dir, { home, yes, mustExist })` → `{ key }` hoặc `{ error: string, code: 2 }` (kiểm thư mục bằng `fs.statSync`; ca win32 chỉ chạy khi `process.platform` là win32); `applyScope(config, { key, patch, remove })` → `{ config, existingKey, removedKeys, changed }`, ném `Error` khi hai khoá trùng sau chuẩn hoá; `scopeKeyError`, `normDir` (export mới).
 
 - [ ] **Step 1:** Viết test đỏ trong `test/scope-cli.test.mjs` (script `node:test`, thư mục tạm, không đụng home): bảng tham số cho `scopeKeyOf` với các ca của AC1.4 (tương đối, `~/x`, UNC, `$HOME/x`, không tồn tại, là file, gốc ổ đĩa/`/`, home, và ca chỉ win32: `/Work/DAPS`, `/e/Work`), ca `yes: true` cho gốc ổ đĩa và home; ca khoá chuẩn hoá (`\` → `/`, bỏ `/` cuối, giữ hoa thường gõ). Chạy `node test/scope-cli.test.mjs`, mong đợi đỏ (module chưa có).
 - [ ] **Step 2:** Test `applyScope`: giữ khoá khác và thứ tự (kể cả `futureKey`, mục scope khác); cập nhật đúng khoá viết khác hoa/thường/dấu gạch thay vì thêm mới; hai khoá trùng → ném lỗi nêu cả hai khoá; `patch` giữ khoá khác của mục (`stopGate`); `remove` trả `removedKeys` và bỏ mục; `remove` khi không có mục → `changed: false`; `guarded` ghi `{ mode: 'guarded' }` tường minh. Chạy, mong đợi đỏ.
