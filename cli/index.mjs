@@ -21,8 +21,8 @@ import { pack } from './lib/pack.mjs';
 import { init } from './lib/init.mjs';
 import { rememberProject } from './lib/registry.mjs';
 import { runSync, SyncUsageError } from './lib/sync.mjs';
-import { runMode, modeRoot, MODE_ARGS, MODE_DEFS } from './lib/mode.mjs';
-import { runPermissions, PERMISSIONS_USAGE } from './lib/permissions-cli.mjs';
+import { MODE_DEFS, modeRoot } from './lib/mode.mjs';
+import { runGateCommand } from './lib/gate-dispatch.mjs';
 import { runAutonomy } from './lib/autonomy.mjs';
 import { PROVIDERS, scopeRoot } from './lib/paths.mjs';
 import { runWizard } from './lib/wizard.mjs';
@@ -370,7 +370,7 @@ async function main() {
   if (args.help || cmd === 'help') { console.log(buildHelp()); return; }
 
   // `sync` là lệnh aip sync của nhánh master (cũng nhận --dry-run), không phải aip permissions sync.
-  if (args.dryRun && !['permissions', 'sync'].includes(cmd)) { console.error('Cờ không hợp lệ: --dry-run (chỉ dùng với aip permissions sync|status và aip sync)'); process.exitCode = 2; return; }
+  if (args.dryRun && !['permissions', 'sync', 'mode'].includes(cmd)) { console.error('Cờ không hợp lệ: --dry-run (chỉ dùng với aip permissions sync|status, aip mode … --scope và aip sync)'); process.exitCode = 2; return; }
 
   // không có lệnh -> wizard
   if (!cmd) return wizardFlow(undefined, { all: args.all });
@@ -398,25 +398,10 @@ async function main() {
       }
       return;
     }
-    case 'mode': {
-      const sub = args._[1];
-      if (args.scope === 'global') { console.error('aip mode chỉ áp dụng cho phạm vi project (thư mục hiện tại), không nhận -g. Cách dùng: aip mode guarded|confined|open|status'); process.exitCode = 2; return; }
-      if (![...MODE_ARGS, 'status'].includes(sub) || args._.length > 2) {
-        console.error('Cách dùng: aip mode guarded|confined|open|status' + (sub ? ' (giá trị không hợp lệ: "' + args._.slice(1).join(' ') + '")' : ''));
-        process.exitCode = 2; return;
-      }
-      process.exitCode = runMode(sub, { root: modeRoot(process.cwd()) });
+    case 'mode':
+    case 'permissions':
+      process.exitCode = runGateCommand(args, { cwd: process.cwd() });
       return;
-    }
-    case 'permissions': {
-      const sub = args._[1];
-      if (args.scope === 'global' || !['sync', 'status'].includes(sub) || args._.length > 2) {
-        console.error(PERMISSIONS_USAGE + (args.scope === 'global' ? ' (chỉ áp dụng cho phạm vi project, không nhận -g)' : ''));
-        process.exitCode = 2; return;
-      }
-      process.exitCode = runPermissions(sub, { root: modeRoot(process.cwd()), dryRun: args.dryRun === true });
-      return;
-    }
     case 'autonomy': {
       if (args.scope === 'global') { console.error('aip autonomy chỉ áp dụng cho phạm vi project (thư mục hiện tại), không nhận -g.'); process.exitCode = 2; return; }
       process.exitCode = runAutonomy(args._.slice(1).join(' '), { root: modeRoot(process.cwd()) });
