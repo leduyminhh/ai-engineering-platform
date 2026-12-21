@@ -3,7 +3,9 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { scopeKeyError, normDir } from '../../core/hooks/scripts/gate-file.mjs';
+import { scopeKeyError, normDir, resolveLayered } from '../../core/hooks/scripts/gate-file.mjs';
+import { assertNotLinked } from './mode.mjs';
+import { layeredLines } from './permissions-cli.mjs';
 
 const fwd = (p) => p.replace(/\\/g, '/');
 
@@ -88,3 +90,78 @@ export function applyScope(config, { key, patch, remove = false }) {
     : { ...(scopes ?? {}), [key]: merged };
   return { config: { ...config, scopes: next }, existingKey, removedKeys: [], changed: JSON.stringify(entry) !== JSON.stringify(merged) };
 }
+
+const FS = { readFileSync: fs.readFileSync, writeFileSync: fs.writeFileSync, renameSync: fs.renameSync, unlinkSync: fs.unlinkSync, mkdirSync: fs.mkdirSync };
+const dump = (obj) => JSON.stringify(obj, null, 2) + '\n';
+const stripBom = (t) => t.replace(/^\uFEFF/, '');
+
+// null = chưa có file; ném lỗi khi không đọc được hoặc không phải đối tượng JSON.
+function readGlobal(globalFile, fsApi) {
+  let text;
+  try { text = fsApi.readFileSync(globalFile, 'utf8'); } catch (e) {
+    if (e.code === 'ENOENT') return { text: null, config: {} };
+    throw new Error(`không đọc được ${globalFile}: ${e.message}`);
+  }
+  let config;
+  try { config = JSON.parse(stripBom(text)); } catch { config = null; }
+  if (!isObject(config)) throw new Error(`${globalFile} không phải đối tượng JSON hợp lệ; sửa tay trước khi chạy lệnh này`);
+  return { text, config };
+}
+
+// Ghi qua file tạm cùng thư mục rồi đổi tên; đọc lại file ngay trước khi đổi tên để không đè thay đổi tay xảy ra giữa chừng.
+function writeAtomic(globalFile, nextText, before, fsApi) {
+  assertNotLinked([globalFile]);
+  fsApi.mkdirSync(path.dirname(globalFile), { recursive: true });
+  const tmp = `${globalFile}.${process.pid}.tmp`;
+  try {
+    fsApi.writeFileSync(tmp, nextText, { encoding: 'utf8', flag: 'wx' });
+    if (readGlobal(globalFile, fsApi).text !== before) throw new Error(`${globalFile} đã đổi trong lúc ghi; chạy lại lệnh`);
+    fsApi.renameSync(tmp, globalFile);
+  } catch (e) {
+    try { fsApi.unlinkSync(tmp); } catch { /* chưa tạo được file tạm */ }
+    throw e;
+  }
+}
+
+const LOOSEN_WARN = (key) => [
+  `  ⚠ Repo clone về dưới ${key} cũng nhận quyền của scope này; khai scope hẹp nhất có thể.`,
+];
+const MODE_WARN = [
+  '  ⚠ confined/open chỉ có hiệu lực khi phiên chạy bypassPermissions (--permission-mode bypassPermissions hoặc đặt trong settings người dùng); project không tự bật được bypass.',
+  '  ⚠ Agent trong phiên bypass vẫn có thể tự sửa file global bằng script do chính nó viết; hook không phải ranh giới chống agent bị chiếm quyền.',
+  '  ⚠ Windows native không có sandbox: "trong thư mục" chỉ theo cấu hình hook; muốn nhốt thật hãy dùng WSL2, VM hoặc container.',
+];
+
+function mutate({ patch, remove = false }, { dir, dryRun = false, yes = false, globalFile, out = console.log, err = console.error, fsApi = FS }) {
+  try {
+    if (!globalFile) { err('Lỗi: không xác định được thư mục home của tài khoản nên không biết file global nằm đâu.'); return 1; }
+    const k = scopeKeyOf(dir, { yes, mustExist: !remove });
+    if (k.error) { err(`Lỗi: ${k.error}`); return k.code; }
+    const { text, config } = readGlobal(globalFile, fsApi);
+    const r = applyScope(config, { key: k.key, patch, remove });
+    if (remove && !r.changed) { out(`Không có scope tại ${k.key}; không ghi gì.`); return 0; }
+    const shownKey = r.existingKey ?? k.key;
+    const entry = remove ? null : r.config.scopes[shownKey];
+    out(remove ? `Gỡ scope ${shownKey}: ${r.removedKeys.length ? r.removedKeys.join(', ') : '(rỗng)'}` : `scopes[${JSON.stringify(shownKey)}] = ${JSON.stringify(entry, null, 2)}`);
+    if (dryRun) { out('--dry-run: không ghi file.'); return 0; }
+    if (r.changed) writeAtomic(globalFile, dump(r.config), text, fsApi);
+    out(`✓ ${remove ? 'đã gỡ scope' : r.changed ? 'đã ghi scope' : 'scope đã đúng, không đổi'} ${shownKey}`);
+    out(`  file global: ${globalFile}`);
+    if (r.config.mode !== undefined) out('  ⚠ file global có "mode" ở cấp cao nhất: tầng global bỏ qua khoá đó (mode chỉ khai trong scope), lệnh này không đụng tới.');
+    const loosens = !remove && (['confined', 'open'].includes(patch.mode) || patch.allowEnvFiles === true);
+    if (loosens) for (const l of LOOSEN_WARN(shownKey)) out(l);
+    if (!remove && ['confined', 'open'].includes(patch.mode)) for (const l of MODE_WARN) out(l);
+    const layered = resolveLayered(path.resolve(dir), { globalFile });
+    for (const l of layeredLines(layered, path.resolve(dir), globalFile, false)) out(l);
+    if (!remove) {
+      const lost = layered.ignored.find((i) => i.key === `scopes.${shownKey}`);
+      if (lost) { err(`Lỗi: khoá vừa ghi bị resolver bỏ qua (${lost.reason}); kiểm tra ${globalFile}`); return 1; }
+    }
+    return 0;
+  } catch (e) { err(`Lỗi: ${e.message}`); return 1; }
+}
+
+/** aip mode <mode> --scope D và aip permissions env on|off --scope D: patch là { mode } hoặc { allowEnvFiles }. */
+export const runScopeSet = (patch, opts) => mutate({ patch }, opts);
+/** aip mode unset --scope D. */
+export const runScopeUnset = (opts) => mutate({ remove: true }, opts);
