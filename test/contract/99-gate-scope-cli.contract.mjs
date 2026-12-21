@@ -1,0 +1,27 @@
+// Contract guard-bash cho lệnh aip ghi scope vào file global (request 2026-12-21-aip-gate-cli, AC4.1):
+// `aip mode … --scope`, `aip mode unset`, `aip permissions env on|off` do agent chạy là ghi cấu hình quyền; lệnh chỉ đọc và trợ giúp cho qua.
+export default async function run({ ok, ctx }) {
+  const { path, pathToFileURL, CORE_DIR } = ctx;
+  const bash = await import(pathToFileURL(path.join(CORE_DIR, 'hooks', 'scripts', 'guard-bash.mjs')).href);
+  const dec = (command, mode, pm) => bash.decide({ tool_name: 'Bash', tool_input: { command }, cwd: '.', ...(pm ? { permission_mode: pm } : {}) },
+    { currentBranch: () => 'feature/x', reader: () => null, allowEnv: () => false, config: { mode } });
+
+  const X = 'E:/Work/DAPS';
+  const writes = [`aip mode open --scope ${X}`, `aip mode guarded --scope ${X}`, `aip mode unset --scope ${X}`, `aip -y mode unset --scope ${X}`,
+    `aip mode --scope ${X} unset`, `npx aip mode unset --scope ${X}`, `aip permissions env on --scope ${X}`, `aip permissions env off --scope ${X}`,
+    `npx aip permissions env on --scope ${X}`, `aip permissions --yes env on --scope ${X}`, `node cli/index.mjs mode unset --scope ${X}`,
+    'aip mode un\\set --scope x', 'aip permissions e\\nv on --scope x'];
+  const passes = [`aip mode status --scope ${X}`, 'aip mode scopes', 'aip mode help', 'aip mode status', 'aip permissions status', 'aip permissions help',
+    'aip permissions env --help', 'aip permissions env', 'aip permissions', 'echo mode unset', 'echo permissions env on'];
+
+  for (const c of writes) {
+    for (const pm of ['bypassPermissions', 'default']) {
+      const g = dec(c, 'guarded', pm);
+      ok(g?.decision === 'ask' && g.reason.startsWith('Ghi vào file cấu hình quyền'), `AC4.1: guarded/${pm}: \`${c}\` → ask`);
+    }
+    for (const mode of ['confined', 'open']) ok(dec(c, mode, 'bypassPermissions')?.decision === 'deny', `AC4.1: ${mode}: \`${c}\` → deny`);
+  }
+  for (const c of passes) {
+    for (const mode of ['guarded', 'confined', 'open']) ok(dec(c, mode, 'bypassPermissions') === null, `AC4.1: ${mode}: \`${c}\` → không quyết định`);
+  }
+}
