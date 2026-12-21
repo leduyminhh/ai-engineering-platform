@@ -120,7 +120,8 @@ function reportUpdate(r) {
   else console.log(`  1) git pull: ⚠ bỏ qua — ${r.pulled.reason} (dùng nguồn hiện tại)`);
   if (r.empty) { console.log('  Chưa cài plugin nào ở scope này — không có gì để update.'); return; }
   if (r.noMatch) { console.log('  Không có entry nào khớp bộ lọc (--provider/--plugin/--skill) — không update gì.'); return; }
-  console.log(`  2) build lại: ${r.built.join(', ')}`);
+  console.log(`  2) build lại: ${r.built.join(', ') || '(không)'}`);
+  if (r.snapshot) console.log(`     bản sao plugin claude: ${r.snapshot.dir} ← ${r.snapshot.ref || 'gói npm'}${r.snapshot.commit ? ` ${r.snapshot.commit.slice(0, 8)}` : ''}${r.snapshot.reused ? ' (đã mới)' : ''}`);
   console.log('  3) cập nhật plugin đã cài:');
   let reload = false;
   for (const e of r.entries) {
