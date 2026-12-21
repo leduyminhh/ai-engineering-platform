@@ -138,7 +138,8 @@ const MODE_WARN = [
 function mutate({ patch, remove = false }, { dir, dryRun = false, yes = false, globalFile, out = console.log, err = console.error, fsApi = FS }) {
   try {
     if (!globalFile) { err('Lỗi: không xác định được thư mục home của tài khoản nên không biết file global nằm đâu.'); return 1; }
-    const k = scopeKeyOf(dir, { yes, mustExist: !remove });
+    // Gỡ scope là siết quyền nên không đòi --yes: scope home hay gốc ổ đĩa đã ghi bằng --yes phải gỡ được bằng lệnh.
+    const k = scopeKeyOf(dir, { yes: yes || remove, mustExist: !remove });
     if (k.error) { err(`Lỗi: ${k.error}`); return k.code; }
     const { text, config } = readGlobal(globalFile, fsApi);
     const r = applyScope(config, { key: k.key, patch, remove });

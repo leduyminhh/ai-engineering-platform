@@ -372,6 +372,9 @@ async function main() {
   // `sync` là lệnh aip sync của nhánh master (cũng nhận --dry-run), không phải aip permissions sync.
   if (args.dryRun && !['permissions', 'sync', 'mode'].includes(cmd)) { console.error('Cờ không hợp lệ: --dry-run (chỉ dùng với aip permissions sync|status, aip mode … --scope và aip sync)'); process.exitCode = 2; return; }
 
+  // `--scope` là thư mục của scope trong file global; lệnh khác mà nuốt im lặng sẽ ghi vào project trong khi người dùng nghĩ là thư mục kia.
+  if (args.scopeDir !== undefined && !['mode', 'permissions'].includes(cmd)) { console.error('Cờ --scope chỉ dùng với aip mode … và aip permissions env … (xem aip permissions help)'); process.exitCode = 2; return; }
+
   // không có lệnh -> wizard
   if (!cmd) return wizardFlow(undefined, { all: args.all });
 

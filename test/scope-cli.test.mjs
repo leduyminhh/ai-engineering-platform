@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { parse } from "../cli/lib/args.mjs";
 import { runGateCommand } from "../cli/lib/gate-dispatch.mjs";
 import { scopeKeyOf, applyScope, runScopeSet, runScopeUnset, runScopeStatus, runScopes } from "../cli/lib/scope-cli.mjs";
@@ -520,4 +521,23 @@ test("AC1.4: thư mục home bị từ chối, thêm --yes thì qua", () => {
   assert.ok(!fs.existsSync(G));
   assert.equal(gate(["mode", "open", "--scope", home, "--yes"], { G }).code, 0);
   assert.ok(readG(G).scopes[fwd(path.resolve(home))]);
+});
+
+test("AC1.8: scope home ghi bằng --yes gỡ được bằng unset không cần --yes", () => {
+  const G = gfile();
+  const home = os.userInfo().homedir;
+  assert.equal(gate(["mode", "open", "--scope", home, "--yes"], { G }).code, 0);
+  assert.equal(gate(["mode", "unset", "--scope", home], { G }).code, 0);
+  assert.deepEqual(readG(G).scopes, {});
+});
+
+test("AC5.4: --scope với lệnh ngoài mode/permissions → exit 2 qua CLI thật, không ghi file", () => {
+  const cli = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "cli", "index.mjs");
+  const cwd = tmp("aip-cwd-");
+  for (const argv of [["autonomy", "high", "--scope", cwd], ["sync", "--scope", cwd, "--dry-run"], ["status", "--scope", cwd]]) {
+    const r = spawnSync("node", [cli, ...argv], { cwd, encoding: "utf8" });
+    assert.equal(r.status, 2, argv.join(" "));
+    assert.match(r.stderr, /--scope/);
+  }
+  assert.ok(!fs.existsSync(path.join(cwd, ".claude")), "không ghi gì vào cwd");
 });
