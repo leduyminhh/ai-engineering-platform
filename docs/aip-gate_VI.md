@@ -12,7 +12,7 @@ File này chỉnh hành vi các hook của plugin `core` theo từng project: ch
 | `confined` | Không bao giờ hỏi: việc trong rào thì cho qua, ngoài rào thì từ chối. |
 | `open` | Không hỏi, không rào: chỉ còn chặn ghi file cấu hình quyền và theo `writeScope`, `mcpDeny`. |
 
-`confined` và `open` chỉ hiệu lực khi phiên chạy `bypassPermissions` ([Ba chế độ](#ba-chế-độ)); thiếu thì chạy như `guarded`.
+`confined` và `open` chỉ hiệu lực khi phiên chạy `bypassPermissions` và (ở project) file `aip-gate.json` không bị git theo dõi ([Ba chế độ](#ba-chế-độ)); thiếu thì chạy như `guarded`.
 
 Ba tầng; khoá đơn thì tầng dưới thắng, khoá danh sách được gộp ([Thứ tự tầng và cách gộp](#thứ-tự-tầng-và-cách-gộp)):
 
@@ -39,7 +39,7 @@ Kiểm tra và quay về `guarded`:
   aip mode status [--scope <dir>]    chế độ hiện tại và nguồn của nó
   aip mode guarded [--scope <dir>]   về hỏi như mặc định (scope: ghi guarded tường minh)
   aip mode unset --scope <dir>       gỡ hẳn scope khỏi file global
-  --dry-run xem trước thay đổi, không ghi; --yes cần khi scope là thư mục home hoặc gốc ổ đĩa.
+  --dry-run xem trước, không ghi; --yes/-y cần khi scope là thư mục home hoặc gốc ổ đĩa.
 ```
 
 ## File nằm ở đâu, được đọc thế nào
@@ -314,7 +314,7 @@ Hook là cổng regex, không phải sandbox. Windows native không có sandbox,
   [Unverified: chưa kiểm app có buộc duyệt không], và file `aip-gate.json` chưa được git theo dõi nhưng không do người dùng ghi (tarball không có git, `.gitignore` của repo lạ, script cài đặt) vẫn thoả điều kiện thứ ba.
 - **Không realpath.** Junction hay symlink trong scope trỏ ra ngoài vẫn được coi là nằm trong scope. Tên 8.3 (`DAPS~1`) không khớp scope và rơi về hỏi.
 - **Không realpath.** Junction hay symlink tới thư mục `.claude`, và tên 8.3 trỏ tới `.claude` (`CLAUDE~1`, `.claude\AIP-GA~1.JSO`, `SETTIN~1.JSO`), lọt kiểm tra file cấu hình ở cả ba chế độ.
-- **Scope.** Repo clone vào dưới một scope nhận `allowEnvFiles`, `fullRoots` và các khoá nới quyền khác của scope. Khai scope hẹp nhất có thể; hook không chặn scope rộng như `E:/` bằng code (`aip … --scope` chỉ đòi `--yes` ở gốc ổ đĩa và thư mục home). Các ca `allowEnvFiles` theo từng file (UNC, quá bốn thư mục, ký tự đại diện, không cache) ở [bảng riêng](#allowenvfiles-theo-từng-file).
+- **Scope.** Repo clone vào dưới một scope nhận `allowEnvFiles`, `fullRoots` và các khoá nới quyền khác của scope. Khai scope hẹp nhất có thể; hook không chặn scope rộng như `E:/` bằng code (`aip … --scope` chỉ đòi `--yes`, hoặc `-y` có tác dụng như vậy, ở gốc ổ đĩa và thư mục home). Các ca `allowEnvFiles` theo từng file (UNC, quá bốn thư mục, ký tự đại diện, không cache) ở [bảng riêng](#allowenvfiles-theo-từng-file).
 - **`writeScope` và `open`.** `writeScope` chỉ chặn công cụ file, không chặn Bash của subagent. Ở `open`, `guard-bash` không biết `hooks/scope-lock.json`, nên lệnh Bash ghi vào file này qua và có thể tắt `writeScope` ở phiên sau; `hooks/hooks.json` và script guard trong cây plugin (`hooks/scripts/guard-*.mjs`) ghi được bằng công cụ file (chỉ `scope-lock.json` bị chặn); lỗi nội bộ cho lệnh qua, kể cả `mcpDeny` của `guard-mcp` khi lỗi xảy ra sau bước kiểm mode.
 - **Lệnh `aip`.** `aip status` không đọc file global hay scope, chỉ đọc file project. `aip mode status` in dòng `git:` nói khoá `mode` bị bỏ qua khi thư mục hiện tại nằm ngoài repo git, dù mode đến từ scope: mode của scope vẫn hiệu lực, dòng đó gây hiểu nhầm (đọc từ `cli/lib/mode.mjs`, chưa chạy).
 - **Lệnh `aip`.** `aip permissions sync` và `aip init --full` chỉ xét `allowEnvFiles` của file project: `settings.json` còn quy tắc `Read(.env)` deny vẫn giữ nó khi scope đặt `allowEnvFiles: true`; `aip permissions status` in một dòng nhắc việc này.

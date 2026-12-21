@@ -12,7 +12,7 @@ This file tunes the `core` plugin hooks per project: permission mode, the Stop g
 | `confined` | Never asks: work inside the fence passes, work outside it is denied. |
 | `open` | Never asks, no fence: only writes to permission config files, `writeScope` and `mcpDeny` still block. |
 
-`confined` and `open` take effect only when the session runs `bypassPermissions` ([The three modes](#the-three-modes)); otherwise they behave as `guarded`.
+`confined` and `open` take effect only when the session runs `bypassPermissions` and (in a project) the `aip-gate.json` file is not tracked by git ([The three modes](#the-three-modes)); otherwise they behave as `guarded`.
 
 Three layers; for a single-value key the lower one wins, and list keys are merged ([Layers and merge](#layers-and-merge)) (the annotations in the blocks below are copied from the CLI help, which prints Vietnamese):
 
@@ -39,7 +39,7 @@ Check, and go back to `guarded`:
   aip mode status [--scope <dir>]    chế độ hiện tại và nguồn của nó
   aip mode guarded [--scope <dir>]   về hỏi như mặc định (scope: ghi guarded tường minh)
   aip mode unset --scope <dir>       gỡ hẳn scope khỏi file global
-  --dry-run xem trước thay đổi, không ghi; --yes cần khi scope là thư mục home hoặc gốc ổ đĩa.
+  --dry-run xem trước, không ghi; --yes/-y cần khi scope là thư mục home hoặc gốc ổ đĩa.
 ```
 
 ## Where the file lives and how it is read
@@ -314,7 +314,7 @@ The hooks are regex gates, not a sandbox. Native Windows has no sandbox, so "ins
   [Unverified: not checked whether the app forces approval], and an `aip-gate.json` that git does not yet track but the user did not write (tarball without git, a stranger's repo `.gitignore`, an install script) still meets the third condition.
 - **No realpath.** A junction or symlink inside a scope that points outside it is treated as inside. NTFS 8.3 names (`DAPS~1`) do not match a scope and fall back to asking.
 - **No realpath.** A junction or symlink to the `.claude` directory, and 8.3 names that point to `.claude` (`CLAUDE~1`, `.claude\AIP-GA~1.JSO`, `SETTIN~1.JSO`), get past the config-file check in all three modes.
-- **Scope.** A repo cloned under a scope gets the scope's `allowEnvFiles`, `fullRoots` and other loosening keys. Declare the narrowest scope you can; the hooks do not block a broad scope such as `E:/` by code (`aip … --scope` asks for `--yes` only at a drive root and the home directory). The per-file `allowEnvFiles` cases (UNC, more than four directories, wildcards, no cache) are in the [table](#allowenvfiles-for-each-file-a-command-names).
+- **Scope.** A repo cloned under a scope gets the scope's `allowEnvFiles`, `fullRoots` and other loosening keys. Declare the narrowest scope you can; the hooks do not block a broad scope such as `E:/` by code (`aip … --scope` asks for `--yes`, or `-y` which acts the same, only at a drive root and the home directory). The per-file `allowEnvFiles` cases (UNC, more than four directories, wildcards, no cache) are in the [table](#allowenvfiles-for-each-file-a-command-names).
 - **`writeScope` and `open`.** `writeScope` blocks only the file tools, not Bash in a subagent. In `open`, `guard-bash` does not know `hooks/scope-lock.json`, so a Bash write to it passes and can switch `writeScope` off for a later session; `hooks/hooks.json` and the guard scripts in the plugin tree (`hooks/scripts/guard-*.mjs`) can be written with the file tools (only `scope-lock.json` is blocked); an internal error lets the call through, including `mcpDeny` of `guard-mcp` when the error comes after the mode check.
 - **`aip` commands.** `aip status` does not read the global file or scopes, only the project file. `aip mode status` prints a `git:` line saying the `mode` key is ignored when the cwd is outside a git repo, even when the mode comes from a scope: the scope's mode is still in effect and the line is misleading (read from `cli/lib/mode.mjs`, not run).
 - **`aip` commands.** `aip permissions sync` and `aip init --full` look at `allowEnvFiles` of the project file only: a `settings.json` that still has the `Read(.env)` deny keeps it when a scope sets `allowEnvFiles: true`; `aip permissions status` prints a line that says so.
