@@ -230,6 +230,9 @@
 **Files:**
 - Modify: `README.md`
 - Modify: `README_VI.md`
+- Modify: `SHELL_SETUP.md`
+- Modify: `completions/aip.bash`
+- Modify: `completions/aip.zsh`
 - Modify: `docs/specs/hooks-gates/spec.md`
 - Modify: `docs/specs/cli-wizard/spec.md`
 - Create: `docs/decisions/0012-cli-writes-global-gate-scopes.md`
@@ -238,7 +241,7 @@
 - Consumes: hành vi đã cài ở Task 1–7.
 - Produces: không có.
 
-- [ ] **Step 1:** Giao model `sonnet`. `README_VI.md` dòng 265–266 và `README.md` dòng tương ứng: thêm `--scope`, `unset`, `scopes`, `permissions env`, `permissions help`; bỏ `chỉ phạm vi project` ở hai dòng đó; sửa câu "chỉ phạm vi project; `-g` bị từ chối" ở mục `confined`/`open` (README_VI dòng 432–433) cho khớp.
+- [ ] **Step 1:** Giao model `sonnet`. `--scope` nay là thư mục của scope (`aip mode`, `aip permissions env`), không còn là bí danh của `-g`: sửa `README.md` dòng 282, `README_VI.md` dòng 276, `SHELL_SETUP.md` dòng 42 và 64–65, `completions/aip.bash`, `completions/aip.zsh` (bỏ `--scope global`, đặt `-g/--global`). `README_VI.md` dòng 265–266 và `README.md` dòng tương ứng: thêm `--scope`, `unset`, `scopes`, `permissions env`, `permissions help`; bỏ `chỉ phạm vi project` ở hai dòng đó; sửa câu "chỉ phạm vi project; `-g` bị từ chối" ở mục `confined`/`open` (README_VI dòng 432–433) cho khớp.
 - [ ] **Step 2:** Thêm R mới vào hai spec (R đánh số tiếp theo R hiện có, mỗi R có `Nguồn`): hooks-gates (guard nhận `mode unset`, `permissions env`), cli-wizard (`--scope`, `scopes`, `env`, `help`, guarded tường minh, chặn gốc ổ đĩa/home).
 - [ ] **Step 3:** Viết ADR-0012 (MADR 4.0, Status `Proposed` để người dùng chốt): quyết định CLI ghi đúng một file global, chỉ `mode` và `allowEnvFiles` bằng lệnh, `guard-bash` coi động từ ghi như `aip mode <tên>`, từ chối scope gốc ổ đĩa/home khi thiếu `--yes`; phương án bị loại: `-g`, lệnh tổng quát `aip gate set`.
 - [ ] **Step 4:** Đối chiếu khẳng định mới với code (bảng `khẳng định → file:line → khớp|lệch`), chạy `node core/skills/artifact-templates/scripts/check-request.mjs docs/requests/2026-12-21-aip-gate-cli` (còn W9/W11 nếu có thì nêu), commit qua `core:git-workflow`: `docs(gate): document scope commands in readme, specs and adr`.

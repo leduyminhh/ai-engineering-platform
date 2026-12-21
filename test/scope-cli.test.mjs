@@ -541,3 +541,16 @@ test("AC5.4: --scope với lệnh ngoài mode/permissions → exit 2 qua CLI th�
   }
   assert.ok(!fs.existsSync(path.join(cwd, ".claude")), "không ghi gì vào cwd");
 });
+
+test("AC1.8: unset mục ghim guarded hoặc allowEnvFiles=false cảnh báo quyền có thể áp lại; mục thường thì không", () => {
+  const G = gfile();
+  const D = tmp();
+  putG(G, { scopes: { [fwd(D)]: { mode: "guarded" } } });
+  const c = cap();
+  assert.equal(runScopeUnset({ dir: D, globalFile: G, out: c.out, err: c.err }), 0);
+  assert.ok(c.text().includes("ghim guarded"), c.text());
+  putG(G, { scopes: { [fwd(D)]: { mode: "open" } } });
+  const c2 = cap();
+  runScopeUnset({ dir: D, globalFile: G, out: c2.out, err: c2.err });
+  assert.ok(!c2.text().includes("ghim guarded"));
+});

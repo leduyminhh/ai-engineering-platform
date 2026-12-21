@@ -80,7 +80,8 @@ export function applyScope(config, { key, patch, remove = false }) {
     if (!existingKey) return { config, existingKey, removedKeys: [], changed: false };
     const removedKeys = isObject(entry) ? Object.keys(entry) : [];
     const next = Object.fromEntries(entries.filter(([k]) => k !== existingKey));
-    return { config: { ...config, scopes: next }, existingKey, removedKeys, changed: true };
+    const pinned = isObject(entry) && (entry.mode === 'guarded' || entry.allowEnvFiles === false);
+    return { config: { ...config, scopes: next }, existingKey, removedKeys, changed: true, pinned };
   }
 
   if (entry !== undefined && !isObject(entry)) throw new Error(`mục scope ${JSON.stringify(existingKey)} không phải đối tượng; sửa tay trước`);
@@ -138,7 +139,7 @@ const MODE_WARN = [
 function mutate({ patch, remove = false }, { dir, dryRun = false, yes = false, globalFile, out = console.log, err = console.error, fsApi = FS }) {
   try {
     if (!globalFile) { err('Lỗi: không xác định được thư mục home của tài khoản nên không biết file global nằm đâu.'); return 1; }
-    // Gỡ scope là siết quyền nên không đòi --yes: scope home hay gốc ổ đĩa đã ghi bằng --yes phải gỡ được bằng lệnh.
+    // Không đòi --yes khi gỡ: scope home hay gốc ổ đĩa đã ghi bằng --yes phải gỡ được bằng lệnh. Mục ghim guarded có thể đang khoét scope nông hơn, nên gỡ nó được cảnh báo riêng bên dưới.
     const k = scopeKeyOf(dir, { yes: yes || remove, mustExist: !remove });
     if (k.error) { err(`Lỗi: ${k.error}`); return k.code; }
     const { text, config } = readGlobal(globalFile, fsApi);
@@ -151,6 +152,7 @@ function mutate({ patch, remove = false }, { dir, dryRun = false, yes = false, g
     if (r.changed) writeAtomic(globalFile, dump(r.config), text, fsApi);
     out(`✓ ${remove ? 'đã gỡ scope' : r.changed ? 'đã ghi scope' : 'scope đã đúng, không đổi'} ${shownKey}`);
     out(`  file global: ${globalFile}`);
+    if (remove && r.pinned) out('  ⚠ Mục vừa gỡ ghim guarded hoặc allowEnvFiles=false; quyền của scope nông hơn hoặc global có thể áp lại ở thư mục này. Xem dòng hiệu lực bên dưới.');
     if (r.config.mode !== undefined) out('  ⚠ file global có "mode" ở cấp cao nhất: tầng global bỏ qua khoá đó (mode chỉ khai trong scope), lệnh này không đụng tới.');
     const loosens = !remove && (['confined', 'open'].includes(patch.mode) || patch.allowEnvFiles === true);
     if (loosens) for (const l of LOOSEN_WARN(shownKey)) out(l);
