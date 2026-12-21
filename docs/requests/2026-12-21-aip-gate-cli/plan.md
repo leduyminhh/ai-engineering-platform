@@ -21,13 +21,14 @@
 | `cli/lib/gate-dispatch.mjs` (mới) | `runGateCommand`: kiểm cờ/lệnh con, chuyển tới `runMode`, `runPermissions`, `scope-cli`, help | Task 4, 6 |
 | `cli/index.mjs` | `case 'mode'`/`'permissions'` gọi `runGateCommand`; `buildHelp()` sửa dòng `mode`, `permissions` | Task 4, 6 |
 | `cli/lib/mode.mjs` | nhánh `guarded` ghi tường minh khi scope đặt mode khác (D5) | Task 5 |
+| `cli/lib/scope-match.mjs` (mới) | `classifyScopes`, `depthOf`, `scopeModeAt`: luật so khớp scope dùng chung cho `mode.mjs` và `scope-cli.mjs` (tránh vòng import vì `scope-cli.mjs` đã import `mode.mjs`) | Task 5 |
 | `cli/lib/permissions-help.mjs` (mới) | `permissionsHelp({ dir })` trả mảng dòng | Task 6 |
 | `core/hooks/scripts/guard-bash.mjs` | `isModeChange` nhận `unset`; `isPermissionsSync` nhận `env` | Task 7 |
 | `package.json` | thêm hai file test vào `npm test` | Task 1, 6 |
 | `test/scope-cli.test.mjs` (mới) | test scope-cli, dispatcher, mode D5 | Task 1–5 |
 | `test/permissions-help.test.mjs` (mới) | test help và ví dụ chạy được | Task 6 |
 | `test/args.test.mjs` | ca `--scope` | Task 4 |
-| `test/contract/99-gate-scope-cli-guard.contract.mjs` (mới) | ca guard-bash của AC4.1 | Task 7 |
+| `test/contract/99-gate-scope-cli.contract.mjs` (mới) | ca guard-bash của AC4.1 | Task 7 |
 | `docs/aip-gate_VI.md`, `docs/aip-gate.md` | cấu trúc lại, rút gọn | Task 8, 9 |
 | `docs/requests/2026-12-21-aip-gate-cli/docs-map.md` (mới) | bảng đoạn cũ → vị trí mới | Task 8 |
 | `README.md`, `README_VI.md` | dòng lệnh `aip mode`, `aip permissions` | Task 10 |
@@ -140,6 +141,8 @@
 **Phủ AC:** AC3.1
 **Files:**
 - Modify: `cli/lib/mode.mjs`
+- Modify: `cli/lib/scope-cli.mjs`
+- Create: `cli/lib/scope-match.mjs`
 - Test: `test/scope-cli.test.mjs`
 
 **Interfaces:**
@@ -178,7 +181,7 @@
 **Phủ AC:** AC4.1
 **Files:**
 - Modify: `core/hooks/scripts/guard-bash.mjs`
-- Test: `test/contract/99-gate-scope-cli-guard.contract.mjs`
+- Test: `test/contract/99-gate-scope-cli.contract.mjs`
 
 **Interfaces:**
 - Consumes: bảng ca và helper `rows`/`kind` của `test/contract/99-permission-modes-standard.contract.mjs` (chép cách dựng, không import chéo module).
