@@ -13,15 +13,19 @@ _aip() {
     'update:git pull + build lại + cài lại'
     'stats:Đo context từ transcript Claude Code'
     'statusline:Dòng trạng thái context + cache cho Claude Code'
+    'mode:Chế độ quyền của project hoặc của một thư mục (--scope)'
+    'permissions:Chính sách quyền, allowEnvFiles theo thư mục, trợ giúp cấu hình'
     'help:Trợ giúp'
   )
 
+  # --scope chỉ dùng với `aip mode` và `aip permissions env`: thư mục của scope trong file global.
   _arguments -C \
     '1:command:->cmd' \
     '--provider[provider]:provider:(all claude cursor codex antigravity)' \
     '--target[provider]:provider:(all claude cursor codex antigravity)' \
     '--plugin[plugin]:plugin:(all backend frontend data engineering ops)' \
-    '--scope[scope]:scope:(project global)' \
+    '--scope[Thư mục tuyệt đối của scope trong file global (aip mode, aip permissions env)]:thư mục:_files -/' \
+    '--dry-run[Xem trước, không ghi]' \
     '(-g --global)'{-g,--global}'[Scope global]' \
     '(-y --yes)'{-y,--yes}'[Non-interactive]' \
     '--help[Trợ giúp]' \

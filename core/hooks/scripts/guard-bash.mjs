@@ -1121,8 +1121,9 @@ function pipedIndirectConfigWrite(list) {
 
 // `aip mode <đổi mode>` do agent chạy là ghi aip-gate.json (K12); `status`, `--help` hay thiếu đối số cho qua.
 // shortcut: chỉ nhận lệnh gọi trực tiếp (aip, ai-engineering-platform, cli/index.mjs, kể cả sau npx); script con do agent viết vẫn lọt, nâng lên khi cần chặn thật thì dùng quyền hệ thống file.
-const MODE_NAMES = new Set(['guarded', 'confined', 'open', 'ask', 'full']);
-const AIP_BIN = /^(?:.*[\\/])?(?:aip|ai-engineering-platform)(?:\.(?:cmd|ps1|exe))?$/i;
+const MODE_NAMES = new Set(['guarded', 'confined', 'open', 'ask', 'full', 'unset']);
+// Hậu tố `@<spec>` là cách npx/pnpm dlx chọn phiên bản; spec không chứa khoảng trắng hay dấu đường dẫn.
+const AIP_BIN = /^(?:.*[\\/])?(?:aip|ai-engineering-platform)(?:@[^\s\\/]+)?(?:\.(?:cmd|ps1|exe))?$/i;
 const AIP_CLI = /(?:^|[\\/])cli[\\/]index\.mjs$/i;
 // Dấu `\` chen giữa token (`s\ync`, `op\en`) vẫn chạy như token gốc; chỉ bỏ khi so các từ khoá này, không bỏ ở AIP_BIN/AIP_CLI vì đó là đường dẫn Windows.
 const unesc = (x) => x.replace(/\\/g, '');
@@ -1140,14 +1141,20 @@ function isModeChange(t) {
   return false;
 }
 
-// `aip permissions sync` ghi .claude/settings.json nên xếp cùng nhóm với đổi mode; `status`, `--help` hay thiếu subcommand cho qua. Cùng cách đi tuyến tính và cùng shortcut như isModeChange.
+// `aip permissions sync` ghi .claude/settings.json và `aip permissions env on|off` ghi scope vào file global nên xếp cùng nhóm với đổi mode; `status`, `help`, `--help`, `env` thiếu on|off hay thiếu subcommand cho qua. Cùng cách đi tuyến tính và cùng shortcut như isModeChange.
 function isPermissionsSync(t) {
   let bin = false;
   let sub = false;
+  let env = false;
   for (const x of t) {
     if (!bin) bin = AIP_BIN.test(x) || AIP_CLI.test(x);
     else if (!sub) sub = unesc(x) === 'permissions';
-    else if (unesc(unquote(x)).toLowerCase() === 'sync') return true;
+    else {
+      const w = unesc(unquote(x)).toLowerCase();
+      if (w === 'sync') return true;
+      if (env && (w === 'on' || w === 'off')) return true;
+      if (w === 'env') env = true;
+    }
   }
   return false;
 }
@@ -1213,7 +1220,7 @@ function mentionsGlobal(cmd, cwd, msys, globalFile) {
 
 // open không hỏi, không rào: chỉ còn chặn ghi file cấu hình quyền và aip mode (K1, K12, K13). Kiểm rẻ chuỗi trước để lệnh thường không tốn parse.
 const OPEN_CHEAP = /aip-gate|settings(?:\.[\w-]+)?\.json|\bmode\b|\bpermissions\b/i;
-const AIP_MODE_TEXT = /\b(?:aip|ai-engineering-platform|index\.mjs)\b[^\n;&|]{0,200}(?:\bmode\b|\bpermissions\b[^\n;&|]{0,200}\bsync\b)/i;
+const AIP_MODE_TEXT = /\b(?:aip|ai-engineering-platform|index\.mjs)\b[^\n;&|]{0,200}(?:\bmode\b|\bpermissions\b[^\n;&|]{0,200}\b(?:sync|env)\b)/i;
 function decideOpen(cmd, msys, globalHit = () => false) {
   // Bỏ nháy và `\` trước khi kiểm: shell ghép `aip-"gate".json` hay `p\ermissions` thành tên thật nên kiểm trên chuỗi thô sẽ để lọt.
   if (!OPEN_CHEAP.test(cmd.replace(/["'\\]/g, ''))) return null;

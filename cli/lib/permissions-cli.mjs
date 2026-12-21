@@ -15,7 +15,7 @@ function writeText(file, text) {
   fs.writeFileSync(file, text, 'utf8');
 }
 
-export const PERMISSIONS_USAGE = 'Cách dùng: aip permissions sync|status [--dry-run]';
+export const PERMISSIONS_USAGE = 'Cách dùng: aip permissions sync|status [--dry-run] | env on|off --scope <thư mục> | help';
 const ARRAYS = ['allow', 'deny', 'ask'];
 const stripBom = (t) => t.replace(/^\uFEFF/, '');
 
@@ -43,7 +43,7 @@ function runUnsafe(sub, { root, dryRun, out, err, run, globalFile }) {
 // Khối gate hiệu lực theo tầng của status. Nhiều nguồn thì rút `project <file>` thành `project` cho gọn.
 const shortLabel = (l) => (l.startsWith('project ') ? 'project' : l);
 const reasonText = (r) => (r === 'file project bị git theo dõi' ? 'đang được git theo dõi' : r.replace(/^sai kiểu \(cần (\w+)\)$/, 'sai kiểu, cần $1'));
-function layeredLines(layered, root, globalFile, allowEnvFiles) {
+export function layeredLines(layered, root, globalFile, allowEnvFiles) {
   if (!globalFile) return [];
   if (!fs.existsSync(globalFile)) return [`Không có file global (${globalFile})`];
   const { config, sources, ignored } = layered;

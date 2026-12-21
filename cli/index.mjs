@@ -21,8 +21,9 @@ import { pack } from './lib/pack.mjs';
 import { init } from './lib/init.mjs';
 import { rememberProject } from './lib/registry.mjs';
 import { runSync, SyncUsageError } from './lib/sync.mjs';
-import { runMode, modeRoot, MODE_ARGS, MODE_DEFS } from './lib/mode.mjs';
-import { runPermissions, PERMISSIONS_USAGE } from './lib/permissions-cli.mjs';
+import { MODE_DEFS, modeRoot } from './lib/mode.mjs';
+import { runGateCommand } from './lib/gate-dispatch.mjs';
+import { permissionsHelp } from './lib/permissions-help.mjs';
 import { runAutonomy } from './lib/autonomy.mjs';
 import { PROVIDERS, scopeRoot } from './lib/paths.mjs';
 import { runWizard } from './lib/wizard.mjs';
@@ -297,14 +298,18 @@ LỆNH
   handoff                   ghi bản nháp bàn giao phiên (.aip/runs/<request>/handoff.md) từ ledger và git của request dở ghi gần nhất,
                             không có nội dung hội thoại; hook cũng tự ghi khi context chạm ngưỡng (khoá handoffAuto)
                             --request <slug>: chọn request; --print: chỉ in ra stdout; --force: ghi đè handoff.md đã có
-  mode <guarded|confined|open|status>  chế độ quyền của project (chỉ project, không nhận -g; tên cũ ask = guarded, full = confined vẫn nhận):
+  mode <guarded|confined|open|status>  chế độ quyền của project (không nhận -g; tên cũ ask = guarded, full = confined vẫn nhận):
                             guarded: ${MODE_DEFS.guarded}
                             confined: ${MODE_DEFS.confined}
                             open: ${MODE_DEFS.open}
                             confined/open chỉ có hiệu lực khi phiên chạy bypassPermissions và file aip-gate.json không bị git theo dõi;
-                            guarded = bỏ khóa mode và sinh lại .claude/settings.json chuẩn nếu là bản do aip sinh cho confined/open; status = xem hiện trạng
-  permissions <sync|status> [--dry-run]  đồng bộ khối permissions của .claude/settings.json theo policy chuẩn (chỉ project, không nhận -g):
+                            guarded = bỏ khóa mode và sinh lại .claude/settings.json chuẩn nếu là bản do aip sinh cho confined/open (ghi "guarded" tường minh khi một scope đặt mode khác); status = xem hiện trạng
+  mode <guarded|confined|open|unset|status> --scope <thư mục tuyệt đối> [--dry-run] [--yes]  đặt, gỡ hoặc xem mode của cả cây thư mục trong file global (<home>/.claude/aip-gate.json, khoá scopes); unset gỡ hẳn scope
+  mode scopes               liệt kê các scope trong file global; mode help = permissions help
+  permissions <sync|status> [--dry-run]  đồng bộ khối permissions của .claude/settings.json theo policy chuẩn (project, không nhận -g):
                             sync thêm rule/khoá còn thiếu, gỡ rule aip nằm ở mảng lỏng hơn mảng policy (rule bạn đã siết sang mảng chặt hơn được giữ), giữ rule và khoá của bạn, in diff trước khi ghi; --dry-run chỉ in diff; status = xem hiện trạng, chỉ đọc
+  permissions env <on|off> --scope <thư mục tuyệt đối> [--dry-run] [--yes]  bật/tắt allowEnvFiles cho cả cây thư mục (scope trong file global)
+  permissions help          cách cấu hình quyền kèm ví dụ (cũng: aip help permissions, aip mode help)
   autonomy <high|safe|status> mức hỏi của luồng plan-execution (chỉ project, không nhận -g): high = ghi autonomy
                             {mergeLocal: true, cleanup: true, partRunner: "subagent"} vào .claude/aip-gate.json; safe = bỏ khóa
                             (hỏi như mặc định, giữ gợi ý planRunner đã lưu); status = in giá trị hiệu lực. partRunner/planRunner chỉ là gợi ý lựa chọn đứng đầu
@@ -368,10 +373,14 @@ async function main() {
   catch (e) { console.error(e.message); process.exitCode = 2; return; }
   const cmd = args._[0];
 
+  if (cmd === 'help' && args._[1] === 'permissions' && args._.length === 2) { console.log(permissionsHelp({}).join('\n')); return; }
   if (args.help || cmd === 'help') { console.log(buildHelp()); return; }
 
   // `sync` là lệnh aip sync của nhánh master (cũng nhận --dry-run), không phải aip permissions sync.
-  if (args.dryRun && !['permissions', 'sync'].includes(cmd)) { console.error('Cờ không hợp lệ: --dry-run (chỉ dùng với aip permissions sync|status và aip sync)'); process.exitCode = 2; return; }
+  if (args.dryRun && !['permissions', 'sync', 'mode'].includes(cmd)) { console.error('Cờ không hợp lệ: --dry-run (chỉ dùng với aip permissions sync|status, aip mode … --scope và aip sync)'); process.exitCode = 2; return; }
+
+  // `--scope` là thư mục của scope trong file global; lệnh khác mà nuốt im lặng sẽ ghi vào project trong khi người dùng nghĩ là thư mục kia.
+  if (args.scopeDir !== undefined && !['mode', 'permissions'].includes(cmd)) { console.error('Cờ --scope chỉ dùng với aip mode … và aip permissions env … (xem aip permissions help)'); process.exitCode = 2; return; }
 
   // không có lệnh -> wizard
   if (!cmd) return wizardFlow(undefined, { all: args.all });
@@ -399,25 +408,10 @@ async function main() {
       }
       return;
     }
-    case 'mode': {
-      const sub = args._[1];
-      if (args.scope === 'global') { console.error('aip mode chỉ áp dụng cho phạm vi project (thư mục hiện tại), không nhận -g. Cách dùng: aip mode guarded|confined|open|status'); process.exitCode = 2; return; }
-      if (![...MODE_ARGS, 'status'].includes(sub) || args._.length > 2) {
-        console.error('Cách dùng: aip mode guarded|confined|open|status' + (sub ? ' (giá trị không hợp lệ: "' + args._.slice(1).join(' ') + '")' : ''));
-        process.exitCode = 2; return;
-      }
-      process.exitCode = runMode(sub, { root: modeRoot(process.cwd()) });
+    case 'mode':
+    case 'permissions':
+      process.exitCode = runGateCommand(args, { cwd: process.cwd() });
       return;
-    }
-    case 'permissions': {
-      const sub = args._[1];
-      if (args.scope === 'global' || !['sync', 'status'].includes(sub) || args._.length > 2) {
-        console.error(PERMISSIONS_USAGE + (args.scope === 'global' ? ' (chỉ áp dụng cho phạm vi project, không nhận -g)' : ''));
-        process.exitCode = 2; return;
-      }
-      process.exitCode = runPermissions(sub, { root: modeRoot(process.cwd()), dryRun: args.dryRun === true });
-      return;
-    }
     case 'autonomy': {
       if (args.scope === 'global') { console.error('aip autonomy chỉ áp dụng cho phạm vi project (thư mục hiện tại), không nhận -g.'); process.exitCode = 2; return; }
       process.exitCode = runAutonomy(args._.slice(1).join(' '), { root: modeRoot(process.cwd()) });
