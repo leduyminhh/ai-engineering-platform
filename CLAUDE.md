@@ -30,9 +30,9 @@ node test/install.test.mjs               # một file test, không cần build
 
 Version gate: đổi nội dung chiếu thì bump `.manifest.json` (core: `core/`) một lần mỗi nhánh, `npm run build`, `node cli/lib/versions.mjs --lock` (so với lock nhánh gốc `master`, `--base <ref>`); `npm test` đỏ nếu lock lệch build.
 
-Test cài/gỡ đọc từ `build/`: validate báo thiếu `SKILL.md` thì `npm run build` trước. CLI: `node cli/index.mjs --help`.
+Build/test trong worktree: `build.mjs` chặn khi `build/` là nguồn plugin đang cài (`AIP_ALLOW_INSTALLED_BUILD=1`). Thiếu `SKILL.md` thì `npm run build`. CLI: `node cli/index.mjs --help`.
 
-Kiến trúc chi tiết (pipeline chiếu, state, scope, wizard, packaging): [docs/architecture.md](docs/architecture.md) — đọc khi sửa `cli/` hoặc `adapters/`.
+Kiến trúc: [docs/architecture.md](docs/architecture.md), đọc khi sửa `cli/`, `adapters/`.
 
 Lệnh còn lại (`ledger-metrics`, `rules-audit`, `eval-run`, `eval-baseline`, `aip sync`, `dist`): cùng file, mục `## Lệnh: ghi chú`.
 

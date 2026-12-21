@@ -19,12 +19,12 @@ const GIT_LABEL = {
 
 const dump = (obj) => JSON.stringify(obj, null, 2) + '\n';
 
-export function runAutonomy(sub, { root, out = console.log, err = console.error, run }) {
+export function runAutonomy(sub, { root, out = console.log, err = console.error, run, globalFile }) {
   if (!SUBS.has(sub)) { err(`Cách dùng: aip autonomy high|safe|status${sub ? ` (giá trị không hợp lệ: "${sub}")` : ''}`); return 2; }
-  try { return runUnsafe(sub, { root, out, err, run }); } catch (e) { err(`Lỗi: ${e.message}`); return 1; }
+  try { return runUnsafe(sub, { root, out, err, run, globalFile }); } catch (e) { err(`Lỗi: ${e.message}`); return 1; }
 }
 
-function runUnsafe(sub, { root, out, err, run }) {
+function runUnsafe(sub, { root, out, err, run, globalFile }) {
   const info = cliGate(root, { run });
   // File hỏng của repo chính cũng chặn: ghi file worktree lúc đó sẽ che nó mà người dùng chưa sửa.
   if (info.bad) { err(`Lỗi: ${info.bad} không phải đối tượng JSON hợp lệ; sửa tay trước khi chạy aip autonomy.`); return 1; }
@@ -34,7 +34,7 @@ function runUnsafe(sub, { root, out, err, run }) {
   const gitState = (f) => gitStateOf(f, run && { run });
 
   if (sub === 'status') {
-    const eff = resolveAutonomy(root);
+    const eff = resolveAutonomy(root, { globalFile });
     const why = g.config?.autonomy === undefined ? ' (mặc định an toàn, aip-gate.json không có khoá autonomy)'
       : eff.ignored ? ` (mặc định an toàn: bỏ qua khoá autonomy vì aip-gate.json ${eff.ignored === 'tracked' ? 'đang được git theo dõi' : 'không xác định được trạng thái git'}; gỡ theo dõi: mở file, xem lại từng khoá rồi mới git rm --cached .claude/aip-gate.json)` : '';
     out(`autonomy: ${JSON.stringify(eff.value)}${why}`);

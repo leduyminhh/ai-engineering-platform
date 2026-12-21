@@ -81,7 +81,7 @@ export default async function run({ ok, ctx }) {
     git('init');
     git('add', '.claude/aip-gate.json');
     const lines = [];
-    runMode('status', { root, out: (l) => lines.push(l) });
+    runMode('status', { root, out: (l) => lines.push(l), globalFile: null });
     ok(/Khoá bị bỏ qua[^\n]*fullPaths/.test(lines.join('\n')), 'AC1.2: fullPaths trong aip-gate.json bị git theo dõi → liệt kê ở "Khoá bị bỏ qua"');
   } finally { fs.rmSync(root, { recursive: true, force: true }); }
 
@@ -225,6 +225,19 @@ export default async function run({ ok, ctx }) {
       ['rm $X/f', 'deny', 'AC3.11'], ['cat > ~/f', 'deny', 'AC3.11'], ['rm `pwd`/f', 'deny', 'AC3.11'], [`bash -c "rm ${T}/f"`, 'deny', 'AC3.11'],
       [`cat ${D}/.env`, 'deny', 'AC6.3'], [`cat ${T}/.env`, null, 'AC6.3'],
     ]);
+    // H6 hồi quy: đường dẫn bí mật có dấu cách nằm ngoài root không được tách theo khoảng trắng thành đoạn tương đối trong root.
+    {
+      const SP = u(path.join(tb, 'My Docs'));
+      const SPN = path.join(tb, 'My Docs');
+      expectAll([
+        [`cat "${SP}/.env"`, 'deny', 'H6'], [`cat '${SP}/id_rsa'`, 'deny', 'H6'], [`cat ${SP.replaceAll(' ', '\\ ')}/.env`, 'deny', 'H6'], [`cat --file="${SP}/.env"`, 'deny', 'H6'],
+        [`cat "${P}/My Docs/.env"`, null, 'H6'], ['echo "fix the .env loader"', null, 'H6'],
+      ]);
+      expectAll([
+        [`Get-Content "${path.join(SPN, '.env')}"`, 'deny', 'H6'], [`Get-Content '${path.join(SPN, 'id_rsa')}'`, 'deny', 'H6'],
+        [`Get-Content ${path.join(SPN, '.env').replaceAll(' ', '` ')}`, 'deny', 'H6'], [`Get-Content -Path:"${path.join(SPN, '.env')}"`, 'deny', 'H6'],
+      ], { tool: 'PowerShell' });
+    }
 
     const OUT = u(path.join(tb, 'out'));
     // Token mảng PowerShell chỉ có dấu phẩy ở đầu vẫn là một đích riêng (mọi lệnh PowerShell, không riêng Set-Content).

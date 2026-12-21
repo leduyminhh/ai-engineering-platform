@@ -118,7 +118,8 @@ When the project file is broken (invalid JSON or not an object, in the worktree 
 |---|---|
 | A UNC path, a variable, `~`, or a path the hook cannot resolve | asks |
 | More than four different directories in one command (the cap bounds the git calls; `guard-bash` does not cache the repo-root lookup within one call) | asks |
-| A wildcard or a recursive search from a parent folder (`cat */.env`, `grep -r --include=*.env .`) | decided by `allowEnvFiles` in the working directory; a nested repo under a scope with `allowEnvFiles: false` is checked only for paths that name it explicitly |
+| A wildcard or a recursive search (`cat */.env`, `cat ../*/.env`, `grep -r --include=*.env .`) | decided by `allowEnvFiles` in the folder before the first wildcard part (`cat */.env` in the working directory, `cat ../*/.env` in the parent); a wildcard part after which `..` can appear (`.*`, `*/..`) asks; a nested repo under a scope with `allowEnvFiles: false` is checked only for paths that name it explicitly |
+| Every other path in the same command (`git -C ../x show HEAD:.env`, `tar -C ../x`, `find ../x -name .env`, `grep -r KEY ../x --include=.env`, Bash braces `{../x,.}/.env`) | needs `allowEnvFiles` in `../x` as well; braces are expanded and each branch is checked |
 | Key files and `credentials*` | still blocked |
 
 ## Configuring with commands

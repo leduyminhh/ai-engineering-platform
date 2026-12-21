@@ -118,7 +118,8 @@ Khi file project hỏng (JSON sai hoặc không phải đối tượng, ở work
 |---|---|
 | Đường dẫn UNC, biến, `~` hoặc hook không giải được | hỏi |
 | Quá bốn thư mục khác nhau trong một lệnh (trần giới hạn số lần gọi git; `guard-bash` không cache kết quả tra theo gốc repo trong một lần gọi) | hỏi |
-| Ký tự đại diện hoặc đệ quy từ thư mục cha (`cat */.env`, `grep -r --include=*.env .`) | quyết theo `allowEnvFiles` ở thư mục làm việc; repo con dưới scope có `allowEnvFiles: false` chỉ được kiểm với đường dẫn nêu tường minh |
+| Ký tự đại diện hoặc đệ quy (`cat */.env`, `cat ../*/.env`, `grep -r --include=*.env .`) | quyết theo `allowEnvFiles` ở thư mục đứng trước đoạn có ký tự đại diện đầu tiên (`cat */.env` ở thư mục làm việc, `cat ../*/.env` ở thư mục cha); đoạn đại diện mà sau nó có thể ra `..` (`.*`, `*/..`) thì hỏi; repo con dưới scope có `allowEnvFiles: false` chỉ được kiểm với đường dẫn nêu tường minh |
+| Mọi đường dẫn khác trong cùng lệnh (`git -C ../x show HEAD:.env`, `tar -C ../x`, `find ../x -name .env`, `grep -r KEY ../x --include=.env`, brace Bash `{../x,.}/.env`) | cần `allowEnvFiles` ở cả `../x`; brace được mở và từng nhánh được kiểm |
 | Khoá (key) và `credentials*` | vẫn bị chặn |
 
 ## Cấu hình bằng lệnh

@@ -5,7 +5,11 @@ export default async function run({ ok, ctx }) {
 
   // AC3.1, AC3.2, AC3.3: readAutonomy đọc gate gốc worktree rồi gốc repo chính, chuẩn hoá từng trường về mặc định an toàn
   {
-    const { readAutonomy, resolveAutonomy, DEFAULTS } = await import(pathToFileURL(path.join(REPO_ROOT, 'core', 'skills', 'plan-execution', 'scripts', 'autonomy.mjs')).href);
+    const am = await import(pathToFileURL(path.join(REPO_ROOT, 'core', 'skills', 'plan-execution', 'scripts', 'autonomy.mjs')).href);
+    // Không đọc ~/.claude/aip-gate.json thật của máy chạy test: globalGateFile() theo hồ sơ tài khoản, HOME/USERPROFILE không đổi được.
+    const readAutonomy = (cwd, deps) => am.readAutonomy(cwd, { globalFile: null, ...deps });
+    const resolveAutonomy = (cwd, deps) => am.resolveAutonomy(cwd, { globalFile: null, ...deps });
+    const { DEFAULTS } = am;
     const SAFE = { mergeLocal: false, cleanup: false, partRunner: 'session', planRunner: 'subagent' };
     const P = (o) => ({ ...o, planRunner: o.planRunner ?? 'subagent' });
     ok(JSON.stringify(DEFAULTS) === JSON.stringify(SAFE), 'AC3.2: mặc định an toàn { mergeLocal: false, cleanup: false, partRunner: "session", planRunner: "subagent" }');

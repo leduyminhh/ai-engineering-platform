@@ -317,8 +317,10 @@ State mỗi lần cài nằm ở `<scope-root>/.ai-engineering/manifest.json`.
 
 Có hai cách đưa nội dung Claude vào một project:
 
-- **Plugin-mode — đường chuẩn cho Claude.** `aip install --provider claude --as-plugin` (hoặc tự thêm marketplace) cài plugin thật, đặt tên `<id>:<skill>`. Chỉ plugin-mode mang **hook** của core (`${CLAUDE_PLUGIN_ROOT}` chỉ tồn tại với plugin đã cài).
+- **Plugin-mode — đường chuẩn cho Claude.** `aip install --provider claude --as-plugin` (hoặc tự thêm marketplace) cài plugin thật, đặt tên `<id>:<skill>`. Chỉ plugin-mode mang **hook** của core (`${CLAUDE_PLUGIN_ROOT}` chỉ tồn tại với plugin đã cài). Marketplace trỏ vào một bản sao cố định, `~/.ai-engineering/marketplace/claude`, không bao giờ vào `build/` của repo: Claude Code nạp hook và skill thẳng từ marketplace dạng thư mục, nên build lại chỗ đó làm hỏng mọi phiên đang mở. `aip install --as-plugin` và `aip update` dựng lại bản sao từ `master` đã commit (không từ nhánh đang checkout; `AIP_SNAPSHOT_REF` để chọn ref khác) và chuyển đăng ký cũ ở `build/claude` sang bản sao. Bản sao chỉ đổi khi bạn chạy `aip update -g` sau khi merge.
 - **Skills-mode** — `.claude/skills/` phẳng. Dùng khi muốn chọn lẻ từng skill hoặc đóng gói skill cho Cowork (`aip pack`). Chế độ này **không cài hook**.
+
+Phát triển aip trên máy cũng đang dùng aip: build và test trong git worktree, không trong cây chính. `node cli/build.mjs` (và do đó `npm test`) từ chối xoá thư mục output mà một marketplace Claude dạng `directory` còn trỏ vào; chỉ đặt `AIP_ALLOW_INSTALLED_BUILD=1` khi chắc chắn.
 
 Không cài cùng một plugin ở cả hai chế độ: mỗi skill sẽ hiện hai lần. `aip install` ở skills-mode nay cảnh báo khi `claude plugin list` cho thấy plugin được chọn đã cài từ marketplace này (bỏ qua khi đặt `AIE_INSTALL_ROOT`, và bỏ qua im lặng khi không có `claude` trên PATH).
 

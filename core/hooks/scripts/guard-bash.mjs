@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // PreToolUse(Bash|PowerShell): biến các ranh giới "không push nhánh bảo vệ / commit -F / không đụng file bí mật" thành cổng cứng.
-import { readFileSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import path from 'node:path';
@@ -962,17 +962,52 @@ function confineSegment(t, dir, unres, roots, msys = true) {
 // Không tách được token bí mật nào dù regex khớp cả lệnh thì coi là không chắc ⇒ hỏi.
 function secretOutsideRoots(walked, roots, re, msys = true) {
   let found = false;
+  const cut = (tok) => tok.slice(Math.max(tok.lastIndexOf('='), tok.lastIndexOf('@'), tok.lastIndexOf('<'), tok.lastIndexOf('(')) + 1);
   for (const { t, dir, unres } of walked) {
-    for (const tok of t.flatMap((x) => x.split(/\s+/))) {
+    // Đường dẫn có dấu cách là một token: mảnh tách theo khoảng trắng (cho chuỗi `sh -c "…"`) cộng thêm cả token khi nó mở đầu như đường dẫn.
+    const cands = t.flatMap((x) => {
+      if (!/\s/.test(x)) return [[x, cut(x)]];
+      const whole = stripEnvPrefix(x);
+      return [...x.split(/\s+/).map((s) => [s, cut(s)]), ...(/^(?:[A-Za-z]:|[\\/~]|\.\.?[\\/])/.test(whole) ? [[whole, whole]] : [])];
+    });
+    for (const [tok, p] of cands) {
       // Nhóm giá trị của biến vòng được đọc như brace để tên bí mật đứng sau ký tự mở nhóm vẫn khớp.
       if (!re.test(loopBraces(tok))) continue;
       found = true;
-      const p = tok.slice(Math.max(tok.lastIndexOf('='), tok.lastIndexOf('@'), tok.lastIndexOf('<'), tok.lastIndexOf('(')) + 1);
       // File bí mật chỉ được miễn hỏi khi đường dẫn có đủ ba quyền hiệu lực.
       if (['read', 'write', 'delete'].some((need) => ['outside', 'blocked', 'unknown'].includes(classifyTarget(p, dir, unres, roots, msys, need)))) return true;
     }
   }
   return !found;
+}
+
+// R35: thư mục cần tra allowEnvFiles cho một đường dẫn trong đoạn lệnh nhắc .env; null = không chắc (hỏi). Glob tra ở thư mục trước đoạn glob đầu tiên.
+function envLookupDirs(p, dir, msys, secret, braces, here) {
+  // Đối số không phải file bí mật nằm trong cwd tra ở cwd (repo con dưới cwd chỉ được kiểm khi nêu tường minh file bí mật của nó).
+  const within = (d) => (/^[\\/]{2}/.test(d) ? null : !secret && (d === here || d.startsWith(here + path.sep)) ? [here] : [d]);
+  if (/^[\\/]{2}/.test(p) || UNC_TOKEN.test(p) || /\$[\w{(]|`/.test(p) || p.startsWith('~')) return null;
+  if (braces && p.includes('{')) {
+    const branches = expandBraces(p);
+    if (!branches) return null;
+    const out = [];
+    for (const b of branches) { const r = envLookupDirs(b, dir, msys, secret, false, here); if (!r) return null; out.push(...r); }
+    return out;
+  }
+  const q = msys ? normalizeMsysPath(p) : p;
+  const parts = q.split(/[\\/]/);
+  const g = parts.findIndex((x) => /[*?[]/.test(x));
+  if (g >= 0) {
+    if (parts.slice(g).some((x) => x === '..' || globMatchesDotDot(x))) return null;
+    return within(path.resolve(dir, g === 0 ? '.' : `${parts.slice(0, g).join('/')}/`));
+  }
+  const r = path.resolve(dir, q);
+  // `/\\srv` hay `\\/srv` resolve thành UNC: không stat, không tra.
+  if (/^[\\/]{2}/.test(r)) return null;
+  if (secret) return [path.dirname(r)];
+  if (r === here || r.startsWith(here + path.sep)) return [here];
+  let isDir = false;
+  try { isDir = statSync(r).isDirectory(); } catch { /* không tồn tại: xét thư mục chứa */ }
+  return [isDir ? r : path.dirname(r)];
 }
 
 // PowerShell: backtick là ký tự escape/nối dòng, không phải dấu tách lệnh; chuẩn hoá trước khi tách để `ma`in` hay nối dòng không che push.
@@ -2011,17 +2046,33 @@ export function decide(input, { currentBranch = defaultBranch, globalFile, allow
     try {
       // UNC trước mọi lời gọi hệ thống file/git: chỉ so chuỗi.
       if (scans().some((text) => text.split(/[\s'"]+/).some((w) => SECRET.test(' ' + w) && UNC_TOKEN.test(stripEnvPrefix(w).replace(/^[^/\\\w]*/, ''))))) return false;
+      // Biến môi trường hay cấu hình git đổi repo được đọc (`GIT_DIR=`, `core.worktree`): không biết file thật nằm đâu.
+      if (scans().some((text) => /\bGIT_(?:DIR|WORK_TREE|COMMON_DIR)\b|core\.worktree/i.test(text))) return false;
+      const here = path.resolve(cwd);
       const dirs = new Set();
+      // Mọi đối số dạng đường dẫn của mọi đoạn (`git -C`, `tar -C`, thư mục của `find`/`grep -r`, thư mục đưa qua ống hay `xargs`) cũng là nơi file có thể được đọc.
       for (const { t, dir, unres } of walked()) {
-        for (const tok of t) {
-          if (!SECRET.test(' ' + tok)) continue;
-          const p = stripEnvPrefix(tok);
-          if (unres || /[$~`%<>=]/.test(p)) return false;
-          // Token có khoảng trắng mà không phải đường dẫn tuyệt đối là cả câu lệnh (`sh -c "cat x/.env"`): không tách được thư mục nên không cho.
-          if (/\s/.test(p) && !/^(?:[a-z]:)?[\\/]/i.test(p)) return false;
-          if (/[*?[]/.test(p)) { dirs.add(path.resolve(cwd)); continue; }
-          if (UNC_TOKEN.test(p)) return false;
-          dirs.add(path.dirname(path.resolve(dir, msys ? normalizeMsysPath(p) : p)));
+        for (const [i, raw] of t.entries()) {
+          // Mảng PowerShell `a,b` đọc từng phần tử.
+          for (const tok of msys || !raw.includes(',') ? [raw] : raw.split(',').map((x) => x.replace(/^[\s@('"]+|[\s)'"]+$/g, '')).filter(Boolean)) {
+            const secret = SECRET.test(' ' + tok);
+            const p = secret ? stripEnvPrefix(tok) : stripEnvPrefix(tok).replace(/^-[A-Za-z]+(?=[.~\\/])/, '');
+            if (secret) {
+              if (unres || /[$~`%<>=]/.test(p)) return false;
+              // Token có khoảng trắng mà không phải đường dẫn tuyệt đối là cả câu lệnh (`sh -c "cat x/.env"`): không tách được thư mục nên không cho.
+              if (/\s/.test(p) && !/^(?:[a-z]:)?[\\/]/i.test(p)) return false;
+            } else {
+              if (i === 0 || NULL_DEVICE.test(p)) continue;
+              if (!(/[\\/*?[~]/.test(p) || (msys && p.includes('{')) || p === '.' || p === '..' || /^[A-Za-z]:/.test(p))) continue;
+              // Chuỗi có khoảng trắng không mở đầu như đường dẫn là chương trình/thông điệp (`awk '{print $1}'`), không phải nơi đọc.
+              if (/\s/.test(p) && !/^(?:[A-Za-z]:|[\\/~]|\.\.?(?:[\\/]|$))/.test(p)) continue;
+              if (unres && !path.isAbsolute(p)) return false;
+            }
+            const found = envLookupDirs(p, dir, msys, secret, msys, here);
+            if (!found) return false;
+            for (const d of found) dirs.add(d);
+            if (dirs.size > MAX_ENV_DIRS) return false;
+          }
         }
       }
       if (dirs.size > MAX_ENV_DIRS) return false;

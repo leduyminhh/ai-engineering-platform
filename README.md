@@ -321,8 +321,10 @@ State for every install lives in `<scope-root>/.ai-engineering/manifest.json`.
 
 Two ways to get the Claude content into a project:
 
-- **Plugin-mode — the standard Claude path.** `aip install --provider claude --as-plugin` (or add the marketplace yourself) installs real plugins, namespaced `<id>:<skill>`. Only plugin-mode carries the core **hooks** (`${CLAUDE_PLUGIN_ROOT}` exists only for installed plugins).
+- **Plugin-mode — the standard Claude path.** `aip install --provider claude --as-plugin` (or add the marketplace yourself) installs real plugins, namespaced `<id>:<skill>`. Only plugin-mode carries the core **hooks** (`${CLAUDE_PLUGIN_ROOT}` exists only for installed plugins). The marketplace points at a fixed copy, `~/.ai-engineering/marketplace/claude`, never at the repo's `build/`: Claude Code loads hooks and skills straight from a directory marketplace, so a rebuild there would break every open session. `aip install --as-plugin` and `aip update` rebuild the copy from the committed `master` (not the checked-out branch; `AIP_SNAPSHOT_REF` picks another ref) and move an older registration on `build/claude` over to it. The copy changes only when you run `aip update -g` after merging.
 - **Skills-mode** — flat `.claude/skills/`. Use it to pick individual skills, or to bundle skills for Cowork (`aip pack`). It installs **no hooks**.
+
+Developing aip on a machine that also uses it: build and test in a git worktree, not in the main checkout. `node cli/build.mjs` (and so `npm test`) refuses to delete an output dir that a Claude `directory` marketplace still points at; set `AIP_ALLOW_INSTALLED_BUILD=1` only if you mean it.
 
 Do not install the same plugin in both modes: every skill would appear twice. `aip install` in skills-mode now warns when `claude plugin list` shows a selected plugin already installed from this marketplace (the check is skipped when `AIE_INSTALL_ROOT` is set, and silently when `claude` is not on PATH).
 
