@@ -113,12 +113,15 @@ function writeAtomic(globalFile, nextText, before, fsApi) {
   assertNotLinked([globalFile]);
   fsApi.mkdirSync(path.dirname(globalFile), { recursive: true });
   const tmp = `${globalFile}.${process.pid}.tmp`;
+  let created = false;
   try {
     fsApi.writeFileSync(tmp, nextText, { encoding: 'utf8', flag: 'wx' });
+    created = true;
     if (readGlobal(globalFile, fsApi).text !== before) throw new Error(`${globalFile} đã đổi trong lúc ghi; chạy lại lệnh`);
     fsApi.renameSync(tmp, globalFile);
   } catch (e) {
-    try { fsApi.unlinkSync(tmp); } catch { /* chưa tạo được file tạm */ }
+    // Chỉ xoá file do chính lần ghi này tạo; wx thất bại vì file có sẵn thì đó không phải của ta.
+    if (created) { try { fsApi.unlinkSync(tmp); } catch (u) { e.message += ` (không xoá được file tạm ${tmp}: ${u.message})`; } }
     throw e;
   }
 }

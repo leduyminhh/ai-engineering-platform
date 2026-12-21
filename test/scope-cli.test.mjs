@@ -260,7 +260,7 @@ test("AC1.7: mode ở cấp cao nhất giữ nguyên, có cảnh báo bị bỏ 
   const after = readG(G);
   assert.equal(after.mode, "open");
   assert.deepEqual({ ...after, scopes: undefined }, { mode: "open", mcpDeny: ["a"], futureKey: 1, scopes: undefined });
-  assert.ok(c.text().includes("bị bỏ qua"));
+  assert.ok(c.text().includes("lệnh này không đụng tới"), "cảnh báo riêng về mode cấp cao nhất");
 });
 
 test("AC1.8: unset gỡ cả mục và liệt kê khoá; không có mục thì exit 0 không ghi", () => {
@@ -288,4 +288,43 @@ test("AC1.4: đường dẫn sai → exit 2, file global giữ nguyên byte", ()
     assert.ok(c.errText().length > 0);
   }
   assert.ok(before.equals(fs.readFileSync(G)));
+});
+
+test("AC1.6: thư mục .claude là junction/symlink → exit 1, đích không có file mới", (t) => {
+  const base = tmp("aip-g-");
+  const realDir = tmp("aip-real-");
+  try { fs.symlinkSync(realDir, path.join(base, ".claude"), "junction"); } catch { t.skip("không tạo được junction trên máy này"); return; }
+  const c = cap();
+  assert.equal(runScopeSet({ mode: "open" }, { dir: tmp(), globalFile: path.join(base, ".claude", "aip-gate.json"), out: c.out, err: c.err }), 1);
+  assert.deepEqual(fs.readdirSync(realDir), []);
+});
+
+test("AC1.9: mode confined/open có cảnh báo repo clone dưới scope; dòng hiệu lực nêu D", () => {
+  const G = gfile();
+  const D = tmp();
+  const c = cap();
+  runScopeSet({ mode: "confined" }, { dir: D, globalFile: G, out: c.out, err: c.err });
+  const text = c.text();
+  assert.ok(text.includes("nhận quyền của scope"));
+  assert.ok(text.includes(`Gate hiệu lực tại ${path.resolve(D)}`));
+  assert.ok(text.includes(`mode = "confined" [scope ${fwd(D)}]`));
+});
+
+test("AC1.7: unset qua I/O giữ khoá lạ và khoá cấp cao nhất", () => {
+  const G = gfile();
+  const D = tmp();
+  putG(G, { mcpDeny: ["a"], futureKey: 1, scopes: { [fwd(D)]: { mode: "open" } } });
+  assert.equal(runScopeUnset({ dir: D, globalFile: G, out: cap().out, err: cap().err }), 0);
+  assert.deepEqual(readG(G), { mcpDeny: ["a"], futureKey: 1, scopes: {} });
+});
+
+test("AC1.6: wx thất bại vì file tạm có sẵn → không xoá file đó", () => {
+  const G = gfile();
+  const D = tmp();
+  putG(G, { mcpDeny: ["a"] });
+  const tmpFile = `${G}.${process.pid}.tmp`;
+  fs.writeFileSync(tmpFile, "của người khác");
+  const c = cap();
+  assert.equal(runScopeSet({ mode: "open" }, { dir: D, globalFile: G, out: c.out, err: c.err }), 1);
+  assert.equal(fs.readFileSync(tmpFile, "utf8"), "của người khác");
 });
