@@ -90,5 +90,14 @@ ok(parse(['stats', '--session', 'a.jsonl', '--json']).session === 'a.jsonl' && p
   for (const argv of [['handoff', '--request'], ['handoff', '--request', '--print'], ['handoff', '--request=']]) ok(throws(argv)?.includes('--request'), `AC1.9: --request thiếu giá trị bị từ chối: ${argv.join(' ')}`);
 }
 
+{
+  // aip-gate-cli AC1.8: --scope <thư mục> đặt args.scopeDir (args.scope vẫn là project|global của -g); thiếu giá trị thì từ chối.
+  const throws = (argv) => { try { parse(argv); return null; } catch (e) { return e.message; } };
+  const a = parse(['mode', 'open', '--scope', 'E:/Work/DAPS', '--dry-run']);
+  ok(a.scopeDir === 'E:/Work/DAPS' && a.scope === 'project' && a.dryRun === true && !a.explicit && eq(a._, ['mode', 'open']), 'aip-gate-cli: --scope <dir> vào scopeDir, không đổi scope của -g');
+  ok(parse(['mode', 'status', '--scope=E:/x']).scopeDir === 'E:/x' && parse(['mode', 'status']).scopeDir === undefined, 'aip-gate-cli: --scope=<dir>; mặc định không có scopeDir');
+  for (const argv of [['mode', 'open', '--scope'], ['mode', 'open', '--scope', '--dry-run'], ['mode', 'open', '--scope=']]) ok(throws(argv)?.includes('--scope'), `aip-gate-cli: --scope thiếu giá trị bị từ chối: ${argv.join(' ')}`);
+}
+
 if (fails.length) { for (const f of fails) console.error('✗', f); console.error(`\n${fails.length} FAIL / ${pass + fails.length}`); process.exit(1); }
 console.log(`args.test: ${pass} pass`);

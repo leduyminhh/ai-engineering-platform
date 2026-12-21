@@ -3,6 +3,9 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { execFileSync } from "node:child_process";
+import { parse } from "../cli/lib/args.mjs";
+import { runGateCommand } from "../cli/lib/gate-dispatch.mjs";
 import { scopeKeyOf, applyScope, runScopeSet, runScopeUnset, runScopeStatus, runScopes } from "../cli/lib/scope-cli.mjs";
 
 const dirs = [];
@@ -423,4 +426,98 @@ test("AC2.2: scopes nêu lý do khoá bị bỏ qua, khoá trùng bị bỏ cả
   runScopeStatus({ dir: D, globalFile: G, out: s.out, err: s.err });
   assert.ok(s.text().includes("Không có scope tại"), "khoá trùng không phải mục hiệu lực");
   assert.ok(before.equals(fs.readFileSync(G)));
+});
+
+// ---- Task 4: runGateCommand ----
+const gate = (argv, { cwd = tmp(), G } = {}) => {
+  const c = cap();
+  const code = runGateCommand(parse(argv), { cwd, globalFile: G, out: c.out, err: c.err });
+  return { code, c };
+};
+
+test("AC1.8: dispatcher mode <tên> --scope, guarded tường minh, env on/off, unset", () => {
+  const G = gfile();
+  const D = tmp();
+  const key = fwd(D);
+  assert.equal(gate(["mode", "open", "--scope", D], { G }).code, 0);
+  assert.deepEqual(readG(G).scopes[key], { mode: "open" });
+  assert.equal(gate(["permissions", "env", "on", "--scope", D], { G }).code, 0);
+  assert.deepEqual(readG(G).scopes[key], { mode: "open", allowEnvFiles: true });
+  assert.equal(gate(["mode", "guarded", `--scope=${D}`], { G }).code, 0);
+  assert.deepEqual(readG(G).scopes[key], { mode: "guarded", allowEnvFiles: true });
+  assert.equal(gate(["permissions", "env", "off", "--scope", D], { G }).code, 0);
+  assert.equal(readG(G).scopes[key].allowEnvFiles, false);
+  const u = gate(["mode", "unset", "--scope", D], { G });
+  assert.equal(u.code, 0);
+  assert.deepEqual(readG(G).scopes, {});
+  assert.ok(gate(["mode", "unset", "--scope", D], { G }).c.text().includes("Không có scope"));
+});
+
+test("AC1.8: dispatcher status --scope và scopes chỉ đọc, mode status không --scope giữ hành vi project", () => {
+  const G = gfile();
+  const D = tmp();
+  gate(["mode", "confined", "--scope", D], { G });
+  const before = fs.readFileSync(G);
+  const s = gate(["mode", "status", "--scope", D], { G });
+  assert.equal(s.code, 0);
+  assert.ok(s.c.text().includes(`mode = "confined" [scope ${fwd(D)}]`));
+  assert.equal(gate(["mode", "scopes"], { G }).code, 0);
+  assert.ok(before.equals(fs.readFileSync(G)));
+  const repo = tmp("aip-repo-");
+  execFileSync("git", ["init", "-q"], { cwd: repo });
+  const p = gate(["mode", "status"], { G, cwd: repo });
+  assert.equal(p.code, 0);
+  assert.ok(p.c.text().includes("Chế độ:"), p.c.text());
+});
+
+test("AC5.4: dùng sai → exit 2, không ghi file global", () => {
+  const G = gfile();
+  const D = tmp();
+  const bad = [
+    ["mode", "high", "--scope", D],
+    ["mode", "ask", "--scope", D],
+    ["mode", "open", "extra", "--scope", D],
+    ["mode", "unset"],
+    ["mode", "scopes", "--scope", D],
+    ["permissions", "env", "maybe", "--scope", D],
+    ["permissions", "env", "on"],
+    ["permissions", "env", "on", "off", "--scope", D],
+    ["permissions", "sync", "--scope", D],
+    ["permissions", "status", "--scope", D],
+    ["mode", "open", "--dry-run"],
+  ];
+  for (const argv of bad) {
+    const r = gate(argv, { G });
+    assert.equal(r.code, 2, argv.join(" "));
+    assert.ok(r.c.errText().length > 0, argv.join(" "));
+  }
+  assert.ok(!fs.existsSync(G), "không file nào được tạo");
+});
+
+test("AC5.4: -g với mode và permissions → exit 2 và nhắc --scope", () => {
+  const G = gfile();
+  for (const argv of [["mode", "open", "-g"], ["permissions", "status", "-g"], ["permissions", "env", "on", "--global"]]) {
+    const r = gate(argv, { G });
+    assert.equal(r.code, 2, argv.join(" "));
+    assert.ok(r.c.errText().includes("--scope"), argv.join(" "));
+  }
+});
+
+test("AC1.5: dispatcher --dry-run không ghi file global", () => {
+  const G = gfile();
+  const D = tmp();
+  const r = gate(["mode", "open", "--scope", D, "--dry-run"], { G });
+  assert.equal(r.code, 0);
+  assert.ok(!fs.existsSync(G));
+  assert.equal(gate(["permissions", "env", "on", "--scope", D, "--dry-run"], { G }).code, 0);
+  assert.ok(!fs.existsSync(G));
+});
+
+test("AC1.4: thư mục home bị từ chối, thêm --yes thì qua", () => {
+  const G = gfile();
+  const home = os.userInfo().homedir;
+  assert.equal(gate(["mode", "open", "--scope", home], { G }).code, 2);
+  assert.ok(!fs.existsSync(G));
+  assert.equal(gate(["mode", "open", "--scope", home, "--yes"], { G }).code, 0);
+  assert.ok(readG(G).scopes[fwd(path.resolve(home))]);
 });
