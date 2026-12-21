@@ -5,6 +5,12 @@ G3 (duyệt diff cả nhánh), câu hỏi push/PR, thẻ Kiểm thử, thẻ cá
 chọn ứng viên ở Bước 1 của orchestrator. Mục tiêu: người dùng nhìn thấy thứ cần duyệt và bấm được lựa chọn, không phải đoán
 câu trả lời rồi gõ lại.
 
+## Mục lục
+
+- Quy tắc
+- Mỗi cổng hỏi gì, liệt kê gì và mở gì
+- Mở Claude bên cạnh
+
 ## Quy tắc
 
 1. **Không kết thúc lượt bằng câu hỏi suông.** Mỗi lần dừng kèm ít nhất một trong hai: (a) lựa chọn bấm được; (b) file hoặc
@@ -42,7 +48,7 @@ câu trả lời rồi gõ lại.
 |---|---|---|---|
 | Lượt hỏi đầu của `brainstorming` | không có file | không | tối đa 4 câu, mỗi câu có đáp án khuyến nghị; thêm lựa chọn "Bỏ qua phần hỏi, bạn tự quyết" ở câu đầu |
 | Thẻ duyệt brief | `brief.md`, file code/tài liệu brief nêu | `brief.md` (pane file) | Duyệt brief và route đề xuất / Chọn route khác (nêu các ứng viên) / Sửa brief / Dừng; yêu cầu đầu nói rõ làm luôn khi chốt xong (xem bước 10 của `brainstorming`) và route là workflow/skill: đúng 4 lựa chọn Duyệt và chạy `<route>` ngay / Duyệt brief, chưa chạy / Sửa brief hoặc đổi route / Dừng; route Risk `high`/`critical`: lựa chọn duyệt ghi rõ "chấp nhận rủi ro cao" |
-| G1 duyệt design | `design.md`, `requirement.md` và `brief.md` nếu có, ADR/spec sống trong `## Ảnh hưởng spec`, file code design nêu sẽ chạm | `design.md` (pane file) | Chạy độc lập (không workflow nào điều phối request), cỡ dự án (có `design.md`): Duyệt và chạy `engineering-plan-writing` ngay (Recommended) / Duyệt, chưa chạy / Sửa design / Dừng; chạy độc lập, cỡ thay đổi nhỏ (chỉ có `requirement.md`): Duyệt và chạy `plan-execution` ở đây (Recommended) / Duyệt, mở Claude bên cạnh / Duyệt, chưa chạy / Sửa design; workflow điều phối, cỡ dự án: Duyệt / Sửa design / Dừng; workflow điều phối, cỡ thay đổi nhỏ: Duyệt / Duyệt, mở Claude bên cạnh / Sửa design / Dừng; Duyệt, chưa chạy kết thúc bằng dòng `Tiếp theo: <skill kế>`; Duyệt, mở Claude bên cạnh theo mục "Mở Claude bên cạnh"; muốn dừng ở thẻ không có Dừng thì người dùng gõ Other; sau "Duyệt" của workflow, tin nhắn kế mang dòng `Tiếp theo:` (viết plan hoặc thực thi), hoặc dùng hàng "Việc bị chặn bởi điều kiện ngoài" khi bước đó chưa làm được |
+| G1 duyệt design | `design.md`, `requirement.md` và `brief.md` nếu có, ADR/spec sống trong `## Ảnh hưởng spec`, file code design nêu sẽ chạm | `design.md` (pane file) | Chạy độc lập (không workflow nào điều phối request), cỡ dự án (có `design.md`): Duyệt và chạy `engineering-plan-writing` ngay (Recommended) / Duyệt, mở Claude bên cạnh / Duyệt, chưa chạy / Sửa design; chạy độc lập, cỡ thay đổi nhỏ (chỉ có `requirement.md`): Duyệt và chạy `plan-execution` ở đây (Recommended) / Duyệt, mở Claude bên cạnh / Duyệt, chưa chạy / Sửa design; workflow điều phối, cỡ dự án: Duyệt / Duyệt, mở Claude bên cạnh / Sửa design / Dừng; workflow điều phối, cỡ thay đổi nhỏ: Duyệt / Duyệt, mở Claude bên cạnh / Sửa design / Dừng; Duyệt, chưa chạy kết thúc bằng dòng `Tiếp theo: <skill kế>`; Duyệt, mở Claude bên cạnh theo mục "Mở Claude bên cạnh"; muốn dừng ở thẻ không có Dừng thì người dùng gõ Other; sau "Duyệt" của workflow, tin nhắn kế mang dòng `Tiếp theo:` (viết plan hoặc thực thi), hoặc dùng hàng "Việc bị chặn bởi điều kiện ngoài" khi bước đó chưa làm được |
 | Gate Kiểm thử | không có file | không | `workflow-feature` (câu trong tin nhắn gom Bước 2): `TDD (Recommended)` / `Không viết test` / `Other`; `plan-execution` chạy độc lập khi plan thiếu header và ledger thiếu `Ruling: kiểm thử`: `giữ như plan (Recommended)` / `TDD` / `Không viết test`, hỏi một lần trước thẻ Cách thực thi |
 | G2 duyệt plan | `plan.md`, `design.md`, mọi file trong `**Files:**` của các task (gom theo task) | `plan.md` (pane file) + kết quả `check-request` + bảng task kèm `**Ước lượng:**`, cột TDD (giá trị hiệu lực, kèm lý do với dòng `không`), dòng `**Kiểm thử:**` của plan (hoặc "không có: theo kind") và tổng ước lượng tới G3 trong tin nhắn | Chạy độc lập (không workflow nào điều phối request): Duyệt và chạy `plan-execution` ở đây (Recommended) / Duyệt, mở Claude bên cạnh / Duyệt, chưa chạy / Sửa plan; Duyệt, chưa chạy kết thúc bằng dòng `Tiếp theo: plan-execution`; muốn dừng thì người dùng gõ Other. Workflow điều phối: Duyệt (chạy liền tới G3) / Duyệt, mở Claude bên cạnh / Sửa plan / Dừng; Duyệt, mở Claude bên cạnh (cả hai thẻ) theo mục "Mở Claude bên cạnh" |
 | G3 duyệt diff | file đổi trong `git diff --stat <nhánh gốc>...HEAD` (nhóm theo thư mục) kèm docs/ledger | diff cả nhánh (pane diff) | Câu 1: `mergeLocal: true`: Duyệt (merge local và commit docs) / Sửa thêm / Giữ nguyên; thiếu khoá: merge local / push + PR / giữ nguyên. Câu 2 (tự rà soát, `self-review.md`): Đồng ý mọi sự cố (mặc định) / Sửa hoặc bác / Bỏ qua, không chặn merge. Merge local tạo ba commit (`docs(evolution)` trên nhánh feature, rồi commit merge và commit docs `merged <hash>` trên nhánh gốc); push + PR hoặc giữ nguyên tạo hai commit (`docs(evolution)`, commit docs `Trạng thái`) |
@@ -57,24 +63,51 @@ Câu hỏi nêu AC, câu chữ spec hay thay đổi nghĩa một AC đã duyệt
 
 ## Mở Claude bên cạnh
 
-Áp cho lựa chọn `Duyệt, mở Claude bên cạnh` ở G2 và ở G1 cỡ thay đổi nhỏ: phần thực thi chạy ở một phiên tương tác mới mở bằng lệnh `claude`, với model người dùng đã cấu hình cho `claude`, còn phiên này dừng.
+Áp cho lựa chọn `Duyệt, mở Claude bên cạnh` ở mọi hàng G1 và G2 (cỡ thay đổi nhỏ, cỡ dự án, chạy độc lập và workflow điều phối): phần thực thi chạy ở một phiên tương tác mới mở bằng lệnh `claude`, với model người dùng đã cấu hình cho `claude`, còn phiên này dừng.
+
+**Cờ permission.** Lấy cờ theo `permission_mode` của phiên cha; `[Unverified]` tên các mode ngoài `default`, `bypassPermissions`, `acceptEdits`, `plan` theo tài liệu Claude Code, chưa kiểm trên bản `claude` của người dùng.
+
+| `permission_mode` của phiên cha | Cờ truyền cho `claude` |
+|---|---|
+| `default` | (không cờ) |
+| `bypassPermissions` | `--dangerously-skip-permissions` |
+| `acceptEdits` | `--permission-mode acceptEdits` |
+| `plan` | `--permission-mode plan` |
+| `auto` | `--permission-mode auto` |
+| `dontAsk` | `--permission-mode dontAsk` |
+
+Agent biết mode của mình qua thông báo của harness trong ngữ cảnh ([Inference], không phải hợp đồng); không chắc thì bỏ cờ, hook `guard-mcp` chặn lệnh lệch khi đi qua công cụ terminal và nêu cờ đúng trong lý do.
 
 **Trước khi mở.** Làm đúng phần việc của lựa chọn "Duyệt" cho tới trước lúc bắt đầu `plan-execution` (ghi trạng thái duyệt, commit tài liệu đã duyệt nếu luồng đang commit). Tạo hoặc chuyển nhánh thực thi do `plan-execution` ở phiên mới lo.
 
-**Lệnh.** Chỉ chạy `claude` rồi tới prompt trong nháy kép, không chữ nào xen giữa. Một dòng, chỉ ký tự ASCII in được, không `--model` (`claude` dùng model đã cấu hình), không `-p` (người dùng trả lời thẻ hỏi và G3 trong tab). Prompt viết tiếng Anh vì công cụ terminal từ chối ký tự ngoài ASCII ([Unverified] theo mô tả công cụ của app). Thẻ chạy độc lập:
+**Lệnh.** Chỉ chạy `claude <permission-flag>` rồi tới prompt trong nháy kép, không chữ nào xen giữa. `<permission-flag>` lấy từ bảng cờ ở trên; với `default` bỏ cả chỗ đó (kể cả khoảng trắng). Một dòng, chỉ ký tự ASCII in được, không `--model` (`claude` dùng model đã cấu hình), không `-p` (người dùng trả lời thẻ hỏi và G3 trong tab). Prompt viết tiếng Anh vì công cụ terminal từ chối ký tự ngoài ASCII ([Unverified] theo mô tả công cụ của app). Thẻ chạy độc lập:
 
 ```powershell
-claude "Use core:plan-execution to execute docs/requests/<yyyy-mm-dd>-<slug>/plan.md"
+claude <permission-flag> "Use core:plan-execution to execute docs/requests/<yyyy-mm-dd>-<slug>/plan.md"
 ```
 
 Thẻ của workflow điều phối gọi chính workflow đó, để phần riêng của nó sau cổng (vd kiểm giao diện, chọn reviewer) vẫn chạy:
 
 ```powershell
-claude "Use <workflow-id> to continue docs/requests/<yyyy-mm-dd>-<slug>/plan.md after plan approval"
+claude <permission-flag> "Use <workflow-id> to continue docs/requests/<yyyy-mm-dd>-<slug>/plan.md after plan approval"
+```
+
+G1 cỡ dự án chạy bước viết plan ở phiên mới; thẻ chạy độc lập:
+
+```powershell
+claude <permission-flag> "Use engineering:engineering-plan-writing to write the plan for docs/requests/<yyyy-mm-dd>-<slug>/design.md"
+```
+
+và thẻ workflow điều phối gọi lại chính workflow đó:
+
+```powershell
+claude <permission-flag> "Use <workflow-id> to continue docs/requests/<yyyy-mm-dd>-<slug>/design.md after spec approval"
 ```
 
 `<workflow-id>` là id đã cài (vd `workflows:workflow-feature`). G1 cỡ thay đổi nhỏ thay `plan.md` bằng `requirement.md` (và `plan approval` bằng `spec approval`); request có `## Bảng part` trỏ thư mục `docs/requests/<yyyy-mm-dd>-<slug>/` để `plan-execution` tự chọn part. Đường dẫn tương đối theo gốc repo, dấu `/`, chỉ gồm `[A-Za-z0-9._/-]`: dấu nháy, `$` hay dấu backtick bị shell mở rộng trong chuỗi nháy kép. Chọn từ thẻ của workflow thì `workflow_result` của phiên này ghi `status: blocked`, `summary` nêu đã giao thực thi cho tab `aip <slug>` và `next_actions[0]` là việc ở tab đó.
 
-**Mở tab.** Có công cụ terminal của app (Claude desktop: `run_in_terminal`, nạp bằng `ToolSearch` nếu là công cụ hoãn; [Unverified] tên và tham số do app đặt, có thể đổi): gọi đúng một lần với `command` là lệnh trên, `cwd` là đường dẫn tuyệt đối gốc repo của phiên này (thư mục làm việc hiện tại, kể cả khi là worktree), `title` là `aip <slug>` (slug bỏ tiền tố ngày). Sau lời gọi, phiên này không chạy `plan-execution`, không ghi ledger, không commit thêm; tin nhắn cuối có link tới tab và dòng `Tiếp theo: <việc người dùng làm ở tab đó>`.
+**Mở tab.** Có công cụ terminal của app (Claude desktop: `run_in_terminal`, nạp bằng `ToolSearch` nếu là công cụ hoãn; [Unverified] tên và tham số do app đặt, có thể đổi): gọi với `command` là lệnh trên, `cwd` là đường dẫn tuyệt đối gốc repo của phiên này (thư mục làm việc hiện tại, kể cả khi là worktree), `title` là `aip <slug>` (slug bỏ tiền tố ngày). Sau lời gọi, phiên này không chạy `plan-execution`, không ghi ledger, không commit thêm; tin nhắn cuối có link tới tab và dòng `Tiếp theo: <việc người dùng làm ở tab đó>`.
+
+**Bị hook từ chối.** `guard-mcp` chặn lệnh có cờ lệch `permission_mode`: gọi lại đúng một lần với cờ nêu trong lý do (tối đa 2 lần cho một lệnh). Nếu lần hai vẫn bị từ chối, hoặc bị hộp duyệt của app từ chối, thì rơi về **Dự phòng**, không gọi lần thứ ba. Lý do không nêu cờ lệch (vd server nằm trong `mcpDeny`) thì không gọi lại.
 
 **Dự phòng.** Không có công cụ terminal, công cụ hoặc hộp duyệt của app từ chối lệnh, hoặc đường dẫn ngoài tập ký tự trên hay `cwd` có ký tự ngoài ASCII: không gọi (hay gọi lại) công cụ, in một lần khối lệnh (`powershell` trên Windows, `bash` nơi khác) gồm dòng chuyển tới `cwd` ở trên rồi lệnh trên. PowerShell: `Set-Location -LiteralPath '<cwd>'` (`-LiteralPath` vì `[ ]` là wildcard), mỗi dấu nháy đơn trong đường dẫn, kể cả nháy cong `‘` `’` `‚` `‛` (U+2018, U+2019, U+201A, U+201B), viết đôi (vd `''`); bash: `cd '<cwd>'`, mỗi `'` viết thành `'\''`; phiên này cũng không chạy `plan-execution`, và tin nhắn kết thúc bằng dòng `Tiếp theo: chạy lệnh trên trong một tab terminal mới`. [giả định] `claude` có trên PATH và plugin `core` đã cài cho `claude`; thiếu thì tab báo lỗi, người dùng chạy lại sau khi cài.

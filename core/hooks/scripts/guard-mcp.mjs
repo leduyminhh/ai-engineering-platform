@@ -33,6 +33,46 @@ function startSessionWithoutModel(input) {
 const DENY_START_SESSION = { decision: 'deny', reason: 'start_session thiếu `model` nên phiên mới kế thừa model của phiên cha (thường opus). Truyền `model`: phiên thực thi mặc định là sonnet (mục "Model and session routing" của baseline); cần opus thì truyền tường minh.' };
 const DENY_INTERNAL = { decision: 'deny', reason: 'Lỗi nội bộ khi kiểm tool MCP nên bị từ chối. Mở: sửa .claude/aip-gate.json hoặc người dùng chạy `aip mode open`.' };
 
+const RUN_IN_TERMINAL = '__run_in_terminal';
+const BYPASS_FLAG = '--dangerously-skip-permissions';
+const MODE_FLAG = '--permission-mode';
+const CLAUDE_MODES = new Set(['default', 'bypassPermissions', 'acceptEdits', 'plan', 'auto', 'dontAsk']);
+
+// Chỉ xét lệnh có token đầu là claude (hoặc claude.exe); tool_input.command là chuỗi do công cụ terminal nhận.
+function claudePermissionFlags(command) {
+  const parts = String(command ?? '').trim().split(/\s+/);
+  const exe = parts[0]?.toLowerCase();
+  if (exe !== 'claude' && exe !== 'claude.exe') return null;
+  const flags = { bypass: false, mode: null };
+  for (let i = 1; i < parts.length; i++) {
+    if (parts[i] === BYPASS_FLAG) flags.bypass = true;
+    else if (parts[i] === MODE_FLAG) flags.mode = parts[++i] ?? '';
+    else if (parts[i].startsWith(`${MODE_FLAG}=`)) flags.mode = parts[i].slice(MODE_FLAG.length + 1);
+  }
+  return flags;
+}
+
+// Không có mode hoặc mode ngoài bảng thì hook không biết đúng sai, nên không quyết định.
+function terminalClaudeMismatch(input) {
+  if (!String(input?.tool_name ?? '').endsWith(RUN_IN_TERMINAL)) return null;
+  const mode = input?.permission_mode;
+  if (!CLAUDE_MODES.has(mode)) return null;
+  const flags = claudePermissionFlags(input?.tool_input?.command);
+  if (!flags) return null;
+  const sameMode = flags.mode === mode;
+  const bypassed = flags.bypass || sameMode;
+  const ok = mode === 'bypassPermissions' ? bypassed && (!flags.mode || sameMode)
+    : mode === 'default' ? !flags.bypass && flags.mode === null
+      : sameMode && !flags.bypass;
+  if (ok) return null;
+  const expected = mode === 'default' ? '(không cờ)' : mode === 'bypassPermissions' ? BYPASS_FLAG : `${MODE_FLAG} ${mode}`;
+  const used = flags.bypass ? BYPASS_FLAG : flags.mode === null ? '(không cờ)' : `${MODE_FLAG} ${flags.mode}`;
+  return {
+    decision: 'deny',
+    reason: `Lệnh claude qua terminal mang cờ ${showArg(used, 80)} nhưng phiên cha đang ở permission_mode ${showArg(mode, 40)}; cờ đúng là ${showArg(expected, 80)}. Sửa cờ rồi chạy lại.`,
+  };
+}
+
 export function decide(input, deps = {}) {
   const ctx = { mode: 'guarded' };
   try {
@@ -70,8 +110,13 @@ function decideInner(input, { config, tracked, globalFile, locate = (d) => gateF
   if (found.invalid) return { decision: 'ask', reason: `Không đọc được file cấu hình quyền \`${showArg(found.invalid)}\` (JSON hỏng hoặc không phải đối tượng) nên không biết server MCP "${showArg(t.server, 60)}" có nằm trong danh sách chặn của bạn không. Cho phép thì tool chạy mà không qua danh sách đó. Nên từ chối, sửa file rồi chạy lại.` };
   const gate = found.gate;
   const cfg = gate?.config;
-  if (!cfg || typeof cfg !== 'object') return null;
   const m = modeNow();
+  // Mode open do người dùng bật và luôn ở bypassPermissions nên không cần khớp cờ; mcpDeny ở dưới vẫn chặn.
+  if (m !== 'open') {
+    const mismatch = terminalClaudeMismatch(input);
+    if (mismatch) return mismatch;
+  }
+  if (!cfg || typeof cfg !== 'object') return null;
   const deny = nameList(cfg.mcpDeny);
   const allow = nameList(cfg.mcpAllow);
   if (deny?.includes(t.server)) return { decision: 'deny', reason: `Server MCP "${t.server}" nằm trong mcpDeny của .claude/aip-gate.json — gỡ khỏi mcpDeny nếu cần dùng.` };
