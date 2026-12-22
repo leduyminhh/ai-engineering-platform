@@ -88,6 +88,19 @@ export default async function run({ ok, ctx }) {
     const fromWt = cli('review-package.mjs', wt, base, 'HEAD', '--plan', planOf('01-web'));
     ok(fromWt.status === 0 && fs.readFileSync(fromWt.stdout.trim(), 'utf8').includes('src/in-worktree.mjs'), `AC2.2: đứng ở worktree của repo part thì HEAD là HEAD của worktree (${fromWt.stderr})`);
 
+    const checker = path.join(CORE_DIR, 'skills', 'artifact-templates', 'scripts', 'check-request.mjs');
+    const check = (...args) => spawnSync(process.execPath, [checker, reqDir, ...args], { cwd: api, encoding: 'utf8' }).stdout;
+    write(path.join(reqDir, 'design.md'), `${DESIGN([...FOUR, 'Repo'], [['01-web', '—', '—', 'chưa làm', '../web']])}\n## Tiêu chí chấp nhận\n\n- **AC1.1** Given a When b Then c\n`);
+    fs.rmSync(path.join(reqDir, 'parts', '02-api'), { recursive: true });
+    fs.rmSync(path.join(reqDir, 'parts', '03-bad'), { recursive: true });
+    ok(/\[W9\]/.test(check()), 'AC2.3: file test thiếu thật ở repo part vẫn là W9');
+    const beforeTest = git(web, 'rev-parse', 'HEAD');
+    commit(web, 'test/a.test.mjs', "// AC1.1\n");
+    const found = check();
+    ok(!/\[W(7|9)\]/.test(found), `AC2.3: file test chỉ có ở repo part thì không W9, W7 (${found})`);
+    ok(!/\[W7\]/.test(check('--base', beforeTest)), 'AC2.3: --base tính dòng thêm trong repo part');
+    ok(/\[W7\]/.test(check('--base', git(web, 'rev-parse', 'HEAD'))), 'AC2.3: --base không tính dòng đã có từ trước trong repo part');
+
     write(path.join(reqDir, 'design.md'), DESIGN(FOUR, [['01-web', '—', '—', 'chưa làm']]));
     ok(same(workspaceDirs(planOf('01-web'), { cwd: api }).main, api), 'AC2.2: bảng không có cột Repo thì đường dẫn như cũ');
   } finally {
