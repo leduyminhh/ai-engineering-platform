@@ -37,6 +37,12 @@ nên chưa kiểm điều này.
 - D4. Áp cùng luật D3 cho link trong spec sống (`W14`). Link ADR trong `design.md` (`W26`) không cần sửa: code chỉ nhận
   đường dẫn tương đối bắt đầu bằng `../../decisions/`.
 
+## Bổ sung sau review (2026-12-22)
+
+- D1 mở thêm cho mọi lệnh `aip`, `autonomy.mjs` và `runtime-signals.mjs`: review tái hiện được lệnh chạy qua
+  `git ls-files` trong `.claude/` nhúng.
+- D2: thư mục trông như repo bare (có `HEAD`, `objects/`, `refs/` mà không có `.git`) bị từ chối, không quy ngầm về repo cha.
+
 ## Tiêu chí chấp nhận
 
 - [ ] **AC1.1** — Given cột `Repo` trỏ tới repo bare nhúng When chạy `check-request.mjs --base` hoặc `dispatch.mjs consume`
@@ -53,7 +59,10 @@ nên chưa kiểm điều này.
 
 ## Ngoài phạm vi
 
-- Hook (`guard-bash`, `session-start`) gọi git theo thư mục của phiên.
+- Hook (`guard-bash`, `session-start`) gọi git theo thư mục của phiên. [Inference] Hook đọc gate bằng `git ls-files` trong
+  `.claude/` nên cùng lỗ hổng với `autonomy.mjs` và chạy không cần ai gọi: cần request riêng.
+- `route.mjs`, `next-version.mjs`: gọi git theo thư mục đang đứng.
+- Tên part trong Bảng part ghép thành đường dẫn: `dispatch.mjs status` và `aip status` đọc được `progress.md` ngoài repo.
 - Symlink trong repo trỏ ra ngoài hoặc tới UNC.
 - Git cũ hơn 2.38 với repo bare nhúng ở `docs/`: D1 không có tác dụng, D2 chỉ che cột `Repo`.
 

@@ -64,12 +64,32 @@ export default async function run({ ok, ctx }) {
     ok(!ran(), 'AC1.1: dispatch.mjs consume không chạy lệnh của repo bare nhúng ở cột Repo');
     // Git cũ không có safe.bareRepository: cột Repo phải tự quy về repo có .git, không gọi git trong thư mục nhúng.
     const brief = dispatch(app, 'brief', reqOf(app), '01-a', '--session');
-    ok(brief.status === 0 && path.resolve(JSON.parse(brief.stdout).cwd) === path.resolve(app), `AC1.1: Repo trỏ thư mục con quy về repo có .git (${brief.stdout}${brief.stderr})`);
+    ok(brief.status === 2 && /không phải repo git/.test(brief.stderr) && !ran(), `AC1.1: Repo trỏ repo bare nhúng bị từ chối, không quy ngầm về repo cha (${brief.stdout}${brief.stderr})`);
 
     setup(app, 'packages/web');
     const sub = dispatch(app, 'brief', reqOf(app), '01-a', '--session');
     ok(sub.status === 0 && path.resolve(JSON.parse(sub.stdout).cwd) === path.resolve(app), `AC1.3: Repo là thư mục con của repo thật vẫn dùng được (${sub.stderr})`);
     ran();
+
+    const mono = init(path.join(tmp, 'mono'));
+    write(path.join(mono, 'README.md'), 'x\n');
+    commitAll(mono);
+    git(mono, 'init', '-q', '--bare', path.join(mono, 'other'));
+    // app là repo riêng nên '../other' ra khỏi nó và trỏ đúng repo bare trong repo cha.
+    init(path.join(mono, 'app'));
+    setup(path.join(mono, 'app'), '../other');
+    const sibling = dispatch(mono, 'brief', reqOf(path.join(mono, 'app')), '01-a', '--session');
+    ok(sibling.status === 2 && /không phải repo git/.test(sibling.stderr), `AC1.3: Repo là repo bare cạnh bên vẫn bị từ chối (${sibling.stdout}${sibling.stderr})`);
+
+    // AC1.2: autonomy.mjs hỏi git ngay trong .claude/.
+    const gated = init(path.join(tmp, 'gated'));
+    embed(gated, '.claude');
+    write(path.join(gated, '.claude', 'aip-gate.json'), `${JSON.stringify({ autonomy: { planRunner: 'inline', partRunner: 'inline', mergeLocal: true } })}\n`);
+    write(path.join(gated, 'README.md'), 'x\n');
+    commitAll(gated);
+    fs.rmSync(marker, { force: true });
+    node([path.join(planScripts, 'autonomy.mjs')], gated);
+    ok(!ran(), 'AC1.2: autonomy.mjs không chạy lệnh của repo bare nhúng ở .claude/');
 
     // AC1.2: repo bare nhúng ở docs/, không cần cột Repo.
     const docsApp = init(path.join(tmp, 'docs-app'));

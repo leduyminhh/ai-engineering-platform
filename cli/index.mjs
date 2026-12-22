@@ -371,6 +371,7 @@ Manifest '.ai-engineering/manifest.json' (ghi ở gốc scope) cho phép check/u
 }
 
 async function main() {
+  hardenGit();
   let args;
   try { args = parse(process.argv.slice(2)); }
   catch (e) { console.error(e.message); process.exitCode = 2; return; }
@@ -455,14 +456,13 @@ async function main() {
       if (input && typeof input === 'object') {
         try {
           const dir = [input.workspace?.current_dir, input.cwd].find((d) => typeof d === 'string' && d) ?? process.cwd();
-          blocked = countBlocked(mainRoot(dir));
+          blocked = countBlocked(mainRoot(dir), dir);
         } catch { /* không đọc được ledger thì bỏ đoạn vướng */ }
       }
       console.log(renderStatusline(input, { soft: th.soft, hard: th.hard, color: !args.noColor && !process.env.NO_COLOR, blocked }));
       return;
     }
     case 'status': {
-      hardenGit();
       process.exitCode = runStatus(args);
       return;
     }

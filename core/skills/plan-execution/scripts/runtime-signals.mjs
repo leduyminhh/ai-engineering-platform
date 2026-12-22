@@ -7,7 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { scrub } from './secret-scrub.mjs';
-import { workspaceDirs } from './workspace.mjs';
+import { workspaceDirs, partRepoRoots, hardenGit } from './workspace.mjs';
 
 const MAX_CHARS = 300;
 // Giới hạn đầu vào của scrub: lookahead của long-alnum là bậc hai trên chuỗi gạch nối rất dài.
@@ -200,7 +200,8 @@ export function scan({ requestDir, claudeDir, mainRoot, branches = [] }) {
   let sessions = 0;
   let unreadable = 0;
   const all = [];
-  for (const s of sessionFiles(claudeDir, candidateRoots(requestDir, mainRoot))) {
+  const roots = [...candidateRoots(requestDir, mainRoot), ...partRepoRoots(path.resolve(requestDir), { joinedOnly: true })];
+  for (const s of sessionFiles(claudeDir, roots)) {
     const parsed = [];
     for (const [file, side] of [[s.main, false], ...s.subs.map((f) => [f, true])]) {
       try {
@@ -281,7 +282,7 @@ export function main(argv, deps = {}) {
     target = resolveOut(out);
     if (!target) return fail(`--out không hợp lệ (thư mục cha không tồn tại, hoặc đích là thư mục, symlink, hard link hay đường UNC): ${out}`);
     // Kết quả chứa trích đoạn hội thoại: không để nó rơi vào cây làm việc rồi bị commit.
-    for (const root of [cwdRoot, mainRoot]) if (isInside(target, real(root))) return fail(`--out nằm trong repo ${root}; ghi ra thư mục ngoài repo (vd os.tmpdir())`);
+    for (const root of [cwdRoot, mainRoot, ...partRepoRoots(path.resolve(requestDir))]) if (isInside(target, real(root))) return fail(`--out nằm trong repo ${root}; ghi ra thư mục ngoài repo (vd os.tmpdir())`);
   }
   const res = scan({ requestDir, claudeDir: claudeDir || process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude'), mainRoot, branches });
   const json = `${JSON.stringify(res, null, 2)}\n`;
@@ -290,4 +291,7 @@ export function main(argv, deps = {}) {
   return 0;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) process.exit(main(process.argv.slice(2)));
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  hardenGit();
+  process.exit(main(process.argv.slice(2)));
+}
