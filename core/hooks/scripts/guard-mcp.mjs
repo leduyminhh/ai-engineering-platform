@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// PreToolUse(mcp__.*): chặn tool của server MCP theo mcpAllow/mcpDeny trong <git-root>/.claude/aip-gate.json; chặn start_session thiếu model.
+// PreToolUse(mcp__.*): chặn tool của server MCP theo mcpAllow/mcpDeny trong <git-root>/.claude/aip-gate.json; chặn start_session thiếu model; kiểm cờ permission_mode của lệnh claude qua terminal.
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { gateForGuard, fullEffective, openEffective, showArg } from './gate-config.mjs';
@@ -38,18 +38,71 @@ const BYPASS_FLAG = '--dangerously-skip-permissions';
 const MODE_FLAG = '--permission-mode';
 const CLAUDE_MODES = new Set(['default', 'bypassPermissions', 'acceptEdits', 'plan', 'auto', 'dontAsk']);
 
+// Tách theo khoảng trắng ngoài nháy; dấu nháy bao bị bỏ, nội dung có khoảng trắng trong nháy là một token.
+// escape=true: "\" tiêu thụ ký tự kế sau như POSIX; escape=false: "\" là ký tự thường (đường dẫn Windows kết thúc bằng "\").
+function splitTokens(command, escape) {
+  const tokens = [];
+  const s = String(command ?? '').trim();
+  let cur = '';
+  let started = false;
+  let quote = null;
+  for (let i = 0; i < s.length; i++) {
+    const ch = s[i];
+    if (quote) {
+      if (quote === '"' && escape && ch === '\\') {
+        if (i + 1 < s.length) cur += s[i += 1];
+        else cur += ch;
+      } else if (ch === quote) quote = null;
+      else cur += ch;
+    } else if (ch === '"' || ch === "'") {
+      quote = ch;
+      started = true;
+    } else if (/\s/.test(ch)) {
+      if (started) tokens.push(cur);
+      cur = '';
+      started = false;
+    } else {
+      cur += ch;
+      started = true;
+    }
+  }
+  if (started) tokens.push(cur);
+  return tokens;
+}
+
 // Chỉ xét lệnh có token đầu là claude (hoặc claude.exe); tool_input.command là chuỗi do công cụ terminal nhận.
-function claudePermissionFlags(command) {
-  const parts = String(command ?? '').trim().split(/\s+/);
+function claudeFlagsFromTokens(parts) {
   const exe = parts[0]?.toLowerCase();
   if (exe !== 'claude' && exe !== 'claude.exe') return null;
   const flags = { bypass: false, mode: null };
+  // Quét toàn bộ token sau tên lệnh: giá trị cờ trong nháy không dừng quét, còn prompt trong nháy là một token nên chữ trong đó không thành cờ.
   for (let i = 1; i < parts.length; i++) {
-    if (parts[i] === BYPASS_FLAG) flags.bypass = true;
-    else if (parts[i] === MODE_FLAG) flags.mode = parts[++i] ?? '';
-    else if (parts[i].startsWith(`${MODE_FLAG}=`)) flags.mode = parts[i].slice(MODE_FLAG.length + 1);
+    const p = parts[i];
+    if (p === BYPASS_FLAG) flags.bypass = true;
+    else if (p === MODE_FLAG) {
+      const v = parts[++i] ?? '';
+      flags.mode = v === 'default' ? null : v;
+    } else if (p.startsWith(`${MODE_FLAG}=`)) {
+      const v = p.slice(MODE_FLAG.length + 1);
+      flags.mode = v === 'default' ? null : v;
+    }
   }
   return flags;
+}
+
+// Dấu \" trong nháy kép mơ hồ giữa escape kiểu POSIX và backslash cuối đường dẫn Windows nên tách cả hai cách hiểu, lọc trùng bộ cờ.
+function claudePermissionFlags(command) {
+  const sets = [];
+  const seen = new Set();
+  for (const escape of [true, false]) {
+    const flags = claudeFlagsFromTokens(splitTokens(command, escape));
+    if (!flags) continue;
+    const key = JSON.stringify([flags.bypass, flags.mode]);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    sets.push(flags);
+  }
+  return sets.length ? sets : null;
 }
 
 // Không có mode hoặc mode ngoài bảng thì hook không biết đúng sai, nên không quyết định.
@@ -57,20 +110,30 @@ function terminalClaudeMismatch(input) {
   if (!String(input?.tool_name ?? '').endsWith(RUN_IN_TERMINAL)) return null;
   const mode = input?.permission_mode;
   if (!CLAUDE_MODES.has(mode)) return null;
-  const flags = claudePermissionFlags(input?.tool_input?.command);
-  if (!flags) return null;
-  const sameMode = flags.mode === mode;
-  const bypassed = flags.bypass || sameMode;
-  const ok = mode === 'bypassPermissions' ? bypassed && (!flags.mode || sameMode)
-    : mode === 'default' ? !flags.bypass && flags.mode === null
-      : sameMode && !flags.bypass;
-  if (ok) return null;
-  const expected = mode === 'default' ? '(không cờ)' : mode === 'bypassPermissions' ? BYPASS_FLAG : `${MODE_FLAG} ${mode}`;
-  const used = flags.bypass ? BYPASS_FLAG : flags.mode === null ? '(không cờ)' : `${MODE_FLAG} ${flags.mode}`;
-  return {
-    decision: 'deny',
-    reason: `Lệnh claude qua terminal mang cờ ${showArg(used, 80)} nhưng phiên cha đang ở permission_mode ${showArg(mode, 40)}; cờ đúng là ${showArg(expected, 80)}. Sửa cờ rồi chạy lại.`,
-  };
+  const sets = claudePermissionFlags(input?.tool_input?.command);
+  if (!sets) return null;
+  // Hợp cờ giữa hai cách tách: cờ thấy được ở cách tách còn lại không được gây deny oan.
+  const bypass = sets.some((f) => f.bypass);
+  const modes = [...new Set(sets.map((f) => f.mode).filter((m) => m !== null))];
+  const candidates = modes.length ? modes : [null];
+  for (const flagsMode of candidates) {
+    const sameMode = flagsMode === mode;
+    const bypassed = bypass || sameMode;
+    const ok = mode === 'bypassPermissions' ? bypassed && (!flagsMode || sameMode)
+      : mode === 'default' ? !bypass && flagsMode === null
+        : sameMode && !bypass;
+    if (ok) continue;
+    const expected = mode === 'default' ? '(không cờ)' : mode === 'bypassPermissions' ? BYPASS_FLAG : `${MODE_FLAG} ${mode}`;
+    const seen = [];
+    if (bypass) seen.push(BYPASS_FLAG);
+    if (flagsMode !== null) seen.push(`${MODE_FLAG} ${flagsMode}`);
+    const used = seen.length ? seen.join(' + ') : '(không cờ)';
+    return {
+      decision: 'deny',
+      reason: `Lệnh claude qua terminal mang cờ ${showArg(used, 80)} nhưng phiên cha đang ở permission_mode ${showArg(mode, 40)}; cờ đúng là ${showArg(expected, 80)}. Sửa cờ rồi chạy lại.`,
+    };
+  }
+  return null;
 }
 
 export function decide(input, deps = {}) {
@@ -111,15 +174,16 @@ function decideInner(input, { config, tracked, globalFile, locate = (d) => gateF
   const gate = found.gate;
   const cfg = gate?.config;
   const m = modeNow();
-  // Mode open do người dùng bật và luôn ở bypassPermissions nên không cần khớp cờ; mcpDeny ở dưới vẫn chặn.
+  const cfgObj = cfg && typeof cfg === 'object' ? cfg : null;
+  const deny = nameList(cfgObj?.mcpDeny);
+  const allow = nameList(cfgObj?.mcpAllow);
+  // mcpDeny là chặn tường minh của người dùng nên báo trước lệch cờ và vẫn chặn ở mode open.
+  if (deny?.includes(t.server)) return { decision: 'deny', reason: `Server MCP "${t.server}" nằm trong mcpDeny của .claude/aip-gate.json — gỡ khỏi mcpDeny nếu cần dùng.` };
+  // Mode open do người dùng bật và luôn ở bypassPermissions nên không cần khớp cờ.
   if (m !== 'open') {
     const mismatch = terminalClaudeMismatch(input);
     if (mismatch) return mismatch;
   }
-  if (!cfg || typeof cfg !== 'object') return null;
-  const deny = nameList(cfg.mcpDeny);
-  const allow = nameList(cfg.mcpAllow);
-  if (deny?.includes(t.server)) return { decision: 'deny', reason: `Server MCP "${t.server}" nằm trong mcpDeny của .claude/aip-gate.json — gỡ khỏi mcpDeny nếu cần dùng.` };
   // confined/open mở mcpAllow; mcpDeny là chặn tường minh của người dùng nên vẫn giữ.
   if (allow && !allow.includes(t.server) && m === 'guarded') return { decision: 'deny', reason: `Server MCP "${t.server}" không nằm trong mcpAllow của .claude/aip-gate.json — thêm vào mcpAllow nếu cần dùng.` };
   return null;
