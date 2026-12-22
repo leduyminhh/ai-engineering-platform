@@ -6,13 +6,14 @@ export default async function run({ ok, ctx }) {
   // [AC, file, regex, mô tả]; một hành vi nhiều ràng buộc → một bảng có tham số.
   // Các regex AC7.1 khoanh trong mục "## Đóng phiên con" (không lan sang mục khác).
   const F = 'core/skills/branch-finish/references/finish.md';
+  const C = 'core/skills/branch-finish/references/cleanup.md';
   const B = 'core/skills/brainstorming/SKILL.md';
   const ANCHORS = [
-    ['AC7.1', F, /^## Dọn theo khoá[\s\S]*^## Đóng phiên con$/m, 'mục Đóng phiên con đặt sau "Dọn theo khoá"'],
-    ['AC7.1', F, /^## Đóng phiên con\n(?:(?!^## )[\s\S])*archive/m, 'nêu archive'],
-    ['AC7.1', F, /^## Đóng phiên con\n(?:(?!^## )[\s\S])*cleanup: true/m, 'nêu `cleanup: true` không hỏi thêm'],
-    ['AC7.1', F, /^## Đóng phiên con\n(?:(?!^## )[\s\S])*đang chờ người dùng/m, 'phiên còn chạy hoặc đang chờ người dùng được giữ'],
-    ['AC7.1', F, /^## Đóng phiên con\n(?:(?!^## )[\s\S])*không xoá phiên/m, 'nêu không xoá phiên'],
+    ['AC7.1', C, /^## Thứ tự[\s\S]*^## Đóng phiên con$/m, 'mục Đóng phiên con đặt sau "Thứ tự" dọn'],
+    ['AC7.1', C, /^## Đóng phiên con\n(?:(?!^## )[\s\S])*archive/m, 'nêu archive'],
+    ['AC7.1', C, /^## Đóng phiên con\n(?:(?!^## )[\s\S])*cleanup: true/m, 'nêu `cleanup: true` không hỏi thêm'],
+    ['AC7.1', C, /^## Đóng phiên con\n(?:(?!^## )[\s\S])*đang chờ người dùng/m, 'phiên còn chạy hoặc đang chờ người dùng được giữ'],
+    ['AC7.1', C, /^## Đóng phiên con\n(?:(?!^## )[\s\S])*không xoá phiên/m, 'nêu không xoá phiên'],
     ['AC7.1', F, /^## Merge local theo khoá\n(?:(?!^## )[\s\S])*^4\. [^\n]*Đóng phiên con/m, 'bước 4 của "Merge local theo khoá" tham chiếu mục mới'],
     // AskUserQuestion nhận tối đa 4 lựa chọn: trial 2026-11-02 thẻ "Duyệt và chạy" ra 5 lựa chọn và lần gọi đầu bị từ chối.
     ...[B, 'core/skills/plan-execution/references/ask-user.md'].map((f) => ['regression trial 2026-11-02', f,

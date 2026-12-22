@@ -475,8 +475,8 @@ export default async function run({ ok, ctx }) {
   // AC3.6, AC7.1 (một phần): văn bản đường dẫn .aip — dọn worktree chép .aip/runs về gốc repo chính trước khi xoá; bảng Memory nêu ledger mới
   {
     const rd = (...p) => fs.readFileSync(path.join(REPO_ROOT, ...p), 'utf8');
-    const wt = rd('core', 'skills', 'git-worktree', 'SKILL.md');
-    const clean = wt.slice(wt.indexOf('## Quy trình — dọn worktree'), wt.indexOf('## Ranh giới an toàn'));
+    const wt = rd('core', 'skills', 'branch-finish', 'references', 'cleanup.md');
+    const clean = wt;
     const copyAt = clean.indexOf('.aip/runs/');
     const removeAt = clean.search(/^\s+git worktree remove /m);
     ok(copyAt >= 0 && removeAt >= 0 && copyAt < removeAt && /gốc repo chính/.test(clean.slice(copyAt, removeAt)),
