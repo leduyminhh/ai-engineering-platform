@@ -53,8 +53,8 @@ Một lượt đọc `plan.md` trước Task 1, ghi kết quả vào ledger bằ
    - `blocked` kèm `questions[]` → session chính thử trả lời từ spec/plan/design; trả lời được thì gửi lại câu trả lời
      (ghi `Ruling:` nếu là quyết định), không hỏi người dùng. Chỉ hỏi người dùng khi thuộc loại dừng bên dưới. Blocked vì
      thiếu file trong `**Files:**`: mở rộng theo đúng hai loại của mục "Nhận review" (đoạn sau ba nhóm). File thuộc phía
-     khác (backend/frontend) hay repo khác, hoặc phải sửa để phía gọi giữ hành vi: theo mục "Việc phát sinh ngoài plan". File
-     còn lại ngoài hai loại là đổi hành vi ngoài AC, đi thẻ G3.
+     khác (backend/frontend) hay repo khác, hoặc nằm ngoài hai loại nhưng phải sửa để phía gọi giữ hành vi: theo mục "Việc
+     phát sinh ngoài plan". File còn lại ngoài hai loại là đổi hành vi ngoài AC, đi thẻ G3.
    - `failed` → đừng bắt cùng agent thử lại y nguyên: đổi bối cảnh, tách task nhỏ hơn hoặc dùng agent mạnh hơn; vẫn không
      được thì coi như plan hỏng cho task đó.
 5. **Kiểm chứng của session chính**: tự chạy lệnh test nêu trong task (chỉ test hẹp, không chạy full suite ở từng task)
@@ -102,11 +102,13 @@ Xét theo thứ tự, dừng ở dòng đầu khớp:
   contract đó đã có trong AC hay design đã duyệt: thêm task, ghi `Ruling:`, không hỏi.
 
 Trong part, worker hay phiên part không tự thêm task: trả `blocked` kèm `questions[]`; phiên gốc ghi task vào plan của part
-giữ repo và phía đó rồi giao lại.
+giữ repo và phía đó rồi giao lại. Repo đã có part mà không part chưa `merged` nào giữ phía đó: phiên gốc thêm part mới cho
+repo đó vào `## Bảng part` kèm `parts/<nn>-<part-slug>/plan.md`, khai Phụ thuộc vào part làm phát sinh việc, ghi `Ruling:`.
 
 Không có `plan.md` (cỡ "thay đổi nhỏ"): ghi task dưới `## Task phát sinh` ở cuối `requirement.md`, `<n>` là số kế sau task id
-ở mục "Cỡ thay đổi nhỏ" của `startup-details.md`, ghi rõ `**TDD:**` theo dòng `Kiểm thử:` và Kind, và truyền đường dẫn file
-`requirement.md` (không phải thư mục request) cho `task-brief.mjs`, `ledger.mjs`, `review-package.mjs`.
+lớn nhất đang có (tính cả task id ở mục "Cỡ thay đổi nhỏ" của `startup-details.md` và các task đã thêm), ghi rõ `**TDD:**`
+theo dòng `Kiểm thử:` và Kind, và truyền đường dẫn file `requirement.md` (không phải thư mục request) cho `task-brief.mjs`,
+`ledger.mjs`, `review-package.mjs`.
 
 ## Cỡ task và review từng task
 

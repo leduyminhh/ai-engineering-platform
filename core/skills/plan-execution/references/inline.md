@@ -28,7 +28,7 @@ trước `Task 1: start` (subagent part ghi `Ruling: cách chạy inline — sub
    (`test(<scope>): …`, chỉ stage file test), rồi commit code xanh. Hook pre-commit của repo chặn commit đỏ thì ghi `Ruling:` (nêu hook chặn) và gộp thành một commit; bằng chứng đỏ vẫn ghi vào dòng ledger ở bước 6.
 5. Vì không có review từng task, sau commit tự đối chiếu `git diff --name-only <BASE>..HEAD` với `**Files:**` của task: file
    ngoài danh sách là lệch plan, sửa bằng một commit mới (không amend) hoặc ghi `Ruling:`. File thuộc phía khác
-   (backend/frontend) hay repo khác, hoặc phải sửa để phía gọi giữ hành vi, không dùng `Ruling:` để bỏ qua: theo mục
+   (backend/frontend) hay repo khác, hoặc ngoài hai loại mở rộng nhưng phải sửa để phía gọi giữ hành vi, không dùng `Ruling:` để bỏ qua: theo mục
    "Việc phát sinh ngoài plan" của `task-loop.md`.
 6. Ghi ledger:
    `node <thư mục skill plan-execution>/scripts/ledger.mjs <plan.md> "Task <n>: complete (commits <a>..<b>, inline, tests: <lệnh> exit 0)"`.

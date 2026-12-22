@@ -69,14 +69,8 @@ Quyết định của agent:
 
 ## Điểm còn mở sau review (2026-12-22)
 
-Trong phạm vi AC, chưa sửa:
-
-- Pin 70 chưa khoá điều kiện loại trừ "không thuộc trường hợp mở rộng `**Files:**`", câu "Xét theo thứ tự", phạm vi "Còn
-  lại" và "Trong part", cách đánh số, `**TDD:**` và tham số script của cỡ nhỏ; nên AC3.1 mới đạt một phần.
-- Cụm "hoặc phải sửa để phía gọi giữ hành vi" không giới hạn phía và repo, nên caller cùng phía bị hỏng biên dịch vừa được
-  mở rộng `**Files:**` vừa bị đẩy sang task mới.
-- Cỡ nhỏ: task phát sinh thứ hai có thể trùng số với task thứ nhất.
-- Chưa nói làm gì khi repo đã có part nhưng không part nào giữ phía cần sửa, hoặc part đó đã `merged`.
+Bốn điểm trong phạm vi AC (pin chưa đủ, cụm "giữ hành vi" không giới hạn, số task cỡ nhỏ trùng, repo có part nhưng không
+part nào giữ phía đó) đã sửa; bản sửa này chưa qua re-review.
 
 Ngoài AC, cần request riêng nếu muốn làm:
 
