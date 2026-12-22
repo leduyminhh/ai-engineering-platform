@@ -81,4 +81,38 @@ export default async function run({ ok, ctx }) {
       fs.rmSync(tmp, { recursive: true, force: true });
     }
   }
+
+  // Task 2, AC1.2, AC1.4: check-request tính W30, W31, W7, W8, W9 theo chế độ của từng task
+  {
+    const cr = await load('core', 'skills', 'artifact-templates', 'scripts', 'check-request.mjs');
+    const REQ = ['# R', '## Tiêu chí chấp nhận', '- [ ] **AC1.1** — Given a When b Then c', '- [ ] **AC1.2** — Given a When b Then c',
+      '- [ ] **AC1.3** — Given a When b Then c', ''].join('\n');
+    const task = (n, kind, acs, file) => [`### Task ${n}: t${n}`, `**Kind:** ${kind}`, '**TDD:** có', `**Phủ AC:** ${acs}`,
+      '**Files:**', `- Modify: \`core/m${n}.mjs\``, `- Test: \`${file}\``, ''].join('\n');
+    const check = (headers, tasks) => cr.checkRequest(
+      { 'requirement.md': REQ, 'plan.md': `# P\n**Goal:** x\n**Spec:** design.md\n${headers.join('\n')}\n\n${tasks.join('\n')}` },
+      { readTest: (p) => (p === 't/be.test.mjs' ? '// chỉ để W7 được chạy' : null) },
+    ).filter((w) => ['W7', 'W8', 'W9', 'W30', 'W31'].includes(w.code));
+    const MIXED = [task(1, 'BE', 'AC1.2, AC1.3', 't/be.test.mjs'), task(2, 'FE-INT', 'AC1.1, AC1.2', 't/fe.test.mjs')];
+    const out = check([be(T), fe(no)], MIXED);
+    const of = (code) => out.filter((w) => w.code === code).map((w) => w.msg).join(' | ');
+    ok(out.filter((w) => w.code === 'W31').length === 1, `AC1.4: W31 chỉ ở task phía không viết test (${of('W31')})`);
+    ok(of('W9') === '', `AC1.4: W9 bỏ qua dòng Test: của task không viết test (${of('W9')})`);
+    ok(!/AC1\.1 /.test(of('W7')), 'AC1.4: AC chỉ do task không viết test phủ không bị W7');
+    ok(/AC1\.2 /.test(of('W7')) && /AC1\.3 /.test(of('W7')), `AC1.4: AC có task viết test phủ vẫn bị W7 (${of('W7')})`);
+    const both = check([be(T), fe(T)], MIXED);
+    ok(both.some((w) => w.code === 'W9') && !both.some((w) => w.code === 'W31'), 'AC1.4: cả hai phía TDD thì W9 của task FE trở lại, không W31');
+
+    for (const [line, key] of [[be('sau'), 'Kiểm thử BE'], [fe(N), 'Kiểm thử FE'], [all('x'), 'Kiểm thử']]) {
+      const w30 = check([line], [task(1, 'BE', 'AC1.1', 't/be.test.mjs')]).filter((w) => w.code === 'W30');
+      ok(w30.length === 1 && w30[0].msg.startsWith(`**${key}:**`), `AC1.4: W30 nêu đúng khoá ${key}`);
+    }
+    const feOnly = [['### Task 1: ui', '**Kind:** FE-UI', '**UI dùng:** Button', '**Phủ AC:** AC1.1, AC1.2, AC1.3', '**Files:**', '- Modify: `a.tsx`', ''].join('\n')];
+    ok(check([fe(no)], feOnly).length === 0, 'AC1.4: plan chỉ có task không viết test thì không W7, W8, W9');
+    ok(check([be(no)], feOnly).some((w) => w.code === 'W8'), 'AC1.2: phía không khai giữ kiểm W8 như cũ');
+
+    const tpl = fs.readFileSync(path.join(REPO_ROOT, 'core', 'skills', 'artifact-templates', 'references', 'plan.template.md'), 'utf8');
+    ok(['**Kiểm thử BE:**', '**Kiểm thử FE:**', '**Kiểm thử:**'].every((k) => tpl.split('\n').some((l) => l.startsWith(k))),
+      'AC3.2: plan.template.md có ba dòng header Kiểm thử');
+  }
 }
