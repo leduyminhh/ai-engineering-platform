@@ -24,6 +24,6 @@ export default async function run({ ok, ctx }) {
   const contract = sectionOf(read('core', 'principles', 'workflow-output-contract.md'), '## Result contract');
   ok(contract.includes('Tiếp theo:') && contract.includes('next_actions'),
     'AC3.1: contract mục "Result contract" nêu next_actions được chép thành dòng `Tiếp theo:`');
-  const recordSection = sectionOf(read('core', 'skills', 'plan-execution', 'references', 'finish.md'), '## Ghi nhận');
+  const recordSection = sectionOf(read('core', 'skills', 'branch-finish', 'references', 'finish.md'), '## Ghi nhận');
   ok(recordSection.includes('Tiếp theo:'), 'AC3.2: finish.md mục "Ghi nhận" nêu dòng `Tiếp theo:` ở tin nhắn cuối');
 }

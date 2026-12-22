@@ -2,7 +2,7 @@
 export default async function run({ ok, ctx }) {
   const { fs, path, REPO_ROOT } = ctx;
   const read = (p) => fs.readFileSync(path.join(REPO_ROOT, p), 'utf8').replace(/\r\n/g, '\n');
-  const fin = read('core/skills/plan-execution/references/finish.md');
+  const fin = read('core/skills/branch-finish/references/finish.md');
   const mech = (fin.match(/^## Merge local theo khoá\n([\s\S]*?)(?=^## |$(?![\s\S]))/m) ?? [])[1] ?? '';
   const both = (s) => /git merge-base --is-ancestor/.test(s) && /MERGE_HEAD/.test(s);
 

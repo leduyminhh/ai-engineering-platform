@@ -572,7 +572,7 @@ export default async function run({ ok, ctx }) {
 
     const fr = flat(pe('references', 'prompts', 'final-review.md'));
     ok(fr.includes('Bảng part') && fr.includes('interface giữa part'), 'AC6.3: final-review có Review Focus gồm Bảng part và interface giữa part');
-    const fin = flat(pe('references', 'finish.md'));
+    const fin = flat(rd('core', 'skills', 'branch-finish', 'references', 'finish.md'));
     ok(/`Plan: complete`[^.]*ledger `root\/`|ledger `root\/`[^.]*`Plan: complete`/.test(fin), 'AC6.3: finish: Plan: complete chỉ ghi ở ledger root/');
     ok(flat(pe('SKILL.md')).includes('Chế độ part'), 'AC6.1: SKILL.md của plan-execution trỏ tới chế độ part');
 

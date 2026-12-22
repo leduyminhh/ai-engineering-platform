@@ -52,7 +52,7 @@ Trả khối agent_result: khoá bắt buộc `findings` và `ruling_review[]` (
 
 Sau review cuối, chỉ một lần sửa cho toàn bộ finding blocker/major trong phạm vi (một dispatch, `model: sonnet`: logic subagent theo bảng routing của baseline) và một lần re-review có
 phạm vi theo `prompts/re-review.md`; không có làn sửa thứ hai. Finding còn lại và `Ruling:` cần quyết trình người dùng ở
-bước kết thúc nhánh (`references/finish.md`).
+bước kết thúc nhánh (skill `branch-finish`).
 
 AC mới do người dùng chốt từ `questions[]` (mục 7): người dùng duyệt câu AC trong `design.md` trước; session chính thêm `### Task <n>` sửa vào plan gốc, có `**TDD:**`, `**Kind:**`, `**Phủ AC:**` (gồm AC mới) và `**Files:**` với `- Test:` (task thuộc phía `không viết test`: không `**TDD:**`, không `- Test:`), đúng mẫu task của plan, để `check-request.mjs` không báo W6. Task này đi chung
 đúng một lần dispatch sửa và một lần re-review ở trên, không mở làn sửa thứ hai. Ghi BASE (bước 1 của `task-loop.md`) trước lần dispatch sửa; sau re-review, ghi dòng

@@ -15,7 +15,7 @@ Bảng bước → file ở đầu [task-loop.md](task-loop.md); lệnh chạy t
 
 - **trong phạm vi** (vi phạm AC hay tiêu chí đã duyệt, lỗi đúng/sai với đầu vào hợp lệ của chính tính năng, test sai, lỗ hổng bảo mật) → sửa theo mục "Vòng sửa"; ranh giới tin cậy theo mục "Ranh giới tin cậy" của `core:principles`. Finding bảo mật không hoãn bằng `Ruling:`, đi theo loại dừng 2; trần `minor` của ranh giới tin cậy chỉ áp cho finding kiểm đầu vào.
 - **ngoài AC, không đổi hành vi** → `minor (deferred)` hoặc `Ruling:` giữ mức gốc, không sửa (blocker/major hoãn bằng `Ruling:` kèm mức gốc, xem mục Breaker).
-- **ngoài AC, đổi hành vi hoặc API** (ném lỗi mới, mã lý do mới, tham số mới) → thẻ G3 kèm hệ quả, không sửa; "làm" thành follow-up sau khi nhánh xong (`finish.md`). Ghi một dòng ledger `Ruling: ngoài AC, đổi hành vi — <mức gốc> <finding> — task <n> — <hệ quả>` để G3 (`finish.md`, bước 5) vẫn thấy sau compact.
+- **ngoài AC, đổi hành vi hoặc API** (ném lỗi mới, mã lý do mới, tham số mới) → thẻ G3 kèm hệ quả, không sửa; "làm" thành follow-up sau khi nhánh xong (`finish.md` của skill `branch-finish`). Ghi một dòng ledger `Ruling: ngoài AC, đổi hành vi — <mức gốc> <finding> — task <n> — <hệ quả>` để G3 (`finish.md`, bước 5) vẫn thấy sau compact.
 
 Nhãn phạm vi của reviewer được đổi tự do theo chiều `ngoài AC` → trong phạm vi; đây là đổi nhãn phạm vi, không đổi severity. Hạ nhãn (trong phạm vi → ngoài AC) phải có `Ruling:` nêu AC cụ thể không liên quan hoặc lý do đầu vào không hợp lệ; không đủ thì giữ trong phạm vi. Đầu vào hợp lệ là đầu vào đúng kiểu và đúng miền mà design mô tả.
 

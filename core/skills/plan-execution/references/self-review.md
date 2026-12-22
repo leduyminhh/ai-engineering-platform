@@ -1,4 +1,4 @@
-# Tự rà soát cuối workflow (bước 4b của finish.md)
+# Tự rà soát cuối workflow (bước 4b của finish.md, skill `branch-finish`)
 
 Tự rà soát là lượt kiểm sau khi nhánh đã xong, trước khi trình diff ở G3. Mục đích: bắt bug mà review từng task và review cuối
 bỏ sót, sửa bug thật, và ghi lại lỗi của chính aip vào `evol.jsonl` để cải thiện skill, hook, workflow và template. Không chặn

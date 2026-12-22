@@ -1,5 +1,5 @@
 {
-  "pending": [],
+  "pending": ["branch-finish", "git-worktree"],
   "exempt": [
     {
       "skill": "backend-init",

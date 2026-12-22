@@ -94,7 +94,7 @@ export default async function run({ ok, ctx }) {
   ok(skill.includes('references/evol-schema.md'), 'SKILL.md nêu references/evol-schema.md');
 
   // AC1.1 (finish.md): bước 4b tự rà soát đứng giữa bước 4 và 5 của "Thứ tự"; G3 giữ số 5, 6, 7
-  const finish = read(...pe, 'references', 'finish.md');
+  const finish = read('core', 'skills', 'branch-finish', 'references', 'finish.md');
   const fl = finish.split('\n');
   const lineNo = (re) => fl.findIndex((l) => re.test(l));
   const f4 = lineNo(/^4\. \*\*Full suite/);

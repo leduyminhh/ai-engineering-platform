@@ -329,7 +329,7 @@ export default async function run({ ok, ctx }) {
     const skillRaw = rd('SKILL.md');
     const skill = flat(skillRaw);
     const loop = flat(taskLoopText());
-    const fin = flat(rd('references', 'finish.md'));
+    const fin = flat(rd('..', 'branch-finish', 'references', 'finish.md'));
     const prompt = (n) => flat(rd('references', 'prompts', n + '.md'));
 
     ok(skillRaw.length > 0, 'AC3.1: plan-execution/SKILL.md tồn tại');
@@ -520,7 +520,7 @@ export default async function run({ ok, ctx }) {
     const bc = fs.readFileSync(path.join(REPO_ROOT, 'core', 'skills', 'git-workflow', 'references', 'branch-convention.md'), 'utf8').replace(/\r\n/g, '\n').replace(/\s+/g, ' ');
     ok(/hỏi người dùng một lần trước khi tạo/i.test(bc) && bc.includes('.claude/worktrees/') && !/worktree trừ khi người dùng yêu cầu tường minh/.test(bc),
       'AC4.2: branch-convention — mục worktree khớp SKILL (hỏi một lần, .claude/worktrees/), không còn "trừ khi yêu cầu tường minh"');
-    ok(gw.includes('plan-execution/references/finish.md'), 'AC4.2: git-workflow — mục kết thúc nhánh trỏ plan-execution/references/finish.md');
+    ok(gw.includes('branch-finish/references/finish.md'), 'AC4.2: git-workflow — mục kết thúc nhánh trỏ branch-finish/references/finish.md');
     ok(/không push khi chưa xác nhận branch/.test(gw) && /Co-Authored-By/.test(gw) && /commit -F/.test(gw), 'AC4.1: git-workflow — giữ ranh giới push/Co-Authored-By/commit -F');
   }
 

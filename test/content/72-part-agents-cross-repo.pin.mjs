@@ -2,7 +2,7 @@
 // Khoá nguyên câu (cả điều kiện lẫn hành động) của quy tắc.
 export default async function run({ ok, ctx }) {
   const { fs, path, REPO_ROOT } = ctx;
-  const flat = (name) => fs.readFileSync(path.join(REPO_ROOT, 'core', 'skills', 'plan-execution', 'references', name), 'utf8').replace(/\s+/g, ' ');
+  const flat = (name) => fs.readFileSync(path.join(REPO_ROOT, 'core', 'skills', name === 'finish.md' ? 'branch-finish' : 'plan-execution', 'references', name), 'utf8').replace(/\s+/g, ' ');
   const has = (ac, name, phrases) => {
     const text = flat(name);
     for (const phrase of phrases) ok(text.includes(phrase), `${ac} ${name}: thiếu "${phrase}"`);

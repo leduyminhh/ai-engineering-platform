@@ -7,7 +7,7 @@ export default async function run({ ok, ctx }) {
   const count = (t, needle) => t.split(needle).length - 1;
 
   const peDir = ['core', 'skills', 'plan-execution'];
-  const finish = read(...peDir, 'references', 'finish.md');
+  const finish = read('core', 'skills', 'branch-finish', 'references', 'finish.md');
   const triage = read(...peDir, 'references', 'minor-triage.md');
   const template = read('core', 'skills', 'artifact-templates', 'references', 'design.template.md');
 

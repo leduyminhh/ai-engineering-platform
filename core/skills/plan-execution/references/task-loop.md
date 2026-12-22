@@ -31,7 +31,7 @@ Một lượt đọc `plan.md` trước Task 1, ghi kết quả vào ledger bằ
   tên, kiểu, chữ ký phải khớp từng ký tự; lệch thì phán một hướng và ghi `Ruling:`.
 - Không có task nào chung interface hay file → không cần ghi gì thêm.
 - Soát quyết định plan còn `để ngỏ` (lựa chọn giữa hai cách, giá trị chưa chốt) mà implementer sẽ phải hỏi; gom vào `thẻ Cách thực thi` trước Task 1, không thêm điểm dừng, tôn trọng trần `4 câu` của [ask-user.md](ask-user.md). Sau thẻ đó, `` `blocked` `` của implementer được trả lời bằng `` `Ruling:` `` trừ `sáu loại dừng` ở "Ranh giới an toàn" của `SKILL.md`.
-- Bước rà này không thay `check-request.mjs`; plan còn cảnh báo ngoài W9 và W11 của năng lực chỉ khai `thêm` mà chưa có `docs/specs/<năng-lực>/spec.md` (finish.md tạo spec ở bước gộp) thì quay lại `engineering-plan-writing`.
+- Bước rà này không thay `check-request.mjs`; plan còn cảnh báo ngoài W9 và W11 của năng lực chỉ khai `thêm` mà chưa có `docs/specs/<năng-lực>/spec.md` (skill `branch-finish` tạo spec ở bước gộp) thì quay lại `engineering-plan-writing`.
 
 ## Các bước của một task
 

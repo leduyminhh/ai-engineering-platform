@@ -92,7 +92,7 @@ chấp nhận`) và **mở rộng** nó bằng các mục dưới đây — KHÔ
 - **Ảnh hưởng spec** — mục `## Ảnh hưởng spec` (khung của `design.md`): đọc `docs/specs/README.md` trước để biết năng lực
   đã có. Mỗi năng lực bị chạm một dòng `- <năng-lực>: thêm R<n>, đổi R<m>, bỏ R<k>`; năng lực chưa có spec khai
   `- <năng-lực>: thêm R1…`. `Không ảnh hưởng: <lý do>` chỉ khi không có năng lực nào bị chạm; "repo chưa có spec" không
-  phải lý do hợp lệ. Năng lực mới cần `spec.md` ở bước gộp (`finish.md`).
+  phải lý do hợp lệ. Năng lực mới cần `spec.md` ở bước gộp (`finish.md` của skill `branch-finish`).
 - **Phía gọi bị ảnh hưởng** — mục `## Phía gọi bị ảnh hưởng`, bắt buộc khi thay đổi đụng contract API, route, quyền hoặc
   hình dạng response mà phía khác đang gọi (frontend, service khác). Tìm phía gọi bằng grep route, tên field hoặc client
   sinh từ contract, trong repo này và các repo nêu ở `CLAUDE.md`/`project-knowledge/`. Mỗi phía gọi một dòng

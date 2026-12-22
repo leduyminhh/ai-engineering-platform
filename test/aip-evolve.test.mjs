@@ -94,7 +94,7 @@ const run = (...args) => spawnSync(process.execPath, [CLUSTER, ...args], { encod
 // Task 2 — AC4.4: bộ lọc sanitizeText.
 const { sanitizeText, buildRepoFiles, REDACTED } = await import(pathToFileURL(path.join(SCRIPTS, 'sanitize.mjs')).href);
 {
-  const opts = { projectNames: ['alpha-shop'], repoFiles: new Set(['core/skills/plan-execution/references/finish.md']) };
+  const opts = { projectNames: ['alpha-shop'], repoFiles: new Set(['core/skills/branch-finish/references/finish.md']) };
   const hash = crypto.createHash('sha256').update('alpha-shop').digest('hex');
   const cases = [
     ['tên project', 'Lỗi ở alpha-shop khi chạy', 'alpha-shop'],
@@ -115,10 +115,10 @@ const { sanitizeText, buildRepoFiles, REDACTED } = await import(pathToFileURL(pa
     ok(!out.includes(gone) && out.includes(REDACTED), `sanitizeText ${label}: "${out}"`);
   }
   ok(!sanitizeText('chạy `a`', opts).includes('`'), 'sanitizeText bỏ mọi backtick');
-  ok(sanitizeText('nhắc ở finish.md của plan-execution', opts).includes('finish.md'), 'giữ finish.md khi repo có file đó');
+  ok(sanitizeText('nhắc ở finish.md của branch-finish', opts).includes('finish.md'), 'giữ finish.md khi repo có file đó');
   ok(sanitizeText('core 1.40.0 vẫn giữ', opts).includes('1.40.0'), 'giữ số version');
   const repoFiles = buildRepoFiles(ROOT);
-  ok(repoFiles.has('core/skills/plan-execution/references/finish.md'), 'buildRepoFiles có finish.md của plan-execution');
+  ok(repoFiles.has('core/skills/branch-finish/references/finish.md'), 'buildRepoFiles có finish.md của branch-finish');
   ok(![...repoFiles].some((f) => f.startsWith('test/') || f.includes('\\')), 'buildRepoFiles chỉ quét thư mục nội dung, đường dẫn dùng /');
 }
 

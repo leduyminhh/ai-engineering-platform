@@ -3,6 +3,9 @@
 Chạy sau khi review cuối sạch (không còn blocker/major mở **trong phạm vi**, hoặc phần còn lại đã có `Ruling:`/được người dùng chấp nhận). Mục tiêu: đưa
 nhánh về trạng thái người dùng có thể quyết định, không tự merge hay push thay họ.
 
+Mọi `references/…`, file `task-loop*.md`, `ask-user.md` và script (`ledger.mjs`, `autonomy.mjs`) nhắc ở đây mà không ghi
+skill đều của skill `plan-execution`.
+
 ## Mục lục
 
 - Thứ tự
@@ -58,7 +61,7 @@ nhánh về trạng thái người dùng có thể quyết định, không tự 
    `git remote`: kết quả rỗng thì repo chưa có remote, lựa chọn push + PR ghi "không khả dụng: repo chưa có remote" và
    không gợi ý lệnh `git push`.
 7. **G3.** Theo `ask-user.md`: mở diff cả nhánh ở pane diff trước, rồi hỏi bằng lựa chọn bấm được (`mergeLocal: true`: Duyệt / Sửa thêm / Giữ nguyên; thiếu khoá: 3 lựa chọn bên dưới), không chỉ viết câu hỏi bằng chữ. Thẻ G3 hiện người duyệt phụ của `Người duyệt diff G3` (nếu có) cạnh người dùng, chỉ để hiển thị; quyền duyệt không đổi. Một tin nhắn: diff cả nhánh + `rulings` + finding còn lại (`remaining_risks`) + tên nhánh feature và nhánh gốc
-   (bước 6), dòng nhắc merge tay (cho lựa chọn 2 hoặc 3, xem "Ghi nhận"), hai khối: ADR `Proposed` mà `requirement.md`/`design.md` link tới (người dùng chốt Status theo `engineering-adr`, khi đã cài) và kết quả phân loại (`## Minor đã phân loại`: đếm từng loại, nhóm `F<n>` kèm tên, danh sách mục `bỏ` kèm lý do, hash commit sửa ngay; xin một quyết định gom cả bảng, đổi loại một mục nếu cần, không hỏi từng minor), rồi rẽ theo khoá `mergeLocal` của `autonomy.mjs` (đã đọc ở bước Chuẩn bị của skill):
+   (bước 6), dòng nhắc merge tay (cho lựa chọn 2 hoặc 3, xem "Ghi nhận"), hai khối: ADR `Proposed` mà `requirement.md`/`design.md` link tới (người dùng chốt Status theo `engineering-adr`, khi đã cài) và kết quả phân loại (`## Minor đã phân loại`: đếm từng loại, nhóm `F<n>` kèm tên, danh sách mục `bỏ` kèm lý do, hash commit sửa ngay; xin một quyết định gom cả bảng, đổi loại một mục nếu cần, không hỏi từng minor), rồi rẽ theo khoá `mergeLocal` của `autonomy.mjs` (đã đọc ở bước Chuẩn bị của `plan-execution`; chưa đọc thì chạy script đó):
    - `mergeLocal: true`: bản trình G3 nêu tên nhánh gốc và ba commit sẽ tạo, theo thứ tự: `docs(evolution)` trên nhánh feature (evol.jsonl, ghi sau khi người dùng trả lời thẻ G3, theo `references/self-review.md`), rồi trên nhánh gốc commit merge `--no-ff` của nhánh
      feature và một commit docs (Trạng thái `merged <hash>`, xoá `plan.md` và `parts/*/plan.md`); và xin một câu duyệt
      rõ (vd "duyệt" hoặc "merge"). Câu trả lời mơ hồ thì hỏi lại đúng một lần; vẫn không rõ thì không merge, áp lựa chọn

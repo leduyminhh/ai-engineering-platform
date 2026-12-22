@@ -8,7 +8,7 @@ tier: 1
 risk: medium
 argument-hint: "[yêu cầu | đường dẫn requirement]"
 agents: "engineering-spec-analyst,backend-implementer,frontend-implementer,frontend-data-integrator,frontend-test-writer,frontend-e2e-test-writer,backend-reviewer,frontend-reviewer,engineering-quality-auditor"
-requires: "core/git-workflow,core/plan-execution,engineering/engineering-plan-writing,frontend/frontend-manual-check"
+requires: "core/branch-finish,core/git-workflow,core/plan-execution,engineering/engineering-plan-writing,frontend/frontend-manual-check"
 runsIn: execute
 invoke: per-request
 ---
@@ -98,9 +98,9 @@ Mỗi bước có đủ 8 trường. Bước kết thúc bằng checkpoint ngư�
 
 ### Bước 7 — Kết thúc nhánh ⏸
 
-- **Thực hiện:** session chính, theo skill `plan-execution` (`finish.md` của skill đó) và skill `git-workflow`
+- **Thực hiện:** session chính, theo skill `branch-finish` và skill `git-workflow`
 - **Đầu vào:** nhánh đã review cuối + ledger
-- **Hành động:** theo `finish.md` của `plan-execution`: docs/spec sống, `check-request.mjs`, full suite một lần, trình diff (G3) kèm `rulings` và 3 lựa chọn: merge local / push + PR / giữ nguyên (mặc định). Chi tiết → `references/finish-branch.md`, mục Hành động.
+- **Hành động:** gọi `branch-finish`: docs/spec sống, `check-request.mjs`, full suite một lần, trình diff (G3) kèm `rulings` và 3 lựa chọn (mặc định giữ nguyên). Chi tiết → `references/finish-branch.md`, mục Hành động.
 - **Ràng buộc:** G3 hỏi theo `ask-user.md`; không merge, không push khi người dùng chưa chọn, không push nhánh protected; không xoá nhánh, amend, squash, force-push khi chưa xác nhận.
 - **Đầu ra:** docs/spec sống, full suite, `rulings`, lựa chọn.
 - **Gate:** docs/spec sống đã cập nhật hoặc "không ảnh hưởng"; `check-request.mjs` sạch; full suite xanh; G3 đã duyệt và chọn (hoặc `mergeLocal: true`).

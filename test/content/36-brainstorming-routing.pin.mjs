@@ -5,7 +5,7 @@ export default async function run({ ok, ctx }) {
   const read = (rel) => { try { return fs.readFileSync(path.join(REPO_ROOT, rel), 'utf8').replace(/\r\n/g, '\n'); } catch { return ''; } };
   // [AC, file, regex, mô tả]; một hành vi nhiều ràng buộc → một bảng có tham số.
   // Các regex AC7.1 khoanh trong mục "## Đóng phiên con" (không lan sang mục khác).
-  const F = 'core/skills/plan-execution/references/finish.md';
+  const F = 'core/skills/branch-finish/references/finish.md';
   const B = 'core/skills/brainstorming/SKILL.md';
   const ANCHORS = [
     ['AC7.1', F, /^## Dọn theo khoá[\s\S]*^## Đóng phiên con$/m, 'mục Đóng phiên con đặt sau "Dọn theo khoá"'],
@@ -34,7 +34,7 @@ export default async function run({ ok, ctx }) {
     ['AC6.1', 'docs/requests/2026-10-31-brainstorming-routing/research/trial-6.md', /workflow-feature[\s\S]*engineering-adr[\s\S]*chưa có quy trình/, 'trial-6.md ghi kết quả ba vấn đề thử (feature, quyết định, nghiên cứu)'],
     // Yêu cầu của người dùng 2026-11-01: mọi lần dừng hỏi phải có lựa chọn bấm được hoặc file/diff mở sẵn, không hỏi suông.
     ['ASK', 'core/skills/plan-execution/references/ask-user.md', /AskUserQuestion[\s\S]*show_pane/, 'ask-user.md nêu công cụ hỏi có lựa chọn và pane mở file/diff'],
-    ['ASK', 'core/skills/plan-execution/references/finish.md', /G3\.\*\* Theo `ask-user\.md`/, 'G3 hỏi theo ask-user.md (mở diff, lựa chọn bấm được)'],
+    ['ASK', 'core/skills/branch-finish/references/finish.md', /G3\.\*\* Theo `ask-user\.md`/, 'G3 hỏi theo ask-user.md (mở diff, lựa chọn bấm được)'],
     ['ASK', 'core/skills/brainstorming/SKILL.md', /ask-user\.md[\s\S]*Dừng/, 'brainstorming hỏi theo ask-user.md ở thẻ đầu và thẻ duyệt brief'],
   ];
   for (const [ac, file, re, msg] of ANCHORS) ok(re.test(file === B ? read(file) + '\n' + read('core/skills/brainstorming/references/step-details.md') : read(file)), `${ac}: ${msg}`);

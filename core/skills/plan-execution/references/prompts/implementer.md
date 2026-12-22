@@ -27,7 +27,7 @@ Việc cần làm:
    frontend-test-writer làm ở bước sau của cùng task. `Kiểm thử: không viết test` (brief có dòng `**Kiểm thử:** không viết test` ngay sau tiêu đề):
    không tạo file test và bỏ step viết test của brief; vẫn chạy lệnh kiểm có sẵn (build, lint, test hiện có phủ vùng đã sửa) và báo vào `validation`.
 4. Test phủ AC ghi ID AC của dòng `**Phủ AC:**` trong tên test hoặc comment (`AC1.2`; hàm Python `ac1_2`), để `check-request.mjs` không báo W7 (không viết test: không có test nào, W7 tắt).
-5. Chạy test hẹp phủ phần vừa làm, không chạy full suite. Trong vòng task, quy tắc này thắng checklist và Definition of Done của skill domain: chỉ compile và test hẹp, không chạy build đầy đủ (`mvn verify`, `./gradlew build`) hay full suite; full suite chạy một lần ở `finish.md` bước 4.
+5. Chạy test hẹp phủ phần vừa làm, không chạy full suite. Trong vòng task, quy tắc này thắng checklist và Definition of Done của skill domain: chỉ compile và test hẹp, không chạy build đầy đủ (`mvn verify`, `./gradlew build`) hay full suite; full suite chạy một lần ở `finish.md` bước 4 của skill `branch-finish`.
 6. Tự soát diff trước khi báo: đủ yêu cầu brief? có làm thừa? test kiểm hành vi thật hay chỉ lặp lại mock (không viết test: bỏ vế test)?
 7. Số đo hay thử nghiệm bạn nêu trong báo cáo (thời gian chặn, hành vi thư viện, kết quả trái giả định) phải tái lập được từ nhánh:
    chạy bằng test hoặc script nằm trong Files; báo kèm lệnh chạy lại. Đo bằng code tạm ngoài repo thì ghi rõ [Unverified].

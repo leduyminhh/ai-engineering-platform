@@ -181,7 +181,7 @@ export default async function run({ ok, ctx }) {
 
     const read = (p) => fs.readFileSync(path.join(REPO_ROOT, p), 'utf8').replace(/\r\n/g, '\n');
     const section = (text, title) => (text.match(new RegExp(`^## ${title}\\n([\\s\\S]*?)(?=^## |$(?![\\s\\S]))`, 'm')) ?? [])[1] ?? '';
-    const fin = read('core/skills/plan-execution/references/finish.md');
+    const fin = read('core/skills/branch-finish/references/finish.md');
     const multi = section(fin, 'Nhiều repo');
     ok(multi.includes('git -C <repo> commit --no-edit') && multi.includes('git -C <repo> merge --abort') && /không revert/.test(multi),
       'AC4.1: "Nhiều repo" nêu hai lệnh xử lý merge dở khi commit lỗi ở pha hai, không revert');

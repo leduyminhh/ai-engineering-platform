@@ -8,7 +8,7 @@ Chi tiết Bước 7. Gate, Ràng buộc và Khi fail đầy đủ của bước
 
 ## Hành động
 
-- **Hành động:** theo `finish.md` (của `plan-execution`): cập nhật docs bị ảnh hưởng (README/API docs/ADR/`project-knowledge/`); cập nhật spec
+- **Hành động:** theo `finish.md` (của `branch-finish`): cập nhật docs bị ảnh hưởng (README/API docs/ADR/`project-knowledge/`); cập nhật spec
   sống `docs/specs/<capability>/spec.md` theo `## Ảnh hưởng spec` (không ảnh hưởng thì ghi lý do); chạy
   `node <thư mục skill artifact-templates>/scripts/check-request.mjs docs/requests/<ngày>-<slug>/` (kèm `--base <nhánh
   gốc>` để W7 chỉ tính test thêm trong nhánh và W13 kiểm spec sống); bump version/lock theo quy ước dự án nếu cần; chạy full suite của mọi component bị chạm và

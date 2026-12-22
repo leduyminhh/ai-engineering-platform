@@ -1,6 +1,6 @@
 ---
 name: git-workflow
-description: "Git an toàn: commit Conventional Commits (header tiếng Anh, body tiếng Việt có dấu, commit -F), branch theo role, merge, revert, gom lịch sử cho changelog; không push khi chưa xác nhận. Dùng khi người dùng muốn \"commit\", \"push\", \"tạo branch\", \"chuẩn bị PR\", \"merge\", hoặc khi skill khác (plan-execution) sắp chạy git commit/merge. Không dùng khi release/hotfix có version → git-release."
+description: "Git an toàn: commit Conventional Commits (header tiếng Anh, body tiếng Việt có dấu, commit -F), branch theo role, merge, revert, gom lịch sử cho changelog; không push khi chưa xác nhận. Dùng khi người dùng muốn \"commit\", \"push\", \"tạo branch\", \"chuẩn bị PR\", \"merge\", hoặc skill khác sắp chạy commit/merge. Không dùng khi release/hotfix có version → git-release."
 order: 2
 title: "Git Workflow — commit, branch, push, PR, merge, release (dùng chung)"
 runsIn: execute
@@ -99,7 +99,7 @@ Báo cáo branch, commit, push, PR, verification và ghi chú bằng tiếng Vi�
 
 ## Kết thúc nhánh
 
-Khi nhánh feature đã chạy xong plan: làm theo `plan-execution/references/finish.md` (cổng G3: khoá
+Khi nhánh feature đã chạy xong plan: làm theo `branch-finish/references/finish.md` (cổng G3: khoá
 `mergeLocal: true` thì duyệt G3 là đồng ý merge local, push/PR hỏi riêng sau đó; thiếu khoá thì 3 lựa
 chọn merge local / push + PR / giữ nguyên, mặc định giữ nguyên). Skill này chỉ thực hiện phần git của
 lựa chọn người dùng đã chọn.

@@ -1,6 +1,6 @@
 ---
 name: plan-execution
-description: "Thực thi plan.md đã duyệt theo vòng task: brief, giao agent theo kind, review từng task, sửa tối đa 3 vòng, commit, ledger, review cuối toàn nhánh rồi kết thúc nhánh. Dùng khi người dùng muốn \"thực thi plan\", \"chạy plan.md\", \"làm tiếp plan\", \"review từng task\". Không dùng khi cần viết plan → engineering-plan-writing."
+description: "Thực thi plan.md đã duyệt theo vòng task: brief, giao agent theo kind, review từng task, commit, ledger, review cuối toàn nhánh. Dùng khi người dùng muốn \"thực thi plan\", \"chạy plan.md\", \"làm tiếp plan\", \"review từng task\". Không dùng khi cần viết plan → engineering-plan-writing."
 order: 5
 title: "Plan Execution — vòng task, review từng task, review cuối, kết thúc nhánh (dùng chung)"
 runsIn: execute
@@ -29,7 +29,7 @@ Skill chỉ **điều phối**. `kind` của task và chuỗi agent tương ứn
    theo `kind` → `agent_result` → session chính commit → `scripts/review-package.mjs` → task review (`spec_verdict` + finding) → sửa tối đa 3 vòng, mỗi vòng một re-review có phạm vi → `Task <n>: complete (…)` vào ledger. Task cỡ Nhỏ bỏ hai bước review: mục "Cỡ task và review từng task" của `references/task-loop.md`.
 3. **Review cuối toàn nhánh** sau task cuối, theo `references/prompts/final-review.md`: reviewer chạy opus, nhận Review
    Focus + các dòng `Ruling:` (`ledger.mjs <plan.md> --rulings`: cờ và lệnh chạy lại, reviewer chạy lại lệnh chỉ đọc) + finding minor đã hoãn; `engineering-quality-auditor` chỉ chạy ở đây.
-4. **Kết thúc nhánh** theo `references/finish.md` (đọc file trước): docs + spec sống + `check-request.mjs` + full suite, rồi trình G3 (diff cả nhánh); `mergeLocal: true` thì duyệt G3 là đồng ý merge local, không thì đưa đúng 3 lựa chọn; ghi `Plan: complete` vào ledger khi plan xong. Bước `4b` tự rà soát: `references/self-review.md` (không chặn merge).
+4. **Kết thúc nhánh** bằng skill `branch-finish` (gọi trước): docs + spec sống + `check-request.mjs` + full suite, rồi trình G3 (diff cả nhánh); `mergeLocal: true` thì duyệt G3 là đồng ý merge local, không thì đưa đúng 3 lựa chọn; ghi `Plan: complete` vào ledger khi plan xong. Bước `4b` tự rà soát: `references/self-review.md` (không chặn merge).
 
 Request chia part: thứ tự part, song song và merge theo mục "Chế độ part" của `references/task-loop-parts.md` khi chia part; `Plan: complete` chỉ ghi ở ledger `root/`.
 
@@ -66,7 +66,7 @@ Model khi gọi agent (tham số `model`): implementer mặc định `sonnet`; t
   việc không đảo ngược được hoặc phá huỷ; bảo mật; tác động ngoài repo (merge, push, publish; ngoại lệ: `merge --no-ff` nhánh part vào `feature/<slug>` mà người dùng đã đồng ý ở
   bước 3 của "Chế độ part" là merge local, không dừng); finding chạm schema DB; plan hỏng đến mức mọi hướng đều là đoán;
   phải đổi một AC người dùng đã duyệt, hoặc kết quả chạy thật bác giả định mà hướng đã duyệt ở G1 dựa vào.
-- Không merge, không push khi người dùng chưa chọn ở bước kết thúc nhánh (trừ merge part local đã được đồng ý; `mergeLocal: true` biến duyệt G3 thành chọn merge local; không khoá nào bật push); không xoá nhánh khi chưa được xác nhận rõ (trừ `cleanup: true`: chỉ nhánh đã là tổ tiên của nhánh gốc, `references/finish.md`).
+- Không merge, không push khi người dùng chưa chọn ở bước kết thúc nhánh (trừ merge part local đã được đồng ý; `mergeLocal: true` biến duyệt G3 thành chọn merge local; không khoá nào bật push); không xoá nhánh khi chưa được xác nhận rõ (trừ `cleanup: true`: chỉ nhánh đã là tổ tiên của nhánh gốc, skill `branch-finish`).
 - Không tuyên bố task hoặc plan xong khi chưa có evidence lệnh kiểm chứng; "xanh" do agent báo phải đối chiếu bằng diff và lần chạy test của chính session chính.
 - Ledger, brief và review package nằm ở `<gốc repo chính>/.aip/runs/<request>/<part>/` (`<part>` là `root` cho plan gốc), không bao giờ commit (`.aip/.gitignore` chứa `*`); script tự tính đường dẫn từ plan.
 - Thang severity và định dạng `agent_result`, `spec_verdict`, `tdd`, `rulings` theo contract đầu ra (`core:principles`).
@@ -91,6 +91,6 @@ Model khi gọi agent (tham số `model`): implementer mặc định `sonnet`; t
 - [references/prompts/implementer.md](references/prompts/implementer.md), [task-review.md](references/prompts/task-review.md),
   [re-review.md](references/prompts/re-review.md), [final-review.md](references/prompts/final-review.md): mẫu prompt giao việc.
 - [references/inline.md](references/inline.md): chế độ inline (ledger cần `tests: <lệnh> exit 0`); [references/orchestrator.md](references/orchestrator.md): điều phối part.
-- [references/finish.md](references/finish.md): kết thúc nhánh; [references/minor-triage.md](references/minor-triage.md): phân loại minor; [references/self-review.md](references/self-review.md): tự rà soát; [references/evol-schema.md](references/evol-schema.md): schema `evol.jsonl`.
+- [references/minor-triage.md](references/minor-triage.md): phân loại minor; [references/self-review.md](references/self-review.md): tự rà soát; [references/evol-schema.md](references/evol-schema.md): schema `evol.jsonl`.
 - [references/model-routing.md](references/model-routing.md): model, effort, xoay phiên; [references/ask-user.md](references/ask-user.md): cách hỏi người dùng ở mọi cổng.
 - `scripts/`: `task-brief.mjs`, `review-package.mjs`, `ledger.mjs` (`--rulings`, `--minors`, `--incidents`: chỉ đọc), `autonomy.mjs` `runtime-signals.mjs` (`scan`), `secret-scrub.mjs`, `dispatch.mjs`: Node thuần, không cần bash.
