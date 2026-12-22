@@ -15,14 +15,23 @@ Feature của repo aip, làm thành một request chia part, các part chạy tu
    chứng trong `aip-add-content`; (1) đo rồi rút gọn lượt mở đầu của phần làm rõ.
 
 3. **Sửa từ cụm lỗi** (thêm sau khi duyệt, người dùng chọn gộp vào request này; nguồn `evolution/clusters.md` ngày
-   2026-12-22). Năm sửa cục bộ, chỗ đã kiểm trên master `a6e67c59`:
+   2026-12-22, và 4 sự cố tự rà soát của run 2026-12-21 ở nhóm 4). Sáu sửa cục bộ, chỗ đã kiểm trên master `a6e67c59`:
    - `skill-day-sai-lenh:plan-execution`: `extractSignals` trong `plan-execution/scripts/runtime-signals.mjs:65-66` chưa bỏ
      dòng user có `isCompactSummary`, trong khi `core/hooks/scripts/gate-stop.mjs:91` đã bỏ. Ba request ở ba bản core khác
-     nhau gặp lại. Sửa một dòng lọc kèm test hồi quy.
+     nhau gặp lại; tự rà soát của run 2026-12-21 (nhóm 4) ghi thêm 4 tín hiệu correction giả cùng nguyên nhân. Sửa một
+     dòng lọc kèm test hồi quy.
    - `review-bo-sot:plan-execution` (12 sự cố, từ core 1.43 tới 1.59) và 2 sự cố cùng loại ở reviewer Bước 8 của
      `workflow-bugfix`: lượt quét độc lập liên tục bắt bug mà review từng task và review cuối bỏ qua, phần lớn là dạng đầu
      vào biên của logic mới và lệnh phá huỷ do hướng dẫn mới đặt ra. Mười mục của `references/prompts/final-review.md`
      (dòng 30-50) không có mục nào đòi thử các dạng đầu vào đó. Thêm một mục vào prompt review cuối và reviewer Bước 8.
+     Run 2026-12-21 (nhóm 4) thêm một sự cố major cùng loại: lượt quét sửa 3 bug vi phạm AC mà review bỏ sót hoặc hạ xuống
+     minor. Mục mới cần nêu thêm: dữ liệu đã xoá mềm (`deleted=1`), thời điểm lấy mốc thời gian so với lời gọi ra ngoài, và
+     nhắc lại rằng finding vi phạm AC không được hạ xuống minor (mục 8 của `final-review.md` đã nói, nhưng reviewer vẫn hạ).
+   - `skill-day-sai-lenh:artifact-templates` (run 2026-12-21, minor): `check-request.mjs` báo 14 W9 "file test chưa tồn tại"
+     dù file có thật ở repo của part. Đã chạy lại bằng `check-request.mjs` của master `a6e67c59` trên request đó: vẫn 14 W9.
+     `check-request.mjs:729-742` chỉ tra repo của part khi `## Bảng part` có cột Repo, mà design của run không có cột này.
+     [giả định] Nguyên nhân gốc là skill viết design và plan để trống cột Repo khi part nằm ở repo khác. Hướng sửa: spec/plan
+     writing bắt buộc điền cột Repo khi part ở repo khác, và `check-request` gợi ý thiếu cột Repo khi W9 dồn ở một part.
    - `skill-day-sai-lenh:plan-execution`: mục "Biến thể bugfix" của `references/self-review.md:150-160` không ghi đè bước 1
      (`git diff <merge-base>..HEAD`) và bước 2 (commit bản sửa), trong khi `workflows/bugfix/references/commit.md` chỉ commit
      sau khi duyệt diff. Nêu rõ diff cây làm việc, gồm file chưa theo dõi, và không commit trước duyệt.
@@ -36,8 +45,9 @@ Feature của repo aip, làm thành một request chia part, các part chạy tu
    events và file run của một request thật chạy 2026-12-21, 4 repo, 4 part, 11 task, 88 file run (28.801 dòng), review cuối
    0 blocker, 0 major. Ba sửa:
    - **Plan không đòi full suite trong Step của task.** Plan sinh ra ghi "Step 3: chạy full suite" trong khi
-     `plan-execution/references/prompts/implementer.md:30` cấm full suite trong vòng task. Reviewer báo major 4 lần, session
-     ghi 4 Ruling hạ nhãn rồi vẫn tự chạy full suite sau từng task, làm mất tác dụng của "suite một lần mỗi nhánh".
+     `plan-execution/references/prompts/implementer.md:30` cấm full suite trong vòng task. Ledger ghi 4 Ruling hạ nhãn, tự rà
+     soát của run ghi 5 lượt (sự cố major); session vẫn tự chạy full suite sau từng task, làm mất tác dụng của "suite một lần
+     mỗi nhánh".
      `plugins/engineering/skills/engineering-plan-writing/references/plan-structure.md` không có câu nào về việc này. Thêm
      quy tắc Step chỉ chạy test hẹp; cân nhắc cảnh báo trong `check-request.mjs`.
    - **Review cuối gọn hơn.** Khoảng 12 agent cho 4 repo (reviewer và auditor mỗi repo, cộng lượt quét); diff nạp hai lần
@@ -137,7 +147,7 @@ Thành công:
 ## Định tuyến
 loại-việc: feature
 phạm-vi: code-be
-đầu-ra-mong-đợi: skill core kết thúc nhánh tự merge và dọn worktree, nhánh, phiên; năm sửa từ cụm lỗi; ba sửa giảm thao tác; đề xuất 2, 4, 3, 5, 1 làm xong theo part
+đầu-ra-mong-đợi: skill core kết thúc nhánh tự merge và dọn worktree, nhánh, phiên; sáu sửa từ cụm lỗi; ba sửa giảm thao tác; đề xuất 2, 4, 3, 5, 1 làm xong theo part
 rủi-ro: sửa đường kết thúc nhánh đang dùng có thể làm hỏng merge local hoặc dọn nhầm worktree của phiên khác
 ứng-viên-route: [workflow-feature]
 route-đã-duyệt: workflow-feature
