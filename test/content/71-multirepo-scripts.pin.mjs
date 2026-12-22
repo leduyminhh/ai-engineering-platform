@@ -71,6 +71,23 @@ export default async function run({ ok, ctx }) {
     const roots = requestRoots(reqDir, { cwd: api }).map(real);
     ok([api, web].every((r) => roots.includes(real(r))) && new Set(roots).size === roots.length, 'AC2.2: requestRoots gồm repo chứa design và repo của part, không trùng');
 
+    for (const line of ['Ruling: chọn A — vì B — chi phí C', 'minor (deferred): đổi tên biến — task 1', 'Sự cố: a — b — c']) cli('ledger.mjs', api, planOf('01-web'), line);
+    for (const [flag, want] of [['--rulings', 'chọn A'], ['--minors', 'đổi tên biến'], ['--incidents', 'Sự cố: a']]) {
+      const r = cli('ledger.mjs', api, reqDir, flag);
+      ok(r.status === 0 && r.stdout.includes('[01-web]') && r.stdout.includes(want), `AC2.2: ${flag} từ repo chứa design thấy ledger của part ở repo khác (${r.stdout.trim()}${r.stderr})`);
+    }
+    const evol = cli('evol.mjs', api, 'measure', reqDir);
+    ok(evol.status === 0 && evol.stdout.split('\n').filter(Boolean).some((l) => JSON.parse(l).part === '01-web'), `AC2.2: evol measure đếm ledger của part ở repo khác (${evol.stderr})`);
+
+    const base = git(web, 'rev-parse', 'HEAD');
+    const head = commit(web, 'src/only-web.mjs', 'export const onlyWeb = 1;\n');
+    const pkg = cli('review-package.mjs', api, base, head, '--plan', planOf('01-web'));
+    ok(pkg.status === 0 && fs.readFileSync(pkg.stdout.trim(), 'utf8').includes('src/only-web.mjs') && same(path.dirname(pkg.stdout.trim()), partDir(web, '01-web')),
+      `AC2.2: review package gọi từ repo chứa design lấy diff của repo part (${pkg.stderr})`);
+    commit(wt, 'src/in-worktree.mjs', 'export const inWorktree = 1;\n');
+    const fromWt = cli('review-package.mjs', wt, base, 'HEAD', '--plan', planOf('01-web'));
+    ok(fromWt.status === 0 && fs.readFileSync(fromWt.stdout.trim(), 'utf8').includes('src/in-worktree.mjs'), `AC2.2: đứng ở worktree của repo part thì HEAD là HEAD của worktree (${fromWt.stderr})`);
+
     write(path.join(reqDir, 'design.md'), DESIGN(FOUR, [['01-web', '—', '—', 'chưa làm']]));
     ok(same(workspaceDirs(planOf('01-web'), { cwd: api }).main, api), 'AC2.2: bảng không có cột Repo thì đường dẫn như cũ');
   } finally {
