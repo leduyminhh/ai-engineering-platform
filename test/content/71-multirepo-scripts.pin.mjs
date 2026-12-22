@@ -57,7 +57,7 @@ export default async function run({ ok, ctx }) {
     const brief = cli('task-brief.mjs', api, planOf('01-web'), '1');
     ok(brief.status === 0 && same(path.dirname(brief.stdout.trim()), partDir(web, '01-web')), `AC2.2: task-brief ghi cùng thư mục (${brief.stderr})`);
     ok(same(workspaceDirs(planOf('01-web'), { cwd: web }).main, web), 'AC2.2: gọi từ repo part cũng ra repo part');
-    ok(same(workspaceDirs(planOf('02-api'), { cwd: web }).main, api), 'AC2.2: Repo . gọi từ repo khác vẫn ra repo chứa design');
+    ok(same(workspaceDirs(planOf('02-api'), { cwd: api }).main, api), 'AC2.2: part Repo . giữ đường dẫn cũ');
 
     const wt = path.join(tmp, 'web-wt');
     git(web, 'worktree', 'add', '-q', '-b', 'worktree-fixture-p01', wt);

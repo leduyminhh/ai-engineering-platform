@@ -250,6 +250,8 @@ export const PART_RE = /^\d{2}-[a-z0-9][a-z0-9-]*$/;
 export const PART_STATUSES = ['chưa làm', 'đang làm', 'bỏ'];
 const PART_PLAN_RE = /^parts\/[^/]+\/plan\.md$/;
 
+const normRepo = (v) => (v === '—' || v === '-' ? '.' : v.replace(/\\/g, '/').replace(/^(\.\/)+/, '').replace(/\/+$/, '') || '.');
+
 // Bảng part: chỉ bảng đầu tiên dưới heading H2 "Bảng part" (khớp đúng; heading lặp bị bỏ); dòng "|" đầu là tiêu đề cột, dòng phân cách bị bỏ. Ô thiếu thành '' để W19 báo thay vì bỏ im lặng.
 export function parsePartTable(designText) {
   const lines = linesOf(designText);
@@ -257,6 +259,7 @@ export function parsePartTable(designText) {
   let state = 0; // 0 chờ heading, 1 trong mục, 2 đã đọc xong
   let header = true;
   let seenRow = false;
+  let repoCol = -1;
   const bare = (v) => v.trim().replace(/^`+|`+$/g, '');
   lines.forEach((l, i) => {
     if (state === 2) return;
@@ -270,10 +273,12 @@ export function parsePartTable(designText) {
     if (!/^\s*\|/.test(l)) { if (seenRow) state = 2; return; }
     seenRow = true;
     const cells = l.trim().replace(/^\||\|$/g, '').split('|').map(bare);
-    if (header) { header = false; return; }
+    // Repo đọc theo tên cột như dispatch.mjs; bốn cột đầu vẫn theo vị trí.
+    if (header) { header = false; repoCol = cells.findIndex((c) => c.toLowerCase() === 'repo'); return; }
     if (cells.every((c) => /^:?-+:?$/.test(c))) return;
     const deps = !cells[1] || cells[1] === '—' ? [] : cells[1].split(',').map(bare).filter(Boolean);
     res.rows.push({ part: cells[0], deps, group: cells[2] && cells[2] !== '—' ? cells[2] : null, status: cells[3] ?? '', line: i + 1 });
+    if (repoCol >= 0) res.rows.at(-1).repo = normRepo(cells[repoCol] ?? '');
   });
   return res.line ? res : null;
 }
