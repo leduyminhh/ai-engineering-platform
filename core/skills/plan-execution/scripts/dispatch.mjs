@@ -81,6 +81,8 @@ function readPartTable(dir) {
   const col = (name, fallback) => { const k = head.indexOf(name); return k < 0 ? fallback : k; };
   const [cPart, cDeps, cGroup, cStatus, cRepo, cRun] = [col('part', 0), col('phụ thuộc', 1), col('song song', 2), col('trạng thái', 3), col('repo', -1), col('chạy', -1)];
   const parts = rows.slice(1).map((c) => {
+    // Tên part được ghép vào đường dẫn ledger và plan (safePartName ở check-request.mjs).
+    if (/[\\/]/.test(c[cPart] ?? '') || ['.', '..'].includes(c[cPart])) throw new UsageError(`tên part "${c[cPart]}" không hợp lệ: không được chứa đường dẫn`);
     const runner = cRun < 0 || DASH.has(c[cRun] ?? '') ? null : c[cRun];
     if (runner !== null && !RUNNERS.has(runner)) throw new UsageError(`part ${c[cPart]}: Chạy "${runner}" ngoài tập session | subagent | inline`);
     const cell = (c[cRepo] ?? '').replace(/^`+|`+$/g, '');

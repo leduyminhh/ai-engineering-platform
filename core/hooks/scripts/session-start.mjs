@@ -7,7 +7,7 @@ import path from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import { resolveGate, gateTracked, modeName, showArg } from './gate-config.mjs';
 import { markDir } from './mark-git-workflow.mjs';
-import { globalGateFile } from './gate-file.mjs';
+import { globalGateFile, outsideBare, safeGitEnv } from './gate-file.mjs';
 
 // Claude Code giới hạn additionalContext ở 10.000 ký tự; chừa chỗ cho phần bọc. Bootstrap, ledger và handoff chia chung ngân sách này.
 const MAX_TOTAL = 9000;
@@ -38,8 +38,12 @@ function within(root, p) {
 
 // File do git theo dõi đến từ clone (mtime mới sau khi clone), không phải do phiên trước ghi; git lỗi hoặc không phải repo (null)
 // thì coi là chưa theo dõi vì handoff là dữ liệu, không cấp quyền gì.
-const listTrackedHandoffs = (dir) => execFileSync('git', ['-C', dir, 'ls-files', '-z', '--', ':(icase,glob)**/handoff.md'],
-  { encoding: 'utf8', timeout: 3000, stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 1 << 24 }).split('\0').filter(Boolean);
+const listTrackedHandoffs = (dir) => {
+  // Ném lỗi để rơi về gateTracked từng file, nơi cũng không chạy git trong repo bare.
+  if (outsideBare(dir) !== path.resolve(dir)) throw new Error('thư mục trông như repo bare');
+  return execFileSync('git', ['-C', dir, 'ls-files', '-z', '--', ':(icase,glob)**/handoff.md'],
+    { encoding: 'utf8', timeout: 3000, stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 1 << 24, env: safeGitEnv() }).split('\0').filter(Boolean);
+};
 
 // Một lần ls-files cho mọi handoff.md đã theo dõi dưới mỗi gốc, thay vì 1–2 lần git cho từng ứng viên (~78 ms mỗi lần trên Windows).
 // Ứng viên không phải handoff.md thường (tên khác, đi qua symlink) hoặc git lỗi thì hỏi từng file bằng gateTracked như trước.

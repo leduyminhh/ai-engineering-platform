@@ -46,6 +46,29 @@ export const GATE_KEYS = Object.freeze({
 
 const gateFileOf = (root) => path.join(root, '.claude', 'aip-gate.json');
 
+// lstat vì git nhận cả HEAD là symlink trỏ tới ref chưa có file.
+const looksBare = (d) => {
+  const has = (n) => existsSync(path.join(d, n));
+  try { lstatSync(path.join(d, 'HEAD')); } catch { return false; }
+  return has('commondir') || (has('objects') && has('refs'));
+};
+
+// Repo bare commit được như file thường nên git chạy trong đó đọc config của người tạo repo. Trả thư mục gần nhất nằm ngoài
+// mọi thư mục như vậy, không phụ thuộc phiên bản git; gặp `.git` thì dừng như git (không commit được tên đó).
+export function outsideBare(dir) {
+  let out = path.resolve(dir);
+  for (let d = out; !existsSync(path.join(d, '.git')) && path.dirname(d) !== d; d = path.dirname(d)) {
+    if (looksBare(d)) out = path.dirname(d);
+  }
+  return out;
+}
+
+// Lớp thứ hai cho ls-files, status, log (chạy được lệnh trong config) khi outsideBare bỏ sót; git cũ hơn 2.38 bỏ qua.
+export function safeGitEnv(env = process.env) {
+  const n = Number(env.GIT_CONFIG_COUNT) || 0;
+  return { ...env, GIT_CONFIG_COUNT: String(n + 1), [`GIT_CONFIG_KEY_${n}`]: 'safe.bareRepository', [`GIT_CONFIG_VALUE_${n}`]: 'explicit' };
+}
+
 const defaultGit = (args, cwd) => execFileSync('git', ['-C', cwd, ...args], { encoding: 'utf8', timeout: 3000, stdio: ['ignore', 'pipe', 'ignore'] }).trim();
 
 // null = file thiếu hẳn; { invalid } = tồn tại nhưng không đọc/parse được hoặc không phải đối tượng; { config } = hợp lệ.
@@ -66,6 +89,7 @@ function readJsonFile(file) {
 export function locateGate(cwd, { git = defaultGit } = {}) {
   let d = path.resolve(cwd || '.');
   while (!existsSync(d) && path.dirname(d) !== d) d = path.dirname(d);
+  d = outsideBare(d);
   let top;
   try { top = path.resolve(git(['rev-parse', '--show-toplevel'], d)); } catch {
     // git lỗi nhưng có .git ở trên: vẫn là repo (không xác định được trạng thái theo dõi), không được coi là ngoài repo.
@@ -98,7 +122,7 @@ function pick(state, root) {
 }
 
 const trackedCache = new Map();
-export const lsFiles = (dir, spec) => { execFileSync('git', ['-C', dir, 'ls-files', '--error-unmatch', '--', spec], { timeout: 3000, stdio: ['ignore', 'ignore', 'ignore'] }); return 0; };
+export const lsFiles = (dir, spec) => { execFileSync('git', ['-C', dir, 'ls-files', '--error-unmatch', '--', spec], { timeout: 3000, stdio: ['ignore', 'ignore', 'ignore'], env: safeGitEnv() }); return 0; };
 
 // true/false khi git trả đúng exit 0/1; mọi kết quả khác (128, không có git, quá giờ, run trả không phải số) là null.
 // Hỏi repo thật sự chứa file (realpath: .claude có thể là symlink hay submodule) bằng pathspec icase: FS không phân biệt hoa thường
@@ -110,6 +134,7 @@ export function gateTracked(file, { run = lsFiles } = {}) {
   const useCache = run === lsFiles;
   if (useCache && trackedCache.has(file)) return trackedCache.get(file);
   const ask = (dir, name) => {
+    if (outsideBare(dir) !== path.resolve(dir)) return null;
     try { const r = run(dir, `:(icase)${name}`); return r === 0 ? true : r === 1 ? false : null; } catch (e) { return e?.status === 1 ? false : null; }
   };
   const dir = path.dirname(file);

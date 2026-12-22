@@ -330,6 +330,9 @@ function repoBases(reqDir) {
   return bases;
 }
 
+// Tên part được ghép vào đường dẫn ledger và plan, nên chỉ được là một đoạn đường dẫn.
+export const safePartName = (name) => !/[\\/]/.test(name) && name !== '.' && name !== '..';
+
 // Bảng part: chỉ bảng đầu tiên dưới heading H2 "Bảng part" (khớp đúng; heading lặp bị bỏ); dòng "|" đầu là tiêu đề cột, dòng phân cách bị bỏ. Ô thiếu thành '' để W19 báo thay vì bỏ im lặng.
 export function parsePartTable(designText) {
   const lines = linesOf(designText);
