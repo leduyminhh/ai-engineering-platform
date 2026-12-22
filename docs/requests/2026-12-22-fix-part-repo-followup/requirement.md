@@ -1,6 +1,7 @@
 # Requirement: theo dõi trạng thái và merge cho part ở repo khác
 
-- Trạng thái: draft
+- Trạng thái: in-progress — nhánh bugfix/part-repo-followup
+- Duyệt: phương án A cho cả lỗi 2 và lỗi 4a, ngày 2026-12-22
 - Workflow: `workflow-bugfix`
 - Tiếp nối: [part-agents-cross-repo](../2026-12-22-part-agents-cross-repo/design.md), follow-up F3 và F4
 
@@ -54,34 +55,42 @@ Cả hai phương án đều không revert repo đã commit.
 
 Viết theo phương án A của cả hai lỗi.
 
-- [ ] **AC1.1** — Given part ở repo khác có commit mới hơn ngưỡng ở nhánh part (hoặc ở `feature/<slug>` khi part không có
+- [x] **AC1.1** — Given part ở repo khác có commit mới hơn ngưỡng ở nhánh part (hoặc ở `feature/<slug>` khi part không có
   nhánh part) và ledger cũ hơn ngưỡng When chạy `aip status` Then part không bị xếp "im lặng quá lâu".
-- [ ] **AC1.2** — Given một repo của request có `feature/<slug>` chưa nằm ở remote nào When chạy `aip status` Then cổng
+- [x] **AC1.2** — Given một repo của request có `feature/<slug>` chưa nằm ở remote nào When chạy `aip status` Then cổng
   `push` chưa đạt.
-- [ ] **AC2.1** — Given ledger `root/` ở repo chứa design đã `Plan: complete` When chạy `aip status` ở repo phụ Then request
+- [x] **AC2.1** — Given ledger `root/` ở repo chứa design đã `Plan: complete` When chạy `aip status` ở repo phụ Then request
   đó không được chọn làm request đang chạy.
-- [ ] **AC2.2** — Given repo phụ có ledger part `Part: complete` và không có `evol.jsonl` When hook `Stop` chạy ở repo phụ
+- [x] **AC2.2** — Given repo phụ có ledger part `Part: complete` và không có `evol.jsonl` When hook `Stop` chạy ở repo phụ
   Then không có lời nhắc `evol.jsonl`; ở repo chứa design hành vi nhắc như cũ.
-- [ ] **AC2.3** — Given part ở repo khác đang `Blocked:` When statusline đếm ở repo chứa design Then số vướng gồm part đó.
-- [ ] **AC3.1** — Given phiên làm part chạy ở repo khác When `runtime-signals.mjs scan <requestDir>` Then tín hiệu của
+- [x] **AC2.3** — Given part ở repo khác đang `Blocked:` When statusline đếm ở repo chứa design Then số vướng gồm part đó.
+- [x] **AC3.1** — Given phiên làm part chạy ở repo khác When `runtime-signals.mjs scan <requestDir>` Then tín hiệu của
   phiên đó có trong kết quả.
-- [ ] **AC3.2** — Given `--out` trỏ vào trong một repo của request When `scan` Then bị từ chối, như với repo hiện tại.
-- [ ] **AC4.1** — Given commit merge lỗi ở pha hai When làm theo `finish.md` Then quy tắc nêu cách xử lý merge dở theo
+- [x] **AC3.2** — Given `--out` trỏ vào trong một repo của request When `scan` Then bị từ chối, như với repo hiện tại.
+- [x] **AC4.1** — Given commit merge lỗi ở pha hai When làm theo `finish.md` Then quy tắc nêu cách xử lý merge dở theo
   phương án đã chốt và không revert repo đã commit.
-- [ ] **AC4.2** — Given repo đã có `MERGE_HEAD` từ trước When bắt đầu merge local (một repo hay nhiều repo) Then quy tắc
+- [x] **AC4.2** — Given repo đã có `MERGE_HEAD` từ trước When bắt đầu merge local (một repo hay nhiều repo) Then quy tắc
   đòi dừng và báo trước checkout, không `git merge`, không `git merge --abort`.
-- [ ] **AC5.1** — Given thay đổi đã xong When chạy `npm test` Then exit 0, version đã bump và khoá.
+- [x] **AC5.1** — Given thay đổi đã xong When chạy `npm test` Then exit 0, version đã bump và khoá.
 
 ## Phạm vi file dự kiến
 
 - `cli/lib/status.mjs`, `cli/index.mjs`
 - `core/hooks/scripts/evol-remind.mjs`
-- `core/skills/plan-execution/scripts/workspace.mjs`, `dispatch.mjs`, `runtime-signals.mjs`
+- `core/skills/plan-execution/scripts/workspace.mjs`, `runtime-signals.mjs`
 - `core/skills/plan-execution/references/finish.md` và bản chép quy tắc merge ở `workflows/feature/references/`
-- `docs/specs/` (workflows, cli-wizard, hooks-gates), test, `.manifest.json`, `test/versions.lock.json`
+- `docs/specs/` (workflows, cli-wizard, evolution), test, `.manifest.json`, `plugins/_versions.lock.json`
 
 ## Ngoài phạm vi
 
 - `aip status` chạy từ repo phụ với request chưa xong: hiện dựng một hàng `root` từ thư mục không có design; không sửa ở đây.
 - Các follow-up F1 (đọc cột `Repo`) và F2 (`--base` theo từng repo) của request trước.
 - Request đã xong trước khi có bản sửa: repo phụ không có con trỏ nên vẫn như cũ.
+
+## Rủi ro còn lại sau review
+
+- [Inference] Symlink hoặc junction trong project trỏ tới đường UNC vẫn lọt qua kiểm tra chuỗi (`cli/lib/status.mjs`); việc đi theo symlink khi đọc file có từ trước.
+- `runtime-signals.mjs --out` vẫn nhận đích ở worktree nằm ngoài gốc repo part.
+- `buildStatus`, `ledger.mjs` và `dispatch.mjs` vẫn chạy git ở đường UNC ghi trong cột `Repo` (follow-up F1 của request trước).
+- Cột `Repo` trỏ đường dẫn không tồn tại nằm trong một repo cha có ledger cùng tên part thì statusline đếm theo ledger đó (chỉ ảnh hưởng số đếm).
+- Chưa chạy thử trên Linux; chưa chạy thử với submodule.

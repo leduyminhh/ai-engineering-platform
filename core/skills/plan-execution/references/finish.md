@@ -86,7 +86,8 @@ Không merge nhánh `feature/<slug>` vào nhánh gốc, không push khi người
 
 1. Trước khi chuyển sang nhánh gốc, cây làm việc phải sạch ở file đã theo dõi (`git status --porcelain --untracked-files=no`
    rỗng). Còn thay đổi → lỗi chặn (`task-loop-review.md`, mục "Breaker và `Ruling:`", đoạn "Báo cáo"): dừng, báo người dùng, không checkout, không stash.
-2. Trước checkout, chạy `git merge-base --is-ancestor <nhánh feature> <nhánh gốc>`. Thoát 0 (nhánh feature đã là tổ tiên của nhánh gốc) → lỗi chặn: dừng, báo hash tip nhánh feature (`git rev-parse <nhánh feature>`) và tên nhánh gốc; không merge, không commit rỗng, không chạy bước 3–5 (không đặt `merged`, không xoá plan, không dọn); người dùng quyết có đặt `merged <hash>` và xoá plan không.
+2. Trước checkout (checkout có thể xoá trạng thái merge), chạy `git rev-parse -q --verify MERGE_HEAD`. In ra hash nghĩa là đã có sẵn một merge dở → lỗi chặn: dừng, báo, không checkout, không `git merge`, không `git merge --abort`.
+   Không có thì chạy `git merge-base --is-ancestor <nhánh feature> <nhánh gốc>`. Thoát 0 (nhánh feature đã là tổ tiên của nhánh gốc) → lỗi chặn: dừng, báo hash tip nhánh feature (`git rev-parse <nhánh feature>`) và tên nhánh gốc; không merge, không commit rỗng, không chạy bước 3–5 (không đặt `merged`, không xoá plan, không dọn); người dùng quyết có đặt `merged <hash>` và xoá plan không.
    Thoát khác 0 (nhánh feature không phải tổ tiên): chạy `git checkout <nhánh gốc>` (nhánh gốc đã nêu ở G3).
    - Checkout thoát khác 0 (vd nhánh gốc đang được worktree khác giữ) → lỗi chặn: dừng, báo tên nhánh gốc và nơi đang giữ nó (`git worktree list`); không `git merge`, không `git merge --abort`, không dọn; người dùng merge ở worktree đó hoặc chọn nhánh gốc khác.
    - Checkout thoát 0: chạy `git merge --no-ff --no-commit <nhánh feature>` (local, không push), rồi xét kết quả:
@@ -114,6 +115,8 @@ part. Repo không có commit nào so với base của nó thì bỏ khỏi suite
    - Pha một, ở từng repo theo thứ tự đó: bước 1–2 của "Merge local theo khoá" tới hết phần chạy suite trên cây đã merge
      (`git merge --no-ff --no-commit`; bỏ suite được theo cùng điều kiện như một repo), chưa commit ở repo nào. Một repo gặp bất kỳ lỗi chặn nào của hai bước đó (cây bẩn, checkout, feature đã là tổ tiên, git từ chối bắt đầu, conflict, suite đỏ) thì `git merge --abort` chỉ ở các repo mà chính lượt này đã bắt đầu merge, không commit gì; merge dở có sẵn từ trước thì giữ nguyên.
    - Pha hai, chỉ khi pha một xanh ở mọi repo: commit merge theo cùng thứ tự. Commit lỗi thì dừng, báo repo nào đã và chưa merge, không revert.
+     Trước khi dừng: nguyên nhân sửa được trong phạm vi quyền (vd chưa gọi `core:git-workflow`, message bị hook từ chối) thì sửa rồi commit lại. Khi dừng thì giữ nguyên merge dở, không tự `--abort`, và với mỗi repo chưa merge đưa hai lệnh để người dùng chọn: `git -C <repo> commit --no-edit` (hoàn tất) hoặc `git -C <repo> merge --abort` (bỏ). Mọi repo commit xong thì làm tiếp bước 5.
+     Chạy lại sau pha hai dở: repo còn `MERGE_HEAD` thì người dùng commit hoặc abort trước. Repo mà nhánh gốc đã có commit merge với parent thứ hai là tip nhánh feature (`git log --merges --format="%h %P" <nhánh gốc>` đối chiếu `git rev-parse <nhánh feature>`) là đã merge: bỏ khỏi pha một và pha hai (không tính là lỗi chặn), ghi hash merge đó ở bước 5.
 5. **Trạng thái.** `design.md` ghi `merged <hash repo chứa design>` ở Trạng thái và một dòng `Merged <đường dẫn>: <hash>` cho mỗi repo khác.
 6. **Push + PR:** mỗi repo push nhánh feature của mình và mở một PR.
 7. **Dọn** nhánh, worktree chỉ sau merge local, theo "Dọn theo khoá", ở từng repo.
