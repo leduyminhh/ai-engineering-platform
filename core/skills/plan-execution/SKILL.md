@@ -22,7 +22,7 @@ Skill chỉ **điều phối**. `kind` của task và chuỗi agent tương ứn
    Chạy `node <thư mục skill plan-execution>/scripts/ledger.mjs <plan.md> "# Ledger — plan: <đường dẫn plan.md>"` để tạo workspace `.aip/` và dòng đầu ledger;
    ledger đã có thì đọc phần cuối và làm tiếp từ task chưa `complete`. Rà các cặp task chung file hoặc nối interface (`references/task-loop.md`, "Rà plan trước khi chạy"),
    chạy `node <thư mục skill plan-execution>/scripts/autonomy.mjs` để lấy `mergeLocal`, `cleanup`, `partRunner`, `planRunner`.
-   Đọc `project-knowledge/quality-bar.md`, rồi hỏi thẻ Kiểm thử và thẻ Cách thực thi (trước `Task 1: start`) theo `references/startup-details.md` khi chạy độc lập; phiên part và subagent part không hỏi. `subagent` chạy vòng task bên dưới, `inline` chạy theo `references/inline.md`, `session` chạy mỗi part tuần tự trong một phiên riêng (khi đó đọc `references/task-loop-parts.md`).
+   Đọc `project-knowledge/quality-bar.md`, rồi hỏi thẻ Kiểm thử và thẻ Cách thực thi (trước `Task 1: start`) theo `references/startup-details.md` khi chạy độc lập; phiên part và subagent part không hỏi. `subagent` chạy vòng task bên dưới, `inline` chạy theo `references/inline.md`, `part` (`Chạy theo part`) đọc `references/task-loop-parts.md`.
 2. **Vòng task**, lần lượt từng task chưa `complete`, theo `references/task-loop.md`. Đọc file đó trước task đầu tiên
    (cả cỡ "thay đổi nhỏ"), rồi khi tới bước tương ứng, đọc `task-loop-review.md`, `task-loop-parts.md` hoặc `task-loop-ledger.md`;
    giao việc bằng đúng mẫu trong `references/prompts/`. Mỗi task: BASE → brief (`scripts/task-brief.mjs`) → agent domain
