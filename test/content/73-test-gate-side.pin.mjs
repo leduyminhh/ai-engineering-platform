@@ -203,6 +203,23 @@ export default async function run({ ok, ctx }) {
     ok(rule10.includes('brief ghi `**Kiểm thử:** không viết test`'), 'AC1.3: review cuối miễn cả TOOLING, DOCS mà brief ghi không viết test');
   }
 
+  // Hồi quy từ tự rà soát, AC1.4: task DOCS không viết test nên không kéo phía không viết test vào W7, W8
+  {
+    const cr = await load('core', 'skills', 'artifact-templates', 'scripts', 'check-request.mjs');
+    const REQ = '# R\n## Tiêu chí chấp nhận\n- [ ] **AC1.1** — Given a When b Then c\n- [ ] **AC1.2** — Given a When b Then c\n';
+    const head = `# P\n**Goal:** x\n**Spec:** design.md\n**Kiểm thử BE:** TDD\n**Kiểm thử FE:** ${no}\n\n`;
+    const task = (n, kind, ac, ...files) => [`### Task ${n}: t`, `**Kind:** ${kind}`, `**Phủ AC:** ${ac}`, '**Files:**', ...files, ''].join('\n');
+    const beTask = task(1, 'BE', 'AC1.2', '- Modify: `a.mjs`', '- Test: `t/be.test.mjs`');
+    const feTask = task(2, 'FE-INT', 'AC1.1', '- Modify: `b.mjs`');
+    const docsTask = task(3, 'DOCS', 'AC1.1', '- Modify: `README.md`');
+    const run = (texts) => cr.checkRequest(texts, { readTest: (p) => (p === 't/be.test.mjs' ? '// AC1.2' : null) })
+      .filter((w) => ['W7', 'W8', 'W9'].includes(w.code));
+    ok(run({ 'requirement.md': REQ, 'plan.md': head + beTask + feTask + docsTask }).length === 0, 'AC1.4: task DOCS không làm AC của phía không viết test bị W7');
+    ok(run({ 'requirement.md': REQ, 'parts/01-be/plan.md': head + beTask, 'parts/02-fe/plan.md': head + feTask + docsTask }).length === 0, 'AC1.4: plan part frontend có thêm task DOCS không bị W8');
+    const docsOnly = run({ 'requirement.md': REQ, 'plan.md': head + beTask + docsTask });
+    ok(docsOnly.some((w) => w.code === 'W7' && w.msg.startsWith('AC1.1')), 'AC1.2: AC chỉ có task DOCS phủ vẫn bị W7');
+  }
+
   // Task 4, AC1.3, AC2.4: vòng task xét "không viết test" theo từng task; task phát sinh phải có lựa chọn của phía mới
   {
     const read = (f) => fs.readFileSync(path.join(REPO_ROOT, 'core', 'skills', 'plan-execution', 'references', f), 'utf8').replace(/\r\n/g, '\n');

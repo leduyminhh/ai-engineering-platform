@@ -455,12 +455,14 @@ export function checkRequest(texts, { readTest, override, readSpec, linkExists, 
       else if (!TASK_KINDS.includes(kind)) warn(pf, i + 1, 'W18', `Kind "${kind}" không hợp lệ, cần một trong: ${TASK_KINDS.join(' | ')}`);
       if (kind === 'FE-UI' && !hasUi) warn(pf, i + 1, 'W24', 'Task FE-UI thiếu dòng **UI dùng:** (component trong project-knowledge/ui-inventory.md sẽ dùng)');
       const skip = noTest(pf, kind);
-      count.tasks++;
+      // DOCS không viết test: không tính là task có test, để phía không viết test không bị W7, W8 vì nó.
+      const neutral = !skip && kind === 'DOCS';
+      if (!neutral) count.tasks++;
       if (skip) {
         count.untested++;
         for (let j = i; j === i || (j < pl.length && !/^#{1,3}\s/.test(pl[j])); j++) count.skipLines.add(j);
       }
-      for (const a of acs) (skip ? untestedAcs : testedAcs).add(a);
+      if (!neutral) for (const a of acs) (skip ? untestedAcs : testedAcs).add(a);
       if (!tdd) return;
       if (tdd.error) warn(pf, tdd.line, 'W21', tdd.error);
       else if (tdd.value === 'có' && !TDD_ALLOWED_KINDS.includes(kind)) {
