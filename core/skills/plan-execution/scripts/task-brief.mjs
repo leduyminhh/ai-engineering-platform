@@ -32,20 +32,32 @@ const TDD_KINDS = ['BE', 'TOOLING', 'FE-INT'];
 const MODE_TDD = 'TDD';
 const MODE_NO_TEST = 'không viết test';
 
-// Gate Kiểm thử của plan: dòng **Kiểm thử:** đầu tiên ngoài khối code và trước `### Task` đầu tiên; giá trị lạ hoặc thiếu lý do coi như vắng (check-request báo W30).
-export function testMode(planText) {
+// Phía của kind; TOOLING, DOCS và kind lạ không thuộc phía nào. check-request.mjs giữ bản sao, đồng bộ bằng vector của test 73.
+const SIDE = { BE: 'BE', DB: 'BE', CT: 'BE', 'FE-UI': 'FE', 'FE-INT': 'FE', E2E: 'FE' };
+
+// Gate Kiểm thử của plan: mỗi khoá (chung, BE, FE) lấy dòng đầu tiên ngoài khối code và trước `### Task` đầu tiên; giá trị lạ hoặc thiếu lý do coi như vắng (check-request báo W30).
+export function headerModes(planText) {
+  const seen = {};
   let fenced = false;
   for (const l of planText.replace(/^﻿/, '').split(/\r?\n/)) {
     if (/^\s*(```|~~~)/.test(l)) { fenced = !fenced; continue; }
     if (fenced) continue;
-    if (/^###\s+Task\s+\d+\b/.test(l)) return undefined;
-    const m = l.match(/^\*\*Kiểm thử:\*\*\s*(.*)$/);
-    if (!m) continue;
-    const v = m[1].trim();
-    if (v === MODE_TDD) return MODE_TDD;
-    return /^không viết test\s*—\s*\S/.test(v) ? MODE_NO_TEST : undefined;
+    if (/^###\s+Task\s+\d+\b/.test(l)) break;
+    const m = l.match(/^\*\*Kiểm thử(?: (BE|FE))?:\*\*\s*(.*)$/);
+    if (!m || Object.hasOwn(seen, m[1] ?? 'all')) continue;
+    const v = m[2].trim();
+    seen[m[1] ?? 'all'] = v === MODE_TDD ? MODE_TDD : /^không viết test\s*—\s*\S/.test(v) ? MODE_NO_TEST : undefined;
   }
-  return undefined;
+  return { all: seen.all, BE: seen.BE, FE: seen.FE };
+}
+
+// Chế độ của một task: dòng phía của kind thắng dòng chung. Việc không thuộc phía nào theo dòng chung, vắng thì có test khi một phía chọn TDD.
+export function testMode(planText, kind) {
+  const h = headerModes(planText);
+  if (SIDE[kind]) return h[SIDE[kind]] ?? h.all;
+  if (h.all) return h.all;
+  const declared = [h.BE, h.FE].filter(Boolean);
+  return declared.includes(MODE_TDD) ? MODE_TDD : declared[0];
 }
 
 // Dòng **Kind:** / **TDD:** đầu tiên ngoài khối code (khớp cách check-request đọc plan).
@@ -118,7 +130,7 @@ export function main(argv, deps) {
   const dir = outDir ?? resolveWorkspace(planFile, deps).dir;
   fs.mkdirSync(dir, { recursive: true });
   const out = path.join(dir, `task-${n}-brief.md`);
-  fs.writeFileSync(out, `${withTddLine(task, testMode(planText))}\n${WORKER_RULES}`);
+  fs.writeFileSync(out, `${withTddLine(task, testMode(planText, taskField(task, 'Kind')))}\n${WORKER_RULES}`);
   console.log(out);
   return 0;
 }

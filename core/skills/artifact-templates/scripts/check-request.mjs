@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Kiểm thư mục docs/requests/<ngày>-<slug>/: nguồn AC, ID AC, header plan.md, độ phủ AC bởi plan.md/tasks.md, AC nào chưa có test nhắc tới, mục "Ảnh hưởng spec" của design.md (W10–W14, W23 khi repo chưa có spec sống nào) và thư mục parts/ (Bảng part W19, AC trong design của part W20), khối `calc:` của AC tính lại bằng evalCalc (W22), dòng **UI dùng:** của task FE-UI (W24), request còn in-progress dù nhánh đã có trong HEAD (W25), ADR còn Proposed khi request đã merged (W26), file làm việc nằm trong thư mục request (W27), request merged thiếu evol.jsonl (W28), header **Kiểm thử:** sai giá trị (W30) và header "không viết test" đi cùng task **TDD:** có (W31); plan "không viết test" bỏ W7–W9.
+// Kiểm thư mục docs/requests/<ngày>-<slug>/: nguồn AC, ID AC, header plan.md, độ phủ AC bởi plan.md/tasks.md, AC nào chưa có test nhắc tới, mục "Ảnh hưởng spec" của design.md (W10–W14, W23 khi repo chưa có spec sống nào) và thư mục parts/ (Bảng part W19, AC trong design của part W20), khối `calc:` của AC tính lại bằng evalCalc (W22), dòng **UI dùng:** của task FE-UI (W24), request còn in-progress dù nhánh đã có trong HEAD (W25), ADR còn Proposed khi request đã merged (W26), file làm việc nằm trong thư mục request (W27), request merged thiếu evol.jsonl (W28), header **Kiểm thử:** (chung, BE, FE) sai giá trị (W30) và task thuộc phía "không viết test" ghi **TDD:** có (W31); task đó bỏ W7–W9.
 // Cách dùng: <thư-mục> [--tests <path>…] [--base <ref>] [--strict]. --base <ref> bật W13 (spec bị ảnh hưởng chưa đổi kể từ ref) và giới hạn W7 vào dòng test thêm từ ref. Chỉ cảnh báo; exit 1 chỉ khi --strict mà có cảnh báo, exit 2 khi sai đối số.
 // Chỉ dùng built-in của Node để chạy được ở project đích mà không cài thêm gì.
 import fs from 'node:fs';
@@ -437,28 +437,45 @@ export function checkRequest(texts, { readTest, override, readSpec, linkExists, 
     }
   }
 
-  // Gate Kiểm thử: dòng **Kiểm thử:** đầu tiên trước `### Task` đầu tiên (cùng vùng với testMode của task-brief.mjs); giá trị sai là W30, plan nhận mode khi hợp lệ.
-  const noTestPlans = new Set();
+  // Gate Kiểm thử: bản sao headerModes/testMode của plan-execution/scripts/task-brief.mjs (skill này chạy độc lập nên không import), đồng bộ bằng bộ vector của test-gate-side.pin.mjs.
+  const SIDE = { BE: 'BE', DB: 'BE', CT: 'BE', 'FE-UI': 'FE', 'FE-INT': 'FE', E2E: 'FE' };
+  const modes = {};
   for (const pf of planFiles) {
+    const h = {};
     for (let j = 0; j < lines[pf].length && !/^###\s+Task\s+\d+/.test(lines[pf][j]); j++) {
-      const g = lines[pf][j].match(/^\*\*Kiểm thử:\*\*\s*(.*)$/);
-      if (!g) continue;
-      const v = g[1].trim();
-      if (/^không viết test\s*—\s*\S/.test(v)) noTestPlans.add(pf);
-      else if (v !== 'TDD') warn(pf, j + 1, 'W30', `**Kiểm thử:** "${v}" không hợp lệ, cần "TDD" hoặc "không viết test — <lý do>" (lý do không rỗng)`);
-      break;
+      const g = lines[pf][j].match(/^\*\*Kiểm thử(?: (BE|FE))?:\*\*\s*(.*)$/);
+      if (!g || Object.hasOwn(h, g[1] ?? 'all')) continue;
+      const v = g[2].trim();
+      const mode = v === 'TDD' ? 'TDD' : /^không viết test\s*—\s*\S/.test(v) ? 'none' : undefined;
+      h[g[1] ?? 'all'] = mode;
+      if (!mode) warn(pf, j + 1, 'W30', `**Kiểm thử${g[1] ? ` ${g[1]}` : ''}:** "${v}" không hợp lệ, cần "TDD" hoặc "không viết test — <lý do>" (lý do không rỗng)`);
     }
+    modes[pf] = h;
   }
+  const noTest = (pf, kind) => {
+    const h = modes[pf];
+    if (SIDE[kind]) return (h[SIDE[kind]] ?? h.all) === 'none';
+    if (h.all) return h.all === 'none';
+    const declared = [h.BE, h.FE].filter(Boolean);
+    return declared.length > 0 && !declared.includes('TDD');
+  };
+  // Theo từng file: task không viết test, AC của chúng và của task viết test, dòng nằm trong task không viết test (W8, W9 bỏ qua).
+  const testPlans = {};
+  const testedAcs = new Set();
+  const untestedAcs = new Set();
 
   // Task = heading "### Task <n>"; **Kind:** tính trong phạm vi tới heading #–### kế tiếp (linesOf đã bỏ khối code).
   for (const pf of planFiles) {
     const pl = lines[pf];
+    const count = testPlans[pf] = { tasks: 0, untested: 0, skipLines: new Set() };
     pl.forEach((l, i) => {
       if (!/^###\s+Task\s+\d+/.test(l)) return;
       let kind;
       let tdd;
       let hasUi = false;
+      const acs = [];
       for (let j = i + 1; j < pl.length && !/^#{1,3}\s/.test(pl[j]); j++) {
+        if (pl[j].startsWith('**Phủ AC:**')) acs.push(...(pl[j].match(AC_ANY_RE) || []));
         const m = pl[j].match(/^\*\*Kind:\*\*\s*(.*)$/);
         if (m && kind === undefined) kind = m[1].trim();
         const t = pl[j].match(/^\*\*TDD:\*\*\s*(.*)$/);
@@ -469,13 +486,22 @@ export function checkRequest(texts, { readTest, override, readSpec, linkExists, 
       if (kind === undefined) warn(pf, i + 1, 'W17', 'Task thiếu dòng **Kind:**');
       else if (!TASK_KINDS.includes(kind)) warn(pf, i + 1, 'W18', `Kind "${kind}" không hợp lệ, cần một trong: ${TASK_KINDS.join(' | ')}`);
       if (kind === 'FE-UI' && !hasUi) warn(pf, i + 1, 'W24', 'Task FE-UI thiếu dòng **UI dùng:** (component trong project-knowledge/ui-inventory.md sẽ dùng)');
+      const skip = noTest(pf, kind);
+      // DOCS không viết test: không tính là task có test, để phía không viết test không bị W7, W8 vì nó.
+      const neutral = !skip && kind === 'DOCS';
+      if (!neutral) count.tasks++;
+      if (skip) {
+        count.untested++;
+        for (let j = i; j === i || (j < pl.length && !/^#{1,3}\s/.test(pl[j])); j++) count.skipLines.add(j);
+      }
+      if (!neutral) for (const a of acs) (skip ? untestedAcs : testedAcs).add(a);
       if (!tdd) return;
       if (tdd.error) warn(pf, tdd.line, 'W21', tdd.error);
       else if (tdd.value === 'có' && !TDD_ALLOWED_KINDS.includes(kind)) {
         warn(pf, tdd.line, 'W21', `TDD "có" chỉ hợp lệ với kind ${TDD_ALLOWED_KINDS.join(' | ')}, task này ${kind === undefined ? 'thiếu **Kind:**' : `là ${kind}`}`);
       }
-      if (!tdd.error && tdd.value === 'có' && noTestPlans.has(pf)) {
-        warn(pf, tdd.line, 'W31', 'Plan ghi "**Kiểm thử:** không viết test" nên TDD "có" của task bị bỏ qua: xoá dòng này hoặc đổi header');
+      if (!tdd.error && tdd.value === 'có' && skip) {
+        warn(pf, tdd.line, 'W31', 'Header Kiểm thử của plan ghi "không viết test" cho phía của task nên TDD "có" bị bỏ qua: xoá dòng này hoặc đổi header');
       }
     });
   }
@@ -490,6 +516,7 @@ export function checkRequest(texts, { readTest, override, readSpec, linkExists, 
   }
 
   // Chỉ chạy khi caller cấp readTest, để lời gọi cũ (chỉ truyền texts) giữ nguyên hành vi W1–W6.
+  const allUntested = (pf) => (testPlans[pf].tasks ? testPlans[pf].untested === testPlans[pf].tasks : noTest(pf));
   if (readTest) {
     const contents = [];
     let run = true;
@@ -497,10 +524,11 @@ export function checkRequest(texts, { readTest, override, readSpec, linkExists, 
       for (const p of override) { const c = readTest(p); if (c !== null) contents.push(c); }
     } else {
       for (const pf of planFiles) {
-        if (noTestPlans.has(pf)) continue;
-        const { hasFiles, entries } = planTestPaths(texts[pf]);
+        if (allUntested(pf)) continue;
+        const tested = lines[pf].map((l, i) => (testPlans[pf].skipLines.has(i) ? '' : l));
+        const { hasFiles, entries } = planTestPaths(tested.join('\n'));
         if (hasFiles && !entries.length) {
-          const at = lines[pf].findIndex((l) => l.startsWith('**Files:**'));
+          const at = tested.findIndex((l) => l.startsWith('**Files:**'));
           warn(pf, at + 1, 'W8', `${pf} không ghi file test nào trong **Files:**`);
         }
         for (const e of entries) {
@@ -515,11 +543,13 @@ export function checkRequest(texts, { readTest, override, readSpec, linkExists, 
       run = contents.length > 0;
     }
     // Mọi plan đều không viết test: AC không có test nào nhắc là đúng ý, W7 chỉ gây nhiễu.
-    if (planFiles.length && planFiles.every((pf) => noTestPlans.has(pf))) run = false;
+    if (planFiles.length && planFiles.every(allUntested)) run = false;
     if (run) {
       const mentioned = new Set(contents.flatMap((c) => [...acIdsIn(c)]));
-      for (const [id, at] of valid) if (!mentioned.has(id)) warn(at.file, at.line, 'W7', `${id} chưa có test nào nhắc tới`);
-      for (const n of noBase ?? []) if (n.planFiles.some((pf) => !noTestPlans.has(pf))) warn('design.md', n.line, 'W7', n.msg);
+      // AC chỉ do task không viết test phủ thì không đòi test; request chỉ dùng dòng chung giữ cách tính cũ.
+      const perSide = planFiles.some((pf) => 'BE' in modes[pf] || 'FE' in modes[pf]);
+      for (const [id, at] of valid) if (!mentioned.has(id) && !(perSide && untestedAcs.has(id) && !testedAcs.has(id))) warn(at.file, at.line, 'W7', `${id} chưa có test nào nhắc tới`);
+      for (const n of noBase ?? []) if (n.planFiles.some((pf) => !allUntested(pf))) warn('design.md', n.line, 'W7', n.msg);
     }
   }
 

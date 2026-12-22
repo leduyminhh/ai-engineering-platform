@@ -45,7 +45,7 @@ Mỗi bước có đủ 8 trường. Bước kết thúc bằng checkpoint ngư�
 
 - **Thực hiện:** session chính, theo skill `engineering-spec-writing`
 - **Đầu vào:** yêu cầu + baseline
-- **Hành động:** đọc `brief.md` (nếu có); làm rõ gom một tin nhắn kèm câu Kiểm thử (clarify.md), thiếu `quality-bar.md` thì thêm thẻ quality-bar cùng tin nhắn gom; đề xuất hướng, cỡ việc, phạm vi (`data` → `data-db-migration`); FE: bảng e2e; hỏi tách task. Chi tiết → `references/clarify.md`, mục Hành động.
+- **Hành động:** đọc `brief.md` (nếu có); làm rõ gom một tin nhắn, thiếu `quality-bar.md` thì thêm thẻ quality-bar cùng tin nhắn gom; đề xuất hướng, cỡ việc, phạm vi (`data` → `data-db-migration`); FE: bảng e2e; hỏi tách task. Chi tiết → `references/clarify.md`, mục Hành động.
 - **Ràng buộc:** hỏi theo `ask-user.md`; không bịa yêu cầu (`[giả định]`); chưa ghi tài liệu.
 - **Đầu ra:** tóm tắt trong chat (duyệt ở G1).
 - **Gate:** câu làm rõ đã trả lời; phạm vi ∈ {backend, frontend, fullstack}; không đổi schema.
@@ -56,7 +56,7 @@ Mỗi bước có đủ 8 trường. Bước kết thúc bằng checkpoint ngư�
 
 - **Thực hiện:** agent `engineering-spec-analyst` ghi tài liệu (thay đổi nhỏ: session chính tự ghi) → agent `backend-implementer` (skill `backend-api-contract`, khi có API) chốt contract → session chính chạy builder check
 - **Đầu vào:** kết quả Bước 2
-- **Hành động:** ghi `requirement.md` (AC đo được), `design.md` (cỡ dự án), ADR, OpenAPI nếu có endpoint; cuối: builder check. Chi tiết → `references/documents.md`, mục Hành động (`references/task-breakdown.md`).
+- **Hành động:** ghi `requirement.md` (AC đo được), `design.md` (cỡ dự án), ADR, OpenAPI nếu có endpoint; cuối: builder check; G1 kèm câu Kiểm thử (clarify.md). Chi tiết → `references/documents.md`, mục Hành động (`references/task-breakdown.md`).
 - **Ràng buộc:** trình tài liệu theo `ask-user.md`; agent chỉ ghi trong `docs/`.
 - **Đầu ra:** `requirement.md` (+ `design.md`, `tasks.md`); contract hoặc "không có API".
 - **Gate:** AC đo được; builder check xong; spike và contract ổn hoặc nêu ở G1; người dùng đã duyệt (G1 = duyệt E2).
