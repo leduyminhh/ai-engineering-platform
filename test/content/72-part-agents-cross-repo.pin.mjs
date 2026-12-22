@@ -59,4 +59,24 @@ export default async function run({ ok, ctx }) {
     'Nhánh đang checkout không phải nhánh mặc định của repo thì hỏi người dùng; cây bẩn thì dừng.',
     '`review-package.mjs` gọi khi đang đứng ở repo khác repo của part thì head là hash hoặc tên nhánh part, không phải `HEAD`',
   ]);
+
+  has('AC2.4', 'prompts/final-review.md', [
+    'mỗi repo có thay đổi tạo một review package riêng, `MERGE_BASE` lấy theo base của repo đó',
+    'head là `feature/<slug>` của repo đó, không phải `HEAD`',
+    'Vẫn một lần sửa và một lần re-review cho cả request.',
+  ]);
+  has('AC2.4', 'finish.md', [
+    '- Nhiều repo',
+    '## Nhiều repo',
+    'Full suite** chạy ở từng repo có thay đổi, theo `project-knowledge/quality-bar.md` của repo đó.',
+    '`Suite: green <hash> — <lệnh> exit 0 (repo <đường dẫn>)`',
+    '**G3** là một câu hỏi, nêu cho từng repo: diff, nhánh feature, nhánh gốc',
+  ]);
+  has('AC2.5', 'finish.md', [
+    'repo của part được phụ thuộc đứng trước; hai repo không phụ thuộc nhau thì repo chứa design đứng trước.',
+    'Một repo lỗi (cây bẩn, checkout, conflict, suite đỏ) thì `git merge --abort` ở mọi repo đã chuẩn bị, không commit gì.',
+    'Pha hai, chỉ khi pha một xanh ở mọi repo: commit merge theo cùng thứ tự. Commit lỗi thì dừng, báo repo nào đã và chưa merge, không revert.',
+    'một dòng `Merged <đường dẫn>: <hash>` cho mỗi repo khác.',
+  ]);
+  has('AC2.4', 'self-review.md', ['mốc so sánh, diff cả nhánh và full suite lấy theo từng repo; lượt quét nhận diff của mọi repo.']);
 }
