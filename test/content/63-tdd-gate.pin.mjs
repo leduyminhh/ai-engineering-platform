@@ -108,7 +108,7 @@ export default async function run({ ok, ctx }) {
     ok(/không viết test[^\n]*tests: <lệnh/.test(loop), 'AC4.2: task-loop.md: không viết test thì dòng ledger complete vẫn có `tests: <lệnh kiểm có sẵn> exit 0`');
 
     const card = slice(qbs, '## Hỏi một thẻ', '## Ghi file và commit');
-    ok(/câu Kiểm thử > Q1 > câu `?Review`?/.test(card), 'AC1.2: quality-bar-setup.md: thứ tự ưu tiên câu Kiểm thử > Q1 > câu Review khi vượt 4 câu');
+    ok(/Q1 > câu `?Review`?/.test(card) && !card.includes('câu Kiểm thử'), 'AC1.2: quality-bar-setup.md: thứ tự ưu tiên Q1 > câu Review khi vượt 4 câu (câu Kiểm thử hỏi ở thẻ G1, G2)');
     ok(!qbs.includes('Q1 luôn có mặt'), 'AC1.2: quality-bar-setup.md không còn "Q1 luôn có mặt" (Q1 bị bỏ sau cùng khi thiếu chỗ)');
     ok(loop.split('\n').some((l) => l.includes('không viết test') && l.includes('cỡ nhỏ') && l.includes('tests:')), 'AC4.2: task-loop.md: plan không viết test, dòng complete cỡ nhỏ cũng có `tests:`');
     const step4 = loop.split('\n').find((l) => l.includes('Nhận `agent_result`') || l.includes('Task TDD `có` (dòng `**TDD:**` trong brief')) ?? '';

@@ -115,4 +115,33 @@ export default async function run({ ok, ctx }) {
     ok(['**Kiểm thử BE:**', '**Kiểm thử FE:**', '**Kiểm thử:**'].every((k) => tpl.split('\n').some((l) => l.startsWith(k))),
       'AC3.2: plan.template.md có ba dòng header Kiểm thử');
   }
+
+  // Task 3, AC2.1, AC2.2, AC2.3: quy tắc hỏi theo phía ở ask-user.md, startup-details.md và SKILL.md
+  {
+    const PE_DIR = path.join(REPO_ROOT, 'core', 'skills', 'plan-execution');
+    const read = (...p) => fs.readFileSync(path.join(PE_DIR, ...p), 'utf8').replace(/\r\n/g, '\n');
+    const ask = read('references', 'ask-user.md');
+    const from = ask.indexOf('\n## Câu Kiểm thử theo phía');
+    const next = ask.indexOf('\n## ', from + 1);
+    const sec = from < 0 ? '' : ask.slice(from, next < 0 ? undefined : next);
+    const row = (start) => sec.split('\n').find((l) => l.startsWith(start)) ?? '';
+    ok(sec.includes('backend') && sec.includes('frontend') && /workflow-feature/.test(sec), 'AC2.1: ask-user.md có mục hỏi riêng backend, frontend, áp cả khi workflow-feature điều phối');
+    ok(/`TDD \(Recommended\)` \/ `Không viết test`/.test(row('| G1 |')) && !row('| G1 |').includes('giữ như plan'), 'AC2.1: G1 hai lựa chọn, không có giữ như plan');
+    ok(row('| G2 |').includes('giá trị đã ghi đứng đầu') && row('| G2 |').includes('giữ như plan (Recommended)'), 'AC2.1: G2 nêu giá trị đã ghi trước, chưa ghi mới có giữ như plan');
+    ok(row('| Trước `Task 1: start` |').includes('Ruling: kiểm thử') && row('| Task phát sinh |') !== '', 'AC2.3: hỏi phía thiếu giá trị trước Task 1 và khi có task phát sinh');
+    ok(sec.includes('không dùng công cụ chốt lượt'), 'AC2.1: thẻ có câu Kiểm thử không dùng công cụ chốt lượt');
+    ok(sec.includes('Ruling: kiểm thử <BE|FE>') && sec.includes('cả hai phía'), 'AC2.3: Ruling theo phía, dòng cũ tính cho cả hai phía');
+    ok(sec.includes('chép sang, không hỏi'), 'AC2.3: giá trị ở design.md chép sang header, không hỏi');
+    ok(sec.includes('trình lại G2') && sec.includes('- Test:') && sec.includes('E2E'), 'AC2.2: G2 đổi giá trị thì sửa test trong plan và trình lại');
+    const rows = ask.split('\n').filter((l) => l.startsWith('| '));
+    ok(['| G1 duyệt design', '| G2 duyệt plan'].every((p) => rows.find((l) => l.startsWith(p))?.includes('Gate Kiểm thử')), 'AC2.1: hàng G1, G2 trỏ tới hàng Gate Kiểm thử');
+    ok(rows.find((l) => l.startsWith('| G2 duyệt plan'))?.includes('**Kiểm thử BE:**'), 'AC3.2: hàng G2 trích dòng header theo phía');
+
+    const startup = read('references', 'startup-details.md');
+    const card = startup.split('\n').find((l) => l.startsWith('Rồi hỏi thẻ Kiểm thử')) ?? '';
+    ok(!card.includes('không trong workflow') && /cả khi workflow điều phối/.test(card) && card.includes('**Kiểm thử BE:**') && card.includes('**Kiểm thử FE:**'),
+      'AC2.3: startup-details.md hỏi phía thiếu giá trị cả trong workflow');
+    ok(card.includes('chép sang, không hỏi'), 'AC2.3: startup-details.md chép giá trị từ design.md');
+    ok(/thẻ Kiểm thử \(phía thiếu giá trị\)/.test(read('SKILL.md')), 'AC2.3: SKILL.md bước 1 hỏi phía thiếu giá trị');
+  }
 }
