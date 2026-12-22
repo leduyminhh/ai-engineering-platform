@@ -4,16 +4,16 @@
     "hash": "a74fd3bf2b76431b1948176d7320858ccdb8edfdf09206bfb8a72176baff78ff"
   },
   "core": {
-    "version": "1.57.0",
-    "hash": "a3d1b4839d14e30b5dd149899fbb1be709c825a742e5caff59c2fdf5438678b4"
+    "version": "1.58.0",
+    "hash": "643fd7a3dc3314715c9e5f0ac2e4bbbcc6d77c544f7a73546652493c81e4ab8b"
   },
   "data": {
     "version": "1.9.1",
     "hash": "7c05a96ea3d3df46c4af625117f0be590dadf034cb590228bc2c6cad5661c068"
   },
   "engineering": {
-    "version": "2.22.0",
-    "hash": "8327188075438699638f863feef43f13c9f4773950094194569d598244919a5c"
+    "version": "2.23.0",
+    "hash": "7f3235150985d6de67b95102a1ae0b0391abc48430aa315185dc688741b5ed6a"
   },
   "frontend": {
     "version": "1.19.7",
