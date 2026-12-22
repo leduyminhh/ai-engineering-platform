@@ -59,6 +59,8 @@ export function testMode(planText, kind) {
   `không viết test`; W7 bỏ qua AC mà mọi task phủ nó đều `không viết test`; W8 chỉ báo khi plan còn task được viết test.
   Sửa ở review cuối: W7 chỉ bỏ qua như vậy khi request có dòng theo phía; request chỉ dùng dòng chung giữ cách tính cũ
   (AC1.2). Kiểm lại bằng `node test/validate.mjs --only test-gate-side`.
+  Sửa ở tự rà soát: task `DOCS` không viết test nên không tính là task được viết test (W7, W8). Vì vậy plan không còn
+  task nào viết test thì không có W7, kể cả với AC chỉ task `DOCS` phủ.
 - Hai script vẫn không import nhau; bảng phía và quy tắc đọc header đồng bộ bằng bộ vector chung của test.
 
 ### C. Hỏi người dùng
