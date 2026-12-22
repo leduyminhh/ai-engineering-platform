@@ -250,7 +250,56 @@ export const PART_RE = /^\d{2}-[a-z0-9][a-z0-9-]*$/;
 export const PART_STATUSES = ['chưa làm', 'đang làm', 'bỏ'];
 const PART_PLAN_RE = /^parts\/[^/]+\/plan\.md$/;
 
-const normRepo = (v) => (v === '—' || v === '-' ? '.' : v.replace(/\\/g, '/').replace(/^(\.\/)+/, '').replace(/\/+$/, '') || '.');
+const normRepo = (v) => (v === '—' || v === '-' ? '.' : v.replace(/\\/g, '/').replace(/^(\.\/)+/, '').replace(/(?<=.)\/+$/, '') || '.');
+
+// Ổ đĩa (cả dạng "C:x"), gốc "/" hay UNC: chặn trước khi chạm đĩa hay gọi git, vì git mở đường dẫn UNC là truy cập mạng.
+const ABSOLUTE_REPO_RE = /^(?:[\\/]|[A-Za-z]:)/;
+const runGit = (args, cwd) => execFileSync('git', ['-C', cwd, ...args], { encoding: 'utf8', timeout: 3000, stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+
+// Gốc nơi .aip/ của repo chứa `dir` nằm (cùng luật với workspace.mjs). Submodule có common-dir trong repo cha nên giữ toplevel của nó.
+function ledgerHome(dir, git) {
+  const common = git(['rev-parse', '--path-format=absolute', '--git-common-dir'], dir);
+  return path.basename(common) === '.git' ? path.dirname(common) : git(['rev-parse', '--show-toplevel'], dir);
+}
+
+// Checkout chính để tính đường dẫn Repo. Repo bare + worktree: thư mục chứa .git không phải checkout, nên giữ toplevel đang đứng.
+function mainCheckout(dir, git) {
+  if (git(['config', '--type=bool', '--default=false', '--get', 'core.bare'], dir) === 'true') return git(['rev-parse', '--show-toplevel'], dir);
+  return ledgerHome(dir, git);
+}
+
+// Chặn ô Repo không tương đối; gọi được khi chỉ cần kiểm ô mà chưa chạm repo.
+export function assertRelativeRepo(repo) {
+  if (ABSOLUTE_REPO_RE.test(repo)) throw new Error(`repo ${repo}: cột Repo phải là đường dẫn tương đối (vd ../web), không nhận đường dẫn tuyệt đối hay UNC`);
+}
+
+// Thư mục repo của part theo ô Repo, tính từ repo chứa design.md. Đường dẫn ra ngoài repo tính từ checkout chính vì trong worktree "../web"
+// không còn cạnh repo; đường dẫn vào trong tính từ toplevel đang đứng để giữ submodule của worktree. Ném lỗi khi ô không phải đường dẫn tương đối.
+export function partRepoDir(reqDir, repo, { git = runGit } = {}) {
+  assertRelativeRepo(repo);
+  let top;
+  // design.md ngoài repo git (thư mục gom nhiều repo): tính từ thư mục chứa docs/requests/<request>/.
+  try { top = path.resolve(git(['rev-parse', '--show-toplevel'], reqDir)); } catch { return path.resolve(reqDir, '../../..', repo); }
+  const inside = path.resolve(top, repo);
+  const rel = path.relative(top, inside);
+  if (rel !== '..' && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel)) return inside;
+  return path.resolve(mainCheckout(reqDir, git), repo);
+}
+
+// Base của từng repo part: dòng "Repo <đường dẫn>: base <nhánh> <hash>" của ledger root/ (orchestrator.md, mục "Đa repo"); dòng sau cùng thắng.
+function repoBases(reqDir) {
+  const bases = new Map();
+  // design.md ngoài repo git: ledger root nằm ở thư mục chứa docs/, nơi ledger.mjs được gọi.
+  let home;
+  try { home = ledgerHome(reqDir, runGit); } catch { home = path.resolve(reqDir, '../../..'); }
+  let text;
+  try { text = fs.readFileSync(path.join(home, '.aip', 'runs', path.basename(path.resolve(reqDir)), 'root', 'progress.md'), 'utf8'); } catch { return bases; }
+  for (const l of text.split(/\r\n|\r|\n/)) {
+    const m = l.match(/^Repo (.+?): base \S+ ([0-9a-f]{7,40})\s*$/);
+    if (m) bases.set(normRepo(m[1].replace(/^`+|`+$/g, '')), m[2]);
+  }
+  return bases;
+}
 
 // Bảng part: chỉ bảng đầu tiên dưới heading H2 "Bảng part" (khớp đúng; heading lặp bị bỏ); dòng "|" đầu là tiêu đề cột, dòng phân cách bị bỏ. Ô thiếu thành '' để W19 báo thay vì bỏ im lặng.
 export function parsePartTable(designText) {
@@ -312,7 +361,7 @@ export function parseSpec(text, folder) {
   return { reqs, problems, links };
 }
 
-export function checkRequest(texts, { readTest, override, readSpec, linkExists, changedSpecs, legacy, partDirs, hasSpecs, mergedInto, readDecision, strays, requestName, hasEvol } = {}) {
+export function checkRequest(texts, { readTest, override, readSpec, linkExists, changedSpecs, legacy, partDirs, hasSpecs, mergedInto, readDecision, strays, requestName, hasEvol, noBase } = {}) {
   const warnings = [];
   const warn = (file, line, code, msg) => warnings.push({ file, line, code, msg });
   const lines = {};
@@ -356,7 +405,7 @@ export function checkRequest(texts, { readTest, override, readSpec, linkExists, 
     }
   }
 
-  // Gate Kiểm thử: bản sao headerModes/testMode của plan-execution/scripts/task-brief.mjs (skill này chạy độc lập nên không import), đồng bộ bằng bộ vector của test 73.
+  // Gate Kiểm thử: bản sao headerModes/testMode của plan-execution/scripts/task-brief.mjs (skill này chạy độc lập nên không import), đồng bộ bằng bộ vector của test-gate-side.pin.mjs.
   const SIDE = { BE: 'BE', DB: 'BE', CT: 'BE', 'FE-UI': 'FE', 'FE-INT': 'FE', E2E: 'FE' };
   const modes = {};
   for (const pf of planFiles) {
@@ -451,7 +500,8 @@ export function checkRequest(texts, { readTest, override, readSpec, linkExists, 
         for (const e of entries) {
           const c = readTest(e.path, pf);
           if (c === null) warn(pf, e.line, 'W9', `File test ${e.path} chưa tồn tại`);
-          else contents.push(c);
+          // false: file của part bỏ có repo không còn, không đọc và cũng không báo W9.
+          else if (c !== false) contents.push(c);
         }
       }
       // W8/W9 đã báo thiếu file test; lúc lập plan test chưa có nên W7 cho mọi AC chỉ gây nhiễu (và không được xoá **Files:** để im).
@@ -464,6 +514,7 @@ export function checkRequest(texts, { readTest, override, readSpec, linkExists, 
       // AC chỉ do task không viết test phủ thì không đòi test; request chỉ dùng dòng chung giữ cách tính cũ.
       const perSide = planFiles.some((pf) => 'BE' in modes[pf] || 'FE' in modes[pf]);
       for (const [id, at] of valid) if (!mentioned.has(id) && !(perSide && untestedAcs.has(id) && !testedAcs.has(id))) warn(at.file, at.line, 'W7', `${id} chưa có test nào nhắc tới`);
+      for (const n of noBase ?? []) if (n.planFiles.some((pf) => !allUntested(pf))) warn('design.md', n.line, 'W7', n.msg);
     }
   }
 
@@ -676,6 +727,8 @@ function readTestSince(root, ref, readTest) {
   };
 }
 
+const hasCommit = (cwd, ref) => { try { runGit(['rev-parse', '--verify', '--quiet', `${ref}^{commit}`], cwd); return true; } catch { return false; } };
+
 export function main(argv) {
   const usage = () => { console.error('Cách dùng: node check-request.mjs <thư-mục-request> [--tests <path>…] [--base <ref>] [--strict]'); return 2; };
   let dir;
@@ -756,16 +809,36 @@ export function main(argv) {
   const readRoot = readerAt(root);
   // Part ở repo khác (cột Repo): đường dẫn test tính từ toplevel repo đó, cùng cách với dispatch.mjs; part không còn plan thì bỏ qua.
   const foreign = new Map();
+  const bases = base === undefined ? new Map() : repoBases(dir);
+  // Theo repo, không theo part: một repo thiếu base chỉ cảnh báo một lần.
+  const noBase = new Map();
   for (const r of parsePartTable(texts['design.md'] ?? '')?.rows ?? []) {
     const planFile = `parts/${r.part}/plan.md`;
-    if (!r.repo || r.repo === '.' || typeof texts[planFile] !== 'string') continue;
-    const at = path.resolve(root, r.repo);
+    if (!r.repo || r.repo === '.') continue;
+    // Ô Repo sai bị chặn cả khi part chưa có plan.
+    if (r.status !== 'bỏ') {
+      try { assertRelativeRepo(r.repo); } catch (e) { console.error(`part ${r.part}: ${e.message}`); return 2; }
+    }
+    if (typeof texts[planFile] !== 'string') continue;
+    let at;
     try {
-      foreign.set(planFile, readerAt(execFileSync('git', ['-C', at, 'rev-parse', '--show-toplevel'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim()));
-    } catch {
-      console.error(`repo ${r.repo} (${at}) của part ${r.part} không phải repo git`);
+      at = partRepoDir(dir, r.repo);
+      at = runGit(['rev-parse', '--show-toplevel'], at);
+    } catch (e) {
+      // Part bỏ không chạy nữa: repo không dùng được thì không đọc file test của nó.
+      if (r.status === 'bỏ') { foreign.set(planFile, () => false); continue; }
+      console.error(at === undefined ? `part ${r.part}: ${e.message}` : `repo ${r.repo} (${at}) của part ${r.part} không phải repo git`);
       return 2;
     }
+    if (base === undefined) { foreign.set(planFile, readTestFrom(at)); continue; }
+    const ref = [bases.get(r.repo), base].find((x) => x && hasCommit(at, x));
+    if (ref === undefined && r.status !== 'bỏ' && !tests) {
+      if (!noBase.has(r.repo)) {
+        noBase.set(r.repo, { planFiles: [], line: r.line, msg: `repo ${r.repo} không có base để so (ref ${base} không có ở repo đó, ledger root/ không có dòng "Repo ${r.repo}: base <nhánh> <hash>" dùng được): đã đọc cả file test, ID AC cũ có thể làm W7 bỏ sót` });
+      }
+      noBase.get(r.repo).planFiles.push(planFile);
+    }
+    foreign.set(planFile, ref === undefined ? readTestFrom(at) : readTestSince(at, ref, readTestFrom(at)));
   }
   const readTest = (rel, planFile) => (foreign.get(planFile) ?? readRoot)(rel);
   // Chỉ README.md hay thư mục rỗng chưa phải spec: bootstrap cần ít nhất một <năng-lực>/spec.md.
@@ -781,7 +854,7 @@ export function main(argv) {
     try { return fs.readFileSync(p, 'utf8'); } catch { return null; }
   };
   const mergedInto = inProgressMergedInto({ designPath: path.join(dir, 'design.md') });
-  const warnings = checkRequest(texts, { legacy, partDirs, readTest, override, readSpec, linkExists, hasSpecs, requestName: path.basename(path.resolve(dir)), hasEvol, mergedInto, readDecision, strays, changedSpecs: base === undefined ? null : changedSpecsSince(dir, base, specsDir) });
+  const warnings = checkRequest(texts, { legacy, partDirs, readTest, override, readSpec, linkExists, hasSpecs, requestName: path.basename(path.resolve(dir)), hasEvol, mergedInto, readDecision, strays, changedSpecs: base === undefined ? null : changedSpecsSince(dir, base, specsDir), noBase: [...noBase.values()] });
   for (const w of warnings) console.log(`WARN ${w.file}:${w.line} [${w.code}] ${w.msg}`);
   console.log(`${warnings.length} cảnh báo`);
   return strict && warnings.length ? 1 : 0;

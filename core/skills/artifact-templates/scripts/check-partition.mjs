@@ -86,7 +86,7 @@ const normRepo = (v) => {
   let s = (v ?? '').trim().replace(/\\/g, '/');
   while (s.startsWith('./')) s = s.slice(2);
   s = s.replace(/\/+$/, '');
-  return s === '' || s === '—' ? '.' : s;
+  return s === '' || s === '—' || s === '-' ? '.' : s;
 };
 
 // Bảng part đọc theo tên cột để cột Repo/Chạy đặt ở vị trí nào cũng được; cột không có tên khớp rơi về vị trí của bảng bốn cột cũ.
