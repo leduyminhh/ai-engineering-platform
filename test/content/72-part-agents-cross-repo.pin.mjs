@@ -74,9 +74,19 @@ export default async function run({ ok, ctx }) {
   ]);
   has('AC2.5', 'finish.md', [
     'repo của part được phụ thuộc đứng trước; hai repo không phụ thuộc nhau thì repo chứa design đứng trước.',
-    'Một repo lỗi (cây bẩn, checkout, conflict, suite đỏ) thì `git merge --abort` ở mọi repo đã chuẩn bị, không commit gì.',
+    'chưa commit ở repo nào.',
+    'Một repo gặp bất kỳ lỗi chặn nào của hai bước đó (cây bẩn, checkout, feature đã là tổ tiên, git từ chối bắt đầu, conflict, suite đỏ) thì `git merge --abort` ở mọi repo đang có `MERGE_HEAD`, không commit gì.',
     'Pha hai, chỉ khi pha một xanh ở mọi repo: commit merge theo cùng thứ tự. Commit lỗi thì dừng, báo repo nào đã và chưa merge, không revert.',
     'một dòng `Merged <đường dẫn>: <hash>` cho mỗi repo khác.',
   ]);
+  has('AC2.4', 'finish.md', [
+    'Repo không có commit nào so với base của nó thì bỏ khỏi suite, G3 và merge, và nêu tên trong báo cáo.',
+    'G3 liệt kê mọi commit sẽ tạo (`docs(evolution)`, một commit merge cho mỗi repo, một commit docs); duyệt rõ là đồng ý đúng danh sách đó',
+  ]);
+  has('AC2.4', 'prompts/final-review.md', [
+    'repo khác repo chứa design bắt buộc dùng plan của part ở repo đó',
+    'Package không chạm phía backend hay frontend thì giao cho một reviewer đã gọi, chưa gọi reviewer nào thì `general-purpose`.',
+  ]);
+  has('AC2.4', 'self-review.md', ['Dòng `Suite: green` giữ hậu tố `(repo <đường dẫn>)` và so theo từng repo.']);
   has('AC2.4', 'self-review.md', ['mốc so sánh, diff cả nhánh và full suite lấy theo từng repo; lượt quét nhận diff của mọi repo.']);
 }
