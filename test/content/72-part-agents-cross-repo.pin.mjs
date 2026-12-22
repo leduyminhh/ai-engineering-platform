@@ -43,4 +43,17 @@ export default async function run({ ok, ctx }) {
     ['task-size.md', 'trừ part frontend (root lái, review từng task)'],
     ['inline.md', 'Part frontend của chế độ điều phối không theo mục này: root lái từng task'],
   ]) has('AC1.1', name, [phrase]);
+
+  const planStructure = fs.readFileSync(path.join(REPO_ROOT, 'plugins', 'engineering', 'skills', 'engineering-plan-writing', 'references', 'plan-structure.md'), 'utf8').replace(/\s+/g, ' ');
+  ok(planStructure.includes('Việc ở repo chứa design nằm trong `plan.md` gốc, không thành part; việc đó phải chờ repo khác thì là part `Repo` `.` có Phụ thuộc. Chỉ có một part thì chạy bằng "Chạy theo part", vì chế độ điều phối cần ít nhất hai part.'),
+    'AC2.1 plan-structure.md: thiếu chỗ đặt việc của repo chứa design và cách chạy một part');
+  has('AC2.1', 'task-loop-parts.md', [
+    'Part có `Repo` khác `.` thì worktree, nhánh, ledger và merge theo mục "Đa repo" của [orchestrator.md](orchestrator.md) ở mọi cách chạy; chọn Inline thì chạy lần lượt trong phiên.',
+  ]);
+  has('AC2.1', 'orchestrator.md', [
+    'Trước part đầu tiên của một repo khác repo chứa `design.md`, root kiểm file đã theo dõi của repo đó sạch (`git -C <repo> status --porcelain --untracked-files=no` rỗng)',
+    'tạo `feature/<slug>` từ nhánh đang checkout và ghi vào ledger `root/` dòng `Repo <đường dẫn>: base <nhánh> <hash>`',
+    'Nhánh đang checkout không phải nhánh mặc định của repo thì hỏi người dùng; cây bẩn thì dừng.',
+    '`review-package.mjs` gọi khi đang đứng ở repo khác repo của part thì head là hash hoặc tên nhánh part, không phải `HEAD`',
+  ]);
 }
