@@ -81,6 +81,21 @@ export default async function run({ ok, ctx }) {
     const sibling = dispatch(mono, 'brief', reqOf(path.join(mono, 'app')), '01-a', '--session');
     ok(sibling.status === 2 && /không phải repo git/.test(sibling.stderr), `AC1.3: Repo là repo bare cạnh bên vẫn bị từ chối (${sibling.stdout}${sibling.stderr})`);
 
+    // Repo nhúng dạng HEAD + commondir cũng là thư mục git, không được quy về repo cha.
+    write(path.join(app, 'vendor/linked/HEAD'), 'ref: refs/heads/master\n');
+    write(path.join(app, 'vendor/linked/commondir'), '../common\n');
+    setup(app, 'vendor/linked');
+    const linkedDir = dispatch(app, 'brief', reqOf(app), '01-a', '--session');
+    ok(linkedDir.status === 2 && /không phải repo git/.test(linkedDir.stderr), `AC1.1: thư mục git dạng commondir bị từ chối (${linkedDir.stdout}${linkedDir.stderr})`);
+
+    // Thư mục thường ngoài mọi repo: aip status giữ trạng thái đọc từ ledger như trước.
+    const solo = init(path.join(tmp, 'solo'));
+    fs.mkdirSync(path.join(tmp, 'plain'), { recursive: true });
+    setup(solo, '../plain');
+    write(path.join(solo, '.aip', 'runs', REQ, '01-a', 'progress.md'), 'Task 1: start (base abc1234)\nPart: complete\n');
+    const st = node([aip, 'status', REQ], solo);
+    ok(st.status === 0 && !/không rõ|không phải repo git/.test(st.stdout), `AC1.3: Repo là thư mục thường không đổi trạng thái part thành không rõ (${st.stdout}${st.stderr})`);
+
     // AC1.2: autonomy.mjs hỏi git ngay trong .claude/.
     const gated = init(path.join(tmp, 'gated'));
     embed(gated, '.claude');
@@ -142,6 +157,8 @@ export default async function run({ ok, ctx }) {
     write(path.join(clean, 'docs/specs/cap/spec.md'), spec('//localhost/aip-no-share/x.md'));
     const linked = probed();
     ok(!linked.stderr.includes('TOUCH ') && /\[W14\][^\n]*ngoài repo/.test(linked.stdout), `AC2.3: link UNC trong spec không bị chạm, có W14 (${linked.stdout}${linked.stderr})`);
+    write(path.join(clean, 'docs/specs/cap/spec.md'), spec('C:/aip-no-share/x.md'));
+    ok(/\[W14\][^\n]*ngoài repo/.test(probed().stdout), 'AC2.3: link ổ đĩa trong spec có W14');
     write(path.join(clean, 'docs/specs/cap/spec.md'), spec('../../../test/a.test.mjs'));
     ok(!/ngoài repo|không tồn tại/.test(probed().stdout), 'AC2.3: link tương đối trong repo vẫn hợp lệ');
   } finally {

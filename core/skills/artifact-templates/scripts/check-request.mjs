@@ -277,9 +277,11 @@ function repoHome(target, repo) {
   try { if (!fs.statSync(target).isDirectory()) return target; } catch { return target; }
   for (let d = target; ; d = path.dirname(d)) {
     if (fs.existsSync(path.join(d, '.git'))) return d;
-    // Thư mục trông như repo bare (thật hay nhúng) bị từ chối, không quy ngầm về repo cha.
-    const bare = ['HEAD', 'objects', 'refs'].every((n) => fs.existsSync(path.join(d, n)));
-    if (bare || path.dirname(d) === d) throw new Error(`repo ${repo} (${target}) không phải repo git`);
+    // Thư mục git bare (thật hay nhúng, kể cả dạng commondir) bị từ chối, không quy ngầm về repo cha.
+    const has = (n) => fs.existsSync(path.join(d, n));
+    if (has('HEAD') && (has('commondir') || (has('objects') && has('refs')))) throw new Error(`repo ${repo} (${target}) không phải repo git`);
+    // Không repo nào ở trên: giữ nguyên để git tự báo, aip status không coi là ô Repo sai.
+    if (path.dirname(d) === d) return target;
   }
 }
 
@@ -372,7 +374,7 @@ export function parseSpec(text, folder) {
   lines.forEach((l, i) => {
     const line = i + 1;
     for (const m of l.matchAll(/\]\(([^)\s]+)\)/g)) {
-      if (!/^#|^[a-z][a-z0-9+.-]*:/i.test(m[1])) links.push({ line, href: m[1] });
+      if (!/^#|^[a-z][a-z0-9+.-]+:/i.test(m[1])) links.push({ line, href: m[1] });
     }
     const h = l.match(/^(#{1,6})\s+(.*)$/);
     if (h) { inReq = h[1].length === 2 && h[2].trim().toLowerCase() === 'yêu cầu'; return; }

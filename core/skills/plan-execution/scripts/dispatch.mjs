@@ -44,9 +44,11 @@ function repoHome(target, repo) {
   try { if (!fs.statSync(target).isDirectory()) return target; } catch { return target; }
   for (let d = target; ; d = path.dirname(d)) {
     if (fs.existsSync(path.join(d, '.git'))) return d;
-    // Thư mục trông như repo bare (thật hay nhúng) bị từ chối, không quy ngầm về repo cha.
-    const bare = ['HEAD', 'objects', 'refs'].every((n) => fs.existsSync(path.join(d, n)));
-    if (bare || path.dirname(d) === d) throw new UsageError(`repo ${repo} (${target}) không phải repo git`);
+    // Thư mục git bare (thật hay nhúng, kể cả dạng commondir) bị từ chối, không quy ngầm về repo cha.
+    const has = (n) => fs.existsSync(path.join(d, n));
+    if (has('HEAD') && (has('commondir') || (has('objects') && has('refs')))) throw new UsageError(`repo ${repo} (${target}) không phải repo git`);
+    // Không repo nào ở trên: giữ nguyên để git tự báo, aip status không coi là ô Repo sai.
+    if (path.dirname(d) === d) return target;
   }
 }
 
