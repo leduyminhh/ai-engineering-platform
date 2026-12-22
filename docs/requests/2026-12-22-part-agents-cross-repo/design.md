@@ -178,3 +178,6 @@ lần re-review cho cả request.
 - hướng dẫn chưa nói ledger của plan gốc chạy ở repo chứa design — task 7 — sửa ngay (đã sửa 73a19d47)
 - `ask-user.md` hàng G3 chỉ nói diff một repo và ba commit — task 7 — sửa ngay (đã sửa 73a19d47)
 - thứ tự repo không xác định khi phụ thuộc vòng — task 7 — bỏ: chỉ đổi thứ tự commit ở pha hai, suite đã xanh ở pha một
+- repo phụ vẫn hiện request đã xong trong `aip status` vì `Plan: complete` chỉ ghi ở repo chứa design — task 2 — gộp follow-up F3 (trạng thái part ở repo khác)
+- pha hai commit lỗi thì repo chưa commit còn giữ merge dở, `finish.md` chưa nói xử lý — task 7 — gộp follow-up F4 (merge nhiều repo)
+- `MERGE_HEAD` có sẵn trên cây sạch không được kiểm trước `git merge` (chữ có từ trước nhánh) — task 7 — gộp follow-up F4 (merge nhiều repo)
