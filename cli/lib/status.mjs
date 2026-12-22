@@ -127,10 +127,15 @@ export function buildStatus({ docsRoot, runsRoot, request, now = Date.now(), sta
   // feature/<slug> chỉ là quy ước; session gốc có thể đặt tên khác, nên nhánh đang checkout (không phải nhánh part hay protected) đáng tin hơn.
   const rootBranch = headBranch && headBranch !== 'HEAD' && !PROTECTED.has(headBranch) && !/^worktree-/.test(headBranch) ? headBranch : `feature/${slug}`;
   const rows = table?.rows.length ? table.rows : [{ part: 'root', deps: [], group: null, status: '' }];
-  const searched = [...new Set([runsRoot, ...ledgerRoots])];
+  // Cột Repo của Bảng part, tính từ repo chính chứa design như dispatch.mjs; root = null là không tìm thấy repo git.
+  const repos = new Map(rows.filter((r) => r.repo && r.repo !== '.').map((r) => {
+    const dir = path.resolve(runsRoot, r.repo);
+    return [r.part, { repo: r.repo, root: fs.existsSync(dir) && tryGit(git, ['rev-parse', '--show-toplevel'], dir) ? mainRoot(dir, git) : null }];
+  }));
+  const searched = [...new Set([runsRoot, ...ledgerRoots, ...[...repos.values()].map((r) => r.root).filter(Boolean)])];
   const ledger = (id) => {
-    // Ledger của root chỉ nằm ở runsRoot; ledger part nằm ở repo của part nên lấy root đầu tiên có file.
-    const at = id === 'root' ? runsRoot : (searched.find((r) => fs.existsSync(path.join(runsDir(r, request), id, 'progress.md'))) ?? runsRoot);
+    // Ledger của root chỉ nằm ở runsRoot; ledger part nằm ở repo của part nên lấy root đầu tiên có file, ưu tiên repo khai ở Bảng part.
+    const at = id === 'root' ? runsRoot : ([repos.get(id)?.root, ...searched].find((r) => r && fs.existsSync(path.join(runsDir(r, request), id, 'progress.md'))) ?? runsRoot);
     const dir = path.join(runsDir(at, request), id);
     const file = path.join(dir, 'progress.md');
     return { lines: linesOf(readText(file)), events: readEvents(dir), mtime: mtimeOf(file), found: fs.existsSync(file) };
@@ -159,7 +164,9 @@ export function buildStatus({ docsRoot, runsRoot, request, now = Date.now(), sta
     const last = Math.max(lg.mtime, ...lg.events.map((e) => Date.parse(e.ts) || 0), ...commits.map((c) => Date.parse(c.ts)));
     const reason = blockedReason(lg.lines);
     // Có --ledger-root nghĩa là ledger có thể ở repo khác: không thấy ở đâu thì chưa biết part đã làm hay chưa, không được coi là "chưa làm".
-    const unknown = ledgerRoots.length > 0 && id !== 'root' && !lg.found && commits.length === 0;
+    // Repo đã khai và tìm thấy thì biết chắc ledger nằm đâu, chưa có là chưa làm.
+    const own = repos.get(id);
+    const unknown = id !== 'root' && !lg.found && commits.length === 0 && (own ? !own.root : ledgerRoots.length > 0);
     const started = commits.length > 0 || lg.lines.some((l) => TASK_EVENT_RE.test(l));
     let state;
     if (reason !== null) state = 'blocked';
@@ -171,7 +178,7 @@ export function buildStatus({ docsRoot, runsRoot, request, now = Date.now(), sta
     else state = 'todo';
     return {
       id, deps: r.deps, group: r.group, state, branch,
-      reason: state === 'unknown' ? `không thấy ledger ở: ${searched.join(', ')}` : reason,
+      reason: state !== 'unknown' ? reason : own ? `không tìm thấy repo git ở ${own.repo}` : `không thấy ledger ở: ${searched.join(', ')}`,
       tasksDone: done.size, tasksTotal: Math.max(tasks.length, done.size),
       lastActivity: last > 0 ? new Date(last).toISOString() : null,
       _tasks: tasks, _lg: lg, _commits: commits,
