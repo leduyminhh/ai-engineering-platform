@@ -84,7 +84,7 @@ Một lượt đọc `plan.md` trước Task 1, ghi kết quả vào ledger bằ
    - task `TOOLING` TDD `có` do session chính làm: dòng có dạng
      `Task <n>: complete (commits <a>..<b>, review clean|<k> ruled, red: <lệnh> exit <n khác 0>, tests: <lệnh> exit 0)`.
      `ledger.mjs` từ chối (exit 2, không ghi) dòng của task này thiếu `red: <lệnh>` hoặc `tests: <lệnh> exit 0`, hay kèm exit khác 0 ngoài `red:`. Ở chế độ inline, dòng theo `inline.md` (bước 6).
-   - plan có header `**Kiểm thử:** không viết test` (cỡ thay đổi nhỏ không có plan: dòng `Kiểm thử:` của prompt giao việc là `không viết test`): chuỗi `FE-UI` bỏ `frontend-test-writer` (xem `kinds.md`), không task nào cần `red:`, và dòng `Task <n>: complete` ghi thêm `tests: <lệnh kiểm có sẵn> exit 0` (build, lint hoặc suite hiện có; `ledger.mjs` chỉ bắt buộc ở task inline); dòng cỡ nhỏ cũng thêm `, tests: <lệnh> exit 0` trước dấu `)`.
+   - task thuộc phía `không viết test` (brief có dòng `**Kiểm thử:** không viết test`; cỡ thay đổi nhỏ không có plan: dòng `Kiểm thử:` của prompt giao việc là `không viết test`): chuỗi `FE-UI` bỏ `frontend-test-writer` (xem `kinds.md`), không task nào cần `red:`, và dòng `Task <n>: complete` ghi thêm `tests: <lệnh kiểm có sẵn> exit 0` (build, lint hoặc suite hiện có; `ledger.mjs` chỉ bắt buộc ở task inline); dòng cỡ nhỏ cũng thêm `, tests: <lệnh> exit 0` trước dấu `)`.
 
 ## Việc phát sinh ngoài plan
 
@@ -92,6 +92,7 @@ Một lượt đọc `plan.md` trước Task 1, ghi kết quả vào ledger bằ
 `**Files:**` cho file cùng phía trong cùng repo (mục "Nhận review" của `task-loop-review.md`): thêm `### Task <n>` có
 `**Kind:**` và `**Files:**` (đủ trường như mẫu task của plan) vào `plan.md`, rồi chạy vòng task theo cách chạy hiện hành.
 Không sửa ngoài vòng task và không giao `general-purpose` cho việc đó; người làm vẫn theo [kinds.md](kinds.md).
+Task mới thuộc phía (backend hay frontend) chưa có giá trị Kiểm thử thì hỏi trước khi giao, theo mục "Câu Kiểm thử theo phía" của `ask-user.md`.
 
 Xét theo thứ tự, dừng ở dòng đầu khớp:
 
@@ -115,7 +116,7 @@ theo dòng `Kiểm thử:` và Kind, và truyền đường dẫn file `requirem
 Cỡ suy ra từ `**Kind:**`, TDD hiệu lực (dòng `**TDD:**` của brief, đã tính header `**Kiểm thử:**`) và `**Files:**` của task, không cần trường mới trong plan. Lý do: task Nhỏ (giao diện thuần, tooling hoặc tài liệu, ít file, không TDD, không đường dẫn nhạy cảm) ít rủi ro hơn chi phí một lượt review riêng, nên dồn về review cuối toàn nhánh; cách đọc từng điều kiện nằm ở [task-size.md](task-size.md).
 
 - **Nhỏ** khi đủ cả bốn: (1) `Kind` là `FE-UI`, `TOOLING` hoặc `DOCS`; (2) TDD hiệu lực `không` (dòng `**TDD:** không` của brief); (3) không quá 5 file production; (4) `**Files:**` không có đường dẫn migration, auth/phân quyền, secret/credential, CI hoặc hook, và task không đổi contract API hay schema.
-- **Nhỏ theo diff** là nấc xếp cỡ trước khi làm, đọc từ plan: `Kind` là `BE` hoặc `FE-INT`, TDD hiệu lực `không` (kể cả header `**Kiểm thử:** không viết test`), không quá 3 file production (không đếm dòng `Test:`), `**Files:**` không có đường dẫn nhạy cảm ở điều kiện (4) và task không đổi contract API hay schema; tổng dòng thêm cộng xoá không quá 80 dòng chỉ kiểm sau commit (đối chiếu sau commit bên dưới); ngưỡng 80 là [Unverified], lấy từ một run thật ở project khác.
+- **Nhỏ theo diff** là nấc xếp cỡ trước khi làm, đọc từ plan: `Kind` là `BE` hoặc `FE-INT`, TDD hiệu lực `không` (kể cả phía của task chọn `không viết test`), không quá 3 file production (không đếm dòng `Test:`), `**Files:**` không có đường dẫn nhạy cảm ở điều kiện (4) và task không đổi contract API hay schema; tổng dòng thêm cộng xoá không quá 80 dòng chỉ kiểm sau commit (đối chiếu sau commit bên dưới); ngưỡng 80 là [Unverified], lấy từ một run thật ở project khác.
 - **Lớn** là mọi task còn lại: `BE`/`FE-INT` ngoài Nhỏ theo diff, `DB`, `CT`, `E2E`, mọi task có TDD hiệu lực `có` (dòng `**TDD:** có` của brief), hoặc task chạm đường dẫn nhạy cảm ở điều kiện (4). Task Lớn đi vòng đầy đủ như các mục trên (implementer, task review, vòng sửa).
 - **Vừa** là các task nhỏ liên tiếp gom thành cụm theo mục "Gom task nhỏ" bên dưới; task thuộc sàn không vào cụm. Cụm gồm toàn task Nhỏ vẫn là Nhỏ (không review cụm, chỉ chịu review cuối).
 

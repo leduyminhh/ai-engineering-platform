@@ -2,7 +2,7 @@
 
 Session chính điền các `<…>` rồi gửi. Gọi agent domain theo `kind` của task (bảng ở `kinds.md` của `plan-execution`), tham số
 `model` mặc định `sonnet`; vòng sửa 3 dùng `opus` (xem `task-loop.md`). Không dán lịch sử hội thoại hay nội dung task vào prompt:
-brief đã nằm trong file. Dòng `Kiểm thử:` của prompt lấy từ header `**Kiểm thử:**` của plan (hoặc từ dòng `Kiểm thử:` của `requirement.md` khi không có plan); header vắng thì điền `vắng`.
+brief đã nằm trong file. Dòng `Kiểm thử:` của prompt lấy theo phía của task: header `**Kiểm thử BE:**` (`BE`, `DB`, `CT`) hoặc `**Kiểm thử FE:**` (`FE-UI`, `FE-INT`, `E2E`) của plan, vắng thì `**Kiểm thử:**` (không có plan: dòng tương ứng của `requirement.md`); không có dòng nào thì điền `vắng`.
 
 ```
 Bạn thực hiện Task <n> của plan <đường dẫn plan.md>: <tiêu đề task>.
