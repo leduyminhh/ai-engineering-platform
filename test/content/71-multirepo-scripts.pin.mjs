@@ -101,6 +101,14 @@ export default async function run({ ok, ctx }) {
     ok(!/\[W7\]/.test(check('--base', beforeTest)), 'AC2.3: --base tính dòng thêm trong repo part');
     ok(/\[W7\]/.test(check('--base', git(web, 'rev-parse', 'HEAD'))), 'AC2.3: --base không tính dòng đã có từ trước trong repo part');
 
+    const run2 = (repo) => {
+      write(path.join(reqDir, 'design.md'), `${DESIGN([...FOUR, 'Repo'], [['01-web', '—', '—', 'chưa làm', repo]])}\n## Tiêu chí chấp nhận\n\n- **AC1.1** Given a When b Then c\n`);
+      return spawnSync(process.execPath, [checker, reqDir], { cwd: api, encoding: 'utf8' });
+    };
+    ok(!/\[W(7|9)\]/.test(run2('../web/src').stdout), 'AC2.3: Repo trỏ thư mục con thì tính từ toplevel như dispatch.mjs');
+    const wrong = run2('../nope');
+    ok(wrong.status === 2 && wrong.stderr.includes('không phải repo git'), `AC2.3: Repo không phải repo git là lỗi (${wrong.status} ${wrong.stderr})`);
+
     write(path.join(reqDir, 'design.md'), DESIGN(FOUR, [['01-web', '—', '—', 'chưa làm']]));
     ok(same(workspaceDirs(planOf('01-web'), { cwd: api }).main, api), 'AC2.2: bảng không có cột Repo thì đường dẫn như cũ');
   } finally {
