@@ -14,8 +14,12 @@ này, không chép lại bước.
 
 ## Quy trình
 
-Đọc [references/finish.md](references/finish.md) trước khi làm bước đầu tiên, rồi làm từ bước 1. `plan-execution` sau
-review cuối, `workflow-feature` ở bước kết thúc nhánh và yêu cầu trực tiếp của người dùng đi cùng một đường này.
+Chọn chế độ rồi đọc file của nó trước khi làm bước đầu tiên:
+
+- **Kết thúc nhánh** ([references/finish.md](references/finish.md), từ bước 1): `plan-execution` sau review cuối,
+  `workflow-feature` ở bước kết thúc nhánh, hoặc người dùng muốn merge, kết thúc nhánh.
+- **Dọn** ([references/cleanup.md](references/cleanup.md)): người dùng muốn dọn worktree, nhánh, phiên; phiên gốc sau khi
+  merge một part. Chỉ dọn thứ đã merge, không merge.
 
 ## Ranh giới an toàn
 
@@ -28,3 +32,5 @@ review cuối, `workflow-feature` ở bước kết thúc nhánh và yêu cầu 
 ## Tham chiếu
 
 - [references/finish.md](references/finish.md): thứ tự bước, G3, merge local, nhiều repo, trạng thái, ghi nhận.
+- [references/cleanup.md](references/cleanup.md): quét, chọn, archive phiên, gỡ worktree, xoá nhánh.
+- `scripts/scan.mjs`: quét chỉ đọc worktree và nhánh.

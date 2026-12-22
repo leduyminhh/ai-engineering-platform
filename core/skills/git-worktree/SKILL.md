@@ -2,7 +2,7 @@
 name: git-worktree
 description: "Tạo git worktree cho việc song song: đường dẫn, merge về nhánh tích hợp. Dùng khi người dùng muốn \"tạo worktree\", \"cô lập nhánh đang làm\", \"thêm worktree\". Không dùng khi chỉ commit/merge → git-workflow."
 order: 7
-title: "Git Worktree — tạo, merge, dọn worktree theo quy ước Parallel agents (dùng chung)"
+title: "Git Worktree — tạo và merge worktree theo quy ước Parallel agents (dùng chung)"
 runsIn: execute
 invoke: per-request
 ---
@@ -50,34 +50,12 @@ Công cụ giao agent với `isolation: worktree` tự tạo worktree và nhánh
 
 ## Quy trình — dọn worktree
 
-1. Chỉ dọn khi nhánh đã merge (`git branch --merged feature/<slug>` liệt kê nó, có thể kèm tiền tố `+` vì nhánh đang được worktree dùng) **và** `git -C .claude/worktrees/<slug>-p<nn> status --short --ignored`
-   không in gì ngoài mục `.aip/` (chép ở bước 2). `git worktree remove` xoá cả file bị gitignore (cấu hình cục bộ, `.aip/` của worktree), nên còn mục ignored
-   không tái tạo được thì giữ lại. Chưa merge hoặc còn thay đổi thì giữ lại và báo người dùng. Phiên Claude Code mở trong
-   worktree phải đóng (hoặc archive) trước: phiên còn mở giữ cwd ở đó, trên Windows `git worktree remove` khi đó gỡ đăng ký
-   nhưng để lại thư mục không xoá được.
-2. Nếu worktree có `.aip/runs/` (ledger, brief, review package, ghi khi `<gốc repo chính>/.aip/` không ghi được), chép về
-   `<gốc repo chính>/.aip/runs/` trước khi xoá, không ghi đè file đã có ở đích; chỉ chép, không xoá nguồn:
-   ```bash
-   node -e "require('fs').cpSync(process.argv[1], process.argv[2], { recursive: true, force: false, errorOnExist: true })" "<worktree>/.aip/runs" "<gốc repo chính>/.aip/runs"
-   ```
-   Đích đã có file trùng tên thì lệnh lỗi (file đã tồn tại) và có thể đã chép một phần: dừng, không xoá worktree; so sánh từng
-   file `.aip/runs/` của worktree với đích, gộp bằng tay, rồi mới sang bước 3.
-3. Dọn bằng lệnh của git, theo thứ tự:
-   ```bash
-   git worktree remove .claude/worktrees/<slug>-p<nn>
-   git branch -d worktree-<slug>-p<nn>
-   ```
-   `git worktree prune` chỉ chạy sau khi thư mục đã không còn.
-4. **Windows và junction.** Worktree có thể chứa junction (vd `node_modules`, `build/` trỏ ra ngoài). Xoá đệ quy bằng shell
-   có thể đi xuyên junction và xoá nội dung ở đích. Nếu `git worktree remove` không gỡ được, liệt kê junction bằng
-   `fs.lstatSync(p).isSymbolicLink()`, gỡ chính link bằng `fs.unlinkSync`, rồi dọn phần còn lại bằng `fs.rmSync` của Node.
-   [Unverified] Hành vi `fs.rmSync` trên junction chưa được kiểm ở đây; thử trên thư mục tạm có junction trỏ vào thư mục
-   rỗng trước khi dọn thật.
+Dọn worktree, nhánh và phiên đã merge là việc của skill `branch-finish` (`references/cleanup.md`): gọi skill đó.
 
 ## Ranh giới an toàn
 
 - Không tạo worktree khi chưa được người dùng đồng ý; không tạo ngoài `.claude/worktrees/`.
-- Không `rm -rf` hay `Remove-Item -Recurse` lên thư mục worktree; không `git worktree remove --force`; không `git branch -D`.
+- Không `rm -rf` hay `Remove-Item -Recurse` lên thư mục worktree; không gỡ worktree bằng `--force`; không `git branch -D`.
 - Hai worktree không được ghi cùng một file; kiểm tập file bằng `check-partition.mjs` của `artifact-templates` trước khi chạy song song.
 - [Inference] Chạy tối đa 3 agent cùng lúc, theo heuristic trong `references/parallel-agents.md` (không phải giới hạn chính thức của git).
 - Không push từ worktree; push và PR đi qua `git-workflow` sau khi người dùng duyệt diff cả nhánh tích hợp.
