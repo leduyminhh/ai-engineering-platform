@@ -423,7 +423,7 @@ export function checkRequest(texts, { readTest, override, readSpec, linkExists, 
           warn(pf, at + 1, 'W8', `${pf} không ghi file test nào trong **Files:**`);
         }
         for (const e of entries) {
-          const c = readTest(e.path);
+          const c = readTest(e.path, pf);
           if (c === null) warn(pf, e.line, 'W9', `File test ${e.path} chưa tồn tại`);
           else contents.push(c);
         }
@@ -724,7 +724,13 @@ export function main(argv) {
   const dated = path.basename(path.resolve(dir)).match(/^(\d{4}-\d{2}-\d{2})-/);
   const legacy = !dated || dated[1] < SPEC_SINCE;
   const root = projectRoot(dir);
-  const readTest = base === undefined ? readTestFrom(root) : readTestSince(root, base, readTestFrom(root));
+  const readerAt = (at) => (base === undefined ? readTestFrom(at) : readTestSince(at, base, readTestFrom(at)));
+  const readRoot = readerAt(root);
+  // Part ở repo khác (cột Repo): đường dẫn test trong plan của part tính từ repo đó.
+  const foreign = new Map((parsePartTable(texts['design.md'] ?? '')?.rows ?? [])
+    .filter((r) => r.repo && r.repo !== '.')
+    .map((r) => [`parts/${r.part}/plan.md`, readerAt(path.resolve(root, r.repo))]));
+  const readTest = (rel, planFile) => (foreign.get(planFile) ?? readRoot)(rel);
   // Chỉ README.md hay thư mục rỗng chưa phải spec: bootstrap cần ít nhất một <năng-lực>/spec.md.
   let hasSpecs = false;
   try { hasSpecs = fs.readdirSync(specsDir, { withFileTypes: true }).some((e) => e.isDirectory() && fs.existsSync(path.join(specsDir, e.name, 'spec.md'))); } catch { /* chưa có docs/specs/ */ }
