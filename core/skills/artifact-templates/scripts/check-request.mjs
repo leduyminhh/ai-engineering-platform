@@ -356,7 +356,7 @@ export function checkRequest(texts, { readTest, override, readSpec, linkExists, 
     }
   }
 
-  // Gate Kiểm thử: bản sao headerModes/testMode của plan-execution/scripts/task-brief.mjs (skill này chạy độc lập nên không import), đồng bộ bằng test 63 và 73.
+  // Gate Kiểm thử: bản sao headerModes/testMode của plan-execution/scripts/task-brief.mjs (skill này chạy độc lập nên không import), đồng bộ bằng bộ vector của test 73.
   const SIDE = { BE: 'BE', DB: 'BE', CT: 'BE', 'FE-UI': 'FE', 'FE-INT': 'FE', E2E: 'FE' };
   const modes = {};
   for (const pf of planFiles) {
