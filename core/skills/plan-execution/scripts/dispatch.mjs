@@ -26,6 +26,22 @@ const isDone = (p) => isMerged(p.status) || p.status === 'bỏ';
 
 class UsageError extends Error {}
 
+// Bản chép của assertRelativeRepo và partRepoDir (check-request.mjs) vì script này chỉ import node:*; sửa một nơi thì sửa cả hai.
+function assertRelativeRepo(repo) {
+  if (/^(?:[\\/]|[A-Za-z]:)/.test(repo)) throw new UsageError(`repo ${repo}: cột Repo phải là đường dẫn tương đối (vd ../web), không nhận đường dẫn tuyệt đối hay UNC`);
+}
+
+// Ra ngoài repo chứa design thì tính từ checkout chính (repo bare không có nên giữ toplevel); ngoài git thì tính từ thư mục chứa docs/.
+function partRepoDir(dir, top, repo) {
+  assertRelativeRepo(repo);
+  if (!top) return path.resolve(dir, '../../..', repo);
+  const inside = path.resolve(top, repo);
+  const rel = path.relative(path.resolve(top), inside);
+  if (rel !== '..' && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel)) return inside;
+  const bare = spawnSync('git', ['-C', dir, 'config', '--type=bool', '--default=false', '--get', 'core.bare'], { encoding: 'utf8' }).stdout.trim() === 'true';
+  return path.resolve(bare ? top : mainRootOf(top), repo);
+}
+
 function readPartTable(dir) {
   const file = path.join(dir, 'design.md');
   const lines = fs.readFileSync(file, 'utf8').split(/\r?\n/);
@@ -47,7 +63,10 @@ function readPartTable(dir) {
     const runner = cRun < 0 || DASH.has(c[cRun] ?? '') ? null : c[cRun];
     if (runner !== null && !RUNNERS.has(runner)) throw new UsageError(`part ${c[cPart]}: Chạy "${runner}" ngoài tập session | subagent | inline`);
     const cell = (c[cRepo] ?? '').replace(/^`+|`+$/g, '');
-    const repo = cRepo < 0 || DASH.has(cell) ? '.' : (cell.replace(/\\/g, '/').replace(/^(\.\/)+/, '').replace(/\/+$/, '') || '.');
+    const repo = cRepo < 0 || DASH.has(cell) ? '.' : (cell.replace(/\\/g, '/').replace(/^(\.\/)+/, '').replace(/(?<=.)\/+$/, '') || '.');
+    if ((c[cStatus] ?? '') !== 'bỏ') {
+      try { assertRelativeRepo(repo); } catch (e) { throw new UsageError(`part ${c[cPart]}: ${e.message}`); }
+    }
     return {
       part: c[cPart],
       deps: DASH.has(c[cDeps]) ? [] : c[cDeps].split(',').map((s) => s.trim()).filter(Boolean),
@@ -67,7 +86,7 @@ const extraOf = (parts, p) => ({ ...(parts.hasRepo ? { repo: p.repo } : {}), ...
 function repoRoot(dir, repo) {
   const top = spawnSync('git', ['-C', dir, 'rev-parse', '--show-toplevel'], { encoding: 'utf8' }).stdout.trim();
   if (repo === '.') return top;
-  const root = path.resolve(top, repo);
+  const root = partRepoDir(dir, top, repo);
   const r = spawnSync('git', ['-C', root, 'rev-parse', '--show-toplevel'], { encoding: 'utf8' });
   if (r.status !== 0) throw new UsageError(`repo ${repo} (${root}) không phải repo git`);
   return r.stdout.trim();
