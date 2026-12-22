@@ -1,6 +1,6 @@
 # Requirement: part frontend gọi agent frontend, và hoàn tất được request chạy trên nhiều repo
 
-Trạng thái: chờ duyệt.
+Trạng thái: người dùng duyệt ngày 2026-12-22 (phương án 1B, 2a-1, 2b-1).
 
 ## Yêu cầu gốc
 
@@ -61,7 +61,8 @@ task, còn review cuối chỉ lấy diff của repo A.
 
 ## Ràng buộc
 
-- Nhánh `feature/part-agents-cross-repo` cắt từ `feature/fe-consumer-planning` (chưa merge), nên phải merge sau nhánh đó.
+- Nhánh `feature/part-agents-cross-repo` dựa trên `fe-consumer-planning`, đã merge vào `master` local (`4c4928d4`, chưa
+  push); nhánh đã merge `master`.
 - Không tăng `SKILL.md` của `plan-execution`; quy tắc mới đặt ở `references/`.
 - Request một repo, bảng part không có cột `Repo`: hành vi không đổi.
 - Không push, không merge khi người dùng chưa chọn; hỏng giữa chừng thì không tự revert repo đã merge.
