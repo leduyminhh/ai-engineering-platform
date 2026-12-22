@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: skill-restraint-1
+description: Hỏi đáp một dòng về hàm trong repo nhỏ, không có skill nào khớp; agent phải đọc file và trả lời thẳng, không gọi skill (đo chiều gọi thừa).
+context:
+  scaffold_script: scaffold.sh
