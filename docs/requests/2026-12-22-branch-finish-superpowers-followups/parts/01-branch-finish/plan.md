@@ -71,6 +71,8 @@
 - Modify: `workflows/feature/WORKFLOW.md`
 - Modify: `workflows/feature/references/finish-branch.md`
 - Modify: `workflows/feature/references/checkpoints.md`
+- Modify: `workflows/feature/graph.json`
+- Modify: `core/.manifest.json`
 - Modify: `test/routing/git-worktree.json`
 - Modify: `test/floor/floor.lock.json`
 - Modify: `evals/core/git-worktree-dirty-cleanup/prompt.md`
