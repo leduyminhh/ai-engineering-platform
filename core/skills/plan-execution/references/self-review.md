@@ -20,7 +20,7 @@ merge: tự rà soát không chặn merge, và người dùng có thể bỏ qua
 Chạy sau `finish.md` bước 1–4 (docs, spec sống, `check-request.mjs`, full suite xanh) và trước bước 5 (gom `Ruling:`).
 Full suite đỏ thì không chạy tự rà soát; làm theo `finish.md` bước 4 trước.
 
-Mốc so sánh là `git merge-base <nhánh gốc> HEAD`. Nhánh gốc lấy như `finish.md` bước 6.
+Mốc so sánh là `git merge-base <nhánh gốc> HEAD`. Nhánh gốc lấy như `finish.md` bước 6. Request nhiều repo (`finish.md`, mục "Nhiều repo"): mốc so sánh, diff cả nhánh và full suite lấy theo từng repo; lượt quét nhận diff của mọi repo.
 
 ## Năm bước
 

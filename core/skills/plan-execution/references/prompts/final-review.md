@@ -8,6 +8,8 @@ phía bị chạm (hai phía thì gọi song song), mỗi lần với `model: op
 Package là toàn nhánh: `node <thư mục skill plan-execution>/scripts/review-package.mjs <MERGE_BASE> <HEAD> --plan <plan.md>` với
 `MERGE_BASE` = `git merge-base HEAD <nhánh gốc>` (trừ lượt gộp: mục "Lượt gộp") và `<plan.md>` là plan gốc; luôn dùng `--plan` (package ghi vào workspace `.aip/`) để diff toàn nhánh không đổ vào context session chính.
 
+Request nhiều repo (Bảng part có `Repo` khác `.`): mỗi repo có thay đổi tạo một review package riêng, `MERGE_BASE` lấy theo base của repo đó (repo khác repo chứa design: dòng `Repo <đường dẫn>: base <nhánh> <hash>` của ledger `root/`), `--plan` là plan gốc hoặc plan của một part ở repo đó, và head là `feature/<slug>` của repo đó, không phải `HEAD`. Reviewer của mỗi phía nhận mọi package có file phía mình. Vẫn một lần sửa và một lần re-review cho cả request.
+
 ```
 Review cuối toàn nhánh cho plan <đường dẫn plan.md>, chế độ final-review. Bạn chỉ đọc; không sửa file, không commit,
 không gọi agent khác.
