@@ -1,4 +1,6 @@
 // Pin: docs/requests/2026-12-22-branch-finish-superpowers-followups part 01 — skill kết thúc nhánh.
+import { spawnSync } from 'node:child_process';
+
 export default async function run({ ok, ctx }) {
   const { fs, path, REPO_ROOT } = ctx;
   const at = (rel) => path.join(REPO_ROOT, ...rel.split('/'));
@@ -26,4 +28,87 @@ export default async function run({ ok, ctx }) {
     const data = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : { positive: [], negative: [] };
     ok(data.positive.length >= 3 && data.negative.length >= 2, 'AC1.7: test/routing/branch-finish.json có ≥ 3 positive và ≥ 2 negative');
   }
+
+  scanCases({ ok, ctx, at });
+}
+
+// AC1.3, AC1.4: scan.mjs trên repo tạm.
+function scanCases({ ok, ctx, at }) {
+  const { fs, path, os } = ctx;
+  const script = at('core/skills/branch-finish/scripts/scan.mjs');
+  const tmp = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'branch-scan-')));
+  const main = path.join(tmp, 'repo');
+  const git = (cwd, ...args) => spawnSync('git', ['-C', cwd, ...args], { encoding: 'utf8' }).stdout.trim();
+  const write = (file, text) => { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, text); };
+  const commit = (dir, file, text = `${file}\n`) => { write(path.join(dir, file), text); git(dir, 'add', file); git(dir, 'commit', '-q', '-m', file); };
+  const wtPath = (name) => path.join(main, '.claude', 'worktrees', name);
+  const scan = (base) => {
+    const r = spawnSync(process.execPath, [script, '--base', base, '--repo', main], { encoding: 'utf8' });
+    let json = null;
+    try { json = JSON.parse(r.stdout); } catch { /* script chưa có hoặc lỗi → assert đỏ */ }
+    return { status: r.status, stdout: r.stdout, json };
+  };
+  const snapshot = () => [git(main, 'status', '--short'), git(main, 'for-each-ref'), git(main, 'worktree', 'list', '--porcelain')].join('\n---\n');
+  const CONFIGS = ['.claude/aip-gate.json', '.claude/settings.local.json'];
+  const MARK = 'KHONG-DUOC-IN';
+
+  try {
+    fs.mkdirSync(main, { recursive: true });
+    git(main, 'init', '-q');
+    git(main, 'symbolic-ref', 'HEAD', 'refs/heads/master');
+    for (const [k, v] of [['user.email', 'fixture@example.invalid'], ['user.name', 'fixture'], ['core.autocrlf', 'false'], ['core.excludesFile', path.join(tmp, 'none')]]) git(main, 'config', k, v);
+    commit(main, '.gitignore', ['.env', 'node_modules/', '.aip/', '.claude/worktrees/', ...CONFIGS, ''].join('\n'));
+    for (const rel of CONFIGS) write(path.join(main, rel), `{ "v": "${MARK}-main" }\n`);
+    const add = (name, ...extra) => git(main, 'worktree', 'add', '-q', ...(extra.length ? extra : ['-b', name]), wtPath(name), ...(extra.length ? [] : ['master']));
+    for (const n of ['clean', 'modified', 'untracked', 'envfile', 'regen', 'unmerged', 'same-config', 'diff-config']) add(n);
+    add('detached', '--detach');
+    git(main, 'worktree', 'add', '-q', '-b', 'develop', wtPath('protected'), 'master');
+    git(main, 'worktree', 'add', '-q', '-b', 'outside', path.join(tmp, 'outside'), 'master');
+    git(main, 'branch', 'old-merged', 'master');
+    commit(main, 'second.txt');
+    add('same-tip');
+    write(path.join(wtPath('modified'), '.gitignore'), 'changed\n');
+    write(path.join(wtPath('untracked'), 'note.txt'), 'x\n');
+    write(path.join(wtPath('envfile'), '.env'), 'A=1\n');
+    write(path.join(wtPath('regen'), 'node_modules', 'a', 'index.js'), 'x\n');
+    write(path.join(wtPath('regen'), '.aip', 'runs', 'log.md'), 'x\n');
+    commit(wtPath('unmerged'), 'own.txt');
+    for (const rel of CONFIGS) write(path.join(wtPath('same-config'), rel), `{ "v": "${MARK}-main" }\n`);
+    write(path.join(wtPath('diff-config'), CONFIGS[1]), `{ "v": "${MARK}-khac" }\n`);
+
+    const before = snapshot();
+    const run = scan('master');
+    ok(run.status === 0 && run.json !== null, 'AC1.3: scan.mjs --base master thoát 0 và in JSON');
+    const items = run.json?.items ?? [];
+    const worktrees = items.filter((i) => i.kind === 'worktree');
+    const removed = worktrees.filter((i) => i.action === 'remove').map((i) => i.name).sort();
+    ok(removed.join(',') === 'clean,detached,regen,same-config', `AC1.3: chỉ bốn worktree được đánh dấu dọn (được: ${removed.join(',')})`);
+    ok(worktrees.length === 13 && worktrees.every((i) => i.reason), `AC1.3: mỗi worktree một mục kèm lý do (đếm ${worktrees.length})`);
+    const reasonOf = (name) => worktrees.find((i) => i.name === name)?.reason ?? '';
+    ok(reasonOf('diff-config').includes(CONFIGS[1]) && !run.stdout.includes(MARK), 'AC1.3: cấu hình khác thì lý do nêu tên file, không in nội dung');
+    const branch = (name) => items.find((i) => i.kind === 'branch' && i.name === name)?.action;
+    ok(branch('old-merged') === 'remove' && branch('clean') === 'remove' && branch('unmerged') === 'keep' && branch('develop') === 'keep' && branch('modified') === 'keep' && branch('master') === 'keep',
+      'AC1.3: nhánh đã merge được dọn; nhánh chưa merge, protected, nhánh gốc hay đang ở worktree được giữ thì giữ');
+    ok(snapshot() === before, 'AC1.3: git status, nhánh và worktree trước và sau giống nhau');
+    ok(run.json?.baseHolder && samePath(path, run.json.baseHolder.path, main) && run.json.baseHolder.dirty === false && run.json.baseHolder.merging === false, 'AC1.4: baseHolder là checkout chính, sạch, không merge dở');
+
+    fs.rmSync(path.join(main, CONFIGS[0]));
+    const gone = scan('master').json?.items.find((i) => i.kind === 'worktree' && i.name === 'same-config');
+    ok(gone?.action === 'keep' && gone.reason.includes(CONFIGS[0]), 'AC1.3: checkout chính không có file cấu hình thì giữ và nêu tên file');
+
+    add('holder');
+    commit(main, 'third.txt');
+    git(wtPath('holder'), 'merge', '--no-ff', '--no-commit', 'master');
+    const held = scan('holder').json?.baseHolder;
+    ok(held && samePath(path, held.path, wtPath('holder')) && held.merging === true && held.dirty === true, 'AC1.4: baseHolder trỏ worktree đang giữ nhánh gốc, dirty và merging đúng');
+
+    ok(scan('khong-co-nhanh').status === 2 && spawnSync(process.execPath, [script], { encoding: 'utf8' }).status === 2, 'AC1.3: sai tham số hoặc nhánh gốc không tồn tại thì exit 2');
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+}
+
+function samePath(path, a, b) {
+  const norm = (p) => path.resolve(p).replace(/\\/g, '/').toLowerCase();
+  return norm(a) === norm(b);
 }
