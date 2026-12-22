@@ -57,6 +57,8 @@ export function testMode(planText, kind) {
 - W30 kiểm cả ba khoá, thông báo nêu tên khoá sai.
 - W31, W7, W8, W9 tính theo chế độ của từng task, không theo cả plan: W9 bỏ qua dòng `- Test:` thuộc task
   `không viết test`; W7 bỏ qua AC mà mọi task phủ nó đều `không viết test`; W8 chỉ báo khi plan còn task được viết test.
+  Sửa ở review cuối: W7 chỉ bỏ qua như vậy khi request có dòng theo phía; request chỉ dùng dòng chung giữ cách tính cũ
+  (AC1.2). Kiểm lại bằng `node test/validate.mjs --only test-gate-side`.
 - Hai script vẫn không import nhau; bảng phía và quy tắc đọc header đồng bộ bằng bộ vector chung của test.
 
 ### C. Hỏi người dùng
@@ -140,3 +142,22 @@ khoá. Câu thêm vào phải bù bằng câu bỏ ra; không sửa `SKILL.md` c
 - [Unverified] Agent có hỏi đúng ở G1, G2 và giữa chừng chỉ kiểm được bằng trial; pin chỉ kiểm chữ.
 - Đổi `không viết test` thành `TDD` ở G2 buộc sửa plan vừa trình.
 - Request chỉ có `TOOLING` vẫn được hỏi một câu chung như hiện nay.
+- BE chọn `giữ như plan`, FE chọn `không viết test` thì task `TOOLING`, `DOCS` cũng `không viết test` (đúng "Quyết định
+  của agent" đã duyệt; auditor nêu ở review cuối).
+- Test so hai bản đọc header chưa có ca header đặt sau `### Task` và ca lý do rỗng cho riêng `check-request.mjs`; code
+  hiện đúng, ca ngẫu nhiên của review cuối không thấy lệch.
+
+## Minor đã phân loại (2026-12-22)
+
+- `startup-details.md` coi dòng header sai giá trị là đã có — task 3 — sửa ngay (đã sửa a76512ac)
+- `task-loop.md` nhánh "Còn lại" không nêu ngoại lệ câu Kiểm thử — task 4 — sửa ngay (đã sửa a76512ac)
+- prompt review và `task-loop.md` cỡ nhỏ chỉ nhắc dòng Kiểm thử chung — task 4 — sửa ngay (đã sửa a76512ac)
+- bảng cổng G1, G2 của `workflow-feature` thiếu câu Kiểm thử — task 5 — sửa ngay (đã sửa a76512ac)
+- `ask-user.md` không nêu dạng `Ruling:` cho câu chung — task 3 — sửa ngay (đã sửa a76512ac)
+- comment của `check-request.mjs` nêu sai test đồng bộ — task 2 — sửa ngay (đã sửa a76512ac)
+- `engineering-tdd` chỉ nêu header Kiểm thử chung — task 6 — gộp follow-up F1 (gom quy tắc kiểm thử vào một skill)
+- "mỗi AC ≥ 1 test (trừ không viết test)" ở `workflow-feature` không nói theo phía, `SKILL.md` sát trần cỡ — task 5 — gộp follow-up F1 (gom quy tắc kiểm thử vào một skill)
+- `headerModes` không chuẩn hoá NFC như `check-request.mjs` (có từ trước) — task 1 — gộp follow-up F2 (đọc header Kiểm thử)
+- `checkpoints.md` liệt kê "câu Kiểm thử" trong vế "chỉ ở" không kèm điều kiện — task 5 — bỏ: nit, vế trước cùng đoạn đã nêu điều kiện
+- `ask-user.md` cụm "áp cho kind" dễ đọc thành `DB`, `CT` kích hoạt câu hỏi — task 3 — bỏ: nit, câu ngay sau nêu quy tắc hỏi
+- test so hai bản đọc header thiếu ca header sau `### Task` và lý do rỗng — task 2 — bỏ: chỉ đòi thêm độ phủ
