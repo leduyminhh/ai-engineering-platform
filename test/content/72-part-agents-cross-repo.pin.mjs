@@ -28,7 +28,10 @@ export default async function run({ ok, ctx }) {
     'Part song song: `<base>` là BASE của `Task 1` trong ledger part.',
     'kiểm cây sạch ở worktree của part (part tuần tự: ở checkout của repo part), cả hai phép kiểm bỏ qua `docs/requests/<request>/`',
   ]);
-  has('AC1.1', 'task-loop-parts.md', ['(part frontend tuần tự của chế độ điều phối không tạo worktree, theo `orchestrator.md`)']);
+  has('AC1.1', 'task-loop-parts.md', [
+    '(part frontend tuần tự của chế độ điều phối không tạo worktree, theo `orchestrator.md`)',
+    'Part frontend tuần tự của chế độ điều phối thay đường dẫn worktree bằng checkout của repo part và commit trên `feature/<slug>`.',
+  ]);
   has('AC1.3', 'inline.md', [
     'Ở chế độ điều phối part (`orchestrator.md`), mỗi part `subagent` không phải frontend do một subagent nền',
     'Subagent part của chế độ điều phối part là trường hợp riêng, xem mục "Subagent part"',
