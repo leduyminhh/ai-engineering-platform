@@ -67,7 +67,22 @@ Quyết định của agent:
 - Phiên không nạp `plan-execution` hay plan-writing thì quy tắc mới không tới được nó. [Unverified] Phiên `caa648da` trong
   assessment có thể thuộc trường hợp này.
 
-## Rủi ro còn lại
+## Điểm còn mở sau review (2026-12-22)
 
-- [Unverified] Review cuối, full suite, G3 và merge cho part ở repo khác có thể chưa được mô tả đủ trong `finish.md`.
+Trong phạm vi AC, chưa sửa:
+
+- Pin 70 chưa khoá điều kiện loại trừ "không thuộc trường hợp mở rộng `**Files:**`", câu "Xét theo thứ tự", phạm vi "Còn
+  lại" và "Trong part", cách đánh số, `**TDD:**` và tham số script của cỡ nhỏ; nên AC3.1 mới đạt một phần.
+- Cụm "hoặc phải sửa để phía gọi giữ hành vi" không giới hạn phía và repo, nên caller cùng phía bị hỏng biên dịch vừa được
+  mở rộng `**Files:**` vừa bị đẩy sang task mới.
+- Cỡ nhỏ: task phát sinh thứ hai có thể trùng số với task thứ nhất.
+- Chưa nói làm gì khi repo đã có part nhưng không part nào giữ phía cần sửa, hoặc part đó đã `merged`.
+
+Ngoài AC, cần request riêng nếu muốn làm:
+
+- Chỉ một repo phía gọi thì request có thể chỉ có một part, trong khi chế độ điều phối cần ít nhất hai; `finish.md` chỉ mô
+  tả merge một repo.
+- Part chạy `subagent` giao cả part cho `general-purpose`, nên part frontend vẫn không gọi agent frontend.
+- Cỡ nhỏ phạm vi backend có dòng `sửa` vẫn chỉ chạy một task `BE`.
+- `design.template.md` và checklist chưa có mục mới; spec sống `workflows` chưa có `R<n>` cho quy tắc này.
 - [Unverified] `check-request.mjs` tìm file test từ repo chứa `design.md`, nên test ở repo khác có thể bị W9 hoặc W7.
