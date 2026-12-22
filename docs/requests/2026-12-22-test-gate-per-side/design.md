@@ -1,6 +1,6 @@
 # Thiết kế: chọn kiểm thử riêng cho backend và frontend
 - Ngày: 2026-12-22
-- Trạng thái: approved — người dùng duyệt G1 ngày 2026-12-22
+- Trạng thái: merged 8b44cdeb
 - Requirement: [requirement.md](requirement.md)
 
 ## Vấn đề và lý do
