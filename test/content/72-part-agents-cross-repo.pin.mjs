@@ -20,6 +20,19 @@ export default async function run({ ok, ctx }) {
     'root ghi file đó vào `**Files:**` của task trong plan part trước khi đối chiếu',
   ]);
   has('AC1.3', 'orchestrator.md', ['Part không phải frontend vẫn giao worker như cũ.']);
+  has('AC1.1', 'orchestrator.md', [
+    'Root không chạy bước 4 (Brief) ở trên cho part đó; ở bước 4 của mục kia root chỉ ghi `Part: complete <hash>`, còn merge theo đoạn "Part do root lái".',
+    'Part frontend tuần tự không tạo worktree và nhánh part: commit trên `feature/<slug>` của repo part, thay cho bước 1 và chỗ nói worktree của mục đó.',
+  ]);
+  has('AC1.2', 'orchestrator.md', [
+    'Part song song: `<base>` là BASE của `Task 1` trong ledger part.',
+    'kiểm cây sạch ở worktree của part (part tuần tự: ở checkout của repo part), cả hai phép kiểm bỏ qua `docs/requests/<request>/`',
+  ]);
+  has('AC1.1', 'task-loop-parts.md', ['(part frontend tuần tự của chế độ điều phối không tạo worktree, theo `orchestrator.md`)']);
+  has('AC1.3', 'inline.md', [
+    'Ở chế độ điều phối part (`orchestrator.md`), mỗi part `subagent` không phải frontend do một subagent nền',
+    'Subagent part của chế độ điều phối part là trường hợp riêng, xem mục "Subagent part"',
+  ]);
   for (const [name, phrase] of [
     ['task-loop-parts.md', 'trừ part frontend: root lái part đó theo mục "Subagent + review song song" bên dưới'],
     ['task-loop-parts.md', 'và cho part frontend của chế độ điều phối part'],
