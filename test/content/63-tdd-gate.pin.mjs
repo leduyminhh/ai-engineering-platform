@@ -108,7 +108,7 @@ export default async function run({ ok, ctx }) {
     ok(/không viết test[^\n]*tests: <lệnh/.test(loop), 'AC4.2: task-loop.md: không viết test thì dòng ledger complete vẫn có `tests: <lệnh kiểm có sẵn> exit 0`');
 
     const card = slice(qbs, '## Hỏi một thẻ', '## Ghi file và commit');
-    ok(/câu Kiểm thử > Q1 > câu `?Review`?/.test(card), 'AC1.2: quality-bar-setup.md: thứ tự ưu tiên câu Kiểm thử > Q1 > câu Review khi vượt 4 câu');
+    ok(/Q1 > câu `?Review`?/.test(card) && !card.includes('câu Kiểm thử'), 'AC1.2: quality-bar-setup.md: thứ tự ưu tiên Q1 > câu Review khi vượt 4 câu (câu Kiểm thử hỏi ở thẻ G1, G2)');
     ok(!qbs.includes('Q1 luôn có mặt'), 'AC1.2: quality-bar-setup.md không còn "Q1 luôn có mặt" (Q1 bị bỏ sau cùng khi thiếu chỗ)');
     ok(loop.split('\n').some((l) => l.includes('không viết test') && l.includes('cỡ nhỏ') && l.includes('tests:')), 'AC4.2: task-loop.md: plan không viết test, dòng complete cỡ nhỏ cũng có `tests:`');
     const step4 = loop.split('\n').find((l) => l.includes('Nhận `agent_result`') || l.includes('Task TDD `có` (dòng `**TDD:**` trong brief')) ?? '';
@@ -161,7 +161,8 @@ export default async function run({ ok, ctx }) {
     const wf = read(...WF, 'WORKFLOW.md');
     const slice = (t, from, to) => { const a = t.indexOf(from); const b = t.indexOf(to, a + from.length); return a < 0 ? '' : t.slice(a, b < 0 ? undefined : b); };
     const step2 = slice(wf, '### Bước 2', '### Bước 3');
-    ok(step2.includes('Kiểm thử'), 'AC1.1: WORKFLOW.md Bước 2 nhắc câu Kiểm thử trong tin nhắn gom');
+    const step3 = slice(wf, '### Bước 3', '### Bước 4');
+    ok(step3.includes('Kiểm thử'), 'AC1.1: WORKFLOW.md Bước 3 (G1) nhắc câu Kiểm thử');
     const gate5 = slice(wf, '### Bước 5', '### Bước 6').split('\n').find((l) => l.startsWith('- **Gate:**')) ?? '';
     ok(gate5.includes('mỗi AC ≥ 1 test') && gate5.includes('không viết test'), 'AC4.2: WORKFLOW.md Bước 5 Gate: "mỗi AC ≥ 1 test" miễn khi plan không viết test');
 
@@ -169,7 +170,7 @@ export default async function run({ ok, ctx }) {
     ok(clarify.includes('câu Kiểm thử') && clarify.includes('`TDD (Recommended)`') && clarify.includes('`Không viết test`') && clarify.includes('`Other`'), 'AC1.1: clarify.md mô tả câu Kiểm thử với TDD (Recommended), Không viết test, Other');
     ok(/quality-bar\.md[^\n]*(đã có|đã tồn tại)[^\n]*(vẫn hỏi|vẫn có)|(vẫn hỏi|vẫn có)[^\n]*quality-bar\.md/.test(clarify), 'AC1.1: clarify.md: câu Kiểm thử vẫn hỏi kể cả khi quality-bar.md đã có');
     ok(/Không hỏi ở việc rõ và nhỏ/.test(clarify) && clarify.split('\n').some((l) => l.includes('câu Kiểm thử') && l.includes('Không hỏi ở việc rõ và nhỏ')), 'AC1.3: clarify.md: việc rõ và nhỏ không hỏi câu Kiểm thử');
-    ok(/câu Kiểm thử \(`?clarify\.md`?\)/.test(step2), 'AC1.1: WORKFLOW.md Bước 2 dẫn clarify.md cho câu Kiểm thử (ca thay đổi nhỏ ghi vào requirement.md)');
+    ok(/câu Kiểm thử \(`?clarify\.md`?\)/.test(step3), 'AC1.1: WORKFLOW.md Bước 3 dẫn clarify.md cho câu Kiểm thử (ca thay đổi nhỏ ghi vào requirement.md)');
     const dod = wf.split('\n').find((l) => l.startsWith('- [ ] Mọi task `complete`')) ?? '';
     ok(dod.includes('mỗi AC ≥1 test') && dod.includes('không viết test'), 'AC4.2: WORKFLOW.md Definition of Done: "mỗi AC ≥1 test" có ngoại lệ không viết test');
     const cp = read(...WF, 'references', 'checkpoints.md').split('\n').find((l) => l.includes('Mỗi acceptance criterion có ≥1 test')) ?? '';

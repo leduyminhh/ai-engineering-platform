@@ -22,7 +22,7 @@ Skill chỉ **điều phối**. `kind` của task và chuỗi agent tương ứn
    Chạy `node <thư mục skill plan-execution>/scripts/ledger.mjs <plan.md> "# Ledger — plan: <đường dẫn plan.md>"` để tạo workspace `.aip/` và dòng đầu ledger;
    ledger đã có thì đọc phần cuối và làm tiếp từ task chưa `complete`. Rà các cặp task chung file hoặc nối interface (`references/task-loop.md`, "Rà plan trước khi chạy"),
    chạy `node <thư mục skill plan-execution>/scripts/autonomy.mjs` để lấy `mergeLocal`, `cleanup`, `partRunner`, `planRunner`.
-   Đọc `project-knowledge/quality-bar.md`, rồi hỏi thẻ Kiểm thử và thẻ Cách thực thi (trước `Task 1: start`) theo `references/startup-details.md` khi chạy độc lập; phiên part và subagent part không hỏi. `subagent` chạy vòng task bên dưới, `inline` chạy theo `references/inline.md`, `part` (`Chạy theo part`) đọc `references/task-loop-parts.md`.
+   Đọc `project-knowledge/quality-bar.md`; trước `Task 1: start` hỏi thẻ Kiểm thử (phía thiếu giá trị) và thẻ Cách thực thi theo `references/startup-details.md` khi chuẩn bị; phiên part và subagent part không hỏi. `subagent` chạy vòng task bên dưới, `inline` chạy theo `references/inline.md`, `part` (`Chạy theo part`) đọc `references/task-loop-parts.md`.
 2. **Vòng task**, lần lượt từng task chưa `complete`, theo `references/task-loop.md`. Đọc file đó trước task đầu tiên
    (cả cỡ "thay đổi nhỏ"), rồi khi tới bước tương ứng, đọc `task-loop-review.md`, `task-loop-parts.md` hoặc `task-loop-ledger.md`;
    giao việc bằng đúng mẫu trong `references/prompts/`. Mỗi task: BASE → brief (`scripts/task-brief.mjs`) → agent domain
@@ -35,7 +35,7 @@ Request chia part: thứ tự part, song song và merge theo mục "Chế độ 
 
 **Điểm dừng và báo cáo.** Dừng chờ người dùng theo [references/ask-user.md](references/ask-user.md), hỏi bằng lựa chọn bấm được; chỉ ở G1 (duyệt design), G2 (duyệt plan), G3 (duyệt diff cả nhánh; thiếu khoá
 `mergeLocal` thì push + PR là lựa chọn 2 của chính câu hỏi G3), câu hỏi push/PR riêng một lần sau merge local (chỉ khi
-`mergeLocal: true`), thẻ Cách thực thi trước Task 1, câu hỏi cách chạy part trước mỗi nhóm Song song, và 6 loại dừng bên dưới;
+`mergeLocal: true`), câu Kiểm thử, thẻ Cách thực thi trước Task 1, câu hỏi cách chạy part trước mỗi nhóm Song song, và 6 loại dừng bên dưới;
 giữa G2 và G3 chạy liền, không hỏi ngoài các điểm đó hoặc khi lỗi chặn (đọc `references/task-loop-review.md` khi cần). Tiến độ: đăng đủ task lên danh sách task trước Task 1, cập nhật sau mỗi task kèm một dòng tiến độ không chờ trả lời (mục "Báo tiến độ", đọc khi báo: `references/task-loop-ledger.md`).
 
 ## Chế độ điều phối part

@@ -22,7 +22,7 @@ trước `Task 1: start` (subagent part ghi `Ruling: cách chạy inline — sub
 1. Ghi BASE bằng `git rev-parse HEAD` và vào ledger `Task <n>: start (base <hash>)`; cắt brief bằng `scripts/task-brief.mjs`; chỉ đọc brief của task này.
 2. Làm theo step trong brief: task TDD `có` thì test đỏ (chạy, thấy đỏ đúng lý do) → code → test xanh; task `không` thì
    làm theo step của brief. Chỉ task `DOCS`/`TOOLING` thuộc diện `không` (không có test sản phẩm) mới dùng lệnh kiểm
-   chứng ghi trong task thay cho test. Plan `không viết test`: không tạo file test, lệnh kiểm có sẵn (build, lint, suite hiện có) là lệnh của `tests:` ở bước 6.
+   chứng ghi trong task thay cho test. Task thuộc phía `không viết test` (brief có dòng `**Kiểm thử:** không viết test`): không tạo file test, lệnh kiểm có sẵn (build, lint, suite hiện có) là lệnh của `tests:` ở bước 6.
 3. Chạy lệnh test hẹp của task, đọc đủ output và exit code. Không chạy full suite ở từng task.
 4. Commit qua Skill `core:git-workflow` (gọi công cụ Skill trước commit đầu, gọi lại sau compact), một task ít nhất một commit. Task TDD `có`: commit test đỏ riêng trước
    (`test(<scope>): …`, chỉ stage file test), rồi commit code xanh. Hook pre-commit của repo chặn commit đỏ thì ghi `Ruling:` (nêu hook chặn) và gộp thành một commit; bằng chứng đỏ vẫn ghi vào dòng ledger ở bước 6.

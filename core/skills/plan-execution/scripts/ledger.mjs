@@ -182,7 +182,9 @@ function taskCtx(planArg, line) {
     const plan = fs.statSync(planArg).isDirectory() ? path.join(planArg, 'plan.md') : planArg;
     const planText = fs.readFileSync(plan, 'utf8');
     const task = extractTask(planText, Number(n));
-    return task ? { tdd: effectiveTdd(task, testMode(planText)).value, kind: taskField(task, 'Kind') } : undefined;
+    if (!task) return undefined;
+    const kind = taskField(task, 'Kind');
+    return { tdd: effectiveTdd(task, testMode(planText, kind)).value, kind };
   } catch { return undefined; }
 }
 

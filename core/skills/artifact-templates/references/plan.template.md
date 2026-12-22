@@ -14,7 +14,9 @@ Bỏ khối này khi chép template ra dùng.
 **Architecture:** <...>
 **Tech Stack:** <...>
 **Spec:** design.md
-**Kiểm thử:** <TDD | không viết test — lý do>   <!-- tuỳ chọn; người dùng chốt trước khi lập plan; vắng = theo kind (BE = có, kind khác = không); không viết test thì mọi task không có TDD và không có test -->
+**Kiểm thử:** <TDD | không viết test — lý do>   <!-- tuỳ chọn; người dùng chốt trước khi lập plan; vắng = theo kind (BE = có, kind khác = không); task thuộc phía không viết test thì không có TDD và không có test. Plan có task hai phía chọn khác nhau thì thay dòng này bằng hai dòng theo phía ngay dưới, giữ dòng nào đúng phía plan đụng -->
+**Kiểm thử BE:** <TDD | không viết test — lý do>   <!-- tuỳ chọn; áp cho kind BE, DB, CT; thắng dòng chung -->
+**Kiểm thử FE:** <TDD | không viết test — lý do>   <!-- tuỳ chọn; áp cho kind FE-UI, FE-INT, E2E; thắng dòng chung -->
 **Requirement:** <requirement.md | không có>
 
 ## Bản đồ file

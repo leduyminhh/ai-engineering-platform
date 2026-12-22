@@ -7,7 +7,7 @@ Chi tiết cho mục "Cỡ task và review từng task" của [task-loop.md](tas
 | Điều kiện | Đọc ở đâu | Ghi chú |
 |---|---|---|
 | `Kind` là `FE-UI`, `TOOLING` hoặc `DOCS` | dòng `**Kind:**` | `FE-INT` (logic client, kể cả nối API) không thuộc hàng này: xem hàng nhóm `BE`/`FE-INT` bên dưới. |
-| TDD hiệu lực `không` | dòng `**TDD:**` của brief (đã tính header `**Kiểm thử:**`) | Task có test đỏ → xanh là cỡ Lớn: lỗi logic cần review sớm. Plan `không viết test`: mọi task có TDD hiệu lực `không`, điều kiện này luôn đạt. |
+| TDD hiệu lực `không` | dòng `**TDD:**` của brief (đã tính header `**Kiểm thử:**`) | Task có test đỏ → xanh là cỡ Lớn: lỗi logic cần review sớm. Task thuộc phía `không viết test` (`**Kiểm thử BE:**`, `**Kiểm thử FE:**` hoặc dòng chung): TDD hiệu lực `không`, điều kiện này đạt. |
 | Không quá 5 file production | các dòng `Modify`/`Create` trong `**Files:**` | Không đếm dòng `Test:`; file test và fixture không tính vào trần 5. |
 | Không đường dẫn nhạy cảm | toàn bộ `**Files:**` | Nhạy cảm: thư mục migration, mã auth hoặc phân quyền, secret hoặc credential, cấu hình CI, hook; cộng việc đổi contract API (OpenAPI, schema message) hoặc schema dữ liệu. |
 
