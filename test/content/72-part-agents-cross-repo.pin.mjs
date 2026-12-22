@@ -50,6 +50,9 @@ export default async function run({ ok, ctx }) {
   has('AC2.1', 'task-loop-parts.md', [
     'Part có `Repo` khác `.` thì worktree, nhánh, ledger và merge theo mục "Đa repo" của [orchestrator.md](orchestrator.md) ở mọi cách chạy; chọn Inline thì chạy lần lượt trong phiên.',
   ]);
+  has('AC2.1', 'task-loop-parts.md', [
+    'Part có `Repo` khác `.` thì thư mục làm việc và cwd của phiên part là gốc repo của part (như `brief --session` in ra), nhánh là `feature/<slug>` của repo đó, và giữ dòng trust cho thư mục đó.',
+  ]);
   has('AC2.1', 'orchestrator.md', [
     'Trước part đầu tiên của một repo khác repo chứa `design.md`, root kiểm file đã theo dõi của repo đó sạch (`git -C <repo> status --porcelain --untracked-files=no` rỗng)',
     'tạo `feature/<slug>` từ nhánh đang checkout và ghi vào ledger `root/` dòng `Repo <đường dẫn>: base <nhánh> <hash>`',
