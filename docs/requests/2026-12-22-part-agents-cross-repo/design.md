@@ -151,3 +151,30 @@ lần re-review cho cả request.
 - Merge nhiều repo không nguyên tử: pha hai vẫn có thể dừng giữa chừng.
 - `check-request.mjs --base <ref>` mà ref không có ở repo part thì đọc cả file test (như khi git lỗi hiện nay), nên ID AC
   cũ trong file đó có thể làm W7 không báo.
+- Request nằm trong worktree của repo chứa design: ngoài `dispatch.mjs` và `aip status`, nay `ledger.mjs` và
+  `check-request.mjs` cũng thoát lỗi "không phải repo git" với `Repo` tương đối (thử với hai repo tạm ở review cuối).
+  Cách chạy được hiện nay: chạy request ở checkout chính.
+
+## Quyết định bổ sung khi thực thi
+
+- Ô `Repo` bọc backtick làm `dispatch.mjs` lỗi là vi phạm AC2.2, nên sửa thêm ở `dispatch.mjs` dù plan không kê file này.
+
+## Minor đã phân loại (2026-12-22)
+
+- `requestRoots` chưa bỏ part Trạng thái `bỏ`, repo thiếu thì lệnh đọc ledger lỗi — task 1 — gộp follow-up F1 (đọc cột Repo)
+- cột `Repo` nhận đường dẫn tuyệt đối và UNC — task 1 — gộp follow-up F1 (đọc cột Repo)
+- `Repo` tương đối sai khi request nằm trong worktree của repo design — task 1 — gộp follow-up F1 (đọc cột Repo)
+- `check-partition.mjs` không coi `-` là dấu chấm ở ô `Repo` — task 1 — gộp follow-up F1 (đọc cột Repo)
+- `repoRoots` nuốt lỗi gốc của git — task 1 — bỏ: chỉ là chữ trong thông điệp lỗi
+- `--rulings`, `--minors`, `--incidents` xếp theo gốc rồi mới theo part — task 2 — bỏ: chỉ thứ tự hiển thị
+- `evol measure` và `aip status` ưu tiên gốc khác nhau khi ledger part có ở hai nơi — task 2 — gộp follow-up F1 (đọc cột Repo)
+- `check-request.mjs --base` dùng một ref cho mọi repo nên W7 có thể không báo — task 3 — gộp follow-up F2 (base theo từng repo)
+- `countBlocked` (statusline) không đếm part vướng ở repo khác — task 4 — gộp follow-up F3 (trạng thái part ở repo khác)
+- `aip status` không xét commit và push ở repo của part, part đã commit có thể bị báo im lặng — task 4 — gộp follow-up F3 (trạng thái part ở repo khác)
+- `runtime-signals.mjs scan` không tìm transcript ở repo của part — task 4 — gộp follow-up F3 (trạng thái part ở repo khác)
+- `aip-status` SKILL.md và help của CLI còn đòi `--ledger-root` cho mọi request nhiều repo — task 4 — sửa ngay (đã sửa 73a19d47)
+- hướng dẫn chưa nói git, test, commit của part chạy ở repo part — task 5 — sửa ngay (đã sửa 73a19d47)
+- commit file dùng chung và Bảng part ở hai repo, hướng dẫn chưa nói thành hai commit — task 5 — bỏ: nit, hai repo thì hai commit
+- hướng dẫn chưa nói ledger của plan gốc chạy ở repo chứa design — task 7 — sửa ngay (đã sửa 73a19d47)
+- `ask-user.md` hàng G3 chỉ nói diff một repo và ba commit — task 7 — sửa ngay (đã sửa 73a19d47)
+- thứ tự repo không xác định khi phụ thuộc vòng — task 7 — bỏ: chỉ đổi thứ tự commit ở pha hai, suite đã xanh ở pha một
