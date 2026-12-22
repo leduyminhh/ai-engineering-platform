@@ -26,20 +26,41 @@ const isDone = (p) => isMerged(p.status) || p.status === 'bỏ';
 
 class UsageError extends Error {}
 
-// Bản chép của assertRelativeRepo và partRepoDir (check-request.mjs) vì script này chỉ import node:*; sửa một nơi thì sửa cả hai.
+// Bản chép của assertRelativeRepo, partRepoDir, repoHome và hardenGit (check-request.mjs) vì script này chỉ import node:*; sửa một nơi thì sửa cả hai.
 function assertRelativeRepo(repo) {
   if (/^(?:[\\/]|[A-Za-z]:)/.test(repo)) throw new UsageError(`repo ${repo}: cột Repo phải là đường dẫn tương đối (vd ../web), không nhận đường dẫn tuyệt đối hay UNC`);
+}
+
+// Repo bare nhúng (HEAD, objects/, refs/ là file tracked) chạy được lệnh qua core.fsmonitor khi git tự nhận ra nó. Biến GIT_CONFIG_* truyền cả sang tiến trình con.
+function hardenGit(env = process.env) {
+  const n = Number(env.GIT_CONFIG_COUNT) || 0;
+  env[`GIT_CONFIG_KEY_${n}`] = 'safe.bareRepository';
+  env[`GIT_CONFIG_VALUE_${n}`] = 'explicit';
+  env.GIT_CONFIG_COUNT = String(n + 1);
+}
+
+// Git cũ hơn 2.38 bỏ qua safe.bareRepository: không gọi git trong thư mục con mà quy về tổ tiên gần nhất có `.git` (git không cho commit tên đó).
+function repoHome(target, repo) {
+  try { if (!fs.statSync(target).isDirectory()) return target; } catch { return target; }
+  for (let d = target; ; d = path.dirname(d)) {
+    if (fs.existsSync(path.join(d, '.git'))) return d;
+    // Thư mục git bare (thật hay nhúng, kể cả dạng commondir) bị từ chối, không quy ngầm về repo cha.
+    const has = (n) => fs.existsSync(path.join(d, n));
+    if (has('HEAD') && (has('commondir') || (has('objects') && has('refs')))) throw new UsageError(`repo ${repo} (${target}) không phải repo git`);
+    // Không repo nào ở trên: giữ nguyên để git tự báo, aip status không coi là ô Repo sai.
+    if (path.dirname(d) === d) return target;
+  }
 }
 
 // Ra ngoài repo chứa design thì tính từ checkout chính (repo bare không có nên giữ toplevel); ngoài git thì tính từ thư mục chứa docs/.
 function partRepoDir(dir, top, repo) {
   assertRelativeRepo(repo);
-  if (!top) return path.resolve(dir, '../../..', repo);
+  if (!top) return repoHome(path.resolve(dir, '../../..', repo), repo);
   const inside = path.resolve(top, repo);
   const rel = path.relative(path.resolve(top), inside);
-  if (rel !== '..' && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel)) return inside;
+  if (rel !== '..' && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel)) return repoHome(inside, repo);
   const bare = spawnSync('git', ['-C', dir, 'config', '--type=bool', '--default=false', '--get', 'core.bare'], { encoding: 'utf8' }).stdout.trim() === 'true';
-  return path.resolve(bare ? top : mainRootOf(top), repo);
+  return repoHome(path.resolve(bare ? top : mainRootOf(top), repo), repo);
 }
 
 function readPartTable(dir) {
@@ -60,6 +81,8 @@ function readPartTable(dir) {
   const col = (name, fallback) => { const k = head.indexOf(name); return k < 0 ? fallback : k; };
   const [cPart, cDeps, cGroup, cStatus, cRepo, cRun] = [col('part', 0), col('phụ thuộc', 1), col('song song', 2), col('trạng thái', 3), col('repo', -1), col('chạy', -1)];
   const parts = rows.slice(1).map((c) => {
+    // Tên part được ghép vào đường dẫn ledger và plan (safePartName ở check-request.mjs).
+    if (/[\\/]/.test(c[cPart] ?? '') || ['.', '..'].includes(c[cPart])) throw new UsageError(`tên part "${c[cPart]}" không hợp lệ: không được chứa đường dẫn`);
     const runner = cRun < 0 || DASH.has(c[cRun] ?? '') ? null : c[cRun];
     if (runner !== null && !RUNNERS.has(runner)) throw new UsageError(`part ${c[cPart]}: Chạy "${runner}" ngoài tập session | subagent | inline`);
     const cell = (c[cRepo] ?? '').replace(/^`+|`+$/g, '');
@@ -414,6 +437,7 @@ function main(argv) {
   }
 }
 
+hardenGit();
 try {
   const out = main(process.argv.slice(2));
   console.log(JSON.stringify(out, null, 2));

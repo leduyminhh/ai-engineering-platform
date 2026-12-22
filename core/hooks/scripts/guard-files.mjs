@@ -4,7 +4,7 @@ import { readFileSync, existsSync, realpathSync, statSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { locateGate, globalGateFile } from './gate-file.mjs';
+import { locateGate, globalGateFile, outsideBare } from './gate-file.mjs';
 import { envFilesAllowed, fullEffective, openEffective, readGate, classifyPath, grantsOf, normalizeMsysPath, showArg, isClaudeTmpRoot, denyOutsideText, CLAUDE_TMP_BLOCKED_TEXT } from './gate-config.mjs';
 
 const WRITE_TOOLS = new Set(['Edit', 'Write', 'MultiEdit', 'NotebookEdit']);
@@ -40,7 +40,7 @@ function gitRoot(dir, cwd) {
   try {
     let d = dir;
     while (!existsSync(d) && path.dirname(d) !== d) d = path.dirname(d);
-    const out = execFileSync('git', ['-C', d, 'rev-parse', '--show-toplevel'], { encoding: 'utf8', timeout: 3000, stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+    const out = execFileSync('git', ['-C', outsideBare(d), 'rev-parse', '--show-toplevel'], { encoding: 'utf8', timeout: 3000, stdio: ['ignore', 'pipe', 'ignore'] }).trim();
     return out || cwd;
   } catch { return cwd; }
 }

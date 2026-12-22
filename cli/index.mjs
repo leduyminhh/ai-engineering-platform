@@ -35,6 +35,7 @@ import { parseSince, loadSessionUsage, buildUsageReport } from './lib/transcript
 import { formatUsageReport } from './lib/usage-report.mjs';
 import { renderStatusline, parseThresholds } from './lib/statusline.mjs';
 import { runStatus, countBlocked, mainRoot } from './lib/status.mjs';
+import { hardenGit } from '../core/skills/artifact-templates/scripts/check-request.mjs';
 import { runHandoff } from './lib/handoff.mjs';
 
 const CLI_DIR = path.dirname(fileURLToPath(import.meta.url));
@@ -370,6 +371,7 @@ Manifest '.ai-engineering/manifest.json' (ghi ở gốc scope) cho phép check/u
 }
 
 async function main() {
+  hardenGit();
   let args;
   try { args = parse(process.argv.slice(2)); }
   catch (e) { console.error(e.message); process.exitCode = 2; return; }

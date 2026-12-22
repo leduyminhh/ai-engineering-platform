@@ -5,7 +5,10 @@
 import nodeFs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { parsePartTable, partRepoDir } from '../../artifact-templates/scripts/check-request.mjs';
+import { parsePartTable, partRepoDir, hardenGit } from '../../artifact-templates/scripts/check-request.mjs';
+
+// Các script chạy trên workspace lấy hardenGit từ đây.
+export { hardenGit };
 
 // Nằm ở .aip/runs/<request>/ của repo chỉ chứa part, ghi gốc repo chứa design: aip status và hook evol-remind (bản chép tên ở đó) đọc.
 export const DESIGN_POINTER = 'design-repo';

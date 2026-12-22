@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
-import { resolveWorkspace, workspaceDirs } from './workspace.mjs';
+import { resolveWorkspace, workspaceDirs, hardenGit } from './workspace.mjs';
 
 const git = (args, cwd) => execFileSync('git', args, { cwd, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
 
@@ -242,4 +242,7 @@ export function main(argv, deps) {
 const invoked = (() => {
   try { return !!process.argv[1] && import.meta.url === pathToFileURL(fs.realpathSync(process.argv[1])).href; } catch { return false; }
 })();
-if (invoked) process.exitCode = main(process.argv.slice(2));
+if (invoked) {
+  hardenGit();
+  process.exitCode = main(process.argv.slice(2));
+}

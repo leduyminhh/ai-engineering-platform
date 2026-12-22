@@ -14,6 +14,14 @@ export const DEFAULTS = Object.freeze({ mergeLocal: false, cleanup: false, partR
 const RUNNERS = new Set(['subagent', 'session', 'sequential']);
 const PLAN_RUNNERS = new Set(['subagent', 'inline']);
 
+// Bản chép của hardenGit (check-request.mjs) vì script phải chạy được khi chỉ chép skill plan-execution; sửa một nơi thì sửa cả hai.
+function hardenGit(env = process.env) {
+  const n = Number(env.GIT_CONFIG_COUNT) || 0;
+  env[`GIT_CONFIG_KEY_${n}`] = 'safe.bareRepository';
+  env[`GIT_CONFIG_VALUE_${n}`] = 'explicit';
+  env.GIT_CONFIG_COUNT = String(n + 1);
+}
+
 const defaultGit = (args, cwd) => execFileSync('git', ['-C', cwd, ...args], { encoding: 'utf8', timeout: 3000, stdio: ['ignore', 'pipe', 'ignore'] }).trim();
 
 // Bỏ cache của gateTracked: aip autonomy và test gọi nhiều lần trong một tiến trình, trạng thái git có thể đổi giữa các lần.
@@ -111,6 +119,7 @@ const invoked = (() => {
   try { return !!process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href; } catch { return false; }
 })();
 if (invoked) {
+  hardenGit();
   let cwd = process.cwd();
   try { cwd = realpathSync.native(cwd); } catch { /* giữ cwd như process báo */ }
   if (insidePlugin(cwd, realpathSync(fileURLToPath(import.meta.url)))) {

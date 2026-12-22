@@ -7,7 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { scrub } from './secret-scrub.mjs';
-import { workspaceDirs, partRepoRoots } from './workspace.mjs';
+import { workspaceDirs, partRepoRoots, hardenGit } from './workspace.mjs';
 
 const MAX_CHARS = 300;
 // Giới hạn đầu vào của scrub: lookahead của long-alnum là bậc hai trên chuỗi gạch nối rất dài.
@@ -291,4 +291,7 @@ export function main(argv, deps = {}) {
   return 0;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) process.exit(main(process.argv.slice(2)));
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  hardenGit();
+  process.exit(main(process.argv.slice(2)));
+}

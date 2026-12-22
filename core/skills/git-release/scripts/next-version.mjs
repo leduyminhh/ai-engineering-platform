@@ -82,7 +82,10 @@ export function computeNext({ current, commits, hotfix = false, zeroMajorBreakin
 }
 
 function git(args, cwd) {
-  return execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  // Repo bare nhúng chạy được gpg.program khi log.showSignature bật; safe.bareRepository cần git ≥ 2.38.
+  const n = Number(process.env.GIT_CONFIG_COUNT) || 0;
+  const env = { ...process.env, GIT_CONFIG_COUNT: String(n + 1), [`GIT_CONFIG_KEY_${n}`]: 'safe.bareRepository', [`GIT_CONFIG_VALUE_${n}`]: 'explicit' };
+  return execFileSync('git', args, { cwd, env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
 }
 
 function parseArgs(argv) {
@@ -120,7 +123,7 @@ export function main(argv, cwd = process.cwd()) {
   const latest = latestTag(git(['tag', '--list'], cwd).split('\n').map((s) => s.trim()).filter(Boolean), opts.tagPrefix);
   if (!latest) { console.error(`✗ chưa có tag dạng ${opts.tagPrefix}X.Y.Z — hỏi người dùng version khởi điểm`); return 1; }
   const range = `${latest.tag}..${opts.base}`;
-  const commits = git(['log', '--no-merges', '--format=%H%x1f%B%x1e', range], cwd)
+  const commits = git(['log', '--no-show-signature', '--no-merges', '--format=%H%x1f%B%x1e', range], cwd)
     .split('\x1e').map((s) => s.trim()).filter(Boolean)
     .map((rec) => { const [hash, message = ''] = rec.split('\x1f'); return { hash, message }; });
   const r = { ...computeNext({ current: latest.version, commits, hotfix: opts.hotfix, zeroMajorBreaking: opts.zeroBreaking, tagPrefix: opts.tagPrefix }), range };

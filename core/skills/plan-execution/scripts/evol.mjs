@@ -7,7 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { workspaceDirs, requestRoots } from './workspace.mjs';
+import { workspaceDirs, requestRoots, hardenGit } from './workspace.mjs';
 import { findSecret, STRICT } from './secret-scrub.mjs';
 
 export class UsageError extends Error {}
@@ -310,4 +310,7 @@ function main(argv) {
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) process.exit(main(process.argv.slice(2)));
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  hardenGit();
+  process.exit(main(process.argv.slice(2)));
+}

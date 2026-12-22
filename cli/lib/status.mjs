@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { parsePartTable, partRepoDir, requestStatusToken, inProgressMergedInto, STATUSES, onlyEvolJsonl } from '../../core/skills/artifact-templates/scripts/check-request.mjs';
+import { parsePartTable, partRepoDir, safePartName, requestStatusToken, inProgressMergedInto, STATUSES, onlyEvolJsonl } from '../../core/skills/artifact-templates/scripts/check-request.mjs';
 import { parsePartition, normPath } from '../../core/skills/artifact-templates/scripts/check-partition.mjs';
 import { DESIGN_POINTER, isUnc } from '../../core/skills/plan-execution/scripts/workspace.mjs';
 import { runReview } from './review.mjs';
@@ -124,7 +124,7 @@ export function countBlocked(runsRoot, cwd = runsRoot) {
   // Ô Repo tuyệt đối hay UNC bị partRepoDir ném lỗi: bỏ qua, không chạm đĩa ở đó.
   const rootOf = (repo) => { try { return repoMainOf(partRepoDir(path.join(docs, 'docs', 'requests', request), repo, { git: noGit })); } catch { return null; } };
   const repos = new Map((parsePartTable(design ?? '')?.rows ?? [])
-    .filter((r) => r.repo && r.repo !== '.')
+    .filter((r) => r.repo && r.repo !== '.' && safePartName(r.part))
     .map((r) => [r.part, rootOf(r.repo)])
     .filter(([, root]) => root));
   const fileAt = (root, part) => path.join(runsDir(root, request), part, 'progress.md');
@@ -188,8 +188,9 @@ export function buildStatus({ docsRoot, runsRoot, request, now = Date.now(), sta
 
   const parts = rows.map((r) => {
     const id = r.part;
-    const lg = id === 'root' ? root : ledger(id);
-    const planText = readText(path.join(reqDir, ...(id === 'root' ? ['plan.md'] : ['parts', id, 'plan.md'])));
+    const safe = safePartName(id);
+    const lg = id === 'root' ? root : safe ? ledger(id) : { lines: [], events: [], mtime: 0, found: false };
+    const planText = safe ? readText(path.join(reqDir, ...(id === 'root' ? ['plan.md'] : ['parts', id, 'plan.md']))) : null;
     // parsePartition viết thường đường dẫn để so trùng; trang phải hiện tên file đúng như plan.
     const original = new Map([...(planText ?? '').matchAll(/`([^`]+)`/g)].map((m) => [normPath(m[1]), m[1].trim()]));
     const tasks = !small
@@ -220,7 +221,7 @@ export function buildStatus({ docsRoot, runsRoot, request, now = Date.now(), sta
     const started = commits.length > 0 || lg.lines.some((l) => TASK_EVENT_RE.test(l));
     let state;
     // Ô Repo sai phải lộ ra kể cả khi part đang vướng, hay ledger, commit ở repo khác cho thấy tiến độ.
-    if (own?.error) state = 'unknown';
+    if (!safe || own?.error) state = 'unknown';
     else if (reason !== null) state = 'blocked';
     else if (mergedNn.has(nnOf(id))) state = 'merged';
     else if (lg.lines.some((l) => /^Part: complete\b/.test(l))) state = 'done';
@@ -230,7 +231,7 @@ export function buildStatus({ docsRoot, runsRoot, request, now = Date.now(), sta
     else state = 'todo';
     return {
       id, deps: r.deps, group: r.group, state, branch,
-      reason: state !== 'unknown' ? reason : own ? (own.error ? [own.error, reason].filter(Boolean).join('; ') : `không tìm thấy repo git ở ${own.repo}`) : `không thấy ledger ở: ${searched.join(', ')}`,
+      reason: !safe ? `tên part "${id}" không hợp lệ: không được chứa đường dẫn` : state !== 'unknown' ? reason : own ? (own.error ? [own.error, reason].filter(Boolean).join('; ') : `không tìm thấy repo git ở ${own.repo}`) : `không thấy ledger ở: ${searched.join(', ')}`,
       tasksDone: done.size, tasksTotal: Math.max(tasks.length, done.size),
       lastActivity: last > 0 ? new Date(last).toISOString() : null,
       _tasks: tasks, _lg: lg, _commits: commits,

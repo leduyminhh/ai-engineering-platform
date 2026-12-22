@@ -5,7 +5,7 @@ import { closeSync, existsSync, fstatSync, openSync, readdirSync, readFileSync, 
 import os from 'node:os';
 import path from 'node:path';
 import { resolveGate } from './gate-config.mjs';
-import { globalGateFile } from './gate-file.mjs';
+import { globalGateFile, outsideBare, safeGitEnv } from './gate-file.mjs';
 import { buildHandoffDraft } from './handoff-draft.mjs';
 
 export const DEFAULT_HANDOFF_TOKENS = 250000;
@@ -123,7 +123,7 @@ function readTailBytes(file, maxBytes) {
   } finally { closeSync(fd); }
 }
 
-const gitOut = (cwd, ...args) => execFileSync('git', ['-C', cwd, ...args], { encoding: 'utf8', timeout: 3000, stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+const gitOut = (cwd, ...args) => execFileSync('git', ['-C', cwd, ...args], { encoding: 'utf8', timeout: 3000, stdio: ['ignore', 'pipe', 'ignore'], env: safeGitEnv() }).trim();
 
 // deps thật cho hook: chỉ gọi git khi sắp ghi bản nháp (qua deps.git), nên phiên dưới ngưỡng không tốn lần spawn nào.
 export function makeHandoffDeps(input, gate = resolveGate(path.resolve(input?.cwd || '.'), { globalFile: globalGateFile() })) {
@@ -144,7 +144,7 @@ export function makeHandoffDeps(input, gate = resolveGate(path.resolve(input?.cw
     },
     write: (p, text, flag) => writeFileSync(p, text, { flag }),
     git: () => {
-      const top = gate?.top ?? cwd;
+      const top = gate?.top ?? outsideBare(cwd);
       const lines = (s) => s.split('\n').filter(Boolean);
       return {
         branch: gitOut(top, 'rev-parse', '--abbrev-ref', 'HEAD'),
