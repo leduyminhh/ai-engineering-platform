@@ -104,4 +104,14 @@ export default async function run({ ok, ctx }) {
         `AC3.5: ${name} bỏ câu part Subagent không đổi, nêu cỡ Nhỏ/sàn/gom áp cho part subagent có review, chỉ inline và điều phối giữ nguyên`);
     }
   }
+
+  // AC5.1: orchestrator.md và inline.md giữ nguyên chữ đang được pin
+  {
+    const orch = read(...refs, 'orchestrator.md');
+    const inline = read(...refs, 'inline.md');
+    ok(['open_now', 'park_until', 'start_session', 'SendMessage'].every((s) => orch.includes(s)),
+      'AC5.1: orchestrator.md vẫn chứa open_now, park_until, start_session, SendMessage');
+    ok(/^## Subagent part$/m.test(inline),
+      'AC5.1: inline.md vẫn có mục ## Subagent part');
+  }
 }
