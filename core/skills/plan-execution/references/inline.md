@@ -63,7 +63,7 @@ Sau đó kết thúc nhánh theo `finish.md` như thường: full suite một l�
 ## Subagent part
 
 Khi nhóm Song song chọn Subagent (`task-loop-parts.md`, "Chế độ part" bước 3), mỗi part do một subagent nền (`general-purpose`,
-`model: sonnet`) làm theo "Vòng một task" của file này, chỉ cho plan của part mình, đóng vai session của part:
+`model: sonnet`) làm theo "Vòng một task" của file này, chỉ cho plan của part mình, đóng vai session của part. Part frontend của chế độ điều phối không theo mục này: root lái từng task (`orchestrator.md`).
 
 - Code, test và commit chỉ trong worktree `.claude/worktrees/<slug>-p<nn>/`, trên nhánh `worktree-<slug>-p<nn>`. Mọi lệnh dùng
   đường dẫn tuyệt đối hoặc `git -C <worktree>`, vì cwd có thể bị reset giữa các lệnh Bash. Dùng plan của part
