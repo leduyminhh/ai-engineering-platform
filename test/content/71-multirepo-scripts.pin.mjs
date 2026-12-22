@@ -109,6 +109,12 @@ export default async function run({ ok, ctx }) {
     const wrong = run2('../nope');
     ok(wrong.status === 2 && wrong.stderr.includes('không phải repo git'), `AC2.3: Repo không phải repo git là lỗi (${wrong.status} ${wrong.stderr})`);
 
+    write(path.join(reqDir, 'design.md'), DESIGN([...FOUR, 'Repo'], [['01-web', '—', '—', 'đang làm', '`../web`']]));
+    const ticked = cli('dispatch.mjs', api, 'brief', reqDir, '01-web', '--session');
+    ok(ticked.status === 0 && same(JSON.parse(ticked.stdout).cwd, web), `AC2.2: dispatch.mjs brief bỏ backtick ở ô Repo (${ticked.stderr})`);
+    const tickedStatus = cli('dispatch.mjs', api, 'status', reqDir);
+    ok(tickedStatus.status === 0 && JSON.parse(tickedStatus.stdout).parts[0].repo === '../web', `AC2.2: dispatch.mjs status bỏ backtick ở ô Repo (${tickedStatus.stderr})`);
+
     write(path.join(reqDir, 'design.md'), DESIGN(FOUR, [['01-web', '—', '—', 'chưa làm']]));
     ok(same(workspaceDirs(planOf('01-web'), { cwd: api }).main, api), 'AC2.2: bảng không có cột Repo thì đường dẫn như cũ');
   } finally {
