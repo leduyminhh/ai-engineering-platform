@@ -461,8 +461,9 @@ export function checkRequest(texts, { readTest, override, readSpec, linkExists, 
     if (planFiles.length && planFiles.every(allUntested)) run = false;
     if (run) {
       const mentioned = new Set(contents.flatMap((c) => [...acIdsIn(c)]));
-      // AC chỉ do task không viết test phủ thì không đòi test.
-      for (const [id, at] of valid) if (!mentioned.has(id) && !(untestedAcs.has(id) && !testedAcs.has(id))) warn(at.file, at.line, 'W7', `${id} chưa có test nào nhắc tới`);
+      // AC chỉ do task không viết test phủ thì không đòi test; request chỉ dùng dòng chung giữ cách tính cũ.
+      const perSide = planFiles.some((pf) => 'BE' in modes[pf] || 'FE' in modes[pf]);
+      for (const [id, at] of valid) if (!mentioned.has(id) && !(perSide && untestedAcs.has(id) && !testedAcs.has(id))) warn(at.file, at.line, 'W7', `${id} chưa có test nào nhắc tới`);
     }
   }
 

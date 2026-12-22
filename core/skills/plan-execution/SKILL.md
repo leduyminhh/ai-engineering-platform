@@ -35,7 +35,7 @@ Request chia part: thứ tự part, song song và merge theo mục "Chế độ 
 
 **Điểm dừng và báo cáo.** Dừng chờ người dùng theo [references/ask-user.md](references/ask-user.md), hỏi bằng lựa chọn bấm được; chỉ ở G1 (duyệt design), G2 (duyệt plan), G3 (duyệt diff cả nhánh; thiếu khoá
 `mergeLocal` thì push + PR là lựa chọn 2 của chính câu hỏi G3), câu hỏi push/PR riêng một lần sau merge local (chỉ khi
-`mergeLocal: true`), thẻ Cách thực thi trước Task 1, câu hỏi cách chạy part trước mỗi nhóm Song song, và 6 loại dừng bên dưới;
+`mergeLocal: true`), câu Kiểm thử, thẻ Cách thực thi trước Task 1, câu hỏi cách chạy part trước mỗi nhóm Song song, và 6 loại dừng bên dưới;
 giữa G2 và G3 chạy liền, không hỏi ngoài các điểm đó hoặc khi lỗi chặn (đọc `references/task-loop-review.md` khi cần). Tiến độ: đăng đủ task lên danh sách task trước Task 1, cập nhật sau mỗi task kèm một dòng tiến độ không chờ trả lời (mục "Báo tiến độ", đọc khi báo: `references/task-loop-ledger.md`).
 
 ## Chế độ điều phối part

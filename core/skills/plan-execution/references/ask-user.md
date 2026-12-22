@@ -64,7 +64,7 @@ Câu hỏi nêu AC, câu chữ spec hay thay đổi nghĩa một AC đã duyệt
 
 ## Câu Kiểm thử theo phía
 
-Người dùng chọn riêng cho backend (kind `BE`, `DB`, `CT`) và frontend (`FE-UI`, `FE-INT`, `E2E`). Chỉ hỏi phía mà việc đụng tới, hỏi cả khi `workflow-feature` điều phối.
+Người dùng chọn riêng cho backend (áp cho kind `BE`, `DB`, `CT`) và frontend (`FE-UI`, `FE-INT`, `E2E`). Chỉ hỏi phía mà việc đụng tới, hỏi cả khi `workflow-feature` điều phối. Từ G2 xét kind của task trong `plan.md` và mọi `parts/*/plan.md`: backend khi có task `BE`, frontend khi có `FE-UI`, `FE-INT` hoặc `E2E`; không có cả hai mà có `TOOLING` thì một câu chung; plan chỉ có `DOCS`, `DB`, `CT` không hỏi.
 
 | Lúc | Hỏi phía nào | Lựa chọn (đứng đầu là khuyến nghị) | Ghi vào |
 |---|---|---|---|

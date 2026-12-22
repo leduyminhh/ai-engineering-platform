@@ -112,6 +112,24 @@ export default async function run({ ok, ctx }) {
     ok(check([fe(no)], feOnly).length === 0, 'AC1.4: plan chỉ có task không viết test thì không W7, W8, W9');
     ok(check([be(no)], feOnly).some((w) => w.code === 'W8'), 'AC1.2: phía không khai giữ kiểm W8 như cũ');
 
+    // Bản sao headerModes/testMode trong check-request.mjs phải cho cùng kết quả với task-brief.mjs trên mọi vector.
+    for (const [headers] of VECTORS) {
+      const drift = [...BE_KINDS, ...FE_KINDS, ...NEUTRAL_KINDS].filter((kind) => {
+        const body = ['### Task 1: a', ...(kind ? [`**Kind:** ${kind}`] : []), '**TDD:** có', ''].join('\n');
+        const w31 = check(headers, [body]).some((w) => w.code === 'W31');
+        return w31 !== (tb.testMode(planOf(headers, body), kind) === N);
+      });
+      ok(drift.length === 0, `AC1.4: check-request khớp task-brief ở [${headers.join(' | ')}] (lệch: ${drift.map(String).join(', ') || 'không'})`);
+    }
+
+    const partPlan = (header, body) => `# P\n**Goal:** x\n**Spec:** design.md\n${header}\n\n${body}`;
+    const parts = cr.checkRequest({
+      'requirement.md': REQ,
+      'parts/01-a/plan.md': partPlan(all(no), task(1, 'BE', 'AC1.1', 't/a.test.mjs')),
+      'parts/02-b/plan.md': partPlan(all(T), task(1, 'BE', 'AC1.2, AC1.3', 't/be.test.mjs')),
+    }, { readTest: (p) => (p === 't/be.test.mjs' ? '// AC1.2 AC1.3' : null) });
+    ok(parts.some((w) => w.code === 'W7' && w.msg.startsWith('AC1.1 ')), 'AC1.2: nhiều plan chỉ có dòng chung giữ W7 như cũ');
+
     const tpl = fs.readFileSync(path.join(REPO_ROOT, 'core', 'skills', 'artifact-templates', 'references', 'plan.template.md'), 'utf8');
     ok(['**Kiểm thử BE:**', '**Kiểm thử FE:**', '**Kiểm thử:**'].every((k) => tpl.split('\n').some((l) => l.startsWith(k))),
       'AC3.2: plan.template.md có ba dòng header Kiểm thử');
@@ -144,6 +162,24 @@ export default async function run({ ok, ctx }) {
       'AC2.3: startup-details.md hỏi phía thiếu giá trị cả trong workflow');
     ok(card.includes('chép sang, không hỏi'), 'AC2.3: startup-details.md chép giá trị từ design.md');
     ok(/thẻ Kiểm thử \(phía thiếu giá trị\)/.test(read('SKILL.md')), 'AC2.3: SKILL.md bước 1 hỏi phía thiếu giá trị');
+
+    for (const [name, t] of [['ask-user.md', sec], ['startup-details.md', card]]) {
+      ok(t.includes('plan chỉ có `DOCS`, `DB`, `CT` không hỏi'), `AC2.1: ${name} không hỏi plan chỉ có DOCS, DB, CT`);
+      ok(t.includes('parts/*/plan.md'), `AC2.3: ${name} xét task của mọi plan part`);
+    }
+
+    // Danh sách điểm dừng là danh sách đóng: thiếu câu Kiểm thử thì agent có căn cứ bỏ hỏi.
+    const lineOf = (t, start) => t.split('\n').find((l) => l.startsWith(start)) ?? '';
+    const checkpoints = fs.readFileSync(path.join(REPO_ROOT, 'workflows', 'feature', 'references', 'checkpoints.md'), 'utf8').replace(/\r\n/g, '\n');
+    const skill = read('SKILL.md');
+    const review = read('references', 'task-loop-review.md');
+    const stops = [
+      ['checkpoints.md Các cổng dừng', lineOf(checkpoints, 'Một request chỉ dừng')],
+      ['checkpoints.md Giữa G2 và G3', lineOf(checkpoints, 'Giữa G2 và G3')],
+      ['SKILL.md Điểm dừng', skill.slice(skill.indexOf('**Điểm dừng và báo cáo.**'), skill.indexOf('giữa G2 và G3 chạy liền'))],
+      ['task-loop-review.md Báo cáo', review.slice(review.indexOf('**Báo cáo.**'), review.indexOf('Giữa G2 và G3 session chính'))],
+    ];
+    for (const [name, t] of stops) ok(t.includes('câu Kiểm thử'), `AC2.3: ${name} có câu Kiểm thử trong các điểm được hỏi`);
   }
 
   // Task 4, AC1.3, AC2.4: vòng task xét "không viết test" theo từng task; task phát sinh phải có lựa chọn của phía mới
