@@ -71,6 +71,39 @@ function ignoredReason(wt, main, rel) {
   return fs.readFileSync(abs).equals(fs.readFileSync(twin)) ? null : `${clean} khác bản ở checkout chính`;
 }
 
+// git worktree remove đi xuyên junction và xoá nội dung ở đích, kể cả junction nằm sâu trong node_modules/.
+function outsideLink(root, dir = root) {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const abs = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      const found = outsideLink(root, abs);
+      if (found) return found;
+    } else if (entry.isSymbolicLink()) {
+      let target;
+      try { target = fs.realpathSync.native(abs); } catch (e) { if (e.code === 'ENOENT') continue; return abs; }
+      if (!`${norm(target)}/`.startsWith(`${norm(root)}/`)) return abs;
+    }
+  }
+  return null;
+}
+
+const PENDING = ['MERGE_HEAD', 'CHERRY_PICK_HEAD', 'REVERT_HEAD', 'rebase-merge', 'rebase-apply', 'BISECT_LOG'];
+
+// Những thứ git status không cho thấy mà gỡ worktree sẽ làm mất.
+function hiddenReason(wt) {
+  const gitDir = git(wt, ['rev-parse', '--absolute-git-dir']);
+  const index = git(wt, ['ls-files', '-v', '-z']);
+  if (!gitDir.ok || !index.ok) return 'không đọc được trạng thái cây làm việc';
+  const pending = PENDING.find((name) => fs.existsSync(path.join(gitDir.out.trim(), name)));
+  if (pending) return `còn thao tác git dở (${pending})`;
+  // Cờ chữ thường là assume-unchanged, `S` là skip-worktree.
+  if (index.out.split('\0').some((e) => /^[a-zS] /.test(e) && fs.existsSync(path.join(wt, e.slice(2))))) {
+    return 'có file skip-worktree hoặc assume-unchanged, không kiểm được thay đổi';
+  }
+  const link = outsideLink(wt);
+  return link ? `có link trỏ ra ngoài worktree: ${path.relative(wt, link).replace(/\\/g, '/')}` : null;
+}
+
 function dirtyReason(wt, main) {
   const status = git(wt, ['status', '--porcelain', '-z', '--untracked-files=normal', '--ignored', '--ignore-submodules=none']);
   if (!status.ok) return 'không đọc được trạng thái cây làm việc';
@@ -102,7 +135,11 @@ export function scan({ repo, base }) {
     if (wt.prunable) return 'thư mục không còn, cần git worktree prune';
     if (wt.branch === base) return 'đang giữ nhánh gốc';
     if (PROTECTED.has(wt.branch)) return 'đang checkout nhánh protected';
-    return mergeReason(wt.head) ?? dirtyReason(wt.path, main);
+    try {
+      return mergeReason(wt.head) ?? dirtyReason(wt.path, main) ?? hiddenReason(wt.path);
+    } catch {
+      return 'không đọc được trạng thái cây làm việc';
+    }
   };
 
   const items = worktrees.map((wt, index) => {
@@ -118,16 +155,17 @@ export function scan({ repo, base }) {
     let reason = null;
     if (name === base) reason = 'nhánh gốc';
     else if (PROTECTED.has(name)) reason = 'nhánh protected';
-    else reason = mergeReason(tip) ?? (held >= 0 && items[held].action === 'keep' ? 'đang checkout ở worktree được giữ' : null);
+    else reason = mergeReason(tip) ?? (worktrees.some((wt, i) => wt.branch === name && items[i].action === 'keep') ? 'đang checkout ở worktree được giữ' : null);
     items.push({ kind: 'branch', name, path: held >= 0 ? worktrees[held].path : null, action: reason ? 'keep' : 'remove', reason: reason ?? 'đã merge vào nhánh gốc' });
   }
 
   const holder = worktrees.find((wt) => wt.branch === base);
-  const baseHolder = holder ? {
-    path: holder.path,
-    dirty: git(holder.path, ['status', '--porcelain', '--untracked-files=no']).out.trim() !== '',
-    merging: git(holder.path, ['rev-parse', '-q', '--verify', 'MERGE_HEAD']).ok,
-  } : null;
+  let baseHolder = null;
+  if (holder) {
+    const status = git(holder.path, ['status', '--porcelain', '--untracked-files=no']);
+    // Không đọc được thì coi là bẩn: người gọi phải dừng, không merge vào cây không kiểm được.
+    baseHolder = { path: holder.path, dirty: !status.ok || status.out.trim() !== '', merging: git(holder.path, ['rev-parse', '-q', '--verify', 'MERGE_HEAD']).ok };
+  }
 
   return { base, baseHolder, items };
 }

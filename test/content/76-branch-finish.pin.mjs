@@ -85,6 +85,7 @@ function scanCases({ ok, ctx, at }) {
     write(path.join(wtPath('untracked'), 'note.txt'), 'x\n');
     write(path.join(wtPath('envfile'), '.env'), 'A=1\n');
     write(path.join(wtPath('regen'), 'node_modules', 'a', 'index.js'), 'x\n');
+    fs.symlinkSync(path.join(wtPath('regen'), 'node_modules', 'a'), path.join(wtPath('regen'), 'node_modules', 'b'), 'junction');
     write(path.join(wtPath('regen'), '.aip', 'runs', 'log.md'), 'x\n');
     commit(wtPath('unmerged'), 'own.txt');
     for (const rel of CONFIGS) write(path.join(wtPath('same-config'), rel), `{ "v": "${MARK}-main" }\n`);
@@ -109,6 +110,22 @@ function scanCases({ ok, ctx, at }) {
     fs.rmSync(path.join(main, CONFIGS[0]));
     const gone = scan('master').json?.items.find((i) => i.kind === 'worktree' && i.name === 'same-config');
     ok(gone?.action === 'keep' && gone.reason.includes(CONFIGS[0]), 'AC1.3: checkout chính không có file cấu hình thì giữ và nêu tên file');
+
+    // Hồi quy review: những đường từng bị đánh dấu remove dù gỡ worktree sẽ làm mất dữ liệu.
+    const elsewhere = path.join(tmp, 'ngoai');
+    write(path.join(elsewhere, 'keep.txt'), 'x\n');
+    const link = (from, to) => { fs.mkdirSync(path.dirname(to), { recursive: true }); fs.symlinkSync(from, to, 'junction'); };
+    const marker = (dir, name) => write(path.join(git(dir, 'rev-parse', '--absolute-git-dir'), name), `${git(main, 'rev-parse', 'master')}\n`);
+    const traps = {
+      'deep-junction': (dir) => link(elsewhere, path.join(dir, 'node_modules', '@s', 'pkg')),
+      'root-junction': (dir) => link(elsewhere, path.join(dir, 'node_modules')),
+      'skip-worktree': (dir) => { git(dir, 'update-index', '--skip-worktree', '.gitignore'); fs.appendFileSync(path.join(dir, '.gitignore'), 'sua\n'); },
+      'merge-open': (dir) => marker(dir, 'MERGE_HEAD'),
+      'rebase-open': (dir) => marker(dir, 'rebase-merge/done'),
+    };
+    for (const [name, arm] of Object.entries(traps)) { git(main, 'worktree', 'add', '-q', '-b', name, wtPath(name), 'old-merged'); arm(wtPath(name)); }
+    const trapped = scan('master').json?.items.filter((i) => i.kind === 'worktree' && i.name in traps) ?? [];
+    for (const name of Object.keys(traps)) ok(trapped.find((i) => i.name === name)?.action === 'keep', `AC1.3 hồi quy: worktree ${name} được giữ`);
 
     add('holder');
     commit(main, 'third.txt');
