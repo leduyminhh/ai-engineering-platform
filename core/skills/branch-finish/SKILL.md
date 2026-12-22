@@ -1,6 +1,6 @@
 ---
 name: branch-finish
-description: "Kết thúc nhánh: suite, G3, merge local, dọn worktree (cả junction Windows). Dùng khi người dùng muốn \"kết thúc nhánh\", \"dọn worktree\", \"dọn junction\". Không dùng khi commit → git-workflow."
+description: "Kết thúc nhánh: suite, G3, merge local, dọn worktree (cả junction Windows). Dùng khi người dùng muốn \"kết thúc nhánh\", \"dọn worktree\", \"merge nhánh này\". Không dùng khi commit → git-workflow."
 order: 10
 title: "Branch Finish — kết thúc nhánh, merge local và dọn (dùng chung)"
 runsIn: execute

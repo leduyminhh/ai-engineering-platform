@@ -1,6 +1,6 @@
 ---
 name: git-worktree
-description: "Tạo git worktree cho việc song song: đường dẫn, merge về nhánh tích hợp. Dùng khi người dùng muốn \"tạo worktree\", \"cô lập nhánh đang làm\", \"merge nhánh worktree\". Không dùng khi chỉ commit/merge → git-workflow."
+description: "Tạo git worktree cho việc song song: đường dẫn, merge về nhánh tích hợp. Dùng khi người dùng muốn \"tạo worktree\", \"cô lập nhánh đang làm\", \"thêm worktree\". Không dùng khi chỉ commit/merge → git-workflow."
 order: 7
 title: "Git Worktree — tạo, merge, dọn worktree theo quy ước Parallel agents (dùng chung)"
 runsIn: execute

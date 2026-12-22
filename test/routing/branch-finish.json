@@ -3,6 +3,7 @@
     "Part này merge xong rồi, dọn worktree và nhánh phụ đi.",
     "Git worktree remove bị lỗi trên Windows vì junction node_modules, xử lý sao cho an toàn?",
     "Merge nhánh này vào master rồi dọn worktree, nhánh và phiên giúp mình.",
+    "Merge nhánh này giúp mình.",
     "Nhánh feature làm xong rồi, kết thúc nhánh giúp mình."
   ],
   "negative": [
