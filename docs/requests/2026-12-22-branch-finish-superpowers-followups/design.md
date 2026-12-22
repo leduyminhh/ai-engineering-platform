@@ -69,9 +69,11 @@ Số đầu của ID là số part.
   không nơi nào chứa `merge --no-ff --no-commit`, `git worktree remove` hay `git branch -d`.
 - [ ] **AC1.3** — Given repo tạm có các worktree: đã merge và sạch, có file sửa dở, có file chưa theo dõi, có mục ignored
   không tái tạo được (`.env`), chỉ có mục tái tạo được (`node_modules/`, `.aip/`), tip trùng nhánh gốc, chưa merge,
-  detached đã merge, worktree chính, worktree ngoài `.claude/worktrees/`, When chạy `scan.mjs --base master`, Then chỉ ba
-  worktree (sạch, chỉ mục tái tạo được, detached đã merge) được đánh dấu dọn, các cái khác giữ kèm lý do, và
-  `git status`, danh sách nhánh, danh sách worktree trước và sau giống nhau.
+  detached đã merge, có `.claude/aip-gate.json` và `.claude/settings.local.json` giống hệt bản ở checkout chính, có một
+  trong hai file đó khác bản ở checkout chính (hoặc checkout chính không có), worktree chính, worktree ngoài
+  `.claude/worktrees/`, When chạy `scan.mjs --base master`, Then chỉ bốn worktree (sạch, chỉ mục tái tạo được, detached
+  đã merge, hai file cấu hình giống hệt) được đánh dấu dọn, các cái khác giữ kèm lý do (ca cấu hình khác: lý do nêu tên
+  file, không in nội dung), và `git status`, danh sách nhánh, danh sách worktree trước và sau giống nhau.
 - [ ] **AC1.4** — Given nhánh gốc đang do worktree khác giữ, When merge local theo skill, Then merge, full suite và các
   commit chạy tại worktree đó bằng `git -C`; worktree đó có thay đổi đã theo dõi hoặc đang có `MERGE_HEAD` thì dừng, không
   merge. `scan.mjs` trả đường dẫn worktree đang giữ nhánh gốc.
@@ -175,6 +177,9 @@ Luật giữ/dọn:
 - Giữ: worktree chính, worktree ngoài `.claude/worktrees/`, nhánh protected, nhánh đang checkout ở worktree được giữ, cây
   còn thay đổi hoặc file chưa theo dõi, mục ignored ngoài tập tái tạo được (`node_modules/`, `build/`, `dist/`, `target/`,
   `__pycache__/`, `.aip/`).
+- Ngoại lệ, người dùng thêm ở G1: `.claude/aip-gate.json` và `.claude/settings.local.json` không chặn dọn khi giống hệt
+  từng byte với file cùng đường dẫn ở checkout chính. Khác, hoặc checkout chính không có file đó, thì giữ worktree; lý do
+  chỉ nêu tên file, không in nội dung.
 - Script không biết trạng thái phiên: skill loại tiếp worktree có phiên đang chạy hoặc chờ người dùng, kể cả phiên hiện
   tại đứng trong worktree đó (liệt kê kèm lệnh, hoặc để phiên gốc gỡ sau khi archive).
 - Thứ tự: quét → chép `.aip/runs/` → hỏi một câu (trừ `cleanup: true`) → archive phiên đủ điều kiện → quét lại →
@@ -282,7 +287,9 @@ Version: bump một lần mỗi nhánh cho `core`, `workflows`, `engineering`, `
 - Sửa đường kết thúc nhánh đang dùng có thể làm hỏng merge local hoặc dọn nhầm. Giảm bằng `scan.mjs` và test repo tạm.
 - [Unverified] Ở mode `confined`, merge tại worktree giữ nhánh gốc ngoài gốc project có thể bị hook chặn; khi đó skill
   dừng và báo.
-- [Unverified] `archive_session` có tự gỡ worktree hay không; vì vậy skill quét lại sau khi archive.
+- [Unverified] `archive_session` có tự gỡ worktree hay không. Quan sát 2 ca ngày 2026-12-22: cả hai worktree còn nguyên,
+  chuyển thành detached HEAD, nhánh còn. Chưa đủ để kết luận chung, nên skill vẫn quét lại sau khi archive; file
+  git-ignored có thể bị xoá theo, nên chép `.aip/runs/` trước khi archive.
 - [giả định] Ba nguyên nhân người dùng phải tự dọn (brief, "Phần đoán") là đủ.
 - Part 02 cần đường dẫn 6 project mẫu để ghi lại `clusters.md`; chưa có thì chỉ sửa script và báo.
 - D6 thêm một popup cho commit tay trên `master` ở `guarded`.
