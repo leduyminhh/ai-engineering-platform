@@ -105,7 +105,7 @@ part. Repo không có commit nào so với base của nó thì bỏ khỏi suite
 
 1. **Docs và spec sống** cập nhật ở repo chứa design; docs của repo khác sửa trên nhánh `feature/<slug>` của repo đó.
 2. **Full suite** chạy ở từng repo có thay đổi, theo `project-knowledge/quality-bar.md` của repo đó. Mỗi repo một dòng ledger
-   `root/`: `Suite: green <hash> — <lệnh> exit 0 (repo <đường dẫn>)`, repo chứa design ghi `repo .`; "dòng mới nhất" và điều
+   `root/` (chạy `ledger.mjs` khi đang đứng ở repo chứa design): `Suite: green <hash> — <lệnh> exit 0 (repo <đường dẫn>)`, repo chứa design ghi `repo .`; "dòng mới nhất" và điều
    kiện bỏ suite tính theo từng repo. Tự rà soát theo `references/self-review.md`, cũng theo từng repo.
 3. **G3** là một câu hỏi, nêu cho từng repo: diff, nhánh feature, nhánh gốc (repo khác lấy từ dòng
    `Repo <đường dẫn>: base <nhánh> <hash>` của ledger `root/`). Lựa chọn (merge local, push + PR, giữ nguyên) áp cho mọi repo

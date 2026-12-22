@@ -77,6 +77,7 @@ Bảng part có hai cột tuỳ chọn, `dispatch.mjs` và `check-partition.mjs`
 3. **Merge theo từng repo.** Root `merge --no-ff` part vào nhánh tích hợp của đúng repo đó, rồi ghi `Part <nn>: merged <hash>` vào ledger `root/` với `<hash>` là HEAD nhánh tích hợp của đúng repo đó ngay sau merge (`git -C <repo> rev-parse HEAD`), không dùng hash của repo chứa `design.md` và không dùng khoá `hash` của `consume` (đó là đầu nhánh part trước merge).
 4. **Tài liệu ở một chỗ.** `design.md` và `plan.md` nằm ở checkout của phiên gốc; `brief` ghi đường dẫn tuyệt đối của chúng. Part chỉ đọc: không sửa, không chép vào worktree của part, kể cả khi part ở repo khác.
 5. **Part không có commit.** Part chỉ kiểm chứng (HEAD của repo bằng `--base`) thì `consume` trả `next` là `verify` kèm `verified` (HEAD của repo đó), không có `merge`. Root ghi `Part <nn>: verified <hash>` vào ledger `root/`, không ghi `merged`. Bảng part vẫn đặt `merged <hash>` (hash đó) vì `W19` của `check-request.mjs` và `dispatch.mjs` chỉ nhận `merged <hash>` là part đã xong để mở Phụ thuộc kế tiếp.
+6. **Chạy lệnh ở đâu.** Part có `Repo` khác `.`: mọi lệnh git, test và commit của part, kể cả lấy BASE của task, chạy ở checkout hoặc worktree của repo part. `ledger.mjs` cho plan gốc thì luôn chạy khi đang đứng ở repo chứa `design.md`, vì ledger `root/` lấy theo repo đang đứng.
 
 ## Trạng thái và đánh thức
 
