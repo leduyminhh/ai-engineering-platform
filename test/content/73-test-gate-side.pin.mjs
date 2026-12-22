@@ -172,4 +172,20 @@ export default async function run({ ok, ctx }) {
     const loop = read('references', 'task-loop.md');
     ok(loop.includes('**Kiểm thử BE:**') && loop.includes('**Kiểm thử FE:**'), 'AC3.1: workflow task-loop.md xét chế độ theo phía');
   }
+
+  // Task 6, AC3.2: tài liệu viết plan và spec nêu hai dòng theo phía, không còn áp "không viết test" cho cả plan
+  {
+    const read = (...p) => fs.readFileSync(path.join(REPO_ROOT, 'plugins', 'engineering', 'skills', ...p), 'utf8').replace(/\r\n/g, '\n');
+    const files = [['engineering-plan-writing', 'SKILL.md'], ['engineering-plan-writing', 'references', 'plan-structure.md'],
+      ['engineering-plan-writing', 'references', 'self-review.md']];
+    for (const f of files) {
+      const t = read(...f);
+      ok(t.includes('phía `không viết test`') && !/[Pp]lan (header )?`không viết test`/.test(t), `AC3.2: ${f.at(-1)} xét "không viết test" theo phía của task`);
+    }
+    const ps = read('engineering-plan-writing', 'references', 'plan-structure.md');
+    const part = ps.slice(ps.indexOf('\n## Request chia part'));
+    ok(ps.includes('**Kiểm thử BE:**') && ps.includes('**Kiểm thử FE:**') && part.includes('**Kiểm thử BE:**'), 'AC3.2: plan-structure.md nêu dòng BE, FE và chép vào plan part');
+    const spec = read('engineering-spec-writing', 'references', 'spec-structure.md');
+    ok(spec.includes('`Kiểm thử BE:`') && spec.includes('`Kiểm thử FE:`') && !/hỏi gom ở Bước 2/.test(spec), 'AC3.2: spec-structure.md nêu dòng BE, FE hỏi cùng thẻ G1');
+  }
 }
