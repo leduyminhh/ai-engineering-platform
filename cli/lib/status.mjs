@@ -127,9 +127,10 @@ export function buildStatus({ docsRoot, runsRoot, request, now = Date.now(), sta
   // feature/<slug> chỉ là quy ước; session gốc có thể đặt tên khác, nên nhánh đang checkout (không phải nhánh part hay protected) đáng tin hơn.
   const rootBranch = headBranch && headBranch !== 'HEAD' && !PROTECTED.has(headBranch) && !/^worktree-/.test(headBranch) ? headBranch : `feature/${slug}`;
   const rows = table?.rows.length ? table.rows : [{ part: 'root', deps: [], group: null, status: '' }];
-  // Cột Repo của Bảng part, tính từ repo chính chứa design như dispatch.mjs; root = null là không tìm thấy repo git.
+  // Cột Repo của Bảng part, tính từ toplevel repo chứa design như dispatch.mjs; root = null là không tìm thấy repo git.
+  const designTop = tryGit(git, ['rev-parse', '--show-toplevel'], reqDir) ?? docsRoot;
   const repos = new Map(rows.filter((r) => r.repo && r.repo !== '.').map((r) => {
-    const dir = path.resolve(runsRoot, r.repo);
+    const dir = path.resolve(designTop, r.repo);
     return [r.part, { repo: r.repo, root: fs.existsSync(dir) && tryGit(git, ['rev-parse', '--show-toplevel'], dir) ? mainRoot(dir, git) : null }];
   }));
   const searched = [...new Set([runsRoot, ...ledgerRoots, ...[...repos.values()].map((r) => r.root).filter(Boolean)])];
