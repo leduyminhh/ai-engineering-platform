@@ -4,7 +4,7 @@
 
 ## Vấn đề và loại việc
 
-Feature của repo aip, làm thành một request chia part, các part chạy tuần tự. Có ba nhóm việc:
+Feature của repo aip, làm thành một request chia part, các part chạy tuần tự. Có bốn nhóm việc:
 
 1. **Skill core mới cho kết thúc nhánh.** Skill làm full suite, G3, merge local, dọn worktree, dọn nhánh, archive phiên đã
    idle. `plan-execution`, `workflow-feature`, `workflow-bugfix`, phiên part và phiên phụ chỉ gọi skill này, không chép
@@ -31,6 +31,24 @@ Feature của repo aip, làm thành một request chia part, các part chạy tu
    - Lệnh `cluster.mjs` của `aip-evolve`: `knownCauseIds` (`.claude/skills/aip-evolve/scripts/cluster.mjs:104-108`) lấy tên
      từ đoạn đường dẫn nên `workflow-bugfix`, `workflow-feature` bị xếp `ngoai-aip` dù là workflow thật. Thêm tên workflow
      từ `workflows/<dir>/WORKFLOW.md`, ghi lại `clusters.md`.
+
+4. **Giảm thao tác của plan-execution** (thêm sau khi duyệt, người dùng chọn gộp vào request này). Nguồn: đọc ledger,
+   events và file run của một request thật chạy 2026-12-21, 4 repo, 4 part, 11 task, 88 file run (28.801 dòng), review cuối
+   0 blocker, 0 major. Ba sửa:
+   - **Plan không đòi full suite trong Step của task.** Plan sinh ra ghi "Step 3: chạy full suite" trong khi
+     `plan-execution/references/prompts/implementer.md:30` cấm full suite trong vòng task. Reviewer báo major 4 lần, session
+     ghi 4 Ruling hạ nhãn rồi vẫn tự chạy full suite sau từng task, làm mất tác dụng của "suite một lần mỗi nhánh".
+     `plugins/engineering/skills/engineering-plan-writing/references/plan-structure.md` không có câu nào về việc này. Thêm
+     quy tắc Step chỉ chạy test hẹp; cân nhắc cảnh báo trong `check-request.mjs`.
+   - **Review cuối gọn hơn.** Khoảng 12 agent cho 4 repo (reviewer và auditor mỗi repo, cộng lượt quét); diff nạp hai lần
+     (gói review cuối 9.066 dòng, diff lượt quét 8.467 dòng). Repo chỉ có 1 task đã review sạch thì không gọi lại reviewer;
+     auditor chạy một lần cho cả request; lượt quét dùng chung file diff với review cuối. File đụng:
+     `references/prompts/final-review.md`, `references/self-review.md`, phần nhiều repo của `references/finish.md`.
+   - **Kiểm hạ tầng test lúc viết plan và không hỏi lại Ruling người dùng đã chốt.** Một repo frontend chỉ có môi trường test
+     node, test-writer bị chặn, 2 Ruling ngược nhau, mất khoảng 2 giờ. Thêm vào tự soát của `engineering-plan-writing`
+     (`references/self-review.md`) mục kiểm môi trường và thư viện test cho task có `- Test:`. Ruling ghi "người dùng chốt"
+     truyền xuống reviewer cuối là đã quyết, không gắn lại nhãn "cần người dùng quyết" (`references/prompts/final-review.md`
+     mục 2).
 
 Điểm đặc biệt: part 1 sửa chính đường kết thúc mà các part sau sẽ đi qua, và đề xuất 1 sửa chính skill `brainstorming`
 đang dùng để viết brief này.
@@ -93,8 +111,9 @@ Thành công:
 ## Quyết định của agent
 
 - Slug `branch-finish-superpowers-followups`; brief đặt trên nhánh `feature/superpowers-compare`, cạnh `assessment.md`.
-- Thứ tự part: skill kết thúc nhánh → sửa từ cụm lỗi → 2 → 4 → 3 → 5 → 1. Đặt part sửa từ cụm lỗi ngay sau part 1 vì cùng
-  đụng `plan-execution` và mỗi sửa đều nhỏ.
+- Thứ tự part: skill kết thúc nhánh → sửa từ cụm lỗi → giảm thao tác → 2 → 4 → 3 → 5 → 1. Đặt hai part sửa ngay sau part 1
+  vì cùng đụng `plan-execution` và mỗi sửa đều nhỏ; part giảm thao tác đụng phần review cuối mà part 1 vừa chuyển sang
+  skill kết thúc nhánh, nên chạy sau part 1.
 - Route đề xuất `workflow-feature`, vì cần design, plan cho từng part và vòng task.
 - `phạm-vi: code-be` theo tiền lệ các brief trước của repo aip (việc sửa script, test, có thể cả hook).
 - Phạm vi dọn an toàn: nhánh không có commit riêng (tip trùng nhánh gốc) không tính là "đã merge"; worktree đang có phiên
@@ -118,7 +137,7 @@ Thành công:
 ## Định tuyến
 loại-việc: feature
 phạm-vi: code-be
-đầu-ra-mong-đợi: skill core kết thúc nhánh tự merge và dọn worktree, nhánh, phiên; năm sửa từ cụm lỗi; đề xuất 2, 4, 3, 5, 1 làm xong theo part
+đầu-ra-mong-đợi: skill core kết thúc nhánh tự merge và dọn worktree, nhánh, phiên; năm sửa từ cụm lỗi; ba sửa giảm thao tác; đề xuất 2, 4, 3, 5, 1 làm xong theo part
 rủi-ro: sửa đường kết thúc nhánh đang dùng có thể làm hỏng merge local hoặc dọn nhầm worktree của phiên khác
 ứng-viên-route: [workflow-feature]
 route-đã-duyệt: workflow-feature
