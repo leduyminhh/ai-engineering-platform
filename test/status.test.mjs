@@ -496,5 +496,29 @@ try {
   } finally { fs.rmSync(r, { recursive: true, force: true }); fs.rmSync(other, { recursive: true, force: true }); }
 }
 
+// request part-agents-cross-repo AC2.2: cột Repo của Bảng part cho biết ledger của part nằm ở đâu, không cần --ledger-root.
+{
+  const parent = fs.mkdtempSync(path.join(os.tmpdir(), 'aip-status-repo-'));
+  const [app, web] = ['app', 'web'].map((n) => path.join(parent, n));
+  const req = path.join(app, 'docs', 'requests', REQ);
+  fs.mkdirSync(req, { recursive: true });
+  for (const d of [app, web]) { fs.mkdirSync(d, { recursive: true }); spawnSync('git', ['-C', d, 'init', '-q']); }
+  fs.writeFileSync(path.join(req, 'design.md'), [
+    '# D', '', '## Bảng part', '| Part | Phụ thuộc | Song song | Trạng thái | Repo |', '|---|---|---|---|---|',
+    '| 01-web | — | — | chưa làm | ../web |', '| 02-web | — | — | chưa làm | ../web |', '| 03-gone | — | — | chưa làm | ../nope |', '',
+  ].join('\n'));
+  const dir = path.join(web, '.aip', 'runs', REQ, '01-web');
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, 'progress.md'), `${START}\nTask 1: complete (commits a..b, review clean)\n`);
+  try {
+    let out = '';
+    runStatus(parse(['status', REQ, '--json']), { cwd: app, out: (s) => { out = s; }, err: () => {} });
+    const parts = Object.fromEntries(JSON.parse(out).parts.map((p) => [p.id, p]));
+    ok(parts['01-web'].tasksDone === 1, `AC2.2: status đọc ledger ở repo của part (nhận ${JSON.stringify(parts['01-web'])})`);
+    ok(parts['02-web'].state === 'todo', `AC2.2: part repo khác chưa có ledger là chưa làm (nhận ${parts['02-web'].state})`);
+    ok(parts['03-gone'].state === 'unknown' && parts['03-gone'].reason.includes('../nope'), `AC2.2: Repo không tìm thấy thì không rõ kèm lý do (nhận ${JSON.stringify(parts['03-gone'])})`);
+  } finally { fs.rmSync(parent, { recursive: true, force: true }); }
+}
+
 if (fails.length) { console.error(`FAIL ${fails.length}:\n- ${fails.join('\n- ')}`); process.exit(1); }
 console.log(`status: ${pass} OK`);
