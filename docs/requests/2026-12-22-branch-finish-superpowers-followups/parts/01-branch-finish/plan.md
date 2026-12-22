@@ -145,9 +145,11 @@ Vượt trần 5 file: chuyển một file có nhiều nơi trỏ, tách ra thì
 - Modify: `core/skills/branch-finish/references/finish.md`
 - Modify: `core/skills/branch-finish/SKILL.md`
 - Modify: `core/skills/git-worktree/SKILL.md`
+- Modify: `core/skills/plan-execution/references/task-loop-parts.md`
 - Test: `test/content/76-branch-finish.pin.mjs`
 - Test: `test/content/32-superpowers-gap.pin.mjs`
 - Test: `test/content/33-request-parts.pin.mjs`
+- Test: `test/content/36-brainstorming-routing.pin.mjs`
 - Test: `test/content/72-part-agents-cross-repo.pin.mjs`
 
 **Interfaces:**
