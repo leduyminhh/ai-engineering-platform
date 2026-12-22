@@ -1,4 +1,5 @@
 // Chọn kiểm thử riêng cho backend và frontend (docs/requests/2026-12-22-test-gate-per-side). Mỗi task của plan thêm một khối.
+// AC4.1 (build, cỡ SKILL.md, full suite, version lock) kiểm bằng lệnh của task cuối, không bằng ca ở đây.
 
 export default async function run({ ok, ctx }) {
   const { fs, path, os, pathToFileURL, REPO_ROOT } = ctx;
