@@ -67,7 +67,9 @@ Task trộn hai phía (vd BE + FE-UI) → tách thành hai task, mỗi task mộ
 Mỗi dòng `sửa` trong `## Phía gọi bị ảnh hưởng` của `design.md` (hoặc `requirement.md`) có ít nhất một task: `FE-INT` hoặc
 `FE-UI` khi phía gọi là frontend, `BE` khi là backend. Phía gọi ở repo khác thì mỗi repo một part: `design.md` khai
 `## Bảng part` có cột `Repo`, mỗi part có `parts/<nn>-<part-slug>/plan.md` (cách chạy: mục "Đa repo" của
-`references/orchestrator.md`, skill `plan-execution`).
+`references/orchestrator.md`, skill `plan-execution`). Việc ở repo chứa design nằm trong `plan.md` gốc, không thành part;
+việc đó phải chờ repo khác thì là part `Repo` `.` có Phụ thuộc. Chỉ có một part thì chạy bằng "Chạy theo part", vì chế độ
+điều phối cần ít nhất hai part.
 
 ## Task DOCS — đối chiếu khẳng định với code
 

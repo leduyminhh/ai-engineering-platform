@@ -10,7 +10,7 @@ Bảng bước → file ở đầu [task-loop.md](task-loop.md); lệnh chạy t
 
 ## Chế độ part
 
-Dùng khi request có `## Bảng part` trong `design.md` và `parts/<nn>-<part-slug>/plan.md`. Vòng task ở trên giữ nguyên; mục này chỉ thêm thứ tự và ledger giữa các part. Chế độ điều phối part (root giao worker, thu bằng `dispatch.mjs`) có giao thức riêng ở [orchestrator.md](orchestrator.md).
+Dùng khi request có `## Bảng part` trong `design.md` và `parts/<nn>-<part-slug>/plan.md`. Vòng task ở trên giữ nguyên; mục này chỉ thêm thứ tự và ledger giữa các part. Chế độ điều phối part (root giao worker, thu bằng `dispatch.mjs`) có giao thức riêng ở [orchestrator.md](orchestrator.md). Part có `Repo` khác `.` thì worktree, nhánh, ledger và merge theo mục "Đa repo" của [orchestrator.md](orchestrator.md) ở mọi cách chạy; chọn Inline thì chạy lần lượt trong phiên.
 
 1. Chạy `plan.md` gốc trước, trên `feature/<slug>`, rồi chạy part theo thứ tự cột Phụ thuộc.
 2. Trước khi chạy, rà `**Interfaces:**` giữa các part như bước "Rà plan trước khi chạy": tên, kiểu, chữ ký phải khớp từng ký tự; lệch thì phán một hướng và ghi `Ruling:` vào ledger `root/`.
