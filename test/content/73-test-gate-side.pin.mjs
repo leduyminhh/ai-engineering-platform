@@ -160,4 +160,16 @@ export default async function run({ ok, ctx }) {
     const prompt = read('prompts/implementer.md').split('\n').find((l) => l.includes('Dòng `Kiểm thử:` của prompt')) ?? '';
     ok(prompt.includes('**Kiểm thử BE:**') && prompt.includes('**Kiểm thử FE:**'), 'AC1.3: dòng Kiểm thử: của prompt lấy theo phía của task');
   }
+
+  // Task 5, AC3.1: workflow-feature không hỏi Kiểm thử ở Bước 2, hỏi ở thẻ G1
+  {
+    const read = (...p) => fs.readFileSync(path.join(REPO_ROOT, 'workflows', 'feature', ...p), 'utf8').replace(/\r\n/g, '\n');
+    const wf = read('WORKFLOW.md');
+    const step = (n) => wf.slice(wf.indexOf(`### Bước ${n}`), wf.indexOf(`### Bước ${n + 1}`));
+    ok(!step(2).includes('Kiểm thử') && /câu Kiểm thử \(`?clarify\.md`?\)/.test(step(3)), 'AC3.1: câu Kiểm thử chuyển từ Bước 2 sang Bước 3 (G1)');
+    const card = read('references', 'clarify.md').split('\n').find((l) => l.startsWith('- **Câu Kiểm thử')) ?? '';
+    ok(card.includes('không nằm trong tin nhắn gom') && card.includes('thẻ G1') && card.includes('Câu Kiểm thử theo phía'), 'AC3.1: clarify.md: hỏi cùng thẻ G1, riêng từng phía');
+    const loop = read('references', 'task-loop.md');
+    ok(loop.includes('**Kiểm thử BE:**') && loop.includes('**Kiểm thử FE:**'), 'AC3.1: workflow task-loop.md xét chế độ theo phía');
+  }
 }
