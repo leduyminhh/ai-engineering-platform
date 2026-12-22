@@ -9,7 +9,7 @@ Vòng task chia làm bốn file; đọc `task-loop.md` trước, phần còn l�
 
 | Bước hoặc tình huống | Mục | File |
 |---|---|---|
-| Trước Task 1; bước 1–9 của một task; cỡ task; gom task nhỏ; review cuối | Rà plan trước khi chạy; Các bước của một task; Cỡ task và review từng task; Gom task nhỏ; Review cuối và các điểm cố định | `task-loop.md` |
+| Trước Task 1; bước 1–9 của một task; cỡ task; gom task nhỏ; review cuối | Rà plan trước khi chạy; Các bước của một task; Việc phát sinh ngoài plan; Cỡ task và review từng task; Gom task nhỏ; Review cuối và các điểm cố định | `task-loop.md` |
 | Bước 7–8 của task: xếp finding, sửa, re-review; hết vòng 3; loại dừng | Nhận review; Vòng sửa; Breaker và `Ruling:` | [task-loop-review.md](task-loop-review.md) |
 | Request chia part; part bị vướng | Chế độ part; Part vướng | [task-loop-parts.md](task-loop-parts.md) |
 | Sau mỗi dòng `Task <n>: complete`; bước 9 ghi dòng ledger | Báo tiến độ; Ledger | [task-loop-ledger.md](task-loop-ledger.md) |
@@ -18,6 +18,7 @@ Vòng task chia làm bốn file; đọc `task-loop.md` trước, phần còn l�
 
 - Rà plan trước khi chạy
 - Các bước của một task
+- Việc phát sinh ngoài plan
 - Cỡ task và review từng task
 - Gom task nhỏ
 - Review cuối và các điểm cố định
@@ -51,8 +52,9 @@ Một lượt đọc `plan.md` trước Task 1, ghi kết quả vào ledger bằ
      review, không thì chuyển cho reviewer.
    - `blocked` kèm `questions[]` → session chính thử trả lời từ spec/plan/design; trả lời được thì gửi lại câu trả lời
      (ghi `Ruling:` nếu là quyết định), không hỏi người dùng. Chỉ hỏi người dùng khi thuộc loại dừng bên dưới. Blocked vì
-     thiếu file trong `**Files:**`: mở rộng theo đúng hai loại của mục "Nhận review" (đoạn sau ba nhóm); file ngoài hai loại
-     là đổi hành vi ngoài AC, đi thẻ G3.
+     thiếu file trong `**Files:**`: mở rộng theo đúng hai loại của mục "Nhận review" (đoạn sau ba nhóm). File thuộc phía
+     khác (backend/frontend) hay repo khác, hoặc nằm ngoài hai loại nhưng phải sửa để phía gọi giữ hành vi: theo mục "Việc
+     phát sinh ngoài plan". File còn lại ngoài hai loại là đổi hành vi ngoài AC, đi thẻ G3.
    - `failed` → đừng bắt cùng agent thử lại y nguyên: đổi bối cảnh, tách task nhỏ hơn hoặc dùng agent mạnh hơn; vẫn không
      được thì coi như plan hỏng cho task đó.
 5. **Kiểm chứng của session chính**: tự chạy lệnh test nêu trong task (chỉ test hẹp, không chạy full suite ở từng task)
@@ -83,6 +85,30 @@ Một lượt đọc `plan.md` trước Task 1, ghi kết quả vào ledger bằ
      `Task <n>: complete (commits <a>..<b>, review clean|<k> ruled, red: <lệnh> exit <n khác 0>, tests: <lệnh> exit 0)`.
      `ledger.mjs` từ chối (exit 2, không ghi) dòng của task này thiếu `red: <lệnh>` hoặc `tests: <lệnh> exit 0`, hay kèm exit khác 0 ngoài `red:`. Ở chế độ inline, dòng theo `inline.md` (bước 6).
    - plan có header `**Kiểm thử:** không viết test` (cỡ thay đổi nhỏ không có plan: dòng `Kiểm thử:` của prompt giao việc là `không viết test`): chuỗi `FE-UI` bỏ `frontend-test-writer` (xem `kinds.md`), không task nào cần `red:`, và dòng `Task <n>: complete` ghi thêm `tests: <lệnh kiểm có sẵn> exit 0` (build, lint hoặc suite hiện có; `ledger.mjs` chỉ bắt buộc ở task inline); dòng cỡ nhỏ cũng thêm `, tests: <lệnh> exit 0` trước dấu `)`.
+
+## Việc phát sinh ngoài plan
+
+Đang chạy request mà phải sửa code không task nào phủ (gồm phía gọi API như frontend), và không thuộc trường hợp mở rộng
+`**Files:**` cho file cùng phía trong cùng repo (mục "Nhận review" của `task-loop-review.md`): thêm `### Task <n>` có
+`**Kind:**` và `**Files:**` (đủ trường như mẫu task của plan) vào `plan.md`, rồi chạy vòng task theo cách chạy hiện hành.
+Không sửa ngoài vòng task và không giao `general-purpose` cho việc đó; người làm vẫn theo [kinds.md](kinds.md).
+
+Xét theo thứ tự, dừng ở dòng đầu khớp:
+
+- `design.md` hay `requirement.md` ghi `không sửa` mà thực tế phải sửa: giả định đã duyệt bị bác (loại dừng 6), hỏi người dùng.
+- Thêm hay đổi hành vi ngoài AC: không thêm task, đi thẻ G3 theo `task-loop-review.md`.
+- Ở repo khác chưa có part: thuộc loại dừng "tác động ngoài repo", hỏi người dùng một lần trước khi thêm part hay tạo nhánh ở repo đó.
+- Còn lại (cùng repo hoặc repo đã có part), khi việc đó nằm trong AC đã duyệt, hoặc cần để phía gọi giữ hành vi khi thay đổi
+  contract đó đã có trong AC hay design đã duyệt: thêm task, ghi `Ruling:`, không hỏi.
+
+Trong part, worker hay phiên part không tự thêm task: trả `blocked` kèm `questions[]`; phiên gốc ghi task vào plan của part
+giữ repo và phía đó rồi giao lại. Repo đã có part mà không part chưa `merged` nào giữ phía đó: phiên gốc thêm part mới cho
+repo đó vào `## Bảng part` kèm `parts/<nn>-<part-slug>/plan.md`, khai Phụ thuộc vào part làm phát sinh việc, ghi `Ruling:`.
+
+Không có `plan.md` (cỡ "thay đổi nhỏ"): ghi task dưới `## Task phát sinh` ở cuối `requirement.md`, `<n>` là số kế sau task id
+lớn nhất đang có (tính cả task id ở mục "Cỡ thay đổi nhỏ" của `startup-details.md` và các task đã thêm), ghi rõ `**TDD:**`
+theo dòng `Kiểm thử:` và Kind, và truyền đường dẫn file `requirement.md` (không phải thư mục request) cho `task-brief.mjs`,
+`ledger.mjs`, `review-package.mjs`.
 
 ## Cỡ task và review từng task
 
