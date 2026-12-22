@@ -5,6 +5,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { parsePartTable, partRepoDir, requestStatusToken, inProgressMergedInto, STATUSES, onlyEvolJsonl } from '../../core/skills/artifact-templates/scripts/check-request.mjs';
 import { parsePartition, normPath } from '../../core/skills/artifact-templates/scripts/check-partition.mjs';
+import { DESIGN_POINTER, isUnc } from '../../core/skills/plan-execution/scripts/workspace.mjs';
 import { runReview } from './review.mjs';
 import { readGateConfig } from '../../core/hooks/scripts/gate-config.mjs';
 import { locateGate, trustedValue, gateTracked, lsFiles } from '../../core/hooks/scripts/gate-file.mjs';
@@ -71,6 +72,27 @@ function ledgerDirs(runsRoot, request) {
   try { return fs.readdirSync(runsDir(runsRoot, request), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name); } catch { return []; }
 }
 
+// Gốc repo chính của một đường dẫn trong repo, không gọi git: đi lên tới .git; .git là file của worktree thì theo gitdir.
+function repoMainOf(start) {
+  for (let d = start; ; d = path.dirname(d)) {
+    const dot = path.join(d, '.git');
+    try {
+      if (fs.statSync(dot).isDirectory()) return d;
+      const main = readText(dot)?.match(/^gitdir:\s*(.+?)[\\/]\.git[\\/]worktrees[\\/][^\\/\r\n]+\s*$/m)?.[1];
+      return main && !isUnc(main) ? path.resolve(d, main) : d;
+    } catch { /* chưa tới gốc repo */ }
+    if (path.dirname(d) === d) return start;
+  }
+}
+
+// Plan: complete chỉ ghi ở repo chứa design; repo part đọc nhờ con trỏ. Con trỏ hỏng thì coi như chưa xong.
+function requestDone(runsRoot, name) {
+  const done = (root) => DONE_RE.test(readText(path.join(runsDir(root, name), 'root', 'progress.md')) ?? '');
+  if (done(runsRoot)) return true;
+  const design = readText(path.join(runsDir(runsRoot, name), DESIGN_POINTER))?.trim();
+  return !!design && !isUnc(design) && done(design);
+}
+
 // Request có ledger dở (root chưa Plan: complete) mà ledger được ghi gần nhất.
 export function pickRequest(runsRoot) {
   let best = null;
@@ -79,7 +101,7 @@ export function pickRequest(runsRoot) {
   // Tên không qua REQUEST_RE (vd có dấu cách) bị runStatus từ chối, nên không chọn làm request mặc định.
   try { names = fs.readdirSync(runsDir(runsRoot), { withFileTypes: true }).filter((d) => d.isDirectory() && REQUEST_RE.test(d.name)).map((d) => d.name); } catch { return null; }
   for (const name of names) {
-    if (DONE_RE.test(readText(path.join(runsDir(runsRoot, name), 'root', 'progress.md')) ?? '')) continue;
+    if (requestDone(runsRoot, name)) continue;
     const t = Math.max(0, ...ledgerDirs(runsRoot, name).map((p) => mtimeOf(path.join(runsDir(runsRoot, name), p, 'progress.md'))));
     if (t > 0 && t > bestTime) { best = name; bestTime = t; }
   }
@@ -88,10 +110,28 @@ export function pickRequest(runsRoot) {
 
 // countBlocked chỉ đọc ledger, không gọi git (caller gọi mainRoot một lần mỗi lần làm mới statusline).
 // Đếm cả ledger root: buildStatus cũng đưa root vướng vào "Cần bạn xử lý", nên statusline và trang báo cùng một số.
-export function countBlocked(runsRoot) {
+// Part có cột Repo khác `.` thì đọc ledger ở repo đó, cùng cách tính đường dẫn với buildStatus (partRepoDir).
+export function countBlocked(runsRoot, cwd = runsRoot) {
   const request = pickRequest(runsRoot);
   if (!request) return 0;
-  return ledgerDirs(runsRoot, request).filter((p) => blockedReason(linesOf(readText(path.join(runsDir(runsRoot, request), p, 'progress.md'))))).length;
+  const docs = findDocsRoot(cwd, runsRoot, ['requests', request]);
+  const design = docs ? readText(path.join(docs, 'docs', 'requests', request, 'design.md')) : null;
+  // Hai câu partRepoDir hỏi git được trả bằng .git trên đĩa, vì statusline không gọi thêm git.
+  const noGit = (args) => {
+    if (args.includes('--show-toplevel')) return docs;
+    return args[0] === 'config' ? 'false' : path.join(repoMainOf(docs), '.git');
+  };
+  // Ô Repo tuyệt đối hay UNC bị partRepoDir ném lỗi: bỏ qua, không chạm đĩa ở đó.
+  const rootOf = (repo) => { try { return repoMainOf(partRepoDir(path.join(docs, 'docs', 'requests', request), repo, { git: noGit })); } catch { return null; } };
+  const repos = new Map((parsePartTable(design ?? '')?.rows ?? [])
+    .filter((r) => r.repo && r.repo !== '.')
+    .map((r) => [r.part, rootOf(r.repo)])
+    .filter(([, root]) => root));
+  const fileAt = (root, part) => path.join(runsDir(root, request), part, 'progress.md');
+  return [...new Set([...ledgerDirs(runsRoot, request), ...repos.keys()])].filter((p) => {
+    const file = repos.has(p) && fs.existsSync(fileAt(repos.get(p), p)) ? fileAt(repos.get(p), p) : fileAt(runsRoot, p);
+    return blockedReason(linesOf(readText(file)));
+  }).length;
 }
 
 function readEvents(dir) {
@@ -158,12 +198,20 @@ export function buildStatus({ docsRoot, runsRoot, request, now = Date.now(), sta
         .map((n) => ({ n: Number(n), title: 'theo requirement.md', files: [], consumes: new Set(), produces: new Set() }));
     // Part tuần tự hoặc phiên riêng không worktree commit thẳng lên nhánh gốc, nên chỉ coi là nhánh part khi nhánh đó tồn tại.
     const partBranch = `worktree-${slug}-p${nnOf(id)}`;
-    const branch = id !== 'root' && tryGit(git, ['rev-parse', '--verify', '--quiet', `refs/heads/${partBranch}`], docsRoot) ? partBranch : rootBranch;
-    const log = branch === rootBranch ? null : tryGit(git, ['log', '--format=%H%x09%ct%x09%s', `${rootBranch}..${branch}`], docsRoot);
+    // Part ở repo khác: nhánh và commit nằm ở repo đó, nhánh tích hợp ở đó luôn là feature/<slug>.
+    const foreign = repos.get(id)?.root && repos.get(id).root !== runsRoot ? repos.get(id).root : null;
+    const at = foreign ?? docsRoot;
+    const baseBranch = foreign ? `feature/${slug}` : rootBranch;
+    const branch = id !== 'root' && tryGit(git, ['rev-parse', '--verify', '--quiet', `refs/heads/${partBranch}`], at) ? partBranch : baseBranch;
+    // --no-show-signature: log.showSignature cùng gpg.program trong cấu hình của repo khai ở design.md sẽ chạy chương trình tuỳ ý.
+    const log = branch === baseBranch ? null : tryGit(git, ['log', '--no-show-signature', '--format=%H%x09%ct%x09%s', `${baseBranch}..${branch}`], at);
+    // Part tuần tự ở repo khác commit thẳng lên feature/<slug>: commit cuối của nhánh cũng là hoạt động, như dispatch.mjs status.
+    // Chỉ khi part đã start task, vì nhánh đó dùng chung cho mọi part của repo.
+    const tip = foreign && lg.lines.some((l) => TASK_EVENT_RE.test(l)) ? Number(tryGit(git, ['log', '--no-show-signature', '-1', '--format=%ct', `refs/heads/${branch}`, '--'], at)) * 1000 || 0 : 0;
     const commits = linesOf(log).map((l) => l.split('\t')).filter((c) => c.length >= 3)
       .map(([hash, ct, ...s]) => ({ hash, ts: new Date(Number(ct) * 1000).toISOString(), subject: s.join('\t') }));
     const done = new Set(lg.lines.map((l) => l.match(/^Task (\d+): complete\b/)?.[1]).filter(Boolean));
-    const last = Math.max(lg.mtime, ...lg.events.map((e) => Date.parse(e.ts) || 0), ...commits.map((c) => Date.parse(c.ts)));
+    const last = Math.max(lg.mtime, tip, ...lg.events.map((e) => Date.parse(e.ts) || 0), ...commits.map((c) => Date.parse(c.ts)));
     const reason = blockedReason(lg.lines);
     // Có --ledger-root nghĩa là ledger có thể ở repo khác: không thấy ở đâu thì chưa biết part đã làm hay chưa, không được coi là "chưa làm".
     // Repo đã khai và tìm thấy thì biết chắc ledger nằm đâu, chưa có là chưa làm.
@@ -216,7 +264,14 @@ export function buildStatus({ docsRoot, runsRoot, request, now = Date.now(), sta
   if (small) gates[0].done ||= allLines.some((l) => TASK_EVENT_RE.test(l));
   // Cổng sau xong thì cổng trước đã qua.
   for (let i = gates.length - 2; i >= 0; i--) gates[i].done ||= gates[i + 1].done;
-  gates.push({ id: 'push', done: !!tryGit(git, ['branch', '-r', '--contains', rootBranch], docsRoot) });
+  // Repo part có feature/<slug> thì nhánh đó cũng phải lên remote; repo không tìm thấy thì chưa xác nhận được.
+  const featureRef = `refs/heads/feature/${slug}`;
+  const partReposPushed = rows.filter((r) => repos.has(r.part) && r.status !== 'bỏ').every((r) => {
+    const { root: at } = repos.get(r.part);
+    if (!at) return false;
+    return at === runsRoot || !tryGit(git, ['rev-parse', '--verify', '--quiet', featureRef], at) || !!tryGit(git, ['branch', '-r', '--contains', featureRef], at);
+  });
+  gates.push({ id: 'push', done: !!tryGit(git, ['branch', '-r', '--contains', rootBranch], docsRoot) && partReposPushed });
 
   const details = Object.fromEntries(parts.map((p) => [p.id, taskDetails(p._tasks, p._lg.lines, p._lg.events)]));
   const clean = parts.map(({ _tasks, _lg, _commits, ...p }) => p);

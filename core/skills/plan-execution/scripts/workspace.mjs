@@ -7,6 +7,8 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { parsePartTable, partRepoDir } from '../../artifact-templates/scripts/check-request.mjs';
 
+// Nằm ở .aip/runs/<request>/ của repo chỉ chứa part, ghi gốc repo chứa design: aip status và hook evol-remind (bản chép tên ở đó) đọc.
+export const DESIGN_POINTER = 'design-repo';
 const PLAN_RE = /(?:^|\/)docs\/requests\/([^/]+)\/(?:plan\.md|parts\/(\d{2}-[a-z0-9][a-z0-9-]*)\/plan\.md)$/;
 // Chỉ lỗi quyền/FS chỉ-đọc mới đáng lui về gốc worktree; ENOSPC, EIO... là lỗi môi trường thật nên phải lộ ra.
 const FALLBACK_CODES = new Set(['EACCES', 'EPERM', 'EROFS']);
@@ -28,6 +30,8 @@ function rootsAt(git, dir) {
 
 // Không phải repo hoặc không có git: dùng cwd.
 const hereRoots = (git, cwd) => { try { return rootsAt(git, cwd); } catch { return { main: cwd, top: cwd }; } };
+// Gốc chứa ledger root của request; design.md ngoài repo git thì là thư mục chứa docs/, không phải thư mục request.
+const designHome = (git, reqDir) => { try { return rootsAt(git, reqDir).main; } catch { return path.resolve(reqDir, '../../..'); } };
 
 function locate(planArg, cwd, fs) {
   let abs = path.resolve(cwd, planArg);
@@ -65,12 +69,42 @@ export function workspaceDirs(planArg, deps = {}) {
   const { abs, part, request, reqDir } = locate(planArg, cwd, fs);
   let { main, top } = hereRoots(git, cwd);
   const row = part === 'root' ? null : foreignParts(reqDir, fs).find((r) => r.part === part);
+  let designRoot = null;
   if (row) {
     const other = repoRoots(git, reqDir, row.repo);
     // Đứng sẵn trong repo của part (kể cả worktree) thì giữ top hiện tại.
     if (key(other.main) !== key(main)) ({ main, top } = other);
+    const design = designHome(git, reqDir);
+    if (key(other.main) !== key(design)) designRoot = design;
   }
-  return { main, top, request, part, plan: abs };
+  return { main, top, request, part, plan: abs, designRoot };
+}
+
+// Đường UNC trong file của project có thể kéo theo đăng nhập SMB khi một lệnh tự đụng tới nó.
+export const isUnc = (p) => /^[\\/]{2}/.test(p);
+
+// Gốc repo chứa design và repo của từng part; không có part ở repo khác thì rỗng. Repo đã dời hoặc xoá bị bỏ qua: lệnh chỉ đọc không được chết vì nó.
+// joinedOnly: chỉ repo có con trỏ design-repo trỏ về đây. design.md là file không tin cậy, không được tự nó mở quyền đọc dữ liệu của repo khác.
+export function partRepoRoots(planArg, deps = {}) {
+  const cwd = deps.cwd ?? process.cwd();
+  const git = deps.git ?? defaultGit;
+  const fs = { ...nodeFs, ...deps.fs };
+  const { reqDir, request } = locate(planArg, cwd, fs);
+  const parts = foreignParts(reqDir, fs);
+  if (!parts.length) return [];
+  const design = designHome(git, reqDir);
+  const joined = (root) => {
+    try { return key(fs.readFileSync(path.join(root, '.aip', 'runs', request, DESIGN_POINTER), 'utf8').trim()) === key(design); } catch { return false; }
+  };
+  const roots = [design];
+  for (const r of parts) {
+    try {
+      const { main, top } = repoRoots(git, reqDir, r.repo);
+      // top khác main khi cột Repo trỏ vào một worktree: phiên mở ở đó có thư mục transcript riêng.
+      if (!deps.joinedOnly || joined(main)) roots.push(main, top);
+    } catch { /* bỏ qua repo thiếu */ }
+  }
+  return [...new Set(roots.map((r) => path.resolve(r)))];
 }
 
 // Mọi gốc có thể chứa .aip/runs/<request>: repo đang đứng, worktree, và khi request có part ở repo khác thì repo chứa design cùng repo từng part.
@@ -86,34 +120,34 @@ export function requestRoots(planArg, deps = {}) {
   const rootOf = (r) => {
     try { return [repoRoots(git, reqDir, r.repo).main]; } catch (e) { if (r.status === 'bỏ') return []; throw e; }
   };
-  if (parts.length) {
-    // design.md ngoài repo git: ledger root nằm ở thư mục chứa docs/, không phải thư mục request.
-    let home;
-    try { home = rootsAt(git, reqDir).main; } catch { home = path.resolve(reqDir, '../../..'); }
-    roots.push(home, ...parts.flatMap(rootOf));
-  }
+  if (parts.length) roots.push(designHome(git, reqDir), ...parts.flatMap(rootOf));
   return [...new Map(roots.map((r) => [key(path.resolve(r)), path.resolve(r)])).values()];
 }
 
 export function resolveWorkspace(planArg, deps = {}) {
   const fs = { ...nodeFs, ...deps.fs };
   const stderr = deps.stderr ?? ((s) => process.stderr.write(s));
-  const { main, top, request, part, plan: abs } = workspaceDirs(planArg, deps);
+  const { main, top, request, part, plan: abs, designRoot } = workspaceDirs(planArg, deps);
 
   const create = (root) => {
     // Symlink/junction ở bất kỳ cấp nào thì ledger, brief bị ghi ra chỗ nó trỏ tới, ngoài repo: từ chối thay vì đi theo.
     // Lỗi cố ý không mang .code để không bị coi là lỗi quyền và lui về gốc worktree.
     const segs = ['.aip', 'runs', request, part];
     const dir = path.join(root, ...segs);
-    for (let i = 1; i <= segs.length; i++) {
-      const p = path.join(root, ...segs.slice(0, i));
+    const refuseLink = (p) => {
       let link = false;
       try { link = fs.lstatSync(p).isSymbolicLink(); } catch (e) { if (e?.code !== 'ENOENT') throw e; }
       if (link) throw new Error(`${p} là symlink, từ chối ghi workspace qua symlink`);
-    }
+    };
+    for (let i = 1; i <= segs.length; i++) refuseLink(path.join(root, ...segs.slice(0, i)));
     fs.mkdirSync(dir, { recursive: true });
     const ignore = path.join(root, '.aip', '.gitignore');
     if (!fs.existsSync(ignore)) fs.writeFileSync(ignore, '*\n');
+    if (designRoot) {
+      const pointer = path.join(path.dirname(dir), DESIGN_POINTER);
+      refuseLink(pointer);
+      fs.writeFileSync(pointer, `${designRoot}\n`);
+    }
     return { dir, root: path.normalize(root), request, part, plan: abs, fallback: false };
   };
 
