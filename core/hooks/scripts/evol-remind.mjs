@@ -36,7 +36,10 @@ export function evolRemind(input, deps) {
     for (const request of requests) {
       const dir = path.join(runs, request);
       let done = false;
-      for (const part of deps.readdir(dir).map(String)) {
+      const entries = deps.readdir(dir).map(String);
+      // Repo chỉ chứa part (có con trỏ design-repo của workspace.mjs): evol.jsonl ghi ở repo chứa design, không nhắc ở đây.
+      if (entries.includes('design-repo')) continue;
+      for (const part of entries) {
         if (budget <= 0) break;
         const file = path.join(dir, part, 'progress.md');
         budget--;
