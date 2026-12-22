@@ -726,10 +726,19 @@ export function main(argv) {
   const root = projectRoot(dir);
   const readerAt = (at) => (base === undefined ? readTestFrom(at) : readTestSince(at, base, readTestFrom(at)));
   const readRoot = readerAt(root);
-  // Part ở repo khác (cột Repo): đường dẫn test trong plan của part tính từ repo đó.
-  const foreign = new Map((parsePartTable(texts['design.md'] ?? '')?.rows ?? [])
-    .filter((r) => r.repo && r.repo !== '.')
-    .map((r) => [`parts/${r.part}/plan.md`, readerAt(path.resolve(root, r.repo))]));
+  // Part ở repo khác (cột Repo): đường dẫn test tính từ toplevel repo đó, cùng cách với dispatch.mjs; part không còn plan thì bỏ qua.
+  const foreign = new Map();
+  for (const r of parsePartTable(texts['design.md'] ?? '')?.rows ?? []) {
+    const planFile = `parts/${r.part}/plan.md`;
+    if (!r.repo || r.repo === '.' || typeof texts[planFile] !== 'string') continue;
+    const at = path.resolve(root, r.repo);
+    try {
+      foreign.set(planFile, readerAt(execFileSync('git', ['-C', at, 'rev-parse', '--show-toplevel'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim()));
+    } catch {
+      console.error(`repo ${r.repo} (${at}) của part ${r.part} không phải repo git`);
+      return 2;
+    }
+  }
   const readTest = (rel, planFile) => (foreign.get(planFile) ?? readRoot)(rel);
   // Chỉ README.md hay thư mục rỗng chưa phải spec: bootstrap cần ít nhất một <năng-lực>/spec.md.
   let hasSpecs = false;
