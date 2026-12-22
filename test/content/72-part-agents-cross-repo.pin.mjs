@@ -75,7 +75,7 @@ export default async function run({ ok, ctx }) {
   has('AC2.5', 'finish.md', [
     'repo của part được phụ thuộc đứng trước; hai repo không phụ thuộc nhau thì repo chứa design đứng trước.',
     'chưa commit ở repo nào.',
-    'Một repo gặp bất kỳ lỗi chặn nào của hai bước đó (cây bẩn, checkout, feature đã là tổ tiên, git từ chối bắt đầu, conflict, suite đỏ) thì `git merge --abort` ở mọi repo đang có `MERGE_HEAD`, không commit gì.',
+    'Một repo gặp bất kỳ lỗi chặn nào của hai bước đó (cây bẩn, checkout, feature đã là tổ tiên, git từ chối bắt đầu, conflict, suite đỏ) thì `git merge --abort` chỉ ở các repo mà chính lượt này đã bắt đầu merge, không commit gì; merge dở có sẵn từ trước thì giữ nguyên.',
     'Pha hai, chỉ khi pha một xanh ở mọi repo: commit merge theo cùng thứ tự. Commit lỗi thì dừng, báo repo nào đã và chưa merge, không revert.',
     'một dòng `Merged <đường dẫn>: <hash>` cho mỗi repo khác.',
   ]);
@@ -85,6 +85,7 @@ export default async function run({ ok, ctx }) {
   ]);
   has('AC2.4', 'prompts/final-review.md', [
     'repo khác repo chứa design bắt buộc dùng plan của part ở repo đó',
+    'Auditor (khi được gọi) nhận package của mọi repo.',
     'Package không chạm phía backend hay frontend thì giao cho một reviewer đã gọi, chưa gọi reviewer nào thì `general-purpose`.',
   ]);
   has('AC2.4', 'self-review.md', ['Dòng `Suite: green` giữ hậu tố `(repo <đường dẫn>)` và so theo từng repo.']);
