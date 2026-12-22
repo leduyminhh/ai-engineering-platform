@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { parsePartTable, requestStatusToken, inProgressMergedInto, STATUSES, onlyEvolJsonl } from '../../core/skills/artifact-templates/scripts/check-request.mjs';
+import { parsePartTable, partRepoDir, requestStatusToken, inProgressMergedInto, STATUSES, onlyEvolJsonl } from '../../core/skills/artifact-templates/scripts/check-request.mjs';
 import { parsePartition, normPath } from '../../core/skills/artifact-templates/scripts/check-partition.mjs';
 import { DESIGN_POINTER, isUnc } from '../../core/skills/plan-execution/scripts/workspace.mjs';
 import { runReview } from './review.mjs';
@@ -110,15 +110,23 @@ export function pickRequest(runsRoot) {
 
 // countBlocked chỉ đọc ledger, không gọi git (caller gọi mainRoot một lần mỗi lần làm mới statusline).
 // Đếm cả ledger root: buildStatus cũng đưa root vướng vào "Cần bạn xử lý", nên statusline và trang báo cùng một số.
-// Part có cột Repo khác `.` thì đọc ledger ở repo đó; Repo tính từ checkout chứa design.md, như buildStatus.
+// Part có cột Repo khác `.` thì đọc ledger ở repo đó, cùng cách tính đường dẫn với buildStatus (partRepoDir).
 export function countBlocked(runsRoot, cwd = runsRoot) {
   const request = pickRequest(runsRoot);
   if (!request) return 0;
   const docs = findDocsRoot(cwd, runsRoot, ['requests', request]);
   const design = docs ? readText(path.join(docs, 'docs', 'requests', request, 'design.md')) : null;
+  // Hai câu partRepoDir hỏi git được trả bằng .git trên đĩa, vì statusline không gọi thêm git.
+  const noGit = (args) => {
+    if (args.includes('--show-toplevel')) return docs;
+    return args[0] === 'config' ? 'false' : path.join(repoMainOf(docs), '.git');
+  };
+  // Ô Repo tuyệt đối hay UNC bị partRepoDir ném lỗi: bỏ qua, không chạm đĩa ở đó.
+  const rootOf = (repo) => { try { return repoMainOf(partRepoDir(path.join(docs, 'docs', 'requests', request), repo, { git: noGit })); } catch { return null; } };
   const repos = new Map((parsePartTable(design ?? '')?.rows ?? [])
-    .filter((r) => r.repo && r.repo !== '.' && !isUnc(r.repo))
-    .map((r) => [r.part, repoMainOf(path.resolve(docs, r.repo))]));
+    .filter((r) => r.repo && r.repo !== '.')
+    .map((r) => [r.part, rootOf(r.repo)])
+    .filter(([, root]) => root));
   const fileAt = (root, part) => path.join(runsDir(root, request), part, 'progress.md');
   return [...new Set([...ledgerDirs(runsRoot, request), ...repos.keys()])].filter((p) => {
     const file = repos.has(p) && fs.existsSync(fileAt(repos.get(p), p)) ? fileAt(repos.get(p), p) : fileAt(runsRoot, p);
@@ -159,10 +167,11 @@ export function buildStatus({ docsRoot, runsRoot, request, now = Date.now(), sta
   // feature/<slug> chỉ là quy ước; session gốc có thể đặt tên khác, nên nhánh đang checkout (không phải nhánh part hay protected) đáng tin hơn.
   const rootBranch = headBranch && headBranch !== 'HEAD' && !PROTECTED.has(headBranch) && !/^worktree-/.test(headBranch) ? headBranch : `feature/${slug}`;
   const rows = table?.rows.length ? table.rows : [{ part: 'root', deps: [], group: null, status: '' }];
-  // Cột Repo của Bảng part, tính từ toplevel repo chứa design như dispatch.mjs; root = null là không tìm thấy repo git.
-  const designTop = tryGit(git, ['rev-parse', '--show-toplevel'], reqDir) ?? docsRoot;
+  // Cột Repo của Bảng part, cùng cách tính với dispatch.mjs; root = null là không dùng được, error nêu lý do.
   const repos = new Map(rows.filter((r) => r.repo && r.repo !== '.').map((r) => {
-    const dir = path.resolve(designTop, r.repo);
+    let dir;
+    // Part bỏ không chạy nữa nên ô Repo sai của nó không đáng báo.
+    try { dir = partRepoDir(reqDir, r.repo, { git }); } catch (e) { return [r.part, { repo: r.repo, root: null, error: r.status === 'bỏ' ? null : e.message }]; }
     return [r.part, { repo: r.repo, root: fs.existsSync(dir) && tryGit(git, ['rev-parse', '--show-toplevel'], dir) ? mainRoot(dir, git) : null }];
   }));
   const searched = [...new Set([runsRoot, ...ledgerRoots, ...[...repos.values()].map((r) => r.root).filter(Boolean)])];
@@ -210,7 +219,9 @@ export function buildStatus({ docsRoot, runsRoot, request, now = Date.now(), sta
     const unknown = id !== 'root' && !lg.found && commits.length === 0 && (own ? !own.root : ledgerRoots.length > 0);
     const started = commits.length > 0 || lg.lines.some((l) => TASK_EVENT_RE.test(l));
     let state;
-    if (reason !== null) state = 'blocked';
+    // Ô Repo sai phải lộ ra kể cả khi part đang vướng, hay ledger, commit ở repo khác cho thấy tiến độ.
+    if (own?.error) state = 'unknown';
+    else if (reason !== null) state = 'blocked';
     else if (mergedNn.has(nnOf(id))) state = 'merged';
     else if (lg.lines.some((l) => /^Part: complete\b/.test(l))) state = 'done';
     else if (unknown) state = 'unknown';
@@ -219,7 +230,7 @@ export function buildStatus({ docsRoot, runsRoot, request, now = Date.now(), sta
     else state = 'todo';
     return {
       id, deps: r.deps, group: r.group, state, branch,
-      reason: state !== 'unknown' ? reason : own ? `không tìm thấy repo git ở ${own.repo}` : `không thấy ledger ở: ${searched.join(', ')}`,
+      reason: state !== 'unknown' ? reason : own ? (own.error ? [own.error, reason].filter(Boolean).join('; ') : `không tìm thấy repo git ở ${own.repo}`) : `không thấy ledger ở: ${searched.join(', ')}`,
       tasksDone: done.size, tasksTotal: Math.max(tasks.length, done.size),
       lastActivity: last > 0 ? new Date(last).toISOString() : null,
       _tasks: tasks, _lg: lg, _commits: commits,

@@ -91,6 +91,5 @@ Viết theo phương án A của cả hai lỗi.
 
 - [Inference] Symlink hoặc junction trong project trỏ tới đường UNC vẫn lọt qua kiểm tra chuỗi (`cli/lib/status.mjs`); việc đi theo symlink khi đọc file có từ trước.
 - `runtime-signals.mjs --out` vẫn nhận đích ở worktree nằm ngoài gốc repo part.
-- `buildStatus`, `ledger.mjs` và `dispatch.mjs` vẫn chạy git ở đường UNC ghi trong cột `Repo` (follow-up F1 của request trước).
 - Cột `Repo` trỏ đường dẫn không tồn tại nằm trong một repo cha có ledger cùng tên part thì statusline đếm theo ledger đó (chỉ ảnh hưởng số đếm).
 - Chưa chạy thử trên Linux; chưa chạy thử với submodule.

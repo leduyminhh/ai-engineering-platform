@@ -153,12 +153,23 @@ export default async function run({ ok, ctx }) {
     const inWorktree = scan({ requestDir: reqDir, claudeDir: claude, mainRoot: app }).signals;
     ok(inWorktree.some((s) => s.sessionId === 's3'), `AC3.1: scan lấy tín hiệu của phiên ở worktree khai trong cột Repo (${inWorktree.map((s) => s.sessionId)})`);
 
-    // Repo design đang ở worktree sâu hơn: Repo tương đối tính từ checkout chứa design.md, như buildStatus.
+    // Repo design đang ở worktree sâu hơn: đường dẫn ra ngoài repo tính từ checkout chính, như buildStatus.
     const deep = path.join(tmp, 'deep', 'er', 'wt');
     git(app, 'worktree', 'add', '-q', deep, '-b', 'side-app');
-    write(path.join(deep, 'docs', 'requests', REQ, 'design.md'), DESIGN([['01-api', '—', '—', 'đang làm', '../../../api']]));
+    write(path.join(deep, 'docs', 'requests', REQ, 'design.md'), DESIGN([['01-api', '—', '—', 'đang làm', '../api']]));
     ok(countBlocked(app, deep) === 1, `AC2.3: statusline đếm part vướng khi repo design là worktree (${countBlocked(app, deep)})`);
     git(app, 'worktree', 'remove', '--force', deep);
+
+    // design.md ở thư mục gom repo (ngoài git): con trỏ về thư mục chứa docs/, nơi ledger root được ghi.
+    const group = path.join(tmp, 'group');
+    const web = init(path.join('group', 'web'));
+    const groupReq = path.join(group, 'docs', 'requests', REQ);
+    write(path.join(groupReq, 'design.md'), DESIGN([['01-web', '—', '—', 'đang làm', 'web']]));
+    write(path.join(groupReq, 'parts', '01-web', 'plan.md'), '# Plan\n');
+    spawnSync(process.execPath, [path.join(scripts, 'ledger.mjs'), path.join(groupReq, 'parts', '01-web', 'plan.md'), 'Task 1: start (base abc1234)'], { cwd: group, encoding: 'utf8' });
+    ok(pickRequest(web) === REQ, 'AC2.1: design.md ngoài repo git, request chưa xong vẫn đang chạy ở repo part');
+    write(path.join(group, '.aip', 'runs', REQ, 'root', 'progress.md'), '# Ledger\nPlan: complete\n');
+    ok(pickRequest(web) === null, 'AC2.1: design.md ngoài repo git đã Plan: complete thì repo part không chọn request đó');
 
     write(path.join(reqDir, 'design.md'), DESIGN([['01-api', '—', '—', 'đang làm', '../api'], ['03-gone', '—', '—', 'đang làm', '../gone']]));
     let safe = true;
