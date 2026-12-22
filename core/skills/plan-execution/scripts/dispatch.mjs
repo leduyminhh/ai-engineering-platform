@@ -46,7 +46,8 @@ function readPartTable(dir) {
   const parts = rows.slice(1).map((c) => {
     const runner = cRun < 0 || DASH.has(c[cRun] ?? '') ? null : c[cRun];
     if (runner !== null && !RUNNERS.has(runner)) throw new UsageError(`part ${c[cPart]}: Chạy "${runner}" ngoài tập session | subagent | inline`);
-    const repo = cRepo < 0 || DASH.has(c[cRepo] ?? '') ? '.' : (c[cRepo].replace(/\\/g, '/').replace(/^(\.\/)+/, '').replace(/\/+$/, '') || '.');
+    const cell = (c[cRepo] ?? '').replace(/^`+|`+$/g, '');
+    const repo = cRepo < 0 || DASH.has(cell) ? '.' : (cell.replace(/\\/g, '/').replace(/^(\.\/)+/, '').replace(/\/+$/, '') || '.');
     return {
       part: c[cPart],
       deps: DASH.has(c[cDeps]) ? [] : c[cDeps].split(',').map((s) => s.trim()).filter(Boolean),
