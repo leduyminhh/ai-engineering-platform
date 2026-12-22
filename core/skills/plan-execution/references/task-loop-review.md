@@ -23,7 +23,7 @@ Ba nhóm trên áp như nhau cho mọi mức severity, kể cả `minor` và r�
 không có ngoại lệ "nhỏ nên gộp luôn". `Ruling:` không mở rộng `**Files:**` để làm thay đổi hành vi ngoài AC; nó chỉ mở
 rộng `**Files:**` cho file thuộc một trong hai loại: file phải đổi để đạt AC đã duyệt (vd adapter nuốt lỗi làm AC "ném lại
 lỗi" vô hiệu), hoặc caller/test mà thay đổi của task làm hỏng biên dịch hay làm đỏ test vốn không đổi hành vi (loại mục 6
-"Files đủ" của `self-review.md` lẽ ra đã liệt kê). Ngoài hai loại đó đi thẻ G3. File thuộc phía khác (backend/frontend) hoặc repo khác thì không mở rộng: thành task mới theo mục "Việc phát sinh ngoài plan" của `task-loop.md`.
+"Files đủ" của `self-review.md` lẽ ra đã liệt kê). File thuộc phía khác (backend/frontend) hoặc repo khác thì không mở rộng: thành task mới theo mục "Việc phát sinh ngoài plan" của `task-loop.md`, cũng như file phải sửa để phía gọi giữ hành vi. File còn lại ngoài hai loại đó đi thẻ G3.
 
 `Ruling:` không được thêm hành vi không có trong AC. `review clean` = không còn blocker/major mở **trong phạm vi**: finding blocker/major ngoài AC đã hoãn bằng `Ruling:` không chặn `Task <n>: complete`, và mọi `Ruling:` đó được liệt kê ở G3.
 

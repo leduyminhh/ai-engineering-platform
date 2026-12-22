@@ -52,8 +52,9 @@ Một lượt đọc `plan.md` trước Task 1, ghi kết quả vào ledger bằ
      review, không thì chuyển cho reviewer.
    - `blocked` kèm `questions[]` → session chính thử trả lời từ spec/plan/design; trả lời được thì gửi lại câu trả lời
      (ghi `Ruling:` nếu là quyết định), không hỏi người dùng. Chỉ hỏi người dùng khi thuộc loại dừng bên dưới. Blocked vì
-     thiếu file trong `**Files:**`: mở rộng theo đúng hai loại của mục "Nhận review" (đoạn sau ba nhóm); file ngoài hai loại
-     là đổi hành vi ngoài AC, đi thẻ G3.
+     thiếu file trong `**Files:**`: mở rộng theo đúng hai loại của mục "Nhận review" (đoạn sau ba nhóm). File thuộc phía
+     khác (backend/frontend) hay repo khác, hoặc phải sửa để phía gọi giữ hành vi: theo mục "Việc phát sinh ngoài plan". File
+     còn lại ngoài hai loại là đổi hành vi ngoài AC, đi thẻ G3.
    - `failed` → đừng bắt cùng agent thử lại y nguyên: đổi bối cảnh, tách task nhỏ hơn hoặc dùng agent mạnh hơn; vẫn không
      được thì coi như plan hỏng cho task đó.
 5. **Kiểm chứng của session chính**: tự chạy lệnh test nêu trong task (chỉ test hẹp, không chạy full suite ở từng task)
@@ -89,15 +90,23 @@ Một lượt đọc `plan.md` trước Task 1, ghi kết quả vào ledger bằ
 
 Đang chạy request mà phải sửa code không task nào phủ (gồm phía gọi API như frontend), và không thuộc trường hợp mở rộng
 `**Files:**` cho file cùng phía trong cùng repo (mục "Nhận review" của `task-loop-review.md`): thêm `### Task <n>` có
-`**Kind:**` và `**Files:**` (đủ trường như mẫu task của plan) vào `plan.md` (không có `plan.md` thì ghi task vào
-`requirement.md`), rồi chạy vòng task theo cách chạy hiện hành. Không sửa ngoài vòng task và không giao `general-purpose`
-cho việc đó; người làm vẫn theo [kinds.md](kinds.md).
+`**Kind:**` và `**Files:**` (đủ trường như mẫu task của plan) vào `plan.md`, rồi chạy vòng task theo cách chạy hiện hành.
+Không sửa ngoài vòng task và không giao `general-purpose` cho việc đó; người làm vẫn theo [kinds.md](kinds.md).
 
-- Cùng repo, nằm trong AC đã duyệt, hoặc cần để phía gọi giữ hành vi khi thay đổi contract đó đã có trong AC hay design đã
-  duyệt: thêm task, ghi `Ruling:`, không hỏi.
+Xét theo thứ tự, dừng ở dòng đầu khớp:
+
+- `design.md` hay `requirement.md` ghi `không sửa` mà thực tế phải sửa: giả định đã duyệt bị bác (loại dừng 6), hỏi người dùng.
 - Thêm hay đổi hành vi ngoài AC: không thêm task, đi thẻ G3 theo `task-loop-review.md`.
 - Ở repo khác chưa có part: thuộc loại dừng "tác động ngoài repo", hỏi người dùng một lần trước khi thêm part hay tạo nhánh ở repo đó.
-- `design.md` ghi `không sửa` mà thực tế phải sửa: giả định đã duyệt bị bác (loại dừng 6), hỏi người dùng.
+- Còn lại (cùng repo hoặc repo đã có part), khi việc đó nằm trong AC đã duyệt, hoặc cần để phía gọi giữ hành vi khi thay đổi
+  contract đó đã có trong AC hay design đã duyệt: thêm task, ghi `Ruling:`, không hỏi.
+
+Trong part, worker hay phiên part không tự thêm task: trả `blocked` kèm `questions[]`; phiên gốc ghi task vào plan của part
+giữ repo và phía đó rồi giao lại.
+
+Không có `plan.md` (cỡ "thay đổi nhỏ"): ghi task dưới `## Task phát sinh` ở cuối `requirement.md`, `<n>` là số kế sau task id
+ở mục "Cỡ thay đổi nhỏ" của `startup-details.md`, ghi rõ `**TDD:**` theo dòng `Kiểm thử:` và Kind, và truyền đường dẫn file
+`requirement.md` (không phải thư mục request) cho `task-brief.mjs`, `ledger.mjs`, `review-package.mjs`.
 
 ## Cỡ task và review từng task
 
