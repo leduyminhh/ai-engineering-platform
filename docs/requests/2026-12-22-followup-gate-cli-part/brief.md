@@ -44,6 +44,10 @@ Thành công: cả 6 mục trên được xử lý trên một nhánh; pin 48 t�
 - Builder check (một subagent mới) nêu 3 câu, không câu nào phải hỏi người dùng: (1) đã merge hai nhánh chưa — đã trả lời trong hội thoại (chưa; follow-up chỉ chạy sau merge); (2) số mục sửa trong `guard-mcp.mjs` và phạm vi gồm R40 + pin 48 — đã sửa câu chữ trong brief; (3) mục 4 sửa cả hai hiện tượng và cách dừng quét — quyết định của agent ở trên.
 - Không thêm số pin/contract mới; dùng pin 48 và contract 91 hiện có sau merge. Bump `core` một lần trên nhánh follow-up và `node cli/lib/versions.mjs --lock` sau `npm run build`; R40 sửa trong cùng request nên cập nhật bảng Lịch sử của `spec.md`.
 
+## Cập nhật sau G3 (sự cố i1)
+- Luật "dừng quét cờ ở token đầu tiên không bắt đầu bằng `-`" ở mục 4 và phần Quyết định đã được thay trong quá trình sửa: hook tách token hiểu dấu nháy, quét toàn bộ token sau `claude` (kể cả cờ sau prompt), và tách hai cách hiểu `\"` trong nháy kép rồi lấy hợp cờ phát hiện được (bypass = hoặc; mode = các mode đã thấy, bỏ `null` khi có mode). Prompt chứa `\"` đôi khi vẫn bị cách tách backslash-thường đọc nhầm thành cờ (deny oan), hoặc đọc nhầm `--permission-mode <mode trùng phiên cha>` thành cờ thật và cho qua (allow oan, hẹp) — cả hai ghi là residual risk. Nguồn sự thật hiện tại là `docs/specs/workflows/spec.md` (R40) và `test/contract/91-guard-mcp.contract.mjs`; phần mô tả cũ ở trên giữ lại làm lịch sử quyết định ban đầu.
+- Nhánh đồng bộ với `master` (core 1.58.0) rồi bump core 1.58.1 cho bản sửa hook này.
+
 ## Phần đoán
 - [giả định] Hai nhánh `feature/cli-part-session` và `feature/gate-open-claude-terminal` được merge vào `master` trước khi bắt đầu follow-up (người dùng chọn).
 - [giả định] `--permission-mode default` tương đương không cờ là hành vi mong muốn; chưa kiểm trên bản `claude` thật của người dùng.
