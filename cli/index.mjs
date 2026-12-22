@@ -35,6 +35,7 @@ import { parseSince, loadSessionUsage, buildUsageReport } from './lib/transcript
 import { formatUsageReport } from './lib/usage-report.mjs';
 import { renderStatusline, parseThresholds } from './lib/statusline.mjs';
 import { runStatus, countBlocked, mainRoot } from './lib/status.mjs';
+import { hardenGit } from '../core/skills/artifact-templates/scripts/check-request.mjs';
 import { runHandoff } from './lib/handoff.mjs';
 
 const CLI_DIR = path.dirname(fileURLToPath(import.meta.url));
@@ -461,6 +462,7 @@ async function main() {
       return;
     }
     case 'status': {
+      hardenGit();
       process.exitCode = runStatus(args);
       return;
     }

@@ -5,7 +5,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { resolveWorkspace } from './workspace.mjs';
+import { resolveWorkspace, hardenGit } from './workspace.mjs';
 
 // Nguyên văn từ `### Task <n>` tới heading #/##/### kế tiếp; heading trong khối ``` hoặc ~~~ không tính.
 export function extractTask(planText, n) {
@@ -126,4 +126,7 @@ export function main(argv, deps) {
 const invoked = (() => {
   try { return !!process.argv[1] && import.meta.url === pathToFileURL(fs.realpathSync(process.argv[1])).href; } catch { return false; }
 })();
-if (invoked) process.exitCode = main(process.argv.slice(2));
+if (invoked) {
+  hardenGit();
+  process.exitCode = main(process.argv.slice(2));
+}

@@ -9,7 +9,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { resolveWorkspace, workspaceDirs, requestRoots } from './workspace.mjs';
+import { resolveWorkspace, workspaceDirs, requestRoots, hardenGit } from './workspace.mjs';
 import { scrub } from './secret-scrub.mjs';
 import { extractTask, effectiveTdd, taskField, testMode } from './task-brief.mjs';
 
@@ -219,4 +219,7 @@ export function main(argv, deps) {
 const invoked = (() => {
   try { return !!process.argv[1] && import.meta.url === pathToFileURL(fs.realpathSync(process.argv[1])).href; } catch { return false; }
 })();
-if (invoked) process.exitCode = main(process.argv.slice(2));
+if (invoked) {
+  hardenGit();
+  process.exitCode = main(process.argv.slice(2));
+}

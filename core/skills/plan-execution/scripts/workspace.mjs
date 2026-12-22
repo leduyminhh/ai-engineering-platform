@@ -5,7 +5,10 @@
 import nodeFs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { parsePartTable, partRepoDir } from '../../artifact-templates/scripts/check-request.mjs';
+import { parsePartTable, partRepoDir, hardenGit } from '../../artifact-templates/scripts/check-request.mjs';
+
+// Các script chạy trên workspace lấy hardenGit từ đây.
+export { hardenGit };
 
 const PLAN_RE = /(?:^|\/)docs\/requests\/([^/]+)\/(?:plan\.md|parts\/(\d{2}-[a-z0-9][a-z0-9-]*)\/plan\.md)$/;
 // Chỉ lỗi quyền/FS chỉ-đọc mới đáng lui về gốc worktree; ENOSPC, EIO... là lỗi môi trường thật nên phải lộ ra.
