@@ -114,6 +114,14 @@ export default async function run({ ok, ctx }) {
     const whileBlocked = status(api).stdout;
     ok(whileBlocked.includes('tương đối') && whileBlocked.includes('chờ khoá API'), `AC1.3: lỗi Repo không bị dòng Blocked che (${whileBlocked})`);
 
+    // Gốc "/" hay "\\" không được cắt dấu gạch thành ".".
+    for (const repo of ['/', '//', '\\\\']) {
+      setup(api, [row('01-web', repo)]);
+      const d = dispatch(api, reqOf(api));
+      const c = check(api, reqOf(api));
+      ok(d.status === 2 && d.stderr.includes('tương đối') && c.status === 2 && c.stderr.includes('tương đối'), `AC1.3: Repo ${repo} bị từ chối (${d.status}/${c.status} ${d.stderr}${c.stderr})`);
+    }
+
     // Part chưa làm cũng bị từ chối, không đợi tới lúc brief.
     setup(api, [row('01-web', web.replace(/\\/g, '/'), 'chưa làm')]);
     const early = dispatch(api, reqOf(api));
@@ -129,6 +137,13 @@ export default async function run({ ok, ctx }) {
     const noGit = dispatch(umb, reqOf(umb));
     ok(noGit.status === 0, `AC1.1: dispatch.mjs status khi design.md ngoài repo git (${noGit.stderr})`);
     ok(!/không rõ/.test(status(umb).stdout), 'AC1.1: aip status khi design.md ngoài repo git vẫn thấy repo part');
+    commit(path.join(umb, 'web'), 'test/a.test.mjs', '// AC1.1 cũ\n');
+    ledger(umb, reqOf(umb), `Repo web: base master ${git(path.join(umb, 'web'), 'rev-parse', 'HEAD')}`);
+    ledger(umb, planOf(umb, '01-web'), START);
+    const umbBase = check(umb, reqOf(umb), '--base', 'no-such-ref').stdout;
+    ok(/\[W7\] AC1\.1 chưa có test/.test(umbBase), `AC1.6: ngoài repo git vẫn đọc dòng base ở ledger root (${umbBase})`);
+    const umbEvol = evol(umb, reqOf(umb));
+    ok(umbEvol.stdout.split('\n').filter(Boolean).some((l) => !('part' in JSON.parse(l))), `AC1.2: evol measure ngoài repo git vẫn đếm ledger root (${umbEvol.stdout}${umbEvol.stderr})`);
 
     // Bare + worktree: không có checkout chính, giữ toplevel đang đứng.
     const bare = path.join(tmp, 'proj', '.git');

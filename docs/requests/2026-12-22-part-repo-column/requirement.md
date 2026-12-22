@@ -102,6 +102,8 @@ Từ review cuối; duyệt diff là duyệt cả các mục này.
   `core.fsmonitor`; chưa dựng PoC.
 - [Inference] Bảo mật: đường dẫn test trong `**Files:**` của plan chưa bị chặn UNC hay đường dẫn tuyệt đối.
 - Symlink trên đường đi của `Repo` chưa được kiểm.
+- [Inference] Repo chứa design dùng `--separate-git-dir` hoặc là submodule, request nằm trong worktree của nó: `../web`
+  vẫn tính từ worktree như trước, vì git không cho biết checkout chính theo cùng cách.
 
 ## Rủi ro
 

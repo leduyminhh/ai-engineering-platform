@@ -86,7 +86,12 @@ export function requestRoots(planArg, deps = {}) {
   const rootOf = (r) => {
     try { return [repoRoots(git, reqDir, r.repo).main]; } catch (e) { if (r.status === 'bỏ') return []; throw e; }
   };
-  if (parts.length) roots.push(hereRoots(git, reqDir).main, ...parts.flatMap(rootOf));
+  if (parts.length) {
+    // design.md ngoài repo git: ledger root nằm ở thư mục chứa docs/, không phải thư mục request.
+    let home;
+    try { home = rootsAt(git, reqDir).main; } catch { home = path.resolve(reqDir, '../../..'); }
+    roots.push(home, ...parts.flatMap(rootOf));
+  }
   return [...new Map(roots.map((r) => [key(path.resolve(r)), path.resolve(r)])).values()];
 }
 

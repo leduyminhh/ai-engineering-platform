@@ -250,7 +250,7 @@ export const PART_RE = /^\d{2}-[a-z0-9][a-z0-9-]*$/;
 export const PART_STATUSES = ['chưa làm', 'đang làm', 'bỏ'];
 const PART_PLAN_RE = /^parts\/[^/]+\/plan\.md$/;
 
-const normRepo = (v) => (v === '—' || v === '-' ? '.' : v.replace(/\\/g, '/').replace(/^(\.\/)+/, '').replace(/\/+$/, '') || '.');
+const normRepo = (v) => (v === '—' || v === '-' ? '.' : v.replace(/\\/g, '/').replace(/^(\.\/)+/, '').replace(/(?<=.)\/+$/, '') || '.');
 
 // Ổ đĩa (cả dạng "C:x"), gốc "/" hay UNC: chặn trước khi chạm đĩa hay gọi git, vì git mở đường dẫn UNC là truy cập mạng.
 const ABSOLUTE_REPO_RE = /^(?:[\\/]|[A-Za-z]:)/;
@@ -289,8 +289,11 @@ export function partRepoDir(reqDir, repo, { git = runGit } = {}) {
 // Base của từng repo part: dòng "Repo <đường dẫn>: base <nhánh> <hash>" của ledger root/ (orchestrator.md, mục "Đa repo"); dòng sau cùng thắng.
 function repoBases(reqDir) {
   const bases = new Map();
+  // design.md ngoài repo git: ledger root nằm ở thư mục chứa docs/, nơi ledger.mjs được gọi.
+  let home;
+  try { home = ledgerHome(reqDir, runGit); } catch { home = path.resolve(reqDir, '../../..'); }
   let text;
-  try { text = fs.readFileSync(path.join(ledgerHome(reqDir, runGit), '.aip', 'runs', path.basename(path.resolve(reqDir)), 'root', 'progress.md'), 'utf8'); } catch { return bases; }
+  try { text = fs.readFileSync(path.join(home, '.aip', 'runs', path.basename(path.resolve(reqDir)), 'root', 'progress.md'), 'utf8'); } catch { return bases; }
   for (const l of text.split(/\r\n|\r|\n/)) {
     const m = l.match(/^Repo (.+?): base \S+ ([0-9a-f]{7,40})\s*$/);
     if (m) bases.set(normRepo(m[1].replace(/^`+|`+$/g, '')), m[2]);

@@ -63,7 +63,7 @@ function readPartTable(dir) {
     const runner = cRun < 0 || DASH.has(c[cRun] ?? '') ? null : c[cRun];
     if (runner !== null && !RUNNERS.has(runner)) throw new UsageError(`part ${c[cPart]}: Chạy "${runner}" ngoài tập session | subagent | inline`);
     const cell = (c[cRepo] ?? '').replace(/^`+|`+$/g, '');
-    const repo = cRepo < 0 || DASH.has(cell) ? '.' : (cell.replace(/\\/g, '/').replace(/^(\.\/)+/, '').replace(/\/+$/, '') || '.');
+    const repo = cRepo < 0 || DASH.has(cell) ? '.' : (cell.replace(/\\/g, '/').replace(/^(\.\/)+/, '').replace(/(?<=.)\/+$/, '') || '.');
     if ((c[cStatus] ?? '') !== 'bỏ') {
       try { assertRelativeRepo(repo); } catch (e) { throw new UsageError(`part ${c[cPart]}: ${e.message}`); }
     }
