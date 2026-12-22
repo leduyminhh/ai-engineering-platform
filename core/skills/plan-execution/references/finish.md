@@ -112,7 +112,7 @@ part. Repo không có commit nào so với base của nó thì bỏ khỏi suite
    đã nêu. Với merge local, G3 liệt kê mọi commit sẽ tạo (`docs(evolution)`, một commit merge cho mỗi repo, một commit docs); duyệt rõ là đồng ý đúng danh sách đó, thay cho "ba commit" ở bước 7, kể cả khi nhánh gốc của repo khác là protected.
 4. **Merge local chạy hai pha.** Thứ tự repo theo cột Phụ thuộc: repo của part được phụ thuộc đứng trước; hai repo không phụ thuộc nhau thì repo chứa design đứng trước.
    - Pha một, ở từng repo theo thứ tự đó: bước 1–2 của "Merge local theo khoá" tới hết phần chạy suite trên cây đã merge
-     (`git merge --no-ff --no-commit`; bỏ suite được theo cùng điều kiện như một repo), chưa commit ở repo nào. Một repo gặp bất kỳ lỗi chặn nào của hai bước đó (cây bẩn, checkout, feature đã là tổ tiên, git từ chối bắt đầu, conflict, suite đỏ) thì `git merge --abort` ở mọi repo đang có `MERGE_HEAD`, không commit gì.
+     (`git merge --no-ff --no-commit`; bỏ suite được theo cùng điều kiện như một repo), chưa commit ở repo nào. Một repo gặp bất kỳ lỗi chặn nào của hai bước đó (cây bẩn, checkout, feature đã là tổ tiên, git từ chối bắt đầu, conflict, suite đỏ) thì `git merge --abort` chỉ ở các repo mà chính lượt này đã bắt đầu merge, không commit gì; merge dở có sẵn từ trước thì giữ nguyên.
    - Pha hai, chỉ khi pha một xanh ở mọi repo: commit merge theo cùng thứ tự. Commit lỗi thì dừng, báo repo nào đã và chưa merge, không revert.
 5. **Trạng thái.** `design.md` ghi `merged <hash repo chứa design>` ở Trạng thái và một dòng `Merged <đường dẫn>: <hash>` cho mỗi repo khác.
 6. **Push + PR:** mỗi repo push nhánh feature của mình và mở một PR.
