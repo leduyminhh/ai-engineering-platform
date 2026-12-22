@@ -99,6 +99,82 @@ export default async function run({ ok, ctx }) {
     const r = term(command, mode);
     ok(deny ? r?.decision === 'deny' && r.reason.includes(flag) : r === null, `12-21 ${name}`);
   }
+  // 12-22: hai cờ trái nghĩa → lý do nêu đủ cờ bypass và cờ permission-mode đã thấy.
+  const bothFlags = term('claude --dangerously-skip-permissions --permission-mode plan "x"', 'bypassPermissions');
+  ok(bothFlags?.decision === 'deny' && bothFlags.reason.includes('--dangerously-skip-permissions') && bothFlags.reason.includes('--permission-mode plan'),
+    '12-22: hai cờ trái nghĩa ở phiên bypass → lý do nêu cả --dangerously-skip-permissions và --permission-mode plan');
+  // 12-22: server bị chặn tường minh qua mcpDeny thì lý do nêu mcpDeny, không phải lý do cờ.
+  const denyBeforeMismatch = term('claude "x"', 'bypassPermissions', { mcpDeny: ['terminal'] });
+  ok(denyBeforeMismatch?.decision === 'deny' && /mcpDeny/.test(denyBeforeMismatch.reason) && !/dangerously/.test(denyBeforeMismatch.reason),
+    '12-22: server terminal trong mcpDeny + lệnh lệch cờ → lý do nêu mcpDeny, không phải lý do cờ');
+  // 12-22: --permission-mode default tương đương không cờ; chữ trong prompt không bị đọc thành cờ.
+  const moreFlagCases = [
+    ['default + --permission-mode default → tương đương không cờ', 'claude --permission-mode default "x"', 'default', false, ''],
+    ['acceptEdits + --permission-mode default vẫn deny', 'claude --permission-mode default "x"', 'acceptEdits', true, '--permission-mode acceptEdits'],
+    ['chữ trong prompt không thành cờ bypass', 'claude "do --dangerously-skip-permissions now"', 'bypassPermissions', true, '--dangerously-skip-permissions'],
+    ['chữ trong prompt không thành cờ mode', 'claude "use --permission-mode acceptEdits"', 'default', false, ''],
+  ];
+  for (const [name, command, mode, deny, flag] of moreFlagCases) {
+    const r = term(command, mode);
+    ok(deny ? r?.decision === 'deny' && r.reason.includes(flag) : r === null, `12-22 ${name}`);
+  }
+  // F1: giá trị của cờ khác (cách khoảng trắng) không được làm dừng quét cờ permission phía sau.
+  const valueBeforeFlagCases = [
+    ['giá trị --model trước --dangerously-skip-permissions, phiên default → deny', 'claude --model sonnet --dangerously-skip-permissions "x"', 'default', true, '--dangerously-skip-permissions'],
+    ['giá trị --model trước --permission-mode plan, phiên default → deny', 'claude --model sonnet --permission-mode plan "x"', 'default', true, '--permission-mode plan'],
+    ['giá trị --add-dir trước --dangerously-skip-permissions, phiên default → deny', 'claude --add-dir /tmp --dangerously-skip-permissions "x"', 'default', true, '--dangerously-skip-permissions'],
+    ['giá trị --model trước --dangerously-skip-permissions, phiên bypass → đúng cờ nên cho qua', 'claude --model sonnet --dangerously-skip-permissions "x"', 'bypassPermissions', false, ''],
+  ];
+  for (const [name, command, mode, deny, flag] of valueBeforeFlagCases) {
+    const r = term(command, mode);
+    ok(deny ? r?.decision === 'deny' && r.reason.includes(flag) : r === null, `F1 ${name}`);
+  }
+  // F2: --permission-mode default sau một mode trước đó xoá mode đó (last-wins).
+  const resetMode = term('claude --permission-mode plan --permission-mode default "x"', 'plan');
+  ok(resetMode?.decision === 'deny' && resetMode.reason.includes('mang cờ (không cờ)') && resetMode.reason.includes('cờ đúng là --permission-mode plan'),
+    'F2: --permission-mode default sau --permission-mode plan xoá mode đã thấy → phiên plan deny');
+  // F3: giá trị cờ trong nháy (hoặc cờ sau prompt có nháy) không được làm dừng quét cờ permission phía sau.
+  const quotedFlagCases = [
+    ['giá trị --model trong nháy trước --dangerously-skip-permissions, phiên default → deny', 'claude --model "sonnet" --dangerously-skip-permissions "x"', 'default', true, '--dangerously-skip-permissions'],
+    ['giá trị --add-dir có khoảng trắng trong nháy trước --dangerously-skip-permissions, phiên default → deny', 'claude --add-dir "C:/My Dir" --dangerously-skip-permissions "x"', 'default', true, '--dangerously-skip-permissions'],
+    ['giá trị --model trong nháy trước --permission-mode plan, phiên default → deny', 'claude --model "sonnet" --permission-mode plan "x"', 'default', true, '--permission-mode plan'],
+    ['cờ sau prompt trong nháy kép, phiên default → deny', 'claude "x" --dangerously-skip-permissions', 'default', true, '--dangerously-skip-permissions'],
+  ];
+  for (const [name, command, mode, deny, flag] of quotedFlagCases) {
+    const r = term(command, mode);
+    ok(deny ? r?.decision === 'deny' && r.reason.includes(flag) : r === null, `F3 ${name}`);
+  }
+  // F3: bypass + --permission-mode default vẫn tương đương bypass (default xoá mode đã thấy, cờ bypass còn nguyên).
+  ok(term('claude --dangerously-skip-permissions --permission-mode default "x"', 'bypassPermissions') === null,
+    'F3: bypass + --permission-mode default ở phiên bypass → cho qua');
+  // F4: dấu nháy thoát \" trong chuỗi nháy kép không được mở lại nháy làm nuốt mất cờ phía sau.
+  const escapedQuoteCases = [
+    ['nháy thoát trong nháy kép trước --dangerously-skip-permissions, phiên default → deny', 'claude "say \\"" --dangerously-skip-permissions', 'default', true, '--dangerously-skip-permissions'],
+    ['nháy thoát trong giá trị --model trước --dangerously-skip-permissions, phiên default → deny', 'claude --model "a\\"b" --dangerously-skip-permissions "x"', 'default', true, '--dangerously-skip-permissions'],
+  ];
+  for (const [name, command, mode, deny, flag] of escapedQuoteCases) {
+    const r = term(command, mode);
+    ok(deny ? r?.decision === 'deny' && r.reason.includes(flag) : r === null, `F4 ${name}`);
+  }
+  // F4: token nháy rỗng vẫn là token, chiếm giá trị --permission-mode để cờ kế tiếp không bị lệch tham số.
+  ok(term('claude --permission-mode "" --dangerously-skip-permissions "x"', 'bypassPermissions') === null,
+    'F4: --permission-mode "" rỗng rồi --dangerously-skip-permissions, phiên bypass → cho qua');
+  // F4: đường dẫn Windows kết thúc bằng \ ngay trước nháy đóng không được coi \ là escape làm nuốt nháy và cờ phía sau.
+  const trailingBackslash = term(String.raw`claude --add-dir "C:\work\" --dangerously-skip-permissions "x"`, 'default');
+  ok(trailingBackslash?.decision === 'deny' && trailingBackslash.reason.includes('--dangerously-skip-permissions'),
+    'F4: --add-dir đường dẫn Windows kết thúc bằng \\ trước nháy đóng, phiên default → deny nêu --dangerously-skip-permissions');
+  // G3 minor: hợp cờ giữa hai cách tách — cờ bypass/mode đã thấy ở cách tách còn lại không được gây deny oan.
+  ok(term(String.raw`claude --add-dir "C:\work\" --dangerously-skip-permissions "x"`, 'bypassPermissions') === null,
+    'G3 minor: --add-dir đường dẫn Windows kết thúc bằng \\ trước --dangerously-skip-permissions, phiên bypass → cho qua');
+  ok(term(String.raw`claude "say \" now" --permission-mode acceptEdits`, 'acceptEdits') === null,
+    'G3 minor: nháy thoát ngay trước khoảng trắng trong prompt trước --permission-mode acceptEdits, phiên acceptEdits → cho qua');
+  // F4: \" ngay trước khoảng trắng trong prompt vẫn là nháy thoát, không được đóng nháy để nuốt cờ phía sau.
+  const escapedQuoteBeforeSpace = term(String.raw`claude "read \"file.txt\" please" --dangerously-skip-permissions "x"`, 'default');
+  ok(escapedQuoteBeforeSpace?.decision === 'deny' && escapedQuoteBeforeSpace.reason.includes('--dangerously-skip-permissions'),
+    'F4: nháy thoát ngay trước khoảng trắng trong prompt trước --dangerously-skip-permissions, phiên default → deny nêu --dangerously-skip-permissions');
+  const escapedQuoteBeforeSpaceMode = term(String.raw`claude "say \" now" --permission-mode acceptEdits`, 'default');
+  ok(escapedQuoteBeforeSpaceMode?.decision === 'deny' && escapedQuoteBeforeSpaceMode.reason.includes('--permission-mode acceptEdits'),
+    'F4: nháy thoát ngay trước khoảng trắng trong prompt trước --permission-mode acceptEdits, phiên default → deny nêu --permission-mode acceptEdits');
   ok(term('npm run dev', 'bypassPermissions') === null, '12-21 AC3.2: lệnh không bắt đầu bằng claude → null');
   ok(term('claude "x"', undefined) === null, '12-21 AC3.2: thiếu permission_mode → null');
   ok(term('claude "x"', 'khongCoMode') === null, '12-21 AC3.2: mode ngoài bảng → null');

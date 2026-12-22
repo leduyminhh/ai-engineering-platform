@@ -155,8 +155,10 @@ export default async function run({ ok, ctx }) {
       'AC2.3: câu trả lời subagent/session là đồng ý tạo worktree và merge local; sequential không tạo worktree');
     ok(/không có nhóm Song song[^.]*thẻ Cách thực thi/.test(loop), 'AC2.4: plan có part mà không nhóm Song song vẫn qua thẻ Cách thực thi');
     // Regression 2026-11-23, đổi 2026-12-21-cli-part-session: thẻ Cách thực thi có Chạy theo part, chạy không worktree
-    ok(/Chạy theo part/.test(flat(read('SKILL.md') + '\n' + read('references', 'startup-details.md'))) && /`use_worktree: false`/.test(loop) && /Chạy theo part/.test(ask),
-      'AC1.1 (2026-12-21-cli-part-session): SKILL.md, startup-details.md và ask-user.md có Chạy theo part, chạy không worktree');
+    ok(/Chạy theo part/.test(flat(read('SKILL.md'))), 'AC1.1 (2026-12-21-cli-part-session): SKILL.md có Chạy theo part');
+    ok(/Chạy theo part/.test(flat(read('references', 'startup-details.md'))) && /Chạy theo part/.test(ask),
+      'AC1.1 (2026-12-21-cli-part-session): startup-details.md và ask-user.md có Chạy theo part');
+    ok(/`use_worktree: false`/.test(loop), 'AC1.1 (2026-12-21-cli-part-session): task-loop.md có use_worktree: false');
     ok(/phiên part và subagent part không hỏi cách chạy/i.test(loop), 'AC1.5: task-loop.md nêu phiên part và subagent part không hỏi cách chạy');
     ok(/không dùng Write\/Edit/i.test(loop), 'AC3.6: task-loop.md không dùng Write/Edit lên aip-gate.json');
     ok(/\| Cách thực thi \| [^|]* \| [^|]* \| Subagent \+ review từng task \/ Inline[^|]*Chạy theo part/.test(ask) && /\| Cách chạy part \| [^|]* \| [^|]* \| Hai biến thể\. Có công cụ mở phiên \(desktop\): Subagent \+ review từng task, song song \/ Phiên riêng \/ Tuần tự trong session gốc/.test(ask) && /CLI[^|]*Subagent \+ review từng task, song song \/ Tuần tự trong session gốc, bỏ Phiên riêng/.test(ask) && /cách thực thi/.test(ask.slice(0, 600)),
