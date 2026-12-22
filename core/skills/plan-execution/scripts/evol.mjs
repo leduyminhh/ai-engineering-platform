@@ -233,7 +233,7 @@ export function measure({ requestDir, workflow, base, installedPlugins, pluginJs
   // Luôn thêm plan.md: thư mục bugfix chưa tồn tại nên workspaceDirs không tự nhận ra là thư mục request.
   const plan = path.join(dir, 'plan.md');
   const { request } = workspaceDirs(plan, { cwd });
-  // Part ở repo khác ghi ledger ở repo của nó; cùng một part ở hai gốc thì lấy gốc đứng trước.
+  // Part ở repo khác ghi ledger ở repo của nó.
   const found = new Map();
   for (const root of requestRoots(plan, { cwd })) {
     const runs = path.join(root, '.aip', 'runs', request);
@@ -243,6 +243,15 @@ export function measure({ requestDir, workflow, base, installedPlugins, pluginJs
         if (e.isDirectory() && !found.has(e.name) && fs.existsSync(f)) found.set(e.name, fs.readFileSync(f, 'utf8'));
       }
     } catch { /* gốc này chưa có .aip/runs của request */ }
+  }
+  // Ledger part có ở hai gốc: lấy gốc của repo khai ở Bảng part (nơi plan-execution ghi), như aip status.
+  for (const name of found.keys()) {
+    if (name === 'root') continue;
+    try {
+      const { main } = workspaceDirs(path.join(dir, 'parts', name, 'plan.md'), { cwd });
+      const f = path.join(main, '.aip', 'runs', request, name, 'progress.md');
+      if (fs.existsSync(f)) found.set(name, fs.readFileSync(f, 'utf8'));
+    } catch { /* repo của part bỏ không còn: giữ bản đã tìm thấy */ }
   }
   // root đứng đầu, các part theo tên.
   const names = [...found.keys()].sort((a, b) => (a === 'root' ? -1 : b === 'root' ? 1 : a.localeCompare(b)));
