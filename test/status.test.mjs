@@ -517,6 +517,9 @@ try {
     ok(parts['01-web'].tasksDone === 1, `AC2.2: status đọc ledger ở repo của part (nhận ${JSON.stringify(parts['01-web'])})`);
     ok(parts['02-web'].state === 'todo', `AC2.2: part repo khác chưa có ledger là chưa làm (nhận ${parts['02-web'].state})`);
     ok(parts['03-gone'].state === 'unknown' && parts['03-gone'].reason.includes('../nope'), `AC2.2: Repo không tìm thấy thì không rõ kèm lý do (nhận ${JSON.stringify(parts['03-gone'])})`);
+    runStatus(parse(['status', REQ, '--json']), { cwd: parent, out: (s) => { out = s; }, err: () => {} });
+    const above = JSON.parse(out).parts.find((p) => p.id === '01-web');
+    ok(above.tasksDone === 1, `AC2.2: Repo tính từ repo chứa design kể cả khi chạy từ thư mục cha (nhận ${JSON.stringify(above)})`);
   } finally { fs.rmSync(parent, { recursive: true, force: true }); }
 }
 
