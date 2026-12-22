@@ -11,7 +11,7 @@ review cuối.
 - session không có tool subagent. Không bịa lệnh giao việc: chạy plan tại chỗ.
 
 Thẻ Cách thực thi hỏi mỗi lần thực thi và `planRunner` chỉ đặt lựa chọn đứng đầu (`SKILL.md`); không chọn inline thì chạy vòng
-task có subagent. Subagent part do nhóm Song song chọn Subagent là trường hợp riêng, xem mục "Subagent part"; phiên part và
+task có subagent. Subagent part của chế độ điều phối part là trường hợp riêng, xem mục "Subagent part"; phiên part và
 subagent part không hỏi cách chạy.
 
 Dòng ledger: `Ruling: cách chạy inline — <người dùng chọn | không có tool subagent | người dùng nói rõ> — <chi phí nếu sai>`, ghi theo `SKILL.md`
@@ -62,8 +62,8 @@ Sau đó kết thúc nhánh theo `finish.md` như thường: full suite một l�
 
 ## Subagent part
 
-Khi nhóm Song song chọn Subagent (`task-loop-parts.md`, "Chế độ part" bước 3), mỗi part do một subagent nền (`general-purpose`,
-`model: sonnet`) làm theo "Vòng một task" của file này, chỉ cho plan của part mình, đóng vai session của part:
+Ở chế độ điều phối part (`orchestrator.md`), mỗi part `subagent` không phải frontend do một subagent nền (`general-purpose`,
+`model: sonnet`) làm theo "Vòng một task" của file này, chỉ cho plan của part mình, đóng vai session của part. Part frontend của chế độ điều phối không theo mục này: root lái từng task (`orchestrator.md`).
 
 - Code, test và commit chỉ trong worktree `.claude/worktrees/<slug>-p<nn>/`, trên nhánh `worktree-<slug>-p<nn>`. Mọi lệnh dùng
   đường dẫn tuyệt đối hoặc `git -C <worktree>`, vì cwd có thể bị reset giữa các lệnh Bash. Dùng plan của part

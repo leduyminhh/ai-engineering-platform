@@ -250,6 +250,8 @@ export const PART_RE = /^\d{2}-[a-z0-9][a-z0-9-]*$/;
 export const PART_STATUSES = ['chưa làm', 'đang làm', 'bỏ'];
 const PART_PLAN_RE = /^parts\/[^/]+\/plan\.md$/;
 
+const normRepo = (v) => (v === '—' || v === '-' ? '.' : v.replace(/\\/g, '/').replace(/^(\.\/)+/, '').replace(/\/+$/, '') || '.');
+
 // Bảng part: chỉ bảng đầu tiên dưới heading H2 "Bảng part" (khớp đúng; heading lặp bị bỏ); dòng "|" đầu là tiêu đề cột, dòng phân cách bị bỏ. Ô thiếu thành '' để W19 báo thay vì bỏ im lặng.
 export function parsePartTable(designText) {
   const lines = linesOf(designText);
@@ -257,6 +259,7 @@ export function parsePartTable(designText) {
   let state = 0; // 0 chờ heading, 1 trong mục, 2 đã đọc xong
   let header = true;
   let seenRow = false;
+  let repoCol = -1;
   const bare = (v) => v.trim().replace(/^`+|`+$/g, '');
   lines.forEach((l, i) => {
     if (state === 2) return;
@@ -270,10 +273,12 @@ export function parsePartTable(designText) {
     if (!/^\s*\|/.test(l)) { if (seenRow) state = 2; return; }
     seenRow = true;
     const cells = l.trim().replace(/^\||\|$/g, '').split('|').map(bare);
-    if (header) { header = false; return; }
+    // Repo đọc theo tên cột như dispatch.mjs; bốn cột đầu vẫn theo vị trí.
+    if (header) { header = false; repoCol = cells.findIndex((c) => c.toLowerCase() === 'repo'); return; }
     if (cells.every((c) => /^:?-+:?$/.test(c))) return;
     const deps = !cells[1] || cells[1] === '—' ? [] : cells[1].split(',').map(bare).filter(Boolean);
     res.rows.push({ part: cells[0], deps, group: cells[2] && cells[2] !== '—' ? cells[2] : null, status: cells[3] ?? '', line: i + 1 });
+    if (repoCol >= 0) res.rows.at(-1).repo = normRepo(cells[repoCol] ?? '');
   });
   return res.line ? res : null;
 }
@@ -418,7 +423,7 @@ export function checkRequest(texts, { readTest, override, readSpec, linkExists, 
           warn(pf, at + 1, 'W8', `${pf} không ghi file test nào trong **Files:**`);
         }
         for (const e of entries) {
-          const c = readTest(e.path);
+          const c = readTest(e.path, pf);
           if (c === null) warn(pf, e.line, 'W9', `File test ${e.path} chưa tồn tại`);
           else contents.push(c);
         }
@@ -719,7 +724,22 @@ export function main(argv) {
   const dated = path.basename(path.resolve(dir)).match(/^(\d{4}-\d{2}-\d{2})-/);
   const legacy = !dated || dated[1] < SPEC_SINCE;
   const root = projectRoot(dir);
-  const readTest = base === undefined ? readTestFrom(root) : readTestSince(root, base, readTestFrom(root));
+  const readerAt = (at) => (base === undefined ? readTestFrom(at) : readTestSince(at, base, readTestFrom(at)));
+  const readRoot = readerAt(root);
+  // Part ở repo khác (cột Repo): đường dẫn test tính từ toplevel repo đó, cùng cách với dispatch.mjs; part không còn plan thì bỏ qua.
+  const foreign = new Map();
+  for (const r of parsePartTable(texts['design.md'] ?? '')?.rows ?? []) {
+    const planFile = `parts/${r.part}/plan.md`;
+    if (!r.repo || r.repo === '.' || typeof texts[planFile] !== 'string') continue;
+    const at = path.resolve(root, r.repo);
+    try {
+      foreign.set(planFile, readerAt(execFileSync('git', ['-C', at, 'rev-parse', '--show-toplevel'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim()));
+    } catch {
+      console.error(`repo ${r.repo} (${at}) của part ${r.part} không phải repo git`);
+      return 2;
+    }
+  }
+  const readTest = (rel, planFile) => (foreign.get(planFile) ?? readRoot)(rel);
   // Chỉ README.md hay thư mục rỗng chưa phải spec: bootstrap cần ít nhất một <năng-lực>/spec.md.
   let hasSpecs = false;
   try { hasSpecs = fs.readdirSync(specsDir, { withFileTypes: true }).some((e) => e.isDirectory() && fs.existsSync(path.join(specsDir, e.name, 'spec.md'))); } catch { /* chưa có docs/specs/ */ }

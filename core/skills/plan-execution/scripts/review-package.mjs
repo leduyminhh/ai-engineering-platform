@@ -6,9 +6,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
-import { resolveWorkspace } from './workspace.mjs';
+import { resolveWorkspace, workspaceDirs } from './workspace.mjs';
 
-const git = (args) => execFileSync('git', args, { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
+const git = (args, cwd) => execFileSync('git', args, { cwd, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
 
 // Dấu hiệu bỏ qua test hoặc tắt cảnh báo: agent hay dùng để "xanh" thay vì sửa lỗi thật.
 const WEAKENING =/@Disabled|@Ignore\b|@SuppressWarnings|@SuppressFBWarnings|@Test\([^)]*enabled\s*=\s*false|pytest\.(?:mark\.)?skip|\bxfail\b|unittest\.skip|\b(?:it|test|describe)\.(?:skip|only)\(|\b[xf](?:it|describe)\(|\bt\.Skip\w*\(|NOSONAR|#\s*nosec|#\s*noqa|pylint:\s*disable|\/\/\s*nolint|pragma: no cover|istanbul ignore|eslint-disable|@ts-ignore|@ts-expect-error|@ts-nocheck|#\s*type:\s*ignore/;
@@ -223,7 +223,9 @@ export function main(argv, deps) {
     return 2;
   }
   try {
-    const pkg = buildPackage({ base, head });
+    // Plan của part ở repo khác: git phải chạy ở repo đó. Đứng sẵn trong repo của part thì top là thư mục hiện tại (kể cả worktree).
+    const top = plan ? workspaceDirs(plan, deps).top : undefined;
+    const pkg = buildPackage({ base, head, run: (gitArgs) => git(gitArgs, top) });
     // Tên theo khoảng commit để review task, re-review và review cuối trong cùng workspace không ghi đè nhau; ref có `/` hoặc `:` phải làm sạch.
     if (!out && plan) out = path.join(resolveWorkspace(plan, deps).dir, `review-${base}..${head}.md`.replace(/[^\w.~^+-]/g, '_'));
     if (!out) { process.stdout.write(pkg); return 0; }

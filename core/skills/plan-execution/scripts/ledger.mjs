@@ -9,7 +9,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { resolveWorkspace, workspaceDirs } from './workspace.mjs';
+import { resolveWorkspace, workspaceDirs, requestRoots } from './workspace.mjs';
 import { scrub } from './secret-scrub.mjs';
 import { extractTask, effectiveTdd, taskField, testMode } from './task-brief.mjs';
 
@@ -124,12 +124,12 @@ export function rulingFlags(line) {
   return { flags, rerun };
 }
 
-// Đọc mọi ledger của request (root trước, part theo tên) ở gốc repo chính và gốc worktree khi khác; chỉ đọc, không tạo .aip.
+// Đọc mọi ledger của request (root trước, part theo tên) ở gốc repo chính, gốc worktree và repo của part; chỉ đọc, không tạo .aip.
 function ledgerLines(planArg, deps) {
   const fsx = { ...fs, ...deps?.fs };
-  const { main, top, request } = workspaceDirs(planArg, deps);
+  const { request } = workspaceDirs(planArg, deps);
   const lines = [];
-  for (const base of new Set([path.resolve(main), path.resolve(top)])) {
+  for (const base of requestRoots(planArg, deps)) {
     const runs = path.join(base, '.aip', 'runs', request);
     let parts = [];
     try { parts = fsx.readdirSync(runs); } catch (e) { if (e?.code !== 'ENOENT') throw e; }

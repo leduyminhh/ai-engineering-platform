@@ -7,7 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { workspaceDirs } from './workspace.mjs';
+import { workspaceDirs, requestRoots } from './workspace.mjs';
 import { findSecret, STRICT } from './secret-scrub.mjs';
 
 export class UsageError extends Error {}
@@ -231,17 +231,22 @@ export function measure({ requestDir, workflow, base, installedPlugins, pluginJs
   const dir = path.resolve(requestDir);
   const cwd = existingAncestor(dir);
   // Luôn thêm plan.md: thư mục bugfix chưa tồn tại nên workspaceDirs không tự nhận ra là thư mục request.
-  const { request, main } = workspaceDirs(path.join(dir, 'plan.md'), { cwd });
-  const runs = path.join(main, '.aip', 'runs', request);
-  const ledgers = [];
-  try {
-    const names = fs.readdirSync(runs, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name).sort();
-    // root đứng đầu, các part theo tên.
-    for (const n of [...names.filter((x) => x === 'root'), ...names.filter((x) => x !== 'root')]) {
-      const f = path.join(runs, n, 'progress.md');
-      if (fs.existsSync(f)) ledgers.push({ part: n === 'root' ? undefined : n, text: fs.readFileSync(f, 'utf8') });
-    }
-  } catch { /* chưa có .aip/runs của request */ }
+  const plan = path.join(dir, 'plan.md');
+  const { request } = workspaceDirs(plan, { cwd });
+  // Part ở repo khác ghi ledger ở repo của nó; cùng một part ở hai gốc thì lấy gốc đứng trước.
+  const found = new Map();
+  for (const root of requestRoots(plan, { cwd })) {
+    const runs = path.join(root, '.aip', 'runs', request);
+    try {
+      for (const e of fs.readdirSync(runs, { withFileTypes: true })) {
+        const f = path.join(runs, e.name, 'progress.md');
+        if (e.isDirectory() && !found.has(e.name) && fs.existsSync(f)) found.set(e.name, fs.readFileSync(f, 'utf8'));
+      }
+    } catch { /* gốc này chưa có .aip/runs của request */ }
+  }
+  // root đứng đầu, các part theo tên.
+  const names = [...found.keys()].sort((a, b) => (a === 'root' ? -1 : b === 'root' ? 1 : a.localeCompare(b)));
+  const ledgers = names.map((n) => ({ part: n === 'root' ? undefined : n, text: found.get(n) }));
 
   const common = {
     type: 'measure', schema: 1, taxonomy: loadTaxonomy().version, date: new Date().toISOString().slice(0, 10),
