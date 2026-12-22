@@ -1,7 +1,7 @@
 # Thiết kế: part frontend gọi agent frontend, và hoàn tất request nhiều repo
 
 - Ngày: 2026-12-22
-- Trạng thái: approved — người dùng duyệt G1 ngày 2026-12-22
+- Trạng thái: merged 34b7f15e
 - Requirement: [requirement.md](requirement.md)
 
 ## Vấn đề và lý do
