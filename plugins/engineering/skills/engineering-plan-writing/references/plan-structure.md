@@ -8,6 +8,7 @@ Khung chép từ `plan.template.md` của skill `artifact-templates`. File này 
 - Độ mịn task
 - Độ mịn step
 - Kind và chuỗi agent
+- Phía gọi bị ảnh hưởng
 - Task DOCS — đối chiếu khẳng định với code
 - Trường TDD
 - Trường UI dùng
@@ -60,6 +61,13 @@ bảng ở `references/kinds.md` của skill `plan-execution` (bản cài plugin
 `FE-INT` là logic client, kể cả nối API: hook, store, util, container và adapter gọi API (test được bằng Testing Library, `renderHook` và msw); `FE-UI` là phần trình bày thuần.
 
 Task trộn hai phía (vd BE + FE-UI) → tách thành hai task, mỗi task một kind.
+
+## Phía gọi bị ảnh hưởng
+
+Mỗi dòng `sửa` trong `## Phía gọi bị ảnh hưởng` của `design.md` (hoặc `requirement.md`) có ít nhất một task: `FE-INT` hoặc
+`FE-UI` khi phía gọi là frontend, `BE` khi là backend. Phía gọi ở repo khác thì mỗi repo một part: `design.md` khai
+`## Bảng part` có cột `Repo`, mỗi part có `parts/<nn>-<part-slug>/plan.md` (cách chạy: mục "Đa repo" của
+`references/orchestrator.md`, skill `plan-execution`).
 
 ## Task DOCS — đối chiếu khẳng định với code
 
