@@ -9,7 +9,7 @@ Vòng task chia làm bốn file; đọc `task-loop.md` trước, phần còn l�
 
 | Bước hoặc tình huống | Mục | File |
 |---|---|---|
-| Trước Task 1; bước 1–9 của một task; cỡ task; gom task nhỏ; review cuối | Rà plan trước khi chạy; Các bước của một task; Cỡ task và review từng task; Gom task nhỏ; Review cuối và các điểm cố định | `task-loop.md` |
+| Trước Task 1; bước 1–9 của một task; cỡ task; gom task nhỏ; review cuối | Rà plan trước khi chạy; Các bước của một task; Việc phát sinh ngoài plan; Cỡ task và review từng task; Gom task nhỏ; Review cuối và các điểm cố định | `task-loop.md` |
 | Bước 7–8 của task: xếp finding, sửa, re-review; hết vòng 3; loại dừng | Nhận review; Vòng sửa; Breaker và `Ruling:` | [task-loop-review.md](task-loop-review.md) |
 | Request chia part; part bị vướng | Chế độ part; Part vướng | [task-loop-parts.md](task-loop-parts.md) |
 | Sau mỗi dòng `Task <n>: complete`; bước 9 ghi dòng ledger | Báo tiến độ; Ledger | [task-loop-ledger.md](task-loop-ledger.md) |
@@ -18,6 +18,7 @@ Vòng task chia làm bốn file; đọc `task-loop.md` trước, phần còn l�
 
 - Rà plan trước khi chạy
 - Các bước của một task
+- Việc phát sinh ngoài plan
 - Cỡ task và review từng task
 - Gom task nhỏ
 - Review cuối và các điểm cố định
@@ -83,6 +84,20 @@ Một lượt đọc `plan.md` trước Task 1, ghi kết quả vào ledger bằ
      `Task <n>: complete (commits <a>..<b>, review clean|<k> ruled, red: <lệnh> exit <n khác 0>, tests: <lệnh> exit 0)`.
      `ledger.mjs` từ chối (exit 2, không ghi) dòng của task này thiếu `red: <lệnh>` hoặc `tests: <lệnh> exit 0`, hay kèm exit khác 0 ngoài `red:`. Ở chế độ inline, dòng theo `inline.md` (bước 6).
    - plan có header `**Kiểm thử:** không viết test` (cỡ thay đổi nhỏ không có plan: dòng `Kiểm thử:` của prompt giao việc là `không viết test`): chuỗi `FE-UI` bỏ `frontend-test-writer` (xem `kinds.md`), không task nào cần `red:`, và dòng `Task <n>: complete` ghi thêm `tests: <lệnh kiểm có sẵn> exit 0` (build, lint hoặc suite hiện có; `ledger.mjs` chỉ bắt buộc ở task inline); dòng cỡ nhỏ cũng thêm `, tests: <lệnh> exit 0` trước dấu `)`.
+
+## Việc phát sinh ngoài plan
+
+Đang chạy request mà phải sửa code không task nào phủ (gồm phía gọi API như frontend), và không thuộc trường hợp mở rộng
+`**Files:**` cho file cùng phía trong cùng repo (mục "Nhận review" của `task-loop-review.md`): thêm `### Task <n>` có
+`**Kind:**` và `**Files:**` (đủ trường như mẫu task của plan) vào `plan.md` (không có `plan.md` thì ghi task vào
+`requirement.md`), rồi chạy vòng task theo cách chạy hiện hành. Không sửa ngoài vòng task và không giao `general-purpose`
+cho việc đó; người làm vẫn theo [kinds.md](kinds.md).
+
+- Cùng repo, nằm trong AC đã duyệt, hoặc cần để phía gọi giữ hành vi khi thay đổi contract đó đã có trong AC hay design đã
+  duyệt: thêm task, ghi `Ruling:`, không hỏi.
+- Thêm hay đổi hành vi ngoài AC: không thêm task, đi thẻ G3 theo `task-loop-review.md`.
+- Ở repo khác chưa có part: thuộc loại dừng "tác động ngoài repo", hỏi người dùng một lần trước khi thêm part hay tạo nhánh ở repo đó.
+- `design.md` ghi `không sửa` mà thực tế phải sửa: giả định đã duyệt bị bác (loại dừng 6), hỏi người dùng.
 
 ## Cỡ task và review từng task
 
