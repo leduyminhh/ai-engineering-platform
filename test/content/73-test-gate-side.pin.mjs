@@ -182,6 +182,27 @@ export default async function run({ ok, ctx }) {
     for (const [name, t] of stops) ok(t.includes('câu Kiểm thử'), `AC2.3: ${name} có câu Kiểm thử trong các điểm được hỏi`);
   }
 
+  // Hồi quy từ tự rà soát: chỉ dẫn ghi header và Ruling phải khớp cách script đọc
+  {
+    const read = (...p) => fs.readFileSync(path.join(REPO_ROOT, 'core', 'skills', 'plan-execution', ...p), 'utf8').replace(/\r\n/g, '\n');
+    const ask = read('references', 'ask-user.md');
+    const startup = read('references', 'startup-details.md');
+    const lg = await load(...PE, 'ledger.mjs');
+    const COMMON = 'Ruling: kiểm thử — giữ như plan — người dùng chọn — nếu sai: agent tự đặt TDD theo kind';
+    // headerModes chỉ lấy dòng đầu mỗi khoá: thêm dòng đúng dưới dòng sai thì lựa chọn mất hiệu lực.
+    ok(tb.testMode(planOf([be('sau'), be(no)]), 'BE') === undefined, 'AC2.3: dòng thêm dưới dòng sai giá trị không có hiệu lực');
+    for (const [name, t] of [['ask-user.md', ask], ['startup-details.md', startup]]) {
+      ok(t.includes('sửa chính dòng đó'), `AC2.3: ${name} bảo sửa dòng sai giá trị, không thêm dòng mới`);
+      ok(t.includes(`\`${COMMON}\``), `AC2.3: ${name} ghi Ruling câu chung đủ phần`);
+    }
+    ok(lg.rulingFlags(COMMON).flags.length === 0, 'AC2.3: Ruling câu chung không bị cờ thiếu phần');
+    const extra = ask.split('\n').find((l) => l.startsWith('| Task phát sinh |')) ?? '';
+    const loopLine = read('references', 'task-loop.md').split('\n').find((l) => l.startsWith('Task mới thuộc phía')) ?? '';
+    ok(extra.includes('Ruling: kiểm thử') && loopLine.includes('Ruling: kiểm thử'), 'AC2.4: task phát sinh không hỏi lại phía đã chọn giữ như plan');
+    const rule10 = read('references', 'prompts', 'final-review.md').split('\n').find((l) => l.startsWith('10. ')) ?? '';
+    ok(rule10.includes('brief ghi `**Kiểm thử:** không viết test`'), 'AC1.3: review cuối miễn cả TOOLING, DOCS mà brief ghi không viết test');
+  }
+
   // Task 4, AC1.3, AC2.4: vòng task xét "không viết test" theo từng task; task phát sinh phải có lựa chọn của phía mới
   {
     const read = (f) => fs.readFileSync(path.join(REPO_ROOT, 'core', 'skills', 'plan-execution', 'references', f), 'utf8').replace(/\r\n/g, '\n');

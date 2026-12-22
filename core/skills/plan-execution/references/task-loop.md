@@ -92,7 +92,7 @@ Một lượt đọc `plan.md` trước Task 1, ghi kết quả vào ledger bằ
 `**Files:**` cho file cùng phía trong cùng repo (mục "Nhận review" của `task-loop-review.md`): thêm `### Task <n>` có
 `**Kind:**` và `**Files:**` (đủ trường như mẫu task của plan) vào `plan.md`, rồi chạy vòng task theo cách chạy hiện hành.
 Không sửa ngoài vòng task và không giao `general-purpose` cho việc đó; người làm vẫn theo [kinds.md](kinds.md).
-Task mới thuộc phía (backend hay frontend) chưa có giá trị Kiểm thử thì hỏi trước khi giao, theo mục "Câu Kiểm thử theo phía" của `ask-user.md`.
+Task mới thuộc phía (backend hay frontend) chưa có giá trị Kiểm thử và ledger thiếu `Ruling: kiểm thử` cho phía đó thì hỏi trước khi giao, theo mục "Câu Kiểm thử theo phía" của `ask-user.md`.
 
 Xét theo thứ tự, dừng ở dòng đầu khớp:
 

@@ -71,12 +71,12 @@ Người dùng chọn riêng cho backend (áp cho kind `BE`, `DB`, `CT`) và fro
 | G1 | Theo phạm vi đã chốt; không thuộc backend hay frontend thì một câu chung | `TDD (Recommended)` / `Không viết test` | `design.md`, cỡ nhỏ `requirement.md`: dòng `Kiểm thử BE:`, `Kiểm thử FE:` (chung: `Kiểm thử:`) |
 | G2 | Theo kind của task trong plan | giá trị đã ghi đứng đầu; chưa ghi thì `giữ như plan (Recommended)` / `TDD` / `Không viết test` | header `**Kiểm thử BE:**`, `**Kiểm thử FE:**` của `plan.md` và mọi plan part |
 | Trước `Task 1: start` | Phía chưa có giá trị và ledger thiếu `Ruling: kiểm thử` | `giữ như plan (Recommended)` / `TDD` / `Không viết test` | như G2 |
-| Task phát sinh | Phía của task mới khi phía đó chưa có giá trị | như trước Task 1 | như G2 |
+| Task phát sinh | Phía của task mới khi phía đó chưa có giá trị và ledger thiếu `Ruling: kiểm thử` | như trước Task 1 | như G2 |
 
 - Cùng lượt với thẻ duyệt: thẻ duyệt và tối đa 2 câu Kiểm thử trong một lần gọi công cụ hỏi, không dùng công cụ chốt lượt vì nó chỉ có một câu. Không có công cụ hỏi: quy tắc 4.
 - Câu trả lời Kiểm thử chỉ được ghi khi thẻ được duyệt. G1 chưa có plan nên không có `giữ như plan`.
-- `giữ như plan`: ghi `Ruling: kiểm thử <BE|FE> — giữ như plan — người dùng chọn — nếu sai: agent tự đặt TDD theo kind` bằng `ledger.mjs` ngay lúc đó (ledger chưa có thì ghi dòng `# Ledger — plan: …` trước). Câu chung ghi `Ruling: kiểm thử — giữ như plan`; dòng không có phía, kể cả dòng cũ, tính cho cả hai phía.
-- Header nhận `TDD` hoặc `không viết test — <lý do>` (mặc định `người dùng chọn không viết test ở gate Kiểm thử (<ngày>)`), rồi commit `docs(plan): …` qua `core:git-workflow`.
+- `giữ như plan`: ghi `Ruling: kiểm thử <BE|FE> — giữ như plan — người dùng chọn — nếu sai: agent tự đặt TDD theo kind` bằng `ledger.mjs` ngay lúc đó (ledger chưa có thì ghi dòng `# Ledger — plan: …` trước). Câu chung ghi `Ruling: kiểm thử — giữ như plan — người dùng chọn — nếu sai: agent tự đặt TDD theo kind`; dòng không có phía, kể cả dòng cũ, tính cho cả hai phía.
+- Header nhận `TDD` hoặc `không viết test — <lý do>` (mặc định `người dùng chọn không viết test ở gate Kiểm thử (<ngày>)`); header đã có dòng của khoá đó mà sai giá trị thì sửa chính dòng đó (chỉ dòng đầu mỗi khoá được đọc), rồi commit `docs(plan): …` qua `core:git-workflow`.
 - `design.md` (cỡ nhỏ: `requirement.md`) đã có dòng mà header plan thiếu thì chép sang, không hỏi.
 - G2 đổi giá trị đã ghi: sửa header; bật test thì thêm bước test và `- Test:`, tắt test thì bỏ chúng và task `E2E`; chạy lại `check-request.mjs`, trình lại G2.
 - Không hỏi: việc rõ và nhỏ, `workflow-bugfix`, phiên part, subagent part, skill test gọi trực tiếp.
