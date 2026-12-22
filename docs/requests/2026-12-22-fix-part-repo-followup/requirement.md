@@ -1,6 +1,6 @@
 # Requirement: theo dõi trạng thái và merge cho part ở repo khác
 
-- Trạng thái: in-progress — nhánh bugfix/part-repo-followup
+- Trạng thái: merged 2c40c3e3
 - Duyệt: phương án A cho cả lỗi 2 và lỗi 4a, ngày 2026-12-22
 - Workflow: `workflow-bugfix`
 - Tiếp nối: [part-agents-cross-repo](../2026-12-22-part-agents-cross-repo/design.md), follow-up F3 và F4
