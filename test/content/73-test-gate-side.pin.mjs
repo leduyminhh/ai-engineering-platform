@@ -144,4 +144,20 @@ export default async function run({ ok, ctx }) {
     ok(card.includes('chép sang, không hỏi'), 'AC2.3: startup-details.md chép giá trị từ design.md');
     ok(/thẻ Kiểm thử \(phía thiếu giá trị\)/.test(read('SKILL.md')), 'AC2.3: SKILL.md bước 1 hỏi phía thiếu giá trị');
   }
+
+  // Task 4, AC1.3, AC2.4: vòng task xét "không viết test" theo từng task; task phát sinh phải có lựa chọn của phía mới
+  {
+    const read = (f) => fs.readFileSync(path.join(REPO_ROOT, 'core', 'skills', 'plan-execution', 'references', f), 'utf8').replace(/\r\n/g, '\n');
+    for (const f of ['task-loop.md', 'task-size.md', 'inline.md', 'kinds.md', 'prompts/implementer.md', 'prompts/final-review.md']) {
+      const t = read(f);
+      ok(t.includes('Kiểm thử BE:') || /[Tt]ask thuộc phía `không viết test`/.test(t), `AC1.3: ${f} nói chế độ kiểm thử theo phía của task`);
+      ok(!/[Pp]lan `không viết test`|[Pp]lan có header `\*\*Kiểm thử:\*\* không viết test`/.test(t), `AC1.3: ${f} không còn gắn "không viết test" cho cả plan`);
+    }
+    const loop = read('task-loop.md');
+    const from = loop.indexOf('\n## Việc phát sinh ngoài plan');
+    const sec = loop.slice(from, loop.indexOf('\n## ', from + 1));
+    ok(from > 0 && sec.includes('Câu Kiểm thử theo phía') && /trước khi giao/.test(sec), 'AC2.4: task phát sinh ở phía chưa có giá trị thì hỏi trước khi giao');
+    const prompt = read('prompts/implementer.md').split('\n').find((l) => l.includes('Dòng `Kiểm thử:` của prompt')) ?? '';
+    ok(prompt.includes('**Kiểm thử BE:**') && prompt.includes('**Kiểm thử FE:**'), 'AC1.3: dòng Kiểm thử: của prompt lấy theo phía của task');
+  }
 }
