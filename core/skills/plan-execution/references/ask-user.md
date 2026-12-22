@@ -9,6 +9,7 @@ câu trả lời rồi gõ lại.
 
 - Quy tắc
 - Mỗi cổng hỏi gì, liệt kê gì và mở gì
+- Câu Kiểm thử theo phía
 - Mở Claude bên cạnh
 
 ## Quy tắc
@@ -48,9 +49,9 @@ câu trả lời rồi gõ lại.
 |---|---|---|---|
 | Lượt hỏi đầu của `brainstorming` | không có file | không | tối đa 4 câu, mỗi câu có đáp án khuyến nghị; thêm lựa chọn "Bỏ qua phần hỏi, bạn tự quyết" ở câu đầu |
 | Thẻ duyệt brief | `brief.md`, file code/tài liệu brief nêu | `brief.md` (pane file) | Duyệt brief và route đề xuất / Chọn route khác (nêu các ứng viên) / Sửa brief / Dừng; yêu cầu đầu nói rõ làm luôn khi chốt xong (xem bước 10 của `brainstorming`) và route là workflow/skill: đúng 4 lựa chọn Duyệt và chạy `<route>` ngay / Duyệt brief, chưa chạy / Sửa brief hoặc đổi route / Dừng; route Risk `high`/`critical`: lựa chọn duyệt ghi rõ "chấp nhận rủi ro cao" |
-| G1 duyệt design | `design.md`, `requirement.md` và `brief.md` nếu có, ADR/spec sống trong `## Ảnh hưởng spec`, file code design nêu sẽ chạm | `design.md` (pane file) | Chạy độc lập (không workflow nào điều phối request), cỡ dự án (có `design.md`): Duyệt và chạy `engineering-plan-writing` ở đây (Recommended) / Duyệt, mở Claude bên cạnh / Duyệt, chưa chạy / Sửa design; chạy độc lập, cỡ thay đổi nhỏ (chỉ có `requirement.md`): Duyệt và chạy `plan-execution` ở đây (Recommended) / Duyệt, mở Claude bên cạnh / Duyệt, chưa chạy / Sửa design; workflow điều phối, cỡ dự án: Duyệt / Duyệt, mở Claude bên cạnh / Sửa design / Dừng; workflow điều phối, cỡ thay đổi nhỏ: Duyệt / Duyệt, mở Claude bên cạnh / Sửa design / Dừng; Duyệt, chưa chạy kết thúc bằng dòng `Tiếp theo: <skill kế>`; Duyệt, mở Claude bên cạnh theo mục "Mở Claude bên cạnh"; muốn dừng ở thẻ không có Dừng thì người dùng gõ Other; sau "Duyệt" của workflow, tin nhắn kế mang dòng `Tiếp theo:` (viết plan hoặc thực thi), hoặc dùng hàng "Việc bị chặn bởi điều kiện ngoài" khi bước đó chưa làm được |
-| Gate Kiểm thử | không có file | không | `workflow-feature` (câu trong tin nhắn gom Bước 2): `TDD (Recommended)` / `Không viết test` / `Other`; `plan-execution` chạy độc lập khi plan thiếu header và ledger thiếu `Ruling: kiểm thử`: `giữ như plan (Recommended)` / `TDD` / `Không viết test`, hỏi một lần trước thẻ Cách thực thi |
-| G2 duyệt plan | `plan.md`, `design.md`, mọi file trong `**Files:**` của các task (gom theo task) | `plan.md` (pane file) + kết quả `check-request` + bảng task kèm `**Ước lượng:**`, cột TDD (giá trị hiệu lực, kèm lý do với dòng `không`), dòng `**Kiểm thử:**` của plan (hoặc "không có: theo kind") và tổng ước lượng tới G3 trong tin nhắn | Chạy độc lập (không workflow nào điều phối request): Duyệt và chạy `plan-execution` ở đây (Recommended) / Duyệt, mở Claude bên cạnh / Duyệt, chưa chạy / Sửa plan; Duyệt, chưa chạy kết thúc bằng dòng `Tiếp theo: plan-execution`; muốn dừng thì người dùng gõ Other. Workflow điều phối: Duyệt (chạy liền tới G3) / Duyệt, mở Claude bên cạnh / Sửa plan / Dừng; Duyệt, mở Claude bên cạnh (cả hai thẻ) theo mục "Mở Claude bên cạnh" |
+| G1 duyệt design | `design.md`, `requirement.md` và `brief.md` nếu có, ADR/spec sống trong `## Ảnh hưởng spec`, file code design nêu sẽ chạm | `design.md` (pane file) | Chạy độc lập (không workflow nào điều phối request), cỡ dự án (có `design.md`): Duyệt và chạy `engineering-plan-writing` ở đây (Recommended) / Duyệt, mở Claude bên cạnh / Duyệt, chưa chạy / Sửa design; chạy độc lập, cỡ thay đổi nhỏ (chỉ có `requirement.md`): Duyệt và chạy `plan-execution` ở đây (Recommended) / Duyệt, mở Claude bên cạnh / Duyệt, chưa chạy / Sửa design; workflow điều phối, cỡ dự án: Duyệt / Duyệt, mở Claude bên cạnh / Sửa design / Dừng; workflow điều phối, cỡ thay đổi nhỏ: Duyệt / Duyệt, mở Claude bên cạnh / Sửa design / Dừng; Duyệt, chưa chạy kết thúc bằng dòng `Tiếp theo: <skill kế>`; Duyệt, mở Claude bên cạnh theo mục "Mở Claude bên cạnh"; muốn dừng ở thẻ không có Dừng thì người dùng gõ Other; sau "Duyệt" của workflow, tin nhắn kế mang dòng `Tiếp theo:` (viết plan hoặc thực thi), hoặc dùng hàng "Việc bị chặn bởi điều kiện ngoài" khi bước đó chưa làm được; kèm câu của hàng Gate Kiểm thử |
+| Gate Kiểm thử | không có file | không | Câu riêng cho backend và frontend, cùng lượt với thẻ G1 và G2 (cả khi `workflow-feature` điều phối), và trước Task 1 cho phía còn thiếu: `TDD (Recommended)` / `Không viết test` ở G1; từ G2 `giữ như plan (Recommended)` / `TDD` / `Không viết test` khi chưa ghi. Chi tiết: mục "Câu Kiểm thử theo phía" |
+| G2 duyệt plan | `plan.md`, `design.md`, mọi file trong `**Files:**` của các task (gom theo task) | `plan.md` (pane file) + kết quả `check-request` + bảng task kèm `**Ước lượng:**`, cột TDD (giá trị hiệu lực, kèm lý do với dòng `không`), các dòng `**Kiểm thử:**`, `**Kiểm thử BE:**`, `**Kiểm thử FE:**` của plan (hoặc "không có: theo kind") và tổng ước lượng tới G3 trong tin nhắn | Chạy độc lập (không workflow nào điều phối request): Duyệt và chạy `plan-execution` ở đây (Recommended) / Duyệt, mở Claude bên cạnh / Duyệt, chưa chạy / Sửa plan; Duyệt, chưa chạy kết thúc bằng dòng `Tiếp theo: plan-execution`; muốn dừng thì người dùng gõ Other. Workflow điều phối: Duyệt (chạy liền tới G3) / Duyệt, mở Claude bên cạnh / Sửa plan / Dừng; Duyệt, mở Claude bên cạnh (cả hai thẻ) theo mục "Mở Claude bên cạnh"; kèm câu của hàng Gate Kiểm thử |
 | G3 duyệt diff | file đổi trong `git diff --stat <nhánh gốc>...HEAD` (nhóm theo thư mục) kèm docs/ledger | diff cả nhánh (pane diff) | Câu 1: `mergeLocal: true`: Duyệt (merge local và commit docs) / Sửa thêm / Giữ nguyên; thiếu khoá: merge local / push + PR / giữ nguyên. Câu 2 (tự rà soát, `self-review.md`): Đồng ý mọi sự cố (mặc định) / Sửa hoặc bác / Bỏ qua, không chặn merge. Merge local tạo ba commit (`docs(evolution)` trên nhánh feature, rồi commit merge và commit docs `merged <hash>` trên nhánh gốc); push + PR hoặc giữ nguyên tạo hai commit (`docs(evolution)`, commit docs `Trạng thái`). Request nhiều repo: diff, nhánh và danh sách commit theo mục "Nhiều repo" của `finish.md` |
 | Push/PR sau merge local | không | không | Push + mở PR / Không push |
 | Cách thực thi | `plan.md` (không cần liệt kê file) | không | Subagent + review từng task / Inline; request có `## Bảng part` thêm Chạy theo part (đứng sau hai lựa chọn gốc, không lưu gợi ý); request có `## Bảng part` với ít nhất hai part và đủ điều kiện vào của `orchestrator.md` thêm Điều phối part (`orchestrator`, chế độ điều phối part); lựa chọn mở phiên riêng (Phiên riêng ở thẻ Cách chạy part, Điều phối part với `session`) nêu thêm danh sách thư mục cần trust (worktree hoặc thư mục làm việc của từng part), người dùng chấp nhận trước khi phiên gốc gọi `start_session`; `planRunner` quyết thứ tự hai lựa chọn còn lại, lựa chọn đứng đầu kèm "(Recommended)"; hỏi mỗi lần thực thi, trừ khi không có tool subagent, người dùng đã nói rõ hoặc ledger đã có `Ruling: cách chạy` |
@@ -60,6 +61,25 @@ câu trả lời rồi gõ lại.
 | Orchestrator: hai ứng viên, xác nhận Bước 3 | `brief.md` nếu có | `brief.md` nếu có | từng ứng viên / Chạy workflow đã chọn / Đổi route / Dừng |
 
 Câu hỏi nêu AC, câu chữ spec hay thay đổi nghĩa một AC đã duyệt: lựa chọn là các cách hiểu, mỗi cách kèm hệ quả.
+
+## Câu Kiểm thử theo phía
+
+Người dùng chọn riêng cho backend (kind `BE`, `DB`, `CT`) và frontend (`FE-UI`, `FE-INT`, `E2E`). Chỉ hỏi phía mà việc đụng tới, hỏi cả khi `workflow-feature` điều phối.
+
+| Lúc | Hỏi phía nào | Lựa chọn (đứng đầu là khuyến nghị) | Ghi vào |
+|---|---|---|---|
+| G1 | Theo phạm vi đã chốt; không thuộc backend hay frontend thì một câu chung | `TDD (Recommended)` / `Không viết test` | `design.md`, cỡ nhỏ `requirement.md`: dòng `Kiểm thử BE:`, `Kiểm thử FE:` (chung: `Kiểm thử:`) |
+| G2 | Theo kind của task trong plan | giá trị đã ghi đứng đầu; chưa ghi thì `giữ như plan (Recommended)` / `TDD` / `Không viết test` | header `**Kiểm thử BE:**`, `**Kiểm thử FE:**` của `plan.md` và mọi plan part |
+| Trước `Task 1: start` | Phía chưa có giá trị và ledger thiếu `Ruling: kiểm thử` | `giữ như plan (Recommended)` / `TDD` / `Không viết test` | như G2 |
+| Task phát sinh | Phía của task mới khi phía đó chưa có giá trị | như trước Task 1 | như G2 |
+
+- Cùng lượt với thẻ duyệt: thẻ duyệt và tối đa 2 câu Kiểm thử trong một lần gọi công cụ hỏi, không dùng công cụ chốt lượt vì nó chỉ có một câu. Không có công cụ hỏi: quy tắc 4.
+- Câu trả lời Kiểm thử chỉ được ghi khi thẻ được duyệt. G1 chưa có plan nên không có `giữ như plan`.
+- `giữ như plan`: ghi `Ruling: kiểm thử <BE|FE> — giữ như plan — người dùng chọn — nếu sai: agent tự đặt TDD theo kind` bằng `ledger.mjs` ngay lúc đó (ledger chưa có thì ghi dòng `# Ledger — plan: …` trước). Dòng cũ `Ruling: kiểm thử — giữ như plan` tính cho cả hai phía.
+- Header nhận `TDD` hoặc `không viết test — <lý do>` (mặc định `người dùng chọn không viết test ở gate Kiểm thử (<ngày>)`), rồi commit `docs(plan): …` qua `core:git-workflow`.
+- `design.md` (cỡ nhỏ: `requirement.md`) đã có dòng mà header plan thiếu thì chép sang, không hỏi.
+- G2 đổi giá trị đã ghi: sửa header; bật test thì thêm bước test và `- Test:`, tắt test thì bỏ chúng và task `E2E`; chạy lại `check-request.mjs`, trình lại G2.
+- Không hỏi: việc rõ và nhỏ, `workflow-bugfix`, phiên part, subagent part, skill test gọi trực tiếp.
 
 ## Mở Claude bên cạnh
 
