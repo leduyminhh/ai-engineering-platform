@@ -161,6 +161,11 @@ const { writeClusters, renderClusters } = mod;
     for (const bad of ['alpha-shop', 'beta-bank', 'C:/Users', '1.2.3']) ok(!md.includes(bad), `bảng cụm không được chứa "${bad}"`);
     ok(/^\| bo-cong:ngoai-aip \| 6 \| 2 \| không rõ: 2 \| mở \|$/m.test(md), 'cause.id lạ gom vào một cụm ngoai-aip, core lạ thành không rõ');
     ok(/^\| bo-cong:plan-execution \| 3 \| 1 \| 1\.40\.0: 1 \| mở \|$/m.test(md), 'cause.id có thật của aip và core semver giữ nguyên');
+
+    // Tên skill của workflow là workflow-<thư mục>, không có file nào tên như vậy trong repo.
+    const flows = { projects: [{ name: 'alpha-shop', measures: [], incidents: ['workflow-bugfix', 'workflow-feature', 'workflow-xyz'].map((id) => inc(id, '1.40.0')) }] };
+    const flowMd = renderClusters({ ...flows, ...clusterIncidents(flows.projects, tax) }, { repoFiles: buildRepoFiles(ROOT) });
+    ok(['workflow-bugfix', 'workflow-feature', 'ngoai-aip'].every((id) => flowMd.includes(`| bo-cong:${id} |`)) && !flowMd.includes('workflow-xyz'), 'AC2.6: cause.id là tên workflow có thật giữ nguyên, tên lạ thành ngoai-aip');
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
