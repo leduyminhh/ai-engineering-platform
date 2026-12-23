@@ -11,7 +11,8 @@ export default async function run({ ok, ctx }) {
     ['evals/README_VI.md', 'Kiểm câu chữ định hình hành vi', ['trước khi viết', 'chạy lại', 'đối chứng']],
   ]) {
     const section = read(file).split(`\n## ${title}\n`)[1]?.split('\n## ')[0] ?? '';
-    const missing = [command, ...words].filter((s) => !section.includes(s));
+    // Runner chỉ tự build khi chưa có thư mục build, nên thiếu bước này là đo nội dung cũ.
+    const missing = [command, 'npm run build', '--scaffold', ...words].filter((s) => !section.includes(s));
     ok(missing.length === 0, `AC7.1: ${file} mục "${title}" (thiếu: ${missing.join(', ') || 'không'})`);
   }
 }
