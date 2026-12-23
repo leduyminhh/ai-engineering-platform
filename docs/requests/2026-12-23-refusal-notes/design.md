@@ -1,7 +1,7 @@
 # Thiết kế: ghi chú xử lý refusal cho việc bảo mật (P8)
 
 - Ngày: 2026-12-23
-- Trạng thái: approved — G1 duyệt 2026-12-23
+- Trạng thái: in-progress — nhánh feature/refusal-notes
 - Requirement: [requirement.md](requirement.md)
 
 ## Vấn đề và lý do
