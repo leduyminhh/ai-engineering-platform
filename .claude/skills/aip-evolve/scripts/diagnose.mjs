@@ -26,9 +26,17 @@ const QUOTED = String.raw`"[^"\\\n]*(?:\\.[^"\\\n]*)*"|'[^'\n]*'`;
 const VALUE_JSON = new RegExp(String.raw`${QUOTED}|["'][^\n]*|[^\s,}\]]+`, 'y');
 const VALUE_SHELL = new RegExp(String.raw`(?:${QUOTED}|\\.|[^\s"'\\]+)+(?:["'][^\n]*)?|["'][^\n]*`, 'y');
 const VALUE_LINE = /[^\n]+/y;
-// Hai dạng không có dấu gán: `--password x` và `-u người:mật`.
-const FLAG_VALUE = new RegExp(String.raw`(?<![\w-])(--[\w-]+)([ \t]+)(?!-)(?:${QUOTED}|[^\s"'\\]+)`, 'g');
-const USER_PASS = /(?<![\w-])((?:-u|--user)[ \t]+["']?[^\s:"'\\]+:)[^\s"'\\]+/g;
+// Hai dạng không có dấu gán: `--password x` và `curl -u người:mật` (cả cờ gộp như `-su`).
+const FLAG_VALUE = new RegExp(String.raw`(?<![\w-])(--[\w-]+)([ \t]+)(?!-)(?:${VALUE_SHELL.source})`, 'g');
+const USER_PASS = new RegExp(String.raw`(?<![\w-])(-[A-Za-z]*u|--user)([ \t=]*)(${VALUE_SHELL.source})`, 'g');
+
+// Chỉ curl: `diff -u HEAD:a.js` cũng có dạng `-u x:y`.
+function hideUserPass(all, flag, gap, value, offset, text) {
+  const before = text.slice(0, offset).replace(/\\\r?\n/g, ' ');
+  const colon = value.indexOf(':');
+  if (colon < 0 || !/\bcurl\b/.test(before.slice(before.lastIndexOf('\n') + 1))) return all;
+  return `${flag}${gap}${value.slice(0, colon + 1)}${REDACTED}`;
+}
 
 function secretKey(name) {
   const parts = String(name).replace(/([a-z0-9])([A-Z])/g, '$1_$2').toLowerCase().split(/[_-]+/);
@@ -38,8 +46,9 @@ function secretKey(name) {
 
 function hideSecrets(text) {
   const s = text.replace(GITLAB_TOKEN, REDACTED).replace(AUTH_HEADER, REDACTED)
-    .replace(USER_PASS, `$1${REDACTED}`)
-    .replace(FLAG_VALUE, (all, flag, gap) => (secretKey(flag) ? `${flag}${gap}${REDACTED}` : all));
+    .replace(USER_PASS, hideUserPass)
+    // `--password-stdin` là cờ bật tắt: chữ đứng sau nó không phải mật khẩu.
+    .replace(FLAG_VALUE, (all, flag, gap) => (secretKey(flag) && !/-stdin$/i.test(flag) ? `${flag}${gap}${REDACTED}` : all));
   let out = '';
   let from = 0;
   for (const m of s.matchAll(ASSIGNED_KEY)) {
