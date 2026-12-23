@@ -1,7 +1,7 @@
 # Requirement: floor tĩnh không đếm chú thích HTML khối (P10)
 
 - Ngày: 2026-12-23
-- Trạng thái: draft
+- Trạng thái: approved — G1 duyệt 2026-12-23 (phương án A)
 - Nguồn: đề xuất P10 của [assessment.md](../2026-12-22-claude56-instructions/assessment.md) (R24)
 
 ## Yêu cầu gốc
