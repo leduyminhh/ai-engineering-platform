@@ -1,7 +1,7 @@
 # Báo cáo: hạ chữ "KHÔNG" in hoa trong sáu skill (P7)
 
 - Ngày: 2026-12-23
-- Nhánh: `feature/skill-caps-trim`
+- Nhánh: `feature/skill-caps-trim`, merged vào master `ea81aca5` (chưa push)
 - Requirement: [requirement.md](requirement.md); thiết kế: [design.md](design.md)
 
 ## Kết quả ngắn
