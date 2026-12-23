@@ -185,6 +185,22 @@ export default async function run({ ok, ctx }) {
       'AC1.1 claude agent: ghi omitClaudeMd: true khi true, không ghi khi null hoặc false');
     const tomlOmit = byPath(codexAdapter.build([{ ...fxPlugin, agents: [{ ...fxAgent, omitClaudeMd: true }] }], { core: fxCore })).get('fx/agents/fx-reviewer.toml').content;
     ok(!/omitClaudeMd/.test(tomlOmit), 'AC1.1 codex agent: không ghi omitClaudeMd');
+
+    // Loader: sai kiểu phải làm build dừng ở file sai thay vì bị bỏ im lặng.
+    const { loadAgents, fs: nodeFs, path: nodePath, os } = ctx;
+    const tmp = nodeFs.mkdtempSync(nodePath.join(os.tmpdir(), 'aip-omit-'));
+    try {
+      const agentFile = (v) => {
+        nodeFs.mkdirSync(nodePath.join(tmp, 'agents'), { recursive: true });
+        nodeFs.writeFileSync(nodePath.join(tmp, 'agents', 'fx-a.md'), `---\nname: fx-a\ndescription: "x"\nmode: read-only\nomitClaudeMd: ${v}\n---\n\nbody\n`);
+      };
+      agentFile('"yes"');
+      let msg = '';
+      try { loadAgents(tmp, 'fx'); } catch (e) { msg = e.message; }
+      ok(msg.includes('fx-a.md') && msg.includes('omitClaudeMd'), 'AC1.1 loadAgents: omitClaudeMd sai kiểu làm build ném lỗi nêu file và khoá');
+      agentFile('true');
+      ok(loadAgents(tmp, 'fx')[0].omitClaudeMd === true, 'AC1.1 loadAgents: omitClaudeMd: true được đọc');
+    } finally { nodeFs.rmSync(tmp, { recursive: true, force: true }); }
   }
   {
     const { allAgents } = ctx;

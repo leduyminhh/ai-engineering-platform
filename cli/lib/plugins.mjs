@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { initDocFiles } from './templates.mjs';
-import { checkSourceKeys, checkPassthroughTypes, SKILL_PASSTHROUGH } from './conventions.mjs';
+import { checkSourceKeys, checkPassthroughTypes, checkAgentTypes, SKILL_PASSTHROUGH } from './conventions.mjs';
 
 export const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 export const PLUGINS_DIR = path.join(REPO_ROOT, 'plugins');
@@ -179,7 +179,7 @@ function splitOutsideQuotes(s) {
 
 // Khoá gõ sai trước đây bị bỏ im lặng; ném lỗi để build và test dừng ngay ở file sai.
 function assertSourceKeys(kind, meta, file) {
-  const errs = [...checkSourceKeys(kind, meta), ...(kind === 'agent' ? [] : checkPassthroughTypes(meta))];
+  const errs = [...checkSourceKeys(kind, meta), ...(kind === 'agent' ? checkAgentTypes(meta) : checkPassthroughTypes(meta))];
   if (errs.length) throw new Error(`${path.relative(REPO_ROOT, file)}: ${errs.join('; ')}`);
 }
 
@@ -251,7 +251,7 @@ function loadSkills(pluginDir) {
 export const loadSkillsFrom = loadSkills;
 
 /** Agent ở `agents/<id>.md`; `skills` trần hiểu là skill cùng plugin. */
-function loadAgents(pluginDir, pluginId) {
+export function loadAgents(pluginDir, pluginId) {
   const dir = path.join(pluginDir, 'agents');
   if (!fs.existsSync(dir)) return [];
   return fs.readdirSync(dir).filter((f) => f.endsWith('.md')).sort().map((f) => {
@@ -269,6 +269,7 @@ function loadAgents(pluginDir, pluginId) {
       tools: splitList(meta.tools),
       maxTurns: typeof meta.maxTurns === 'number' ? meta.maxTurns : null,
       isolation: meta.isolation || null,
+      omitClaudeMd: typeof meta.omitClaudeMd === 'boolean' ? meta.omitClaudeMd : null,
       writeScope: splitList(meta.writeScope),
       body,
       file: path.join(dir, f),

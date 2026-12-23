@@ -27,6 +27,8 @@ export function claudeAgentMd(agent) {
     ['color', agent.color],
     ['maxTurns', agent.maxTurns ?? null],
     ['isolation', agent.isolation ?? null],
+    // Chỉ true được ghi: false là mặc định của Claude Code (nạp CLAUDE.md), ghi ra chỉ thêm chữ.
+    ['omitClaudeMd', agent.omitClaudeMd === true ? true : null],
   ]);
   const note = `> **Dùng skill:** ${skillPointer(agent.skills)}.\n${principlesDigest({ provider: 'claude' })}`;
   return `${head}\n\n${note}\n\n${agent.body.replace(/^\n+/, '')}`;
