@@ -89,14 +89,19 @@ Xoá nhánh chưa merge, huỷ công việc hay bỏ commit chỉ khi người d
    rỗng). Còn thay đổi → lỗi chặn (`task-loop-review.md`, mục "Breaker và `Ruling:`", đoạn "Báo cáo"): dừng, báo người dùng, không checkout, không stash.
 2. Trước checkout (checkout có thể xoá trạng thái merge), chạy `git rev-parse -q --verify MERGE_HEAD`. In ra hash nghĩa là đã có sẵn một merge dở → lỗi chặn: dừng, báo, không checkout, không `git merge`, không `git merge --abort`.
    Không có thì chạy `git merge-base --is-ancestor <nhánh feature> <nhánh gốc>`. Thoát 0 (nhánh feature đã là tổ tiên của nhánh gốc) → lỗi chặn: dừng, báo hash tip nhánh feature (`git rev-parse <nhánh feature>`) và tên nhánh gốc; không merge, không commit rỗng, không chạy bước 3–5 (không đặt `merged`, không xoá plan, không dọn); người dùng quyết có đặt `merged <hash>` và xoá plan không.
-   Thoát khác 0 (nhánh feature không phải tổ tiên): chạy `git checkout <nhánh gốc>` (nhánh gốc đã nêu ở G3).
-   - Checkout thoát khác 0 (vd nhánh gốc đang được worktree khác giữ) → lỗi chặn: dừng, báo tên nhánh gốc và nơi đang giữ nó (`git worktree list`); không `git merge`, không `git merge --abort`, không dọn; người dùng merge ở worktree đó hoặc chọn nhánh gốc khác.
-   - Checkout thoát 0: chạy `git merge --no-ff --no-commit <nhánh feature>` (local, không push), rồi xét kết quả:
+   Thoát khác 0 (nhánh feature không phải tổ tiên): tìm cây đang giữ nhánh gốc bằng
+   `node <thư mục skill branch-finish>/scripts/scan.mjs --base <nhánh gốc>` (trường `baseHolder`), rồi merge theo một trong hai ca:
+   - `baseHolder` là worktree khác cây đang đứng: không checkout, merge ngay tại đó (`<baseHolder>` là `baseHolder.path`).
+     `baseHolder.dirty` (có thay đổi đã theo dõi) hoặc `baseHolder.merging` (đang có `MERGE_HEAD`) → lỗi chặn: dừng, báo đường dẫn; không merge, không `git merge --abort`, không dọn.
+     Sạch thì chạy `git -C <baseHolder> merge --no-ff --no-commit <nhánh feature>`; mọi lệnh git còn lại của bước 2 và 3 cũng thêm `-C <baseHolder>`, full suite chạy trong `<baseHolder>`.
+   - Còn lại: chạy `git checkout <nhánh gốc>` (nhánh gốc đã nêu ở G3). Checkout thoát khác 0 → lỗi chặn: dừng, báo tên nhánh gốc và nơi đang giữ nó (`git worktree list`); không merge, không `git merge --abort`, không dọn.
+     Checkout thoát 0: chạy `git merge --no-ff --no-commit <nhánh feature>` (local, không push).
+   - Sau lệnh merge, ở cây nào cũng vậy:
      - Git từ chối bắt đầu (thoát khác 0 và `git rev-parse -q --verify MERGE_HEAD` không in gì; vd file chưa theo dõi bị ghi đè) → lỗi chặn: dừng, báo, không `git merge --abort` (không có merge để abort), không dọn.
      - Có `MERGE_HEAD`: chạy full suite trên cây đã merge (chưa commit), trừ khi bỏ được: `git merge-base --is-ancestor <nhánh gốc> <nhánh feature>` thoát 0 (chiều này: nhánh gốc không có commit mới, cây merge trùng cây đã test) và mọi commit sau hash dòng `Suite: green` mới nhất chỉ đụng `docs/requests/<request đang làm>/`. Thiếu dòng `Suite: green` hoặc điều kiện không đạt thì chạy như cũ. Conflict hoặc suite đỏ → `git merge --abort` (nhánh gốc giữ nguyên như trước merge), dừng, báo là lỗi chặn, không dọn gì. Xanh mới commit merge (`git commit --no-edit`, message merge mặc định của git).
 3. Đặt `Trạng thái` trong `design.md` thành `merged <hash merge>`, và xoá `plan.md` cùng `parts/*/plan.md` (nếu có):
    `check-request.mjs` W16 đòi xoá plan khi request đã `merged`. Commit thay đổi docs này qua Skill `core:git-workflow` (commit docs
-   thứ ba của merge local, đã được G3 đồng ý), rồi chạy lại `check-request.mjs` trên thư mục request; cảnh báo còn lại ghi vào `remaining_risks`.
+   thứ ba của merge local, đã được G3 đồng ý), rồi chạy lại `check-request.mjs` trên thư mục request (merge ở `<baseHolder>` thì sửa, commit và kiểm tại cây đó); cảnh báo còn lại ghi vào `remaining_risks`.
 4. Dọn worktree, nhánh, rồi "Đóng phiên con", theo [cleanup.md](cleanup.md): `cleanup: true` không hỏi; thiếu hoặc `false` thì hỏi một câu gộp.
 5. Chỉ với `mergeLocal: true`: push/PR hỏi riêng một lần sau bước này; không trả lời rõ → không push. Đường tay không hỏi push: push là lựa chọn 2 của chính câu hỏi G3.
 

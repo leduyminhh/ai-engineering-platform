@@ -18,6 +18,9 @@ Chọn chế độ rồi đọc file của nó trước khi làm bước đầu 
 
 - **Kết thúc nhánh** ([references/finish.md](references/finish.md), từ bước 1): `plan-execution` sau review cuối,
   `workflow-feature` ở bước kết thúc nhánh, hoặc người dùng muốn merge, kết thúc nhánh.
+- **Kết thúc sau bugfix**: `workflow-bugfix` sau commit cuối, diff đã duyệt và suite đã xanh. Hỏi một câu 3 lựa chọn
+  (merge local / push + PR / giữ nguyên, mặc định giữ nguyên), không duyệt lại diff; merge local theo mục "Merge local theo
+  khoá" của [references/finish.md](references/finish.md) (bước 3 chỉ khi việc có thư mục request), rồi dọn.
 - **Dọn** ([references/cleanup.md](references/cleanup.md)): người dùng muốn dọn worktree, nhánh, phiên; phiên gốc sau khi
   merge một part. Chỉ dọn thứ đã merge, không merge.
 
