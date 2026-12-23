@@ -195,6 +195,8 @@ Vượt trần 5 file: chuyển một file có nhiều nơi trỏ, tách ra thì
 - Modify: `core/skills/plan-execution/references/orchestrator.md`
 - Modify: `core/skills/plan-execution/references/task-loop-parts.md`
 - Modify: `core/skills/git-workflow/SKILL.md`
+- Modify: `core/skills/git-worktree/references/parallel-agents.md`
+- Test: `test/content/31-workflow-self-sufficient.pin.mjs`
 - Test: `test/content/76-branch-finish.pin.mjs`
 
 **Interfaces:**

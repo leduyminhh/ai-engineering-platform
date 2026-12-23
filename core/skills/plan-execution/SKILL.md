@@ -29,7 +29,7 @@ Skill chỉ **điều phối**. `kind` của task và chuỗi agent tương ứn
    theo `kind` → `agent_result` → session chính commit → `scripts/review-package.mjs` → task review (`spec_verdict` + finding) → sửa tối đa 3 vòng, mỗi vòng một re-review có phạm vi → `Task <n>: complete (…)` vào ledger. Task cỡ Nhỏ bỏ hai bước review: mục "Cỡ task và review từng task" của `references/task-loop.md`.
 3. **Review cuối toàn nhánh** sau task cuối, theo `references/prompts/final-review.md`: reviewer chạy opus, nhận Review
    Focus + các dòng `Ruling:` (`ledger.mjs <plan.md> --rulings`: cờ và lệnh chạy lại, reviewer chạy lại lệnh chỉ đọc) + finding minor đã hoãn; `engineering-quality-auditor` chỉ chạy ở đây.
-4. **Kết thúc nhánh** bằng skill `branch-finish` (gọi trước): docs + spec sống + `check-request.mjs` + full suite, rồi trình G3 (diff cả nhánh); `mergeLocal: true` thì duyệt G3 là đồng ý merge local, không thì đưa đúng 3 lựa chọn; ghi `Plan: complete` vào ledger khi plan xong. Bước `4b` tự rà soát: `references/self-review.md` (không chặn merge).
+4. **Kết thúc nhánh** bằng skill `branch-finish` (gọi trước; G3 và merge theo skill đó); ghi `Plan: complete` vào ledger khi plan xong. Bước `4b` tự rà soát: `references/self-review.md` (không chặn merge).
 
 Request chia part: thứ tự part, song song và merge theo mục "Chế độ part" của `references/task-loop-parts.md` khi chia part; `Plan: complete` chỉ ghi ở ledger `root/`.
 
