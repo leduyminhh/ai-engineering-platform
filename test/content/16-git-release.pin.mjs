@@ -5,6 +5,12 @@ export default async function run({ ok, ctx }) {
   ok(fs.existsSync(SCRIPT), 'git-release: có scripts/next-version.mjs');
   if (!fs.existsSync(SCRIPT)) return;
 
+  // Hồi quy 2026-12-23: tag chỉ còn danh sách subject thô vì SKILL.md không đòi câu phạm vi và mục viết lại theo kết quả.
+  const skill = fs.readFileSync(path.join(CORE_DIR, 'skills', 'git-release', 'SKILL.md'), 'utf8').replace(/\s+/g, ' ');
+  ok(skill.includes('một câu phạm vi') && skill.includes('## Thay đổi chính') && skill.includes('không chép nguyên subject'),
+    'git-release: notes của tag đòi câu phạm vi + mục "## Thay đổi chính" viết lại theo kết quả');
+  ok(skill.includes('git tag -a vX.Y.Z -F <notes file> --cleanup=whitespace'), 'git-release: tag tạo bằng -F với cleanup=whitespace để giữ heading');
+
   const src = fs.readFileSync(SCRIPT, 'utf8');
   ok(!/(?:from\s+|import\s*\(?\s*)['"](?!node:)/.test(src) && src.includes('realpathSync'), 'next-version: chỉ node:*, guard realpath');
 
