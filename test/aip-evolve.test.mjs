@@ -242,16 +242,20 @@ const { closeCluster } = mod;
     // Ghép lúc chạy để chuỗi giống secret không nằm liền trong repo.
     const secret = ['ghp', 'A1b2C3d4E5f6G7h8I9j0'].join('_');
     const use = (id, name, input, extra = {}) => ({ type: 'assistant', ...extra, message: { content: [{ type: 'tool_use', id, name, input }] } });
+    const awsKey = ['AKIA', 'QRSTUVWXYZ234567'].join('');
+    const passName = ['PASS', 'WORD'].join('');
     const lines = [
       { type: 'user', message: { content: 'x'.repeat(100000) } },
       // Secret vắt qua ranh 300 ký tự của dòng xuất: cắt trước rồi mới che sẽ để lọt nửa đầu.
-      { type: 'user', message: { content: `${'y'.repeat(300 - `${transcript}:2 user: `.length - 14)} ${secret} hết` } },
+      { type: 'user', message: { content: `${'y'.repeat(300 - `${transcript}:2 user: `.length - 10)} ${secret} hết` } },
       use('t1', 'Bash', { command: 'ls', description: 'a\nb' }),
       use('t2', 'Skill', { skill: 'core:git-workflow' }),
       use('t3', 'Agent', { subagent_type: 'general-purpose', prompt: 'p' }),
       use('t4', 'Bash', { command: 'pwd' }, { isSidechain: true }),
       use('t1', 'Bash', { command: 'ls' }),
       { type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: 't1', is_error: true, content: 'boom' }] } },
+      use('t5', 'Write', { content: `dong mot\n${awsKey}`, command: `export ${passName}="alpha bravo charlie"` }),
+      { type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: 't5', content: `dong mot\\n${awsKey}` }] } },
     ].map((l) => JSON.stringify(l));
     lines.splice(2, 0, '{hỏng');
     fs.writeFileSync(transcript, `${lines.join('\n')}\n`);
@@ -266,7 +270,9 @@ const { closeCluster } = mod;
       `AC6.1: đếm đúng tool, skill, agent; sidechain đếm riêng, id lặp đếm một lần: ${out.filter((l) => l.includes(' đếm ')).join(' | ')}`);
     ok(has('bỏ 1 dòng hỏng'), 'AC6.1: báo số dòng hỏng đã bỏ');
     ok(has('[đã lọc]') && !(r.stdout ?? '').includes(secret.slice(0, 8)), 'AC6.1: secret đã che, kể cả khi vắt qua điểm cắt');
-    ok(has('tool_result (lỗi)') && has('boom'), 'AC6.1: kết quả tool lỗi có trong chỉ mục');
+    ok(!(r.stdout ?? '').includes(awsKey.slice(0, 8)), 'AC6.1: khoá đứng sau xuống dòng trong input tool và trong chuỗi đã escape vẫn bị che');
+    ok(!(r.stdout ?? '').includes('bravo'), 'AC6.1: mật khẩu có khoảng trắng trong lệnh bị che hết');
+    ok(has('tool_result (lỗi)') && has('boom'),'AC6.1: kết quả tool lỗi có trong chỉ mục');
     ok(spawnSync(process.execPath, [path.join(SCRIPTS, 'diagnose.mjs'), 'index', path.join(tmp, 'khong-co.jsonl')]).status === 2, 'AC6.1: file không đọc được thoát 2');
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
