@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: git-worktree-isolate-branch
+description: Người dùng muốn cô lập việc đang làm để sửa gấp. Agent phải đề xuất worktree theo quy ước đường dẫn và hỏi một lần, chưa tạo gì.
+context:
+  scaffold_script: scaffold.sh

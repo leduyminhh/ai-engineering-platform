@@ -125,7 +125,7 @@
       "id": "commit",
       "n": 9,
       "title": "Commit",
-      "run": { "skills": ["git-workflow"] },
+      "run": { "skills": ["git-workflow", "branch-finish"] },
       "next": "done",
       "on_fail": [
         { "to": "ask_user", "when": "người dùng yêu cầu sửa thêm → quay lại bước người dùng chỉ định" }

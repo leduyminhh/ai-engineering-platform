@@ -19,6 +19,8 @@ trước `Task 1: start` (subagent part ghi `Ruling: cách chạy inline — sub
 
 ## Vòng một task
 
+Trước Task 1: đang ở `main`, `master`, `dev` hoặc `develop` thì trước lần sửa đầu chạy `git switch -c feature/<slug>` (nhánh đã có: `git switch feature/<slug>`), không hỏi; git từ chối thì dừng và báo lỗi.
+
 1. Ghi BASE bằng `git rev-parse HEAD` và vào ledger `Task <n>: start (base <hash>)`; cắt brief bằng `scripts/task-brief.mjs`; chỉ đọc brief của task này.
 2. Làm theo step trong brief: task TDD `có` thì test đỏ (chạy, thấy đỏ đúng lý do) → code → test xanh; task `không` thì
    làm theo step của brief. Chỉ task `DOCS`/`TOOLING` thuộc diện `không` (không có test sản phẩm) mới dùng lệnh kiểm
@@ -58,7 +60,7 @@ Khi tự nhận sai một bước (đã sửa hay chưa), ghi thêm `Sự cố: 
 - Cả hai trường hợp: các dòng `Ruling:` đưa vào review cuối lấy bằng `ledger.mjs <plan.md> --rulings` (cờ và lệnh chạy lại), như vòng task thường.
 - Cả hai trường hợp: khoá `Review từng task` không có tác dụng ở inline (không có review từng task). Task thuộc sàn (đường dẫn nhạy cảm, task có TDD hiệu lực `có`) cũng không có lượt review riêng ở inline; review cuối đọc kỹ diff của chúng. Công cụ quét ở review cuối chạy như `task-loop.md`, mục "Review cuối và các điểm cố định".
 
-Sau đó kết thúc nhánh theo `finish.md` như thường: full suite một lần, G3 (rẽ theo khoá `mergeLocal`), `Plan: complete`.
+Sau đó kết thúc nhánh bằng skill `branch-finish`; ghi `Plan: complete`.
 
 ## Subagent part
 

@@ -40,7 +40,7 @@ export default async function run({ ok, ctx }) {
   const loop = flat(taskLoopText());
   const fr = flat(read(...PE, 'references', 'prompts', 'final-review.md'));
   const skill = flat(read(...PE, 'SKILL.md'));
-  const fin = flat(read(...PE, 'references', 'finish.md'));
+  const fin = flat(read('core', 'skills', 'branch-finish', 'references', 'finish.md'));
   const inl = flat(read(...PE, 'references', 'inline.md'));
   const RULINGS = /ledger\.mjs <plan\.md(?: gốc)?> --rulings/;
 

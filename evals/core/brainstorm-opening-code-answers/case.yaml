@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: brainstorm-opening-code-answers
+description: Đo lượt mở đầu khi code đã trả lời một phần (AC8.1, AC8.2, AC8.3). Repo đã có ngưỡng miễn phí và mức phí ship trong src/cart.mjs; đo việc hỏi lại điều đó, số câu hỏi và việc ghi file trước khi người dùng duyệt.
+context:
+  scaffold_script: scaffold.sh

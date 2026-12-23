@@ -52,7 +52,7 @@ export default async function run({ ok, ctx }) {
   // `review clean` phải cùng một định nghĩa ở mọi nơi nó xuất hiện (task-loop, final-review, finish).
   const CLEAN = /không còn (?:finding )?`?blocker`?\/`?major`? mở \*\*trong phạm vi\*\*/;
   const FR = read(`${PE}/prompts/final-review.md`);
-  const FN = read(`${PE}/finish.md`);
+  const FN = read('core/skills/branch-finish/references/finish.md');
   const defs = (t) => t.split('\n').filter((l) => l.includes('`review clean` ='));
   ok(defs(TL).length >= 2 && defs(TL).every((l) => CLEAN.test(l)), 'AC3.1: task-loop (bước 9 và mục Nhận review) định nghĩa review clean = không còn blocker/major mở trong phạm vi');
   ok(defs(FR).length >= 1 && defs(FR).every((l) => CLEAN.test(l)), 'AC3.1: final-review định nghĩa review clean trong phạm vi, khớp task-loop');

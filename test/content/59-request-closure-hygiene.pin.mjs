@@ -10,7 +10,7 @@ export default async function run({ ok, ctx }) {
     .flatMap((e) => (e.isDirectory() ? walk(path.join(dir, e.name)) : [path.join(dir, e.name)]));
 
   const peDir = ['core', 'skills', 'plan-execution'];
-  const finish = read(...peDir, 'references', 'finish.md');
+  const finish = read('core', 'skills', 'branch-finish', 'references', 'finish.md');
   const finalReview = read(...peDir, 'references', 'prompts', 'final-review.md');
   const atDir = ['core', 'skills', 'artifact-templates', 'references'];
   const template = read(...atDir, 'design.template.md');

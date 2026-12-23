@@ -1,4 +1,4 @@
-# Tự rà soát cuối workflow (bước 4b của finish.md)
+# Tự rà soát cuối workflow (bước 4b của finish.md, skill `branch-finish`)
 
 Tự rà soát là lượt kiểm sau khi nhánh đã xong, trước khi trình diff ở G3. Mục đích: bắt bug mà review từng task và review cuối
 bỏ sót, sửa bug thật, và ghi lại lỗi của chính aip vào `evol.jsonl` để cải thiện skill, hook, workflow và template. Không chặn
@@ -20,7 +20,7 @@ merge: tự rà soát không chặn merge, và người dùng có thể bỏ qua
 Chạy sau `finish.md` bước 1–4 (docs, spec sống, `check-request.mjs`, full suite xanh) và trước bước 5 (gom `Ruling:`).
 Full suite đỏ thì không chạy tự rà soát; làm theo `finish.md` bước 4 trước.
 
-Mốc so sánh là `git merge-base <nhánh gốc> HEAD`. Nhánh gốc lấy như `finish.md` bước 6. Request nhiều repo (`finish.md`, mục "Nhiều repo"): mốc so sánh, diff cả nhánh và full suite lấy theo từng repo; lượt quét nhận diff của mọi repo. Dòng `Suite: green` giữ hậu tố `(repo <đường dẫn>)` và so theo từng repo.
+Mốc so sánh là `git merge-base <nhánh gốc> HEAD`. Nhánh gốc lấy như `finish.md` bước 6. Request nhiều repo (`finish.md`, mục "Nhiều repo"): mốc so sánh, diff cả nhánh và full suite lấy theo từng repo; lượt quét nhận diff của mọi repo. Khi đó lượt quét đọc cùng file package của review cuối, repo có commit sau package đó thì thêm diff của các commit ấy. Dòng `Suite: green` giữ hậu tố `(repo <đường dẫn>)` và so theo từng repo.
 
 ## Năm bước
 
@@ -124,7 +124,7 @@ Sau đó theo lựa chọn ở G3:
 - Merge local (`mergeLocal: true` hoặc lựa chọn 1): ba commit theo thứ tự. (a) `docs(evolution)` ở trên, trên nhánh feature;
   (b) commit merge `--no-ff`; (c) commit docs đặt `Trạng thái: merged <hash>` và xoá `plan.md`, `parts/*/plan.md`.
 - Push + PR hoặc giữ nguyên: hai commit. (a) `docs(evolution)`; (b) commit docs ghi `Trạng thái` như `finish.md` đã nêu.
-- Bugfix (không có merge): hai commit sau duyệt. Commit sửa như cũ, rồi commit `docs(evolution)`.
+- Bugfix: hai commit sau duyệt, merge (nếu chọn) theo skill `branch-finish`. Commit sửa như cũ, rồi commit `docs(evolution)`.
 
 ## Sự cố tự động
 
@@ -151,10 +151,13 @@ Subagent lỗi, hết thời gian, hoặc trả không đúng định dạng:
 
 `workflow-bugfix` chạy cùng năm bước ở đầu Bước 9, trước khi trình diff (`workflows/bugfix/references/commit.md`). Khác biệt:
 
+- Bước 1: bản sửa chưa commit, nên diff lấy từ cây làm việc, gồm `git diff <merge-base>` và từng file chưa theo dõi của `git ls-files --others --exclude-standard`.
+- Bước 2: bản sửa và test hồi quy để trong cây làm việc, không commit trước khi người dùng duyệt diff ở Bước 9.
+- Bước 2 có sửa file thì bước 3 chỉ review phần sửa đó trong cây làm việc, rồi chạy lại full suite của component bị chạm (thay điều kiện theo commit của "Thứ tự sau bước sửa"); không sửa file nào thì bỏ bước 3.
 - Luôn gọi `measure --workflow bugfix`. Thư mục `-fix-` không có ledger: `measure` trả `source: diff` với `workflow: bugfix`, `filesChanged` và `linesChanged` lấy từ
   `git diff --numstat <merge-base>`. Hook Stop không nhắc vì hook chỉ đọc ledger. Nếu tồn tại ledger `.aip/runs/<request>/` của thư mục đó thì `measure` trả `source: ledger` (số đo của feature cũ), nên không dùng thư mục như vậy.
 - Thư mục ghi là `docs/requests/<yyyy-mm-dd>-fix-<slug>/`, chỉ chứa `evol.jsonl`. Chỉ dùng lại thư mục request có sẵn (ca chỉ có brief từ orchestrator) khi nó không có ledger `.aip/runs/<request>/` và chưa có `evol.jsonl` (`append` thoát 2 khi file đã có); mọi ca khác tạo thư mục `-fix-` mới.
 - `check-request.mjs` chỉ chạy khi thư mục có `design.md` hoặc `requirement.md`; không có thì `checkWarnings: []`.
 - Thư mục `<ngày>-fix-<slug>` ghép phiên theo cả slug đầy đủ lẫn slug bỏ tiền tố `fix-` (`fix/<slug>`, `feature/<slug>`); `scan` tự làm, không có cờ riêng.
 - Bugfix `cỡ nhỏ` (theo `workflows/bugfix/references/small.md`) bỏ bước 1, vì reviewer Bước 8 đã nhận tiêu chí sweep.
-- Sau duyệt có hai commit: commit sửa (như cũ) và commit `docs(evolution)`. Không có commit merge hay commit trạng thái.
+- Sau duyệt có hai commit: commit sửa (như cũ) và commit `docs(evolution)`. Merge, push, dọn sau đó theo skill `branch-finish`.

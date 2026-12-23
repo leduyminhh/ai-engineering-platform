@@ -36,7 +36,7 @@ Cột Validator ghi `chưa có` khi loại đó chưa có kiểm tra máy; khi �
 Validator ghi `chỉ có trong repo aip` hoặc `chỉ có khi cài plugin …` thì chỉ chạy được khi file đó tồn tại; không có thì áp
 dòng trên.
 Validator `scripts/check-request.mjs` (brief, requirement, design, plan, spec sống) nằm ngay trong skill này nên có ở mọi project đã cài core:
-`node <thư-mục-skill>/scripts/check-request.mjs <docs/requests/ngày-slug> [--tests <path>…] [--base <ref>] [--strict]`; `scripts/check-partition.mjs <thư-mục-request> [--strict]` kiểm các part cùng nhóm Song song. Cả hai chỉ cảnh báo (W1–W31, P1–P6), exit 0 khi chạy được, exit 2 khi sai đối số; `--strict` đổi thành exit 1 nếu còn cảnh báo. Đọc `references/template-index.md` khi cần nghĩa của một mã cảnh báo hoặc luật part.
+`node <thư-mục-skill>/scripts/check-request.mjs <docs/requests/ngày-slug> [--tests <path>…] [--base <ref>] [--strict]`; `scripts/check-partition.mjs <thư-mục-request> [--strict]` kiểm các part cùng nhóm Song song. Cả hai chỉ cảnh báo (W1–W32, P1–P6), exit 0 khi chạy được, exit 2 khi sai đối số; `--strict` đổi thành exit 1 nếu còn cảnh báo. Đọc `references/template-index.md` khi cần nghĩa của một mã cảnh báo hoặc luật part.
 Dòng có Template là thư mục (`project-knowledge/`): mỗi file `.md` bên trong có khối header riêng; `tech-stack.yml` là YAML
 nên không có khối header, nguồn của nó ghi ở cột Nguồn.
 
@@ -97,6 +97,6 @@ Khối header nằm ngay sau frontmatter nếu template có frontmatter, ngượ
 - [references/docs-conventions.md](references/docs-conventions.md): quy ước đặt và định dạng tài liệu request (AC, `check-request.mjs`, spec sống, memory và làm tiếp), chuyển từ baseline.
 - [references/project-knowledge/](references/project-knowledge/): 5 khung `.md` (`project-overview`, `domain-context`,
   `architecture`, `source-structure`, `code-convention`) và `tech-stack.yml` (không có header) cho `project-knowledge/`.
-- [references/template-index.md](references/template-index.md): đọc khi cần nghĩa của cảnh báo W1–W31, P1–P6 và luật Bảng part.
+- [references/template-index.md](references/template-index.md): đọc khi cần nghĩa của cảnh báo W1–W32, P1–P6 và luật Bảng part.
 - [scripts/check-request.mjs](scripts/check-request.mjs): validator cho brief, requirement, design, plan và spec sống; mỗi lỗi một dòng `WARN <file>:<dòng> [<mã>] …`.
 - [scripts/check-partition.mjs](scripts/check-partition.mjs): cảnh báo P1–P6 giữa các part của Bảng part.

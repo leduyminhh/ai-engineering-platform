@@ -181,7 +181,7 @@ export default async function run({ ok, ctx }) {
 
     const read = (p) => fs.readFileSync(path.join(REPO_ROOT, p), 'utf8').replace(/\r\n/g, '\n');
     const section = (text, title) => (text.match(new RegExp(`^## ${title}\\n([\\s\\S]*?)(?=^## |$(?![\\s\\S]))`, 'm')) ?? [])[1] ?? '';
-    const fin = read('core/skills/plan-execution/references/finish.md');
+    const fin = read('core/skills/branch-finish/references/finish.md');
     const multi = section(fin, 'Nhiều repo');
     ok(multi.includes('git -C <repo> commit --no-edit') && multi.includes('git -C <repo> merge --abort') && /không revert/.test(multi),
       'AC4.1: "Nhiều repo" nêu hai lệnh xử lý merge dở khi commit lỗi ở pha hai, không revert');
@@ -190,8 +190,7 @@ export default async function run({ ok, ctx }) {
     const at = local.indexOf('git rev-parse -q --verify MERGE_HEAD');
     ok(at !== -1 && at < local.indexOf('git checkout <nhánh gốc>') && /có sẵn/.test(local),
       'AC4.2: "Merge local theo khoá" kiểm MERGE_HEAD có sẵn trước checkout');
-    const mirrors = ['workflows/feature/references/finish-branch.md', 'workflows/feature/references/checkpoints.md',
-      'workflows/feature/references/error-matrix.md', 'docs/specs/workflows/spec.md'];
+    const mirrors = ['docs/specs/workflows/spec.md'];
     const missing = mirrors.filter((p) => !/`MERGE_HEAD` có sẵn/.test(read(p)));
     ok(missing.length === 0, `AC4.2: bản chép quy tắc merge nêu MERGE_HEAD có sẵn${missing.length ? ` (thiếu ở: ${missing.join(', ')})` : ''}`);
   } finally {
