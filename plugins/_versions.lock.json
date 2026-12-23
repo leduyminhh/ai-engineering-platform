@@ -1,23 +1,23 @@
 {
   "backend": {
-    "version": "1.22.4",
-    "hash": "14c1400b1c0483c1f32b5a43e07c6f437c487135143c157be8f7ea77daa524fa"
+    "version": "1.22.5",
+    "hash": "eaea67ed50787d96e0120c488a3eb99a9d4e36cdccbfb94d0cdc59e6e53887a3"
   },
   "core": {
     "version": "1.61.0",
     "hash": "6e1b46a4d1e33e7588050d5ec33e575fd98a5ef4ff946e155223423a31889dbc"
   },
   "data": {
-    "version": "1.9.3",
-    "hash": "29bf6371ae5bdd413e5276db791b5536cd0000d0d9115b0ac9d0621ea8d50750"
+    "version": "1.9.4",
+    "hash": "6f6ab31d25417739035c5f4f9c188d36024b6c819bd380b94f356f93c05ee9e4"
   },
   "engineering": {
     "version": "2.26.0",
     "hash": "91a5490998bb3329be9d253e84af2fc4ceea15a4c010c13c20275dfa9122ecaa"
   },
   "frontend": {
-    "version": "1.19.10",
-    "hash": "9c9bee6dee9261f0899de3fabc83704ba7218334a3b586eea4442f225df98e2f"
+    "version": "1.19.11",
+    "hash": "beae7e5843b83f3e8fbb9b2c3845b315bd30ae3c2d3633f3e116d33160613f50"
   },
   "ops": {
     "version": "2.3.3",

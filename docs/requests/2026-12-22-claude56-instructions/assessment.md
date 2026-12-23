@@ -213,6 +213,10 @@ Mọi đề xuất đổi nội dung chiếu nên theo cổng phiên bản của
 - **Floor:** 0 (cùng độ dài).
 - **AC:** `grep -c "KHÔNG"` trong 6 file này ≤ 3 mỗi file (chỉ giữ luật về secret và thao tác phá huỷ, kèm lý do); các eval an
   toàn hiện có không tụt; không đổi nghĩa luật (soát diff từng hunk).
+- **Cập nhật 2026-12-23 — P7 đã làm trên nhánh `feature/skill-caps-trim`** (request [2026-12-23-skill-caps-trim](../2026-12-23-skill-caps-trim/report.md)).
+  Sáu file giảm từ 109 xuống 7 lần "KHÔNG" in hoa (sáu chỗ giữ cho secret, phá huỷ, production và một nhãn); nghĩa không đổi theo phép chuẩn hoá hoa thường,
+  trừ hai mệnh đề lý do thêm có chủ ý. Nhận định "phần lớn nằm ở Ranh giới an toàn" không đúng với `backend-migrate-vault-consul` (1 trên 28): phần lớn là phủ định thường.
+  Hành vi model chưa đo (chờ P1).
 
 ### P8. Ghi chú vận hành khi bị từ chối bởi classifier
 
