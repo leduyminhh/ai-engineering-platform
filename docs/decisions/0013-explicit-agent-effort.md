@@ -45,12 +45,12 @@ Thí nghiệm ngày 2026-12-23 đo ba agent, ba lượt mỗi mức ([results.js
 Chủ repo không dùng kết quả này để hạ mức, vì:
 
 - Theo review cuối, 18 lượt chạy trên Sonnet 5.5, còn alias `sonnet` nay chạy Sonnet 5.6.
-- Điểm chạm trần, nên ngưỡng chỉ còn dựa vào chiều chênh token.
-- Lượt bị chấm 0 thật ra bắt đúng một lỗi của mã gốc, và một số tín hiệu ngoài điểm chính nghiêng về `high`.
+- Điểm của reviewer và implementer chạm trần ở cả hai mức, nên ngưỡng chỉ còn dựa vào chiều chênh token.
+- Test-writer `high` thua điểm chỉ vì một lượt bị chấm 0, mà lượt đó bắt đúng một lỗi của mã gốc. Một số tín hiệu khác ngoài điểm chính cũng nghiêng về `high`.
 
 ## Hệ quả
 
-- Không agent nào đổi hành vi ở request này. Đổi mức sau này chỉ cần sửa một dòng frontmatter, không phải sửa validator.
+- Không agent nào đổi hành vi ở request này. Đổi mức sau này là sửa một dòng frontmatter, không phải sửa validator.
 - Muốn hạ mức thì đo lại trên model đang dùng, với fixture đủ khó để điểm không chạm trần, và ghi kết quả vào ADR này.
-- `backend-reviewer` và `frontend-reviewer` còn bị pin `effort: high` ở `test/content/31-workflow-self-sufficient.pin.mjs`; hạ mức thì sửa cả pin.
+- Riêng `backend-reviewer` và `frontend-reviewer` phải sửa thêm pin `effort: high` ở `test/content/31-workflow-self-sufficient.pin.mjs`.
 - Agent Codex không nhận giá trị này khi model là `sonnet` (`adapters/_shared/agents.mjs`).

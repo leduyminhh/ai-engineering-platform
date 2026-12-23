@@ -228,7 +228,7 @@ export function checkAgentTools(agent) {
 
 export const MODEL_ALIASES = ['sonnet', 'opus', 'haiku', 'fable'];
 
-// Agent phải chọn model và effort có chủ đích, không để mặc định chạy ngầm; mức effort của sonnet theo số đo (ADR-0013),
+// Model phải chọn có chủ đích, không để mặc định chạy ngầm; sonnet khai cả effort, mức hạ theo số đo (ADR-0013),
 // opus giới hạn medium/high để giữ chi phí có kiểm soát.
 export function checkAgentModel(agent) {
   const m = agent.model;

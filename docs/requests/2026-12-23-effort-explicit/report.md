@@ -52,7 +52,7 @@ Ngưỡng: trung bình điểm và điểm thấp nhất của `medium` không t
 
 - **Lượt test-writer `high` thứ ba (điểm 0).** Agent viết thêm một test đòi từ chối cân nặng `NaN`. Javadoc ghi `weightKg` phải lớn hơn 0, mã gốc lại để `NaN` lọt qua, nên test đỏ vì bắt đúng một lỗi có thật của fixture. Quy tắc đặt trước vẫn chấm 0. Bỏ riêng ca này thì lượt đạt 6/6.
 - **Số test.** `high` viết nhiều test hơn: 27, 38, 38 so với 26, 24, 24.
-- **Lỗi thật ngoài bộ gài của reviewer.** `high` có 2/3 lượt nêu việc `placeOrder` không lưu dòng đơn hàng, `medium` không lượt nào. Chiều ngược lại, chỉ một lượt `medium` nêu việc tổng tiền tính cả đơn đã huỷ. `medium` nêu nhiều finding ngoài bộ hơn (6, 6, 6 so với 4, 4, 3).
+- **Lỗi thật ngoài bộ gài của reviewer.** `high` có 2/3 lượt nêu việc `placeOrder` không lưu dòng đơn hàng (`OrderService.java:36-38`, `OrderRepository.java:43-51`), `medium` không lượt nào. Chiều ngược lại, chỉ một lượt `medium` nêu việc tổng tiền tính cả đơn đã huỷ (`OrderService.java:18-26`, `OrderRepository.java:17-27`). `medium` nêu nhiều finding ngoài bộ hơn (6, 6, 6 so với 4, 4, 3).
 - **Finding sai bằng 0** phụ thuộc vào quy tắc chấm đã nới sau khi có đủ 6 bản review; chi tiết ở [experiment/answer-key.md](experiment/answer-key.md).
 
 ## Cách đo
@@ -64,8 +64,8 @@ Ngưỡng: trung bình điểm và điểm thấp nhất của `medium` không t
 
 ## Giới hạn
 
-- Điểm chạm trần ở 17 trên 18 lượt. Khi đó hai điều kiện về điểm gần như tự đạt, ngưỡng chỉ còn dựa vào chiều chênh token. Hiệu ứng trần của fixture test-writer đã được ghi trong ledger từ trước khi chạy.
-- [Inference] Nếu hai mức thật ra không khác nhau, mỗi agent vẫn có khoảng một nửa khả năng đạt ngưỡng này.
+- Điểm chạm trần ở 17 trên 18 lượt. Với reviewer và implementer, hai điều kiện về điểm vì thế tự đạt, ngưỡng chỉ còn dựa vào chiều chênh token. Với test-writer, `high` thua điểm chỉ vì lượt bị chấm 0. Hiệu ứng trần của fixture test-writer đã được ghi trong ledger từ trước khi chạy.
+- [Inference] Khi điểm bằng nhau, hai mức không khác nhau thật vẫn có thể đạt ngưỡng do ngẫu nhiên, vì token trung bình của bên này hay bên kia sẽ thấp hơn.
 - Khoảng token của hai mức chồng nhau ở reviewer và implementer.
 - `subagent_tokens` không phải tổng token. Theo review cuối, nó bằng context cộng output của lượt gọi model cuối. Cũng theo review cuối, cộng mọi lượt gọi thì `medium` so với `high` là -1,1% (reviewer), -15,8% (test-writer) và -33,6% (implementer). [Unverified] Phiên chính chưa tính lại các số này.
 - [Unverified] Tham số `effort` lúc gọi có đổi mức suy nghĩ hay không: không quan sát trực tiếp được.
@@ -82,8 +82,8 @@ Ngưỡng: trung bình điểm và điểm thấp nhất của `medium` không t
 | AC3.1 | `core/skills/plan-execution/references/model-routing.md`, mục "Choosing a model", bước 2; `--only model-facts` | Đạt |
 | AC3.2 | `docs/specs/projection/spec.md`, R2 cùng Nguồn và Lịch sử | Đạt |
 | AC4.1 | Báo cáo này và `results.json` | Đạt |
-| AC4.2 | Diff nhánh không đổi file nào trong `plugins/*/agents/`; `backend` giữ 1.22.5 (AC do người dùng đổi 2026-12-23) | Đạt |
-| AC5.1 | `core` 1.61.1, versions lock khớp build, floor 45547 bằng master `f17c14da` | Chờ `npm test` ở bước kết thúc nhánh |
+| AC4.2 | So với gốc nhánh `f17c14da`, không đổi file nào trong `plugins/*/agents/`; `backend` giữ 1.22.5 (AC do người dùng đổi 2026-12-23) | Đạt |
+| AC5.1 | `core` 1.61.1, versions lock khớp build, floor 45547 bằng master `f17c14da` | Đạt; `npm test` thoát 0 ở bước kết thúc nhánh |
 
 ## Merge và rút lui
 
