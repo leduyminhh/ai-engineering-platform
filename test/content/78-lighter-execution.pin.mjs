@@ -35,4 +35,13 @@ export default async function run({ ok, ctx }) {
     ok(/[Ss]tep của task chỉ chạy test hẹp/.test(read('plugins/engineering/skills/engineering-plan-writing/references/plan-structure.md')),
       'AC3.1: plan-structure.md ghi step của task chỉ chạy test hẹp');
   }
+
+  // AC3.2: request nhiều repo không gọi lại reviewer cho repo đã soát đủ; auditor và package không nhân đôi.
+  {
+    const multi = read('core/skills/plan-execution/references/prompts/final-review.md').split('\n').find((l) => l.startsWith('Request nhiều repo')) ?? '';
+    ok(/chỉ có 1 task[^.]*task review[^.]*sạch[^.]*không có commit[^.]*không gọi lại reviewer/.test(multi), 'AC3.2: repo 1 task đã qua task review sạch, không commit sau đó thì không gọi lại reviewer');
+    ok(/Auditor[^.]*đúng một lần cho cả request/.test(multi), 'AC3.2: auditor gọi đúng một lần cho cả request');
+    const base = read('core/skills/plan-execution/references/self-review.md').split('\n').find((l) => l.startsWith('Mốc so sánh')) ?? '';
+    ok(/lượt quét đọc[^.]*package của review cuối/.test(base), 'AC3.2: lượt quét đọc cùng file package của review cuối');
+  }
 }
