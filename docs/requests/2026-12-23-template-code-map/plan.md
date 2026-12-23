@@ -23,8 +23,8 @@
 
 ## Global Constraints
 - Bullet mới, nguyên văn, đặt ngay dưới dòng `## Bản đồ code`, thay cả hai bullet cũ, trong cả hai template:
-  `- <điều phải đọc nhiều file mới thấy, vd luồng chính hoặc "mọi truy cập DB đi qua `src/repo`">; không ghi thư mục hay vai trò; có khối `structure` do skill `*-init` ghi thì không lặp`
-  (182 ký tự; hai bullet cũ 238 ký tự). Tên mục, các mục khác và thứ tự mục giữ nguyên.
+  `- <điều phải đọc nhiều file mới thấy, vd luồng chính hoặc "mọi truy cập DB đi qua `src/repo`">; không ghi thư mục hay vai trò đọc được từ cây thư mục; có khối `structure` do skill `*-init` ghi thì không lặp`
+  (206 ký tự sau G3; bản duyệt ở G1 dài 182 ký tự và thiếu vế "đọc được từ cây thư mục"; hai bullet cũ 238 ký tự). Tên mục, các mục khác và thứ tự mục giữ nguyên.
 - Đoạn mới của `sizing.md`, đặt ngay sau câu "Size là **gợi ý** cho teamlead…", tiếng Việt có dấu, ba ý theo `design.md` mục `sizing.md`: size đo bằng ngày công của một người làm tay (không phải thời gian agent chạy); khi xin model ước lượng thời gian cho task, nêu rõ ai làm, vì không nêu thì ước lượng thường giả định chính model làm việc (hai trang what's new của Opus 5.6 và Sonnet 5.6, đọc 2026-12-23), kèm nhãn [Unverified] cho việc ghi chú tốc độ trong system prompt có xuất hiện trong Claude Code hay không (hai trang nói về API); ước lượng phút cho task do agent làm nằm ở `**Ước lượng:**` của plan (`plan-execution`), không dùng bảng này. Không đụng bảng size và các chuỗi `| S |`, `| M |`, `| L |`, "Buộc tách" (pin `13-task-breakdown.pin.mjs:28-30`).
 - R10 ở `cli-wizard/spec.md`: thêm vào câu liệt kê mục rằng `## Bản đồ code` chỉ có một bullet xin điều phải đọc nhiều file mới thấy (không ghi thư mục hay vai trò), và thêm `[2026-12-23-template-code-map](../../requests/2026-12-23-template-code-map/design.md) (đổi: mục Bản đồ code còn một bullet)` vào cuối danh sách Nguồn theo mẫu hiện có; không sửa phần khác của R10.
 - Không có từ nhấn mạnh viết hoa trong văn bản mới (contract `30-templates`); mỗi template ≤ 35 dòng; không đổi `core/agents/AGENTS.template.md`, `init.mjs`, contract, `SKILL.md`.
@@ -36,7 +36,7 @@
 - `check-request.mjs` còn W7 cho các AC kiểm bằng lệnh: không thêm test chỉ để tắt cảnh báo.
 
 ## Review Focus
-- Bullet mới có thật sự ngắn hơn hai bullet cũ trong cả hai file và hai file có đoạn giống hệt (floor giảm đúng 112 ký tự).
+- Bullet mới có thật sự ngắn hơn hai bullet cũ trong cả hai file và hai file có đoạn giống hệt (floor giảm đúng 64 ký tự sau G3; 112 ở bản G1).
 - Câu của `sizing.md` có nói quá nguồn (chỉ có "estimate usually assumes the model does the work") hay thiếu [Unverified].
 - R10 sửa vừa đủ, Nguồn đúng mẫu; contract `30-templates`, `init.test.mjs`, `59-floor` xanh.
 - Bump đúng tập plugin do `versions.mjs` báo, không thừa không thiếu.
@@ -59,7 +59,7 @@
 - [ ] **Step 1:** Đo trước: `node scripts/floor-score.mjs --json` (kết quả mong đợi `claudeTemplates` 3.173, tổng 45.461; không `--lock`).
 - [ ] **Step 2:** Sửa mục `## Bản đồ code` của hai template theo Global Constraints.
 - [ ] **Step 3:** Thêm đoạn vào `sizing.md` và sửa R10 theo Global Constraints.
-- [ ] **Step 4:** Đo sau: `node scripts/floor-score.mjs --json`; kết quả mong đợi: `claudeTemplates` 3.061, tổng 45.349 (`calc: 3173 - 112 = 3061`); nếu khác thì dừng, đối chiếu chiều dài bullet bằng script đếm code point trước khi đi tiếp.
+- [ ] **Step 4:** Đo sau: `node scripts/floor-score.mjs --json`; kết quả mong đợi: `claudeTemplates` 3.109, tổng 45.397 (`calc: 3173 - 64 = 3109`; bản G1: 3.061 và 45.349); nếu khác thì dừng, đối chiếu chiều dài bullet bằng script đếm code point trước khi đi tiếp.
 - [ ] **Step 5:** `node test/validate.mjs --only templates` và `node test/init.test.mjs`; kết quả mong đợi: không ca đỏ. `diff` hai đoạn `## Bản đồ code` của hai template: không khác.
 - [ ] **Step 6:** Commit qua `core:git-workflow`, header `docs(templates): narrow code map slot in CLAUDE.md templates`.
 
@@ -79,7 +79,7 @@
 - Consumes: hai template, `sizing.md`, spec R10 của Task 1
 - Produces: không có
 
-- [ ] **Step 1:** `node scripts/floor-score.mjs --lock` (chỉ hạ); `node scripts/floor-score.mjs --json` lại để xác nhận; kết quả mong đợi: tổng 45.349 và thoát 0 khi chạy không `--lock`.
+- [ ] **Step 1:** `node scripts/floor-score.mjs --lock` (chỉ hạ); `node scripts/floor-score.mjs --json` lại để xác nhận; kết quả mong đợi: tổng 45.349 và thoát 0 khi chạy không `--lock` (sau G3: 45.397, khoá sửa tay vì `--lock` chỉ hạ).
 - [ ] **Step 2:** `npm run build`; `node cli/lib/versions.mjs` để lấy danh sách plugin cần bump (kết quả mong đợi: `engineering` vì `sizing.md`, và các plugin có skill `*-init` là `backend`, `frontend`, `data` vì `templates/init`; `core` nếu `versions.mjs` báo); bump patch từng plugin được báo một lần; `npm run build`; `node cli/lib/versions.mjs --lock`; `node cli/lib/versions.mjs` báo "versions lock khớp build".
 - [ ] **Step 3:** `node scripts/skill-size.mjs` (exit 0) và `npm test`; kết quả mong đợi: exit 0, không ca đỏ (cơ sở 14.366 pass).
 - [ ] **Step 4:** Viết `report.md` (tiếng Việt có dấu): bảng AC → bằng chứng với số đo floor trước và sau; chỗ hai trang chính thức không thống nhất; điều chưa kiểm ([Unverified] đúng chỗ) và "chưa đo hành vi model" (AC4.1); ghi chú rằng bump `backend`, `data`, `frontend` có thể xung đột manifest và lock với nhánh `feature/skill-caps-trim` (cùng bump ba plugin): người merge sau bump thêm một patch rồi `--lock` lại; rút lui cần sửa tay `floor.lock.json`.

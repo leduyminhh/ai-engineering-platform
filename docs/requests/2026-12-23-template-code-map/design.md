@@ -18,7 +18,7 @@ Của người dùng: làm P9 ngay. Phần còn lại là quyết định của 
 
 ### Phương án cho mục Bản đồ code
 
-- **A. Một bullet, chỉ điều phải đọc nhiều file mới thấy (khuyến nghị).** Bỏ bullet "thư mục → vai trò". Giữ tên mục (contract `30-templates:119-121` và spec `cli-wizard/R10` đọc tên). Giảm 56 ký tự mỗi template (hai bullet cũ 238 ký tự, bullet mới 182; `calc: 238 - 182 = 56`; đo bằng script đếm code point, builder check đã chỉ ra bản nháp đầu dài hơn bản cũ nên đã rút lại). Đánh đổi: đảo một phần quyết định của request `2026-12-15-claude-md-template-slots`; project muốn bản đồ thư mục vẫn tự thêm.
+- **A. Một bullet, chỉ điều phải đọc nhiều file mới thấy (khuyến nghị).** Bỏ bullet "thư mục → vai trò". Giữ tên mục (contract `30-templates:119-121` và spec `cli-wizard/R10` đọc tên). Giảm 32 ký tự mỗi template (hai bullet cũ 238 ký tự, bullet mới 206; `calc: 238 - 206 = 32`; đo bằng script đếm code point; bản duyệt ở G1 dài 182 ký tự nhưng thiếu vế "đọc được từ cây thư mục" của AC1.1, người dùng chọn thêm vế ở G3 nên còn 206). Đánh đổi: đảo một phần quyết định của request `2026-12-15-claude-md-template-slots`; project muốn bản đồ thư mục vẫn tự thêm.
 - **B. Giữ nguyên.** Memory page còn liệt kê "project layout" là nội dung nên có; agent vào project lạ có sẵn bản đồ. Đánh đổi: mỗi phiên tốn chú ý cho điều đọc được từ cây thư mục; `/doctor` có thể đề xuất cắt chính các dòng này (đề xuất, nguồn Best practices).
 - **C. Xoá cả mục.** Loại vì contract và R10 đòi mục này, và dòng "điều phải đọc nhiều file mới thấy" có giá trị cả hai nguồn.
 
@@ -28,12 +28,12 @@ Chọn A.
 
 ```
 ## Bản đồ code
-- <điều phải đọc nhiều file mới thấy, vd luồng chính hoặc "mọi truy cập DB đi qua `src/repo`">; không ghi thư mục hay vai trò; có khối `structure` do skill `*-init` ghi thì không lặp
+- <điều phải đọc nhiều file mới thấy, vd luồng chính hoặc "mọi truy cập DB đi qua `src/repo`">; không ghi thư mục hay vai trò đọc được từ cây thư mục; có khối `structure` do skill `*-init` ghi thì không lặp
 ```
 
-Mục thành tiêu đề và một bullet thay cho hai bullet; mỗi template giảm 1 dòng (còn 33 và 30). Không từ viết hoa nhấn mạnh: dùng "không" chữ thường. Bản nháp đầu ("luồng chính, ranh giới tầng, ràng buộc ngầm" và "đọc được từ cây thư mục") dài 247 ký tự, hơn bản cũ 9 ký tự, nên đã rút gọn; bullet mới đo 182 ký tự bằng script đếm code point.
+Mục thành tiêu đề và một bullet thay cho hai bullet; mỗi template giảm 1 dòng (còn 33 và 30). Không từ viết hoa nhấn mạnh: dùng "không" chữ thường. Bản nháp đầu ("luồng chính, ranh giới tầng, ràng buộc ngầm" và "đọc được từ cây thư mục") dài 247 ký tự, hơn bản cũ 9 ký tự, nên đã rút gọn xuống 182 ký tự, rồi ở G3 thêm lại vế "đọc được từ cây thư mục" (AC1.1): bullet cuối đo 206 ký tự bằng script đếm code point.
 
-Floor dự kiến: `claudeTemplates` 3.173 → 3.061 (`calc: 3173 - 2 * 56 = 3061`), tổng 45.349 (`calc: 45461 - 112 = 45349`) [Inference: đo thật ở Task 1]. Ước tính "khoảng 2.900" của assessment không đạt với phạm vi P9 (chỉ mục Bản đồ code); cơ sở của ước tính đó không được ghi, nên không bàn thêm.
+Floor đo được sau G3: `claudeTemplates` 3.173 → 3.109 (`calc: 3173 - 2 * 32 = 3109`), tổng 45.461 → 45.397 (`calc: 45461 - 64 = 45397`). `floor-score.mjs --lock` chỉ hạ nên khoá được sửa tay lên 3.109 và 45.397 (vẫn thấp hơn khoá của master). Ước tính "khoảng 2.900" của assessment không đạt với phạm vi P9 (chỉ mục Bản đồ code); cơ sở của ước tính đó không được ghi, nên không bàn thêm.
 
 ### `sizing.md`
 

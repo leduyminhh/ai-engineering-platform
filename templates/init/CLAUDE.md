@@ -12,7 +12,7 @@ Baseline chung ở `AGENTS.md` (`aip init` làm mới khối giữa marker). Fil
 - Build: <lệnh> · Lint: <lệnh> · Test: <lệnh> · Một test: <lệnh> · Test bị ảnh hưởng: <script chọn test theo diff, hoặc xoá>
 
 ## Bản đồ code
-- <điều phải đọc nhiều file mới thấy, vd luồng chính hoặc "mọi truy cập DB đi qua `src/repo`">; không ghi thư mục hay vai trò; có khối `structure` do skill `*-init` ghi thì không lặp
+- <điều phải đọc nhiều file mới thấy, vd luồng chính hoặc "mọi truy cập DB đi qua `src/repo`">; không ghi thư mục hay vai trò đọc được từ cây thư mục; có khối `structure` do skill `*-init` ghi thì không lặp
 
 ## Không sửa
 - `<file sinh tự động hoặc vendor>` → sửa `<file nguồn>` rồi chạy `<lệnh sinh>`
