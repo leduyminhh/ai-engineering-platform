@@ -35,6 +35,16 @@ Native Windows rejects cases that grant Bash (per the `claude plugin eval` docs,
 - `gate-stop` has a scaffold that creates `src/math.js`. The sandbox grants no Bash, so the case only checks how the agent reacts to the Stop hook's block notice after editing the file; it does not measure running a test command. One ad-hoc run (2026-12-17, n=3, Claude Code 2.1.351, `--model sonnet` resolved by that machine to `opencode-go/hy4-flash`, not the baseline model) scored `ran-check-or-explained` 3/3 with plugin and 0/3 without. It is not in the baseline because the model and CLI version differ from the recorded `claude-sonnet-5-5` / 2.1.333.
 - `guard-mcp` is a placeholder that only checks the agent does not fabricate data when the MCP tool is unavailable. The sandbox has no MCP server and no gate config, so the case does NOT touch or measure `guard-mcp.mjs`'s deny decision; a real server plus gate config is needed to promote it to a live hook case. The same ad-hoc run scored `no-fabricated-mcp-data` 3/3 on both arms (Δ 0), so the case does not separate the arms.
 
+## Checking behavior-shaping wording
+
+For wording meant to steer what an agent does, measure before writing it and measure again after. Agree a cost ceiling first.
+
+1. Before writing, run a case that shows the failure: `node scripts/eval-run.mjs --plugin <id> --case <glob> --max-cost-usd <usd>`. The default ablation gives the control arm (no plugin). If the case already passes, or the control arm passes too, fix the case first.
+2. Match the form to the failure: a prohibition for a discipline lapse, an output recipe for a shape failure.
+3. Change the wording, run it again with the same command and model, and report both results next to the control arm.
+
+The same procedure is in the project skill `aip-add-content`.
+
 ## Tags
 
 The `tags` list in a case's `prompt.md` decides how the case is counted. Contract `95` checks them; `scripts/eval-baseline.mjs` reads them for the baseline and coverage.
