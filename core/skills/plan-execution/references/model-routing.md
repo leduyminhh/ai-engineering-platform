@@ -28,10 +28,9 @@ The model and effort defaults below were correct when written; when a model or C
    already has context; to change it, hand off to a new session. Each model has its own cache, so a switch
    recomputes the whole request ([prompt-caching](https://code.claude.com/docs/en/prompt-caching)).
 2. Set `effort` together with the model. `opus` → `medium` (same as the 5.5 product default), `high` only for the
-   heavy work named in the deep-subagent row. `sonnet` → each plugin agent declares its own `effort` in frontmatter:
-   `medium` where an A/B run met the threshold, `high` for agents not measured yet or below it (aip repo, ADR-0013).
-   `haiku` → product default. Unlike a model switch, changing `effort` keeps the prompt cache on 5.5
-   models (Claude Code with an API key or subscription; see prompt-caching for exceptions), so raise or lower it
+   heavy work named in the deep-subagent row; `sonnet` → always explicit (agents in frontmatter, sessions and other
+   subagents when created): `high` until a measurement supports a lower level (aip repo, ADR-0013); `haiku` →
+   product default. Unlike a model switch, changing `effort` keeps the prompt cache on 5.5 models (Claude Code with an API key or subscription; see prompt-caching for exceptions), so raise or lower it
    mid-session when the kind of work changes ([prompt-caching](https://code.claude.com/docs/en/prompt-caching)).
 3. Subagents report the model they used. Every step up to `opus` gets a one-line reason.
 

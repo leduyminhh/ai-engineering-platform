@@ -228,9 +228,8 @@ export function checkAgentTools(agent) {
 
 export const MODEL_ALIASES = ['sonnet', 'opus', 'haiku', 'fable'];
 
-// Effort theo bậc model: sonnet phải khai tường minh một mức hợp lệ (mức do số đo từng agent quyết định, ADR-0013),
-// opus mặc định medium (high cho việc nặng) để giữ chi phí có kiểm soát.
-// Mọi agent phải chọn model có chủ đích; inherit chỉ hợp lệ khi body nêu lý do, tránh để mặc định chạy ngầm.
+// Agent phải chọn model và effort có chủ đích, không để mặc định chạy ngầm; mức effort của sonnet theo số đo (ADR-0013),
+// opus giới hạn medium/high để giữ chi phí có kiểm soát.
 export function checkAgentModel(agent) {
   const m = agent.model;
   const id = agent.id;
