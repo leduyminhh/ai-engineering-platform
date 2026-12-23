@@ -6,7 +6,7 @@ Gọi một subagent mới, context sạch, chỉ đọc. Chạy đúng một l�
 Quét độc lập nhánh <nhánh feature> để tìm bug mà review trước đó có thể đã bỏ sót. Bạn chỉ đọc; không sửa file, không commit, không gọi agent khác, không chạy lại suite test.
 
 Đầu vào, chỉ có ba mục này:
-- diff cả nhánh: <đường dẫn file chứa output của git diff <MERGE_BASE>..HEAD>.
+- diff cả nhánh: <đường dẫn file chứa output của git diff <MERGE_BASE>..HEAD; request nhiều repo: các file package của review cuối, cộng diff của commit sau đó nếu có>.
 - AC: các AC trong <docs/requests/<request>/requirement.md nếu có, ngược lại design.md>.
 - Danh sách file đã đổi: <đường dẫn file danh sách, mỗi file một dòng>.
 

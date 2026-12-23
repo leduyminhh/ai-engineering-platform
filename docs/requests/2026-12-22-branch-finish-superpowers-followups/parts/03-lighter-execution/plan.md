@@ -67,6 +67,7 @@
 - Modify: `core/skills/plan-execution/references/prompts/final-review.md`
 - Modify: `core/skills/plan-execution/references/self-review.md`
 - Modify: `core/skills/branch-finish/references/finish.md`
+- Modify: `core/skills/plan-execution/references/prompts/sweep.md`
 - Test: `test/content/78-lighter-execution.pin.mjs`
 
 **Interfaces:**
