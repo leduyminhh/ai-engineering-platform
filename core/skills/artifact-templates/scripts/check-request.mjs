@@ -523,10 +523,9 @@ export function checkRequest(texts, { readTest, override, readSpec, linkExists, 
     if (rows.length && rows.every((r) => r.repo === undefined)) {
       for (const pf of partPlans) {
         if (rows.some((r) => `parts/${r.part}/plan.md` === pf && r.status === 'bỏ')) continue;
-        const mods = lines[pf].flatMap((l, i) => {
-          const p = l.match(/^\s*-\s*Modify:\s*`([^`\s]+)`/)?.[1].replace(/:\d+(?:-\d+)?(?:,\d+(?:-\d+)?)*$/, '');
-          return p ? [{ path: p, line: i + 1 }] : [];
-        });
+        const mods = lines[pf].flatMap((l, i) => (/^\s*-\s*Modify:/.test(l) ? [...l.matchAll(/`([^`]+)`/g)] : [])
+          .map((m) => ({ path: m[1].trim().replace(/:\d+(?:-\d+)?(?:,\s*\d+(?:-\d+)?)*$/, ''), line: i + 1 }))
+          .filter((m) => m.path && !/\s/.test(m.path)));
         if (mods.length && mods.every((m) => readTest(m.path, pf) === null)) warn(pf, mods[0].line, 'W9', 'Không file Modify: nào của part tồn tại; part ở repo khác thì điền cột Repo ở Bảng part của design.md');
       }
     }
