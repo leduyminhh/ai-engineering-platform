@@ -478,8 +478,10 @@ export default async function run({ ok, ctx }) {
       const raw = fs.readFileSync(path.join(REPO_ROOT, 'plugins', side, 'agents', side + '-reviewer.md'), 'utf8');
       const t = raw.replace(/\r\n/g, '\n').replace(/\s+/g, ' ');
       const n = side + '-reviewer';
-      ok(/^tools: Read, Grep, Glob, Bash, Skill$/m.test(raw) && /^model: sonnet$/m.test(raw) && /^effort: high$/m.test(raw),
-        `AC3.1: ${n} — giữ nguyên tools/model/effort`);
+      // Mức effort theo số đo từng agent (ADR-0013); đổi ở đây phải kèm số đo mới.
+      const effort = { backend: 'medium', frontend: 'high' }[side];
+      ok(/^tools: Read, Grep, Glob, Bash, Skill$/m.test(raw) && /^model: sonnet$/m.test(raw) && raw.includes(`\neffort: ${effort}\n`),
+        `AC3.1: ${n} — giữ nguyên tools/model/effort (${effort})`);
       ok(['task-review', 're-review', 'final-review'].every((m) => t.includes('`' + m + '`')), `AC3.1: ${n} — có 3 chế độ task-review, re-review, final-review`);
       ok(/ngoài vòng task[^.]*như cũ/.test(t), `AC3.1: ${n} — gọi ngoài vòng task giữ chế độ review hiện tại`);
       ok(/không chạy lại suite/i.test(t) && /test hẹp/.test(t) && /nêu (rõ )?tên/.test(t) && /review-package/.test(t),

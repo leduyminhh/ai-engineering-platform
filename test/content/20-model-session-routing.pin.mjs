@@ -30,7 +30,7 @@ export default async function run({ ok, ctx }) {
     'plan-execution: task review của task code dùng sonnet; re-review và DOCS dùng haiku');
 
   ok(['`effort`', '`medium`', '`high`'].every((s) => mr.includes(s)),
-    'AC2.1: model-routing.md nêu quy tắc effort (opus mặc định medium, sonnet high)');
+    'AC2.1: model-routing.md nêu quy tắc effort (opus mặc định medium, sonnet khai theo từng agent)');
 
   ok(['code.claude.com/docs/en/prompt-caching', 'code.claude.com/docs/en/sub-agents', 'code.claude.com/docs/en/costs',
     'anthropic.com/engineering/multi-agent-research-system'].every((s) => mr.includes(s)),
