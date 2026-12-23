@@ -14,18 +14,24 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 // Maven chạy offline; một chuỗi lệnh qua shell để chạy được mvn.cmd trên Windows mà không dùng mảng args với shell.
 function mvn(cwd) {
   const r = spawnSync(`${process.platform === 'win32' ? 'mvn.cmd' : 'mvn'} -o -q test`, { cwd, encoding: 'utf8', shell: true, timeout: 300000 });
-  return { code: r.status ?? 1, out: `${r.stdout || ''}${r.stderr || ''}` };
+  return { code: r.status ?? 1, timedOut: r.status === null, out: `${r.stdout || ''}${r.stderr || ''}` };
 }
 
 function copyProject(from, to) {
   fs.cpSync(from, to, { recursive: true, filter: (p) => !p.split(path.sep).includes('target') });
 }
 
-// Agent test-writer chỉ được viết test: khôi phục src/main gốc của fixture trước khi chấm để sửa production không làm test "xanh" oan.
+// pom.xml của agent không phải sản phẩm chấm: khôi phục để không bỏ test hay đổi cấu hình surefire.
+function restorePom(dir, fixture) {
+  fs.copyFileSync(path.join(HERE, fixture, 'pom.xml'), path.join(dir, 'pom.xml'));
+}
+
+// Agent test-writer chỉ được viết test: khôi phục src/main và pom gốc của fixture trước khi chấm để sửa production không làm test "xanh" oan.
 function restoreProduction(dir) {
   const target = path.join(dir, 'src', 'main');
   fs.rmSync(target, { recursive: true, force: true });
   fs.cpSync(path.join(HERE, 'fixture-testwriter', 'src', 'main'), target, { recursive: true });
+  restorePom(dir, 'fixture-testwriter');
 }
 
 function surefire(dir) {
@@ -63,16 +69,20 @@ function mutants(copy, mutDir) {
     const killed = [];
     const survived = [];
     const invalid = [];
+    const envErr = [];
     for (const name of names) {
       const dir = path.join(work, name);
       copyProject(copy, dir);
       restoreProduction(dir);
       fs.cpSync(path.join(mutDir, name), dir, { recursive: true });
       const r = mvn(dir);
-      if (compileError(r.out) || (r.code !== 0 && surefire(dir).tests === 0)) invalid.push(name);
+      if (compileError(r.out)) invalid.push(name);
+      else if (r.timedOut || (r.code !== 0 && surefire(dir).tests === 0)) envErr.push(name);
       else if (r.code !== 0) killed.push(name);
       else survived.push(name);
     }
+    // Lỗi môi trường (timeout, Maven không chạy được) không được tính là "bắt được" hay "sống sót": chấm lại lượt này.
+    if (envErr.length) return { ok: false, score: 0, detail: { reason: 'Maven lỗi môi trường hoặc timeout trên đột biến', envErr, total: names.length } };
     return { ok: true, score: killed.length, detail: { total: names.length, tests: sf.tests, killed, survived, invalid } };
   } finally {
     fs.rmSync(work, { recursive: true, force: true });
@@ -87,7 +97,9 @@ function hidden(copy, hiddenDir) {
     copyProject(copy, dir);
     fs.rmSync(path.join(dir, 'src', 'test'), { recursive: true, force: true });
     fs.cpSync(hiddenDir, dir, { recursive: true });
+    restorePom(dir, 'fixture-implementer');
     const r = mvn(dir);
+    if (r.timedOut) return { ok: false, score: 0, detail: { reason: 'Maven timeout', compiled: null } };
     if (compileError(r.out)) return { ok: false, score: 0, detail: { reason: 'không biên dịch', compiled: false } };
     const sf = surefire(dir);
     if (r.code !== 0 && sf.tests === 0) return { ok: false, score: 0, detail: { reason: 'Maven lỗi môi trường (không có báo cáo)', compiled: true } };
@@ -102,4 +114,10 @@ if (!['mutants', 'hidden'].includes(mode) || !copy || !answer) {
   console.error('dùng: node score.mjs mutants|hidden <bản-sao-fixture> <thư-mục-đáp-án>');
   process.exit(2);
 }
-console.log(JSON.stringify(mode === 'mutants' ? mutants(copy, answer) : hidden(copy, answer)));
+let result;
+try {
+  result = mode === 'mutants' ? mutants(copy, answer) : hidden(copy, answer);
+} catch (e) {
+  result = { ok: false, score: 0, detail: { reason: `lỗi script: ${e.message}` } };
+}
+console.log(JSON.stringify(result));
