@@ -43,3 +43,4 @@ Cập nhật: 2026-12-23
 | 2026-12-17 | [2026-12-17-token-diet](../../requests/2026-12-17-token-diet/design.md) | skill-quality/R11 | thêm |
 | 2026-12-17 | [2026-12-17-token-diet](../../requests/2026-12-17-token-diet/design.md) | skill-quality/R12 | thêm |
 | 2026-12-23 | [2026-12-22-branch-finish-superpowers-followups](../../requests/2026-12-22-branch-finish-superpowers-followups/design.md) | skill-quality/R7 | sửa |
+| 2026-12-23 | [2026-12-23-html-maintainer-notes](../../requests/2026-12-23-html-maintainer-notes/design.md) | skill-quality/R12 | sửa |
