@@ -169,11 +169,55 @@ export default async function run({ ok, ctx }) {
     ok(checkAgentTools({ mode: 'read-only', skills: ['a/x', 'a/y'], tools: ['Read', 'Edit'] }).length === 2,
       'checkAgentTools: read-only có Edit + thiếu Skill khi > 1 skill → 2 lỗi');
     ok(checkAgentTools({ mode: 'read-only', skills: ['a/x'], tools: [] }).length === 0, 'checkAgentTools: không khai tools → không lỗi');
+
+    // omitClaudeMd: khoá nguồn tường minh; chỉ `true` được ghi ra, sai kiểu phải fail-loud.
+    const { checkAgentTypes } = ctx;
+    ok(typeof checkAgentTypes === 'function'
+      && checkAgentTypes({ omitClaudeMd: 'yes' }).some((e) => e.includes('omitClaudeMd'))
+      && [true, false, undefined].every((v) => checkAgentTypes({ omitClaudeMd: v }).length === 0),
+    'AC1.1 checkAgentTypes: omitClaudeMd sai kiểu bị báo, true/false/vắng thì không');
+    const omitMd = (v) => byPath(claudeAdapter.build([{ ...fxPlugin, agents: [{ ...fxAgent, omitClaudeMd: v }] }], { marketplace: fxMk, core: fxCore }))
+      .get('plugins/fx/agents/fx-reviewer.md').content;
+    ok(omitMd(true).includes('omitClaudeMd: true') && !/omitClaudeMd/.test(omitMd(null)) && !/omitClaudeMd/.test(omitMd(false)),
+      'AC1.1 claude agent: ghi omitClaudeMd: true khi true, không ghi khi null hoặc false');
+    const tomlOmit = byPath(codexAdapter.build([{ ...fxPlugin, agents: [{ ...fxAgent, omitClaudeMd: true }] }], { core: fxCore })).get('fx/agents/fx-reviewer.toml').content;
+    ok(!/omitClaudeMd/.test(tomlOmit), 'AC1.1 codex agent: không ghi omitClaudeMd');
+
+    // Loader: sai kiểu phải làm build dừng ở file sai thay vì bị bỏ im lặng.
+    const { loadAgents, fs: nodeFs, path: nodePath, os } = ctx;
+    const tmp = nodeFs.mkdtempSync(nodePath.join(os.tmpdir(), 'aip-omit-'));
+    try {
+      const agentFile = (v) => {
+        nodeFs.mkdirSync(nodePath.join(tmp, 'agents'), { recursive: true });
+        nodeFs.writeFileSync(nodePath.join(tmp, 'agents', 'fx-a.md'), `---\nname: fx-a\ndescription: "x"\nmode: read-only\nomitClaudeMd: ${v}\n---\n\nbody\n`);
+      };
+      agentFile('"yes"');
+      let msg = '';
+      try { loadAgents(tmp, 'fx'); } catch (e) { msg = e.message; }
+      ok(msg.includes('fx-a.md') && msg.includes('omitClaudeMd'), 'AC1.1 loadAgents: omitClaudeMd sai kiểu làm build ném lỗi nêu file và khoá');
+      agentFile('true');
+      ok(loadAgents(tmp, 'fx')[0].omitClaudeMd === true, 'AC1.1 loadAgents: omitClaudeMd: true được đọc');
+    } finally { nodeFs.rmSync(tmp, { recursive: true, force: true }); }
   }
   {
     const { allAgents } = ctx;
     const ro = allAgents.filter((a) => a.mode === 'read-only');
     ok(ro.length === 5 && ro.every((a) => a.tools.length > 0), 'mọi agent read-only khai báo tools allowlist (W1)');
+    // Khai tường minh (true, hoặc false khi cố ý tắt) để agent chỉ đọc thêm sau này không bị bỏ sót khỏi việc cắt ngữ cảnh.
+    const undeclared = ro.filter((a) => typeof a.omitClaudeMd !== 'boolean').map((a) => a.id);
+    ok(undeclared.length === 0, `AC1.1 mọi agent read-only khai omitClaudeMd — thiếu: ${undeclared.join(', ')}`);
+    // Agent ghi cần luật commit/test/comment của baseline nên không được cắt CLAUDE.md.
+    const writeOmit = allAgents.filter((a) => a.mode !== 'read-only' && a.omitClaudeMd === true).map((a) => a.id);
+    ok(writeOmit.length === 0, `AC1.2 chỉ agent read-only được omitClaudeMd: true — vi phạm: ${writeOmit.join(', ')}`);
+    const { fs: bFs, path: bPath, claudeDir: builtDir } = ctx;
+    if (bFs.existsSync(builtDir)) {
+      for (const a of allAgents) {
+        const file = bPath.join(builtDir, 'plugins', a.plugin, 'agents', `${a.id}.md`);
+        if (!bFs.existsSync(file)) continue;
+        const head = bFs.readFileSync(file, 'utf8').split('\n---')[0];
+        ok(/^omitClaudeMd: true$/m.test(head) === (a.omitClaudeMd === true), `AC1.2 build claude ${a.id}: omitClaudeMd: true khớp nguồn (${a.omitClaudeMd === true})`);
+      }
+    }
     // Không có allowlist thì subagent nạp schema mọi tool MCP (~33K token đo 2026-10-30) và nhận quyền thừa (OWASP ASI02/ASI03).
     const noTools = allAgents.filter((a) => !a.tools.length).map((a) => a.id);
     ok(noTools.length === 0, `mọi agent khai tools allowlist — thiếu: ${noTools.join(', ')}`);

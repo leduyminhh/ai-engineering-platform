@@ -163,7 +163,7 @@ export const SKILL_PASSTHROUGH = ['argument-hint', 'arguments', 'user-invocable'
 // Allowlist khoá frontmatter NGUỒN: loader chỉ đọc các khoá này, khoá lạ bị bỏ im lặng nên gõ sai (vd `runin`) không lộ ra.
 export const SOURCE_KEYS = {
   skill: ['name', 'description', 'order', 'title', 'runsIn', 'invoke', 'sharedAssets', ...SKILL_PASSTHROUGH],
-  agent: ['name', 'description', 'mode', 'skills', 'model', 'effort', 'color', 'tools', 'maxTurns', 'isolation', 'writeScope'],
+  agent: ['name', 'description', 'mode', 'skills', 'model', 'effort', 'color', 'tools', 'maxTurns', 'isolation', 'writeScope', 'omitClaudeMd'],
   workflow: ['name', 'description', 'order', 'title', 'kind', 'tier', 'risk', 'agents', 'requires', 'runsIn', 'invoke', 'argument-hint'],
 };
 
@@ -186,6 +186,17 @@ const PASSTHROUGH_TYPES = {
 export function checkPassthroughTypes(meta) {
   return Object.entries(PASSTHROUGH_TYPES)
     .filter(([k]) => meta[k] !== undefined && !PASSTHROUGH_TYPES[k][0](meta[k]))
+    .map(([k, [, want]]) => `khoá "${k}" sai kiểu (cần ${want})`);
+}
+
+// Khoá agent có kiểu cố định: sai kiểu (vd "yes") bị loader bỏ qua thì agent mất tác dụng mà không báo.
+const AGENT_TYPES = {
+  omitClaudeMd: [(v) => typeof v === 'boolean', 'true/false'],
+};
+
+export function checkAgentTypes(meta) {
+  return Object.entries(AGENT_TYPES)
+    .filter(([k]) => meta[k] !== undefined && !AGENT_TYPES[k][0](meta[k]))
     .map(([k, [, want]]) => `khoá "${k}" sai kiểu (cần ${want})`);
 }
 
