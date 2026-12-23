@@ -169,6 +169,22 @@ export default async function run({ ok, ctx }) {
     ok(checkAgentTools({ mode: 'read-only', skills: ['a/x', 'a/y'], tools: ['Read', 'Edit'] }).length === 2,
       'checkAgentTools: read-only có Edit + thiếu Skill khi > 1 skill → 2 lỗi');
     ok(checkAgentTools({ mode: 'read-only', skills: ['a/x'], tools: [] }).length === 0, 'checkAgentTools: không khai tools → không lỗi');
+
+    // omitClaudeMd: khoá nguồn tường minh; chỉ `true` được ghi ra, sai kiểu phải fail-loud.
+    const { checkAgentTypes, checkSourceKeys } = ctx;
+    ok(SOURCE_KEYS.agent.includes('omitClaudeMd'), 'AC1.1 SOURCE_KEYS.agent: có omitClaudeMd');
+    ok(checkSourceKeys('agent', { name: 'x', omitClaudeMd: true }).length === 0
+      && checkSourceKeys('agent', { name: 'x', omitClaudeMdTypo: true }).length === 1, 'AC1.1 checkSourceKeys: omitClaudeMd hợp lệ, khoá gõ sai vẫn bị báo');
+    ok(typeof checkAgentTypes === 'function'
+      && checkAgentTypes({ omitClaudeMd: 'yes' }).some((e) => e.includes('omitClaudeMd'))
+      && [true, false, undefined].every((v) => checkAgentTypes({ omitClaudeMd: v }).length === 0),
+    'AC1.1 checkAgentTypes: omitClaudeMd sai kiểu bị báo, true/false/vắng thì không');
+    const omitMd = (v) => byPath(claudeAdapter.build([{ ...fxPlugin, agents: [{ ...fxAgent, omitClaudeMd: v }] }], { marketplace: fxMk, core: fxCore }))
+      .get('plugins/fx/agents/fx-reviewer.md').content;
+    ok(omitMd(true).includes('omitClaudeMd: true') && !/omitClaudeMd/.test(omitMd(null)) && !/omitClaudeMd/.test(omitMd(false)),
+      'AC1.1 claude agent: ghi omitClaudeMd: true khi true, không ghi khi null hoặc false');
+    const tomlOmit = byPath(codexAdapter.build([{ ...fxPlugin, agents: [{ ...fxAgent, omitClaudeMd: true }] }], { core: fxCore })).get('fx/agents/fx-reviewer.toml').content;
+    ok(!/omitClaudeMd/.test(tomlOmit), 'AC1.1 codex agent: không ghi omitClaudeMd');
   }
   {
     const { allAgents } = ctx;
