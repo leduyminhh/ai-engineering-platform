@@ -26,7 +26,7 @@ export default async function run({ ok, ctx }) {
     return rows;
   }
 
-  // Token effort hợp lệ theo luật checkAgentModel (sonnet cố định high, opus medium hoặc high).
+  // Hai bảng routing chỉ nêu effort cho opus, nên token hợp lệ theo luật opus của checkAgentModel.
   const EFFORTS = ['medium', 'high'];
 
   // Trả mảng lỗi (rỗng khi khớp): tập (tier, model) hai bảng phải bằng nhau, token backtick kiểm theo hai tập.

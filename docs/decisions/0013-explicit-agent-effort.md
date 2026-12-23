@@ -46,8 +46,8 @@ Số đo ngày 2026-12-23, ba lượt mỗi mức ([results.json](../requests/20
 ## Hệ quả
 
 - Ba agent trên đổi sang `medium`; 13 agent `sonnet` còn lại giữ `high`.
-- Bằng chứng yếu. Điểm gần như luôn chạm trần nên thí nghiệm không cho biết hai mức khác nhau ra sao ở việc khó hơn. [Inference] Với ba lượt mỗi mức, chênh token khoảng 3% có thể chỉ là nhiễu.
+- Bằng chứng yếu. Điểm gần như luôn chạm trần nên thí nghiệm không cho biết hai mức khác nhau ra sao ở việc khó hơn. Token trung bình chênh khoảng 3% ở reviewer và implementer, khoảng 7% ở test-writer. [Inference] Với ba lượt mỗi mức, mức chênh 3% có thể chỉ là nhiễu.
 - [Unverified] Chưa quan sát trực tiếp được tham số `effort` lúc gọi có đổi mức suy nghĩ hay không.
-- Nếu một trong ba agent bỏ sót lỗi ở việc thật, trả dòng `effort` về `high` và ghi lý do vào ADR này. Lúc gọi vẫn nâng được mức cho một lượt bằng tham số `effort`.
+- Nếu một trong ba agent bỏ sót lỗi ở việc thật, trả dòng `effort` về `high` và ghi lý do vào ADR này. Theo tài liệu [sub-agents](https://code.claude.com/docs/en/sub-agents), tham số `effort` lúc gọi ghi đè frontmatter cho riêng lượt đó (Claude Code 2.1.292 trở lên).
 - Muốn hạ mức cho agent khác thì chạy cùng kiểu thí nghiệm, nên dùng fixture khó hơn để điểm không chạm trần.
 - Agent Codex không nhận giá trị này khi model là `sonnet` (`adapters/_shared/agents.mjs`).
