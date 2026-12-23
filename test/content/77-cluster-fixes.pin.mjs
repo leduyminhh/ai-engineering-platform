@@ -25,6 +25,11 @@ export default async function run({ ok, ctx }) {
     ).some((w) => w.code === 'W9' && w.msg.includes('cột Repo'));
     ok(hinted(), 'AC2.3: mọi file Modify: vắng và Bảng part không có cột Repo thì nhắc điền cột');
     ok(!hinted({ exists: ['src/b.js'] }) && !hinted({ col: true }) && !hinted({ verb: 'Create' }), 'AC2.3: còn một file Modify:, đã có cột Repo, hay chỉ có Create: thì không nhắc');
+    const oneLine = checkRequest(
+      { 'design.md': design(false), 'parts/01-web/plan.md': '### Task 1: x\n**Files:**\n- Modify: `src/a.js`, `src/b.js`\n' },
+      { readTest: (p) => (p === 'src/b.js' ? '' : null) },
+    );
+    ok(!oneLine.some((w) => w.msg.includes('cột Repo')), 'AC2.3: dòng Modify: nhiều đường dẫn, một file tồn tại thì không nhắc');
     const rules = ['plugins/engineering/skills/engineering-plan-writing/references/plan-structure.md', 'plugins/engineering/skills/engineering-spec-writing/references/spec-structure.md'];
     ok(rules.every((f) => /[Pp]art ở repo khác bắt buộc[^.\n]*cột `Repo`/.test(read(f))), 'AC2.3: quy tắc viết plan và design bắt buộc cột Repo khi part ở repo khác');
   }
