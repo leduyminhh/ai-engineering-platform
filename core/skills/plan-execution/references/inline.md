@@ -19,6 +19,8 @@ trước `Task 1: start` (subagent part ghi `Ruling: cách chạy inline — sub
 
 ## Vòng một task
 
+Trước Task 1: đang ở `main`, `master`, `dev` hoặc `develop` thì trước lần sửa đầu chạy `git switch -c feature/<slug>` (nhánh đã có: `git switch feature/<slug>`), không hỏi; git từ chối thì dừng và báo lỗi.
+
 1. Ghi BASE bằng `git rev-parse HEAD` và vào ledger `Task <n>: start (base <hash>)`; cắt brief bằng `scripts/task-brief.mjs`; chỉ đọc brief của task này.
 2. Làm theo step trong brief: task TDD `có` thì test đỏ (chạy, thấy đỏ đúng lý do) → code → test xanh; task `không` thì
    làm theo step của brief. Chỉ task `DOCS`/`TOOLING` thuộc diện `không` (không có test sản phẩm) mới dùng lệnh kiểm
