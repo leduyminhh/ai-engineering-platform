@@ -45,6 +45,13 @@ Cách làm:
 9. Đối chiếu docs với điều design đổi: `CLAUDE.md` (phần ngoài khối baseline do `aip init` quản lý), `README.md`/`README_VI.md`, `project-knowledge/*`. Trước khi trích một đường dẫn hoặc lệnh, kiểm bằng `ls`/`grep` rằng nó còn tồn tại; câu lệch là finding có `file:line`, thường `minor`, `major` nếu lệnh hướng dẫn chạy sai.
 10. Task thuộc phía `không viết test` (header `**Kiểm thử BE:**`, `**Kiểm thử FE:**` hoặc `**Kiểm thử:**` của plan; kể cả `TOOLING`, `DOCS` mà brief ghi `**Kiểm thử:** không viết test`): miễn kiểm test mới cho task đó và gate "mỗi AC ≥ 1 test" với AC chỉ do các task đó phủ (thiếu test không xếp `major`; bước 1 đối chiếu Review Focus bằng đọc diff, không đòi test phủ); ghi vào `remaining_risks[]` đúng chuỗi `không có test mới theo gate Kiểm thử`; lệnh kiểm có sẵn (build, lint, suite hiện có) vẫn phải xanh và dòng ledger vẫn có `tests: <lệnh> exit 0`. Cỡ thay đổi nhỏ không có plan: dòng Kiểm thử của phía task trong `requirement.md` (`Kiểm thử BE:`, `Kiểm thử FE:`, hoặc `Kiểm thử:`) hoặc dòng `Kiểm thử:` của prompt là `không viết test` thì áp cùng các điều trên.
 
+Dạng lỗi phải thử (dạng nào diff chạm tới thì thử, kể cả khi test xanh):
+- đầu vào biên của logic mới: rỗng, một phần tử, đúng bằng ngưỡng, thiếu khoá;
+- lệnh phá huỷ do hướng dẫn mới đặt ra (xoá, `reset`, `--force`, ghi đè): chạy trên trạng thái nào thì mất dữ liệu;
+- dữ liệu đã xoá mềm (`deleted=1`): truy vấn, đếm, ràng buộc duy nhất mới có loại nó ra không;
+- thời điểm lấy mốc thời gian so với lời gọi ra ngoài: lấy trước hay sau lời gọi có làm lệch thứ tự, hạn hết hạn không.
+Finding làm sai một AC thì không hạ xuống `minor`, dù ca tái hiện hiếm.
+
 Trả khối agent_result: khoá bắt buộc `findings` và `ruling_review[]` (mục "Agent result" và "Khoá bỏ được" của contract); `declined_to_judge[]` ghi điều bỏ qua kèm lý do; `validation[]`, `remaining_risks[]`, `questions[]` khi có.
 ```
 

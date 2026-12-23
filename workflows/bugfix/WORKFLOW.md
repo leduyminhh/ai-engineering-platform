@@ -112,7 +112,7 @@ Mỗi bước có đủ 8 trường. Bước kết thúc bằng checkpoint ngư�
 
 - **Thực hiện:** agent `backend-reviewer` ∥ agent `frontend-reviewer` ∥ agent `engineering-quality-auditor` (cỡ nhỏ: một reviewer phía có lỗi, không auditor)
 - **Đầu vào:** Bước 6–7
-- **Hành động:** review correctness/kiến trúc; quality/security gate; validate từng finding.
+- **Hành động:** review correctness/kiến trúc; quality/security gate; validate từng finding; kèm "Dạng lỗi phải thử" (`final-review.md`).
 - **Ràng buộc:** chỉ đọc, không tự sửa code; chạy cả khi diff chỉ một dòng, session chính không tự đọc diff thay reviewer.
 - **Đầu ra:** danh sách finding theo severity.
 - **Gate:** 0 finding `blocker`.
@@ -146,7 +146,7 @@ Supervisor (session chính) kiểm `agent_result` của worker và giới hạn 
 | Cấm: sửa khi chưa tái hiện được bug, chỉ sửa triệu chứng, xoá/nới test cho qua | Từ chối, quay lại Bước 3/4/5/6 tương ứng (chi tiết: `references/error-matrix.md`) |
 | Cấm: bỏ bước ⏸ hoặc Bước 8 vì bug "đã rõ" | Dừng, quay lại bước bị bỏ, chạy bước đó như thường, không nhận kết quả |
 
-Tình huống còn lại → `references/error-matrix.md` (Khi fail của bước vẫn là nguồn chính).
+Tình huống còn lại → `references/error-matrix.md`.
 
 - **Điều kiện dừng:** không tái hiện được bug sau khi hỏi lại; không đồng ý root cause; `blocker` không sửa được; không duyệt diff.
 - **Rollback:** trước commit chưa có gì để rollback; người dùng tự xoá thay đổi chưa commit (không tự `reset --hard`).
