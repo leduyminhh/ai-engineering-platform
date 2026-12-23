@@ -1,7 +1,7 @@
 # Báo cáo: agent chỉ đọc không nạp `CLAUDE.md` (P6)
 
 - Ngày: 2026-12-23
-- Nhánh: `feature/readonly-omit-claude-md` (cắt từ master `e2029d55`), chưa merge, chưa push
+- Nhánh: `feature/readonly-omit-claude-md` (cắt từ master `e2029d55`), merged vào master `481d7ce9` (chưa push)
 - Requirement: [requirement.md](requirement.md); design: [design.md](design.md); spike S2: mục "Spike S2" bên dưới
 
 ## Đã làm

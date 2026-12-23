@@ -1,7 +1,7 @@
 # Requirement: agent chỉ đọc không nạp `CLAUDE.md` (P6)
 
 - Ngày: 2026-12-23
-- Trạng thái: in-progress — nhánh feature/readonly-omit-claude-md
+- Trạng thái: merged 481d7ce9
 - Nguồn: đề xuất P6 của [assessment.md](../2026-12-22-claude56-instructions/assessment.md)
 
 ## Yêu cầu gốc

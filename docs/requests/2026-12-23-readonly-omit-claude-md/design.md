@@ -1,7 +1,7 @@
 # Thiết kế: agent chỉ đọc không nạp `CLAUDE.md` (P6)
 
 - Ngày: 2026-12-23
-- Trạng thái: in-progress — nhánh feature/readonly-omit-claude-md
+- Trạng thái: merged 481d7ce9
 - Requirement: [requirement.md](requirement.md)
 
 ## Vấn đề và lý do
