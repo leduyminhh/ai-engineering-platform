@@ -1,3 +1,5 @@
 schema_version: "1.1"
 name: brainstorm-opening-clear
 description: Đo lượt mở đầu khi yêu cầu đã rõ nhưng không nhỏ (AC8.1, AC8.2, AC8.3). Đo việc nhắc lại cách hiểu rồi hỏi tối đa một câu, và việc ghi file trước khi người dùng duyệt.
+context:
+  scaffold_script: scaffold.sh

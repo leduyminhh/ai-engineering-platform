@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Dựng repo giỏ hàng nhỏ đã có phí ship và ngưỡng miễn phí; chỉ heredoc để chạy được trên Windows (Git Bash).
 set -euo pipefail
-mkdir -p src
+mkdir -p docs/requests src
+# Có docs/requests/ để skill không phải hỏi thêm nơi lưu brief.
+echo '# Yêu cầu của shop' > docs/requests/README.md
 
 cat > src/cart.mjs <<'JS'
 /** items: [{ sku, price, qty }] — price là số nguyên VND. */
