@@ -1,7 +1,7 @@
 # Thiết kế: floor tĩnh không đếm chú thích HTML khối (P10)
 
 - Ngày: 2026-12-23
-- Trạng thái: approved — G1 duyệt 2026-12-23 (phương án A)
+- Trạng thái: in-progress — nhánh feature/html-maintainer-notes
 - Requirement: [requirement.md](requirement.md)
 
 ## Vấn đề và lý do
