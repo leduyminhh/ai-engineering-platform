@@ -39,6 +39,9 @@ export default async function run({ ok, ctx }) {
     const section = read('core/skills/plan-execution/references/self-review.md').split('\n## Biến thể bugfix')[1] ?? '';
     ok(/Bước 1[^\n]*cây làm việc[^\n]*git ls-files --others --exclude-standard/.test(section), 'AC2.4: bước 1 của bugfix lấy diff cây làm việc gồm file chưa theo dõi');
     ok(/Bước 2[^\n]*không commit[^\n]*duyệt/.test(section), 'AC2.4: bước 2 của bugfix không commit trước khi người dùng duyệt');
+    // Hồi quy: không commit ở bước 2 thì luật "chạy lại suite khi có commit" không bao giờ kích hoạt.
+    const commit = read('workflows/bugfix/references/commit.md');
+    ok(/Bước 2 có sửa file[^\n]*chạy lại[^\n]*suite/.test(section) && !/chỉ chạy lại toàn bộ suite khi commit sau hash/.test(commit), 'AC2.4: bước 2 của bugfix có sửa file thì chạy lại suite trên cây làm việc');
   }
 
   // AC2.5: task TOOLING không có agent domain, nên hàng "Sửa finding" phải nói session chính sửa.
