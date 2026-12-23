@@ -1,7 +1,7 @@
 # Requirement: agent chỉ đọc không nạp `CLAUDE.md` (P6)
 
 - Ngày: 2026-12-23
-- Trạng thái: draft — chờ duyệt G1
+- Trạng thái: in-progress — G1 và G2 duyệt 2026-12-23; thực thi xong, chờ G3 (chưa merge)
 - Nguồn: đề xuất P6 của [assessment.md](../2026-12-22-claude56-instructions/assessment.md)
 
 ## Yêu cầu gốc

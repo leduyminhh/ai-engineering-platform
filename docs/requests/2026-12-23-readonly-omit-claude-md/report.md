@@ -1,0 +1,68 @@
+# Báo cáo: agent chỉ đọc không nạp `CLAUDE.md` (P6)
+
+- Ngày: 2026-12-23
+- Nhánh: `feature/readonly-omit-claude-md` (cắt từ master `e2029d55`), chưa merge, chưa push
+- Requirement: [requirement.md](requirement.md); design: [design.md](design.md); spike S2: mục "Spike S2" bên dưới
+
+## Đã làm
+
+- `omitClaudeMd` thành khoá nguồn của agent: `SOURCE_KEYS.agent`, kiểm kiểu boolean (`checkAgentTypes`), `loadAgents` ném lỗi khi sai kiểu, `claudeAgentMd` ghi `omitClaudeMd: true` (không ghi khi `null` hoặc `false`); bản Codex không đổi.
+- Khai `omitClaudeMd: true` ở năm agent `mode: read-only`; contract đòi mọi agent chỉ đọc khai khoá (true, hoặc false tường minh).
+- Thân agent: dòng an toàn cho `backend-reviewer`, `frontend-reviewer`, `data-schema-reviewer`; dòng ngôn ngữ tiếng Việt có dấu cho `engineering-quality-auditor`, `ops-incident-investigator`.
+- Bump patch năm plugin (`backend` 1.22.3, `data` 1.9.2, `engineering` 2.25.1, `frontend` 1.19.9, `ops` 2.3.2) và khoá `plugins/_versions.lock.json`.
+
+## Bảng AC → bằng chứng
+
+| AC | Kết quả | Bằng chứng |
+|---|---|---|
+| AC1.1 | đạt | contract 80: khoá trong `SOURCE_KEYS.agent`, khoá lạ vẫn bị báo, `checkAgentTypes` báo `"yes"`, `loadAgents` ném lỗi nêu file và khoá, mọi agent chỉ đọc khai khoá; `node test/validate.mjs --only frontmatter` 113 pass, 0 fail |
+| AC1.2 | đạt | build Claude: 5/17 agent có dòng, đúng năm tên; build Codex: 0/17 `.toml` có khoá (script đối chiếu độc lập và assertion contract `AC1.2`) |
+| AC1.3 | đạt | `claude plugin validate build/claude/plugins/<id> --strict` exit 0 cho `backend`, `frontend`, `data`, `engineering`, `ops`; chỉ có cảnh báo `ICON_MISSING` có sẵn. Spike S1 cho thấy validator không phân biệt khoá đúng và sai, nên AC này không chứng minh hiệu lực |
+| AC2.1 | đạt, với ghi chú | S2 trên Claude Code 2.1.356: subagent nạp từ plugin có khoá không có attachment `instructions`; bản đối chứng có `CLAUDE.md`, `AGENTS.md`, `MEMORY.md`. Phép thử "model trích dòng đầu" không dùng được (cả hai trả `NONE`), bằng chứng là transcript. Chi tiết: mục "Spike S2" bên dưới |
+| AC3.1 | đạt | bảng "Kết quả đối chiếu sau khi sửa" của design.md: mỗi quy tắc (chỉ đọc, an toàn, ngôn ngữ, đường đọc tài liệu project, severity) có file:line; không ô nào chỉ nằm ở `CLAUDE.md` hay `AGENTS.md` |
+| AC4.1 | đạt | `npm test` cơ sở 14.340 pass, 0 fail; sau khi sửa 14.365 pass, 0 fail (thêm 25 assertion) |
+| AC4.2 | đạt | `node scripts/floor-score.mjs --json` giữ nguyên sáu thành phần (tổng 45.461, không `--lock`); `node cli/lib/versions.mjs`: "versions lock khớp build" |
+
+## Số đo
+
+- Ngữ cảnh bỏ được mỗi lần chạy, đo trên transcript S2: `CLAUDE.md` 4.853 + `AGENTS.md` 11.345 + `MEMORY.md` 15.908 = 32.106 ký tự (`calc: 4853 + 11345 + 15908 = 32106`), khoảng 12.800 token [Inference, 2,5 ký tự mỗi token]. Ước tính trong requirement (16.290) thiếu chỉ mục bộ nhớ tự động; phần này phụ thuộc máy.
+- Quy mô gọi, tháng 10–12/2026 (transcript cục bộ): `backend-reviewer` 472, `frontend-reviewer` 54, `engineering-quality-auditor` 84; tổng 610 lần. Nhân thô: `calc: 610 * 12800 = 7808000` token ≈ 7,8 triệu token đầu vào, tiết kiệm thật phụ thuộc cache và giá model [Inference, chưa đo trên hoá đơn].
+- Chi phí S2: 0,655 USD (0,387 + 0,268), trên mức 0,2–0,3 USD tôi ước.
+
+## Điều chưa đo hoặc chưa kiểm
+
+- **Chất lượng review**: chưa đo. Eval chạy model bị chặn đăng nhập (P1) nên AC "không giảm trên bộ lỗi gài sẵn" của assessment chưa đạt. Rủi ro [Inference]: reviewer mất quy ước nằm riêng trong `CLAUDE.md` của project đích mà `project-knowledge/` không chép.
+- **Bộ nhớ tự động bị bỏ cùng**: reviewer cũng không thấy chỉ mục bộ nhớ của người dùng. Đây là hệ quả của khoá, không có chủ ý ban đầu; với agent chỉ đọc là có lợi về chi phí, và là lý do không đặt khoá cho agent cần bộ nhớ.
+- **`.claude/rules/` và `CLAUDE.md` cấp user**: chưa kiểm khoá có bỏ chúng không [Unverified].
+- **Hook H3 với subagent** (chặn đọc file bí mật): chưa kiểm [Unverified]; dòng an toàn trong thân agent là lớp thứ hai, không thay hook.
+- S2 chạy một lần mỗi bản; không đo độ lặp lại.
+
+## Spike S2: `omitClaudeMd` có hiệu lực với agent nạp từ plugin không
+
+Kết luận: **đạt** trên Claude Code 2.1.356. Với agent nạp từ bản build của plugin, `omitClaudeMd: true` bỏ nguyên khối chỉ dẫn nạp sẵn (`CLAUDE.md`, khối baseline `AGENTS.md` và chỉ mục bộ nhớ tự động) khỏi ngữ cảnh subagent.
+
+Cách chạy: dựng hai bản copy của `build/claude/plugins/backend` trong scratchpad, đổi tên plugin để không đụng bản đã cài: `s2with` (nguyên bản build, có khoá ở `backend-reviewer`) và `s2without` (bỏ đúng dòng đó, đối chứng). Từ thư mục worktree (có `CLAUDE.md` thật) chạy mỗi bản một lần:
+
+```
+claude -p '<giao agent s2with:backend-reviewer (hoặc s2without:...) trả dòng đầu của CLAUDE.md và AGENTS.md nạp sẵn, hoặc NONE>'
+  --plugin-dir <thư mục bản copy> --model sonnet --max-budget-usd 0.5 --permission-mode dontAsk --allowedTools Agent --output-format json
+```
+
+Cả hai lần subagent được tạo đúng loại (`subagent_stats.by_type`: `s2with:backend-reviewer` 1, `s2without:backend-reviewer` 1).
+
+Lời tự báo của model **không dùng được làm bằng chứng**: cả hai subagent đều trả `NONE`, kể cả bản đối chiếu có ngữ cảnh. Bằng chứng nằm ở transcript của hai subagent (script chỉ đếm và đo, không in nội dung):
+
+| Đại lượng | `s2with` (có khoá) | `s2without` (đối chứng) |
+|---|---|---|
+| Attachment `instructions` trong transcript subagent | không có | có, 3 file: `CLAUDE.md` (Project, 4.853 ký tự), `AGENTS.md` (Project, 11.345), `MEMORY.md` (AutoMem, 15.908) |
+| Khối `Contents of …CLAUDE.md` và `AI Engineering Baseline` trong request gửi lên | không | có |
+| Độ dài dòng JSON `api-request-blob` đầu (ký tự, đã escape) | 15.006 | 48.504 |
+| Các attachment khác (`environment`, `model`, `skill_listing`, `session_context`, `date`) | giống nhau | giống nhau |
+
+Rút ra: (1) khoá có hiệu lực với agent của plugin, không chỉ agent trong `.claude/agents/`; (2) khối `@AGENTS.md` nạp qua `CLAUDE.md` bị bỏ cùng; (3) bộ nhớ tự động (`MEMORY.md`) cũng bị bỏ, nên agent nào cần bộ nhớ thì không đặt khoá; (4) [Unverified] `.claude/rules/` và `CLAUDE.md` cấp user chưa kiểm vì worktree không có hai nguồn này trong attachment đối chứng; (5) phép thử "hỏi model trích dòng đầu" không đáng tin, kiểm lại bằng transcript.
+
+Giới hạn: mỗi bản chạy một lần, bằng chứng là cấu trúc ngữ cảnh (có hay không attachment), không phải hành vi ngẫu nhiên của model [Inference]; không đo chất lượng review. Chi phí thực 0,387 + 0,268 = 0,655 USD (`total_cost_usd`), dưới trần 0,5 USD mỗi lần nhưng trên mức 0,2–0,3 USD tôi ước; phần lớn là phiên chính nạp ngữ cảnh của worktree, không phải subagent.
+
+## Rút lui
+
+Xoá dòng `omitClaudeMd: true` khỏi từng file agent (hoặc đặt `omitClaudeMd: false`) rồi bump lại; cơ chế và contract giữ nguyên.
