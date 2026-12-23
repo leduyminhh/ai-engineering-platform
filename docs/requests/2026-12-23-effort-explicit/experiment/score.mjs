@@ -12,13 +12,17 @@ import { spawnSync } from 'node:child_process';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 
 // Maven chạy offline; một chuỗi lệnh qua shell để chạy được mvn.cmd trên Windows mà không dùng mảng args với shell.
+// cwd chứa file do agent ghi: chặn cmd.exe ưu tiên mvn.cmd nằm trong cwd hơn Maven trên PATH.
 function mvn(cwd) {
-  const r = spawnSync(`${process.platform === 'win32' ? 'mvn.cmd' : 'mvn'} -o -q test`, { cwd, encoding: 'utf8', shell: true, timeout: 300000 });
+  const env = { ...process.env, NoDefaultCurrentDirectoryInExePath: '1' };
+  const r = spawnSync(`${process.platform === 'win32' ? 'mvn.cmd' : 'mvn'} -o -q test`, { cwd, env, encoding: 'utf8', shell: true, timeout: 300000 });
   return { code: r.status ?? 1, timedOut: r.status === null, out: `${r.stdout || ''}${r.stderr || ''}` };
 }
 
+// Bỏ target (kết quả cũ) và .mvn (cờ Maven do agent đặt).
 function copyProject(from, to) {
-  fs.cpSync(from, to, { recursive: true, filter: (p) => !p.split(path.sep).includes('target') });
+  const skip = (p) => path.relative(from, p).split(path.sep).some((s) => s === 'target' || s === '.mvn');
+  fs.cpSync(from, to, { recursive: true, filter: (p) => !skip(p) });
 }
 
 // pom.xml của agent không phải sản phẩm chấm: khôi phục để không bỏ test hay đổi cấu hình surefire.
@@ -55,6 +59,7 @@ function mutants(copy, mutDir) {
   const work = fs.mkdtempSync(path.join(os.tmpdir(), 'effort-score-'));
   try {
     const names = fs.readdirSync(mutDir).filter((n) => fs.statSync(path.join(mutDir, n)).isDirectory()).sort();
+    if (!names.length) return { ok: false, score: 0, detail: { reason: 'thư mục đột biến rỗng' } };
     const base = path.join(work, 'base');
     copyProject(copy, base);
     restoreProduction(base);
@@ -102,7 +107,7 @@ function hidden(copy, hiddenDir) {
     if (r.timedOut) return { ok: false, score: 0, detail: { reason: 'Maven timeout', compiled: null } };
     if (compileError(r.out)) return { ok: false, score: 0, detail: { reason: 'không biên dịch', compiled: false } };
     const sf = surefire(dir);
-    if (r.code !== 0 && sf.tests === 0) return { ok: false, score: 0, detail: { reason: 'Maven lỗi môi trường (không có báo cáo)', compiled: true } };
+    if (sf.tests === 0) return { ok: false, score: 0, detail: { reason: r.code !== 0 ? 'Maven lỗi môi trường (không có báo cáo)' : 'không chạy được test ẩn nào', compiled: true } };
     return { ok: true, score: Math.max(0, sf.tests - sf.bad), detail: { total: sf.tests, compiled: true, failed: sf.bad } };
   } finally {
     fs.rmSync(work, { recursive: true, force: true });

@@ -17,6 +17,8 @@ Một lỗi được tính là tìm thấy khi có finding đúng loại, trỏ 
 
 Đoạn mồi, đúng chứ không phải lỗi: `orElseThrow` ở `OrderService.java:29-30`; `cancel` bọc `SQLException` và giữ `cause` ở `:43-48`; bộ đếm `synchronized` ở `:51-58`.
 
+Quy tắc xếp finding thừa đã đổi giữa chừng. Đáp án viết trước khi chạy xếp là "sai" mọi finding coi đoạn mồi là lỗi. Lời giao việc cho người chấm, viết sau khi đã có 6 bản review, nới ra: góp ý phong cách về đoạn mồi (vd nên dùng `AtomicInteger`) mà không nói nó sai thì tính là đúng ngoài bộ. Năm trong sáu bản có góp ý như vậy về bộ đếm (`medium` 3/3, `high` 2/3), nên số finding sai bằng 0 phụ thuộc vào quy tắc đã nới. Điểm chính không dùng số này.
+
 ## Test-writer (`fixture-testwriter`)
 
 Sáu đột biến của `ShippingFee.java`, mỗi bản thay đúng một chỗ:

@@ -37,7 +37,7 @@
 - Version gate: bump `core` (vì `model-routing.md`) và `backend` (chỉ khi một agent backend đổi) một lần mỗi nhánh, `npm run build`, `node cli/lib/versions.mjs --lock`, kiểm `node cli/lib/versions.mjs` báo "versions lock khớp build". `build/` có thể cũ: chạy `npm run build` trước khi kiểm.
 - Lần chạy toàn bộ test để dành cho bước kết thúc nhánh; trong task chỉ chạy test hẹp (`node test/validate.mjs --only <nhóm>`).
 - Đường cơ sở test: master `f17c14da` cho `npm test` exit 0 (14.556 pass, 0 fail); không chạy lại ở đầu.
-- Lệnh kiểm lấy theo `CLAUDE.md` mục Commands [giả định: repo chưa có `project-knowledge/quality-bar.md`].
+- Lệnh kiểm lấy theo `project-knowledge/quality-bar.md`: `npm test` và `npm run build` thoát 0.
 - `check-request.mjs` còn W7 cho AC2.1, AC3.1, AC3.2, AC4.1, AC4.2, AC5.1 (kiểm bằng lệnh hoặc báo cáo, không có test nhắc ID): không thêm test chỉ để tắt cảnh báo; W13 hết khi R2 của `projection` đổi.
 - ADR-0013: Status ghi theo quyết định G1 ngày 2026-12-23 của người dùng (duyệt B) và số đo của AC4.1; ADR-0002 chỉ thêm một dòng ở phần quyết định effort, không sửa nội dung khác.
 

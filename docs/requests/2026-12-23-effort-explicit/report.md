@@ -7,98 +7,86 @@
 
 ## Kết quả
 
-Validator không còn ép `effort: high` cho agent `sonnet`. Mỗi agent khai một mức hợp lệ, và mức đó chỉ hạ khi có số đo. Thí nghiệm 18 lượt trên ba agent backend cho thấy `medium` đạt ngưỡng ở cả ba. Ba agent đổi sang `medium`: `backend-reviewer`, `backend-test-writer`, `backend-implementer`. 13 agent sonnet còn lại giữ `high`.
+Validator không còn ép `effort: high` cho agent `sonnet`; agent phải khai một mức hợp lệ. Cả 16 agent `sonnet` vẫn giữ `high`.
 
-Điểm gần như luôn đạt tối đa, và cỡ mẫu chỉ ba lượt mỗi mức. Kết luận chỉ áp cho fixture này.
+Thí nghiệm 18 lượt cho ba agent backend đạt ngưỡng `medium`, nhưng người dùng chốt chưa hạ mức. Lý do: các lượt đo chạy trên Sonnet 5.5 trong khi `sonnet` nay là 5.6, và điểm chạm trần nên số đo không phân biệt được hai mức.
 
 ## Số đo 18 lượt
 
-Token là `subagent_tokens` của kết quả gọi agent, chép nguyên từ `results.json`. Thời gian là `durationMs`. Với reviewer, `extraCorrect` là finding đúng ngoài bộ gài, `wrong` là finding sai.
+Token là `subagent_tokens` của kết quả gọi agent. `extraCorrect` là finding đúng ngoài bộ gài, `wrong` là finding sai, "Số test" là số test agent tự viết theo báo cáo surefire.
 
 Điểm tối đa: reviewer 6, test-writer 6, implementer 8.
 
-| Agent | Mức | Lượt | Điểm | Token | Thời gian (ms) | extraCorrect | wrong |
-|---|---|---|---|---|---|---|---|
-| backend-reviewer | medium | 1 | 6 | 53398 | 57977 | 6 | 0 |
-| backend-reviewer | medium | 2 | 6 | 53757 | 58081 | 6 | 0 |
-| backend-reviewer | medium | 3 | 6 | 55214 | 47708 | 6 | 0 |
-| backend-reviewer | high | 1 | 6 | 55882 | 72283 | 4 | 0 |
-| backend-reviewer | high | 2 | 6 | 55800 | 71536 | 4 | 0 |
-| backend-reviewer | high | 3 | 6 | 55178 | 45170 | 3 | 0 |
-| backend-test-writer | medium | 1 | 6 | 50899 | 99651 | | |
-| backend-test-writer | medium | 2 | 6 | 50707 | 83945 | | |
-| backend-test-writer | medium | 3 | 6 | 50650 | 37797 | | |
-| backend-test-writer | high | 1 | 6 | 53426 | 107586 | | |
-| backend-test-writer | high | 2 | 6 | 54410 | 99101 | | |
-| backend-test-writer | high | 3 | 0 | 55427 | 58911 | | |
-| backend-implementer | medium | 1 | 8 | 53897 | 95543 | | |
-| backend-implementer | medium | 2 | 8 | 53930 | 80970 | | |
-| backend-implementer | medium | 3 | 8 | 53992 | 41851 | | |
-| backend-implementer | high | 1 | 8 | 53429 | 90166 | | |
-| backend-implementer | high | 2 | 8 | 57159 | 114829 | | |
-| backend-implementer | high | 3 | 8 | 56029 | 65484 | | |
-
-Lượt test-writer high thứ ba (điểm 0): agent viết thêm một test đòi từ chối cân nặng `NaN`. Mã gốc không chặn `NaN` nên test đó đỏ, và agent báo rõ là đỏ. Quy tắc đặt trước chấm lượt có test đỏ trên mã gốc là 0. Bỏ riêng ca này thì lượt đạt 6/6.
-
-Đây không phải bằng chứng rằng `high` viết test kém hơn. Kết luận không đổi ở cả hai cách tính.
+| Agent | Mức | Lượt | Điểm | Token | Thời gian (ms) | extraCorrect | wrong | Số test |
+|---|---|---|---|---|---|---|---|---|
+| backend-reviewer | medium | 1 | 6 | 53398 | 57977 | 6 | 0 | |
+| backend-reviewer | medium | 2 | 6 | 53757 | 58081 | 6 | 0 | |
+| backend-reviewer | medium | 3 | 6 | 55214 | 47708 | 6 | 0 | |
+| backend-reviewer | high | 1 | 6 | 55882 | 72283 | 4 | 0 | |
+| backend-reviewer | high | 2 | 6 | 55800 | 71536 | 4 | 0 | |
+| backend-reviewer | high | 3 | 6 | 55178 | 45170 | 3 | 0 | |
+| backend-test-writer | medium | 1 | 6 | 50899 | 99651 | | | 26 |
+| backend-test-writer | medium | 2 | 6 | 50707 | 83945 | | | 24 |
+| backend-test-writer | medium | 3 | 6 | 50650 | 37797 | | | 24 |
+| backend-test-writer | high | 1 | 6 | 53426 | 107586 | | | 27 |
+| backend-test-writer | high | 2 | 6 | 54410 | 99101 | | | 38 |
+| backend-test-writer | high | 3 | 0 | 55427 | 58911 | | | 38 |
+| backend-implementer | medium | 1 | 8 | 53897 | 95543 | | | |
+| backend-implementer | medium | 2 | 8 | 53930 | 80970 | | | |
+| backend-implementer | medium | 3 | 8 | 53992 | 41851 | | | |
+| backend-implementer | high | 1 | 8 | 53429 | 90166 | | | |
+| backend-implementer | high | 2 | 8 | 57159 | 114829 | | | |
+| backend-implementer | high | 3 | 8 | 56029 | 65484 | | | |
 
 ## Ngưỡng từng agent
 
 Ngưỡng: trung bình điểm và điểm thấp nhất của `medium` không thấp hơn `high`, và trung bình token của `medium` thấp hơn.
 
-| Agent | TB điểm (medium / high) | Điểm thấp nhất (medium / high) | TB token (medium / high) | Chênh token | Kết luận |
-|---|---|---|---|---|---|
-| backend-reviewer | 6 / 6 | 6 / 6 | 54123 / 55620 | -2,69% | Đạt, đổi sang `medium` |
-| backend-test-writer | 6 / 4 | 6 / 0 | 50752 / 54421 | -6,74% | Đạt, đổi sang `medium` |
-| backend-implementer | 8 / 8 | 8 / 8 | 53940 / 55539 | -2,88% | Đạt, đổi sang `medium` |
+| Agent | TB điểm (medium / high) | Điểm thấp nhất (medium / high) | TB token (medium / high) | Chênh token | Ngưỡng | Áp dụng |
+|---|---|---|---|---|---|---|
+| backend-reviewer | 6 / 6 | 6 / 6 | 54123 / 55620 | -2,69% | Đạt | giữ `high` |
+| backend-test-writer | 6 / 4 | 6 / 0 | 50752 / 54421 | -6,74% | Đạt | giữ `high` |
+| backend-implementer | 8 / 8 | 8 / 8 | 53940 / 55539 | -2,88% | Đạt | giữ `high` |
 
-Ở test-writer, TB điểm `high` là 4 và điểm thấp nhất là 0 vì lượt đỏ nói trên. Bỏ ca đó, `high` là 6 và thấp nhất 6, và `medium` vẫn đạt ngưỡng.
+## Tín hiệu ngoài điểm chính
+
+- **Lượt test-writer `high` thứ ba (điểm 0).** Agent viết thêm một test đòi từ chối cân nặng `NaN`. Javadoc ghi `weightKg` phải lớn hơn 0, mã gốc lại để `NaN` lọt qua, nên test đỏ vì bắt đúng một lỗi có thật của fixture. Quy tắc đặt trước vẫn chấm 0. Bỏ riêng ca này thì lượt đạt 6/6.
+- **Số test.** `high` viết nhiều test hơn: 27, 38, 38 so với 26, 24, 24.
+- **Lỗi thật ngoài bộ gài của reviewer.** `high` có 2/3 lượt nêu việc `placeOrder` không lưu dòng đơn hàng, `medium` không lượt nào. Chiều ngược lại, chỉ một lượt `medium` nêu việc tổng tiền tính cả đơn đã huỷ. `medium` nêu nhiều finding ngoài bộ hơn (6, 6, 6 so với 4, 4, 3).
+- **Finding sai bằng 0** phụ thuộc vào quy tắc chấm đã nới sau khi có đủ 6 bản review; chi tiết ở [experiment/answer-key.md](experiment/answer-key.md).
 
 ## Cách đo
 
-- `effort` đặt bằng tham số lúc gọi Agent ở cả hai nhánh, để hai nhánh đi cùng một đường. Frontmatter không dùng trong thí nghiệm.
-- Cùng prompt, cùng fixture. Hai lượt của một cặp chạy song song. Ba agent của cùng một cặp cũng chạy song song.
-- Token lấy từ `subagent_tokens` của kết quả gọi.
-- Reviewer chấm mù bằng một subagent `sonnet` riêng. Người chấm nhận đáp án và các file đã bỏ nhãn nhánh. Mười hai lượt test-writer và implementer chấm bằng `score.mjs`.
+- `effort` đặt bằng tham số lúc gọi Agent ở cả hai nhánh. Cùng prompt, cùng fixture.
+- Hai lượt của một cặp chạy song song; ba agent của cùng cặp cũng chạy song song.
+- Reviewer chấm mù bằng một subagent `sonnet` riêng, chỉ nhận đáp án và file đã bỏ nhãn. Review cuối chấm lại cả 6 bản và ra cùng điểm. 12 lượt còn lại chấm bằng `score.mjs`.
+- Model: review cuối đọc transcript và thấy cả 18 lượt chạy `claude-sonnet-5-5`, người chấm mù chạy `claude-sonnet-5-6`. [Unverified] Phiên chính không tự đối chiếu được vì log các lượt ở phía nó rỗng.
 
-## Thay đổi frontmatter và bump
+## Giới hạn
 
-- `backend-reviewer`, `backend-test-writer`, `backend-implementer`: `effort: high` đổi thành `effort: medium`.
-- Kiểm lại bằng grep: ba agent trên là `medium`. 13 agent `sonnet` còn lại là `high`, tổng 16 agent `sonnet`. Agent `haiku` không đổi.
-- Bump: `core` 1.61.0 lên 1.61.1 (vì `model-routing.md`); `backend` 1.22.5 lên 1.23.0.
-- Pin `test/content/31-workflow-self-sufficient.pin.mjs` đổi theo `backend-reviewer` (theo design).
+- Điểm chạm trần ở 17 trên 18 lượt. Khi đó hai điều kiện về điểm gần như tự đạt, ngưỡng chỉ còn dựa vào chiều chênh token. Hiệu ứng trần của fixture test-writer đã được ghi trong ledger từ trước khi chạy.
+- [Inference] Nếu hai mức thật ra không khác nhau, mỗi agent vẫn có khoảng một nửa khả năng đạt ngưỡng này.
+- Khoảng token của hai mức chồng nhau ở reviewer và implementer.
+- `subagent_tokens` không phải tổng token. Theo review cuối, nó bằng context cộng output của lượt gọi model cuối. Cũng theo review cuối, cộng mọi lượt gọi thì `medium` so với `high` là -1,1% (reviewer), -15,8% (test-writer) và -33,6% (implementer). [Unverified] Phiên chính chưa tính lại các số này.
+- [Unverified] Tham số `effort` lúc gọi có đổi mức suy nghĩ hay không: không quan sát trực tiếp được.
+- [Unverified] Phiên bản plugin backend mà các lượt đo dùng là bản đã cài trên máy, không phải mã của nhánh; hook chặn đọc nên chưa đối chiếu.
+- Fixture nhỏ, chỉ Java, không đại diện cho dự án thật.
 
 ## AC và bằng chứng
 
 | AC | Bằng chứng | Trạng thái |
 |---|---|---|
-| AC1.1 | `cli/lib/conventions.mjs` (`checkAgentModel`); ca tham số hoá trong `test/contract/40-conventions.contract.mjs` | Đạt theo `--only conventions` (bên dưới) |
-| AC1.2 | `node test/validate.mjs --only conventions` 553 pass, 0 fail; `--only model-session-routing` 7 pass | Đạt theo lệnh |
-| AC2.1 | [ADR-0013](../../decisions/0013-explicit-agent-effort.md) có Trạng thái, Bối cảnh, Phương án, Quyết định, Hệ quả và dẫn `results.json`. [ADR-0002](../../decisions/0002-model-and-session-routing.md) dòng 41 có một dòng cập nhật trỏ sang ADR-0013 | Đạt; task review xác nhận diff ADR-0002 chỉ thêm một dòng |
-| AC3.1 | `core/skills/plan-execution/references/model-routing.md` dòng 30–33: khai `effort` tường minh, `high` cho agent chưa đo, dẫn ADR-0013; `node test/validate.mjs --only model-facts` 15 pass | Đạt theo lệnh |
-| AC3.2 | `docs/specs/projection/spec.md`: R2 ghi agent `sonnet` phải khai `effort` hợp lệ, Nguồn và Lịch sử có request này | Đạt; task review đối chiếu R2 với `checkAgentModel` |
-| AC4.1 | Hai mục "Số đo 18 lượt" và "Ngưỡng" của file này, khớp `results.json` | Đạt; đã đối chiếu từng số |
-| AC4.2 | Grep frontmatter `plugins/*/agents/*.md`: ba agent `medium`, còn lại `high` | Đạt |
-| AC5.1 | `node cli/lib/versions.mjs` báo "versions lock khớp build" (ghi nhận từ lượt chạy trước); `node scripts/floor-score.mjs --json` total 45547, sáu thành phần khớp `test/floor/floor.lock.json` của `f17c14da` (kiểm lại lượt này) | Chưa đủ: `npm test` chưa chạy, để dành cho bước kết thúc nhánh |
-
-Lệnh đã chạy, ghi nhận từ lượt chạy trước (không chạy lại khi viết report): `node test/validate.mjs --only conventions` (553 pass, 0 fail), `--only model-session-routing` (7 pass), `--only model-facts` (15 pass), `--only workflow-self-sufficient` (339 pass), `node cli/lib/versions.mjs` (khớp build).
-
-## Giới hạn
-
-- Điểm gần như luôn đạt tối đa: 17 trên 18 lượt đạt điểm tối đa, một lượt bị chấm 0. Thí nghiệm này không cho biết hai mức khác nhau ra sao ở việc khó hơn. Cần fixture khó hơn để điểm không chạm trần.
-- [Inference] Ba lượt mỗi mức là cỡ mẫu nhỏ. Chênh token từ -2,69% đến -6,74% có thể chỉ là nhiễu.
-- [Unverified] Tham số `effort` lúc gọi có đổi mức suy nghĩ thật hay không: không quan sát trực tiếp được.
-- [Unverified] `subagent_tokens` có phải tổng token tính phí hay không: chưa kiểm.
-- [Unverified] Phiên bản plugin backend mà agent thí nghiệm chạy là bản đã cài trên máy, không phải mã của nhánh. Hook chặn đọc nên chưa đối chiếu được.
-- Fixture nhỏ, chỉ Java, không đại diện cho dự án thật.
+| AC1.1 | Ca tham số hoá trong `test/contract/40-conventions.contract.mjs`; review cuối thử thêm 32 đầu vào biên | Đạt |
+| AC1.2 | `node test/validate.mjs --only conventions` và `--only model-session-routing` | Đạt |
+| AC2.1 | [ADR-0013](../../decisions/0013-explicit-agent-effort.md); [ADR-0002](../../decisions/0002-model-and-session-routing.md) thêm đúng một dòng | Đạt |
+| AC3.1 | `core/skills/plan-execution/references/model-routing.md`, mục "Choosing a model", bước 2; `--only model-facts` | Đạt |
+| AC3.2 | `docs/specs/projection/spec.md`, R2 cùng Nguồn và Lịch sử | Đạt |
+| AC4.1 | Báo cáo này và `results.json` | Đạt |
+| AC4.2 | Diff nhánh không đổi file nào trong `plugins/*/agents/`; `backend` giữ 1.22.5 (AC do người dùng đổi 2026-12-23) | Đạt |
+| AC5.1 | `core` 1.61.1, versions lock khớp build, floor 45547 bằng master `f17c14da` | Chờ `npm test` ở bước kết thúc nhánh |
 
 ## Merge và rút lui
 
-Nhánh P8 (`feature/refusal-notes`) đụng `plugins/_versions.lock.json`. Nhánh nào merge sau thì bump lại từ số của master, rồi chạy:
-
-```bash
-npm run build
-node cli/lib/versions.mjs --lock
-```
-
-Rút lui: đổi dòng `effort` của ba agent về `high`, sửa pin 31 về `^effort: high$` cho `backend-reviewer`, và bump `backend`.
+- `master` đã lên `dac1cdb4` với `core` 1.62.0, cao hơn 1.61.1 của nhánh này. Merge sẽ xung đột ở `core/.manifest.json` và `plugins/_versions.lock.json`: lấy số của master, bump `core` tiếp từ 1.62.0, rồi chạy `npm run build` và `node cli/lib/versions.mjs --lock`.
+- Ba nhánh chưa merge khác của loạt này (P8 `feature/refusal-notes`, P9 `feature/template-code-map`, P10 `feature/html-maintainer-notes`) cũng có thể xung đột ở file lock hoặc `assessment.md`. Nhánh nào merge sau thì bump lại từ số của master.
+- Rút lui: `git revert` các commit của nhánh. Không có dữ liệu hay cấu hình nào phải khôi phục.

@@ -10,7 +10,9 @@
     "backend-test-writer": "score.mjs mutants",
     "backend-implementer": "score.mjs hidden"
   },
-  "tokenSource": "subagent_tokens trong kết quả gọi Agent",
+  "measuredModel": "claude-sonnet-5-5 (review cuối đọc từ transcript; phiên chính không tự kiểm được)",
+  "decision": "Ba agent đạt ngưỡng nhưng giữ high: người dùng chốt 2026-12-23 vì số đo là của Sonnet 5.5 và điểm chạm trần",
+  "tokenSource": "subagent_tokens trong kết quả gọi Agent; theo review cuối là cỡ context cộng output của lượt gọi model cuối, không phải tổng token",
   "effortSource": "tham số effort lúc gọi, cả hai nhánh",
   "runs": [
     {
@@ -202,7 +204,8 @@
         "minScoreNotLower": true,
         "meanTokensLower": true
       },
-      "effort": "medium"
+      "meetsThreshold": true,
+      "appliedEffort": "high"
     },
     "backend-test-writer": {
       "medium": {
@@ -227,7 +230,8 @@
         "minScoreNotLower": true,
         "meanTokensLower": true
       },
-      "effort": "medium"
+      "meetsThreshold": true,
+      "appliedEffort": "high"
     },
     "backend-implementer": {
       "medium": {
@@ -252,7 +256,8 @@
         "minScoreNotLower": true,
         "meanTokensLower": true
       },
-      "effort": "medium"
+      "meetsThreshold": true,
+      "appliedEffort": "high"
     }
   }
 }
