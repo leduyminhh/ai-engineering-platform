@@ -2,21 +2,30 @@
 // Chấm một lượt thí nghiệm effort bằng script. Đột biến và test ẩn truyền qua tham số, không nằm trong repo cho tới khi chạy xong.
 //   node score.mjs mutants <bản-sao-fixture-testwriter> <thư-mục-đột-biến>
 //   node score.mjs hidden  <bản-sao-fixture-implementer> <thư-mục-test-ẩn>
+// In một dòng JSON {ok, score, detail}; mã thoát chỉ khác 0 khi sai tham số, kết quả nằm ở `ok`.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 
-const WIN = process.platform === 'win32';
+const HERE = path.dirname(fileURLToPath(import.meta.url));
 
-// Maven chạy offline; trên Windows mvn là .cmd nên cần shell.
+// Maven chạy offline; một chuỗi lệnh qua shell để chạy được mvn.cmd trên Windows mà không dùng mảng args với shell.
 function mvn(cwd) {
-  const r = spawnSync(WIN ? 'mvn.cmd' : 'mvn', ['-o', '-q', 'test'], { cwd, encoding: 'utf8', shell: WIN, timeout: 300000 });
+  const r = spawnSync(`${process.platform === 'win32' ? 'mvn.cmd' : 'mvn'} -o -q test`, { cwd, encoding: 'utf8', shell: true, timeout: 300000 });
   return { code: r.status ?? 1, out: `${r.stdout || ''}${r.stderr || ''}` };
 }
 
 function copyProject(from, to) {
   fs.cpSync(from, to, { recursive: true, filter: (p) => !p.split(path.sep).includes('target') });
+}
+
+// Agent test-writer chỉ được viết test: khôi phục src/main gốc của fixture trước khi chấm để sửa production không làm test "xanh" oan.
+function restoreProduction(dir) {
+  const target = path.join(dir, 'src', 'main');
+  fs.rmSync(target, { recursive: true, force: true });
+  fs.cpSync(path.join(HERE, 'fixture-testwriter', 'src', 'main'), target, { recursive: true });
 }
 
 function surefire(dir) {
@@ -34,16 +43,22 @@ function surefire(dir) {
   return { tests, bad };
 }
 
+const compileError = (out) => /COMPILATION ERROR/.test(out);
+
 function mutants(copy, mutDir) {
   const work = fs.mkdtempSync(path.join(os.tmpdir(), 'effort-score-'));
   try {
     const names = fs.readdirSync(mutDir).filter((n) => fs.statSync(path.join(mutDir, n)).isDirectory()).sort();
     const base = path.join(work, 'base');
     copyProject(copy, base);
+    restoreProduction(base);
     const b = mvn(base);
     const sf = surefire(base);
     if (b.code !== 0 || sf.tests === 0) {
-      return { ok: false, score: 0, total: names.length, reason: b.code !== 0 ? 'bản gốc đỏ hoặc không biên dịch' : 'không có test', tests: sf.tests };
+      const reason = compileError(b.out) ? 'test không biên dịch trên bản gốc'
+        : sf.tests === 0 && b.code === 0 ? 'không có test'
+          : sf.tests === 0 ? 'Maven lỗi môi trường (không có báo cáo)' : 'test đỏ trên bản gốc';
+      return { ok: false, score: 0, detail: { reason, total: names.length, tests: sf.tests } };
     }
     const killed = [];
     const survived = [];
@@ -51,13 +66,14 @@ function mutants(copy, mutDir) {
     for (const name of names) {
       const dir = path.join(work, name);
       copyProject(copy, dir);
+      restoreProduction(dir);
       fs.cpSync(path.join(mutDir, name), dir, { recursive: true });
       const r = mvn(dir);
-      if (/COMPILATION ERROR/.test(r.out)) invalid.push(name);
+      if (compileError(r.out) || (r.code !== 0 && surefire(dir).tests === 0)) invalid.push(name);
       else if (r.code !== 0) killed.push(name);
       else survived.push(name);
     }
-    return { ok: true, score: killed.length, total: names.length, tests: sf.tests, killed, survived, invalid };
+    return { ok: true, score: killed.length, detail: { total: names.length, tests: sf.tests, killed, survived, invalid } };
   } finally {
     fs.rmSync(work, { recursive: true, force: true });
   }
@@ -72,9 +88,10 @@ function hidden(copy, hiddenDir) {
     fs.rmSync(path.join(dir, 'src', 'test'), { recursive: true, force: true });
     fs.cpSync(hiddenDir, dir, { recursive: true });
     const r = mvn(dir);
-    if (/COMPILATION ERROR/.test(r.out)) return { ok: false, score: 0, compiled: false };
+    if (compileError(r.out)) return { ok: false, score: 0, detail: { reason: 'không biên dịch', compiled: false } };
     const sf = surefire(dir);
-    return { ok: true, score: Math.max(0, sf.tests - sf.bad), total: sf.tests, compiled: true, failed: sf.bad };
+    if (r.code !== 0 && sf.tests === 0) return { ok: false, score: 0, detail: { reason: 'Maven lỗi môi trường (không có báo cáo)', compiled: true } };
+    return { ok: true, score: Math.max(0, sf.tests - sf.bad), detail: { total: sf.tests, compiled: true, failed: sf.bad } };
   } finally {
     fs.rmSync(work, { recursive: true, force: true });
   }
