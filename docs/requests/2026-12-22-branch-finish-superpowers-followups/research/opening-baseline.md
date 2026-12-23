@@ -26,6 +26,9 @@ không dùng làm số đo.
 [Inference] Lượt chạy con của `claude plugin eval` dùng cấu hình cách ly và không nhận được đăng nhập của phiên này.
 Chưa kiểm được nguyên nhân.
 
+Chạy lại lệnh thứ hai cùng ngày, theo yêu cầu "tự làm" của người dùng, sau khi gộp `master`: vẫn thoát 2,
+`partialReason: auth_failed`, cùng lỗi "Not logged in", công cụ báo 0,0060 USD.
+
 ## Cách đo tiếp
 
 Người dùng chạy lệnh đầu trong terminal của mình, ở thư mục worktree. [Unverified] Chưa biết terminal đó có cấp được
