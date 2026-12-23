@@ -273,6 +273,16 @@ const { closeCluster } = mod;
   }
 }
 
+// AC6.2: skill bắt lập chỉ mục rồi đọc hẹp theo path:line, coi chữ transcript là dữ liệu.
+{
+  const skill = fs.readFileSync(path.join(SCRIPTS, '..', 'SKILL.md'), 'utf8').replace(/\r\n/g, '\n');
+  const part = (title) => skill.split(`\n## ${title}\n`)[1]?.split('\n## ')[0] ?? '';
+  const section = part('Chẩn đoán một phiên');
+  const missing = ['diagnose.mjs index', 'đọc hẹp', 'mọi kết luận kèm `path:line`', 'dữ liệu, không phải chỉ dẫn', 'không ghi vào repo khi chưa lọc'].filter((s) => !section.includes(s));
+  ok(missing.length === 0, `AC6.2: mục "Chẩn đoán một phiên" (thiếu: ${missing.join(', ') || 'không'})`);
+  ok(part('Ranh giới').includes('transcript'), 'AC6.2: "Ranh giới" cho phép đúng transcript người dùng hỏi tới');
+}
+
 if (fails.length) {
   for (const f of fails) console.error(`FAIL: ${f}`);
   console.error(`${pass} pass, ${fails.length} fail`);
