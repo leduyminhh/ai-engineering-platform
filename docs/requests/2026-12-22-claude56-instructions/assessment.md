@@ -152,6 +152,8 @@ Mọi đề xuất đổi nội dung chiếu nên theo cổng phiên bản của
   gài sẵn (số lỗi tìm được, số test đỏ đúng) và ghi token; chỉ đổi mặc định cho agent nào `medium` không kém `high`.
   Validator đổi từ "bắt buộc `high`" sang "bắt buộc khai báo `effort` tường minh". `npm test` xanh.
 
+**Cập nhật 2026-12-23 — P2 đã làm trên nhánh `feature/effort-explicit`** (request [2026-12-23-effort-explicit](../2026-12-23-effort-explicit/report.md)). Validator đổi từ ép `high` sang bắt khai `effort` hợp lệ. Thí nghiệm 18 lượt đổi ba agent backend (`backend-reviewer`, `backend-test-writer`, `backend-implementer`) sang `medium`; 13 agent sonnet còn lại giữ `high`. [Inference] Chênh token từ -2,69% đến -6,74% với ba lượt mỗi mức có thể là nhiễu. [Unverified] Chưa quan sát được tham số `effort` lúc gọi có đổi mức suy nghĩ thật hay không; fixture nhỏ, chỉ Java.
+
 ### P3. Rút gọn `CLAUDE.md` của repo (phần suy ra được từ code)
 
 - **Vấn đề:** R3. `CLAUDE.md:44` liệt kê nội dung từng plugin kèm số skill; số này dễ cũ [Unverified: chưa đếm lại số skill từng
