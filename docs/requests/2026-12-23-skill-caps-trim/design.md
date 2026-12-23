@@ -17,7 +17,7 @@ nên lợi ích là [Inference] và nhỏ; rủi ro là một luật bị yếu 
 | "KHÔNG" in hoa trong sáu file | 109 (`calc: 28 + 20 + 17 + 16 + 15 + 13 = 109`) | script đếm trong scratchpad, chỉ đọc |
 | Phần nằm ở mục "Ranh giới an toàn" của sáu file | 1 + 6 + 8 + 4 + 3 + 3 = 25 (`vault-consul` 1, `api-contract` 6, `data-olap-implement` 8, `backend-refactor` 4, `frontend-code-review` 3, `backend-code-review` 3) | cùng script |
 | Floor tĩnh | 45.461 ký tự | `node scripts/floor-score.mjs --json` |
-| Phiên bản | `backend` 1.22.2, `data` 1.9.1, `frontend` 1.19.8 | `.manifest.json` |
+| Phiên bản khi cắt nhánh | `backend` 1.22.2, `data` 1.9.1, `frontend` 1.19.8; sau khi master nhận P6 (merge `481d7ce9`) là 1.22.3, 1.9.2, 1.19.9 | `.manifest.json` |
 
 ## Quyết định đã chốt
 
@@ -83,7 +83,7 @@ Mọi khác biệt còn lại phải biến mất sau chuẩn hoá hoa thường
 
 ### Bump
 
-Một lần cho cả nhánh: `backend` 1.22.2 → 1.22.3, `data` 1.9.1 → 1.9.2, `frontend` 1.19.8 → 1.19.9 (patch: không thêm năng lực). Rồi `npm run build`, `node cli/lib/versions.mjs --lock`. Nhánh P6 (`feature/readonly-omit-claude-md`) cũng bump đúng ba plugin này lên cùng số; hai nhánh cắt song song từ master nên merge sau sẽ xung đột ở `.manifest.json` và `_versions.lock.json`: người merge sau bump thêm một patch rồi `--lock` lại.
+Một lần cho cả nhánh: `backend` 1.22.3 → 1.22.4, `data` 1.9.2 → 1.9.3, `frontend` 1.19.9 → 1.19.10 (patch: không thêm năng lực). Rồi `npm run build`, `node cli/lib/versions.mjs --lock`. Nhánh P6 cũng bump đúng ba plugin này; P6 đã merge vào master giữa chừng nên nhánh này merge master vào trước (commit `chore(merge)`) rồi mới bump, tránh xung đột `.manifest.json` và `_versions.lock.json`.
 
 ### Pin và test
 

@@ -30,7 +30,7 @@
 - Không đổi `AGENTS.md`, `CLAUDE.md`, `core/`, test, adapter. Không chạy `node scripts/floor-score.mjs --lock`.
 - Bump `.manifest.json` đúng một lần, ở Task 3.
 - `build/` là nguồn plugin đang cài thì `build.mjs` chặn; nếu bị chặn dùng `AIP_ALLOW_INSTALLED_BUILD=1` (ghi vào ledger).
-- Đường cơ sở test: master `e2029d55` cho `npm test` exit 0, 14.340 pass, 0 fail (đo ở request P6 cùng base, 2026-12-23); không chạy lại ở đầu.
+- Đường cơ sở test: master sau khi nhận P6 (`747624b0`) cho `npm test` exit 0, 14.364 pass, 0 fail (đo ở request P6 trước khi merge, cùng nội dung code; chưa chạy lại trên master mới); không chạy lại ở đầu.
 - Lệnh kiểm lấy theo `CLAUDE.md` mục Commands [giả định: repo chưa có `project-knowledge/quality-bar.md`].
 - `check-request.mjs` còn W7 cho AC1.1, AC1.2, AC2.1, AC3.1, AC3.2, AC4.1: các AC này kiểm bằng lệnh, không có test đáng viết; không thêm test chỉ để tắt cảnh báo.
 
@@ -94,10 +94,10 @@
 - Consumes: sáu file đã sửa của Task 1 và 2
 - Produces: không có
 
-- [ ] **Step 1:** Bump patch `version`: `backend` 1.22.2 → 1.22.3, `data` 1.9.1 → 1.9.2, `frontend` 1.19.8 → 1.19.9; `npm run build`; `node cli/lib/versions.mjs --lock`; kết quả mong đợi: `node cli/lib/versions.mjs` báo "versions lock khớp build".
-- [ ] **Step 2:** Chạy `node scripts/floor-score.mjs --json` (không `--lock`) và `node scripts/skill-size.mjs`; kết quả mong đợi: tổng floor 45.461 như trước, skill-size exit 0. Chạy `npm test`; kết quả mong đợi: exit 0, không ca đỏ (cơ sở 14.340 pass, 0 fail).
+- [ ] **Step 1:** Bump patch `version`: `backend` 1.22.3 → 1.22.4, `data` 1.9.2 → 1.9.3, `frontend` 1.19.9 → 1.19.10 (master đã nhận P6 và nhánh này đã merge master vào); `npm run build`; `node cli/lib/versions.mjs --lock`; kết quả mong đợi: `node cli/lib/versions.mjs` báo "versions lock khớp build".
+- [ ] **Step 2:** Chạy `node scripts/floor-score.mjs --json` (không `--lock`) và `node scripts/skill-size.mjs`; kết quả mong đợi: tổng floor 45.461 như trước, skill-size exit 0. Chạy `npm test`; kết quả mong đợi: exit 0, không ca đỏ (cơ sở 14.364 pass, 0 fail).
 - [ ] **Step 3:** Chạy lại script đối chiếu cho cả sáu file và đếm cuối; ghi đầu ra vào báo cáo (AC1.1, AC1.2, AC2.1).
 - [ ] **Step 4:** Tìm eval an toàn của ba plugin (`evals/backend`, `evals/data`, `evals/frontend`) có chạy được không bằng lệnh đọc (`ls`, đọc README của eval); không chạy eval gọi model nếu cần đăng nhập. Ghi vào báo cáo: "chưa đo hành vi model" nếu không chạy được (AC4.1).
-- [ ] **Step 5:** Viết `report.md` (tiếng Việt có dấu): bảng AC → bằng chứng; đầu ra script; bảng "Luật thuộc ba nhóm bị hạ" (nhắc lại cho G3); điều chưa đo (hành vi model trên 5.6, chữ thường có làm model coi nhẹ luật không), ghi `[Inference]` hay `[Unverified]` đúng chỗ; ghi chú xung đột version với nhánh P6 (cùng bump ba plugin).
+- [ ] **Step 5:** Viết `report.md` (tiếng Việt có dấu): bảng AC → bằng chứng; đầu ra script; bảng "Luật thuộc ba nhóm bị hạ" (nhắc lại cho G3); điều chưa đo (hành vi model trên 5.6, chữ thường có làm model coi nhẹ luật không), ghi `[Inference]` hay `[Unverified]` đúng chỗ; ghi chú rằng P6 merge vào master giữa chừng nên nhánh đã merge master trước khi bump.
 - [ ] **Step 6:** Thêm vào mục P7 của `assessment.md` một ghi chú ngắn: kết quả, và rằng "phần lớn nằm ở Ranh giới an toàn" không đúng cho `vault-consul` (1 trên 28); không sửa phần khác.
 - [ ] **Step 7:** Commit qua `core:git-workflow`, header `chore(skills): bump plugin versions for KHÔNG caps trim; docs: report for skill-caps-trim`.
