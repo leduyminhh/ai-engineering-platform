@@ -38,6 +38,10 @@ worktree", "dọn nhánh và phiên"), khi phiên gốc vừa merge một part, 
    `baseHolder` là `null` thì chạy ở checkout chính; git từ chối thì giữ nhánh và báo.
 9. **Báo** đã gỡ và xoá gì, giữ lại gì kèm lý do. `git worktree prune` chỉ chạy sau khi thư mục đã không còn.
 
+Request nhiều repo ([finish.md](finish.md), "Nhiều repo") thì quét, chép, gỡ, xoá theo từng repo: lệnh quét ở bước 1 và 6
+thêm `--repo <repo>`, đích chép ở bước 3 là `.aip/runs/` ở gốc của repo đó, bước 7 chạy
+`git -C <repo> worktree remove <đường dẫn worktree>`. Câu hỏi ở bước 4 vẫn là một câu gộp mọi repo.
+
 Sau merge local, chỉ dọn khi merge đã xanh; suite đỏ thì không dọn.
 
 ## Đóng phiên con

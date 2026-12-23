@@ -37,6 +37,7 @@ lần sửa + một lần re-review có phạm vi.
   sửa, session chính phán và ghi `Ruling:`; không được âm thầm bỏ finding.
 - **Vòng 3**: gọi agent mới (cùng loại agent domain, hoặc `*-fixer` vì khoá theo danh sách file) với `model: opus`, đưa
   brief + báo cáo trước + finding còn mở.
+- **Task `TOOLING`**: session chính tự sửa ở mọi vòng, thay cho `SendMessage` và agent mới ở hai gạch trên; re-review vẫn do reviewer `general-purpose` làm.
 - **Re-review**: `FIX_BASE` = `git rev-parse HEAD` trước khi sửa; gom `node <thư mục skill plan-execution>/scripts/review-package.mjs <FIX_BASE> <head> --plan <plan.md>`
   và gọi reviewer bằng `prompts/re-review.md`. Re-review chỉ xét diff của vòng sửa, trả `ADDRESSED` hoặc `NOT ADDRESSED` cho từng
   finding cộng breakage mới trong diff đó. Quan sát ngoài diff ghi vào ledger, không kéo dài vòng. Re-review luôn do agent

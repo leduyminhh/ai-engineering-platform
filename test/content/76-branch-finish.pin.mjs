@@ -37,7 +37,8 @@ export default async function run({ ok, ctx }) {
     const finish = read('core/skills/branch-finish/references/finish.md');
     ok(!/git worktree remove|git branch -d\b/.test(worktree) && worktree.includes('branch-finish'), 'AC1.2: git-worktree chỉ gọi branch-finish, không chép lệnh dọn');
     ok(/`cleanup: true`[^\n]*không hỏi/.test(clean) && /đúng một câu/.test(clean) && /Không merge/.test(clean), 'AC1.5: cleanup.md nêu khoá cleanup, đúng một câu gộp, không merge khi gọi trực tiếp');
-    ok(/phiên này hoặc phiên gốc (đã )?mở/.test(clean) && /idle/.test(clean) && /nhánh đã merge/.test(clean) && /không xoá phiên/i.test(clean), 'AC1.6: chỉ archive phiên mình hoặc phiên gốc mở, idle, nhánh đã merge; không xoá phiên');
+    ok(/phiên này hoặc phiên gốc (đã )?mở/.test(clean) && /idle/.test(clean) && /nhánh đã merge/.test(clean) && /không xoá phiên/i.test(clean) && /thì giữ, kể cả phiên hiện tại đứng trong\s+worktree đó/.test(clean),
+      'AC1.6: chỉ archive phiên mình hoặc phiên gốc mở, idle, nhánh đã merge; không xoá phiên; giữ worktree phiên hiện tại đang đứng');
     const [copy, archive, rescan, remove] = ['cpSync', '**Archive phiên', '**Quét lại', 'git worktree remove .claude/worktrees/'].map((s) => clean.indexOf(s));
     ok(copy >= 0 && archive > copy && rescan > archive && remove > rescan, 'AC1.6: chép .aip/runs → archive → quét lại → git worktree remove');
     ok(finish.includes('(cleanup.md)') && !/^## (Xoá và huỷ|Dọn theo khoá|Đóng phiên con)$/m.test(finish), 'AC1.5: finish.md trỏ cleanup.md và không còn ba mục dọn');

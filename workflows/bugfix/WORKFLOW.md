@@ -22,7 +22,7 @@ invoke: per-request
 
 ## Điều kiện tiên quyết
 
-- Skill/agent đã cài: các agent trong `agents` của frontmatter, skill `core/git-workflow`.
+- Đã cài: agent ở `agents`, skill `core/git-workflow`, `core/branch-finish`.
 - Baseline: xác định được vùng code nghi ngờ; build XANH ngoài phần đang lỗi — đo ở Bước 1.
 
 Thiếu điều kiện nào → dừng, báo thiếu gì, không tự tạo thay.
@@ -125,10 +125,10 @@ Mỗi bước có đủ 8 trường. Bước kết thúc bằng checkpoint ngư�
 - **Đầu vào:** Bước 1–8
 - **Hành động:** tự rà soát (`references/commit.md`), tóm tắt bug + root cause + fix, đề xuất commit message (header EN, body VI), trình diff để duyệt; commit xong gọi `branch-finish` (sau bugfix).
 - **Ràng buộc:** không tự commit khi chưa duyệt diff; không push trừ khi được yêu cầu; áp cả trên feature branch. Không có công cụ hỏi có lựa chọn → như Bước 5, không commit (`references/commit.md`).
-- **Đầu ra:** commit đã tạo sau duyệt.
+- **Đầu ra:** commit sau duyệt.
 - **Gate:** người dùng duyệt diff.
-- **Khi fail:** người dùng yêu cầu sửa thêm → quay lại bước người dùng chỉ định, không commit tạm.
-- **Evidence:** hash commit + message.
+- **Khi fail:** người dùng yêu cầu sửa thêm → quay lại bước họ chỉ định, không commit tạm.
+- **Evidence:** hash, message commit; cách kết thúc nhánh.
 
 ## Checkpoint
 
@@ -156,7 +156,7 @@ Tình huống còn lại → `references/error-matrix.md`.
 - [ ] Baseline đã đo; mong đợi vs thực tế + phía BE/FE ghi rõ — evidence: Bước 1–2
 - [ ] Failing test tái hiện đúng bug; ≥1 evidence, log tạm đã gỡ; root cause được xác nhận — evidence: Bước 3–5
 - [ ] Failing test xanh sau fix; toàn bộ suite pass — evidence: Bước 6–7
-- [ ] Người dùng đã duyệt diff, commit đã tạo; mọi gate `passed`; 0 finding `blocker` — evidence: Bước 8–9
+- [ ] Diff đã duyệt, đã commit, đã chọn cách kết thúc nhánh; mọi gate `passed`; 0 finding `blocker` — evidence: Bước 8–9
 
 ## Report cuối
 
