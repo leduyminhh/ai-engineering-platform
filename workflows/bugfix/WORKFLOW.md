@@ -8,7 +8,7 @@ tier: 1
 risk: medium
 argument-hint: "[mô tả bug | issue]"
 agents: "backend-test-writer,frontend-test-writer,backend-fixer,frontend-fixer,backend-reviewer,frontend-reviewer,engineering-quality-auditor"
-requires: "core/git-workflow,core/plan-execution"
+requires: "core/branch-finish,core/git-workflow,core/plan-execution"
 runsIn: execute
 invoke: per-request
 ---
@@ -22,7 +22,7 @@ invoke: per-request
 
 ## Điều kiện tiên quyết
 
-- Skill/agent đã cài: các agent trong `agents` của frontmatter, skill `core/git-workflow`; artifact không bắt buộc.
+- Skill/agent đã cài: các agent trong `agents` của frontmatter, skill `core/git-workflow`.
 - Baseline: xác định được vùng code nghi ngờ; build XANH ngoài phần đang lỗi — đo ở Bước 1.
 
 Thiếu điều kiện nào → dừng, báo thiếu gì, không tự tạo thay.
@@ -80,7 +80,7 @@ Mỗi bước có đủ 8 trường. Bước kết thúc bằng checkpoint ngư�
 - **Thực hiện:** session chính
 - **Đầu vào:** Bước 3 + Bước 4
 - **Hành động:** nêu giả thuyết kèm cách kiểm; dựng chuỗi nhân quả từ evidence, truy ngược tới nguồn; đối chiếu lý do đỏ của test Bước 3; trình người dùng xác nhận trước khi fix; cỡ đủ, thiếu file: thẻ quality-bar cùng lượt. Skill `engineering-debugging` (khi skill đã cài); chi tiết → `references/root-cause.md`.
-- **Ràng buộc:** không kết luận khi evidence chưa đủ khớp; bug nhỏ hay test đã đỏ sẵn không phải lý do bỏ bước. Không có công cụ hỏi có lựa chọn → `status: blocked`, câu hỏi ở `next_actions`, không sửa code.
+- **Ràng buộc:** không kết luận khi evidence chưa đủ khớp. Không có công cụ hỏi có lựa chọn → `status: blocked`, câu hỏi ở `next_actions`, không sửa code.
 - **Đầu ra:** root cause kèm evidence; **danh sách file/module được sửa**; cỡ nhỏ hay đủ (`references/small.md`); người dùng xác nhận.
 - **Gate:** nhân quả khớp evidence và lý do đỏ của test Bước 3; người dùng đồng ý; có danh sách file được sửa; không còn thay đổi thử.
 - **Khi fail:** người dùng không đồng ý root cause → quay lại Bước 4 hoặc xem lại giả thuyết; lý do đỏ của test Bước 3 lệch → quay lại Bước 3 sửa test.
@@ -121,9 +121,9 @@ Mỗi bước có đủ 8 trường. Bước kết thúc bằng checkpoint ngư�
 
 ### Bước 9 — Commit ⏸
 
-- **Thực hiện:** skill `git-workflow`
+- **Thực hiện:** skill `git-workflow`, rồi skill `branch-finish`
 - **Đầu vào:** Bước 1–8
-- **Hành động:** tự rà soát (`references/commit.md`), tóm tắt bug + root cause + fix, đề xuất commit message (header EN, body VI), trình diff để duyệt.
+- **Hành động:** tự rà soát (`references/commit.md`), tóm tắt bug + root cause + fix, đề xuất commit message (header EN, body VI), trình diff để duyệt; commit xong gọi `branch-finish` (sau bugfix).
 - **Ràng buộc:** không tự commit khi chưa duyệt diff; không push trừ khi được yêu cầu; áp cả trên feature branch. Không có công cụ hỏi có lựa chọn → như Bước 5, không commit (`references/commit.md`).
 - **Đầu ra:** commit đã tạo sau duyệt.
 - **Gate:** người dùng duyệt diff.
@@ -136,8 +136,6 @@ Mỗi bước có đủ 8 trường. Bước kết thúc bằng checkpoint ngư�
 |---|---|---|
 | 5 | Giải thích root cause + evidence trích dẫn | Người dùng đồng ý root cause khớp evidence |
 | 9 | Diff fix hoàn chỉnh (code + test) | Người dùng duyệt diff |
-
-Commit/push/tag qua `core:git-workflow` sau checkpoint cuối.
 
 ## Xử lý lỗi & rollback
 

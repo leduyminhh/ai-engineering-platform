@@ -8,21 +8,11 @@ Chi tiết Bước 7. Gate, Ràng buộc và Khi fail đầy đủ của bước
 
 ## Hành động
 
-- **Hành động:** theo `finish.md` (của `branch-finish`): cập nhật docs bị ảnh hưởng (README/API docs/ADR/`project-knowledge/`); cập nhật spec
-  sống `docs/specs/<capability>/spec.md` theo `## Ảnh hưởng spec` (không ảnh hưởng thì ghi lý do); chạy
-  `node <thư mục skill artifact-templates>/scripts/check-request.mjs docs/requests/<ngày>-<slug>/` (kèm `--base <nhánh
-  gốc>` để W7 chỉ tính test thêm trong nhánh và W13 kiểm spec sống); bump version/lock theo quy ước dự án nếu cần; chạy full suite của mọi component bị chạm và
-  component phụ thuộc, một lần; gom mọi dòng `Ruling:` vào `rulings` (Ruling review cuối gắn nhãn cần người dùng quyết thì nêu riêng trong thẻ G3, kèm lý do); trình diff cả nhánh (G3) để người dùng duyệt, cùng tên nhánh gốc đề xuất (nhiều ứng viên thì hỏi chọn ngay trong tin nhắn G3). Khoá `mergeLocal` bật thì bản trình G3 nêu nhánh gốc và ba commit sẽ tạo (`docs(evolution)`, merge, docs `merged`), duyệt rõ G3 là
-  đồng ý merge local, push/PR hỏi riêng một lần sau merge local; thiếu khoá thì đưa
-  đúng 3 lựa chọn ngay trong câu hỏi G3: merge local / push + PR / giữ nguyên (mặc định), chọn push + PR là đồng ý push, không hỏi lại. Merge local (theo khoá hoặc lựa chọn tay) dùng chung một cơ chế: cây sạch, `MERGE_HEAD` có sẵn trước checkout → lỗi chặn (không merge, không `--abort`), kiểm `git merge-base --is-ancestor` trước checkout (đã là tổ tiên của nhánh gốc → lỗi chặn, không merge, không commit rỗng), checkout nhánh gốc thất bại → lỗi chặn (không merge, không `--abort`, không dọn), `git merge --no-ff --no-commit`; git từ chối bắt đầu (không `MERGE_HEAD`) → lỗi chặn, không `--abort`; có `MERGE_HEAD`: full suite trên cây đã merge, xanh mới commit merge, đỏ hoặc conflict thì `git merge --abort`; rồi một commit docs đặt `merged` và xoá plan trên nhánh gốc, rồi dọn theo `cleanup`, xem `finish.md`. Ghi `Plan: complete` vào ledger sau khi việc của lựa
-  chọn xong.
+- **Hành động:** gọi skill `branch-finish`, chế độ kết thúc nhánh, và làm theo nó. Đầu ra bước này cần: spec sống `docs/specs/<capability>/spec.md` theo `## Ảnh hưởng spec`; `check-request.mjs`; full suite; `rulings` (Ruling cần người dùng quyết thì nêu riêng ở G3); người dùng duyệt diff cả nhánh và chọn merge local / push + PR / giữ nguyên (mặc định), không merge khi chưa chọn; dọn; `Plan: complete`.
 
 ## Ràng buộc
 
-- **Ràng buộc:** G3 hỏi theo tài liệu `ask-user.md` của skill `plan-execution` (mục Tham chiếu của skill đó; bản cài plugin: `core:plan-execution`) (mở diff cả nhánh ở pane diff rồi hỏi bằng lựa chọn); không sửa vùng managed block của `AGENTS.md`/`CLAUDE.md`; không merge, không push khi người dùng chưa
-  chọn (không trả lời → giữ nguyên; `mergeLocal: true` đã là chọn merge local, không khoá nào bật push) và không push lên nhánh protected; không xoá nhánh, amend, squash hay force-push khi
-  chưa được xác nhận (ngoại lệ: `cleanup: true` chỉ xoá nhánh đã là tổ tiên của nhánh gốc, theo `finish.md`); không đưa G3 hay 3 lựa chọn khi full suite còn đỏ; không xoá `**Files:**` hay test để tắt cảnh báo của
-  `check-request.mjs`.
+- **Ràng buộc:** G3 hỏi theo tài liệu `ask-user.md` của skill `plan-execution` (mục Tham chiếu của skill đó; bản cài plugin: `core:plan-execution`); ranh giới merge, push, xoá theo skill `branch-finish`; không sửa vùng managed block của `AGENTS.md`/`CLAUDE.md`; không xoá `**Files:**` hay test để tắt cảnh báo của `check-request.mjs`.
 
 ## Đầu ra
 
