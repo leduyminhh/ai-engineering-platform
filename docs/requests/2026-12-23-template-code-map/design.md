@@ -10,7 +10,7 @@ Mục `## Bản đồ code` xin "`<thư mục>` → <vai trò>" và "luồng ch�
 
 `sizing.md` đặt size bằng ngày công nhưng không nói ngày công của ai; model xin ước lượng mà không nghe ai làm thì thường tính theo chính nó làm (nguồn: hai trang what's new, nguyên văn ở `requirement.md`).
 
-Số đo nền (nhánh cắt từ master `ea81aca5`): `claudeTemplates` 3.173, tổng floor 45.461 (`node scripts/floor-score.mjs --json`); `templates/init/CLAUDE.md` 34 dòng và 1.668 ký tự, `templates/init-minimal/CLAUDE.md` 31 dòng và 1.505 ký tự (đếm như contract `30-templates`: ký tự `\n`, code point), trần 35 dòng; `core` 1.60.2, `engineering` 2.25.1 (`.manifest.json`). `templates/init` ship vào mọi skill `*-init` (`cli/lib/plugins.mjs:213-215`), nên plugin nào có skill `*-init` đổi build; xác định chính xác bằng `node cli/lib/versions.mjs` sau `npm run build`.
+Số đo nền (nhánh cắt từ master `db8679fd`): `claudeTemplates` 3.173, tổng floor 45.461 (`node scripts/floor-score.mjs --json`); `templates/init/CLAUDE.md` 34 dòng và 1.668 ký tự, `templates/init-minimal/CLAUDE.md` 31 dòng và 1.505 ký tự (đếm như contract `30-templates`: ký tự `\n`, code point), trần 35 dòng; `core` 1.60.2, `engineering` 2.25.1 (`.manifest.json`). `templates/init` ship vào mọi skill `*-init` (`cli/lib/plugins.mjs:213-215`), nên plugin nào có skill `*-init` đổi build; xác định chính xác bằng `node cli/lib/versions.mjs` sau `npm run build`.
 
 ## Quyết định đã chốt
 

@@ -1,7 +1,7 @@
 # Báo cáo: thu hẹp "Bản đồ code" của template và ghi ai làm khi ước lượng (P9)
 
 - Ngày: 2026-12-23
-- Nhánh: `feature/template-code-map` (cắt từ master `ea81aca5`), chưa merge, chưa push
+- Nhánh: `feature/template-code-map` (cắt từ master `db8679fd`, sau commit merge P7 `ea81aca5`), chưa merge, chưa push
 - Requirement: [requirement.md](requirement.md); design: [design.md](design.md)
 
 ## Đã làm
@@ -31,13 +31,16 @@
 - Hai trang chính thức không thống nhất về bản đồ thư mục (Best practices theo bài test "Could it find this by reading the code?", Memory liệt kê "project layout" là nội dung nên có). Phương án A theo Best practices; người dùng đã duyệt ở G1.
 - Ước tính "khoảng 2.900" của assessment không đạt (số đo thật 3.061); cơ sở của ước tính đó không được ghi.
 - Số dòng thật của hai template sau sửa: 33 và 30 (đếm `\n`), dưới trần 35.
+- **Lệch giữa AC1.1 và bullet đã viết (review cuối, finding 4):** AC1.1 và mục Yêu cầu của `requirement.md` nói "không ghi thư mục hay vai trò đọc được từ cây thư mục"; bullet trong hai template chỉ nói "không ghi thư mục hay vai trò" (bản rút gọn ở `design.md` để giảm floor 112 ký tự, đúng AC1.3). Câu ngắn rộng hơn ý định (ví dụ cùng dòng lại nêu `src/repo`), và spec R10 hiện mô tả theo bản có đủ vế. Thêm vế đó vào bullet làm floor giảm ít hơn (khoảng 56 thay vì 112) nên AC1.3 phải đổi theo: cần người dùng quyết ở G3, chưa sửa.
+- **`data` không bị bump:** `data-init` cũng nhận template mới (có trong `build/claude/drafts` và các build codex, cursor, antigravity), nhưng `versions.mjs` chỉ băm `build/claude/plugins`, mà `data` là plugin published một phần nên skill init của nó nằm ở drafts. Vì vậy `versions.mjs` không báo `data`; `plan.md` và `design.md` có nêu `data` như một khả năng, không phải điều bắt buộc.
 
 ## Merge và rút lui
 
-- Nhánh này cắt từ master đã có P7 (`feature/skill-caps-trim` đã merge: `git branch --merged master` liệt kê nhánh đó), nên bump từ backend 1.22.4, engineering 2.25.1, frontend 1.19.10 là đúng. `feature/refusal-notes` (P8, chưa merge) cũng bump engineering lên 2.25.2 (và core, workflows): nếu cả hai nhánh vào master, `plugins/engineering/.manifest.json` và `plugins/_versions.lock.json` xung đột; người merge sau bump thêm một patch rồi chạy `node cli/lib/versions.mjs --lock`.
+- Nhánh này cắt từ master đã có P7 (`feature/skill-caps-trim` đã merge: `git branch --merged master` liệt kê nhánh đó), nên bump từ backend 1.22.4, engineering 2.25.1, frontend 1.19.10 là đúng. `feature/refusal-notes` (P8, chưa merge) cũng bump engineering lên 2.25.2 (và core, workflows): nếu cả hai nhánh vào master, `git merge-tree` (review cuối) chỉ báo xung đột ở `plugins/_versions.lock.json`; `plugins/engineering/.manifest.json` tự ghép im lặng vì cùng đổi 2.25.1 → 2.25.2 cho hai nội dung khác nhau, nên người merge sau phải bump thêm một patch rồi chạy `node cli/lib/versions.mjs --lock`, không giữ nguyên 2.25.2.
+- `feature/branch-finish-superpowers-followups` (chưa merge, đầu nhánh `9f7639a1`) va chạm nhiều hơn P8: `git merge-tree` báo xung đột ở `_versions.lock.json`, `plugins/engineering/.manifest.json` (nhánh đó 2.26.0) và `test/floor/floor.lock.json` (nhánh đó tổng 45.547, ở đây 45.349). Nhánh đó cũng đặt backend 1.22.5 và frontend 1.19.11, trùng số với nhánh này nên hai manifest đó tự ghép im lặng. Merge nhánh nào sau thì bump lại, build, `versions.mjs --lock`, và với floor phải lấy số đo thật rồi sửa tay `floor.lock.json` nếu số cao hơn khoá.
 - `core` không bị bump ở nhánh này vì `versions.mjs` không báo core đổi.
 - Rút lui: `git revert` các commit của nhánh, `npm run build`, `node cli/lib/versions.mjs --lock`; `floor-score.mjs --lock` chỉ hạ nên phải sửa tay `test/floor/floor.lock.json` (đưa `claudeTemplates` về 3.173 và tổng 45.461).
-- `assessment.md` có thể xung đột nhẹ với P8 khi merge (cùng thêm ghi chú ở mục P8 và P9 gần nhau); cần ghép tay. Spec R10 không bị P8 đụng.
+- `assessment.md`: `git merge-tree` với P8 báo tự ghép, không xung đột. Spec R10 không bị P8 đụng.
 
 ## Việc để request khác
 
