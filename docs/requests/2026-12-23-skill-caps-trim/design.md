@@ -1,7 +1,7 @@
 # Thiết kế: hạ chữ "KHÔNG" in hoa trong sáu skill (P7)
 
 - Ngày: 2026-12-23
-- Trạng thái: draft — chờ G1
+- Trạng thái: approved — G1 duyệt 2026-12-23 (trần 3 chỗ mỗi file)
 - Requirement: [requirement.md](requirement.md)
 
 ## Vấn đề và lý do
@@ -95,7 +95,7 @@ Builder check chạy một lần (subagent sonnet, năm câu). Phân nhóm:
 
 - **Đã sửa tài liệu:** nhãn `KHÔNG DÙNG` ở `vault-consul:130` giữ nguyên, không tính vào trần (câu 4); `api-contract:132` hạ chữ thường là chủ ý, nêu lý do ở mục Quy tắc giữ chữ hoa (câu 5); chuẩn lý do "cùng câu hoặc cùng đoạn", dòng `data-olap-implement:28` dựa vào chốt duyệt ở `:23-24` (câu 2); mệnh đề thêm ở `:30` hạ giọng thành "có thể không khôi phục được" vì chưa kiểm time-travel hay backup (câu 3).
 - **Nhỏ, đã quyết:** trần 3 chỗ thắng khi một skill có nhiều luật thuộc ba nhóm; mỗi luật giữ chữ hoa một lần ở chỗ phát biểu chính; bốn luật thuộc nhóm của `vault-consul` bị hạ (bảng trên). Đổi `:77` thành `:170` trong bảng giữ vì `:170` là luật mới (không commit file chứa secret), còn `:77` nhắc lại `:28` (câu 1).
-- **Của người dùng (hỏi ở G1):** chấp nhận trần 3 chỗ mỗi file kèm danh sách bị hạ ở trên, hay giữ mọi luật thuộc ba nhóm (`vault-consul` thêm 4 chỗ, tổng khoảng 11).
+- **Của người dùng (hỏi ở G1):** chấp nhận trần 3 chỗ mỗi file kèm danh sách bị hạ ở trên, hay giữ mọi luật thuộc ba nhóm (`vault-consul` thêm 4 chỗ, tổng khoảng 11). Người dùng chọn trần 3 chỗ mỗi file.
 
 ## Ảnh hưởng spec
 
