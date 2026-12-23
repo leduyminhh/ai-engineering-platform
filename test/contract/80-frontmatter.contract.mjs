@@ -206,6 +206,18 @@ export default async function run({ ok, ctx }) {
     const { allAgents } = ctx;
     const ro = allAgents.filter((a) => a.mode === 'read-only');
     ok(ro.length === 5 && ro.every((a) => a.tools.length > 0), 'mọi agent read-only khai báo tools allowlist (W1)');
+    // Khai tường minh (true, hoặc false khi cố ý tắt) để agent chỉ đọc thêm sau này không bị bỏ sót khỏi việc cắt ngữ cảnh.
+    const undeclared = ro.filter((a) => typeof a.omitClaudeMd !== 'boolean').map((a) => a.id);
+    ok(undeclared.length === 0, `AC1.1 mọi agent read-only khai omitClaudeMd — thiếu: ${undeclared.join(', ')}`);
+    const { fs: nodeFs2, path: nodePath2, claudeDir: builtDir } = ctx;
+    if (nodeFs2.existsSync(builtDir)) {
+      for (const a of allAgents) {
+        const file = nodePath2.join(builtDir, 'plugins', a.plugin, 'agents', `${a.id}.md`);
+        if (!nodeFs2.existsSync(file)) continue;
+        const head = nodeFs2.readFileSync(file, 'utf8').split('\n---')[0];
+        ok(/^omitClaudeMd: true$/m.test(head) === (a.omitClaudeMd === true), `AC1.2 build claude ${a.id}: omitClaudeMd: true khớp nguồn (${a.omitClaudeMd === true})`);
+      }
+    }
     // Không có allowlist thì subagent nạp schema mọi tool MCP (~33K token đo 2026-10-30) và nhận quyền thừa (OWASP ASI02/ASI03).
     const noTools = allAgents.filter((a) => !a.tools.length).map((a) => a.id);
     ok(noTools.length === 0, `mọi agent khai tools allowlist — thiếu: ${noTools.join(', ')}`);
