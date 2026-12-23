@@ -1,8 +1,8 @@
 # Báo cáo: rút gọn CLAUDE.md (P3), P4 không làm
 
 - Ngày: 2026-12-22
-- Request: [requirement.md](requirement.md), [design.md](design.md), [plan.md](plan.md)
-- Nhánh: `feature/baseline-trim` (chưa merge, chưa push)
+- Request: [requirement.md](requirement.md), [design.md](design.md)
+- Nhánh: `feature/baseline-trim`, merged vào master `2ea0fe1e` (chưa push)
 
 ## Kết quả đo trước/sau
 

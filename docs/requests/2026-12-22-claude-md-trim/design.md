@@ -1,7 +1,7 @@
 # Thiết kế: rút gọn `CLAUDE.md` của repo (P3) và xử lý đề xuất P4
 
 - Ngày: 2026-12-22
-- Trạng thái: in-progress — nhánh feature/baseline-trim
+- Trạng thái: merged 2ea0fe1e
 - Requirement: [requirement.md](requirement.md)
 
 ## Vấn đề và lý do
