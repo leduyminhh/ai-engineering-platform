@@ -238,14 +238,14 @@ Version: bump một lần mỗi nhánh cho `core`, `workflows`, `engineering`, `
 
 | Part | Phụ thuộc | Song song | Trạng thái |
 |---|---|---|---|
-| 01-branch-finish | — | — | chưa làm |
-| 02-cluster-fixes | 01-branch-finish | — | chưa làm |
-| 03-lighter-execution | 02-cluster-fixes | — | chưa làm |
-| 04-brief-constraints | 03-lighter-execution | — | chưa làm |
-| 05-protected-branch | 04-brief-constraints | — | chưa làm |
-| 06-session-diagnosis | 05-protected-branch | — | chưa làm |
-| 07-wording-eval | 06-session-diagnosis | — | chưa làm |
-| 08-clarify-opening | 07-wording-eval | — | chưa làm |
+| 01-branch-finish | — | — | đang làm |
+| 02-cluster-fixes | 01-branch-finish | — | đang làm |
+| 03-lighter-execution | 02-cluster-fixes | — | đang làm |
+| 04-brief-constraints | 03-lighter-execution | — | đang làm |
+| 05-protected-branch | 04-brief-constraints | — | đang làm |
+| 06-session-diagnosis | 05-protected-branch | — | đang làm |
+| 07-wording-eval | 06-session-diagnosis | — | đang làm |
+| 08-clarify-opening | 07-wording-eval | — | đang làm |
 
 ## Ảnh hưởng spec
 
@@ -294,3 +294,46 @@ Version: bump một lần mỗi nhánh cho `core`, `workflows`, `engineering`, `
 - [giả định] Ba nguyên nhân người dùng phải tự dọn (brief, "Phần đoán") là đủ.
 - Part 02 cần đường dẫn 6 project mẫu để ghi lại `clusters.md`; chưa có thì chỉ sửa script và báo.
 - D6 thêm một popup cho commit tay trên `master` ở `guarded`.
+
+## Minor đã phân loại (2026-12-23)
+
+- pin 76 không bắt dạng backtick `references/finish.md` ngoài skill branch-finish — task 1 — bỏ: bổ sung độ phủ.
+- `checkpoints.md` của workflow-feature chưa nêu branch-finish ở Điều kiện tiên quyết — task 1 — gộp follow-up F1 (branch-finish: quét, dọn, nơi gọi).
+- `checkpoints.md` của workflow-feature còn trỏ `finish.md` — task 1 — sửa ngay (đã sửa 02dc411a)
+- `parallel-agents.md` còn quy tắc dọn riêng — task 3 — sửa ngay (đã sửa 20b02957)
+- `inline.md` còn tóm tắt cổng G3 — task 5 — sửa ngay (đã sửa 02dc411a)
+- Câu giữ phiên ở bước 10 của `task-loop-parts.md` trùng `cleanup.md` — task 5 — bỏ: nit, không đổi hành vi.
+- DoD, Evidence Bước 9 và điều kiện tiên quyết của workflow-bugfix thiếu cách kết thúc nhánh, `core/branch-finish` — task 6 — sửa ngay (đã sửa 2a686605)
+- Câu chữ pin 41 cũ — task 6 — bỏ: nit, không đổi hành vi.
+- `error-matrix.md` còn tóm tắt lỗi chặn; `finish.md` bước 1 thiếu "API docs" — task 6 — gộp follow-up F1.
+- eval `branch-finish-held-base` thiếu dữ liệu `master` có commit mới; grader `git-worktree-isolate-branch` đòi quá skill — task 7 — gộp follow-up F6 (eval branch-finish và mở đầu làm rõ).
+- Bước 8 workflow-bugfix chưa nói rõ `final-review.md` của plan-execution; thông điệp pin 77 ghi "năm dạng" — task 2 — gộp follow-up F5 (câu chữ plan-execution và workflow).
+- Cổng plan cho qua W9 nên gợi ý cột Repo dễ bị bỏ qua; `Modify:` đường dẫn `../` không nhắc, file do part trước tạo có thể nhắc nhầm — task 3 — gộp follow-up F3 (check-request).
+- Ngoại lệ TOOLING thiếu ở `task-loop.md`, `task-loop-review.md`, `final-review.md` — task 5 — sửa ngay (đã sửa 2a686605)
+- Hàng Implement của `plan-execution/SKILL.md` chưa nêu ngoại lệ TOOLING — task 5 — gộp follow-up F5.
+- Luật chung bước 3 chưa nhắc ngoại lệ bugfix; "component bị chạm" khác "toàn bộ suite"; pin `commit.md` chỉ kiểm phủ định — task 4 — gộp follow-up F5.
+- W32 không xét lệnh trong khối code dưới step, khối code cắt phần nối của step — task 1 — gộp follow-up F3.
+- "không … hay full suite", "không full suite" vẫn bị W32 — task 1 — bỏ: hướng an toàn (cảnh báo thừa).
+- `final-review.md` câu "Package không chạm backend/frontend" chưa loại repo được bỏ reviewer — task 2 — sửa ngay (đã sửa 2a686605)
+- `finish.md` "không tạo diff riêng" chỏi `self-review.md`, `sweep.md` — task 2 — sửa ngay (đã sửa 2a686605)
+- `task-loop.md`, `implementer.md` còn tả brief bắt đầu bằng task — task 1 — gộp follow-up F5.
+- `planContext` lấy cả dòng Goal trong thân task và không xử lý fence 4 backtick — task 1 — gộp follow-up F5.
+- golden của pin 33 không còn so phần đầu brief — task 1 — bỏ: bổ sung độ phủ.
+- hook không nhận phép gán `$env:GIT_DIR` của PowerShell — task 2 — sửa ngay (đã sửa 7b06a626)
+- hook hỏi trên nhánh feature khi có `--git-dir`/`--work-tree`, câu lý do ghi "chưa xác định được nhánh" — task 2 — gộp follow-up F2 (hook hỏi trước commit).
+- hook hỏi thừa với `GIT_DIR=x bash -c` rồi commit, không nhận `Set-Item env:GIT_DIR`; heredoc `<<-` thụt tab bị deny (có từ trước) — task 5 — gộp follow-up F2.
+- `clip()` bỏ cụm không khoảng trắng cuối của chuỗi trên 4000 ký tự — task 1 — gộp follow-up F4 (aip-evolve: chẩn đoán phiên).
+- mục Chẩn đoán chưa nêu thư mục transcript của worktree và `CLAUDE_CONFIG_DIR`; description chưa có trigger chẩn đoán một phiên — task 2 — gộp follow-up F4.
+- `diagnose.mjs` chưa che `--password x` và từ thứ hai của giá trị không nháy sau dấu `=`; che thừa khoá `pwd`, `token_count`; JSON hiển thị méo — task 6 — gộp follow-up F4.
+- eval vague, clear, presentation chưa có grader `scaffold-applied`; câu xác nhận mức phí còn mơ hồ với `no-answered-questions` — task 1 — gộp follow-up F6.
+- W32 không nhận `make all/check`, `npm run verify/check/ci`, `npm t`, `python -m unittest`, hai lệnh nối bằng một dấu `&` — task 4 — gộp follow-up F3.
+- kết thúc sau bugfix chưa nói cách chọn khi có nhiều nhánh gốc ứng viên; dọn lần hai bị chặn vì `.aip/runs` đã chép — task 1 — gộp follow-up F1.
+
+## Minor còn mở
+
+Chờ người dùng quyết ở G3:
+
+- `scan.mjs` coi `staging`, `development`, `release/*` đã merge là dọn được.
+- `git switch master; git commit` trong một lệnh không bị hỏi.
+- Merge tại worktree đang giữ nhánh gốc không kiểm phiên đang chạy ở đó.
+- Chỗ điền `<nhánh>` trong hướng dẫn dọn và merge không có nháy.
