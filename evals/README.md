@@ -43,6 +43,8 @@ For wording meant to steer what an agent does, measure before writing it and mea
 2. Match the form to the failure: a prohibition for a discipline lapse, an output recipe for a shape failure.
 3. Change the wording, run it again with the same command and model, and report both results next to the control arm.
 
+Run `npm run build` before each measurement, because the runner only builds when the plugin copy is missing. Add `--scaffold` for cases with a `case.yaml`. Save the first table: the second run overwrites the results file and traces.
+
 The same procedure is in the project skill `aip-add-content`.
 
 ## Tags

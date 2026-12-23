@@ -41,6 +41,8 @@ Với chỉ dẫn viết ra để lái việc agent làm, đo trước khi viế
 2. Chọn dạng chỉ dẫn theo loại lỗi: cấm đoán cho lỗi kỷ luật (biết bước mà bỏ), công thức đầu ra cho lỗi hình dạng.
 3. Sửa câu chữ, chạy lại cùng lệnh và cùng model, rồi báo cả hai kết quả cạnh nhóm đối chứng.
 
+Chạy `npm run build` trước mỗi lượt đo, vì runner chỉ build khi chưa có bản build của plugin. Case có `case.yaml` thì thêm `--scaffold`. Lưu bảng của lượt trước: lượt sau ghi đè file kết quả và trace.
+
 Skill dự án `aip-add-content` ghi cùng quy trình này.
 
 ## Tag

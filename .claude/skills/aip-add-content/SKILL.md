@@ -22,3 +22,5 @@ Applies when you add or change wording meant to steer what an agent does (a rule
 1. Measure before writing the wording. Pick or write one eval case that shows the failure and run it: `node scripts/eval-run.mjs --plugin <id> --case <glob> --max-cost-usd <usd>`. The default ablation also runs a control arm without the plugin. A case that already passes, or passes on the control arm too, does not show the problem: fix the case before touching the wording.
 2. Choose the form by the failure. A discipline lapse (the agent knows the step and skips it) takes a prohibition plus the excuses it uses; a shape failure (wrong or missing output) takes an output recipe, not a prohibition.
 3. Make the change, then run it again with the same command and the same model, and report both pass rates and the control arm.
+
+Run `npm run build` before each measurement: the runner only builds when `build/` has no copy of the plugin, so without it the second run measures the old wording. Add `--scaffold` when the case has a `case.yaml`. The second run overwrites `evals/<id>/results/latest-<glob>.json` and its traces: save the first table before rerunning.
