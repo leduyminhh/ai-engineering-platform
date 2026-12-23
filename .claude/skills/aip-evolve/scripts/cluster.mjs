@@ -103,7 +103,11 @@ const SEMVER_RE = /^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$/;
 // Tên artifact có thật của aip: mọi đoạn đường dẫn và tên file bỏ đuôi cuối (plan-execution, gate-stop, design.template).
 function knownCauseIds(repoFiles) {
   const ids = new Set();
-  for (const f of repoFiles) for (const seg of f.split('/')) ids.add(seg.replace(/\.[^.]+$/, ''));
+  for (const f of repoFiles) {
+    for (const seg of f.split('/')) ids.add(seg.replace(/\.[^.]+$/, ''));
+    const flow = f.match(/^workflows\/([^/]+)\/WORKFLOW\.md$/)?.[1];
+    if (flow) ids.add(`workflow-${flow}`);
+  }
   return ids;
 }
 
