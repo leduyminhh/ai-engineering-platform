@@ -1,7 +1,7 @@
 # Thiết kế: hạ chữ "KHÔNG" in hoa trong sáu skill (P7)
 
 - Ngày: 2026-12-23
-- Trạng thái: approved — G1 duyệt 2026-12-23 (trần 3 chỗ mỗi file)
+- Trạng thái: in-progress — nhánh feature/skill-caps-trim
 - Requirement: [requirement.md](requirement.md)
 
 ## Vấn đề và lý do

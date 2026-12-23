@@ -1,7 +1,7 @@
 # Requirement: hạ chữ "KHÔNG" in hoa trong sáu skill (P7)
 
 - Ngày: 2026-12-23
-- Trạng thái: approved — G1 duyệt 2026-12-23 (trần 3 chỗ mỗi file)
+- Trạng thái: in-progress — nhánh feature/skill-caps-trim
 - Nguồn: đề xuất P7 của [assessment.md](../2026-12-22-claude56-instructions/assessment.md) (R5)
 
 ## Yêu cầu gốc
