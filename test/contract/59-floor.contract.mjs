@@ -12,6 +12,24 @@ export default async function run({ ok, ctx }) {
   ok(a.total === KEYS.reduce((s, k) => s + a.components[k], 0), 'AC5.5 tổng bằng tổng các thành phần');
   ok(typeof hook.BOOTSTRAP === 'string' && a.components.bootstrap === [...hook.BOOTSTRAP].length, 'AC5.5 bootstrap đo từ hằng BOOTSTRAP của session-start, theo code point');
 
+  // html-maintainer-notes AC1.1: chú thích HTML khối không vào ngữ cảnh nên không đếm; chú thích giữa dòng, không đóng hoặc trong fenced code giữ nguyên.
+  const strip = F.stripBlockComments;
+  ok(typeof strip === 'function', 'html-maintainer-notes AC1.1 floor-score xuất stripBlockComments');
+  if (typeof strip === 'function') {
+    const cases = [
+      ['a\n<!-- x -->\nb\n', 'a\nb\n', 'chú thích một dòng bị bỏ cùng xuống dòng'],
+      ['a\n  <!--\nx\n-->  \nb', 'a\nb', 'chú thích nhiều dòng thụt đầu dòng bị bỏ cả khối'],
+      ['a <!-- x --> b\n', 'a <!-- x --> b\n', 'chú thích giữa dòng giữ nguyên'],
+      ['```\n<!-- x -->\n```\n', '```\n<!-- x -->\n```\n', 'trong fence ``` giữ nguyên'],
+      ['~~~md\n<!-- x -->\n~~~\n', '~~~md\n<!-- x -->\n~~~\n', 'trong fence ~~~ giữ nguyên'],
+      ['a\n<!-- x\nb\n', 'a\n<!-- x\nb\n', 'chú thích không đóng giữ nguyên'],
+      ['a\r\n<!-- x -->\r\nb', 'a\nb', 'CRLF chuẩn hoá về LF trước khi bỏ'],
+    ];
+    for (const [input, want, name] of cases) ok(strip(input) === want, `html-maintainer-notes AC1.1 ${name}`);
+    const template = fs.readFileSync(path.join(REPO_ROOT, 'core', 'agents', 'AGENTS.template.md'), 'utf8');
+    ok(a.components.baseline === [...strip(template)].length, 'html-maintainer-notes AC1.3 measureFloor đo baseline qua stripBlockComments');
+  }
+
   const lockPath = path.join(REPO_ROOT, 'test', 'floor', 'floor.lock.json');
   ok(fs.existsSync(lockPath), 'AC5.6 có test/floor/floor.lock.json');
   if (fs.existsSync(lockPath)) {
