@@ -185,6 +185,13 @@ Mọi đề xuất đổi nội dung chiếu nên theo cổng phiên bản của
 - **Floor:** `bootstrap` −115 ký tự.
 - **AC:** trên một project thử, 10 lần commit qua `git-workflow` cho 0 lần hook `guard-bash` chặn `Co-Authored-By`; `aip permissions status`
   (hoặc lệnh tương đương) báo setting đã áp. [Unverified] schema và tương tác của hai setting: đọc `settings-reference` trước.
+- **Cập nhật 2026-12-23 — P5 không làm.** Đo bằng [research/coauthor-deny-count.mjs](research/coauthor-deny-count.mjs) trên 2.442 file transcript
+  cục bộ (~/.claude/projects, 892.406 dòng, tháng 10–12/2026, đo ngày 2026-12-23): 0 lần `guard-bash` chặn `Co-Authored-By` trên 2.794 lần gọi `git commit`
+  (152 + 670 + 1.972; số lần gọi tăng nhẹ giữa các lượt đo vì chính phiên này cũng ghi transcript). Bộ đếm được kiểm bằng một lý do chặn khác của cùng hook (157 lần trong tháng 12), nên 0 không phải lỗi bộ đếm.
+  Một lỗi `check-commit-message.mjs` (2026-11-26) bắt dòng đó trước khi commit; ba lỗi còn lại nhắc chữ này trong kết quả test, không liên quan.
+  Vậy "mỗi lần hook chặn là thêm một lượt thử lại" không xảy ra trong dữ liệu có sẵn. Dữ liệu này có điều kiện gây nhiễu: câu ở
+  `session-start.mjs:29` đang có mặt trong cả ba tháng, nên 0 là kết quả khi câu còn đó; gỡ câu rồi có tăng hay không thì chưa đo [Inference].
+  Lợi ích còn lại là −115 ký tự `bootstrap` (≈ 0,25% floor); chi phí là sửa cơ chế sync quyền (`cli/lib/permissions.mjs`, ADR-0009), nên bỏ P5.
 
 ### P6. Cho agent chỉ đọc bỏ nạp `CLAUDE.md`
 
