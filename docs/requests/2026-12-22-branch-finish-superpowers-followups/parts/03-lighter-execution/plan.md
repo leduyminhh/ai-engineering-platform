@@ -89,7 +89,12 @@
 - Modify: `plugins/engineering/skills/engineering-plan-writing/SKILL.md`
 - Modify: `core/skills/plan-execution/references/prompts/final-review.md`
 - Modify: `plugins/_versions.lock.json`
+- Modify: `core/skills/plan-execution/references/task-loop-ledger.md`
+- Modify: `workflows/feature/references/plan-step.md`
 - Test: `test/content/78-lighter-execution.pin.mjs`
+- Test: `test/content/31-workflow-self-sufficient.pin.mjs`
+- Test: `test/content/49-enrich-engineering.pin.mjs`
+- Test: `test/content/57-fe-ui-inventory.pin.mjs`
 
 **Interfaces:**
 - Consumes: không có

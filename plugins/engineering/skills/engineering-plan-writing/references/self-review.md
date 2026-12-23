@@ -23,8 +23,11 @@ phát hiện thì sửa `plan.md` rồi đọc lại mục đó.
    hoặc catalog khẳng định số đếm hay hằng đó (test đếm số mục, snapshot, file kiểu dùng chung) cũng phải nằm trong
    `**Files:**`. Đồng thời kiểm mỗi task
    có `**Ước lượng:**` không quá 30 phút và không quá 5 file production (`plan-structure.md`, mục "Độ mịn task"); vượt thì tách. Task `FE-UI` thiếu dòng `**UI dùng:**`, hoặc task tạo component dùng chung mới mà `**Files:**` thiếu `project-knowledge/ui-inventory.md`, thì bổ sung (`plan-structure.md`, mục "Trường UI dùng"). Đối chiếu thêm mục `## Phía gọi bị ảnh hưởng` của `design.md` (hoặc `requirement.md`): mỗi dòng `sửa` phải có task hoặc part; thiếu thì bổ sung trước khi trình G2.
+7. **Môi trường test.** Với mỗi task có `- Test:` (task thuộc phía `không viết test` không có dòng này), kiểm môi trường
+   và thư viện test mà task cần đã có thật ở repo đó: runner khai trong file build, thư viện test trong dependency, DB hay broker cho integration test chạy được ở máy này. Thiếu
+   thì thêm step cài đặt vào task đầu cần nó, hoặc nêu ở checkpoint.
 
-Sau 6 mục, chạy script tất định:
+Sau 7 mục, chạy script tất định:
 
 ```bash
 node <thư mục skill artifact-templates>/scripts/check-request.mjs docs/requests/<yyyy-mm-dd>-<slug>/
