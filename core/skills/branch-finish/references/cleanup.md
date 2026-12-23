@@ -11,10 +11,12 @@ worktree", "dọn nhánh và phiên"), khi phiên gốc vừa merge một part, 
    liệt kê bằng `git branch --merged <nhánh gốc>` (nhánh đang được worktree dùng có tiền tố `+`) và
    `git -C <worktree> status --short --ignored` để người dùng tự quyết, vì hai lệnh này không thấy đủ các ca phải giữ.
    Đi từ `finish.md` thì phạm vi là nhánh vừa merge, worktree của nó và các nhánh part `worktree-<slug>-p<nn>` của
-   request; gọi trực tiếp thì là mọi mục `remove`.
+   request; gọi sau khi phiên gốc merge một part thì chỉ worktree và nhánh của part đó; gọi trực tiếp thì là mọi mục
+   `remove`.
 2. **Loại theo phiên.** Worktree có phiên đang chạy hoặc đang chờ người dùng thì giữ, kể cả phiên hiện tại đứng trong
    worktree đó: liệt kê kèm lệnh, hoặc để phiên gốc gỡ sau khi archive phiên này. Worktree còn phiên mở mà bước 5
-   không archive được (vd phiên người dùng tự mở) cũng giữ.
+   không archive được (vd phiên người dùng tự mở) cũng giữ. Có công cụ quản lý phiên mà không xác định được worktree
+   nào còn phiên đứng trong đó, hoặc trạng thái phiên đó: giữ worktree ấy.
 3. **Chép `.aip/runs/`** (ledger, brief, review package): worktree sắp dọn có thư mục này thì chép về gốc repo chính, trước khi archive
    và trước khi gỡ worktree, vì archive có thể xoá file git-ignored. Không ghi đè file đã có ở đích, chỉ chép:
    ```bash
