@@ -27,6 +27,24 @@ export function extractTask(planText, n) {
   return `${body.join('\n')}\n`;
 }
 
+// Dòng **Goal:** và mục "## Global Constraints" đi kèm brief để implementer không phải mở plan; khối code không tính là heading.
+export function planContext(planText) {
+  let fenced = false;
+  let goal;
+  let inBlock = false;
+  const block = [];
+  for (const l of planText.replace(/^﻿/, '').split(/\r?\n/)) {
+    if (/^\s*(```|~~~)/.test(l)) fenced = !fenced;
+    else if (!fenced) {
+      if (/^(#{1,2}\s|###\s+Task\s)/.test(l)) inBlock = !block.length && /^## Global Constraints\s*$/.test(l);
+      if (!goal && l.startsWith('**Goal:**')) goal = l;
+    }
+    if (inBlock) block.push(l);
+  }
+  while (block.length && block[block.length - 1].trim() === '') block.pop();
+  return [goal, block.join('\n')].filter(Boolean).map((part) => `${part}\n\n`).join('');
+}
+
 // Không import check-request.mjs vì khác skill; test 33-request-parts chạy chung bộ vector để hai bên không lệch.
 const TDD_KINDS = ['BE', 'TOOLING', 'FE-INT'];
 const MODE_TDD = 'TDD';
@@ -130,7 +148,7 @@ export function main(argv, deps) {
   const dir = outDir ?? resolveWorkspace(planFile, deps).dir;
   fs.mkdirSync(dir, { recursive: true });
   const out = path.join(dir, `task-${n}-brief.md`);
-  fs.writeFileSync(out, `${withTddLine(task, testMode(planText, taskField(task, 'Kind')))}\n${WORKER_RULES}`);
+  fs.writeFileSync(out, `${planContext(planText)}${withTddLine(task, testMode(planText, taskField(task, 'Kind')))}\n${WORKER_RULES}`);
   console.log(out);
   return 0;
 }

@@ -30,5 +30,5 @@ export default async function run({ ok, ctx }) {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
   const prompt = fs.readFileSync(path.join(REPO_ROOT, 'core', 'skills', 'plan-execution', 'references', 'prompts', 'implementer.md'), 'utf8');
-  ok(!/Global Constraints[^\n]*nằm trong plan/.test(prompt), 'AC4.1: implementer.md không còn bảo tự đọc Global Constraints ở plan');
+  ok(!/Global Constraints[^.\n]*nằm trong plan/.test(prompt),'AC4.1: implementer.md không còn bảo tự đọc Global Constraints ở plan');
 }

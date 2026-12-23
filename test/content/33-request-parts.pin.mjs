@@ -3,6 +3,8 @@ import { spawnSync } from 'node:child_process';
 
 import { taskLoopText } from '../task-loop-text.mjs';
 
+const taskPart = (brief) => brief.slice(brief.indexOf('### Task ')).split('\n**Quy tắc chạy lệnh')[0];
+
 export default async function run({ ok, ctx }) {
   const { fs, path, os, REPO_ROOT, pathToFileURL } = ctx;
 
@@ -31,8 +33,8 @@ export default async function run({ ok, ctx }) {
         try { tb.main([planFile, String(n), '--out', dir]); } finally { console.log = log; }
         return fs.readFileSync(path.join(dir, `task-${n}-brief.md`), 'utf8');
       };
-      // Phần task của brief, không kèm khối quy tắc chạy lệnh ở cuối (AC3.1).
-      const brief = (n) => rawBrief(n).split('\n**Quy tắc chạy lệnh')[0];
+      // Phần task của brief: bỏ Goal và Global Constraints ở đầu, khối quy tắc chạy lệnh ở cuối (AC3.1).
+      const brief = (n) => taskPart(rawBrief(n));
       const count = (s) => (s.match(/^\*\*TDD:\*\*/gm) || []).length;
 
       const b1 = brief(1);
@@ -139,7 +141,7 @@ export default async function run({ ok, ctx }) {
           const log = console.log;
           console.log = () => {};
           try { tb.main([planFile, '1', '--out', dir]); } finally { console.log = log; }
-          return fs.readFileSync(path.join(dir, 'task-1-brief.md'), 'utf8').split('\n**Quy tắc chạy lệnh')[0];
+          return taskPart(fs.readFileSync(path.join(dir, 'task-1-brief.md'), 'utf8'));
         };
         const count = (s) => (s.match(/^\*\*TDD:\*\*/gm) || []).length;
         const legacy = briefOf('', '**Kind:** FE-INT\n**Phủ AC:** AC1.1\n').split('\n');
@@ -157,7 +159,7 @@ export default async function run({ ok, ctx }) {
           const log = console.log;
           console.log = () => {};
           try { tb.main([goldPlan, String(i + 1), '--out', dir]); } finally { console.log = log; }
-          const got = fs.readFileSync(path.join(dir, `task-${i + 1}-brief.md`), 'utf8').split('\n**Quy tắc chạy lệnh')[0];
+          const got = taskPart(fs.readFileSync(path.join(dir, `task-${i + 1}-brief.md`), 'utf8'));
           ok(got === want, `AC2.2: brief plan không header giống byte master (task ${i + 1})`);
         });
         const viaT = briefOf('**Kiểm thử:** TDD', '**Kind:** FE-INT\n**Phủ AC:** AC1.1\n').split('\n');

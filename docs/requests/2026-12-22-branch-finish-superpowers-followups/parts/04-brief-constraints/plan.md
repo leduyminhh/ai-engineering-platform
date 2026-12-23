@@ -39,6 +39,7 @@
 - Modify: `core/skills/plan-execution/references/prompts/implementer.md`
 - Modify: `plugins/_versions.lock.json`
 - Test: `test/content/79-brief-constraints.pin.mjs`
+- Test: `test/content/33-request-parts.pin.mjs`
 
 **Interfaces:**
 - Consumes: không có

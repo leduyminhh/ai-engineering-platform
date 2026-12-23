@@ -12,7 +12,7 @@ Kiểm thử: <TDD | không viết test | vắng>
 
 Brief (nguyên văn task, đọc kỹ trước khi làm): <đường dẫn task-<n>-brief.md>
 Interface từ task trước mà task này dùng: <chữ ký chính xác lấy từ Produces của task trước, hoặc "không có">
-Global Constraints và Review Focus nằm trong plan; chỉ đọc các mục đó, không đọc cả plan.
+Goal và Global Constraints đã có ở đầu brief. Review Focus nằm trong plan; chỉ đọc mục đó, không đọc cả plan.
 
 Trước khi làm: có điểm nào trong brief chưa rõ hoặc mâu thuẫn → dừng, trả status: blocked kèm questions[] cụ thể.
 Đừng đoán. Hỏi được ở đầu thì hỏi ở đầu.
