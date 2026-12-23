@@ -48,7 +48,29 @@ xuất và duyệt ngay trong chat.
 [Inference] Nguyên nhân: bước 2 của `brainstorming` luôn dựng thẻ tối đa 4 câu cộng câu mở; cổng "đủ thông tin" chỉ
 thoát sớm với việc vừa rõ vừa nhỏ.
 
-## Thay đổi đề xuất (chưa áp)
+## Sau khi áp C1
+
+Người dùng chọn C1. Chạy lại đúng lệnh trên (trần 3 USD): 12 lượt tốn 1,62 USD. Dữ liệu từng lượt: `opening-after.json`.
+
+| Số đo | Trước | Sau |
+|---|---|---|
+| clear: số câu hỏi (3 lượt) | 4, 4, 5 | 1, 1, 1 |
+| clear: `one-question`, chấm chặt | 0/3 | 1/3 |
+| clear: `one-question`, chấm lỏng | 0/3 | 3/3 |
+| vague: số mục (3 lượt) | 4, 4, 5 | 4, 4, 4 |
+| code-answers: số mục (3 lượt) | 4, 4, 5 | 4, 4, 5 |
+| presentation: `approve-in-chat` | 3/3 | 3/3 |
+| `few-questions` (vague, code-answers) | 0/3 | 0/3 |
+| Grader `tool_used` (gọi skill, không ghi file, đọc code) | đạt hết | đạt hết |
+
+`one-question` đòi tin nhắn nhắc lại cách hiểu. Một trong ba lượt `clear` có câu nhắc lại; hai lượt còn lại đi thẳng vào
+danh sách mặc định kèm file mẫu. Chấm chặt tính hai lượt đó là trượt, chấm lỏng tính danh sách và file mẫu là đã cho thấy
+cách hiểu.
+
+Sau lượt đo có ba sửa nhỏ, không đo lại: một câu ở mục Verification bị hỏng khi rút gọn cho đủ trần cỡ; chỗ hỏi nơi
+lưu brief cho yêu cầu đã rõ; một dòng ở `clarify-core.md` chỉ tới nhánh này. Bước 2 của skill không đổi.
+
+## Thay đổi đề xuất (đã áp C1, không áp C2)
 
 | Mã | Đổi gì | File | Được | Mất |
 |---|---|---|---|---|

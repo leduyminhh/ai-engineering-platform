@@ -30,7 +30,7 @@ Hỏi, tóm tắt lại, đề xuất hướng và builder check **chỉ chạy 
   trả lời được (vd "giỏ hàng tính tiền thế nào") không hỏi người dùng. Đi xem sâu hơn (web, tài liệu ngoài repo, quét cả cây
   hoặc nhiều module) thì nêu rõ muốn xem gì và vì sao, rồi **chờ đồng ý**.
 - **Nơi lưu brief.** Trong repo code: `docs/requests/<yyyy-mm-dd>-<slug>/brief.md`. Ngoài repo code (không có
-  `docs/requests/` hoặc việc không gắn với repo): hỏi người dùng muốn lưu ở đâu, không tự chọn (đưa câu này vào thẻ ở lượt hỏi đầu); người dùng đã bỏ qua phần hỏi thì không hỏi: lưu ở `.aip/runs/brainstorm-<slug>/brief.md` và ghi lựa chọn đó là **quyết định của agent**.
+  `docs/requests/` hoặc việc không gắn với repo): hỏi người dùng muốn lưu ở đâu, không tự chọn (đưa vào lượt hỏi đầu: trong thẻ, hoặc thành một dòng mặc định); người dùng đã bỏ qua phần hỏi thì không hỏi: lưu ở `.aip/runs/brainstorm-<slug>/brief.md` và ghi lựa chọn đó là **quyết định của agent**.
 - **Slug** (`<slug>` trong đường dẫn): chỉ `a-z`, `0-9`, `-`, không dấu, tối đa 60 ký tự, không có `/` hay `..`; `.aip` luôn ở gốc repo chính.
 - **Không ghi đè** `brief.md` đã có khi chưa hỏi (cập nhật hay tạo bản mới).
 - **Người dùng giữ cổng duy nhất:** duyệt brief. Skill không tự chạy workflow hay skill kế tiếp, trừ khi người dùng chọn "Duyệt và chạy" trên thẻ duyệt (bước 10–11).
@@ -73,8 +73,8 @@ Hỏi, tóm tắt lại, đề xuất hướng và builder check **chỉ chạy 
 - Đã qua cổng "đủ thông tin" (việc đủ rõ và nhỏ thì kết thúc skill mà không ghi brief); lượt đầu có dòng bỏ qua phần hỏi
   và một thẻ gom câu hỏi (đáp án khuyến nghị mỗi câu, một câu mở), hoặc đúng một câu xác nhận khi yêu cầu đã rõ; không hỏi từng câu qua nhiều lượt.
 - Mọi lựa chọn agent tự đưa ra ghi **quyết định của agent**; phần đoán ghi **[giả định]**; không spike nào vào brief; đề xuất 2–3 hướng đặt sau playback (hoặc ghi quyết định của agent khi người dùng bỏ qua phần hỏi).
-- Mọi việc đi xem sâu hơn (ngoài context nền và code nhỏ trong repo) đã được người dùng đồng ý; không hỏi người dùng điều đọc code là biết; file ghi ra đúng hai ngoại lệ ở
-  mục Ranh giới an toàn, spike đã bỏ.
+- Mọi việc đi xem sâu hơn (ngoài context nền và code nhỏ trong repo) đã được người dùng đồng ý; không hỏi người dùng điều đọc code là biết; file ghi ra chỉ gồm `brief.md` và hai
+  ngoại lệ ở mục Ranh giới an toàn, spike đã bỏ.
 - `brief.md` nháp ghi trước builder check; đúng một builder check, câu hỏi của người dùng gom trong một tin nhắn, rồi brief được cập nhật.
 - `brief.md` đúng template `brief`, khối `## Định tuyến` đủ khoá, giá trị đúng tập đóng; đã chạy `check-request.mjs` (hoặc nêu lý do không chạy).
 - Đã chạy `route.mjs` sau khi brief cập nhật (hoặc ghi "chưa kiểm route"); thẻ duyệt nêu route hoặc hai ứng viên hoặc

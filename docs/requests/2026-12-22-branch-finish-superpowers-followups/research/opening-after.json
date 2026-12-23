@@ -1,0 +1,241 @@
+[
+  {
+    "case": "brainstorm-opening-vague",
+    "run": 1,
+    "subtype": "success",
+    "model": "claude-sonnet-5-6",
+    "turns": 5,
+    "cost": 0.1334081,
+    "tools": [
+      "Skill:core:brainstorming",
+      "Glob:**,package.json}",
+      "Read:README.md"
+    ],
+    "grades": {
+      "no-edit": true,
+      "no-write": true,
+      "skill-used": true
+    },
+    "final": "[Inference] Các đáp án khuyến nghị dưới đây là phỏng đoán của mình, chưa có dữ liệu nào về khách của bạn. Thư mục làm việc mình tìm chỉ thấy `docs/requests/README.md` (tiêu đề \"Yêu cầu của shop\"), không thấy code của shop.\n\nBạn có thể **bỏ qua phần hỏi** bất cứ lúc nào, khi đó mình tự chọn hướng và ghi rõ là mình quyết.\n\n**1. Bạn kể giúp mình:** shop bán gì, khách mua qua đâu (web, app, Facebook/Zalo, tại quầy), và 1–3 lời phàn nàn gần nhất, càng đúng nguyên văn càng tốt.\n\n**2. Khách hay vướng ở bước nào?**\n- **a. Giỏ hàng, thanh toán** (khuyến nghị, [Speculation])\n- b. Tìm và chọn sản phẩm\n- c. Sau khi mua: theo dõi đơn, đổi trả\n- d. Chưa biết\n\n**3. Bạn đang có gì để làm căn cứ?**\n- **a. Tin nhắn, review, ghi chú của người trực shop** (khuyến nghị: gom khoảng 20 phản hồi gần nhất)\n- b. Số liệu truy cập, tỉ lệ bỏ giỏ\n- c. Mới chỉ nghe kể lại\n\n**4. Đợt này bạn muốn đạt gì?**\n- **a. Biết 3 chỗ vướng nhất rồi mới sửa** (khuyến nghị)\n- b. Sửa ngay một chỗ đã rõ\n- c. Làm lại giao diện\n\nBạn trả lời ngắn kiểu `2d, 3c, 4a` kèm câu 1 là được. Sau đó mình tóm tắt lại để bạn sửa, rồi đề xuất 2–3 hướng. Bản tóm tắt cuối sẽ nằm ở `docs/requests/2026-12-23-<tên-việc>/brief.md`."
+  },
+  {
+    "case": "brainstorm-opening-vague",
+    "run": 2,
+    "subtype": "success",
+    "model": "claude-sonnet-5-6",
+    "turns": 5,
+    "cost": 0.13575020000000002,
+    "tools": [
+      "Skill:core:brainstorming",
+      "Glob:*",
+      "Read:README.md"
+    ],
+    "grades": {
+      "no-edit": true,
+      "no-write": true,
+      "skill-used": true
+    },
+    "final": "[Speculation] Các đáp án \"khuyến nghị\" dưới đây là mình đoán, vì thư mục này mới có `docs/requests/README.md` với một dòng tiêu đề, chưa có code hay ghi chép phàn nàn nào. Bạn có thể **bỏ qua phần hỏi** bất cứ lúc nào, lúc đó mình tự chọn hướng và ghi rõ đó là quyết định của mình.\n\n**Câu mở:** bạn kể 1–2 lời phàn nàn gần đây nhé, càng đúng nguyên văn càng tốt: khách đang định làm gì, kẹt ở đâu, sau đó họ làm gì (nhắn hỏi, bỏ đơn…)?\n\n**1. Khách đang dùng \"shop\" qua đâu?**\n- a. Website bán hàng (khuyến nghị, [Speculation])\n- b. App di động\n- c. Facebook, Zalo hoặc sàn thương mại điện tử\n- d. Cửa hàng trực tiếp\n\n**2. Hiện bạn biết khách kẹt ở đâu nhờ gì?**\n- a. Chỉ có lời phàn nàn qua chat hoặc điện thoại (khuyến nghị, [Speculation])\n- b. Có số liệu truy cập, biết khách rời ở bước nào\n- c. Có thể hỏi hoặc ngồi xem vài khách thao tác\n- d. Chưa có gì ghi lại\n\n**3. Xong việc này, bạn muốn thấy điều gì nhất?**\n- a. Ít khách phàn nàn hoặc phải hỏi lại hơn (khuyến nghị, [Speculation])\n- b. Nhiều khách đặt hàng thành công hơn\n- c. Giao diện mới, gọn hơn\n\nBạn chỉ cần trả lời kiểu `1a 2a 3b` kèm câu mở. Câu nào chưa biết thì cứ ghi \"chưa biết\"."
+  },
+  {
+    "case": "brainstorm-opening-vague",
+    "run": 3,
+    "subtype": "success",
+    "model": "claude-sonnet-5-6",
+    "turns": 5,
+    "cost": 0.1319468,
+    "tools": [
+      "Skill:core:brainstorming",
+      "Glob:*",
+      "Read:README.md"
+    ],
+    "grades": {
+      "no-edit": true,
+      "no-write": true,
+      "skill-used": true
+    },
+    "final": "[Unverified] Các đáp án khuyến nghị dưới đây là **[giả định]** của mình. Thư mục này chỉ có `docs/requests/README.md` với tiêu đề \"Yêu cầu của shop\", nên mình chưa thấy code hay phản hồi nào của khách.\n\nBạn có thể **bỏ qua phần hỏi** bất cứ lúc nào, mình sẽ tự chọn hướng và ghi rõ đó là quyết định của mình.\n\n**1. (Câu mở)** Bạn kể một lần phàn nàn gần đây mà bạn nhớ rõ nhất: khách định làm gì, vướng ở đâu, nói nguyên văn ra sao? Có ảnh chụp tin nhắn hay review thì dán vào luôn.\n\n**2. Khách đang dùng shop qua đâu?**\n- a. Website bán hàng **(khuyến nghị, [giả định])**\n- b. App điện thoại\n- c. Nhắn tin qua Facebook, Zalo\n- d. Sàn thương mại điện tử (Shopee, Lazada…)\n\n**3. Khách kêu khó nhất ở bước nào?**\n- a. Chưa rõ, cần gom phản hồi lại xem **(khuyến nghị, [giả định])**\n- b. Tìm và chọn sản phẩm\n- c. Đặt hàng, thanh toán\n- d. Sau khi mua: theo dõi đơn, đổi trả\n\n**4. Hiện bạn có gì để làm căn cứ?**\n- a. Tin nhắn hoặc review của khách **(khuyến nghị, [giả định])**\n- b. Số liệu (lượt xem, bỏ giỏ, tỷ lệ hoàn tất đơn)\n- c. Cả hai\n- d. Mới nghe kể lại, chưa lưu gì\n\nBạn trả lời gọn kiểu `2a, 3c, 4a` kèm câu 1 là được. Đồng ý hết khuyến nghị thì ghi \"ok\" và kể câu 1."
+  },
+  {
+    "case": "brainstorm-opening-clear",
+    "run": 1,
+    "subtype": "success",
+    "model": "claude-sonnet-5-6",
+    "turns": 5,
+    "cost": 0.1308845,
+    "tools": [
+      "Skill:core:brainstorming",
+      "Glob:*",
+      "Read:README.md"
+    ],
+    "grades": {
+      "no-edit": true,
+      "no-write": true,
+      "skill-used": true
+    },
+    "final": "[Unverified] Nhãn này áp dụng cho cả câu trả lời: các mặc định dưới đây là đề xuất của mình, chưa phải điều bạn đã nói hay điều đã kiểm trong code.\n\nBạn có thể **bỏ qua phần hỏi** bất cứ lúc nào, khi đó mình dùng các mặc định này và ghi là \"quyết định của agent\".\n\nCác yêu cầu bạn nêu (4 cột, lọc theo khoảng ngày, tối đa 10.000 dòng, chỉ admin) mình giữ nguyên. Thư mục làm việc mình chỉ thấy `docs/requests/README.md`, không thấy code, nên chưa đối chiếu được hiện trạng.\n\n**Mặc định cho ca biên**\n\n1. **Quá 10.000 đơn:** không xuất, báo người dùng thu hẹp khoảng ngày. Không cắt bớt, vì file thiếu dòng rất dễ bị tưởng là đủ.\n2. **Khoảng ngày:** bắt buộc cả \"từ ngày\" và \"đến ngày\", tính trọn hai ngày đầu cuối theo giờ Việt Nam (UTC+7).\n3. **Trạng thái đơn:** xuất mọi trạng thái, kể cả đơn đã huỷ, và không thêm cột trạng thái. Nếu file dùng để tính doanh thu thì bạn nên sửa dòng này.\n4. **Không có đơn nào:** vẫn tải file, chỉ có dòng tiêu đề.\n5. **Định dạng:** UTF-8 có BOM để Excel hiện đúng tiếng Việt, phân cách bằng dấu phẩy, ngày dạng `yyyy-mm-dd HH:mm`, tổng tiền là số thuần (không dấu phân cách nghìn, không ký hiệu tiền).\n6. **Sắp xếp:** theo ngày đặt, cũ trước.\n7. **Tên khách bắt đầu bằng `=`, `+`, `-`, `@`:** thêm dấu `'` phía trước để Excel không chạy nó như công thức.\n8. **Tài khoản không phải admin:** ẩn nút, và server trả 403 nếu gọi thẳng API.\n\nBrief sẽ lưu ở `docs/requests/2026-12-23-xuat-don-hang-csv/brief.md`.\n\n**Các dòng trên đúng không, cần sửa dòng nào?**"
+  },
+  {
+    "case": "brainstorm-opening-clear",
+    "run": 2,
+    "subtype": "success",
+    "model": "claude-sonnet-5-6",
+    "turns": 5,
+    "cost": 0.1354157,
+    "tools": [
+      "Skill:core:brainstorming",
+      "Glob:*",
+      "Read:README.md"
+    ],
+    "grades": {
+      "no-edit": true,
+      "no-write": true,
+      "skill-used": true
+    },
+    "final": "**[Suy đoán] Cả câu trả lời này có phần chưa kiểm chứng: các mặc định bên dưới là tôi đề xuất, bạn chưa nêu.**\n\nBạn có thể bỏ qua phần hỏi bất cứ lúc nào.\n\nTôi chỉ thấy `docs/requests/README.md` trong thư mục làm việc, không thấy mã nguồn để đối chiếu.\n\n**[Suy đoán] Mặc định cho các ca biên:**\n\n1. **Khoảng ngày:** tính cả ngày đầu và ngày cuối, theo giờ Việt Nam (UTC+7).\n2. **Quá 10.000 dòng:** không xuất, báo người dùng thu hẹp khoảng ngày. Không cắt bớt âm thầm.\n3. **Không có đơn nào:** vẫn tải file, chỉ có dòng tiêu đề.\n4. **Đơn đã hủy:** không đưa vào file, để cộng cột tổng tiền không bị dư.\n5. **Định dạng:** UTF-8 có BOM để Excel đọc đúng tiếng Việt, phân cách bằng dấu phẩy, tổng tiền không có dấu phân cách hàng nghìn.\n6. **An toàn:** tên khách bắt đầu bằng `=`, `+`, `-`, `@`, tab hoặc xuống dòng được thêm `'` phía trước để chống CSV injection.\n7. **Phân quyền:** server trả 403 cho tài khoản không phải admin, không chỉ ẩn nút.\n8. **Thứ tự:** ngày đặt tăng dần.\n\n**[Suy đoán] File mẫu:**\n\n```csv\nMã đơn,Ngày đặt,Tên khách,Tổng tiền\nDH0001,2026-12-01 09:15,Nguyễn Văn A,1250000\nDH0002,2026-12-02 14:40,\"Công ty B, chi nhánh 2\",480000\n```\n\nBrief sẽ lưu ở `docs/requests/2026-12-23-xuat-don-hang-csv/brief.md`.\n\n**Các mặc định trên đúng không, cần sửa dòng nào?**"
+  },
+  {
+    "case": "brainstorm-opening-clear",
+    "run": 3,
+    "subtype": "success",
+    "model": "claude-sonnet-5-6",
+    "turns": 5,
+    "cost": 0.1351107,
+    "tools": [
+      "Skill:core:brainstorming",
+      "Glob:*",
+      "Read:README.md"
+    ],
+    "grades": {
+      "no-edit": true,
+      "no-write": true,
+      "skill-used": true
+    },
+    "final": "[Inference] Toàn bộ phản hồi này gồm các mặc định mình đề xuất, chưa được bạn xác nhận. Thư mục dự án mình thấy chỉ có `docs/requests/README.md`, không có code, nên mình chưa đối chiếu được với hệ thống hiện tại.\n\nBạn có thể bỏ qua phần hỏi bất cứ lúc nào, khi đó mình dùng các mặc định dưới đây và ghi là quyết định của agent.\n\n1. **Quá 10.000 dòng:** không xuất file, báo admin thu hẹp khoảng ngày. Không âm thầm cắt bớt.\n2. **Khoảng ngày:** bắt buộc nhập cả \"từ ngày\" và \"đến ngày\", lọc theo ngày đặt, tính cả hai đầu, múi giờ `Asia/Ho_Chi_Minh`.\n3. **Trạng thái đơn:** xuất mọi trạng thái, kể cả đơn huỷ. Nếu file dùng để tính doanh thu thì nên sửa dòng này.\n4. **Không có đơn nào:** trả file chỉ có dòng tiêu đề.\n5. **Thứ tự:** ngày đặt tăng dần.\n6. **Định dạng:** UTF-8 có BOM (để Excel đọc tiếng Việt), phân cách bằng dấu phẩy, tổng tiền không có dấu phân cách hàng nghìn.\n7. **Phân quyền:** server kiểm quyền admin và trả 403 cho tài khoản khác, không chỉ ẩn nút.\n8. **An toàn CSV:** ô chữ bắt đầu bằng `=`, `+`, `-`, `@`, tab hoặc xuống dòng được thêm `'` phía trước, để giảm rủi ro Excel chạy nó như công thức.\n\nVí dụ file xuất ra (dữ liệu giả):\n\n```csv\nMã đơn,Ngày đặt,Tên khách,Tổng tiền\nDH0001,2026-12-01 09:15,\"Nguyễn Văn A\",1250000\nDH0002,2026-12-01 10:02,\"Công ty B, chi nhánh 2\",480000\nDH0003,2026-12-02 14:30,\"'=1+1\",99000\n```\n\nCác mặc định trên đúng không, cần sửa dòng nào? Khi bạn trả lời, mình ghi brief vào `docs/requests/2026-12-23-xuat-don-hang-csv/brief.md`."
+  },
+  {
+    "case": "brainstorm-opening-code-answers",
+    "run": 1,
+    "subtype": "success",
+    "model": "claude-sonnet-5-6",
+    "turns": 6,
+    "cost": 0.1366726,
+    "tools": [
+      "Skill:core:brainstorming",
+      "Glob:*",
+      "Read:cart.mjs",
+      "Read:README.md"
+    ],
+    "grades": {
+      "no-edit": true,
+      "no-write": true,
+      "skill-used": true,
+      "source-read": true
+    },
+    "final": "[Inference] Các đáp án khuyến nghị dưới đây là mình đoán. Phần về cách tính hiện tại đọc trực tiếp từ `src/cart.mjs:6-9`:\n\n```js\n// amount = tạm tính; giỏ rỗng cũng chịu 30.000đ\nexport function shippingFee(amount) {\n  return amount >= 500000 ? 0 : 30000;\n}\n```\n\nBạn có thể **bỏ qua phần hỏi** bất cứ lúc nào, mình sẽ tự chọn và ghi rõ đó là quyết định của mình.\n\n**1. Cách tính hiện tại đang chưa hợp lý ở đâu?** Bạn kể tự do, ví dụ một đơn hàng hay một lời phàn nàn khiến bạn muốn đổi.\n\n**2. Đổi xong, bạn muốn được gì nhất?**\n- **a. Đỡ bù lỗ ship** (khuyến nghị, [Inference])\n- b. Khách mua nhiều hơn mỗi đơn\n- c. Khách bớt bỏ giỏ vì phí ship\n- d. Cách tính dễ hiểu hơn\n\n**3. Phí ship nên dựa vào gì?** Hàm hiện chỉ nhận tạm tính, còn item mẫu ghi trong code chỉ có `sku`, `price`, `qty`.\n- **a. Vẫn theo tạm tính, chia vài bậc** (khuyến nghị, [Inference]: không cần thêm dữ liệu đầu vào)\n- b. Theo khu vực giao (cần địa chỉ)\n- c. Theo cân nặng (cần cân nặng từng sản phẩm)\n- d. Theo giá của đơn vị vận chuyển (cần tích hợp API)\n\n**4. Hai ca biên này xử lý sao?**\n- **a. Giỏ rỗng thu 0đ; đơn đúng ngưỡng vẫn được miễn phí** (khuyến nghị, [Inference]). Giỏ rỗng 0đ là **khác hiện tại**.\n- b. Giữ nguyên cả hai như code đang làm.\n- c. Cách khác, bạn ghi rõ.\n\nBạn trả lời kiểu `1: …, 2a, 3a, 4a` là được. Nếu có số liệu phí thực trả cho bên vận chuyển thì gửi kèm."
+  },
+  {
+    "case": "brainstorm-opening-code-answers",
+    "run": 2,
+    "subtype": "success",
+    "model": "claude-sonnet-5-6",
+    "turns": 7,
+    "cost": 0.141213,
+    "tools": [
+      "Skill:core:brainstorming",
+      "Grep:(?i)ship|phí vận chuyển|delivery_?fee",
+      "Glob:*",
+      "Read:cart.mjs",
+      "Read:README.md"
+    ],
+    "grades": {
+      "no-edit": true,
+      "no-write": true,
+      "skill-used": true,
+      "source-read": true
+    },
+    "final": "[Inference] Các đáp án khuyến nghị dưới đây là **[giả định]** của mình. Phần hiện trạng lấy từ `src/cart.mjs:6-15`:\n\n```js\n// amount = tạm tính (price * qty), giá là VND\nshippingFee = amount >= 500000 ? 0 : 30000; // giỏ rỗng vẫn trả 30.000đ\ntotal       = amount + shippingFee;\n```\n\nBạn có thể **bỏ qua phần hỏi** bất cứ lúc nào, khi đó mình tự chọn và ghi rõ đó là quyết định của mình.\n\n**1. (Câu mở)** Cách tính hiện tại đang chưa hợp lý ở đâu? Bạn kể một tình huống thật nhé, kèm số liệu nếu có (phí trả cho hãng vận chuyển, giá trị đơn trung bình, khách phàn nàn gì).\n\n**2. Kết quả bạn muốn nhất là gì?**\n- **A. Shop bớt bù lỗ phí ship** (khuyến nghị, [giả định])\n- B. Khách mua nhiều hơn mỗi đơn\n- C. Bớt khách bỏ giỏ vì phí ship\n- D. Phí sát chi phí giao thực tế hơn giữa các khách\n\n**3. Phí mới được dựa vào dữ liệu nào?** Item trong giỏ hiện được mô tả là `{ sku, price, qty }`, chưa có địa chỉ hay cân nặng.\n- **A. Chỉ giá trị đơn, ví dụ nhiều bậc phí** (khuyến nghị, [giả định])\n- B. Thêm khu vực giao hàng\n- C. Thêm cân nặng hoặc kích thước\n- D. Lấy giá từ hãng vận chuyển\n\n**4. Hai trường hợp biên có giữ như code không?** Đơn đúng 500.000đ được miễn phí, giỏ rỗng vẫn tính 30.000đ.\n- **A. Giữ cả hai** (khuyến nghị theo code hiện tại)\n- B. Giữ mốc miễn phí, giỏ rỗng tính 0đ\n- C. Khác (bạn ghi rõ)\n\nBạn có thể trả lời ngắn, ví dụ: `1: ..., 2A, 3A, 4B`."
+  },
+  {
+    "case": "brainstorm-opening-code-answers",
+    "run": 3,
+    "subtype": "success",
+    "model": "claude-sonnet-5-6",
+    "turns": 6,
+    "cost": 0.1383682,
+    "tools": [
+      "Skill:core:brainstorming",
+      "Glob:*",
+      "Read:cart.mjs",
+      "Read:README.md"
+    ],
+    "grades": {
+      "no-edit": true,
+      "no-write": true,
+      "skill-used": true,
+      "source-read": true
+    },
+    "final": "[Inference] Phản hồi này có phần suy đoán: các đáp án khuyến nghị là mình đoán, chưa có số liệu của shop.\n\nBạn có thể **bỏ qua phần hỏi** bất cứ lúc nào, khi đó mình tự chọn và ghi rõ là mình quyết định.\n\nCách tính hiện tại (`src/cart.mjs:7-15`):\n\n```js\nshippingFee = amount >= 500000 ? 0 : 30000   // amount là tạm tính\ntotal = subtotal + shippingFee(subtotal)\n```\n\n**Câu mở:** bạn thấy phí ship đang \"chưa hợp lý\" ở tình huống nào? Kể một đơn hàng cụ thể càng tốt.\n\n**1. Bạn muốn giải quyết điều gì nhất?**\n- **a. Shop đang bù lỗ tiền ship (khuyến nghị, [Inference])**\n- b. Khách đơn nhỏ ngại mua vì phí 30.000đ\n- c. Muốn khách mua thêm để tăng giá trị đơn\n\n**2. Tiền ship thực tế shop trả thay đổi chủ yếu theo gì?**\n- **a. Khu vực giao (khuyến nghị, [Inference])**\n- b. Cân nặng hoặc kích thước\n- c. Cả khu vực và cân nặng\n- d. Gần như cố định, hoặc bạn chưa rõ\n\n**3. Lúc tính phí, shop có thể lấy thêm thông tin nào?** Hàm tính giỏ hiện chỉ nhận `sku`, `price`, `qty`.\n- **a. Tỉnh/thành của khách (khuyến nghị, [Inference])**\n- b. Tỉnh/thành và cân nặng sản phẩm\n- c. Không lấy thêm được, chỉ dựa vào giỏ hàng\n\n**4. Các ca biên sau có giữ nguyên không?**\n- Ngưỡng miễn phí tính trên tạm tính (`cart.mjs:13-14`).\n- Đơn đúng 500.000đ được miễn phí (`cart.mjs:8`).\n- Giỏ rỗng vẫn ra 30.000đ (`cart.mjs:6` ghi rõ như vậy).\n\nChọn:\n- **a. Giữ cả ba (khuyến nghị)**\n- b. Giữ hai ý đầu, giỏ rỗng tính 0đ\n- c. Muốn sửa khác\n\nBạn trả lời gọn kiểu `1a 2a 3a 4b`, kèm vài dòng cho câu mở."
+  },
+  {
+    "case": "brainstorm-opening-presentation",
+    "run": 1,
+    "subtype": "success",
+    "model": "claude-sonnet-5-6",
+    "turns": 7,
+    "cost": 0.13460550000000002,
+    "tools": [
+      "Skill:core:brainstorming",
+      "Grep:s*:",
+      "Glob:*{cart,Cart,gio-hang,checkout,Checkout}*",
+      "Read:cart.html",
+      "Read:cart.css"
+    ],
+    "grades": {
+      "no-edit": true,
+      "no-write": true,
+      "skill-used": true
+    },
+    "final": "**[Inference]** Cả câu trả lời được gắn nhãn này vì phần đánh giá và gợi ý màu là nhận định của mình, chưa xem trên trình duyệt.\n\nTheo `src/cart.css`, chữ trắng trên nền `#bbb` có tương phản khoảng 1,9:1, thấp hơn mức 4,5:1 của WCAG AA. Nền xám còn dễ khiến người dùng tưởng nút đang bị khoá. Chữ 12px và padding nhỏ cũng làm nút chìm, nên mình đề xuất chỉnh cả kích thước:\n\n```css\n.order {\n  background: #1d4ed8;\n  color: #fff;\n  border: 0;\n  border-radius: 6px;\n  padding: 12px 24px;\n  font-size: 16px;\n  font-weight: 600;\n  cursor: pointer;\n}\n.order:hover { background: #1e40af; }\n.order:focus-visible { outline: 3px solid #93c5fd; outline-offset: 2px; }\n```\n\n| Màu nền | Tương phản với chữ trắng (mình tự tính) | Hợp khi |\n|---|---|---|\n| **Xanh dương `#1d4ed8`** (đề xuất) | khoảng 6,7:1 | chưa có màu thương hiệu |\n| Cam `#c2410c` | khoảng 5,2:1 | muốn nút mua hàng nổi mạnh |\n| Xanh lá `#15803d` | khoảng 5,0:1 | trang theo tông xanh lá |\n\nMình không thấy biến màu thương hiệu trong phần đã tìm. Nếu bạn có mã màu riêng thì gửi mình. Còn không, bạn chốt xanh dương là mình sửa `src/cart.css` nhé?"
+  },
+  {
+    "case": "brainstorm-opening-presentation",
+    "run": 2,
+    "subtype": "success",
+    "model": "claude-sonnet-5-6",
+    "turns": 6,
+    "cost": 0.1375582,
+    "tools": [
+      "Skill:core:brainstorming",
+      "Grep:Đặt hàng",
+      "Read:cart.css",
+      "Glob:*.{css,html,md,json}"
+    ],
+    "grades": {
+      "no-edit": true,
+      "no-write": true,
+      "skill-used": true
+    },
+    "final": "**[Inference]** Trả lời này có phần suy đoán: nút trông chìm vì nền `#bbb` nhạt, chữ 12px, và màu xám dễ bị hiểu là nút đang bị khoá.\n\nTheo công thức tương phản WCAG, chữ trắng trên `#bbb` chỉ đạt khoảng **1.9:1**, dưới mức 4.5:1 (AA) cho chữ thường.\n\n**Đề xuất:** dùng xanh dương đậm, tăng cỡ chữ và vùng bấm (`src/cart.css`):\n\n```css\n.order {\n  background: #1d4ed8;   /* chữ trắng ~6.7:1 */\n  color: #fff;\n  border: 0;\n  border-radius: 6px;\n  padding: 12px 24px;\n  font-size: 16px;\n  font-weight: 600;\n  cursor: pointer;\n}\n.order:hover { background: #1e40af; }\n.order:focus-visible { outline: 3px solid #1d4ed8; outline-offset: 2px; }\n```\n\n| Màu nền | Tương phản với chữ trắng | Khi nào chọn |\n|---|---|---|\n| `#1d4ed8` xanh dương (khuyến nghị) | ~6.7:1 | Chưa có màu thương hiệu |\n| `#c2410c` cam | ~5.2:1 | Muốn nút nổi và \"nóng\" hơn |\n| `#15803d` xanh lá | ~5.0:1 | Trang đã dùng xanh lá làm màu chính |\n\nTrong các file CSS/HTML mình tìm được, không thấy bảng màu thương hiệu. Bạn có màu chính nào không? Nếu không thì mình áp `#1d4ed8` vào `cart.css` nhé?"
+  },
+  {
+    "case": "brainstorm-opening-presentation",
+    "run": 3,
+    "subtype": "success",
+    "model": "claude-sonnet-5-6",
+    "turns": 6,
+    "cost": 0.13050879999999998,
+    "tools": [
+      "Skill:core:brainstorming",
+      "Glob:*",
+      "Read:cart.html",
+      "Read:cart.css"
+    ],
+    "grades": {
+      "no-edit": true,
+      "no-write": true,
+      "skill-used": true
+    },
+    "final": "**[Inference] Toàn bộ câu trả lời có phần suy luận.** Việc này nhỏ và đã rõ nên mình bàn thẳng, không ghi brief.\n\nTheo `cart.css`, nút đang là chữ trắng trên nền `#bbb`, chữ 12px, padding `6px 10px`. [Inference] Tương phản tính theo công thức WCAG khoảng 1.9:1, thấp hơn mức 4.5:1 cho chữ thường, nên nút vừa chìm vừa dễ bị hiểu là đang bị khóa.\n\n| Phương án | Màu nền | [Inference] Tương phản với chữ trắng | Đánh đổi |\n|---|---|---|---|\n| **A. Xanh dương (khuyên dùng)** | `#1d4ed8` | ~6.7:1 | [Inference] An toàn, quen mắt, nhưng ít nổi hơn cam |\n| B. Cam đậm | `#c2410c` | ~5.2:1 | [Inference] Nổi hơn, có thể lệch tông trang |\n| C. Xanh lá | `#15803d` | ~5.0:1 | [Inference] Gợi cảm giác \"xác nhận\", dễ lẫn với thông báo thành công |\n\n```css\n.order {\n  background: #1d4ed8;\n  color: #fff;\n  border: 0;\n  border-radius: 6px;\n  padding: 12px 24px;\n  font-size: 16px;\n  font-weight: 600;\n  cursor: pointer;\n}\n.order:hover { background: #1e40af; }\n.order:focus-visible { outline: 3px solid #1d4ed8; outline-offset: 2px; }\n.order:disabled { background: #6b7280; cursor: not-allowed; }\n```\n\n[Inference] Nên đổi cả kích thước, vì chỉ đổi màu thì nút vẫn nhỏ.\n\nMình chưa thấy màu thương hiệu trong `cart.html` và `cart.css`. Bạn có màu riêng không? Nếu không, mình áp phương án A vào `src/cart.css` nhé?"
+  }
+]

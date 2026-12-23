@@ -249,7 +249,7 @@ Version: bump một lần mỗi nhánh cho `core`, `workflows`, `engineering`, `
 
 ## Ảnh hưởng spec
 
-- workflows: thêm R48, thêm R49, đổi R19, đổi R45
+- workflows: thêm R48, thêm R49, đổi R17, đổi R19, đổi R45
 - artifact-templates: thêm R25
 - evolution: đổi R1, đổi R4
 - hooks-gates: thêm R38
