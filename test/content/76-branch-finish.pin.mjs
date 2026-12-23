@@ -56,6 +56,9 @@ export default async function run({ ok, ctx }) {
     ok(multi.includes('--repo <repo>') && /cây merge/i.test(multi), 'AC1.4 hồi quy: nhiều repo merge, abort, commit tại cây giữ nhánh gốc của từng repo');
     const skill = read('core/skills/branch-finish/SKILL.md');
     ok(/sau bugfix/i.test(skill) && /một câu[^\n]*3 lựa chọn/.test(skill) && /không duyệt lại diff/.test(skill), 'AC1.4: SKILL.md có chế độ kết thúc sau bugfix');
+    const bugfix = (skill.split('- **Kết thúc sau bugfix**')[1]?.split('\n- **Dọn**')[0] ?? '').replace(/\s+/g, ' ');
+    const missing = ['bước 6', 'nhánh gốc', 'commit sẽ tạo', 'chưa có remote', 'không mời push + PR', 'không có `design.md`', 'cả ba lựa chọn', 'không tạo `design.md`'].filter((s) => !bugfix.includes(s));
+    ok(missing.length === 0, `AC1.4 hồi quy: chế độ sau bugfix chạy bước 6, nêu nhánh gốc và commit, xử lý thiếu remote và thiếu design.md (thiếu: ${missing.join(', ') || 'không'})`);
   }
 
   // AC1.2: plan-execution, git-workflow, git-worktree chỉ gọi branch-finish, không chép bước.

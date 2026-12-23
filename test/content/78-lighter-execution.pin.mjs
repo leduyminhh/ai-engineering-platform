@@ -20,13 +20,21 @@ export default async function run({ ok, ctx }) {
     ok(noisy.length === 0, `AC3.1: lệnh hẹp và câu phủ định không bị W32; chữ full suite ngoài step cũng không (lệch: ${noisy.join(' | ') || 'không'})`);
     ok(w32('Chạy `npm test`.', []).length === 0 && w32('Chạy full suite.', []).length === 1, 'AC3.1: thiếu quality-bar thì chỉ xét cụm "full suite"');
 
+    // W32 chỉ tính lệnh test: lệnh toàn project không chạy test thì không cảnh báo.
+    const flagged = (cmd) => w32(`Chạy \`${cmd}\`.`, [cmd]).length;
+    const notTests = ['npm run build', 'npm run lint', 'npm run typecheck', 'npm run lint -- test/', 'eslint src test', 'tsc -p tsconfig.test.json', 'mvn compile', 'mvn package -DskipTests', 'gradle build -x test'].filter((c) => flagged(c) !== 0);
+    ok(notTests.length === 0, `AC3.1: lệnh không chạy test không bị W32 (lệch: ${notTests.join(' | ') || 'không'})`);
+    const tests = ['npm test', 'npm run test:unit', 'pytest', 'python -m pytest -q', 'mvn test', './mvnw -q verify', 'gradle test', './gradlew build', 'npx jest', 'vitest run', 'go test ./...', 'node test/validate.mjs', 'npm run build && npm test'].filter((c) => flagged(c) !== 1);
+    ok(tests.length === 0, `AC3.1: lệnh test toàn project vẫn bị W32 (sót: ${tests.join(' | ') || 'không'})`);
+    ok(w32('Chạy `npm run build` rồi `npm test`.', ['npm run build', 'npm test']).length === 1, 'AC3.1: lệnh test đứng cùng dòng với build vẫn bị W32');
+
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'aip-w32-'));
     try {
       const req = path.join(tmp, 'docs', 'requests', '2026-12-23-x');
       for (const d of [path.join(tmp, '.git'), path.join(tmp, 'project-knowledge'), req]) fs.mkdirSync(d, { recursive: true });
       fs.writeFileSync(path.join(tmp, 'project-knowledge', 'quality-bar.md'),
-        '## Lệnh kiểm\n\n| Lệnh | Ngưỡng | Owner | Phạm vi |\n|---|---|---|---|\n| `make all` | exit 0 | a |  |\n| `make be` | exit 0 | a | be |\n');
-      fs.writeFileSync(path.join(req, 'plan.md'), '### Task 1: x\n**Kind:** BE\n\n- [ ] **Step 1:** `make all`\n- [ ] **Step 2:** `make be`\n');
+        '## Lệnh kiểm\n\n| Lệnh | Ngưỡng | Owner | Phạm vi |\n|---|---|---|---|\n| `make test` | exit 0 | a |  |\n| `make test-be` | exit 0 | a | be |\n');
+      fs.writeFileSync(path.join(req, 'plan.md'), '### Task 1: x\n**Kind:** BE\n\n- [ ] **Step 1:** `make test`\n- [ ] **Step 2:** `make test-be`\n');
       const out = execFileSync(process.execPath, [script, req], { encoding: 'utf8' });
       ok(/plan\.md:4 \[W32\]/.test(out) && !/plan\.md:5 \[W32\]/.test(out), 'AC3.1: check-request đọc lệnh toàn project từ quality-bar.md, bỏ dòng phạm vi hẹp');
     } finally {

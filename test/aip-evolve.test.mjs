@@ -279,6 +279,47 @@ const { closeCluster } = mod;
   }
 }
 
+// AC6.1 hồi quy (review cuối): tên khoá giống secret thì che cả giá trị.
+{
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'aip-diagnose-keys-'));
+  try {
+    const transcript = path.join(tmp, 'session.jsonl');
+    const user = (content) => ({ type: 'user', message: { content } });
+    const use = (name, input) => ({ type: 'assistant', message: { content: [{ type: 'tool_use', name, input }] } });
+    // Ghép lúc chạy để chuỗi giống secret không nằm liền trong repo.
+    const eq = (...parts) => parts.join('');
+    const cases = [
+      ['AWS_SECRET_ACCESS_KEY=', user(`export ${eq('AWS_SECRET', '_ACCESS_KEY')}=wJalr/K7MDENGzulu`), ['wJalr', 'zulu']],
+      ['DB_PASS=', user(`${eq('DB_', 'PASS')}=hunterzulu`), ['hunterzulu']],
+      ['glpat- đứng một mình', user(`dùng ${eq('gl', 'pat-')}Zx9Qw8Er7Ty6Ui5Op4As nhé`), ['Zx9Qw8Er']],
+      ['password: hai từ', user(`${eq('pass', 'word')}: correct horsezulu`), ['correct', 'horsezulu']],
+      ['mật khẩu chứa nháy kép trong lệnh', use('Bash', { command: `export ${eq('PASS', 'WORD')}="ab\\"cdzulu efzulu"` }), ['cdzulu', 'efzulu']],
+      ['mật khẩu chứa nháy kép là giá trị khoá input', use('Login', { [eq('pass', 'word')]: 'ab"cdzulu', user: 'lan' }), ['cdzulu']],
+      ['Authorization: Basic', use('Bash', { command: `curl -H "${eq('Author', 'ization')}: Basic dXNlcjp6dWx1enVsdQ==" https://example.test/x` }), ['dXNlcjp6']],
+    ];
+    fs.writeFileSync(transcript, `${cases.map(([, entry]) => JSON.stringify(entry)).join('\n')}\n`);
+    const r = spawnSync(process.execPath, [path.join(SCRIPTS, 'diagnose.mjs'), 'index', transcript], { encoding: 'utf8' });
+    const out = (r.stdout ?? '').split('\n').filter(Boolean);
+    cases.forEach(([label, , gone], i) => {
+      const line = out.find((l) => l.startsWith(`${transcript}:${i + 1} `)) ?? '';
+      ok(line.includes('[đã lọc]') && gone.every((s) => !line.includes(s)), `AC6.1: ${label} bị che cả giá trị: "${line.slice(transcript.length)}"`);
+    });
+
+    // Không che quá tay: path:line trong nội dung, tên tool, đối số sau giá trị header và khoá chỉ trông gần giống vẫn còn.
+    const keep = [
+      user('xem core/scripts/secret-scrub.mjs:12 và src/token.ts:7'),
+      use('Bash', { command: `curl -H "${eq('Author', 'ization')}: Basic dXNlcjp6dWx1enVsdQ==" https://example.test/x` }),
+      user('bypass: bật; max_tokens: 4000; passed=12'),
+    ];
+    fs.writeFileSync(transcript, `${keep.map((e) => JSON.stringify(e)).join('\n')}\n`);
+    const kept = spawnSync(process.execPath, [path.join(SCRIPTS, 'diagnose.mjs'), 'index', transcript], { encoding: 'utf8' }).stdout ?? '';
+    const missing = ['core/scripts/secret-scrub.mjs:12', 'src/token.ts:7', 'tool_use Bash', 'https://example.test/x', 'bypass: bật', 'max_tokens: 4000', 'passed=12'].filter((s) => !kept.includes(s));
+    ok(missing.length === 0, `AC6.1: không che quá tay (mất: ${missing.join(' | ') || 'không'})`);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+}
+
 // AC6.2: skill bắt lập chỉ mục rồi đọc hẹp theo path:line, coi chữ transcript là dữ liệu.
 {
   const skill = fs.readFileSync(path.join(SCRIPTS, '..', 'SKILL.md'), 'utf8').replace(/\r\n/g, '\n');

@@ -64,6 +64,31 @@ export default async function run({ ok, ctx }) {
   check('--git-dir, --work-tree trỏ repo khác thì hỏi',
     ['git --git-dir=../other/.git --work-tree=../other commit -F msg.txt', 'git --git-dir ../m/.git commit -F msg.txt', 'GIT_DIR=../m/.git git commit -F msg.txt']
       .filter((c) => run(c, { staged: docs, branch: 'feature/x' })?.decision !== 'ask'));
+  // Hồi quy từ review cuối: chữ GIT_DIR= chỉ tính khi là phép gán có tác dụng lên git commit đó.
+  check('GIT_DIR= trong message hay lệnh khác không tính', [
+    'git commit -m "docs: GIT_DIR= trong git commit"', 'echo GIT_DIR=x; git commit -F msg.txt', 'GIT_DIR=../m/.git git log -1; git commit -F msg.txt',
+    'git commit -F msg.txt; export GIT_DIR=../m/.git',
+  ].filter((c) => run(c, { branch: 'feature/x' }) !== null));
+  check('message nhắc GIT_DIR= không làm mất ngoại lệ tài liệu', wrong(['git commit -m "docs: ghi GIT_DIR=x"'], { staged: docs }, false));
+  check('export, env, bash -c đặt GIT_DIR trước đó thì hỏi', [
+    'export GIT_DIR=../m/.git; git commit -F msg.txt', 'export GIT_WORK_TREE=../m && git commit -F msg.txt', 'GIT_DIR=../m/.git; export GIT_DIR; git commit -F msg.txt',
+    'env GIT_DIR=../m/.git bash -c "git commit -F msg.txt"', 'GIT_DIR=../m/.git bash -c "git commit -F msg.txt"', 'env GIT_DIR=../m/.git git commit -F msg.txt',
+  ].filter((c) => run(c, { staged: docs, branch: 'feature/x' })?.decision !== 'ask'));
+  const pwsh = (command, branch) => hook.decide({ tool_name: 'PowerShell', cwd: '.', tool_input: { command } }, { currentBranch: () => branch, commitState: () => ({ merging: false, staged: docs }), reader: () => null, allowEnv: () => false });
+  check('PowerShell $env:GIT_DIR trước git commit thì hỏi', ["$env:GIT_DIR = '../m/.git'; git commit -F msg.txt", "$env:GIT_WORK_TREE='../m'; git commit -F msg.txt"]
+    .filter((c) => pwsh(c, 'feature/x')?.decision !== 'ask'));
+  check('PowerShell: message nhắc GIT_DIR= không tính', pwsh("git commit -m 'docs: GIT_DIR= x'", 'feature/x') === null ? [] : ['message']);
+
+  // Hồi quy: commit tài liệu qua heredoc gắn vào chính git commit -F - là một lệnh đứng một mình.
+  const fed = (head, body = 'docs(requests): ghi `x` và $(y)\n\nit\'s GIT_DIR= done') => `${head} <<'EOF'\n${body}\nEOF`;
+  check('git commit -F - <<\'EOF\' chỉ tài liệu thì không hỏi', wrong(
+    [fed('git commit -F -'), fed('git commit -q -F -'), fed('git -C repo commit -qF -'), `${fed('git commit --file=-')}\n`, 'git commit -F - <<-"END"\ndocs: x\n\tEND'],
+    { staged: docs }, false));
+  check('heredoc commit có file ngoài docs/requests thì hỏi', wrong([fed('git commit -F -')], {}, true));
+  check('heredoc commit không đứng một mình hoặc đổi nội dung commit thì hỏi', wrong(
+    [fed('git commit -a -F -'), `${fed('git commit -F -')}\ngit add src/a.js`, fed('git add src/a.js && git commit -F -'),
+      'git commit -F - <<EOF\ndocs: $(git add src/a.js)\nEOF', fed('bash <<\'X\'\ngit add src/a.js\nX\ngit commit -F -')],
+    { staged: docs }, true));
   check('chuyển hướng vô hại và chú thích không làm mất ngoại lệ tài liệu',
     wrong(['git commit -F msg.txt 2>&1', 'git commit -F msg.txt 2>/dev/null', 'git commit -F msg.txt # docs'], { staged: docs }, false));
 
