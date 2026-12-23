@@ -13,8 +13,12 @@ const MAX_PATH = 220;
 const MAX_NAME = 80;
 
 const cut = (text, max) => { const chars = Array.from(text); return chars.length > max ? `${chars.slice(0, max - 1).join('')}…` : text; };
+// `\n` còn ở dạng escape dính chữ n vào đầu khoá (`nAKIA…`) làm mẫu không khớp: chèn khoảng trắng trước tiền tố bí mật.
+const ESCAPE_BEFORE_SECRET = /\\[nrt](?=AKIA|AIza|eyJ|sk[_-]|pk[_-]|gh[pos][_-]|github_pat|xox|Bearer|-----BEGIN)/g;
 // Gộp khoảng trắng trước rồi mới che và cắt: che sau khi cắt sẽ để lọt nửa đầu của một bí mật vắt qua điểm cắt.
-const safe = (text) => clip(String(text ?? '').replace(/\s+/g, ' ').trim()) ?? '';
+const safe = (text) => clip(String(text ?? '').replace(ESCAPE_BEFORE_SECRET, '$& ').replace(/\s+/g, ' ').trim()) ?? '';
+// Che từng chuỗi trước khi stringify: stringify biến xuống dòng và dấu nháy thành escape làm mẫu che hụt.
+const safeInput = (input) => safe(JSON.stringify(input ?? {}, (key, value) => (typeof value === 'string' ? safe(value) : value)));
 const resultText = (content) => (Array.isArray(content) ? content.map((b) => b?.text ?? '').join(' ') : content);
 
 export function indexTranscript(file) {
@@ -52,7 +56,7 @@ export function indexTranscript(file) {
       if (b?.type === 'text') emit(line, `${mark}${e.type}: ${safe(b.text)}`);
       else if (b?.type === 'tool_result') emit(line, `${mark}tool_result${b.is_error ? ' (lỗi)' : ''}: ${safe(resultText(b.content))}`);
       else if (b?.type === 'tool_use') {
-        emit(line, `${mark}tool_use ${cut(safe(b.name), MAX_NAME)}: ${safe(JSON.stringify(b.input ?? {}))}`);
+        emit(line, `${mark}tool_use ${cut(safe(b.name), MAX_NAME)}: ${safeInput(b.input)}`);
         // Phiên nối lại chép lại lời gọi cũ: đếm theo id.
         if (b.id && seen.has(b.id)) continue;
         seen.add(b.id);
