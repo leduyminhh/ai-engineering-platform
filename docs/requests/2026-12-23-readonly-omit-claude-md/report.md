@@ -15,7 +15,7 @@
 
 | AC | Kết quả | Bằng chứng |
 |---|---|---|
-| AC1.1 | đạt | contract 80: khoá trong `SOURCE_KEYS.agent`, khoá lạ vẫn bị báo, `checkAgentTypes` báo `"yes"`, `loadAgents` ném lỗi nêu file và khoá, mọi agent chỉ đọc khai khoá; `node test/validate.mjs --only frontmatter` 113 pass, 0 fail |
+| AC1.1 | đạt | contract 80: `checkAgentTypes` báo `"yes"`, `loadAgents` ném lỗi nêu file và khoá khi sai kiểu và đọc được `true` (đi qua `assertSourceKeys`, nên allowlist `SOURCE_KEYS.agent` được phủ gián tiếp; ca khoá lạ chung ở contract 40), mọi agent chỉ đọc khai khoá; `node test/validate.mjs --only frontmatter` 112 pass, 0 fail |
 | AC1.2 | đạt | build Claude: 5/17 agent có dòng, đúng năm tên (assertion contract `AC1.2` duyệt từng agent của build thật và chặn agent ghi khai `true`); build Codex: 0/17 `.toml` có khoá (kiểm bằng script ngoài; contract chỉ kiểm Codex trên fixture) |
 | AC1.3 | đạt | `claude plugin validate build/claude/plugins/<id> --strict` exit 0 cho `backend`, `frontend`, `data`, `engineering`, `ops`; chỉ có cảnh báo `ICON_MISSING` có sẵn. Spike S1 cho thấy validator không phân biệt khoá đúng và sai, nên AC này không chứng minh hiệu lực |
 | AC2.1 | **không đạt theo nguyên văn**, đạt theo bằng chứng thay thế; chờ người dùng chấp nhận ở G3 | AC viết "bản có khoá không trích được, bản không khoá trích được"; cả hai bản đều trả `NONE`, nên vế sau không xảy ra. Bằng chứng thay thế (transcript) nói trực tiếp hơn về ngữ cảnh nhưng là tiêu chí khác tiêu chí đã duyệt. S2 trên Claude Code 2.1.356: subagent nạp từ plugin có khoá không có attachment `instructions`; bản đối chứng có `CLAUDE.md`, `AGENTS.md`, `MEMORY.md`. Phép thử "model trích dòng đầu" không dùng được (cả hai trả `NONE`), bằng chứng là transcript. Chi tiết: mục "Spike S2" bên dưới |
