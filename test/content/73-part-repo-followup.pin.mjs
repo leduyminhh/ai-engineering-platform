@@ -190,8 +190,7 @@ export default async function run({ ok, ctx }) {
     const at = local.indexOf('git rev-parse -q --verify MERGE_HEAD');
     ok(at !== -1 && at < local.indexOf('git checkout <nhánh gốc>') && /có sẵn/.test(local),
       'AC4.2: "Merge local theo khoá" kiểm MERGE_HEAD có sẵn trước checkout');
-    const mirrors = ['workflows/feature/references/finish-branch.md', 'workflows/feature/references/checkpoints.md',
-      'workflows/feature/references/error-matrix.md', 'docs/specs/workflows/spec.md'];
+    const mirrors = ['docs/specs/workflows/spec.md'];
     const missing = mirrors.filter((p) => !/`MERGE_HEAD` có sẵn/.test(read(p)));
     ok(missing.length === 0, `AC4.2: bản chép quy tắc merge nêu MERGE_HEAD có sẵn${missing.length ? ` (thiếu ở: ${missing.join(', ')})` : ''}`);
   } finally {

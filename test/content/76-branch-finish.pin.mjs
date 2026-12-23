@@ -72,6 +72,18 @@ export default async function run({ ok, ctx }) {
       'AC1.2: git-workflow và bước 4 của plan-execution không chép lại cổng G3');
   }
 
+  // AC1.2: workflow feature, bugfix gọi branch-finish, không chép cơ chế merge hay dọn.
+  {
+    const read = (rel) => fs.readFileSync(at(rel), 'utf8').replace(/\r\n/g, '\n');
+    const callers = ['feature/WORKFLOW.md', 'feature/references/finish-branch.md', 'feature/references/checkpoints.md',
+      'feature/references/error-matrix.md', 'bugfix/WORKFLOW.md', 'bugfix/references/commit.md'];
+    const bad = callers.filter((f) => !read(`workflows/${f}`).includes('branch-finish') || /--no-ff --no-commit|git merge --abort|git worktree remove|git branch -d\b/.test(read(`workflows/${f}`)));
+    ok(!bad.length, `AC1.2: workflow nêu branch-finish, không chép cơ chế merge, dọn${bad.length ? ` (${bad.join(', ')})` : ''}`);
+    const bugfix = read('workflows/bugfix/WORKFLOW.md');
+    const step9 = bugfix.slice(bugfix.indexOf('### Bước 9'), bugfix.indexOf('## Checkpoint'));
+    ok(/^requires:.*core\/branch-finish/m.test(bugfix) && step9.includes('sau bugfix'), 'AC1.2: workflow-bugfix khai core/branch-finish và gọi sau commit Bước 9');
+  }
+
   scanCases({ ok, ctx, at });
 }
 
