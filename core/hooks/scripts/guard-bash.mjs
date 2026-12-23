@@ -5,7 +5,7 @@ import { execFileSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import path from 'node:path';
 import { hasMark as hasGitWorkflowMark } from './mark-git-workflow.mjs';
-import { globalGateFile } from './gate-file.mjs';
+import { globalGateFile, outsideBare, safeGitEnv } from './gate-file.mjs';
 import { envFilesAllowed, readGate, fullEffective, openEffective, modeName, fullKeep, classifyPath, grantsOf, normalizeMsysPath, hasUnresolvedRef, showArg, isClaudeTmpRoot, denyOutsideText, CLAUDE_TMP_BLOCKED_TEXT } from './gate-config.mjs';
 
 const PROTECTED = new Set(['main', 'master', 'dev', 'develop']);
@@ -449,15 +449,58 @@ function pushReason(t, gc, cwd, currentBranch, cdUnresolved = false, msys = true
   if (specs.some(hasUnresolvedRef)) return { kind: 'unknown' };
   // -C chứa biến/~/backtick không resolve được → không biết nhánh hiện tại, hỏi thay vì tra một đường dẫn literal.
   const unresolvable = cdUnresolved || gc.dirs.some(hasUnresolvedRef);
-  // Chia lô: spread cả danh sách làm tràn stack, còn resolve từng phần tử thì bậc hai theo độ dài đường dẫn đang phình.
-  let dir = cwd;
-  for (let i = 0; i < gc.dirs.length; i += 1000) dir = path.resolve(dir, ...gc.dirs.slice(i, i + 1000).map((d) => np(d, msys)));
+  const dir = gitDir(gc, cwd, msys);
   const refs = specs.map((r) => r.split(':').pop().replace(/^refs\/heads\//, ''));
   const wantsHead = (refs.length ? refs : ['HEAD']).some((r) => r === 'HEAD' || r === '@');
   if (unresolvable && wantsHead) return { kind: 'unknown' };
   const targets = (refs.length ? refs : ['HEAD']).map((r) => (r === 'HEAD' || r === '@' ? currentBranch(dir) : r));
   const hit = targets.find((r) => r && PROTECTED.has(r));
   return hit ? { kind: 'protected', branch: hit } : null;
+}
+
+// Thư mục mà `git -C …` thật sự chạy. Chia lô: spread cả danh sách làm tràn stack, còn resolve từng phần tử thì bậc hai theo độ dài đường dẫn đang phình.
+function gitDir(gc, cwd, msys) {
+  let dir = cwd;
+  for (let i = 0; i < gc.dirs.length; i += 1000) dir = path.resolve(dir, ...gc.dirs.slice(i, i + 1000).map((d) => np(d, msys)));
+  return dir;
+}
+
+// Chỉ các cờ không đổi nội dung commit; gặp gì khác (`-a`, pathspec, `--amend`…) thì không chắc file staged là thứ sẽ được commit.
+function plainCommitArgs(args) {
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i];
+    if (/^(--(message|file)|-[qvsn]*[mF])$/.test(a)) i++;
+    else if (!/^(--(message|file)=|-[qvsn]*[mF].|-[qvsn]+$|--(quiet|verbose|signoff|no-verify|no-edit)$)/.test(a)) return false;
+  }
+  return true;
+}
+
+// Hai commit cổng G3 đã duyệt được đi qua: kết thúc merge dở, và commit chỉ có tài liệu request.
+// Chỉ miễn theo file staged khi lệnh có đúng một đoạn: đoạn đứng trước (`git add x && …`) đổi index sau lúc hook đọc.
+function commitAskText(commits, segCount, cmd, cwd, msys, currentBranch, commitState) {
+  for (const { u, gc, dir, unres } of commits) {
+    if (unres || gc.dirs.some(hasUnresolvedRef)) return 'Commit vào repo chưa xác định được nhánh.';
+    const at = gitDir(gc, dir, msys);
+    let branch = null;
+    try { branch = currentBranch(at); } catch { /* không đọc được nhánh: như ngoài repo git */ }
+    if (!PROTECTED.has(branch)) continue;
+    try {
+      const { merging, staged } = commitState(at);
+      if (merging) continue;
+      if (segCount === 1 && !/\bGIT_[A-Z_]+=/.test(cmd) && plainCommitArgs(u.slice(gc.i + 1))
+        && staged.length && staged.every((f) => f.startsWith('docs/requests/'))) continue;
+    } catch { /* không đọc được index: không chứng minh được là ngoại lệ nên hỏi */ }
+    return `Commit thẳng lên nhánh bảo vệ \`${branch}\`.`;
+  }
+  return null;
+}
+
+// `--no-renames` và `diff.relative=false`: rename hay cấu hình repo không được làm rơi file khỏi danh sách.
+export function readCommitState(dir) {
+  const git = (args) => execFileSync('git', ['-C', outsideBare(dir), ...args], { encoding: 'utf8', timeout: 3000, stdio: ['ignore', 'pipe', 'ignore'], env: safeGitEnv() });
+  let merging = false;
+  try { git(['rev-parse', '-q', '--verify', 'MERGE_HEAD']); merging = true; } catch { /* không merge dở */ }
+  return { merging, staged: git(['-c', 'core.fsmonitor=false', '-c', 'diff.relative=false', 'diff', '--cached', '--name-only', '--no-renames', '-z']).split('\0').filter(Boolean) };
 }
 
 // Git Bash đổi /e/x thành E:/x; PowerShell giải /e/x theo ổ hiện tại (E:\e\x) nên không được đổi.
@@ -1926,7 +1969,7 @@ function secretScanText(cmd) {
   return [...keep(p.segs), ...keep(naiveSegments(c))].map((t) => withoutSearchPatterns(t).join(' ')).join('\n');
 }
 
-export function decide(input, { currentBranch = defaultBranch, globalFile, allowEnv = (d) => envFilesAllowed(d, { globalFile }), config, repoRoot, tracked, reader = (d) => readGate(d, { globalFile }), hasMark = hasGitWorkflowMark } = {}) {
+export function decide(input, { currentBranch = defaultBranch, commitState = readCommitState, globalFile,allowEnv = (d) => envFilesAllowed(d, { globalFile }), config, repoRoot, tracked, reader = (d) => readGate(d, { globalFile }), hasMark = hasGitWorkflowMark } = {}) {
   const raw = String(input?.tool_input?.command ?? '');
   if (!raw) return null;
   braceLeft = BRACE_BUDGET;
@@ -2087,6 +2130,13 @@ export function decide(input, { currentBranch = defaultBranch, globalFile, allow
     // Cùng mẫu với H3: allowEnvFiles bật thì .env không phải bí mật ở đây nên không được xét tới root.
     const secretRe = hits(KEY_SECRET) || !envOk() ? SECRET : KEY_SECRET;
     if (hits(secretRe) && secretOutsideRoots(walked(), rootsOf(), secretRe, msys)) return deny(denySecretText(secretName(secretRe)));
+  }
+  // Đặt cuối: câu hỏi về nhánh không được che một lệnh mà các kiểm trên chặn hoặc hỏi vì lý do khác. Chỉ ở guarded.
+  if (!full()) {
+    // Cách tách thô chỉ cần khi nháy lẻ làm parse() mất cấu trúc; dùng luôn thì `echo "a; git commit"` cũng bị hỏi.
+    const commits = [...parsed, ...(unclosed ? naive : [])].filter(({ gc }) => gc.sub === 'commit');
+    const why = commits.length ? commitAskText(commits, segs.length, cmd, cwd, msys, currentBranch, commitState) : null;
+    if (why) return ask(why);
   }
   return null;
   } catch (e) {

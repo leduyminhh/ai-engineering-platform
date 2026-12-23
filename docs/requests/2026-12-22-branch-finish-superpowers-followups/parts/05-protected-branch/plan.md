@@ -64,6 +64,7 @@
 - Modify: `plugins/_versions.lock.json`
 - Test: `test/content/80-protected-branch.pin.mjs`
 - Test: `test/contract/90-hooks.contract.mjs`
+- Test: `test/contract/99-git-workflow-gate.contract.mjs`
 
 **Interfaces:**
 - Consumes: `currentBranch(dir)` và `withDirs` sẵn có
