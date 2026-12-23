@@ -24,7 +24,7 @@ production, mỗi luật giữ chữ hoa có lý do đi kèm. Nghĩa của từn
     [Unverified] ý "chồng thêm nhấn mạnh làm model áp dụng quá tay" chỉ có trong bản tóm tắt phần cuối trang.
   - Cả hai nguồn nói về ngôn ngữ kích hoạt tool và về `CLAUDE.md`, không nói riêng về chữ "KHÔNG" trong skill. Việc suy ra Opus 5.6 / Sonnet 5.6 áp dụng quá tay với "KHÔNG" in hoa là [Inference]; chưa có số đo trên nội dung aip.
 - Tiền lệ trong repo: `docs/specs/baseline/R13` đã giới hạn template `CLAUDE.md` còn tối đa 3 dòng nhấn mạnh, đúng cho ba luật chưa có hook (phá huỷ hoặc đổi schema, duyệt diff trước merge, báo xong cần bằng chứng).
-- Hook đã chặn đọc `.env` (H3) và lệnh phá huỷ; chữ hoa trong skill là lớp nhắc thứ hai, không phải lớp chặn.
+- Hook chỉ chặn một phần: ở plugin-mode hook H3 chặn công cụ file trên `.env*`; skills-mode không có hook (`backend-migrate-vault-consul/SKILL.md:28-34`, và các skill OLTP/OLAP của `data` chỉ cài được ở skills-mode). Lệnh phá huỷ và chạy lên production không có hook chặn: grep `core/hooks` (2026-12-23) không thấy luật nào cho `DROP`, `TRUNCATE`, `reset --hard`, `rm -rf`; `ASK_COMMANDS` chỉ có push, `curl`, `kubectl apply`, `terraform apply`, `helm upgrade`. Với luật phá huỷ và production, chữ hoa trong skill cùng luật ở `AGENTS.md` là lớp nhắc duy nhất.
 
 ## Quyết định đã chốt
 
@@ -35,7 +35,7 @@ Của agent (người dùng sửa ở G1):
 - Phạm vi đúng sáu file của assessment; không đụng `references/`, template, agent hay các skill khác (follow-up nếu số đo tốt).
 - Chỉ đổi chữ "KHÔNG". Các từ in hoa khác (`LUÔN`, `CHỈ`, `TUYỆT ĐỐI`, `DỪNG`, `BẮT BUỘC`) để nguyên; ngoại lệ duy nhất là cụm `TUYỆT ĐỐI KHÔNG` ở chỗ giữ chữ hoa.
 - Chuyển chữ thường bằng đổi hoa thường, không viết lại câu; chỉ thêm lý do ngắn ở chỗ giữ chữ hoa mà thiếu lý do.
-- Mỗi luật về secret, phá huỷ/ghi đè hoặc production giữ chữ hoa một lần, ở chỗ phát biểu chính; chỗ nhắc lại cùng luật hạ chữ thường (hook vẫn chặn ở tầng ứng dụng). Trần 3 chỗ mỗi file thắng khi một skill có nhiều hơn 3 luật như vậy.
+- Mỗi luật về secret, phá huỷ/ghi đè hoặc production giữ chữ hoa một lần, ở chỗ phát biểu chính; chỗ nhắc lại cùng luật hạ chữ thường (luật vẫn còn nguyên văn; chữ hoa chỉ bỏ ở chỗ nhắc lại). Trần 3 chỗ mỗi file thắng khi một skill có nhiều hơn 3 luật như vậy.
 - Luật ranh giới phạm vi của skill chỉ ghi tài liệu (docs-only, chỉ đọc) hạ chữ thường, kể cả "không chạy DB migration" trong `backend-api-contract`: skill đó không có công cụ chạy migration.
 - Nhãn phân loại `KHÔNG DÙNG` (`backend-migrate-vault-consul/SKILL.md:130`, đi cặp với nhãn `ĐANG DÙNG`) để nguyên, không tính vào trần, như nhãn `CẦN XÁC NHẬN`.
 

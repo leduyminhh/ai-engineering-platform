@@ -8,7 +8,7 @@
 
 Trong nội dung chiếu có 866 lần "KHÔNG" in hoa (`requirement.md`, mục Bối cảnh). Ở sáu skill đầu bảng, phần lớn là phủ định thường hoặc luật không có lý do kèm theo, viết hoa như một lệnh quát.
 Hai nguồn đã đọc khuyên nêu lý do thay vì lệnh trơn và hạ ngôn ngữ gay gắt (nguyên văn, về ngôn ngữ kích hoạt tool trên Opus 4.5/4.6). Nguồn chưa nói riêng về chữ "KHÔNG" trong skill trên Opus 5.6 hay Sonnet 5.6,
-nên lợi ích là [Inference] và nhỏ; rủi ro là một luật bị yếu đi là [Inference] và cũng nhỏ nhờ hook (H3 chặn đọc `.env`, hook chặn lệnh phá huỷ) vẫn chặn ở tầng ứng dụng.
+nên lợi ích là [Inference] và nhỏ. Rủi ro là một luật bị yếu đi [Inference]; hook không đỡ nhiều: H3 chỉ chặn công cụ file trên `.env*` ở plugin-mode, còn lệnh phá huỷ và production không có hook (xem `requirement.md`, mục Bối cảnh). Vì vậy chữ hoa chỉ bỏ ở chỗ nhắc lại và luật chính giữ nguyên chữ hoa.
 
 ### Số đo nền (nhánh cắt từ master `e2029d55`)
 
@@ -34,7 +34,7 @@ Chọn A: đổi nhỏ, đảo ngược được bằng `git revert`, kiểm ch�
 ### Quy tắc giữ chữ hoa
 
 Chỉ giữ `KHÔNG` ở luật thuộc một trong ba nhóm của baseline (`AGENTS.md`, mục Safety) mà skill đó có: đọc hoặc ghi secret; thao tác phá huỷ hoặc ghi đè dữ liệu; chạy lên production.
-- Mỗi luật giữ chữ hoa **một lần**, ở chỗ phát biểu chính; chỗ nhắc lại cùng luật hạ chữ thường. Nhắc lại chính là chỗ chữ hoa thành lệnh quát, và hook vẫn chặn ở tầng ứng dụng.
+- Mỗi luật giữ chữ hoa **một lần**, ở chỗ phát biểu chính; chỗ nhắc lại cùng luật hạ chữ thường. Nhắc lại chính là chỗ chữ hoa thành lệnh quát; luật chính vẫn còn chữ hoa ngay trong cùng skill.
 - Trần 3 chỗ mỗi file thắng nếu một skill có nhiều hơn 3 luật như vậy; chỉ `backend-migrate-vault-consul` chạm trần (xem bảng "Luật thuộc ba nhóm bị hạ").
 - Luật docs-only, chỉ đọc, "không sinh code", "không bịa", "không dùng đảm bảo/loại bỏ" là ranh giới phạm vi của skill nhưng không thuộc ba nhóm này: hạ chữ thường, câu và vị trí giữ nguyên. Gồm "không chạy DB migration" ở `backend-api-contract/SKILL.md:132`: skill đó chỉ chạm `docs/contracts/` và không có công cụ chạy migration, nên đó là ranh giới phạm vi, không phải ngăn một thao tác phá huỷ có thật; dòng "Docs-only" cùng mục vẫn giữ nguyên nội dung.
 - Nhãn phân loại `KHÔNG DÙNG` (`backend-migrate-vault-consul/SKILL.md:130`, cặp với `ĐANG DÙNG` ở `:129` và `:162`) để nguyên, không tính vào trần: hạ thành "không DÙNG" làm nhãn lệch kiểu chữ so với nhãn đối ứng.
@@ -44,7 +44,7 @@ Chỉ giữ `KHÔNG` ở luật thuộc một trong ba nhóm của baseline (`AG
 
 | File | Dòng | Luật (rút gọn) | Lý do đang có |
 |---|---|---|---|
-| `backend-migrate-vault-consul/SKILL.md` | 28 | agent không dùng Read/Edit/Write/Grep trên `.env*` và `vault-secrets*.yml` | cùng đoạn: hook chặn công cụ file trên `.env*`, agent chỉ làm việc với tên biến, lệnh cần giá trị do người dùng chạy |
+| `backend-migrate-vault-consul/SKILL.md` | 28 | agent không dùng Read/Edit/Write/Grep trên `.env*` và `vault-secrets*.yml` | cùng đoạn: ở plugin-mode hook chặn công cụ file trên `.env*` (skills-mode không có hook), agent chỉ làm việc với tên biến, lệnh cần giá trị do người dùng chạy |
 | `backend-migrate-vault-consul/SKILL.md` | 170 | thêm toàn bộ `configs/` vào `.gitignore` trước khi commit task nào, không commit file này | cùng câu: file gen ra từ `.env`, chứa secret thật (xem `:175`) |
 | `backend-migrate-vault-consul/SKILL.md` | 187 | khi seed global phải merge, tuyệt đối không ghi đè cả blob | cùng câu: làm mất key của app khác |
 | `data-olap-implement/SKILL.md` | 28 | không tự kết nối hay chạy transform lên nguồn/đích production khi chưa duyệt | chốt duyệt ở `:23-24` (xem trên) |
@@ -62,9 +62,12 @@ Tổng sau khi sửa: 6 chỗ giữ và 1 nhãn, tức còn 7, giảm 102 (`calc
 | File | Dòng | Luật | Vì sao hạ |
 |---|---|---|---|
 | `backend-migrate-vault-consul/SKILL.md` | 77 | không mở `.env` để xem giá trị | nhắc lại luật chính ở `:28` |
-| `backend-migrate-vault-consul/SKILL.md` | 162 | agent không đọc `.env.bak` | nhắc lại `:28`; hook chặn công cụ file trên `.env*` |
+| `backend-migrate-vault-consul/SKILL.md` | 162 | agent không đọc `.env.bak` | nhắc lại `:28`; ở plugin-mode hook H3 còn chặn công cụ file trên `.env*` |
 | `backend-migrate-vault-consul/SKILL.md` | 197 | agent không đọc `.env` mới hay `.env.bak` để lấy danh sách | nhắc lại `:28` |
 | `backend-migrate-vault-consul/SKILL.md` | 234 | profile staging/prod không để `optional:` cho Vault | mục kiểm cuối quy trình (cấu hình đúng), không phải ngăn một thao tác của agent; vượt trần |
+| `backend-migrate-vault-consul/SKILL.md` | 122 | không rút gọn `.env` ở bước này | thứ tự bước (bảo vệ nguồn giá trị khỏi mất), không phải cấm đọc hay ghi secret; cận biên |
+| `backend-migrate-vault-consul/SKILL.md` | 144, 171 | khối cấu hình `consul-config.yml` không chứa giá trị secret | mô tả nội dung file sinh ra, không phải lệnh cấm agent |
+| `data-olap-implement/SKILL.md` | 18 | không chạy pipeline lên dữ liệu prod khi chưa duyệt | nhắc lại luật chính ở `:28` (đoạn mở đầu của skill) |
 | `data-olap-implement/SKILL.md` | 27 | không sở hữu/ghi lại giao dịch vận hành | luật phạm vi (chỉ đọc từ nguồn), câu đã nói "CHỈ ĐỌC" ngay trước |
 
 ### Hai chỗ thêm nội dung (danh sách cho phép của AC2.1)
@@ -94,7 +97,7 @@ Tìm trong `test/content/` và `test/contract/` các pin nhắc `KHÔNG` kèm t�
 Builder check chạy một lần (subagent sonnet, năm câu). Phân nhóm:
 
 - **Đã sửa tài liệu:** nhãn `KHÔNG DÙNG` ở `vault-consul:130` giữ nguyên, không tính vào trần (câu 4); `api-contract:132` hạ chữ thường là chủ ý, nêu lý do ở mục Quy tắc giữ chữ hoa (câu 5); chuẩn lý do "cùng câu hoặc cùng đoạn", dòng `data-olap-implement:28` dựa vào chốt duyệt ở `:23-24` (câu 2); mệnh đề thêm ở `:30` hạ giọng thành "có thể không khôi phục được" vì chưa kiểm time-travel hay backup (câu 3).
-- **Nhỏ, đã quyết:** trần 3 chỗ thắng khi một skill có nhiều luật thuộc ba nhóm; mỗi luật giữ chữ hoa một lần ở chỗ phát biểu chính; bốn luật thuộc nhóm của `vault-consul` bị hạ (bảng trên). Đổi `:77` thành `:170` trong bảng giữ vì `:170` là luật mới (không commit file chứa secret), còn `:77` nhắc lại `:28` (câu 1).
+- **Nhỏ, đã quyết:** trần 3 chỗ thắng khi một skill có nhiều luật thuộc ba nhóm; mỗi luật giữ chữ hoa một lần ở chỗ phát biểu chính; các luật thuộc nhóm bị hạ được liệt kê đủ ở bảng trên (bản đầu bảng thiếu bốn dòng, bổ sung sau review cuối). Đổi `:77` thành `:170` trong bảng giữ vì `:170` là luật mới (không commit file chứa secret), còn `:77` nhắc lại `:28` (câu 1).
 - **Của người dùng (hỏi ở G1):** chấp nhận trần 3 chỗ mỗi file kèm danh sách bị hạ ở trên, hay giữ mọi luật thuộc ba nhóm (`vault-consul` thêm 4 chỗ, tổng khoảng 11). Người dùng chọn trần 3 chỗ mỗi file.
 
 ## Ảnh hưởng spec
@@ -104,7 +107,7 @@ Không ảnh hưởng: grep `KHÔNG|in hoa` trong `docs/specs/` (2026-12-23) ch�
 ## Rủi ro và giả định
 
 - **[Inference]** lợi ích: ít áp dụng quá tay trên 5.6. Chưa có số đo trên nội dung aip; nguồn nói về ngôn ngữ kích hoạt tool, trên Opus 4.5/4.6.
-- **[Inference]** rủi ro: model coi luật chữ thường nhẹ hơn. Giảm bằng cách giữ chữ hoa ở luật secret, phá huỷ, production, và hook vẫn chặn ở tầng ứng dụng.
+- **[Inference]** rủi ro: model coi luật chữ thường nhẹ hơn. Giảm bằng cách giữ chữ hoa ở chỗ phát biểu chính của luật secret, phá huỷ, production. Hook không đỡ cho luật phá huỷ và production (không có hook), và skills-mode không có hook nào, nên rủi ro lớn nhất ở `data-olap-implement` (không có cả eval lẫn hook).
 - **[Unverified]** trang Claude Code best practices có ý "nhấn mạnh làm áp dụng quá tay" hay không: chỉ có trong bản tóm tắt; nguyên văn chỉ có "adding IMPORTANT probably won't fix it".
 - Chưa đo hành vi model: eval chạy model đang bị chặn đăng nhập ở P1; AC4.1 chấp nhận ghi "chưa đo" và `report.md` không được viết "không giảm tuân thủ".
 - Rút lui rẻ: `git revert` các commit sửa file, hoặc đổi từng chỗ về `KHÔNG`.

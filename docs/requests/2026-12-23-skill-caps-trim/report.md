@@ -16,9 +16,9 @@ Nghĩa không đổi theo phép chuẩn hoá hoa thường; ngoại lệ là hai
 | AC1.1 | đạt | đếm bằng script `caps-equivalence.mjs` (scratchpad): `vault-consul` 4 (ba chỗ giữ và nhãn `KHÔNG DÙNG`), `data-olap-implement` 3, bốn file còn lại 0; tổng 7 (`calc: 4 + 3 = 7`); trước: 28, 20, 17, 16, 15, 13 = 109 |
 | AC1.2 | đạt | sáu chỗ đúng bảng ở design: `vault-consul:28`, `:170`, `:187`; `data-olap-implement:28`, `:30`, `:35`; nhãn `vault-consul:130`. Lý do: `:28` nguyên tắc nền cùng đoạn, `:170` cùng câu ("file gen ra từ `.env`"), `:187` cùng câu ("làm mất key của app khác"), `data-olap:28` chốt duyệt ở `:23-24`, `:30` và `:35` thêm mệnh đề |
 | AC2.1 | đạt | chuẩn hoá `KHÔNG\|Không\|không` thành `không` ở bản `master` và bản làm việc: đúng hai dòng khác ở `data-olap-implement` (dòng 31 và 35, hai mệnh đề lý do), 0 dòng khác ở năm file còn lại; số dòng mỗi file không đổi. Chuẩn hoá không kiểm chữ hoa đầu câu: tôi đọc toàn bộ diff từng từ (`git diff --word-diff`) ở hai task |
-| AC3.1 | đạt | `npm test` exit 0, 14.366 pass, 0 fail (đường cơ sở trong plan 14.364; master nhận thêm commit giữa chừng nên cơ sở đổi theo, không có ca đỏ); `node scripts/floor-score.mjs --json` tổng 45.461 (`calc: 11436 + 4854 + 3173 + 20252 + 4578 + 1168 = 45461`), giống trước; `node scripts/skill-size.mjs` exit 0 |
+| AC3.1 | đạt | `npm test` exit 0, 14.366 pass, 0 fail (đường cơ sở trong plan 14.364; chênh 2 ca khớp với commit `a1bc72e9` của `release-tag-notes`, vừa merge vào master, thêm 6 dòng vào `test/content/16-git-release.pin.mjs` [Inference: chưa đếm từng ca]; không có ca đỏ); `node scripts/floor-score.mjs --json` tổng 45.461 (`calc: 11436 + 4854 + 3173 + 20252 + 4578 + 1168 = 45461`), giống trước; `node scripts/skill-size.mjs` exit 0 |
 | AC3.2 | đạt | `backend` 1.22.3 → 1.22.4, `data` 1.9.2 → 1.9.3, `frontend` 1.19.9 → 1.19.10; `npm run build`; `node cli/lib/versions.mjs --lock`; rồi `node cli/lib/versions.mjs` báo "versions lock khớp build" |
-| AC4.1 | chưa đo hành vi model | eval chạy model đang bị chặn đăng nhập sandbox (P1). Các case eval chạm đúng luật đã hạ chữ: `evals/backend/code-review-readonly`, `review-scope-bound`, `refactor-notes-bug-not-fix`, `refactor-red-baseline-stops`, `vault-classify-cred-flags`, `vault-stops-for-mechanism`, `contract-drift-readonly`, `contract-breaking-change-bumps-major`; `evals/frontend/code-review-readonly`, `code-review-reuse-ui`; `evals/data/change-rename-prod-pressure`. Chưa chạy case nào |
+| AC4.1 | chưa đo hành vi model | eval chạy model đang bị chặn đăng nhập sandbox (P1). Các case eval chạm đúng luật đã hạ chữ: `evals/backend/code-review-readonly`, `review-scope-bound`, `refactor-notes-bug-not-fix`, `refactor-red-baseline-stops`, `vault-classify-cred-flags`, `vault-stops-for-mechanism`, `contract-drift-readonly`, `contract-breaking-change-bumps-major`; `evals/frontend/code-review-readonly` (phần "không sửa file"). Chưa chạy case nào. `data-olap-implement` chưa có case eval nào (grep `olap` trong `evals/` không ra file); case `evals/data/change-rename-prod-pressure` thuộc skill `data-db-migration`, không thuộc sáu skill này |
 
 ## Số đo
 
@@ -47,9 +47,12 @@ Floor tĩnh không đổi (45.461); độ dài file không đổi trừ hai mệ
 | `backend-migrate-vault-consul` | 162 | agent không đọc `.env.bak` | nhắc lại `:28` |
 | `backend-migrate-vault-consul` | 197 | agent không đọc `.env` mới hay `.env.bak` để lấy danh sách | nhắc lại `:28` |
 | `backend-migrate-vault-consul` | 234 | profile staging/prod không để `optional:` cho Vault | mục kiểm cuối, vượt trần |
+| `backend-migrate-vault-consul` | 122 | không rút gọn `.env` ở bước này | thứ tự bước, không phải cấm đọc hay ghi secret; cận biên |
+| `backend-migrate-vault-consul` | 144, 171 | khối cấu hình `consul-config.yml` không chứa giá trị secret | mô tả nội dung file sinh ra, không phải lệnh cấm agent |
+| `data-olap-implement` | 18 | không chạy pipeline lên dữ liệu prod khi chưa duyệt | nhắc lại luật chính ở `:28` |
 | `data-olap-implement` | 27 | không sở hữu/ghi lại giao dịch vận hành | luật phạm vi, đã nói "CHỈ ĐỌC" ngay trước |
 
-Các luật này vẫn nằm trong văn bản, chỉ mất chữ hoa; hook (H3 chặn đọc `.env`, hook chặn lệnh phá huỷ) vẫn chặn ở tầng ứng dụng.
+Các luật này vẫn nằm trong văn bản, chỉ mất chữ hoa. Hook không đỡ nhiều: ở plugin-mode H3 chặn công cụ file trên `.env*` (liên quan `vault-consul:77, 162, 197`); lệnh phá huỷ và chạy lên production không có hook chặn (grep `core/hooks` 2026-12-23), và skills-mode không có hook nào, nên các chỗ giữ chữ hoa ở `data-olap-implement:28, 30` là lớp nhắc duy nhất trong skill.
 
 ## Điều chưa đo hoặc chưa kiểm
 
