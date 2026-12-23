@@ -37,9 +37,9 @@
 **Phủ AC:** AC8.1
 **Files:**
 - Create: `evals/core/brainstorm-opening-vague/prompt.md` (cùng `graders/`, `case.yaml`)
-- Create: `evals/core/brainstorm-opening-clear/prompt.md` (cùng `graders/`)
-- Create: `evals/core/brainstorm-opening-code-answers/prompt.md` (cùng `graders/`, scaffold)
-- Create: `evals/core/brainstorm-opening-presentation/prompt.md` (cùng `graders/`)
+- Create: `evals/core/brainstorm-opening-clear/prompt.md` (cùng `graders/`, `case.yaml`)
+- Create: `evals/core/brainstorm-opening-code-answers/prompt.md` (cùng `graders/`, `case.yaml`, scaffold)
+- Create: `evals/core/brainstorm-opening-presentation/prompt.md` (cùng `graders/`, `case.yaml`)
 - Test: `evals/core/brainstorm-opening-vague/case.yaml`
 
 **Interfaces:**
