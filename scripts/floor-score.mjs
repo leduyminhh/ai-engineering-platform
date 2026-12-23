@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Đo "floor tĩnh": chữ nạp sẵn vào một phiên cài đủ plugin của repo này, đếm bằng code point (xuống dòng chuẩn LF để
-// hai hệ điều hành cho cùng số). Floor thật của phiên còn gồm system prompt của Claude Code nên không bằng số này [Inference].
+// hai hệ điều hành cho cùng số; file đọc từ đĩa được bỏ chú thích HTML khối trước, xem stripBlockComments). Floor thật của phiên còn gồm system prompt của Claude Code nên không bằng số này [Inference].
 // Cách dùng: [--json] [--lock] — in từng thành phần và tổng; --lock ghi test/floor/floor.lock.json khi số đo hạ, exit 1 khi tăng.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -14,7 +14,34 @@ export const KEYS = ['baseline', 'claudeMd', 'claudeTemplates', 'skillListing', 
 
 const lf = (text) => text.replace(/\r\n/g, '\n');
 const cp = (text) => [...lf(text)].length;
-const readCp = (file) => cp(fs.readFileSync(file, 'utf8'));
+
+// Trang Memory của Claude Code: chú thích HTML khối trong CLAUDE.md bị bỏ trước khi nạp, trong code block thì giữ. Với file
+// @import (AGENTS.md) tài liệu không nói; chỉ có một quan sát ở phiên viết request html-maintainer-notes [Unverified].
+export function stripBlockComments(text) {
+  const lines = lf(text).split('\n');
+  const out = [];
+  let fence = null;
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    const f = line.match(/^ {0,3}(`{3,}|~{3,})/);
+    if (fence) {
+      out.push(line);
+      if (f && f[1][0] === fence.ch && f[1].length >= fence.len && /^ {0,3}(`+|~+)\s*$/.test(line)) fence = null;
+      continue;
+    }
+    if (f) fence = { ch: f[1][0], len: f[1].length };
+    else if (/^\s*<!--/.test(line)) {
+      // Chỉ bỏ khi dòng đóng không còn chữ sau `-->`; không đóng hoặc còn chữ thì đếm như văn bản thường (đếm thừa hơn thiếu).
+      let end = -1;
+      for (let j = i; j < lines.length && end < 0; j++) if (lines[j].indexOf('-->', j === i ? lines[j].indexOf('<!--') + 4 : 0) !== -1) end = j;
+      if (end >= 0 && lines[end].slice(lines[end].indexOf('-->', end === i ? line.indexOf('<!--') + 4 : 0) + 3).trim() === '') { i = end; continue; }
+    }
+    out.push(line);
+  }
+  return out.join('\n');
+}
+
+const readCp = (file) => cp(stripBlockComments(fs.readFileSync(file, 'utf8')));
 
 // Cùng tập với loadRoutingDocs() của routing-score: skill đã xuất bản, bỏ core/principles.
 function offeredSkillIds() {
