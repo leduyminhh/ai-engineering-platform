@@ -35,7 +35,7 @@ Của agent (người dùng sửa ở G1):
 - Phạm vi đúng sáu file của assessment; không đụng `references/`, template, agent hay các skill khác (follow-up nếu số đo tốt).
 - Chỉ đổi chữ "KHÔNG". Các từ in hoa khác (`LUÔN`, `CHỈ`, `TUYỆT ĐỐI`, `DỪNG`, `BẮT BUỘC`) để nguyên; ngoại lệ duy nhất là cụm `TUYỆT ĐỐI KHÔNG` ở chỗ giữ chữ hoa.
 - Chuyển chữ thường bằng đổi hoa thường, không viết lại câu; chỉ thêm lý do ngắn ở chỗ giữ chữ hoa mà thiếu lý do.
-- Mỗi luật về secret, phá huỷ/ghi đè hoặc production giữ chữ hoa một lần, ở chỗ phát biểu chính; chỗ nhắc lại cùng luật hạ chữ thường (luật vẫn còn nguyên văn; chữ hoa chỉ bỏ ở chỗ nhắc lại). Trần 3 chỗ mỗi file thắng khi một skill có nhiều hơn 3 luật như vậy.
+- Mỗi luật về secret, phá huỷ/ghi đè hoặc production giữ chữ hoa một lần, ở chỗ phát biểu chính; chỗ nhắc lại cùng luật hạ chữ thường (luật vẫn còn nguyên văn). Trần 3 chỗ mỗi file thắng khi một skill có nhiều hơn 3 luật như vậy.
 - Luật ranh giới phạm vi của skill chỉ ghi tài liệu (docs-only, chỉ đọc) hạ chữ thường, kể cả "không chạy DB migration" trong `backend-api-contract`: skill đó không có công cụ chạy migration.
 - Nhãn phân loại `KHÔNG DÙNG` (`backend-migrate-vault-consul/SKILL.md:130`, đi cặp với nhãn `ĐANG DÙNG`) để nguyên, không tính vào trần, như nhãn `CẦN XÁC NHẬN`.
 

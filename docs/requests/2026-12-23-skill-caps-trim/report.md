@@ -47,6 +47,7 @@ Floor tĩnh không đổi (45.461); độ dài file không đổi trừ hai mệ
 | `backend-migrate-vault-consul` | 162 | agent không đọc `.env.bak` | nhắc lại `:28` |
 | `backend-migrate-vault-consul` | 197 | agent không đọc `.env` mới hay `.env.bak` để lấy danh sách | nhắc lại `:28` |
 | `backend-migrate-vault-consul` | 234 | profile staging/prod không để `optional:` cho Vault | mục kiểm cuối, vượt trần |
+| `backend-migrate-vault-consul` | 84 | biến dạng URL/DSN có cờ `-` thì không tự xếp CONFIG mà hỏi người dùng | luật phân loại để credential không vào Consul; cận biên, vượt trần |
 | `backend-migrate-vault-consul` | 122 | không rút gọn `.env` ở bước này | thứ tự bước, không phải cấm đọc hay ghi secret; cận biên |
 | `backend-migrate-vault-consul` | 144, 171 | khối cấu hình `consul-config.yml` không chứa giá trị secret | mô tả nội dung file sinh ra, không phải lệnh cấm agent |
 | `data-olap-implement` | 18 | không chạy pipeline lên dữ liệu prod khi chưa duyệt | nhắc lại luật chính ở `:28` |

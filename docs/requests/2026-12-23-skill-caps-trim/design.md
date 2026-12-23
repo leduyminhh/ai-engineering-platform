@@ -8,7 +8,7 @@
 
 Trong nội dung chiếu có 866 lần "KHÔNG" in hoa (`requirement.md`, mục Bối cảnh). Ở sáu skill đầu bảng, phần lớn là phủ định thường hoặc luật không có lý do kèm theo, viết hoa như một lệnh quát.
 Hai nguồn đã đọc khuyên nêu lý do thay vì lệnh trơn và hạ ngôn ngữ gay gắt (nguyên văn, về ngôn ngữ kích hoạt tool trên Opus 4.5/4.6). Nguồn chưa nói riêng về chữ "KHÔNG" trong skill trên Opus 5.6 hay Sonnet 5.6,
-nên lợi ích là [Inference] và nhỏ. Rủi ro là một luật bị yếu đi [Inference]; hook không đỡ nhiều: H3 chỉ chặn công cụ file trên `.env*` ở plugin-mode, còn lệnh phá huỷ và production không có hook (xem `requirement.md`, mục Bối cảnh). Vì vậy chữ hoa chỉ bỏ ở chỗ nhắc lại và luật chính giữ nguyên chữ hoa.
+nên lợi ích là [Inference] và nhỏ. Rủi ro là một luật bị yếu đi [Inference]; hook không đỡ nhiều: H3 chỉ chặn công cụ file trên `.env*` ở plugin-mode, còn lệnh phá huỷ và production không có hook (xem `requirement.md`, mục Bối cảnh). Vì vậy chữ hoa bỏ ở chỗ nhắc lại và giữ ở chỗ phát biểu chính; riêng luật vượt trần 3 chỗ mỗi file (vd `vault-consul:234`) cũng bị hạ dù không phải chỗ nhắc lại, và bảng dưới liệt kê từng chỗ.
 
 ### Số đo nền (nhánh cắt từ master `e2029d55`)
 
@@ -65,6 +65,7 @@ Tổng sau khi sửa: 6 chỗ giữ và 1 nhãn, tức còn 7, giảm 102 (`calc
 | `backend-migrate-vault-consul/SKILL.md` | 162 | agent không đọc `.env.bak` | nhắc lại `:28`; ở plugin-mode hook H3 còn chặn công cụ file trên `.env*` |
 | `backend-migrate-vault-consul/SKILL.md` | 197 | agent không đọc `.env` mới hay `.env.bak` để lấy danh sách | nhắc lại `:28` |
 | `backend-migrate-vault-consul/SKILL.md` | 234 | profile staging/prod không để `optional:` cho Vault | mục kiểm cuối quy trình (cấu hình đúng), không phải ngăn một thao tác của agent; vượt trần |
+| `backend-migrate-vault-consul/SKILL.md` | 84 | biến dạng URL/DSN có cờ `-` thì không tự xếp CONFIG mà hỏi người dùng | luật phân loại để credential không vào Consul; cận biên, vượt trần |
 | `backend-migrate-vault-consul/SKILL.md` | 122 | không rút gọn `.env` ở bước này | thứ tự bước (bảo vệ nguồn giá trị khỏi mất), không phải cấm đọc hay ghi secret; cận biên |
 | `backend-migrate-vault-consul/SKILL.md` | 144, 171 | khối cấu hình `consul-config.yml` không chứa giá trị secret | mô tả nội dung file sinh ra, không phải lệnh cấm agent |
 | `data-olap-implement/SKILL.md` | 18 | không chạy pipeline lên dữ liệu prod khi chưa duyệt | nhắc lại luật chính ở `:28` (đoạn mở đầu của skill) |

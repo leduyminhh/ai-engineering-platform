@@ -35,7 +35,7 @@
 - `check-request.mjs` còn W7 cho AC1.1, AC1.2, AC2.1, AC3.1, AC3.2, AC4.1: các AC này kiểm bằng lệnh, không có test đáng viết; không thêm test chỉ để tắt cảnh báo.
 
 ## Review Focus
-- Luật nào bị yếu đi khi mất chữ hoa (đặc biệt `vault-consul`: bốn luật thuộc ba nhóm bị hạ, bảng ở `design.md`).
+- Luật nào bị yếu đi khi mất chữ hoa (đặc biệt `vault-consul`: các luật thuộc ba nhóm bị hạ, bảng ở `design.md`).
 - Chữ hoa đầu câu sai (`không` đầu câu, hoặc `Không` giữa câu) vì chuẩn hoá của AC2.1 không kiểm phần này.
 - Nhãn `KHÔNG DÙNG` và `ĐANG DÙNG` còn đối ứng; câu bị hỏng nghĩa khi `KHÔNG` nằm trong cụm in đậm hay cặp ngoặc.
 
