@@ -337,3 +337,4 @@ Chờ người dùng quyết ở G3:
 - `git switch master; git commit` trong một lệnh không bị hỏi.
 - Merge tại worktree đang giữ nhánh gốc không kiểm phiên đang chạy ở đó.
 - Chỗ điền `<nhánh>` trong hướng dẫn dọn và merge không có nháy.
+- Lượt mở đầu cho yêu cầu đã rõ chỉ có câu nhắc lại cách hiểu ở 1 trên 3 lượt đo (`research/opening-baseline.md`).
