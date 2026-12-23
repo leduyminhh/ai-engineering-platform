@@ -13,36 +13,36 @@ sharedAssets: templates/architecture, templates/robustness
 
 Recipe hướng dẫn agent **review một diff / PR / module BACKEND** (Java/Spring, Python) theo các
 **TRỤC review** cố định, phân loại **severity**, kèm **evidence `file:line`** và **đề xuất fix**.
-Đây là **docs-only recipe** — hướng dẫn cách agent đọc soát và báo cáo, KHÔNG phải công cụ lint/scan
-dựng sẵn, cũng KHÔNG phải công cụ codegen.
+Đây là **docs-only recipe** — hướng dẫn cách agent đọc soát và báo cáo, không phải công cụ lint/scan
+dựng sẵn, cũng không phải công cụ codegen.
 
-**READ-ONLY mặc định:** skill này *đọc và nhận xét*, KHÔNG tự sửa code trừ khi người dùng yêu cầu rõ.
+**READ-ONLY mặc định:** skill này *đọc và nhận xét*, không tự sửa code trừ khi người dùng yêu cầu rõ.
 Con người giữ chốt: đọc review rồi **tự quyết** sửa gì. Với thay đổi lớn (tái cấu trúc, siết bảo mật),
 skill này **route** sang skill chuyên trách thay vì tự làm — xem bước 4.
 
 Nguyên tắc trục (đối xứng với `backend-implement`/`backend-testing`): kiến trúc hướng miền tách **lõi**
 khỏi **hạ tầng**, nên phần lớn lỗi thiết kế lộ ra ở **ranh giới tầng** (import ngược chiều, logic sai
 tầng, map rò kiểu ở biên) — review bám `architecture/ARD.md` mục "Dependency Rule" + checklist review PR
-(mục 7) và `code-convention` của project, KHÔNG áp gu cá nhân.
+(mục 7) và `code-convention` của project, không áp gu cá nhân.
 
 ## Ranh giới an toàn (CLAUDE.md)
 - **READ-ONLY mặc định.** Không sửa code, không commit, không đổi cấu hình. Chỉ khi người dùng yêu cầu
   rõ "sửa luôn" mới áp fix (1 việc = 1 commit) — và con người vẫn **duyệt diff** trước merge/push
   (protected branch: mỗi commit).
-- **Scope-bound.** Chỉ review **đúng phạm vi người dùng nêu** (diff / PR / module / thư mục). KHÔNG lan
+- **Scope-bound.** Chỉ review **đúng phạm vi người dùng nêu** (diff / PR / module / thư mục). Không lan
   sang module anh em hay cả repo; code ngoài scope chỉ nhắc khi ảnh hưởng trực tiếp tới phần đang review,
   và nêu rõ là ngoài scope.
 - **Bám nguồn sự thật, không áp gu lạ:** đối chiếu **kiến trúc đã chốt** (ADR / `project-knowledge/architecture.md`
   + blueprint `architecture/<stack>-<kiểu>.template.md`) và `code-convention` của project. Convention của
   project thắng sở thích cá nhân; convention là việc của tài liệu convention, review chỉ **đối chiếu**.
 - **Phân biệt lỗi CHẮC vs NGHI NGỜ:** finding nói được kịch bản input→hành vi sai là **proven**; finding
-  "có mùi / có thể" là **suspected** — phải ghi rõ nhãn, KHÔNG thổi suspected thành blocker.
+  "có mùi / có thể" là **suspected** — phải ghi rõ nhãn, không thổi suspected thành blocker.
 - **Không tự ý mở rộng thành refactor.** Thấy cần tái cấu trúc → **đề xuất + route** sang `backend-refactor`,
   không tự viết lại trong lượt review.
 - **Ngôn ngữ (bắt buộc):** mọi đầu ra hướng người dùng — bảng finding, tóm tắt, đề xuất fix — viết
   **tiếng Việt CÓ DẤU** (UTF-8).
 - **Ngôn ngữ đo được:** báo cáo bằng thứ đếm được (số finding theo severity, `file:line` cụ thể, kịch bản
-  tái hiện). KHÔNG dùng "đảm bảo / loại bỏ / chặn triệt để / review hết / không còn bug"; LUÔN nêu **phần
+  tái hiện). Không dùng "đảm bảo / loại bỏ / chặn triệt để / review hết / không còn bug"; LUÔN nêu **phần
   chưa soát + residual risk**. Review phản ánh thời điểm đọc với ngữ cảnh sẵn có, có thể sót đường đi
   chưa nghĩ tới hoặc hành vi runtime không thấy trong diff tĩnh.
 
@@ -50,7 +50,7 @@ tầng, map rò kiểu ở biên) — review bám `architecture/ARD.md` mục "D
 
 ### 0. Nạp context + chốt scope — trước khi review
 - **Chốt scope review:** diff làm việc (`git diff`), một PR, hay một module/thư mục? Dò cách lấy diff thật
-  từ project (`git diff <base>...<head>`, `git diff --staged`) — KHÔNG đoán nội dung thay đổi, đọc diff thật.
+  từ project (`git diff <base>...<head>`, `git diff --staged`) — không đoán nội dung thay đổi, đọc diff thật.
 - Đọc `project-knowledge/` (`architecture.md` = **kiến trúc đã chọn**, `source-structure.md`,
   `code-convention.md`, `stack-profile`/`tech-stack`) để biết **kiến trúc, quy ước đặt tên, ranh giới an toàn**.
   Đối chiếu blueprint `architecture/<stack>-<kiểu>.template.md` + [architecture/ARD.md](architecture/ARD.md)
@@ -74,7 +74,7 @@ tầng, map rò kiểu ở biên) — review bám `architecture/ARD.md` mục "D
 - **Đọc phần liên quan** — symbol công khai mà diff đổi chữ ký hoặc hành vi: đọc caller/callee trực tiếp (tối đa 5 symbol, một bước) theo mục "Đọc phần liên quan" của tài liệu trên; finding ngoài diff ghi "ngoài scope, ảnh hưởng trực tiếp".
 - **Correctness** — bug/edge/null, error-handling nuốt lỗi, concurrency-race, resource-leak (không đóng
   connection/stream), ranh giới transaction sai.
-- **Thiết kế & bám kiến trúc** — Dependency Rule (domain/application KHÔNG import hạ tầng), inbound KHÔNG gọi
+- **Thiết kế & bám kiến trúc** — Dependency Rule (domain/application không import hạ tầng), inbound không gọi
   thẳng outbound, **một transaction một aggregate**, map ở biên bằng **mapper thủ công/riêng** (không rò DTO
   vào lõi), đặt logic đúng tầng (altitude).
 - **Vị trí file & mapper (Trục 2):** soát theo bullet "Vị trí và mapper" ở [references/review-dimensions.md](references/review-dimensions.md); quy tắc đặt file và gate vị trí ở [architecture/ARD.md](architecture/ARD.md) mục 9. Project có `project-knowledge/structure.json` thì chạy lại G-A (`node tools/structure-tool.mjs check-placement project-knowledge/structure.json --root . --since <base>`; lệnh chỉ đọc): exit 1 là finding `major` kèm dòng lỗi, exit 2 là sai lệnh và ghi `not_run` kèm lý do; thiếu `structure.json` hoặc tool thì ghi `not_run`, không coi là lỗi.
@@ -94,7 +94,7 @@ Mỗi finding gồm: **severity** (blocker / major / minor / nit), **`file:line`
 (vì sao là vấn đề — kèm kịch bản input→hành vi sai nếu là lỗi correctness), **nhãn proven/suspected**, và
 **đề xuất fix** (hướng sửa, không bắt buộc viết code trừ khi được yêu cầu). Thang severity + cách gắn evidence:
 [references/review-dimensions.md](references/review-dimensions.md) mục "Severity". Không có `file:line` cụ thể
-thì KHÔNG dựng finding (tránh nhận xét chung chung).
+thì không dựng finding (tránh nhận xét chung chung).
 
 - **Validate trước khi báo:** đọc lại `file:line` của từng finding trong diff thật; loại finding không tái lập được
   hoặc sai vị trí, ghi số finding bị loại kèm lý do. Không hạ severity để giảm số `blocker`.
@@ -114,12 +114,12 @@ scope ban đầu. Mỗi finding nhận đúng một nhãn **ADDRESSED** (xử l�
 quan sát ngoài diff ghi riêng, không thành finding và không kéo dài vòng. Thang severity giữ nguyên.
 
 ### 4. Read-only + route — con người duyệt
-- Mặc định **KHÔNG sửa**; giao kết quả cho người quyết. Chỉ áp fix khi người dùng yêu cầu rõ, và chỉ cho
+- Mặc định **không sửa**; giao kết quả cho người quyết. Chỉ áp fix khi người dùng yêu cầu rõ, và chỉ cho
   finding **proven, rõ ràng, đúng scope** — con người vẫn duyệt diff trước merge/push
   (protected branch: mỗi commit).
 - **Route** khi vượt phạm vi review:
   - Cần **quét bảo mật / lỗ hổng phụ thuộc / tool gate (SonarQube, Black Duck, security review)** →
-    `engineering-quality-gate`. Skill này KHÔNG tự làm security scan; chỉ nhắc khi thấy dấu hiệu (vd secret
+    `engineering-quality-gate`. Skill này không tự làm security scan; chỉ nhắc khi thấy dấu hiệu (vd secret
     hardcode, input chưa validate) và chuyển tiếp.
   - Cần **tái cấu trúc / đổi kiến trúc** vượt một-vài dòng → `backend-refactor` hoặc
     `backend-migrate-architecture` khi là đổi kiểu kiến trúc.

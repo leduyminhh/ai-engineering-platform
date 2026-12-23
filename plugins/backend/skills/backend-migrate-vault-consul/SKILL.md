@@ -11,7 +11,7 @@ invoke: per-request
 
 Recipe hiện thực việc externalize cấu hình: đưa cấu hình THƯỜNG lên Consul (KV) và
 SECRETS vào Vault (KV v2), thay cho việc set toàn bộ qua `.env` / file cấu hình phẳng.
-Skill này KHÔNG phụ thuộc skill nào khác; gọi độc lập trên project đã có mã nguồn (khuyến
+Skill này không phụ thuộc skill nào khác; gọi độc lập trên project đã có mã nguồn (khuyến
 nghị đã chạy `backend-init` trước để có cấu trúc workflow, nhưng không bắt buộc).
 
 ## Tiền đề
@@ -74,14 +74,14 @@ Get-Content .env | ForEach-Object {
 }
 ```
 Phân loại dựa trên TÊN + cờ + nơi biến được tham chiếu trong mã nguồn; ca không đoán được loại từ tên thì xếp
-"CẦN XÁC NHẬN" và hỏi người dùng, KHÔNG mở `.env` để xem giá trị. Cờ `-` chỉ nghĩa là lệnh không nhận ra credential
-nhúng, KHÔNG chứng minh giá trị sạch.
+"CẦN XÁC NHẬN" và hỏi người dùng, không mở `.env` để xem giá trị. Cờ `-` chỉ nghĩa là lệnh không nhận ra credential
+nhúng, không chứng minh giá trị sạch.
 Lập bảng: mỗi biến cấu hình → một trong ba đích. Heuristic chi tiết ở
 `references/classification-heuristic.md`.
 - **SECRET → Vault (KV v2):** tên chứa PASSWORD/PASSWD/SECRET/TOKEN/KEY/CREDENTIAL/PRIVATE/APIKEY,
   hoặc cờ `CRED` (connection string nhúng `user:pass`) — cờ `CRED` thắng mọi quy tắc theo tên, kể cả `*_URL`.
 - **CẦN XÁC NHẬN (bắt buộc hỏi người dùng):** biến có tên dạng URL/URI/DSN/connection string — `*_URL`, `*_URI`,
-  `*_DSN`, `*CONNECTION*`, `*_CONN*`, `DATABASE_*` — mà cờ là `-`: agent không thấy giá trị nên KHÔNG tự xếp CONFIG, mà hỏi
+  `*_DSN`, `*CONNECTION*`, `*_CONN*`, `DATABASE_*` — mà cờ là `-`: agent không thấy giá trị nên không tự xếp CONFIG, mà hỏi
   người dùng "giá trị có nhúng credential (`user:pass@`, `?password=`, token...) không?". Có → SECRET (hoặc tách phần
   credential sang Vault, giữ host ở Consul); không → CONFIG. `*_HOST` có cờ `CRED` → SECRET; cờ `-` → CONFIG như thường.
 - **CONFIG thường → Consul (KV):** host, port, URL đã được người dùng xác nhận không kèm credential, pool size, timeout,
@@ -98,7 +98,7 @@ Thêm trục PHẠM VI cho mỗi biến sẽ vào Consul/Vault — đánh giá c
 - **APP (riêng project này)** → `<prefix>/<app>/data` / `<backend>/<app>` (override global khi trùng key).
 Mặc định là APP; chỉ nâng GLOBAL khi chắc chắn dùng chung. Áp cho cả config (Consul) lẫn secret (Vault).
 Ký hiệu: `<prefix>` = `CONSUL_PREFIX` (KV path gốc), `<backend>` = `VAULT_BACKEND` (mount KV v2) — theo
-template stack; KHÔNG hardcode `config/`, `secret/` khi tổ chức dùng giá trị khác.
+template stack; không hardcode `config/`, `secret/` khi tổ chức dùng giá trị khác.
 
 ### 3. Chọn kho ngoài + cơ chế tích hợp — DỪNG cho người chọn
 - Phân chia mặc định: Consul = config thường; Vault = secrets.
@@ -111,7 +111,7 @@ template stack; KHÔNG hardcode `config/`, `secret/` khi tổ chức dùng giá 
 ### 4. Checkout nhánh migration TRƯỚC KHI thực thi
 - Trước khi sửa BẤT KỲ file nào (kể cả ADR/plan/code), tạo & chuyển sang nhánh riêng:
   `git checkout -b <type>/consul-vault-migration`. `<type>` theo CONTRIBUTING.md — thường `refactor/`
-  cho migration cấu hình, hoặc `feat/` nếu coi là năng lực mới. KHÔNG thực thi trên `main`.
+  cho migration cấu hình, hoặc `feat/` nếu coi là năng lực mới. Không thực thi trên `main`.
 - Ghi ADR (nếu đổi kiến trúc cấu hình) + cập nhật project-knowledge/ trên nhánh này. Mọi commit của
   migration nằm trên nhánh; không push thẳng main.
 
@@ -119,15 +119,15 @@ template stack; KHÔNG hardcode `config/`, `secret/` khi tổ chức dùng giá 
 - **Backup `.env` TRƯỚC mọi thay đổi (chống mất nguồn giá trị):** agent đề xuất lệnh `cp .env .env.bak`
   (PowerShell: `Copy-Item .env .env.bak`) để NGƯỜI DÙNG chạy (hoặc agent chạy sau khi người dùng xác nhận) — không
   dùng Read/Write/Edit trên `.env*`; agent tự thêm `.env.bak` vào `.gitignore`. Đây là nguồn gốc để bước 6 sinh config;
-  KHÔNG rút gọn `.env` ở bước này (việc rút gọn để cuối bước 6, sau khi đã sinh xong 2 file).
-- **Lọc `.env` — CHECK TRỰC TIẾP từng biến (KHÔNG tự định nghĩa):** áp cho các biến config/secret
-  của app (KHÔNG áp cho nhóm bootstrap kết nối ở bước 2 — nhóm đó luôn giữ). Với MỖI biến trong `.env`, TÌM
+  không rút gọn `.env` ở bước này (việc rút gọn để cuối bước 6, sau khi đã sinh xong 2 file).
+- **Lọc `.env` — CHECK TRỰC TIẾP từng biến (không tự định nghĩa):** áp cho các biến config/secret
+  của app (không áp cho nhóm bootstrap kết nối ở bước 2 — nhóm đó luôn giữ). Với MỖI biến trong `.env`, TÌM
   THẬT trên toàn project mọi tham chiếu — mã nguồn + file cấu hình + Dockerfile/compose/k8s/CI/script — theo
   tên env var, placeholder `${VAR}`, `@Value` / `Environment.getProperty` / `System.getenv`,
   `@ConfigurationProperties`. Loại `.env*` khỏi phạm vi tìm (vd `rg -n --glob '!.env*' <TÊN_BIẾN>`) — chỉ tìm theo TÊN,
-  không đọc giá trị. Kết luận CHỈ dựa trên kết quả tìm được; KHÔNG suy diễn, KHÔNG tự bịa công dụng.
+  không đọc giá trị. Kết luận CHỈ dựa trên kết quả tìm được; không suy diễn, không tự bịa công dụng.
   - Có ≥ 1 tham chiếu thật → ĐANG DÙNG → migrate.
-  - KHÔNG có tham chiếu nào → KHÔNG DÙNG → BỎ biến khỏi `.env` (không migrate), rồi mới tiếp bước 6.
+  - Không có tham chiếu nào → KHÔNG DÙNG → BỎ biến khỏi `.env` (không migrate), rồi mới tiếp bước 6.
   - Báo cáo danh sách TÊN biến đã bỏ; người dùng tự xoá các dòng đó khỏi `.env` (hoặc chạy lệnh agent đề xuất) và duyệt.
     Chỉ biến ĐANG DÙNG mới sang bước 6.
 - Thêm dependency client Consul/Vault theo stack; cấu hình app đọc từ Consul + Vault theo cơ chế đã chốt.
@@ -136,12 +136,12 @@ template stack; KHÔNG hardcode `config/`, `secret/` khi tổ chức dùng giá 
   `*.properties` trong `src/main/resources`), phải chuyển HẾT sang `.yaml` tương đương, GIỮ NGUYÊN ngữ nghĩa
   key (không đổi tên key khi chưa duyệt), rồi XOÁ file `.properties` cũ đã chuyển.
   - CỔNG KIỂM CHỨNG: sau khi chuyển, liệt kê lại mọi `*.properties` còn sót; nếu còn file cấu hình app dạng
-    `.properties` → bước này CHƯA XONG, DỪNG và báo, KHÔNG sang bước 6.
+    `.properties` → bước này CHƯA XONG, DỪNG và báo, không sang bước 6.
   - Ngoại lệ hợp lệ DUY NHẤT: project vốn không có `.properties` (đã dùng `.yaml`) — ghi rõ "không có
     .properties, bỏ qua hợp lệ". Không được viện lý do khác để skip.
   - **APPEND khối kết nối Consul/Vault:** vào `application.yml` kết quả, thêm nguyên khối `spring.config.import`
     + `spring.cloud.consul` + `spring.cloud.vault` theo mẫu `references/spring-boot/application.yml` (dùng biến
-    môi trường; KHÔNG chứa giá trị secret). Đây là phần cấu hình để app đọc từ Consul/Vault.
+    môi trường; không chứa giá trị secret). Đây là phần cấu hình để app đọc từ Consul/Vault.
 - Consul lưu config dạng blob YAML nguyên khối (Spring: `spring.cloud.consul.config.format=YAML`) để
   EXPORT được ra 1 file YAML paste xuống local khi site dev không có Consul.
 - **`optional:` import theo MÔI TRƯỜNG (P4 — tránh boot lặng lẽ thiếu secret):** mẫu application.yml mặc định
@@ -149,17 +149,17 @@ template stack; KHÔNG hardcode `config/`, `secret/` khi tổ chức dùng giá 
   DEV không có Consul: đổi sang `optional:consul:` / `optional:vault://` để boot bằng file YAML paste local —
   xem `references/spring-boot/README.md`.
 - **Encoding file sinh/chuyển (toàn flow):** mọi file cấu hình sinh ra hoặc chuyển đổi (`.yaml` từ
-  `.properties`, `application.yml`, `configs/<type>/*.yml`, `.env.example`) phải là **UTF-8 KHÔNG BOM**;
+  `.properties`, `application.yml`, `configs/<type>/*.yml`, `.env.example`) phải là **UTF-8 không BOM**;
   comment viết tiếng Việt CÓ DẤU. Không để editor/PowerShell ghi lại thành UTF-8-BOM/UTF-16 (PowerShell
   phải dùng `-Encoding utf8`); project Maven cần `project.build.sourceEncoding=UTF-8` khi bật resource filtering.
 - **Commit message NGẮN GỌN, human-readable:** header Conventional Commits ≤ 72 ký tự nói đúng MỘT việc
-  của task; body tối đa 3 gạch đầu dòng tiếng Việt có dấu nêu ĐÃ ĐỔI GÌ + VÌ SAO — KHÔNG liệt kê máy móc
+  của task; body tối đa 3 gạch đầu dòng tiếng Việt có dấu nêu ĐÃ ĐỔI GÌ + VÌ SAO — không liệt kê máy móc
   từng file, không lặp lại diff, không lan man. Người đọc `git log --oneline` phải hiểu ngay task làm gì.
 - Trước mỗi task: tóm tắt ngắn + file dự kiến đụng tới. Sau task: DỪNG cho duyệt diff, xác nhận mới commit.
 
 ### 6. Sinh FILE CẤU HÌNH từ `.env` cũ — tối thiểu 2 file, KÈM biến thể profile/global (đầu ra bắt buộc)
 Nguồn là `.env.bak` (bản gốc đã backup ở bước 5 — `.env` lúc này CHƯA rút gọn) + key trong file cấu hình cũ,
-CHỈ lấy các biến đã xác nhận ĐANG DÙNG ở bước 5. Agent KHÔNG đọc `.env.bak`: dựa trên bảng ánh xạ TÊN → đích đã duyệt,
+CHỈ lấy các biến đã xác nhận ĐANG DÙNG ở bước 5. Agent không đọc `.env.bak`: dựa trên bảng ánh xạ TÊN → đích đã duyệt,
 agent viết script chuyển đổi (ngoài `configs/`, vd `scripts/migrate-env.sh` / `.ps1`, không chứa giá trị) để NGƯỜI DÙNG chạy;
 script đọc `.env.bak` và ghi thẳng ra file đích dưới `configs/` mà không in giá trị. Sau khi chạy, agent kiểm bằng lệnh
 chỉ liệt kê KEY (không giá trị) và chỉ đọc `configs/consul/*.yml` sau khi người dùng xác nhận file đó không chứa secret;
@@ -168,7 +168,7 @@ chỉ liệt kê KEY (không giá trị) và chỉ đọc `configs/consul/*.yml`
 Mọi file cấu hình sinh ra gom về MỘT thư mục `configs/<type>` ở gốc project (`configs/consul/`,
 `configs/vault/` — gồm cả biến thể profile/global). **Thêm TOÀN BỘ `configs/` vào `.gitignore` NGAY khi
 tạo thư mục, TRƯỚC khi commit bất kỳ task nào** — đây là file gen ra từ `.env`, KHÔNG commit:
-- **`configs/consul/consul-config.yml`** — CONFIG thường, YAML nguyên khối theo cây key của app; KHÔNG chứa
+- **`configs/consul/consul-config.yml`** — CONFIG thường, YAML nguyên khối theo cây key của app; không chứa
   secret. Đây là nội dung nạp vào Consul KV (`<prefix>/<app>/data`) và cũng là file fallback paste xuống local.
 - **`configs/vault/vault-secrets.yml`** — map phẳng `<property-key>: "<giá trị thật từ .env>"` (do script của người dùng ghi; tên key theo
   quy tắc quy đổi ENV_VAR → property-key trong `references/classification-heuristic.md`), chỉ gồm biến
@@ -191,10 +191,10 @@ In BẢNG ÁNH XẠ mỗi biến `.env` cũ → đích (Consul / Vault / ở-l�
 CHỈ SAU khi 2 file + bảng ánh xạ được duyệt:
 - **Rút gọn `.env`** còn nhóm bootstrap kết nối: agent đề xuất lệnh lọc theo TÊN bootstrap đã chốt (vd
   `grep -E '^(CONSUL_|VAULT_|SPRING_PROFILES_ACTIVE=)' .env.bak > .env`) để NGƯỜI DÙNG chạy; agent không Edit `.env`.
-  `.env` sau rút gọn CHỈ gồm dòng `KEY=value` — **KHÔNG viết comment vào `.env`**.
+  `.env` sau rút gọn CHỈ gồm dòng `KEY=value` — **không viết comment vào `.env`**.
 - **Sinh lại file template env** (`.env.example` / `env.template` / `.env.sample` — theo đúng tên project
   đang dùng) **TỪ danh sách TÊN biến bootstrap đã chốt** (chính danh sách dùng để rút gọn `.env`): cùng key với `.env`
-  mới, giá trị để trống hoặc mẫu. Agent KHÔNG đọc `.env` mới (hay `.env.bak`) để lấy danh sách — template phải
+  mới, giá trị để trống hoặc mẫu. Agent không đọc `.env` mới (hay `.env.bak`) để lấy danh sách — template phải
   phản ánh env SAU migration (chỉ nhóm bootstrap kết nối), không phải env cũ đầy đủ. Comment trong template viết **tiếng Việt CÓ DẤU** (mẫu:
   `references/spring-boot/env.example`).
 - Đảm bảo `.env`, `.env.bak`, và **toàn bộ `configs/`** đều nằm trong `.gitignore` trước khi commit.
@@ -212,16 +212,16 @@ CHỈ SAU khi 2 file + bảng ánh xạ được duyệt:
   - Bước nào fail → DỪNG, báo log lỗi, đề xuất sửa. Không tuyên bố hoàn tất khi chưa có bằng chứng.
 
 ### 8. Testing lại TOÀN BỘ project (sau khi thực thi)
-- **CỔNG — định dạng cấu hình:** trước khi kết luận xong, kiểm lại KHÔNG còn file cấu hình app dạng
+- **CỔNG — định dạng cấu hình:** trước khi kết luận xong, kiểm lại không còn file cấu hình app dạng
   `.properties` nào (đã chuyển hết sang `.yaml` ở bước 5). Còn sót = migration CHƯA XONG, quay lại bước 5.
 - Sau khi hoàn tất wiring + migrate, chạy FULL bộ test + lint/build của project đích (không chỉ verify
   boot ở bước 7): unit + integration + lint + build (vd Maven `mvn verify`, Gradle `./gradlew build`).
-- Mục tiêu regression: migration cấu hình KHÔNG làm hỏng hành vi hiện hữu. Chạy ở profile dùng
+- Mục tiêu regression: migration cấu hình không làm hỏng hành vi hiện hữu. Chạy ở profile dùng
   Consul/Vault để chắc test nạp đúng nguồn cấu hình mới.
 - **CI không có Consul/Vault:** chạy suite bằng profile fallback local (file YAML paste + `optional:` import,
   hoặc testcontainers nếu stack cho phép) và BÁO CÁO RÕ phần nào chưa chạy với hạ tầng thật (scope skip) —
   không im lặng coi như đã phủ.
-- Báo cáo kết quả THẬT (số test pass/fail, lệnh đã chạy). Có test fail → DỪNG, phân tích, sửa; KHÔNG
+- Báo cáo kết quả THẬT (số test pass/fail, lệnh đã chạy). Có test fail → DỪNG, phân tích, sửa; không
   tuyên bố hoàn tất khi suite chưa xanh.
 
 ## Sau khi xong
@@ -231,7 +231,7 @@ Tóm tắt file đã đổi + bảng ánh xạ; cập nhật `project-knowledge/
   `.env.bak` sau khi verify + rotate hoàn tất — cả hai đang giữ secret thật plaintext trên đĩa.
 - **ROTATE secret đã lộ (P3):** đổi giá trị mọi secret từng ở plaintext `.env` tại nguồn (DB/API...) rồi
   cập nhật lại Vault TRƯỚC khi lên prod; nếu `.env` từng commit, coi git history đã lộ (cân nhắc scrub history).
-- **Prod fail-fast (P4):** xác nhận profile staging/prod KHÔNG để `optional:` cho Vault.
+- **Prod fail-fast (P4):** xác nhận profile staging/prod không để `optional:` cho Vault.
 Xác nhận full test suite đã xanh (bước 8) trước khi bàn giao; người dùng tự push nhánh
 `<type>/consul-vault-migration` + mở PR. Nếu phát hiện ràng buộc mâu thuẫn (vd stack không hỗ trợ cơ chế
 đã chọn), DỪNG và báo thay vì tự đi chệch.
