@@ -43,6 +43,19 @@ export default async function run({ ok, ctx }) {
     ok(finish.includes('(cleanup.md)') && !/^## (Xoá và huỷ|Dọn theo khoá|Đóng phiên con)$/m.test(finish), 'AC1.5: finish.md trỏ cleanup.md và không còn ba mục dọn');
   }
 
+  // AC1.4: nhánh gốc do worktree khác giữ thì merge tại đó, không còn là lỗi chặn.
+  {
+    const read = (rel) => fs.readFileSync(at(rel), 'utf8').replace(/\r\n/g, '\n');
+    const finish = read('core/skills/branch-finish/references/finish.md');
+    const local = finish.slice(finish.indexOf('## Merge local theo khoá'), finish.indexOf('## Nhiều repo'));
+    ok(local.includes('baseHolder') && local.includes('git -C <baseHolder> merge --no-ff --no-commit') && /full suite[^\n]*<baseHolder>/i.test(local),
+      'AC1.4: merge, full suite, commit chạy tại baseHolder bằng git -C');
+    ok(/baseHolder\.dirty/.test(local) && /baseHolder\.merging/.test(local) && !/nhánh gốc đang được worktree khác giữ\) → lỗi chặn/.test(local),
+      'AC1.4: cây baseHolder bẩn hoặc có MERGE_HEAD thì dừng; bị giữ không còn là lỗi chặn');
+    const skill = read('core/skills/branch-finish/SKILL.md');
+    ok(/sau bugfix/i.test(skill) && /một câu[^\n]*3 lựa chọn/.test(skill) && /không duyệt lại diff/.test(skill), 'AC1.4: SKILL.md có chế độ kết thúc sau bugfix');
+  }
+
   scanCases({ ok, ctx, at });
 }
 
