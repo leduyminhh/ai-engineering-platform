@@ -1,7 +1,7 @@
 # Requirement: agent khai effort tường minh, không ép `high` (P2)
 
 - Ngày: 2026-12-23
-- Trạng thái: draft — chờ G1
+- Trạng thái: approved — G1 duyệt 2026-12-23 (phương án B)
 - Nguồn: đề xuất P2 của [assessment.md](../2026-12-22-claude56-instructions/assessment.md) (R14)
 
 ## Yêu cầu gốc
@@ -18,11 +18,11 @@ Validator agent PHẢI yêu cầu mỗi agent `sonnet` khai `effort` tường mi
 - Chi phí của `effort` thấp hơn: [Inference] ít token suy nghĩ hơn nên rẻ và nhanh hơn, chưa đo ở repo này.
 - Các nơi pin quy tắc `sonnet` → `high`: validator và `test/contract/40-conventions.contract.mjs:366-382`; `test/content/20-model-session-routing.pin.mjs:19-24`; `test/content/31-workflow-self-sufficient.pin.mjs:481` (buộc `backend-reviewer` và `frontend-reviewer` có `^effort: high$`; phải đổi nếu `backend-reviewer` sang `medium`); `docs/specs/projection/spec.md` R2; `core/skills/plan-execution/references/model-routing.md:25,30-32`. `core/agents/AGENTS.template.md` và `AGENTS.md` chỉ nói "effort `high`" cho dòng `opus` gọi bằng tham số lúc gọi (không phải quy tắc `sonnet`), nên không cần đổi và baseline floor không đổi.
 - Agent Codex không nhận `model_reasoning_effort` từ giá trị này khi model là `sonnet` (`adapters/_shared/agents.mjs:94`), nên đổi `effort` của agent chỉ ảnh hưởng Claude Code.
-- Công cụ có sẵn trên máy: Java 21, Maven 3.9.9; không có Python. [Unverified] JUnit có sẵn trong kho Maven cục bộ hay không (không đọc được thư mục ngoài project).
+- Công cụ có sẵn trên máy: Java 21, Maven 3.9.9; không có Python. Spike 2026-12-23: `mvn -o -q -f <pom tạm> test` với JUnit Jupiter 5.10.2 chạy xanh offline và có báo cáo surefire, nên JUnit 5.10.2 đã có trong kho Maven cục bộ (chỉ máy này; fixture chỉ dùng đúng bản đó).
 
 ## Quyết định đã chốt
 
-Của người dùng: làm P2 (câu "Làm P2 tiếp"). Phần còn lại là quyết định của agent, người dùng sửa ở G1: phạm vi thí nghiệm (xem `design.md`, phương án A), ngưỡng nhận `medium` và việc thay ADR-0002 ở phần effort bằng ADR mới.
+Của người dùng: làm P2 (câu "Làm P2 tiếp"); G1 2026-12-23: duyệt, phạm vi thí nghiệm là phương án B (ba agent `backend-reviewer`, `backend-test-writer`, `backend-implementer`). Quyết định của agent, đã qua G1 không sửa: ngưỡng nhận `medium` và việc thay ADR-0002 ở phần effort bằng ADR mới.
 
 ## Yêu cầu
 
@@ -45,7 +45,7 @@ Của người dùng: làm P2 (câu "Làm P2 tiếp"). Phần còn lại là quy
 ## Ngoài phạm vi
 
 - Đổi model của agent (sonnet/haiku), đổi dòng `opus` của bảng routing hay `AGENTS.md`.
-- Hạ `effort` ở agent không được đo (test-writer, implementer và agent khác nếu phương án A) hoặc đặt biến môi trường `CLAUDE_CODE_SUBAGENT_EFFORT`.
+- Hạ `effort` ở 13 agent ngoài ba agent được đo, hoặc đặt biến môi trường `CLAUDE_CODE_SUBAGENT_EFFORT`.
 - Đổi `effort` của phiên chính hoặc của skill (`brainstorming` có `effort: high` ở frontmatter skill; không thuộc request này).
 - `agent.template.md` giữ `effort: high` làm ví dụ.
 - Agent Codex (không nhận effort từ giá trị này).
