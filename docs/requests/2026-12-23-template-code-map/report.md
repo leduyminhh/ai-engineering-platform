@@ -1,0 +1,44 @@
+# Báo cáo: thu hẹp "Bản đồ code" của template và ghi ai làm khi ước lượng (P9)
+
+- Ngày: 2026-12-23
+- Nhánh: `feature/template-code-map` (cắt từ master `ea81aca5`), chưa merge, chưa push
+- Requirement: [requirement.md](requirement.md); design: [design.md](design.md)
+
+## Đã làm
+
+- Hai template `CLAUDE.md`: mục `## Bản đồ code` còn một bullet xin điều phải đọc nhiều file mới thấy, bỏ bullet "thư mục → vai trò"; hai file có mục này giống hệt nhau.
+- `sizing.md`: thêm đoạn nói size đo bằng ngày công của một người làm tay, cần nêu ai làm khi xin model ước lượng, nhãn [Unverified] và chỉ sang `**Ước lượng:**` của plan.
+- Spec sống `cli-wizard/R10`: ghi nội dung mới của mục và thêm request vào Nguồn.
+- Khoá floor, bump patch backend 1.22.5, engineering 2.25.2, frontend 1.19.11 (đúng tập `versions.mjs` báo), khoá version.
+
+## Bằng chứng theo AC
+
+| AC | Bằng chứng | Kết quả |
+|---|---|---|
+| AC1.1 | `diff` hai đoạn `## Bản đồ code` của hai template; đọc diff commit `2fa5bf33` | một bullet, không còn `→ <vai trò>`, hai đoạn giống nhau |
+| AC1.2 | `node test/validate.mjs --only templates` 255 pass, 0 fail; `node test/init.test.mjs` 48 pass, 0 fail | đạt |
+| AC1.3 | `node scripts/floor-score.mjs --json` trước: `claudeTemplates` 3.173, tổng 45.461; sau: 3.061 và 45.349 (`calc: 3173 - 112 = 3061`, `calc: 45461 - 112 = 45349`); `--lock` chạy một lần, lock chỉ hạ | đạt, khớp dự kiến |
+| AC2.1 | đọc `sizing.md` sau commit `2fa5bf33`; pin `13-task-breakdown.pin.mjs` nằm trong `npm test` xanh | đạt |
+| AC3.1 | `npm run build`; `node cli/lib/versions.mjs` báo lệch backend, engineering, frontend; bump; build lại; `--lock`; chạy lại: "versions lock khớp build" | đạt |
+| AC3.2 | `npm test` exit 0; `validate --build` 14.366 pass, 0 fail; `node scripts/skill-size.mjs` exit 0 | đạt |
+| AC4.1 | không đo được | xem bên dưới |
+
+## Điều chưa kiểm hoặc chưa chắc
+
+- **Chưa đo hành vi model:** không biết agent điền `CLAUDE.md` tốt hơn hay kém đi khi mất dòng bản đồ thư mục; không biết model có ước lượng đúng người làm khi đọc `sizing.md`. Eval bị chặn (P1: cần đăng nhập sandbox và ngân sách) và chưa có project thật đã init để so.
+- **[Unverified]** câu "Describe your architecture and file layout" trong mục "What you can stop doing" của trang Best practices: chỉ có ở bản tóm tắt, phần đó chưa đọc nguyên văn (cắt ở khoảng 39.941 trên 53.048 ký tự).
+- **[Unverified]** ghi chú tốc độ trong system prompt có xuất hiện trong Claude Code hay không: hai trang what's new nói về API.
+- Hai trang chính thức không thống nhất về bản đồ thư mục (Best practices theo bài test "Could it find this by reading the code?", Memory liệt kê "project layout" là nội dung nên có). Phương án A theo Best practices; người dùng đã duyệt ở G1.
+- Ước tính "khoảng 2.900" của assessment không đạt (số đo thật 3.061); cơ sở của ước tính đó không được ghi.
+- Số dòng thật của hai template sau sửa: 33 và 30 (đếm `\n`), dưới trần 35.
+
+## Merge và rút lui
+
+- Nhánh này cắt từ master đã có P7 (`feature/skill-caps-trim` đã merge: `git branch --merged master` liệt kê nhánh đó), nên bump từ backend 1.22.4, engineering 2.25.1, frontend 1.19.10 là đúng. `feature/refusal-notes` (P8, chưa merge) cũng bump engineering lên 2.25.2 (và core, workflows): nếu cả hai nhánh vào master, `plugins/engineering/.manifest.json` và `plugins/_versions.lock.json` xung đột; người merge sau bump thêm một patch rồi chạy `node cli/lib/versions.mjs --lock`.
+- `core` không bị bump ở nhánh này vì `versions.mjs` không báo core đổi.
+- Rút lui: `git revert` các commit của nhánh, `npm run build`, `node cli/lib/versions.mjs --lock`; `floor-score.mjs --lock` chỉ hạ nên phải sửa tay `test/floor/floor.lock.json` (đưa `claudeTemplates` về 3.173 và tổng 45.461).
+- `assessment.md` có thể xung đột nhẹ với P8 khi merge (cùng thêm ghi chú ở mục P8 và P9 gần nhau); cần ghép tay. Spec R10 không bị P8 đụng.
+
+## Việc để request khác
+
+- Không có việc mới. Cắt `CLAUDE.md` của chính repo aip đã nằm ở request `2026-12-22-claude-md-trim`.

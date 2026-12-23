@@ -236,6 +236,9 @@ Mọi đề xuất đổi nội dung chiếu nên theo cổng phiên bản của
   Thay đổi template đã được chốt ở request `2026-12-15-claude-md-template-slots`; cần đọc lý do request đó trước.
 - **Floor:** `claudeTemplates` 3.173 → khoảng 2.900 [Inference].
 - **AC:** `floor-score.mjs` ghi số mới; test template hiện có xanh; sizing nói rõ "người làm" khi xin ước lượng.
+- **Kết quả (2026-12-23, request [2026-12-23-template-code-map](../2026-12-23-template-code-map/report.md), nhánh `feature/template-code-map`, chưa merge):**
+  `claudeTemplates` 3.173 → 3.061 (giảm 112 ký tự), tổng floor 45.461 → 45.349; ước tính "khoảng 2.900" ở trên không đạt, vì P9 chỉ đổi mục Bản đồ code.
+  Hai trang chính thức không thống nhất về bản đồ thư mục (Best practices: chỉ ghi điều không đọc được từ code; Memory: liệt kê "project layout" là nội dung nên có), nên thu hẹp là một cân nhắc, không phải điều nguồn buộc. Bump engineering, backend, frontend (không phải core) theo `versions.mjs`. Chưa đo hành vi model.
 
 ### P10. Chú thích HTML cho ghi chú người bảo trì và sửa cách đếm floor
 
