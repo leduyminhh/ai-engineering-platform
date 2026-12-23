@@ -174,6 +174,9 @@ Mọi đề xuất đổi nội dung chiếu nên theo cổng phiên bản của
 - **AC:** `floor-score.mjs` cho `baseline` ≤ 9.700; eval thể hiện phiên điều phối vẫn chọn đúng tầng model trên 10 tình huống
   mẫu (đường cơ sở đo trước khi chuyển); `node test/validate.mjs --only baseline` và `--only versions` xanh. Rủi ro:
   agent không nạp skill thì mất luật; nếu eval cho thấy tụt, giữ nguyên.
+- **Cập nhật 2026-12-22:** P4 nguyên bản không áp dụng; ước tính −1.800 ký tự ở trên quá lạc quan. Đối chiếu repo cho thấy hai mục CI/Parallel đã là
+  dòng trỏ có từ khoá an toàn bị contract ghim, và bảng tầng model là nguồn sự thật theo ADR-0002 (contract 37, bốn pin). Quyết định: không làm.
+  Chi tiết: [claude-md-trim](../2026-12-22-claude-md-trim/requirement.md) (mục Bối cảnh) và `report.md` cùng thư mục.
 
 ### P5. Dùng setting thay cho dòng nhắc attribution
 
