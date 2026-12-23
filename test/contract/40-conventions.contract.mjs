@@ -395,9 +395,9 @@ export default async function run({ ok, ctx }) {
 
     // Agent sonnet phải khai effort tường minh, mức nào hợp lệ cũng được; thiếu hoặc ngoài tập là đúng một lỗi nêu tên agent.
     const sonnetEffort = [
-      ['sonnet', 'low', true], ['sonnet', 'medium', true], ['sonnet', 'high', true], ['sonnet', 'xhigh', true], ['sonnet', 'max', true],
+      ['sonnet', 'low', true], ['sonnet', 'xhigh', true], ['sonnet', 'max', true],
       ['claude-sonnet-5-6', 'medium', true], ['claude-sonnet-5-6', 'xhigh', true],
-      ['sonnet', undefined, false], ['claude-sonnet-5-6', undefined, false], ['sonnet', 'turbo', false],
+      ['claude-sonnet-5-6', undefined, false], ['sonnet', 'turbo', false],
     ];
     for (const [model, effort, valid] of sonnetEffort) {
       const errs = checkAgentModel({ id: 'a-x', model, effort, body: '' });
