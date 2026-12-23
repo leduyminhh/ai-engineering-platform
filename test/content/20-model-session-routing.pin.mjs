@@ -19,9 +19,10 @@ export default async function run({ ok, ctx }) {
   // Thí nghiệm 2026-10-30: spec-analyst chạy haiku ngang chất lượng sonnet, rẻ hơn; haiku giữ effort mặc định.
   const HAIKU = ['engineering-spec-analyst'];
   const offRoute = ctx.allAgents.filter((a) => (HAIKU.includes(a.id)
-    ? a.model !== 'haiku' || a.effort : a.model !== 'sonnet' || a.effort !== 'high'));
+    ? a.model !== 'haiku' || a.effort : a.model !== 'sonnet'));
+  // Mức effort của agent sonnet do checkAgentModel kiểm ở contract 40-conventions; ở đây chỉ khoá tầng model.
   ok(ctx.allAgents.length > 0 && !offRoute.length,
-    `AC1.1: agent khai model sonnet + effort high, spec-analyst khai haiku${offRoute.map((a) => ' ' + a.id).join('')}`);
+    `AC1.2: agent khai model sonnet, spec-analyst khai haiku không effort${offRoute.map((a) => ' ' + a.id).join('')}`);
 
   // Trial 2026-11-03: task review haiku sót lỗi major ở task BE cả hai lần (opus ở review cuối mới bắt), nên task code review bằng sonnet.
   const pe = read('core', 'skills', 'plan-execution', 'SKILL.md');

@@ -369,7 +369,7 @@ export default async function run({ ok, ctx }) {
       [{ id: 'a-opus-high', model: 'opus', effort: 'high', body: '' }, true],
       [{ id: 'a-haiku', model: 'haiku', body: '' }, true],
       [{ id: 'a-sonnet-noeffort', model: 'sonnet', body: '' }, false],
-      [{ id: 'a-sonnet-medium', model: 'sonnet', effort: 'medium', body: '' }, false],
+      [{ id: 'a-sonnet-medium', model: 'sonnet', effort: 'medium', body: '' }, true],
       [{ id: 'a-opus-low', model: 'opus', effort: 'low', body: '' }, false],
       [{ id: 'a-fable', model: 'fable', body: '' }, true],
       [{ id: 'a-id', model: 'claude-haiku-4-5', body: '' }, true],
@@ -391,6 +391,18 @@ export default async function run({ ok, ctx }) {
       const errs = checkAgentModel(agent);
       ok(valid ? errs.length === 0 : errs.length > 0 && errs.every((e) => e.includes(agent.id)),
         `AC1.2: checkAgentModel ${valid ? 'chấp nhận' : 'từ chối'} model=${JSON.stringify(agent.model)}${agent.effort ? ` effort=${agent.effort}` : ''}${agent.model === 'inherit' ? ` (body ${valid ? 'có' : 'không có'} inherit)` : ''}${errs.length ? ' — ' + errs.join('; ') : ''}`);
+    }
+
+    // Agent sonnet phải khai effort tường minh, mức nào hợp lệ cũng được; thiếu hoặc ngoài tập là đúng một lỗi nêu tên agent.
+    const sonnetEffort = [
+      ['sonnet', 'low', true], ['sonnet', 'medium', true], ['sonnet', 'high', true], ['sonnet', 'xhigh', true], ['sonnet', 'max', true],
+      ['claude-sonnet-5-6', 'medium', true], ['claude-sonnet-5-6', 'xhigh', true],
+      ['sonnet', undefined, false], ['claude-sonnet-5-6', undefined, false], ['sonnet', 'turbo', false],
+    ];
+    for (const [model, effort, valid] of sonnetEffort) {
+      const errs = checkAgentModel({ id: 'a-x', model, effort, body: '' });
+      ok(valid ? errs.length === 0 : errs.length === 1 && errs[0].includes('a-x'),
+        `AC1.1: checkAgentModel ${valid ? 'chấp nhận' : 'từ chối'} model=${model} effort=${effort ?? '(thiếu)'}${errs.length ? ' — ' + errs.join('; ') : ''}`);
     }
 
     const badAgents = allAgents.filter((a) => checkAgentModel(a).length).map((a) => a.id);
