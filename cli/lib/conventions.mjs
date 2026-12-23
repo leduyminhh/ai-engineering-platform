@@ -228,7 +228,8 @@ export function checkAgentTools(agent) {
 
 export const MODEL_ALIASES = ['sonnet', 'opus', 'haiku', 'fable'];
 
-// Effort theo bậc model: sonnet cố định high, opus mặc định medium (high cho việc nặng) để giữ chi phí có kiểm soát.
+// Effort theo bậc model: sonnet phải khai tường minh một mức hợp lệ (mức do số đo từng agent quyết định, ADR-0013),
+// opus mặc định medium (high cho việc nặng) để giữ chi phí có kiểm soát.
 // Mọi agent phải chọn model có chủ đích; inherit chỉ hợp lệ khi body nêu lý do, tránh để mặc định chạy ngầm.
 export function checkAgentModel(agent) {
   const m = agent.model;
@@ -245,7 +246,7 @@ export function checkAgentModel(agent) {
     return [`${id}: model "${m}" không hợp lệ (cần ${MODEL_ALIASES.join('/')}/inherit hoặc ID dạng claude-...)`];
   }
   const tier = isAlias ? m : (m.match(/^claude-(opus|sonnet)-/) || [])[1];
-  if (tier === 'sonnet') return agent.effort === 'high' ? [] : [`${id}: model sonnet cần effort: high`];
+  if (tier === 'sonnet') return EFFORTS.includes(agent.effort) ? [] : [`${id}: model sonnet cần khai effort (${EFFORTS.join('/')})`];
   if (tier === 'opus') return !agent.effort || ['medium', 'high'].includes(agent.effort) ? [] : [`${id}: model opus chỉ nhận effort medium hoặc high`];
   return [];
 }
