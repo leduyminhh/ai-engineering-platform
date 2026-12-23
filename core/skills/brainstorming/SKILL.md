@@ -41,16 +41,17 @@ Hỏi, tóm tắt lại, đề xuất hướng và builder check **chỉ chạy 
    `docs/specs/` khi có; đây là phần đọc mặc định cùng code nhỏ của mục "Đi xem". Rồi qua cổng của `clarify-core.md`. Việc đã đủ rõ và nhỏ: nói
    với người dùng là **không brainstorm và không ghi brief**, rồi kết thúc skill; làm việc đó theo yêu cầu thông thường ngoài skill (không bị ràng buộc docs-only của skill này). Còn lại mới tiếp tục, và
    chốt `<slug>` ngay khi hiểu tên việc.
-2. **Lượt hỏi đầu.** Một tin nhắn gồm đúng hai phần: một dòng nói người dùng có thể **bỏ qua phần hỏi** bất cứ lúc nào, và
+2. **Lượt hỏi đầu.** **Yêu cầu đã rõ** (đã nêu kết quả, dữ liệu, giới hạn; chỉ còn ca biên): không thẻ, không câu mở; sau dòng
+   bỏ qua, nhắc lại cách hiểu, đánh số mặc định cho ca biên, hỏi đúng một câu "đúng không, sửa dòng nào?" (trả lời là xác
+   nhận mô tả). Còn lại: một tin nhắn gồm đúng hai phần: một dòng nói người dùng có thể **bỏ qua phần hỏi** bất cứ lúc nào, và
    **một thẻ gom câu hỏi** (hỏi theo `ask-user.md` của skill `plan-execution`: một lần gọi công cụ hỏi, tối đa 4 câu, mỗi câu 2–4 lựa chọn, đáp án khuyến nghị đứng đầu; câu mở viết trong chat ngay trước lời gọi; không có công cụ thì danh sách đánh số). Mỗi câu (trừ câu mở) kèm một **đáp án khuyến nghị** để người dùng chỉ cần "đồng ý" hoặc sửa (dữ kiện agent chưa biết thì đánh dấu **[giả định]**); thẻ
    có đúng **một câu mở** để người dùng tự mô tả tình huống (thay câu mở đơn lẻ của `clarify-core.md`). Ca biên của mục "Rà ca biên" (`clarify-core.md`) có mặc định dẫn code đi vào **thẻ đầu**, các ca biên gom chung một câu của thẻ (thẻ đã có 4 câu thì gộp vào câu liên quan nhất, không thêm câu thứ 5). Các lượt sau cũng gom thành một thẻ. Người dùng bỏ qua phần hỏi
    → bỏ hỏi, bỏ playback từng phần, không đi xem thêm (ghi "chưa xem" vào Hiện trạng); agent tự chọn, ghi mọi lựa chọn là **quyết định của agent** vào brief và nêu ở thẻ duyệt brief.
 3. **Nội dung cần nắm** theo [references/coverage.md](references/coverage.md): loại việc và điểm đặc biệt, vì sao bây giờ
    và thành công trông thế nào, goal/non-goal/anti-goal, tham khảo đã thấy, hiện trạng. Đó là vùng phủ để kiểm không sót,
    không đọc ra thành câu. **Mô tả trước, phương án sau.** Người dùng bí thì được đưa menu 2–3 hướng bất kỳ lúc nào (không thay đề xuất bắt buộc ở bước 7). Tự nghĩ rộng, bỏ hướng yếu, không đổ cả đống ý tưởng lên người dùng.
-4. **Đề nghị đi xem.** Phần hiểu biết nằm ở code nhỏ trong repo thì tự đọc (mục "Đi xem"). Còn ở web, tài liệu ngoài repo
-   hay đọc rộng mà agent chưa xem thì nêu rõ muốn xem gì và vì sao rồi **chờ đồng ý** (theo mục Ranh giới an toàn). Phần
-   chưa xem ghi rõ là chưa xem.
+4. **Đề nghị đi xem** theo gạch "Đi xem" của mục Ranh giới an toàn (ngoài code nhỏ trong repo thì **chờ đồng ý**); phần chưa
+   xem ghi rõ là chưa xem.
 5. **Spike bỏ đi** khi người dùng cần cảm nhận mới chốt được (một mẫu, một đoạn thử): hỏi đồng ý, làm nhanh
    ở thư mục tạm ngoài repo, cho xem, rồi bỏ; không commit, không đưa vào brief như kết quả.
 6. **Hiển thị trực quan** khi người dùng hiểu rõ hơn khi thấy hơn khi đọc, theo
@@ -70,11 +71,10 @@ Hỏi, tóm tắt lại, đề xuất hướng và builder check **chỉ chạy 
 ## Verification (trước khi báo hoàn thành)
 
 - Đã qua cổng "đủ thông tin" (việc đủ rõ và nhỏ thì kết thúc skill mà không ghi brief); lượt đầu có dòng bỏ qua phần hỏi
-  và một thẻ gom câu hỏi (đáp án khuyến nghị mỗi câu, một câu mở); không hỏi từng câu qua nhiều lượt.
+  và một thẻ gom câu hỏi (đáp án khuyến nghị mỗi câu, một câu mở), hoặc đúng một câu xác nhận khi yêu cầu đã rõ; không hỏi từng câu qua nhiều lượt.
 - Mọi lựa chọn agent tự đưa ra ghi **quyết định của agent**; phần đoán ghi **[giả định]**; không spike nào vào brief; đề xuất 2–3 hướng đặt sau playback (hoặc ghi quyết định của agent khi người dùng bỏ qua phần hỏi).
-- Mọi việc đi xem sâu hơn (ngoài context nền và code nhỏ trong repo) đã được người dùng đồng ý; không hỏi người dùng điều đọc code là biết; file ghi ra chỉ gồm `brief.md` và,
-  nếu có, HTML phụ trợ cùng `.aip/.gitignore` (một lần, chứa `*`) ở `.aip/runs/brainstorm-<slug>/`; spike (nếu có) ở thư
-  mục tạm ngoài repo, không commit, đã bỏ.
+- Mọi việc đi xem sâu hơn (ngoài context nền và code nhỏ trong repo) đã được người dùng đồng ý; không hỏi người dùng điều đọc code là biết; file ghi ra đúng hai ngoại lệ ở
+  mục Ranh giới an toàn, spike đã bỏ.
 - `brief.md` nháp ghi trước builder check; đúng một builder check, câu hỏi của người dùng gom trong một tin nhắn, rồi brief được cập nhật.
 - `brief.md` đúng template `brief`, khối `## Định tuyến` đủ khoá, giá trị đúng tập đóng; đã chạy `check-request.mjs` (hoặc nêu lý do không chạy).
 - Đã chạy `route.mjs` sau khi brief cập nhật (hoặc ghi "chưa kiểm route"); thẻ duyệt nêu route hoặc hai ứng viên hoặc
@@ -91,5 +91,3 @@ Nạp đúng file khi cần, đừng nạp tất cả:
 - [references/visual.md](references/visual.md): khi nào hiển thị trực quan (widget inline → HTML cục bộ → text).
 - [references/orchestrator-handoff.md](references/orchestrator-handoff.md): vào chế độ điều phối part sau khi duyệt plan, khối bàn giao cho root.
 - [references/step-details.md](references/step-details.md): đọc khi tới bước 9–11 (builder check, thẻ duyệt brief, sau duyệt).
-
-Tham khảo: `docs/requests/2026-10-31-brainstorming-routing/design.md`.
