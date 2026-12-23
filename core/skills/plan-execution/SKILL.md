@@ -49,7 +49,7 @@ Khi người dùng chọn chế độ điều phối ở thẻ sau khi duyệt p
 | Điều phối, ghi ledger, trả lời `questions[]` từ spec/plan, phán `Ruling:` | session chính |
 | Commit sau mỗi task (Skill `core:git-workflow`) | session chính — agent không tự commit (ngoại lệ ở "Ranh giới an toàn") |
 | Implement, viết test | agent domain theo `kind`; task `DOCS`: `general-purpose` |
-| Sửa finding (vòng sửa, sau review cuối) | agent domain theo `kind`, kể cả bản sửa vài dòng; session chính không tự sửa code |
+| Sửa finding (vòng sửa, sau review cuối) | agent domain theo `kind`, kể cả sửa vài dòng; `TOOLING`: session chính; còn lại session chính không tự sửa code |
 | Task review, re-review, review cuối | `backend-reviewer` / `frontend-reviewer` (chỉ đọc); DOCS/TOOLING dùng `general-purpose` |
 | Quality/security gate | `engineering-quality-auditor`, chỉ ở review cuối |
 | Chế độ inline (chọn ở thẻ Cách thực thi, nói rõ, hoặc không có tool subagent) | session chính làm mọi task theo `references/inline.md` |
