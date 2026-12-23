@@ -44,4 +44,14 @@ export default async function run({ ok, ctx }) {
     const base = read('core/skills/plan-execution/references/self-review.md').split('\n').find((l) => l.startsWith('Mốc so sánh')) ?? '';
     ok(/lượt quét đọc[^.]*package của review cuối/.test(base), 'AC3.2: lượt quét đọc cùng file package của review cuối');
   }
+
+  // AC3.3: tự soát plan bắt thiếu môi trường test trước khi chạy; Ruling người dùng đã chốt không bị hỏi lại.
+  {
+    const dir = 'plugins/engineering/skills/engineering-plan-writing';
+    const item = read(`${dir}/references/self-review.md`).split('\n7. ')[1]?.split('\nSau 7 mục')[0] ?? '';
+    ok(['`- Test:`', 'môi trường', 'thư viện test'].every((s) => item.includes(s)), 'AC3.3: tự soát plan có mục kiểm môi trường và thư viện test cho task có - Test:');
+    ok([`${dir}/SKILL.md`, 'workflows/feature/references/plan-step.md'].every((f) => !read(f).includes('6 mục') && read(f).includes('7 mục')), 'AC3.3: nơi gọi tự soát ghi đúng 7 mục');
+    const step2 = (read('core/skills/plan-execution/references/prompts/final-review.md').split('\n2. Xét từng Ruling')[1]?.split('\n3. ')[0] ?? '').replace(/\s+/g, ' ');
+    ok(/người dùng chốt[^.]*đã quyết[^.]*không gắn lại nhãn cần người dùng quyết/.test(step2), 'AC3.3: Ruling "người dùng chốt" được coi là đã quyết');
+  }
 }
