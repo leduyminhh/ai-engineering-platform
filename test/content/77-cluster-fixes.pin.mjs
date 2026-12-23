@@ -12,4 +12,20 @@ export default async function run({ ok, ctx }) {
     const step8 = bugfix.slice(bugfix.indexOf('### Bước 8'), bugfix.indexOf('### Bước 9'));
     ok(step8.includes('Dạng lỗi phải thử') && step8.includes('final-review.md'), 'AC2.2: workflow-bugfix Bước 8 trỏ mục "Dạng lỗi phải thử" của final-review.md');
   }
+
+  // AC2.3: Bảng part thiếu cột Repo mà mọi file Modify: của part đều vắng thì W9 nhắc điền cột.
+  {
+    const url = new URL('../../core/skills/artifact-templates/scripts/check-request.mjs', import.meta.url);
+    const { checkRequest } = await import(url.href);
+    const design = (col) => `## Tiêu chí chấp nhận\n- [ ] **AC1.1** — x\n\n## Bảng part\n| Part | Phụ thuộc | Song song | Trạng thái |${col ? ' Repo |' : ''}\n|---|---|---|---|${col ? '---|' : ''}\n| 01-web | — | — | chưa làm |${col ? ' . |' : ''}\n`;
+    const plan = (verb) => `### Task 1: x\n**Kind:** BE\n**Phủ AC:** AC1.1\n**Files:**\n- ${verb}: \`src/a.js:3\`\n- ${verb}: \`src/b.js\`\n- Test: \`test/a.test.js\`\n`;
+    const hinted = ({ col = false, verb = 'Modify', exists = [] } = {}) => checkRequest(
+      { 'design.md': design(col), 'parts/01-web/plan.md': plan(verb) },
+      { readTest: (p) => (exists.includes(p) ? '' : null) },
+    ).some((w) => w.code === 'W9' && w.msg.includes('cột Repo'));
+    ok(hinted(), 'AC2.3: mọi file Modify: vắng và Bảng part không có cột Repo thì nhắc điền cột');
+    ok(!hinted({ exists: ['src/b.js'] }) && !hinted({ col: true }) && !hinted({ verb: 'Create' }), 'AC2.3: còn một file Modify:, đã có cột Repo, hay chỉ có Create: thì không nhắc');
+    const rules = ['plugins/engineering/skills/engineering-plan-writing/references/plan-structure.md', 'plugins/engineering/skills/engineering-spec-writing/references/spec-structure.md'];
+    ok(rules.every((f) => /[Pp]art ở repo khác bắt buộc[^.\n]*cột `Repo`/.test(read(f))), 'AC2.3: quy tắc viết plan và design bắt buộc cột Repo khi part ở repo khác');
+  }
 }
