@@ -199,6 +199,10 @@ Mọi đề xuất đổi nội dung chiếu nên theo cổng phiên bản của
 - **AC:** `claude plugin validate --strict` xanh; đo token đầu vào của một lần chạy `backend-reviewer` trước/sau; chất lượng review trên
   bộ lỗi gài sẵn (cùng bộ với P2) không giảm. Nếu reviewer cần luật comment/test của baseline thì chép phần đó vào thân agent
   rồi mới bỏ.
+- **Cập nhật 2026-12-23 — P6 đã làm trên nhánh `feature/readonly-omit-claude-md`** (request [2026-12-23-readonly-omit-claude-md](../2026-12-23-readonly-omit-claude-md/report.md)).
+  Khoá `omitClaudeMd: true` ở năm agent chỉ đọc. `claude plugin validate --strict` xanh nhưng không phân biệt khoá đúng và sai (spike S1), nên hiệu lực
+  được kiểm bằng spike S2: transcript subagent nạp từ plugin cho thấy khoá bỏ `CLAUDE.md`, khối baseline và chỉ mục bộ nhớ tự động (32.106 ký tự ở máy này).
+  Chất lượng review chưa đo (chờ P1): AC "không giảm trên bộ lỗi gài sẵn" chưa đạt, chưa kiểm.
 
 ### P7. Hạ chữ "KHÔNG" in hoa trong skill
 
