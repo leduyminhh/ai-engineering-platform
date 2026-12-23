@@ -393,7 +393,23 @@ export function parseSpec(text, folder) {
   return { reqs, problems, links };
 }
 
-export function checkRequest(texts, { readTest, override, readSpec, linkExists, changedSpecs, legacy, partDirs, hasSpecs, mergedInto, readDecision, strays, requestName, hasEvol, noBase } = {}) {
+// Lệnh ở bảng "## Lệnh kiểm" của quality-bar.md có Phạm vi toàn project (để trống cũng là toàn project).
+export function suiteCommandsIn(qualityBar) {
+  const body = qualityBar.replace(/\r\n/g, '\n').split(/^## Lệnh kiểm\s*$/m)[1]?.split(/^## /m)[0] ?? '';
+  return body.split('\n').filter((l) => l.trim().startsWith('|')).slice(2)
+    .map((l) => l.trim().replace(/^\||\|$/g, '').split('|').map((c) => c.replace(/`/g, '').trim()))
+    .filter(([cmd, , , scope]) => cmd && ['', 'toàn project'].includes((scope ?? '').toLowerCase()))
+    .map(([cmd]) => cmd);
+}
+
+// Câu phủ định bỏ trước khi xét, nên "không chạy full suite" không tính.
+const NEGATED_RUN_RE = /không\s+chạy(?:\s+lại)?\s+(?:full suite|`[^`]*`)/gi;
+const runsSuite = (line, commands) => {
+  const rest = line.replace(NEGATED_RUN_RE, '');
+  return /full suite/i.test(rest) || [...rest.matchAll(/`([^`]+)`/g)].some((m) => commands.includes(m[1].trim()));
+};
+
+export function checkRequest(texts, { readTest, override, readSpec, linkExists, changedSpecs, legacy, partDirs, hasSpecs, mergedInto, readDecision, strays, requestName, hasEvol, noBase, suiteCommands = [] } = {}) {
   const warnings = [];
   const warn = (file, line, code, msg) => warnings.push({ file, line, code, msg });
   const lines = {};
@@ -474,7 +490,11 @@ export function checkRequest(texts, { readTest, override, readSpec, linkExists, 
       let tdd;
       let hasUi = false;
       const acs = [];
+      let inStep = false;
       for (let j = i + 1; j < pl.length && !/^#{1,3}\s/.test(pl[j]); j++) {
+        // Step là dòng checkbox cùng các dòng thụt đầu dòng nối tiếp nó.
+        inStep = /^- \[[ xX]\] /.test(pl[j]) || (inStep && /^\s+\S/.test(pl[j]));
+        if (inStep && runsSuite(pl[j], suiteCommands)) warn(pf, j + 1, 'W32', 'Step của task chạy full suite: chỉ chạy test hẹp, full suite để dành cho bước kết thúc nhánh');
         if (pl[j].startsWith('**Phủ AC:**')) acs.push(...(pl[j].match(AC_ANY_RE) || []));
         const m = pl[j].match(/^\*\*Kind:\*\*\s*(.*)$/);
         if (m && kind === undefined) kind = m[1].trim();
@@ -911,7 +931,9 @@ export function main(argv) {
     try { return fs.readFileSync(p, 'utf8'); } catch { return null; }
   };
   const mergedInto = inProgressMergedInto({ designPath: path.join(dir, 'design.md') });
-  const warnings = checkRequest(texts, { legacy, partDirs, readTest, override, readSpec, linkExists, hasSpecs, requestName: path.basename(path.resolve(dir)), hasEvol, mergedInto, readDecision, strays, changedSpecs: base === undefined ? null : changedSpecsSince(dir, base, specsDir), noBase: [...noBase.values()] });
+  let suiteCommands = [];
+  try { suiteCommands = suiteCommandsIn(fs.readFileSync(path.join(root, 'project-knowledge', 'quality-bar.md'), 'utf8')); } catch { /* thiếu file thì W32 chỉ xét cụm "full suite" */ }
+  const warnings = checkRequest(texts, { legacy, partDirs, readTest, override, readSpec, linkExists, hasSpecs, requestName: path.basename(path.resolve(dir)), hasEvol, mergedInto, readDecision, strays, changedSpecs: base === undefined ? null : changedSpecsSince(dir, base, specsDir), noBase: [...noBase.values()], suiteCommands });
   for (const w of warnings) console.log(`WARN ${w.file}:${w.line} [${w.code}] ${w.msg}`);
   console.log(`${warnings.length} cảnh báo`);
   return strict && warnings.length ? 1 : 0;

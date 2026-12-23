@@ -42,6 +42,9 @@
 - Modify: `core/skills/artifact-templates/references/docs-conventions.md`
 - Modify: `core/skills/artifact-templates/SKILL.md`
 - Modify: `plugins/engineering/skills/engineering-plan-writing/references/plan-structure.md`
+- Modify: `README.md`
+- Modify: `README_VI.md`
+- Modify: `docs/architecture.md`
 - Test: `test/content/78-lighter-execution.pin.mjs`
 - Test: `test/content/62-minor-triage.pin.mjs`
 
