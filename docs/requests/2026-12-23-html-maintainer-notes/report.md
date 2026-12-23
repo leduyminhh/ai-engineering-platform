@@ -37,7 +37,7 @@
 
 ## Điều chưa kiểm
 
-- **[Unverified]** Claude Code có bỏ chú thích HTML khối trong file nạp qua `@import` (ở đây là `AGENTS.md` qua `@AGENTS.md` trong `CLAUDE.md`) hay không. Trang Memory không nói về `@import`.
+- **[Unverified]** Claude Code có bỏ chú thích HTML khối trong file nạp qua `@import` (ở đây là `AGENTS.md` qua `@AGENTS.md` trong `CLAUDE.md`) hay không. Trang Memory không nói chú thích trong file nạp qua `@import` có bị bỏ không.
 - Bằng chứng yếu duy nhất: một quan sát ở phiên viết request, khối `AGENTS.md` trong ngữ cảnh không có hai dòng marker dù file có ở `AGENTS.md:6` và `:152`. Đây là một lần, trên một phiên và một phiên bản Claude Code chưa ghi. [Inference] Dựa trên mẫu quan sát một lần, không suy được quy tắc chung.
 - **[Unverified]** Chú thích nằm giữa dòng (ví dụ `a <!-- x --> b`): hàm giữ nguyên. Đây là lựa chọn thận trọng; không có nguồn nào nói khác.
 - **[Unverified]** Chú thích không đóng: hàm giữ nguyên, cùng lý do.
@@ -55,12 +55,13 @@
 ## Nhánh P9 (`feature/template-code-map`, chưa merge)
 
 - P9 cũng đổi `test/floor/floor.lock.json` (`claudeTemplates` và tổng) và `docs/requests/2026-12-22-claude56-instructions/assessment.md`.
-- Người merge sau chạy `node scripts/floor-score.mjs --json`, rồi `node scripts/floor-score.mjs --lock` (chỉ hạ), và ghép tay `assessment.md`.
+- `git merge-tree` giữa hai nhánh (đo bởi review cuối): `assessment.md` tự ghép được, `test/floor/floor.lock.json` xung đột. `--lock` đọc khoá bằng `JSON.parse`, nên không chạy được khi file còn dấu xung đột.
+- Người merge sau lấy nguyên một phía của `floor.lock.json`, rồi chạy `node scripts/floor-score.mjs --json` và `node scripts/floor-score.mjs --lock`. Phía nào cũng hạ được vì số đo gộp không vượt khoá của phía nào: `calc: 11346 + 4854 + 3109 + 20338 + 4578 + 1168 = 45393`. [Inference] Số này suy từ `claudeTemplates` 3.109 của P9 và các thành phần còn lại của nhánh này, chưa đo trên bản gộp thật.
 
 ## Rút lui
 
-- `git revert` các commit của nhánh.
-- `--lock` không nâng khoá, nên rút lui cần sửa tay `test/floor/floor.lock.json`: đưa `baseline` về 11.436 và `total` về 45.547. Đây là thao tác tay duy nhất ngoài lệnh.
+- `git revert` các commit của nhánh khôi phục luôn khoá, vì khoá mới nằm trong chính các commit đó (khoá tại `92c84143`: `baseline` 11.436, `total` 45.547).
+- Chỉ sửa tay `test/floor/floor.lock.json` khi file xung đột với thay đổi commit sau đó. Kiểm lại bằng `node scripts/floor-score.mjs --json`.
 
 ## Kiểm tra đã chạy (2026-12-23)
 

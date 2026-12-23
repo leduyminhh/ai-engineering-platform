@@ -53,8 +53,8 @@ Trong `test/contract/59-floor.contract.mjs`, viết trước: một danh sách c
 - **[Unverified]** Claude Code bỏ chú thích khối ở file nạp bằng `@import`: dựa vào quan sát một lần ở phiên này (nội dung `AGENTS.md` trong ngữ cảnh thiếu hai dòng marker), tài liệu không xác nhận.
 - **[Unverified]** quy tắc cho chú thích có chữ cùng dòng, chú thích không đóng, chú thích trong `SKILL.md` và `.claude/rules/`.
 - Khoá hạ 90 ký tự ngay cả khi giả định sai: khoá chặt hơn thực tế chỉ làm test đỏ sớm hơn khi baseline tăng, không làm test lỏng đi; sai ở chỗ số báo cáo thấp hơn chữ nạp thật 90 ký tự.
-- Rút lui: `git revert` các commit; `floor-score.mjs --lock` không nâng được khoá nên phải sửa tay `floor.lock.json` (đưa `baseline` về 11.436 và tổng về 45.547).
-- Merge: nhánh P9 (`feature/template-code-map`, chưa merge) cũng đổi `floor.lock.json` (`claudeTemplates` và tổng) và `assessment.md`: người merge sau chạy lại `node scripts/floor-score.mjs --json` rồi `--lock` (hạ), và ghép tay `assessment.md`.
+- Rút lui: `git revert` các commit khôi phục luôn khoá (khoá mới nằm trong chính các commit đó); chỉ sửa tay `floor.lock.json` khi file xung đột với commit sau đó, rồi kiểm bằng `node scripts/floor-score.mjs --json`.
+- Merge: nhánh P9 (`feature/template-code-map`, chưa merge) cũng đổi `floor.lock.json` (`claudeTemplates` và tổng) và `assessment.md`. `floor.lock.json` xung đột: người merge sau lấy nguyên một phía, rồi chạy `node scripts/floor-score.mjs --json` và `--lock` (hạ); `assessment.md` tự ghép được, đọc lại sau khi gộp.
 
 ## Ngoài phạm vi và anti-goal
 
