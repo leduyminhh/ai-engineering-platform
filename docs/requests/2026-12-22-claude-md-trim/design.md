@@ -71,8 +71,7 @@ Builder check chạy một lần (subagent sonnet); chỉ có hai pin ghim chữ
 
 ## Ảnh hưởng spec
 
-- `baseline`: không ảnh hưởng nếu chọn P4-0; nếu chọn P4-1 thì đổi `baseline/R4` hoặc yêu cầu cho mục model (số R gán ở bước gộp).
-- Không có spec nào cho `CLAUDE.md` của repo; không thêm năng lực mới.
+Không ảnh hưởng: người dùng chọn P4-0 ở G1 nên `AGENTS.md` và baseline không đổi (phương án P4-1, nếu được chọn, sẽ đổi yêu cầu về mục model của spec `baseline`). Không có spec nào cho `CLAUDE.md` của repo; không thêm năng lực mới.
 
 ## Rủi ro và giả định
 
