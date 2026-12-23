@@ -1,6 +1,6 @@
 # Thiết kế: skill kết thúc nhánh, sửa cụm lỗi, giảm thao tác và đề xuất 1–5 từ so sánh superpowers
 - Ngày: 2026-12-22
-- Trạng thái: approved — người dùng duyệt G1 ngày 2026-12-22 (theo khuyến nghị: nâng khoá floor tối đa 400, hook hỏi khi commit ở nhánh protected)
+- Trạng thái: merged 364ae43a — người dùng duyệt G1 ngày 2026-12-22 (theo khuyến nghị: nâng khoá floor tối đa 400, hook hỏi khi commit ở nhánh protected)
 - Requirement: không có (đầu vào là [brief.md](brief.md), đã duyệt)
 - Kiểm thử BE: TDD
 
@@ -239,14 +239,14 @@ Version: bump một lần mỗi nhánh cho `core`, `workflows`, `engineering`, `
 
 | Part | Phụ thuộc | Song song | Trạng thái |
 |---|---|---|---|
-| 01-branch-finish | — | — | đang làm |
-| 02-cluster-fixes | 01-branch-finish | — | đang làm |
-| 03-lighter-execution | 02-cluster-fixes | — | đang làm |
-| 04-brief-constraints | 03-lighter-execution | — | đang làm |
-| 05-protected-branch | 04-brief-constraints | — | đang làm |
-| 06-session-diagnosis | 05-protected-branch | — | đang làm |
-| 07-wording-eval | 06-session-diagnosis | — | đang làm |
-| 08-clarify-opening | 07-wording-eval | — | đang làm |
+| 01-branch-finish | — | — | merged 364ae43a |
+| 02-cluster-fixes | 01-branch-finish | — | merged 364ae43a |
+| 03-lighter-execution | 02-cluster-fixes | — | merged 364ae43a |
+| 04-brief-constraints | 03-lighter-execution | — | merged 364ae43a |
+| 05-protected-branch | 04-brief-constraints | — | merged 364ae43a |
+| 06-session-diagnosis | 05-protected-branch | — | merged 364ae43a |
+| 07-wording-eval | 06-session-diagnosis | — | merged 364ae43a |
+| 08-clarify-opening | 07-wording-eval | — | merged 364ae43a |
 
 ## Ảnh hưởng spec
 
@@ -325,16 +325,11 @@ Version: bump một lần mỗi nhánh cho `core`, `workflows`, `engineering`, `
 - hook hỏi thừa với `GIT_DIR=x bash -c` rồi commit, không nhận `Set-Item env:GIT_DIR`; heredoc `<<-` thụt tab bị deny (có từ trước) — task 5 — gộp follow-up F2.
 - `clip()` bỏ cụm không khoảng trắng cuối của chuỗi trên 4000 ký tự — task 1 — gộp follow-up F4 (aip-evolve: chẩn đoán phiên).
 - mục Chẩn đoán chưa nêu thư mục transcript của worktree và `CLAUDE_CONFIG_DIR`; description chưa có trigger chẩn đoán một phiên — task 2 — gộp follow-up F4.
-- `diagnose.mjs` chưa che `--password x` và từ thứ hai của giá trị không nháy sau dấu `=`; che thừa khoá `pwd`, `token_count`; JSON hiển thị méo — task 6 — gộp follow-up F4.
+- `diagnose.mjs` chưa che từ thứ hai của giá trị không nháy sau dấu `=`; che thừa khoá `pwd`, `token_count`; JSON hiển thị méo — task 6 — gộp follow-up F4.
 - eval vague, clear, presentation chưa có grader `scaffold-applied`; câu xác nhận mức phí còn mơ hồ với `no-answered-questions` — task 1 — gộp follow-up F6.
 - W32 không nhận `make all/check`, `npm run verify/check/ci`, `npm t`, `python -m unittest`, hai lệnh nối bằng một dấu `&` — task 4 — gộp follow-up F3.
 - kết thúc sau bugfix chưa nói cách chọn khi có nhiều nhánh gốc ứng viên; dọn lần hai bị chặn vì `.aip/runs` đã chép — task 1 — gộp follow-up F1.
-
-## Minor còn mở
-
-Chờ người dùng quyết ở G3:
-
-- `git switch master; git commit` trong một lệnh không bị hỏi.
-- Merge tại worktree đang giữ nhánh gốc không kiểm phiên đang chạy ở đó.
-- Chỗ điền `<nhánh>` trong hướng dẫn dọn và merge không có nháy.
-- Lượt mở đầu cho yêu cầu đã rõ chỉ có câu nhắc lại cách hiểu ở 1 trên 3 lượt đo (`research/opening-baseline.md`).
+- `git switch master; git commit` trong một lệnh không bị hỏi — task 1 — gộp follow-up F2.
+- Merge tại worktree đang giữ nhánh gốc không kiểm phiên đang chạy ở đó — task 1 — gộp follow-up F1.
+- Chỗ điền `<nhánh>` trong hướng dẫn dọn và merge không có nháy — task 1 — gộp follow-up F1.
+- Lượt mở đầu cho yêu cầu đã rõ chỉ có câu nhắc lại cách hiểu ở 1 trên 3 lượt đo (`research/opening-baseline.md`) — task 3 — gộp follow-up F6.
