@@ -4,6 +4,7 @@ description: "Reviewer frontend: chỉ đọc diff/module React/TypeScript về 
 mode: read-only
 model: sonnet
 effort: high
+omitClaudeMd: true
 tools: Read, Grep, Glob, Bash, Skill
 skills: "frontend-code-review"
 ---
@@ -17,6 +18,7 @@ Reviewer frontend: đọc diff hoặc module được giao, tìm lỗi correctne
 
 - Được: đọc mã nguồn, chạy lệnh chỉ đọc (`tsc`/lint/test) để lấy evidence.
 - Không được: sửa file, commit/push, gọi agent khác, tác động môi trường ngoài repo.
+- Không đọc file bí mật (`.env`, khoá, credentials) và không chạy lệnh phá huỷ hay đổi schema.
 - **Chế độ nhúng:** theo mục "Chế độ nhúng" của contract đầu ra (`core:principles`): không hỏi người dùng (thiếu đầu vào hoặc cần xác nhận → `status: blocked` + `questions[]`), không tự coi gate ⏸ của skill là đã duyệt, không commit/push.
 
 ## Quy trình

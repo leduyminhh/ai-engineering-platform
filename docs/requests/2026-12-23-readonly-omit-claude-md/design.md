@@ -52,7 +52,7 @@ Các quy tắc baseline khác (Comments, Testing, Safety) không nằm trong vi�
 - `cli/lib/conventions.mjs:166`: thêm `omitClaudeMd` vào `SOURCE_KEYS.agent`; thêm hàm kiểm kiểu riêng cho khoá agent (một bảng nhỏ `AGENT_TYPES`, không đụng `PASSTHROUGH_TYPES` dùng chung với skill và workflow), trả thông điệp cùng dạng `khoá "omitClaudeMd" sai kiểu (cần true/false)`.
 - `cli/lib/plugins.mjs:259-271` (`readAgents`): sau `assertSourceKeys`, gọi hàm kiểm kiểu và ném lỗi nêu file khi sai; đọc `omitClaudeMd: typeof meta.omitClaudeMd === 'boolean' ? meta.omitClaudeMd : null`. Parser đã trả boolean cho `true`/`false` (`plugins.mjs:148`).
 - `adapters/_shared/agents.mjs:16` `claudeAgentMd`: thêm cặp `['omitClaudeMd', agent.omitClaudeMd === true ? true : null]` sau `isolation`. `frontmatter()` ghi boolean thành dạng trần (`write.mjs:57`) và bỏ cặp `null`. `false` không được ghi ra (mặc định của Claude Code là bật nạp). Bản Codex (`codexAgentToml`) không đụng.
-- Năm file nguồn thêm `omitClaudeMd: true` sau `effort:`. Thân agent thêm vào mục `Phạm vi`: hai agent `engineering-quality-auditor` và `ops-incident-investigator` một dòng ngôn ngữ; bốn agent có `Bash` (`backend-reviewer`, `frontend-reviewer`, `data-schema-reviewer`, `engineering-quality-auditor`) một dòng an toàn: "Không đọc file bí mật (`.env`, khoá, credentials) và không chạy lệnh phá huỷ hay đổi schema." `ops-incident-investigator` không có `Bash`.
+- Năm file nguồn thêm `omitClaudeMd: true` sau `effort:`. Thân agent thêm vào mục `Phạm vi`: hai agent `engineering-quality-auditor` và `ops-incident-investigator` một dòng ngôn ngữ; ba reviewer có `Bash` (`backend-reviewer`, `frontend-reviewer`, `data-schema-reviewer`) một dòng an toàn: "Không đọc file bí mật (`.env`, khoá, credentials) và không chạy lệnh phá huỷ hay đổi schema." `engineering-quality-auditor` đã có luật cấm in/log secret và cấm sửa/đổi cấu hình ở thân (`engineering-quality-auditor.md:22-24`), `ops-incident-investigator` không có `Bash` và đã cấm lệnh phá huỷ, đọc secret ở dòng 23-24, nên hai agent đó không thêm dòng an toàn (quyết định của agent lúc thực thi Task 2).
 - Bump `.manifest.json` mức patch của `backend`, `frontend`, `data`, `engineering`, `ops` (`cli/lib/versions.mjs` chỉ đòi version cao hơn bản trong lock của master; patch vì không thêm năng lực mới), `npm run build`, `node cli/lib/versions.mjs --lock`.
 
 ### Thứ tự (S2 trước khi bump)
@@ -71,6 +71,18 @@ Các quy tắc baseline khác (Comments, Testing, Safety) không nằm trong vi�
 | `test/floor/floor.lock.json` | `agentListing` | không đổi, không `--lock` |
 
 Một assertion duyệt mọi agent `mode: read-only` và đòi `omitClaudeMd` đã khai (`true`, hoặc `false` tường minh để tắt riêng), thêm vào contract 80 một lần; không dùng danh sách năm tên cứng, nên agent chỉ đọc thêm sau này không bị bỏ sót và rút một agent không làm đỏ test.
+
+### Kết quả đối chiếu sau khi sửa (Task 2, 2026-12-23; số dòng theo file sau sửa)
+
+| Agent | Chỉ đọc | An toàn (bí mật, phá huỷ) | Ngôn ngữ | Đường đọc tài liệu project |
+|---|---|---|---|---|
+| `backend-reviewer` | thân `:19` | thân `:20` (mới) | `backend-code-review/SKILL.md:42-43` | skill `:54-55` |
+| `frontend-reviewer` | thân `:20` | thân `:21` (mới) | `frontend-code-review/SKILL.md:46` | thân `:26-28` |
+| `data-schema-reviewer` | thân `:19` | thân `:20` (mới) | `data-db-migration/SKILL.md:41` | thân `:18` |
+| `engineering-quality-auditor` | thân `:22-24` | thân `:22-24` (đã có) | thân `:25` (mới) | `engineering-quality-gate/SKILL.md:64` |
+| `ops-incident-investigator` | thân `:23-24` | thân `:23-24` (đã có) | thân `:25` (mới) | `ops-incident-troubleshooting/SKILL.md:40` |
+
+Severity và contract đầu ra: `core:principles` (thân agent mục `Report trả về`), nên không phụ thuộc `CLAUDE.md`. Không ô nào trỏ chỉ về `CLAUDE.md` hay `AGENTS.md`.
 
 ## Quyết định của agent từ builder check (người dùng sửa ở G1)
 

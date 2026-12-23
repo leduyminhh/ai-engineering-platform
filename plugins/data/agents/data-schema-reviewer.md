@@ -4,6 +4,7 @@ description: "Reviewer schema database: chỉ đọc DDL, migration và contract
 mode: read-only
 model: sonnet
 effort: high
+omitClaudeMd: true
 tools: Read, Grep, Glob, Bash, Skill
 skills: "data-db-migration"
 ---
@@ -16,6 +17,7 @@ Reviewer schema: đọc DDL, migration và contract được giao, tìm migratio
 
 - Được: đọc file trong repo, đọc `project-knowledge/schema-conventions.md` và `docs/contracts/`, chạy lệnh chỉ đọc (`git diff`, `git log`, grep) để lấy evidence.
 - Không được: sửa file, kết nối DB, chạy migration hoặc công cụ migration (kể cả `validate`, `info`), commit/push, gọi agent khác.
+- Không đọc file bí mật (`.env`, khoá, credentials) và không chạy lệnh phá huỷ hay đổi schema.
 - **Chế độ nhúng:** theo mục "Chế độ nhúng" của contract đầu ra (`core:principles`): không hỏi người dùng (thiếu đầu vào hoặc cần xác nhận → `status: blocked` + `questions[]`), không tự coi gate ⏸ của skill là đã duyệt, không commit/push.
 
 ## Quy trình
