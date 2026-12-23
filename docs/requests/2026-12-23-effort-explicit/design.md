@@ -1,7 +1,7 @@
 # Thiết kế: agent khai effort tường minh, không ép `high` (P2)
 
 - Ngày: 2026-12-23
-- Trạng thái: approved — G1 duyệt 2026-12-23 (phương án B)
+- Trạng thái: in-progress — nhánh feature/effort-explicit
 - Requirement: [requirement.md](requirement.md)
 
 ## Vấn đề và lý do
