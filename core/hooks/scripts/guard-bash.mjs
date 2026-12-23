@@ -475,32 +475,52 @@ function plainCommitArgs(args) {
   return true;
 }
 
+// Cách nhìn hiểu chú thích và heredoc: parse() ghép nháy nằm trong hai chỗ đó và nuốt các lệnh phía sau.
+function commandView(cmd, ps) {
+  const text = cmd.replace(HARMLESS_REDIRECT, '$1');
+  const stripped = !ps && text.includes('<<') ? stripSimpleHeredocs(text) : text;
+  const scan = scanWords(stripped ?? text, ps ? 'powershell' : 'bash');
+  const segs = scan.segs.map((s) => Object.assign(s.words.map((w) => w.parts.map((p) => p.text).join('')), { op: s.sep === 'start' ? '' : s.sep }));
+  return { segs, reliable: stripped !== null && !scan.unclosed };
+}
+
+// Ngoại lệ theo file staged chỉ cho một lệnh commit đứng một mình: đoạn khác (`git add x && …`) hay `$(…)` đổi được index sau lúc hook đọc.
+function isLoneCommit(view, cmd) {
+  if (!view.reliable || view.segs.length !== 1 || /\$\(|`|<\(|\bGIT_[A-Z_]+=/.test(cmd)) return false;
+  const gc = gitCmd(view.segs[0]);
+  return gc?.sub === 'commit' && plainCommitArgs(view.segs[0].slice(gc.i + 1));
+}
+
 // Hai commit cổng G3 đã duyệt được đi qua: kết thúc merge dở, và commit chỉ có tài liệu request.
-// Chỉ miễn theo file staged khi lệnh có đúng một đoạn: đoạn đứng trước (`git add x && …`) đổi index sau lúc hook đọc.
-function commitAskText(commits, segCount, cmd, cwd, msys, currentBranch, commitState) {
+function commitAskText(commits, lone, cmd, cwd, msys, currentBranch, commitState) {
+  // Hai cách nhìn cho cùng một commit: mỗi thư mục chỉ đọc git một lần.
+  const seen = new Set();
   for (const { u, gc, dir, unres } of commits) {
-    if (unres || gc.dirs.some(hasUnresolvedRef)) return 'Commit vào repo chưa xác định được nhánh.';
+    // `--git-dir`, `--work-tree`, `GIT_DIR=` đổi repo nhận commit: nhánh đọc ở thư mục này không còn đúng.
+    const elsewhere = u.slice(0, gc.i).some((w) => /^--(git-dir|work-tree)(=|$)/.test(w)) || /\bGIT_(DIR|WORK_TREE)=/.test(cmd);
+    if (unres || elsewhere || gc.dirs.some(hasUnresolvedRef)) return 'Commit vào repo chưa xác định được nhánh.';
     const at = gitDir(gc, dir, msys);
+    if (seen.has(at)) continue;
+    seen.add(at);
     let branch = null;
     try { branch = currentBranch(at); } catch { /* không đọc được nhánh: như ngoài repo git */ }
     if (!PROTECTED.has(branch)) continue;
     try {
       const { merging, staged } = commitState(at);
       if (merging) continue;
-      if (segCount === 1 && !/\bGIT_[A-Z_]+=/.test(cmd) && plainCommitArgs(u.slice(gc.i + 1))
-        && staged.length && staged.every((f) => f.startsWith('docs/requests/'))) continue;
+      if (lone && staged.length && staged.every((f) => f.startsWith('docs/requests/'))) continue;
     } catch { /* không đọc được index: không chứng minh được là ngoại lệ nên hỏi */ }
     return `Commit thẳng lên nhánh bảo vệ \`${branch}\`.`;
   }
   return null;
 }
 
-// `--no-renames` và `diff.relative=false`: rename hay cấu hình repo không được làm rơi file khỏi danh sách.
+// `--no-renames`, `--ignore-submodules=none`, `diff.relative=false`: rename hay cấu hình repo không được làm rơi file khỏi danh sách.
 export function readCommitState(dir) {
   const git = (args) => execFileSync('git', ['-C', outsideBare(dir), ...args], { encoding: 'utf8', timeout: 3000, stdio: ['ignore', 'pipe', 'ignore'], env: safeGitEnv() });
   let merging = false;
   try { git(['rev-parse', '-q', '--verify', 'MERGE_HEAD']); merging = true; } catch { /* không merge dở */ }
-  return { merging, staged: git(['-c', 'core.fsmonitor=false', '-c', 'diff.relative=false', 'diff', '--cached', '--name-only', '--no-renames', '-z']).split('\0').filter(Boolean) };
+  return { merging, staged: git(['-c', 'core.fsmonitor=false', '-c', 'diff.relative=false', 'diff', '--cached', '--name-only', '--no-renames', '--ignore-submodules=none', '-z']).split('\0').filter(Boolean) };
 }
 
 // Git Bash đổi /e/x thành E:/x; PowerShell giải /e/x theo ổ hiện tại (E:\e\x) nên không được đổi.
@@ -1060,7 +1080,8 @@ function psNormalize(cmd) {
 
 function defaultBranch(cwd) {
   try {
-    return execFileSync('git', ['-C', cwd || '.', 'rev-parse', '--abbrev-ref', 'HEAD'], { encoding: 'utf8', timeout: 3000, stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+    // symbolic-ref đọc được nhánh chưa có commit và không đổi tên khi trùng tag; HEAD tách rời thì lỗi → null.
+    return execFileSync('git', ['-C', cwd || '.', 'symbolic-ref', '-q', 'HEAD'], { encoding: 'utf8', timeout: 3000, stdio: ['ignore', 'pipe', 'ignore'] }).trim().replace(/^refs\/heads\//, '');
   } catch { return null; }
 }
 
@@ -2133,9 +2154,11 @@ export function decide(input, { currentBranch = defaultBranch, commitState = rea
   }
   // Đặt cuối: câu hỏi về nhánh không được che một lệnh mà các kiểm trên chặn hoặc hỏi vì lý do khác. Chỉ ở guarded.
   if (!full()) {
-    // Cách tách thô chỉ cần khi nháy lẻ làm parse() mất cấu trúc; dùng luôn thì `echo "a; git commit"` cũng bị hỏi.
-    const commits = [...parsed, ...(unclosed ? naive : [])].filter(({ gc }) => gc.sub === 'commit');
-    const why = commits.length ? commitAskText(commits, segs.length, cmd, cwd, msys, currentBranch, commitState) : null;
+    const ps = input?.tool_name === 'PowerShell';
+    const view = commandView(ps ? raw : cmd, ps);
+    // Hợp của hai cách nhìn; tách thô chỉ thêm khi một trong hai mất cấu trúc, dùng luôn thì `echo "a; git commit"` cũng bị hỏi.
+    const commits = [...parsed, ...withDirs(expandShells(view.segs), cwd, msys), ...(unclosed || !view.reliable ? naive : [])].filter(({ gc }) => gc.sub === 'commit');
+    const why = commits.length ? commitAskText(commits, isLoneCommit(view, cmd), cmd, cwd, msys, currentBranch, commitState) : null;
     if (why) return ask(why);
   }
   return null;
