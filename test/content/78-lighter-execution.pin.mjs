@@ -1,0 +1,38 @@
+// Pin: docs/requests/2026-12-22-branch-finish-superpowers-followups part 03 — giảm thao tác của plan-execution.
+import os from 'node:os';
+import { execFileSync } from 'node:child_process';
+
+export default async function run({ ok, ctx }) {
+  const { fs, path, REPO_ROOT } = ctx;
+  const read = (rel) => fs.readFileSync(path.join(REPO_ROOT, ...rel.split('/')), 'utf8').replace(/\r\n/g, '\n');
+
+  // AC3.1: step của task đòi full suite hoặc đúng lệnh toàn project thì W32.
+  {
+    const script = path.join(REPO_ROOT, 'core', 'skills', 'artifact-templates', 'scripts', 'check-request.mjs');
+    const { checkRequest } = await import(new URL('../../core/skills/artifact-templates/scripts/check-request.mjs', import.meta.url).href);
+    const plan = (step) => `## Global Constraints\n- full suite chạy một lần ở cuối.\n\n### Task 1: x\nMô tả nhắc full suite.\n**Kind:** BE\n\n- [ ] **Step 1:** ${step}\n`;
+    const w32 = (step, suiteCommands = ['npm test']) => checkRequest({ 'plan.md': plan(step) }, { suiteCommands }).filter((w) => w.code === 'W32');
+    const hits = ['Chạy full suite → xanh.', 'Chạy `npm test` → xanh.', 'Chạy lại\n  Full suite.'];
+    const missed = hits.filter((s) => w32(s).length !== 1);
+    ok(missed.length === 0 && w32(hits[0])[0]?.line === 8, `AC3.1: full suite hay lệnh toàn project trong step → W32 nêu dòng step (sót: ${missed.join(' | ') || 'không'})`);
+    const quiet = ['Chạy `npm test -- foo`.', 'Chạy `npm test:unit`.', 'Không chạy full suite, chỉ `node x`.', 'Không chạy lại `npm test`.'];
+    const noisy = quiet.filter((s) => w32(s).length !== 0);
+    ok(noisy.length === 0, `AC3.1: lệnh hẹp và câu phủ định không bị W32; chữ full suite ngoài step cũng không (lệch: ${noisy.join(' | ') || 'không'})`);
+    ok(w32('Chạy `npm test`.', []).length === 0 && w32('Chạy full suite.', []).length === 1, 'AC3.1: thiếu quality-bar thì chỉ xét cụm "full suite"');
+
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'aip-w32-'));
+    try {
+      const req = path.join(tmp, 'docs', 'requests', '2026-12-23-x');
+      for (const d of [path.join(tmp, '.git'), path.join(tmp, 'project-knowledge'), req]) fs.mkdirSync(d, { recursive: true });
+      fs.writeFileSync(path.join(tmp, 'project-knowledge', 'quality-bar.md'),
+        '## Lệnh kiểm\n\n| Lệnh | Ngưỡng | Owner | Phạm vi |\n|---|---|---|---|\n| `make all` | exit 0 | a |  |\n| `make be` | exit 0 | a | be |\n');
+      fs.writeFileSync(path.join(req, 'plan.md'), '### Task 1: x\n**Kind:** BE\n\n- [ ] **Step 1:** `make all`\n- [ ] **Step 2:** `make be`\n');
+      const out = execFileSync(process.execPath, [script, req], { encoding: 'utf8' });
+      ok(/plan\.md:4 \[W32\]/.test(out) && !/plan\.md:5 \[W32\]/.test(out), 'AC3.1: check-request đọc lệnh toàn project từ quality-bar.md, bỏ dòng phạm vi hẹp');
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+    ok(/[Ss]tep của task chỉ chạy test hẹp/.test(read('plugins/engineering/skills/engineering-plan-writing/references/plan-structure.md')),
+      'AC3.1: plan-structure.md ghi step của task chỉ chạy test hẹp');
+  }
+}

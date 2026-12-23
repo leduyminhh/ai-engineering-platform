@@ -29,11 +29,11 @@ export default async function run({ ok, ctx }) {
     ['core', 'skills', 'artifact-templates', 'references', 'docs-conventions.md'],
     ['core', 'skills', 'artifact-templates', 'SKILL.md'],
   ];
-  // Dải cảnh báo mới nhất (W31 từ request tdd-choice); nhãn cũ không còn ở file nào.
-  const stale = scopeFiles.filter((p) => ['W1–W28', 'W1–W29'].some((old) => count(read(...p), old) > 0)).map((p) => p.join('/'));
-  ok(stale.length === 0, `AC3.2: không còn "W1–W28" hay "W1–W29" ở các file phạm vi (lệch: ${stale.join(', ') || 'không'})`);
-  const missing = scopeFiles.filter((p) => count(read(...p), 'W1–W31') === 0).map((p) => p.join('/'));
-  ok(missing.length === 0, `AC3.2: mọi file phạm vi ghi "W1–W31" (thiếu: ${missing.join(', ') || 'không'})`);
+  // Dải cảnh báo mới nhất (W32 từ request branch-finish-superpowers-followups); nhãn cũ không còn ở file nào.
+  const stale = scopeFiles.filter((p) => ['W1–W28', 'W1–W29', 'W1–W31'].some((old) => count(read(...p), old) > 0)).map((p) => p.join('/'));
+  ok(stale.length === 0, `AC3.2: không còn dải cảnh báo cũ ở các file phạm vi (lệch: ${stale.join(', ') || 'không'})`);
+  const missing = scopeFiles.filter((p) => count(read(...p), 'W1–W32') === 0).map((p) => p.join('/'));
+  ok(missing.length === 0, `AC3.2: mọi file phạm vi ghi "W1–W32" (thiếu: ${missing.join(', ') || 'không'})`);
   ok(read('core', 'skills', 'artifact-templates', 'references', 'docs-conventions.md').includes('W29')
     && read('core', 'skills', 'artifact-templates', 'references', 'template-index.md').includes('W29'),
     'AC3.2: docs-conventions.md và artifact-templates/SKILL.md mô tả W29');
