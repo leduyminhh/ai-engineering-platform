@@ -70,6 +70,7 @@ Ngưỡng: trung bình điểm và điểm thấp nhất của `medium` không t
 - `subagent_tokens` không phải tổng token. Theo review cuối, nó bằng context cộng output của lượt gọi model cuối. Cũng theo review cuối, cộng mọi lượt gọi thì `medium` so với `high` là -1,1% (reviewer), -15,8% (test-writer) và -33,6% (implementer). [Unverified] Phiên chính chưa tính lại các số này.
 - [Unverified] Tham số `effort` lúc gọi có đổi mức suy nghĩ hay không: không quan sát trực tiếp được.
 - [Unverified] Phiên bản plugin backend mà các lượt đo dùng là bản đã cài trên máy, không phải mã của nhánh; hook chặn đọc nên chưa đối chiếu.
+- Không chấm lại được từ repo: bản làm của 12 lượt test-writer và implementer đã xoá sau khi chấm, test ẩn chỉ được mô tả bằng lời trong `answer-key.md`.
 - Fixture nhỏ, chỉ Java, không đại diện cho dự án thật.
 
 ## AC và bằng chứng

@@ -98,7 +98,7 @@ Xem `requirement.md`. Không đổi `core/agents/AGENTS.template.md` và `AGENTS
 | AC3.1 | `node test/validate.mjs --only model-facts` | contract |
 | AC3.2 | đọc `docs/specs/projection/spec.md` | tài liệu |
 | AC4.1 | `report.md` kèm bảng số liệu của 18 lượt chạy (3 agent × 2 mức × 3 lượt) | thí nghiệm |
-| AC4.2 | `git diff` frontmatter agent khớp kết luận AC4.1 | lệnh |
+| AC4.2 | `git diff f17c14da HEAD -- plugins/*/agents` rỗng | lệnh |
 | AC5.1 | `npm run build`, `node cli/lib/versions.mjs`, `node scripts/floor-score.mjs --json`, `npm test` | lệnh, suite |
 
 ## Để builder quyết

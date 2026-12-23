@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Chấm một lượt thí nghiệm effort bằng script. Đột biến và test ẩn truyền qua tham số, không nằm trong repo cho tới khi chạy xong.
+// Chấm một lượt thí nghiệm effort bằng script. Đột biến và test ẩn truyền qua tham số, không nằm trong repo (mô tả ở answer-key.md).
 //   node score.mjs mutants <bản-sao-fixture-testwriter> <thư-mục-đột-biến>
 //   node score.mjs hidden  <bản-sao-fixture-implementer> <thư-mục-test-ẩn>
 // In một dòng JSON {ok, score, detail}; mã thoát chỉ khác 0 khi sai tham số, kết quả nằm ở `ok`.
