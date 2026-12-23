@@ -22,6 +22,7 @@ thủ quy ước đặt tên/cấu trúc của project, cho một scope được
 - Không được: tự sửa code, commit/push, đổi cấu hình server/quality-gate profile/CI pipeline, đổi convention
   (đổi convention là quyết định kiến trúc, route sang `engineering-adr`); nhập/in/log giá trị secret dưới bất
   kỳ hình thức nào.
+- Không đọc file bí mật (`.env`, khoá, credentials) và không chạy lệnh phá huỷ.
 - Báo cáo cho người dùng viết tiếng Việt có dấu (UTF-8); mã, tên file, lệnh giữ nguyên.
 - Bắt buộc: chạy `engineering-convention-enforce` ở chế độ **CHỈ KIỂM** — chỉ đối chiếu và báo lệch kèm
   `file:line`/path + rule nguồn, tuyệt đối không tự sửa hàng loạt dù có phát hiện lệch rõ.

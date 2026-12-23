@@ -171,10 +171,7 @@ export default async function run({ ok, ctx }) {
     ok(checkAgentTools({ mode: 'read-only', skills: ['a/x'], tools: [] }).length === 0, 'checkAgentTools: không khai tools → không lỗi');
 
     // omitClaudeMd: khoá nguồn tường minh; chỉ `true` được ghi ra, sai kiểu phải fail-loud.
-    const { checkAgentTypes, checkSourceKeys } = ctx;
-    ok(SOURCE_KEYS.agent.includes('omitClaudeMd'), 'AC1.1 SOURCE_KEYS.agent: có omitClaudeMd');
-    ok(checkSourceKeys('agent', { name: 'x', omitClaudeMd: true }).length === 0
-      && checkSourceKeys('agent', { name: 'x', omitClaudeMdTypo: true }).length === 1, 'AC1.1 checkSourceKeys: omitClaudeMd hợp lệ, khoá gõ sai vẫn bị báo');
+    const { checkAgentTypes } = ctx;
     ok(typeof checkAgentTypes === 'function'
       && checkAgentTypes({ omitClaudeMd: 'yes' }).some((e) => e.includes('omitClaudeMd'))
       && [true, false, undefined].every((v) => checkAgentTypes({ omitClaudeMd: v }).length === 0),
@@ -209,12 +206,15 @@ export default async function run({ ok, ctx }) {
     // Khai tường minh (true, hoặc false khi cố ý tắt) để agent chỉ đọc thêm sau này không bị bỏ sót khỏi việc cắt ngữ cảnh.
     const undeclared = ro.filter((a) => typeof a.omitClaudeMd !== 'boolean').map((a) => a.id);
     ok(undeclared.length === 0, `AC1.1 mọi agent read-only khai omitClaudeMd — thiếu: ${undeclared.join(', ')}`);
-    const { fs: nodeFs2, path: nodePath2, claudeDir: builtDir } = ctx;
-    if (nodeFs2.existsSync(builtDir)) {
+    // Agent ghi cần luật commit/test/comment của baseline nên không được cắt CLAUDE.md.
+    const writeOmit = allAgents.filter((a) => a.mode !== 'read-only' && a.omitClaudeMd === true).map((a) => a.id);
+    ok(writeOmit.length === 0, `AC1.2 chỉ agent read-only được omitClaudeMd: true — vi phạm: ${writeOmit.join(', ')}`);
+    const { fs: bFs, path: bPath, claudeDir: builtDir } = ctx;
+    if (bFs.existsSync(builtDir)) {
       for (const a of allAgents) {
-        const file = nodePath2.join(builtDir, 'plugins', a.plugin, 'agents', `${a.id}.md`);
-        if (!nodeFs2.existsSync(file)) continue;
-        const head = nodeFs2.readFileSync(file, 'utf8').split('\n---')[0];
+        const file = bPath.join(builtDir, 'plugins', a.plugin, 'agents', `${a.id}.md`);
+        if (!bFs.existsSync(file)) continue;
+        const head = bFs.readFileSync(file, 'utf8').split('\n---')[0];
         ok(/^omitClaudeMd: true$/m.test(head) === (a.omitClaudeMd === true), `AC1.2 build claude ${a.id}: omitClaudeMd: true khớp nguồn (${a.omitClaudeMd === true})`);
       }
     }

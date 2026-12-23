@@ -19,7 +19,7 @@ frontmatter `omitClaudeMd` đúng cho việc này.
 | Chi phí ngữ cảnh đó nếu không cache | khoảng 8 USD cả ba tháng (`calc: 610 * 6500 * 2 / 1000000 = 7.93`, giá Sonnet 5.6 $2 mỗi MTok) [Inference] | tính tay, chưa đo trên hoá đơn |
 | `claude plugin validate --strict` với khoá | exit 0 cả khi khoá lạ | spike S1, 2026-12-23 |
 
-Đính chính: ở câu trả lời trước tôi nêu khoảng 18 USD; phép tính đúng theo giá trên là khoảng 8 USD, và lần cache đọc rẻ hơn nữa. Cả hai đều là ước lượng chưa đo, và khoản này nhỏ.
+Ghi chú: bản nháp đầu của request ước khoảng 18 USD; phép tính đúng theo giá trên là khoảng 8 USD, và đọc cache còn rẻ hơn. Cả hai đều là ước lượng chưa đo, và khoản này nhỏ. Số đo thật ở S2 lớn hơn ước tính 16.290 ký tự (xem report.md, mục Spike S2).
 
 ## Quyết định đã chốt
 
@@ -50,9 +50,9 @@ Các quy tắc baseline khác (Comments, Testing, Safety) không nằm trong vi�
 ### Cơ chế
 
 - `cli/lib/conventions.mjs:166`: thêm `omitClaudeMd` vào `SOURCE_KEYS.agent`; thêm hàm kiểm kiểu riêng cho khoá agent (một bảng nhỏ `AGENT_TYPES`, không đụng `PASSTHROUGH_TYPES` dùng chung với skill và workflow), trả thông điệp cùng dạng `khoá "omitClaudeMd" sai kiểu (cần true/false)`.
-- `cli/lib/plugins.mjs:259-271` (`readAgents`): sau `assertSourceKeys`, gọi hàm kiểm kiểu và ném lỗi nêu file khi sai; đọc `omitClaudeMd: typeof meta.omitClaudeMd === 'boolean' ? meta.omitClaudeMd : null`. Parser đã trả boolean cho `true`/`false` (`plugins.mjs:148`).
+- `cli/lib/plugins.mjs:254-277` (`loadAgents`, export để test gọi trực tiếp; kiểm kiểu nằm ở `assertSourceKeys`): sau `assertSourceKeys`, gọi hàm kiểm kiểu và ném lỗi nêu file khi sai; đọc `omitClaudeMd: typeof meta.omitClaudeMd === 'boolean' ? meta.omitClaudeMd : null`. Parser đã trả boolean cho `true`/`false` (`plugins.mjs:148`).
 - `adapters/_shared/agents.mjs:16` `claudeAgentMd`: thêm cặp `['omitClaudeMd', agent.omitClaudeMd === true ? true : null]` sau `isolation`. `frontmatter()` ghi boolean thành dạng trần (`write.mjs:57`) và bỏ cặp `null`. `false` không được ghi ra (mặc định của Claude Code là bật nạp). Bản Codex (`codexAgentToml`) không đụng.
-- Năm file nguồn thêm `omitClaudeMd: true` sau `effort:`. Thân agent thêm vào mục `Phạm vi`: hai agent `engineering-quality-auditor` và `ops-incident-investigator` một dòng ngôn ngữ; ba reviewer có `Bash` (`backend-reviewer`, `frontend-reviewer`, `data-schema-reviewer`) một dòng an toàn: "Không đọc file bí mật (`.env`, khoá, credentials) và không chạy lệnh phá huỷ hay đổi schema." `engineering-quality-auditor` đã có luật cấm in/log secret và cấm sửa/đổi cấu hình ở thân (`engineering-quality-auditor.md:22-24`), `ops-incident-investigator` không có `Bash` và đã cấm lệnh phá huỷ, đọc secret ở dòng 23-24, nên hai agent đó không thêm dòng an toàn (quyết định của agent lúc thực thi Task 2).
+- Năm file nguồn thêm `omitClaudeMd: true` sau `effort:`. Thân agent thêm vào mục `Phạm vi`: hai agent `engineering-quality-auditor` và `ops-incident-investigator` một dòng ngôn ngữ; bốn agent có `Bash` (`backend-reviewer`, `data-schema-reviewer`, `frontend-reviewer`, `engineering-quality-auditor`) một dòng an toàn: "Không đọc file bí mật (`.env`, khoá, credentials) và không chạy lệnh phá huỷ hay đổi schema." (reviewer frontend và auditor bỏ cụm "hay đổi schema" vì không liên quan). `ops-incident-investigator` không có `Bash` và đã cấm lệnh phá huỷ, đọc secret ở thân (dòng 23-24), nên không thêm. Lúc thực thi Task 2 auditor từng bị bỏ vì tưởng thân đã đủ; review cuối chỉ ra thân auditor chỉ cấm in/log secret, luật phá huỷ nằm ở skill preload, nên dòng được thêm lại cho đúng kế hoạch.
 - Bump `.manifest.json` mức patch của `backend`, `frontend`, `data`, `engineering`, `ops` (`cli/lib/versions.mjs` chỉ đòi version cao hơn bản trong lock của master; patch vì không thêm năng lực mới), `npm run build`, `node cli/lib/versions.mjs --lock`.
 
 ### Thứ tự (S2 trước khi bump)
@@ -77,9 +77,9 @@ Một assertion duyệt mọi agent `mode: read-only` và đòi `omitClaudeMd` �
 | Agent | Chỉ đọc | An toàn (bí mật, phá huỷ) | Ngôn ngữ | Đường đọc tài liệu project |
 |---|---|---|---|---|
 | `backend-reviewer` | thân `:19` | thân `:20` (mới) | `backend-code-review/SKILL.md:42-43` | skill `:54-55` |
-| `frontend-reviewer` | thân `:20` | thân `:21` (mới) | `frontend-code-review/SKILL.md:46` | thân `:26-28` |
+| `frontend-reviewer` | thân `:20` | thân `:21` (mới, không có cụm "đổi schema") | `frontend-code-review/SKILL.md:46` | thân `:26-28` |
 | `data-schema-reviewer` | thân `:19` | thân `:20` (mới) | `data-db-migration/SKILL.md:41` | thân `:18` |
-| `engineering-quality-auditor` | thân `:22-24` | thân `:22-24` (đã có) | thân `:25` (mới) | `engineering-quality-gate/SKILL.md:64` |
+| `engineering-quality-auditor` | thân `:22-24` | thân `:25` (mới; skill `engineering-quality-gate/SKILL.md:42,46` giữ thêm luật phá huỷ và secret) | thân `:26` (mới) | `engineering-quality-gate/SKILL.md:64` |
 | `ops-incident-investigator` | thân `:23-24` | thân `:23-24` (đã có) | thân `:25` (mới) | `ops-incident-troubleshooting/SKILL.md:40` |
 
 Severity và contract đầu ra: `core:principles` (thân agent mục `Report trả về`), nên không phụ thuộc `CLAUDE.md`. Không ô nào trỏ chỉ về `CLAUDE.md` hay `AGENTS.md`.
@@ -88,7 +88,7 @@ Severity và contract đầu ra: `core:principles` (thân agent mục `Report tr
 
 Builder check chạy một lần (subagent sonnet, tám câu). Phân nhóm:
 
-- **Đã sửa tài liệu:** kiểu `omitClaudeMd` kiểm ở loader và bảng riêng của agent (câu 1); số `CLAUDE.md` 5.739 trong worktree là nền cũ trước P3, nhánh nay cắt từ master `e2029d55` và đo lại được 4.854 (câu 4); luật an toàn khi có `Bash` thêm vào AC3.1 và vào bốn agent (câu 5); đường cơ sở `npm test` đo ở task đầu (câu 8); mức bump patch (câu 7).
+- **Đã sửa tài liệu:** kiểu `omitClaudeMd` kiểm ở loader và bảng riêng của agent (câu 1); số `CLAUDE.md` 5.739 trong worktree là nền cũ trước P3, nhánh nay cắt từ master `e2029d55` và đo lại được 4.854 (câu 4); luật an toàn khi có `Bash` thêm vào AC3.1 và vào bốn agent có `Bash` (câu 5); đường cơ sở `npm test` đo ở task đầu (câu 8); mức bump patch (câu 7).
 - **Nhỏ, đã quyết:** assertion theo `mode: read-only`, cho phép `omitClaudeMd: false` tường minh (câu 6); S2 phải nạp agent từ bản build của plugin, không từ `.claude/agents/` (câu 2, đưa vào AC2.1).
 - **Của người dùng (hỏi ở G1):** S2 đạt trước khi bump và merge (mặc định của design), hay chấp nhận merge khi chưa kiểm hiệu lực (câu 3). Cùng thẻ có việc đồng ý chi phí S2.
 - [Unverified] hook H3 (chặn đọc file bí mật) có áp cho tool call của subagent không; dòng an toàn chép vào thân agent là lớp thứ hai, không thay hook.
@@ -100,7 +100,7 @@ Không ảnh hưởng: grep `maxTurns|isolation|omitClaudeMd` trong `docs/specs/
 ## Rủi ro và giả định
 
 - **[Unverified]** khoá có hiệu lực thật trên Claude Code (S1 chỉ cho biết validator không từ chối; không phân biệt khoá đúng và sai). AC2.1 kiểm bằng S2.
-- **[Unverified]** `omitClaudeMd` có bỏ luôn khối `@AGENTS.md` được import qua `CLAUDE.md` không, và có bỏ `.claude/rules/` hay bộ nhớ tự động không; tài liệu tóm tắt chỉ nói rule theo đường dẫn vẫn nạp.
+- Đã kiểm ở S2: `omitClaudeMd` bỏ cả khối `@AGENTS.md` (baseline) và chỉ mục bộ nhớ tự động cùng `CLAUDE.md`. **[Unverified]** còn lại: `.claude/rules/` và `CLAUDE.md` cấp user có bị bỏ không; tài liệu tóm tắt chỉ nói rule theo đường dẫn vẫn nạp.
 - **[Inference]** chất lượng review có thể đổi: reviewer mất quy ước project nằm riêng trong `CLAUDE.md` của project đích (vd lệnh build, quy ước viết test riêng) mà `project-knowledge/` không chép. Skill của reviewer yêu cầu đọc `project-knowledge/` và báo thiếu (fail-loud), nhưng chưa có phép đo. Phép đo cần eval chạy model, đang bị chặn đăng nhập (P1). `report.md` ghi rõ điều này.
 - Hướng giảm rủi ro: chỉ áp cho năm agent chỉ đọc; không áp cho agent ghi, vì agent ghi cần luật commit/test/comment của baseline.
 - Rút lui rẻ: xoá dòng `omitClaudeMd: true` khỏi từng file agent; cơ chế vẫn nằm yên.
