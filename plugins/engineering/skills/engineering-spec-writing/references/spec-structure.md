@@ -98,7 +98,7 @@ chấp nhận`) và **mở rộng** nó bằng các mục dưới đây — KHÔ
   sinh từ contract, trong repo này và các repo nêu ở `CLAUDE.md`/`project-knowledge/`. Mỗi phía gọi một dòng
   `- <repo hoặc thư mục>: sửa — <việc>` hoặc `- <repo hoặc thư mục>: không sửa — <lý do>`. Phía gọi không đọc được thì hỏi
   người dùng, không đoán "không sửa". Cỡ "thay đổi nhỏ" không có `design.md` thì mục này nằm trong `requirement.md`; phải
-  sửa repo khác thì nâng lên cỡ dự án.
+  sửa repo khác thì nâng lên cỡ dự án. Part ở repo khác bắt buộc có cột `Repo` ở `## Bảng part`.
 
 Quyết định lớn (khó đảo ngược, ảnh hưởng nhiều nơi) → ADR qua `engineering-adr`, `design.md` chỉ link.
 

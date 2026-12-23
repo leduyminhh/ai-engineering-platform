@@ -518,6 +518,18 @@ export function checkRequest(texts, { readTest, override, readSpec, linkExists, 
   // Chỉ chạy khi caller cấp readTest, để lời gọi cũ (chỉ truyền texts) giữ nguyên hành vi W1–W6.
   const allUntested = (pf) => (testPlans[pf].tasks ? testPlans[pf].untested === testPlans[pf].tasks : noTest(pf));
   if (readTest) {
+    // Bảng part thiếu cột Repo mà mọi file cần sửa của part đều vắng là dấu hiệu part nằm ở repo khác. Xét Modify: vì lúc lập plan file test chưa có là thường.
+    const rows = typeof texts['design.md'] === 'string' ? parsePartTable(texts['design.md'])?.rows ?? [] : [];
+    if (rows.length && rows.every((r) => r.repo === undefined)) {
+      for (const pf of partPlans) {
+        if (rows.some((r) => `parts/${r.part}/plan.md` === pf && r.status === 'bỏ')) continue;
+        const mods = lines[pf].flatMap((l, i) => {
+          const p = l.match(/^\s*-\s*Modify:\s*`([^`\s]+)`/)?.[1].replace(/:\d+(?:-\d+)?(?:,\d+(?:-\d+)?)*$/, '');
+          return p ? [{ path: p, line: i + 1 }] : [];
+        });
+        if (mods.length && mods.every((m) => readTest(m.path, pf) === null)) warn(pf, mods[0].line, 'W9', 'Không file Modify: nào của part tồn tại; part ở repo khác thì điền cột Repo ở Bảng part của design.md');
+      }
+    }
     const contents = [];
     let run = true;
     if (override) {
