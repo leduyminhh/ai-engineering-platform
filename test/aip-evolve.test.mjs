@@ -296,6 +296,9 @@ const { closeCluster } = mod;
       ['mật khẩu chứa nháy kép trong lệnh', use('Bash', { command: `export ${eq('PASS', 'WORD')}="ab\\"cdzulu efzulu"` }), ['cdzulu', 'efzulu']],
       ['mật khẩu chứa nháy kép là giá trị khoá input', use('Login', { [eq('pass', 'word')]: 'ab"cdzulu', user: 'lan' }), ['cdzulu']],
       ['Authorization: Basic', use('Bash', { command: `curl -H "${eq('Author', 'ization')}: Basic dXNlcjp6dWx1enVsdQ==" https://example.test/x` }), ['dXNlcjp6']],
+      ['cờ mật khẩu cách bằng dấu cách', use('Bash', { command: `mysql --${eq('pass', 'word')} hunterzulu db` }), ['hunterzulu']],
+      ['cờ token cách bằng dấu cách', use('Bash', { command: `gh auth login --with-${eq('tok', 'en')} abcdzulu1234` }), ['abcdzulu']],
+      ['curl -u người:mật', use('Bash', { command: `curl -u admin:${eq('S3cret', 'zulu!')} https://example.test` }), ['S3cretzulu']],
     ];
     fs.writeFileSync(transcript, `${cases.map(([, entry]) => JSON.stringify(entry)).join('\n')}\n`);
     const r = spawnSync(process.execPath, [path.join(SCRIPTS, 'diagnose.mjs'), 'index', transcript], { encoding: 'utf8' });
@@ -310,10 +313,11 @@ const { closeCluster } = mod;
       user('xem core/scripts/secret-scrub.mjs:12 và src/token.ts:7'),
       use('Bash', { command: `curl -H "${eq('Author', 'ization')}: Basic dXNlcjp6dWx1enVsdQ==" https://example.test/x` }),
       user('bypass: bật; max_tokens: 4000; passed=12'),
+      use('Bash', { command: 'run --max-tokens 512 && git push -u origin feature' }),
     ];
     fs.writeFileSync(transcript, `${keep.map((e) => JSON.stringify(e)).join('\n')}\n`);
     const kept = spawnSync(process.execPath, [path.join(SCRIPTS, 'diagnose.mjs'), 'index', transcript], { encoding: 'utf8' }).stdout ?? '';
-    const missing = ['core/scripts/secret-scrub.mjs:12', 'src/token.ts:7', 'tool_use Bash', 'https://example.test/x', 'bypass: bật', 'max_tokens: 4000', 'passed=12'].filter((s) => !kept.includes(s));
+    const missing = ['core/scripts/secret-scrub.mjs:12', 'src/token.ts:7', 'tool_use Bash', 'https://example.test/x', 'bypass: bật', 'max_tokens: 4000', 'passed=12', '--max-tokens 512', '-u origin feature'].filter((s) => !kept.includes(s));
     ok(missing.length === 0, `AC6.1: không che quá tay (mất: ${missing.join(' | ') || 'không'})`);
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });

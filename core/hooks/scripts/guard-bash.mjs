@@ -476,7 +476,7 @@ function plainCommitArgs(args) {
 }
 
 // Message qua `git commit -F - <<'EOF'`: delimiter có nháy nên thân là chữ thuần. Tách khỏi stripSimpleHeredocs để không nới các kiểm chặn đang dùng nó.
-const COMMIT_STDIN = /^([ \t]*git(?:[ \t]+-C[ \t]+(?:"[^"$`\\\n]*"|'[^'\n]*'|[^\s"'$`\\;&|<>()#]+))?[ \t]+commit(?=[ \t])[^;&|<>()$`\\#\n]*)<<(-?)[ \t]*(['"])(\w+)\3([^;&|<>()$`\\#\n]*)$/;
+const COMMIT_STDIN = /^([ \t]*git(?:[ \t]+-C[ \t]+(?:"(?:[^"$`\\\n]|\\(?![$`"\n]))*"|'[^'\n]*'|[^\s"'$`\\;&|<>()#]+))?[ \t]+commit(?=[ \t])[^;&|<>()$`\\#\n]*)<<(-?)[ \t]*(['"])(\w+)\3([^;&|<>()$`\\#\n]*)$/;
 // Trả dòng lệnh đã bỏ heredoc; null khi không đúng dạng hoặc còn lệnh sau dòng kết thúc.
 function stripCommitStdin(text) {
   const [first, ...body] = text.split('\n').map((l) => l.replace(/\r$/, ''));

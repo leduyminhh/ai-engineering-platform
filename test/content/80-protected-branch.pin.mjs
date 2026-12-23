@@ -82,11 +82,11 @@ export default async function run({ ok, ctx }) {
   // Hồi quy: commit tài liệu qua heredoc gắn vào chính git commit -F - là một lệnh đứng một mình.
   const fed = (head, body = 'docs(requests): ghi `x` và $(y)\n\nit\'s GIT_DIR= done') => `${head} <<'EOF'\n${body}\nEOF`;
   check('git commit -F - <<\'EOF\' chỉ tài liệu thì không hỏi', wrong(
-    [fed('git commit -F -'), fed('git commit -q -F -'), fed('git -C repo commit -qF -'), `${fed('git commit --file=-')}\n`, 'git commit -F - <<-"END"\ndocs: x\n\tEND'],
+    [fed('git commit -F -'), fed('git commit -q -F -'), fed('git -C repo commit -qF -'), fed('git -C "E:\\r\\x" commit -F -'),`${fed('git commit --file=-')}\n`, 'git commit -F - <<-"END"\ndocs: x\n\tEND'],
     { staged: docs }, false));
   check('heredoc commit có file ngoài docs/requests thì hỏi', wrong([fed('git commit -F -')], {}, true));
   check('heredoc commit không đứng một mình hoặc đổi nội dung commit thì hỏi', wrong(
-    [fed('git commit -a -F -'), `${fed('git commit -F -')}\ngit add src/a.js`, fed('git add src/a.js && git commit -F -'),
+    [fed('git commit -a -F -'), fed('git -C "E:\\r\\" commit -F -'),`${fed('git commit -F -')}\ngit add src/a.js`, fed('git add src/a.js && git commit -F -'),
       'git commit -F - <<EOF\ndocs: $(git add src/a.js)\nEOF', fed('bash <<\'X\'\ngit add src/a.js\nX\ngit commit -F -')],
     { staged: docs }, true));
   check('chuyển hướng vô hại và chú thích không làm mất ngoại lệ tài liệu',

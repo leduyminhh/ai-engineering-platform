@@ -26,6 +26,9 @@ const QUOTED = String.raw`"[^"\\\n]*(?:\\.[^"\\\n]*)*"|'[^'\n]*'`;
 const VALUE_JSON = new RegExp(String.raw`${QUOTED}|["'][^\n]*|[^\s,}\]]+`, 'y');
 const VALUE_SHELL = new RegExp(String.raw`(?:${QUOTED}|\\.|[^\s"'\\]+)+(?:["'][^\n]*)?|["'][^\n]*`, 'y');
 const VALUE_LINE = /[^\n]+/y;
+// Hai dạng không có dấu gán: `--password x` và `-u người:mật`.
+const FLAG_VALUE = new RegExp(String.raw`(?<![\w-])(--[\w-]+)([ \t]+)(?!-)(?:${QUOTED}|[^\s"'\\]+)`, 'g');
+const USER_PASS = /(?<![\w-])((?:-u|--user)[ \t]+["']?[^\s:"'\\]+:)[^\s"'\\]+/g;
 
 function secretKey(name) {
   const parts = String(name).replace(/([a-z0-9])([A-Z])/g, '$1_$2').toLowerCase().split(/[_-]+/);
@@ -34,7 +37,9 @@ function secretKey(name) {
 }
 
 function hideSecrets(text) {
-  const s = text.replace(GITLAB_TOKEN, REDACTED).replace(AUTH_HEADER, REDACTED);
+  const s = text.replace(GITLAB_TOKEN, REDACTED).replace(AUTH_HEADER, REDACTED)
+    .replace(USER_PASS, `$1${REDACTED}`)
+    .replace(FLAG_VALUE, (all, flag, gap) => (secretKey(flag) ? `${flag}${gap}${REDACTED}` : all));
   let out = '';
   let from = 0;
   for (const m of s.matchAll(ASSIGNED_KEY)) {
