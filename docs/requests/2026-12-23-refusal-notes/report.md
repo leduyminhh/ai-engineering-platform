@@ -25,7 +25,11 @@ Chạy theo nhóm sau khi thêm ba đoạn: `node test/validate.mjs --only refer
 
 ## Sửa sau review cuối
 
-Review cuối (opus) có 1 major và 5 minor, đã sửa một lượt: `agents-in-ci.md` thêm phần "agent làm" (`blocked`, category ở `summary`, câu hỏi ở `questions`); thêm nhãn [Unverified] cho "`cyber` có xảy ra trên Sonnet 5.6"; "đổi hướng" định nghĩa lại thành cách đi tiếp khác, không phải viết lại cùng yêu cầu, và Cyber Verification Program chỉ mời khi category là `cyber`; câu "quyết định của agent" đổi thành quy tắc của aip; thêm trường hợp worker bị từ chối không trả được `agent_result`. Sau sửa chạy lại build, lock và `npm test` (xem cuối file).
+Review cuối (opus) có 1 major và 5 minor, đã sửa một lượt: `agents-in-ci.md` thêm phần "agent làm" (`blocked`, category ở `summary`, câu hỏi ở `questions`); thêm nhãn [Unverified] cho "`cyber` có xảy ra trên Sonnet 5.6"; "đổi hướng" định nghĩa lại thành cách đi tiếp khác, không phải viết lại cùng yêu cầu, và Cyber Verification Program chỉ mời khi category là `cyber`; câu "quyết định của agent" đổi thành quy tắc của aip; thêm trường hợp worker bị từ chối không trả được `agent_result`. Sau sửa chạy lại build, lock và `npm test` (xem mục "Chạy lại sau vòng sửa").
+
+## Chạy lại sau vòng sửa
+
+Sau review cuối và sau lượt quét độc lập (sửa thêm: nêu rõ ngoại lệ so với luật đầu ra hỏng của contract, đổi "baseline" thành "aip", thêm mục này): `npm run build`, `node cli/lib/versions.mjs --lock`, `node cli/lib/versions.mjs` báo "versions lock khớp build"; floor 45.461; `npm test` exit 0, 14.366 pass, 0 fail (chạy sau lần sửa cuối, trên nội dung `references/` như sẽ commit).
 
 ## Điều chưa kiểm hoặc chưa đo
 
@@ -35,6 +39,7 @@ Review cuối (opus) có 1 major và 5 minor, đã sửa một lượt: `agents-
 - **[Unverified]** `cyber` có áp cho Sonnet 5.6 hay không: hai trang Sonnet không nêu category này; trang đó chỉ nhắc Life Sciences Verification Program (cho `bio`).
 - Câu "không diễn đạt lại để vượt classifier" là quy tắc của aip, không phải điều nguồn nói (ba đoạn đã ghi như vậy). Nguồn Opus có đoạn ghi chú nhắm vào model ("even reworded"), không phải lời khuyên cho người dùng.
 - **[Inference]** agent chỉ đọc đoạn này khi một skill hay workflow nạp reference đó: `triage-and-fix.md` khi vào vòng triage, `error-matrix.md` khi gặp lỗi, `agents-in-ci.md` khi thiết lập CI. Nếu refusal xảy ra trước khi reference được nạp thì agent không có chỉ dẫn; chưa có phép đo.
+- Hai đoạn (`error-matrix.md`, `agents-in-ci.md`) nêu một ngoại lệ có chủ ý so với luật đầu ra hỏng của `core/principles/workflow-output-contract.md` (giao lại worker tối đa 2 lần): worker bị từ chối không được giao lại cùng yêu cầu. Contract chưa nêu refusal; sửa contract là follow-up.
 - Ba đoạn lặp ý và có thể lệch nhau theo thời gian; chấp nhận vì mỗi đoạn ngắn và skill, workflow phải tự đủ khi cài riêng.
 
 ## Rút lui
@@ -43,6 +48,7 @@ Review cuối (opus) có 1 major và 5 minor, đã sửa một lượt: `agents-
 
 ## Follow-up (ngoài phạm vi)
 
+- Thêm refusal vào `workflow-output-contract.md` (luật đầu ra hỏng) để ngoại lệ ở hai reference có chỗ dựa; đổi contract là request riêng.
 - Đọc trang Cyber Verification Program để thay [Unverified] bằng điều kiện thật.
 - Soát skill đòi "ghi suy luận" (`reasoning_extraction`, N9) ở request riêng.
 - Eval chạy model cho tình huống refusal khi P1 mở được.
