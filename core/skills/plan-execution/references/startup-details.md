@@ -2,6 +2,8 @@
 
 Chi tiết bước 1 "Chuẩn bị" của `SKILL.md`: đọc khi chuẩn bị, trước `Task 1: start`. Phiên part và subagent part không hỏi các thẻ dưới đây (khối bàn giao và `references/inline.md` đã định sẵn).
 
+Đang ở `main`, `master`, `dev` hoặc `develop` thì trước lần sửa đầu (kể cả sửa `plan.md`) chạy `git switch -c feature/<slug>` (nhánh đã có: `git switch feature/<slug>`), không hỏi; git từ chối thì dừng và báo lỗi.
+
 Đọc `plan.md` một lần (bản đồ file, Global Constraints, Review Focus, `**Interfaces:**`).
 Chạy `node <thư mục skill plan-execution>/scripts/ledger.mjs <plan.md> "# Ledger — plan: <đường dẫn plan.md>"` để tạo workspace `.aip/` và dòng đầu ledger;
 ledger đã có thì đọc phần cuối và làm tiếp từ task chưa `complete`, không làm lại task đã xong. Bước này đồng thời

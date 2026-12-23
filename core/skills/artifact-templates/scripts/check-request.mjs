@@ -393,7 +393,44 @@ export function parseSpec(text, folder) {
   return { reqs, problems, links };
 }
 
-export function checkRequest(texts, { readTest, override, readSpec, linkExists, changedSpecs, legacy, partDirs, hasSpecs, mergedInto, readDecision, strays, requestName, hasEvol, noBase } = {}) {
+// Lệnh ở bảng "## Lệnh kiểm" của quality-bar.md có Phạm vi toàn project (để trống cũng là toàn project).
+export function suiteCommandsIn(qualityBar) {
+  const body = qualityBar.replace(/\r\n/g, '\n').split(/^## Lệnh kiểm\s*$/m)[1]?.split(/^## /m)[0] ?? '';
+  return body.split('\n').filter((l) => l.trim().startsWith('|')).slice(2)
+    .map((l) => l.trim().replace(/^\||\|$/g, '').split('|').map((c) => c.replace(/`/g, '').trim()))
+    .filter(([cmd, , , scope]) => cmd && ['', 'toàn project'].includes((scope ?? '').toLowerCase()))
+    .map(([cmd]) => cmd);
+}
+
+const TEST_RUNNER_RE = /^(?:pytest|jest|vitest|mocha|phpunit|rspec|ctest|tox|nox|--test)$/;
+const NOT_TEST_RE = /^(?:eslint|prettier|stylelint|tsc|ruff|flake8|mypy|pyright|black|lint|build|typecheck|type-check|format)(?::|$)/;
+const TEST_WORD_RE = /(?:^|[\\/:_-])(?:tests?|e2e)(?=$|[\\/:_.-])/;
+// `Toàn project` trong quality-bar còn chứa build, lint, typecheck; W32 chỉ tính lệnh có chạy test.
+function runsTests(command) {
+  return command.split(/&&|\|\||;|\|/).some((part) => {
+    const [tool = '', ...args] = part.trim().split(/\s+/);
+    const name = tool.split(/[\\/]/).pop().replace(/\.(cmd|bat)$/, '');
+    if (/^mvnw?$/.test(name)) {
+      return !args.some((a) => /^-D(skipTests|maven\.test\.skip)(=true)?$/.test(a)) && args.some((a) => /^(test|integration-test|verify|package|install|deploy)$/.test(a));
+    }
+    if (/^gradlew?$/.test(name)) {
+      const skipped = args.some((a, i) => /^(-x|--exclude-task)$/.test(args[i - 1]) && /(^|:)test$/.test(a));
+      return !skipped && args.some((a) => /(^|:)(test|check|build)$/.test(a));
+    }
+    // Từ đầu tiên nói loại việc quyết định: `npm run lint -- test/` là lint, `npm run test:build` là test.
+    const kind = [name, ...args.filter((a) => !a.startsWith('-') || a === '--test')].find((w) => TEST_RUNNER_RE.test(w) || NOT_TEST_RE.test(w) || TEST_WORD_RE.test(w));
+    return kind !== undefined && !NOT_TEST_RE.test(kind);
+  });
+}
+
+// Câu phủ định bỏ trước khi xét, nên "không chạy full suite" không tính.
+const NEGATED_RUN_RE = /không\s+chạy(?:\s+lại)?\s+(?:full suite|`[^`]*`)/gi;
+const runsSuite = (line, commands) => {
+  const rest = line.replace(NEGATED_RUN_RE, '');
+  return /full suite/i.test(rest) || [...rest.matchAll(/`([^`]+)`/g)].some((m) => commands.includes(m[1].trim()) && runsTests(m[1].trim()));
+};
+
+export function checkRequest(texts, { readTest, override, readSpec, linkExists, changedSpecs, legacy, partDirs, hasSpecs, mergedInto, readDecision, strays, requestName, hasEvol, noBase, suiteCommands = [] } = {}) {
   const warnings = [];
   const warn = (file, line, code, msg) => warnings.push({ file, line, code, msg });
   const lines = {};
@@ -474,7 +511,11 @@ export function checkRequest(texts, { readTest, override, readSpec, linkExists, 
       let tdd;
       let hasUi = false;
       const acs = [];
+      let inStep = false;
       for (let j = i + 1; j < pl.length && !/^#{1,3}\s/.test(pl[j]); j++) {
+        // Step là dòng checkbox cùng các dòng thụt đầu dòng nối tiếp nó.
+        inStep = /^- \[[ xX]\] /.test(pl[j]) || (inStep && /^\s+\S/.test(pl[j]));
+        if (inStep && runsSuite(pl[j], suiteCommands)) warn(pf, j + 1, 'W32', 'Step của task chạy full suite: chỉ chạy test hẹp, full suite để dành cho bước kết thúc nhánh');
         if (pl[j].startsWith('**Phủ AC:**')) acs.push(...(pl[j].match(AC_ANY_RE) || []));
         const m = pl[j].match(/^\*\*Kind:\*\*\s*(.*)$/);
         if (m && kind === undefined) kind = m[1].trim();
@@ -518,6 +559,17 @@ export function checkRequest(texts, { readTest, override, readSpec, linkExists, 
   // Chỉ chạy khi caller cấp readTest, để lời gọi cũ (chỉ truyền texts) giữ nguyên hành vi W1–W6.
   const allUntested = (pf) => (testPlans[pf].tasks ? testPlans[pf].untested === testPlans[pf].tasks : noTest(pf));
   if (readTest) {
+    // Bảng part thiếu cột Repo mà mọi file cần sửa của part đều vắng là dấu hiệu part nằm ở repo khác. Xét Modify: vì lúc lập plan file test chưa có là thường.
+    const rows = typeof texts['design.md'] === 'string' ? parsePartTable(texts['design.md'])?.rows ?? [] : [];
+    if (rows.length && rows.every((r) => r.repo === undefined)) {
+      for (const pf of partPlans) {
+        if (rows.some((r) => `parts/${r.part}/plan.md` === pf && r.status === 'bỏ')) continue;
+        const mods = lines[pf].flatMap((l, i) => (/^\s*-\s*Modify:/.test(l) ? [...l.matchAll(/`([^`]+)`/g)] : [])
+          .map((m) => ({ path: m[1].trim().replace(/:\d+(?:-\d+)?(?:,\s*\d+(?:-\d+)?)*$/, ''), line: i + 1 }))
+          .filter((m) => m.path && !/\s/.test(m.path)));
+        if (mods.length && mods.every((m) => readTest(m.path, pf) === null)) warn(pf, mods[0].line, 'W9', 'Không file Modify: nào của part tồn tại; part ở repo khác thì điền cột Repo ở Bảng part của design.md');
+      }
+    }
     const contents = [];
     let run = true;
     if (override) {
@@ -900,7 +952,9 @@ export function main(argv) {
     try { return fs.readFileSync(p, 'utf8'); } catch { return null; }
   };
   const mergedInto = inProgressMergedInto({ designPath: path.join(dir, 'design.md') });
-  const warnings = checkRequest(texts, { legacy, partDirs, readTest, override, readSpec, linkExists, hasSpecs, requestName: path.basename(path.resolve(dir)), hasEvol, mergedInto, readDecision, strays, changedSpecs: base === undefined ? null : changedSpecsSince(dir, base, specsDir), noBase: [...noBase.values()] });
+  let suiteCommands = [];
+  try { suiteCommands = suiteCommandsIn(fs.readFileSync(path.join(root, 'project-knowledge', 'quality-bar.md'), 'utf8')); } catch { /* thiếu file thì W32 chỉ xét cụm "full suite" */ }
+  const warnings = checkRequest(texts, { legacy, partDirs, readTest, override, readSpec, linkExists, hasSpecs, requestName: path.basename(path.resolve(dir)), hasEvol, mergedInto, readDecision, strays, changedSpecs: base === undefined ? null : changedSpecsSince(dir, base, specsDir), noBase: [...noBase.values()], suiteCommands });
   for (const w of warnings) console.log(`WARN ${w.file}:${w.line} [${w.code}] ${w.msg}`);
   console.log(`${warnings.length} cảnh báo`);
   return strict && warnings.length ? 1 : 0;

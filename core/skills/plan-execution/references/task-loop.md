@@ -31,7 +31,7 @@ Một lượt đọc `plan.md` trước Task 1, ghi kết quả vào ledger bằ
   tên, kiểu, chữ ký phải khớp từng ký tự; lệch thì phán một hướng và ghi `Ruling:`.
 - Không có task nào chung interface hay file → không cần ghi gì thêm.
 - Soát quyết định plan còn `để ngỏ` (lựa chọn giữa hai cách, giá trị chưa chốt) mà implementer sẽ phải hỏi; gom vào `thẻ Cách thực thi` trước Task 1, không thêm điểm dừng, tôn trọng trần `4 câu` của [ask-user.md](ask-user.md). Sau thẻ đó, `` `blocked` `` của implementer được trả lời bằng `` `Ruling:` `` trừ `sáu loại dừng` ở "Ranh giới an toàn" của `SKILL.md`.
-- Bước rà này không thay `check-request.mjs`; plan còn cảnh báo ngoài W9 và W11 của năng lực chỉ khai `thêm` mà chưa có `docs/specs/<năng-lực>/spec.md` (finish.md tạo spec ở bước gộp) thì quay lại `engineering-plan-writing`.
+- Bước rà này không thay `check-request.mjs`; plan còn cảnh báo ngoài W9 và W11 của năng lực chỉ khai `thêm` mà chưa có `docs/specs/<năng-lực>/spec.md` (skill `branch-finish` tạo spec ở bước gộp) thì quay lại `engineering-plan-writing`.
 
 ## Các bước của một task
 
@@ -75,7 +75,7 @@ Một lượt đọc `plan.md` trước Task 1, ghi kết quả vào ledger bằ
    ledger dạng `minor (deferred): <finding> — task <n>` để chuyển cho review cuối. Sau mỗi lần review (task review, rồi
    mỗi re-review) ghi `Task <n>: review <vòng> <spec_verdict> <blocker>/<major>/<minor>` (`<vòng>` đếm lần review của task
    từ 1; `spec_verdict` ∈ `compliant` | `issues` | `cannot_verify`; ba số là số finding trong phạm vi còn mở theo severity; finding ngoài AC đã ghi `Ruling:` hoặc `minor (deferred)` không tính). Mục plan bắt buộc mà thiếu vẫn là
-   `major`; vi phạm AC hay tiêu chí đã duyệt cũng là `major` trở lên, reviewer xếp `minor` thì session chính nâng lên trước khi ghi `minor (deferred)`. Không tự sửa finding: sửa do agent.
+   `major`; vi phạm AC hay tiêu chí đã duyệt cũng là `major` trở lên, reviewer xếp `minor` thì session chính nâng lên trước khi ghi `minor (deferred)`. Không tự sửa finding: sửa do agent, trừ task `TOOLING` do session chính sửa (re-review vẫn do agent).
 9. **Ghi ledger** khi task kết thúc, với `<a>` = BASE và `<b>` = `head` cuối cùng, và chỉ khi đã có evidence test:
    - review sạch (`review clean` = `spec_verdict: compliant`, hoặc `cannot_verify` session chính đã giải quyết ở bước 8 mà không ra lệch, và không còn finding `blocker`/`major` mở **trong phạm vi**; các dòng `minor (deferred)` của task đứng trước dòng `complete`; task `TOOLING` TDD `có`: mẫu ở gạch cuối): `node <thư mục skill plan-execution>/scripts/ledger.mjs <plan.md> "Task <n>: complete (commits <a>..<b>, review clean)"`;
    - qua breaker (còn finding mở sau vòng 3, đã phán hết): các dòng `Ruling:` của task đứng trước, rồi

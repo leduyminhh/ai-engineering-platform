@@ -94,7 +94,7 @@ export default async function run({ ok, ctx }) {
   ok(skill.includes('references/evol-schema.md'), 'SKILL.md nêu references/evol-schema.md');
 
   // AC1.1 (finish.md): bước 4b tự rà soát đứng giữa bước 4 và 5 của "Thứ tự"; G3 giữ số 5, 6, 7
-  const finish = read(...pe, 'references', 'finish.md');
+  const finish = read('core', 'skills', 'branch-finish', 'references', 'finish.md');
   const fl = finish.split('\n');
   const lineNo = (re) => fl.findIndex((l) => re.test(l));
   const f4 = lineNo(/^4\. \*\*Full suite/);
@@ -118,7 +118,7 @@ export default async function run({ ok, ctx }) {
   ok(fl.filter((l) => l.includes('hai commit')).every((l) => /giữ nguyên|push/.test(l)), 'AC2.7: finish.md không còn "hai commit" ở đường merge local');
   ok(fl.some((l) => l.includes('skipped: true') && l.includes('không chặn merge')), 'AC1.6: mục Ghi nhận nêu skipped: true và không chặn merge');
   const fb = read('workflows', 'feature', 'references', 'finish-branch.md');
-  ok(fb.includes('ba commit') && fb.includes('docs(evolution)') && !fb.includes('hai commit sẽ tạo'), 'AC2.7: finish-branch.md của workflow-feature nêu ba commit ở G3 mergeLocal');
+  ok(fb.includes('gọi skill `branch-finish`') && !fb.includes('hai commit sẽ tạo'), 'AC2.7: finish-branch.md của workflow-feature gọi skill branch-finish cho G3');
 
   // AC1.1 (bugfix): Bước 9 nhắc tự rà soát; số bước vẫn 9 ở WORKFLOW.md và graph.json
   const wf = read('workflows', 'bugfix', 'WORKFLOW.md');

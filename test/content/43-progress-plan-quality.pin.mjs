@@ -55,7 +55,7 @@ export default async function run({ ok, ctx }) {
   // AC6: số đo tái lập được từ nhánh
   ok(/tái lập được từ nhánh/.test(TL), 'AC6.1: số đo mà quyết định dựa vào phải tái lập được từ nhánh');
   ok(/tái lập được từ nhánh/.test(read(`${PE}/references/prompts/implementer.md`)), 'AC6.1: prompt implementer đòi đo bằng test hoặc script trong repo');
-  ok(/số đo[\s\S]{0,200}`design\.md`/.test(read(`${PE}/references/finish.md`)), 'AC6.2: finish chép Ruling và số đo vào design.md');
+  ok(/số đo[\s\S]{0,200}`design\.md`/.test(read('core/skills/branch-finish/references/finish.md')), 'AC6.2: finish chép Ruling và số đo vào design.md');
 
   // AC7: bỏ cổng thừa
   ok(/Testcontainers[\s\S]{0,300}không hỏi/.test(read('plugins/data/skills/data-db-migration/references/change/verify-cycle.md')), 'AC7.1: DB tạm Testcontainers do test project dựng thì không hỏi xác nhận');

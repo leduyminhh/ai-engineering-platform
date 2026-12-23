@@ -63,7 +63,7 @@ const norm = (t) => t.normalize('NFC').toLowerCase();
 const matches = (t, vi, en) => { const s = norm(t); return vi.some((p) => s.includes(p)) || en.some((re) => re.test(s)); };
 
 export function extractSignals(entries, { sidechain = false, keep = () => true } = {}) {
-  const rows = entries.filter((e) => (e.type === 'user' || e.type === 'assistant') && e.isMeta !== true);
+  const rows = entries.filter((e) => (e.type === 'user' || e.type === 'assistant') && e.isMeta !== true && e.isCompactSummary !== true);
   const isSide = (e) => sidechain || e.isSidechain === true;
   const userText = (e) => (e.type === 'user' && !isSide(e) ? textOf(e.message?.content) : null);
   const isPrompt = (e) => { const t = userText(e); return t != null && !t.startsWith('<') && !t.startsWith(INTERRUPT); };

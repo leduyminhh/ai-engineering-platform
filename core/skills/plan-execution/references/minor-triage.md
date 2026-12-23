@@ -10,7 +10,7 @@
 
 ## Khi nào
 
-Chạy ở bước 1 của `references/finish.md`, sau khi chép mọi `minor (deferred)` bằng `ledger.mjs <plan.md gốc> --minors`
+Chạy ở bước 1 của `finish.md` (skill `branch-finish`), sau khi chép mọi `minor (deferred)` bằng `ledger.mjs <plan.md gốc> --minors`
 và trước khi commit docs. Mỗi minor nhận đúng một kết quả, ghi vào mục `## Minor đã phân loại (<yyyy-mm-dd>)` của
 `design.md`. Mục `## Minor còn mở` chỉ giữ minor chưa phân loại.
 

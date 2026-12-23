@@ -20,7 +20,7 @@ tag chỉ sau lựa chọn của người dùng ở Bước 7 (`mergeLocal: true
 
 - **Rollback:** các task đã commit trên nhánh `feature/`; người dùng huỷ giữa chừng thì bỏ commit hoặc nhánh bằng thao
   tác git thủ công của họ (workflow không tự `reset --hard`, không xoá nhánh, không amend hay squash khi chưa được xác
-  nhận; ngoại lệ: `cleanup: true` xoá nhánh đã merge theo `finish.md`). Chưa duyệt G3 (hoặc chưa chọn ở Bước 7) thì không có merge vào nhánh gốc hay push nào để hoàn tác; merge local (theo khoá `mergeLocal` hoặc lựa chọn tay) gặp conflict hoặc suite đỏ khi đã có `MERGE_HEAD` thì đã được `git merge --abort` nên nhánh gốc không đổi; `MERGE_HEAD` có sẵn trước checkout, git từ chối bắt đầu merge, checkout nhánh gốc thất bại hoặc nhánh feature đã là tổ tiên thì không có commit merge nào để hoàn tác (merge dở có sẵn được giữ nguyên); merge part vào `feature/<slug>` (nếu có) hoàn tác bằng thao tác git thủ công của người dùng.
+  nhận; ngoại lệ: dọn theo khoá `cleanup` của skill `branch-finish`). Chưa duyệt G3 (hoặc chưa chọn ở Bước 7) thì không có merge vào nhánh gốc hay push nào để hoàn tác; merge local gặp lỗi chặn thì xử lý theo skill `branch-finish`; merge part vào `feature/<slug>` (nếu có) hoàn tác bằng thao tác git thủ công của người dùng.
 
 ## Mục tiêu và đầu vào
 

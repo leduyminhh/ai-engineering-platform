@@ -3,15 +3,15 @@
 Chạy sau khi review cuối sạch (không còn blocker/major mở **trong phạm vi**, hoặc phần còn lại đã có `Ruling:`/được người dùng chấp nhận). Mục tiêu: đưa
 nhánh về trạng thái người dùng có thể quyết định, không tự merge hay push thay họ.
 
+Mọi `references/…`, file `task-loop*.md`, `ask-user.md` và script (`ledger.mjs`, `autonomy.mjs`) nhắc ở đây mà không ghi
+skill đều của skill `plan-execution`.
+
 ## Mục lục
 
 - Thứ tự
 - Merge local theo khoá
 - Nhiều repo
 - Chi tiết từng lựa chọn
-- Xoá và huỷ
-- Dọn theo khoá
-- Đóng phiên con
 - Ghi nhận
 
 ## Thứ tự
@@ -58,7 +58,7 @@ nhánh về trạng thái người dùng có thể quyết định, không tự 
    `git remote`: kết quả rỗng thì repo chưa có remote, lựa chọn push + PR ghi "không khả dụng: repo chưa có remote" và
    không gợi ý lệnh `git push`.
 7. **G3.** Theo `ask-user.md`: mở diff cả nhánh ở pane diff trước, rồi hỏi bằng lựa chọn bấm được (`mergeLocal: true`: Duyệt / Sửa thêm / Giữ nguyên; thiếu khoá: 3 lựa chọn bên dưới), không chỉ viết câu hỏi bằng chữ. Thẻ G3 hiện người duyệt phụ của `Người duyệt diff G3` (nếu có) cạnh người dùng, chỉ để hiển thị; quyền duyệt không đổi. Một tin nhắn: diff cả nhánh + `rulings` + finding còn lại (`remaining_risks`) + tên nhánh feature và nhánh gốc
-   (bước 6), dòng nhắc merge tay (cho lựa chọn 2 hoặc 3, xem "Ghi nhận"), hai khối: ADR `Proposed` mà `requirement.md`/`design.md` link tới (người dùng chốt Status theo `engineering-adr`, khi đã cài) và kết quả phân loại (`## Minor đã phân loại`: đếm từng loại, nhóm `F<n>` kèm tên, danh sách mục `bỏ` kèm lý do, hash commit sửa ngay; xin một quyết định gom cả bảng, đổi loại một mục nếu cần, không hỏi từng minor), rồi rẽ theo khoá `mergeLocal` của `autonomy.mjs` (đã đọc ở bước Chuẩn bị của skill):
+   (bước 6), dòng nhắc merge tay (cho lựa chọn 2 hoặc 3, xem "Ghi nhận"), hai khối: ADR `Proposed` mà `requirement.md`/`design.md` link tới (người dùng chốt Status theo `engineering-adr`, khi đã cài) và kết quả phân loại (`## Minor đã phân loại`: đếm từng loại, nhóm `F<n>` kèm tên, danh sách mục `bỏ` kèm lý do, hash commit sửa ngay; xin một quyết định gom cả bảng, đổi loại một mục nếu cần, không hỏi từng minor), rồi rẽ theo khoá `mergeLocal` của `autonomy.mjs` (đã đọc ở bước Chuẩn bị của `plan-execution`; chưa đọc thì chạy script đó):
    - `mergeLocal: true`: bản trình G3 nêu tên nhánh gốc và ba commit sẽ tạo, theo thứ tự: `docs(evolution)` trên nhánh feature (evol.jsonl, ghi sau khi người dùng trả lời thẻ G3, theo `references/self-review.md`), rồi trên nhánh gốc commit merge `--no-ff` của nhánh
      feature và một commit docs (Trạng thái `merged <hash>`, xoá `plan.md` và `parts/*/plan.md`); và xin một câu duyệt
      rõ (vd "duyệt" hoặc "merge"). Câu trả lời mơ hồ thì hỏi lại đúng một lần; vẫn không rõ thì không merge, áp lựa chọn
@@ -79,6 +79,7 @@ Khi có bước 4b, G3 có hai câu hỏi (`references/self-review.md`, mục "T
 | 3 | giữ nguyên | Commit docs ghi `Trạng thái` (xem "Chi tiết từng lựa chọn"); báo tên nhánh và commit đầu/cuối. |
 
 Không merge nhánh `feature/<slug>` vào nhánh gốc, không push khi người dùng chưa chọn (merge nhánh part vào `feature/<slug>` đã làm ở "Chế độ part" của `task-loop-parts.md`; `mergeLocal: true` đã là chọn merge local); không trả lời rõ → áp lựa chọn mặc định (giữ nguyên) và nói như vậy.
+Xoá nhánh chưa merge, huỷ công việc hay bỏ commit chỉ khi người dùng xác nhận rõ ([cleanup.md](cleanup.md), "Giữ lại").
 
 ## Merge local theo khoá
 
@@ -88,15 +89,20 @@ Không merge nhánh `feature/<slug>` vào nhánh gốc, không push khi người
    rỗng). Còn thay đổi → lỗi chặn (`task-loop-review.md`, mục "Breaker và `Ruling:`", đoạn "Báo cáo"): dừng, báo người dùng, không checkout, không stash.
 2. Trước checkout (checkout có thể xoá trạng thái merge), chạy `git rev-parse -q --verify MERGE_HEAD`. In ra hash nghĩa là đã có sẵn một merge dở → lỗi chặn: dừng, báo, không checkout, không `git merge`, không `git merge --abort`.
    Không có thì chạy `git merge-base --is-ancestor <nhánh feature> <nhánh gốc>`. Thoát 0 (nhánh feature đã là tổ tiên của nhánh gốc) → lỗi chặn: dừng, báo hash tip nhánh feature (`git rev-parse <nhánh feature>`) và tên nhánh gốc; không merge, không commit rỗng, không chạy bước 3–5 (không đặt `merged`, không xoá plan, không dọn); người dùng quyết có đặt `merged <hash>` và xoá plan không.
-   Thoát khác 0 (nhánh feature không phải tổ tiên): chạy `git checkout <nhánh gốc>` (nhánh gốc đã nêu ở G3).
-   - Checkout thoát khác 0 (vd nhánh gốc đang được worktree khác giữ) → lỗi chặn: dừng, báo tên nhánh gốc và nơi đang giữ nó (`git worktree list`); không `git merge`, không `git merge --abort`, không dọn; người dùng merge ở worktree đó hoặc chọn nhánh gốc khác.
-   - Checkout thoát 0: chạy `git merge --no-ff --no-commit <nhánh feature>` (local, không push), rồi xét kết quả:
+   Thoát khác 0 (nhánh feature không phải tổ tiên): tìm cây đang giữ nhánh gốc bằng
+   `node <thư mục skill branch-finish>/scripts/scan.mjs --base <nhánh gốc>` (trường `baseHolder`), rồi merge theo một trong hai ca:
+   - `baseHolder` là worktree khác cây đang đứng: không checkout, merge ngay tại đó (`<baseHolder>` là `baseHolder.path`).
+     `baseHolder.dirty` (có thay đổi đã theo dõi) hoặc `baseHolder.merging` (đang có `MERGE_HEAD`) → lỗi chặn: dừng, báo đường dẫn; không merge, không `git merge --abort`, không dọn.
+     Sạch thì chạy `git -C <baseHolder> merge --no-ff --no-commit <nhánh feature>`; mọi lệnh git còn lại của bước 2 và 3 cũng thêm `-C <baseHolder>`, full suite chạy trong `<baseHolder>`.
+   - Còn lại: chạy `git checkout <nhánh gốc>` (nhánh gốc đã nêu ở G3). Checkout thoát khác 0 → lỗi chặn: dừng, báo tên nhánh gốc và nơi đang giữ nó (`git worktree list`); không merge, không `git merge --abort`, không dọn.
+     Checkout thoát 0: chạy `git merge --no-ff --no-commit <nhánh feature>` (local, không push).
+   - Sau lệnh merge, ở cây nào cũng vậy:
      - Git từ chối bắt đầu (thoát khác 0 và `git rev-parse -q --verify MERGE_HEAD` không in gì; vd file chưa theo dõi bị ghi đè) → lỗi chặn: dừng, báo, không `git merge --abort` (không có merge để abort), không dọn.
      - Có `MERGE_HEAD`: chạy full suite trên cây đã merge (chưa commit), trừ khi bỏ được: `git merge-base --is-ancestor <nhánh gốc> <nhánh feature>` thoát 0 (chiều này: nhánh gốc không có commit mới, cây merge trùng cây đã test) và mọi commit sau hash dòng `Suite: green` mới nhất chỉ đụng `docs/requests/<request đang làm>/`. Thiếu dòng `Suite: green` hoặc điều kiện không đạt thì chạy như cũ. Conflict hoặc suite đỏ → `git merge --abort` (nhánh gốc giữ nguyên như trước merge), dừng, báo là lỗi chặn, không dọn gì. Xanh mới commit merge (`git commit --no-edit`, message merge mặc định của git).
 3. Đặt `Trạng thái` trong `design.md` thành `merged <hash merge>`, và xoá `plan.md` cùng `parts/*/plan.md` (nếu có):
    `check-request.mjs` W16 đòi xoá plan khi request đã `merged`. Commit thay đổi docs này qua Skill `core:git-workflow` (commit docs
-   thứ ba của merge local, đã được G3 đồng ý), rồi chạy lại `check-request.mjs` trên thư mục request; cảnh báo còn lại ghi vào `remaining_risks`.
-4. `cleanup: true` → dọn như mục "Dọn theo khoá" bên dưới, rồi đóng phiên con như mục "Đóng phiên con". `cleanup` không phải `true` (thiếu hoặc `false`) → hỏi một câu gộp xoá nhánh feature và đóng phiên con (xem "Đóng phiên con").
+   thứ ba của merge local, đã được G3 đồng ý), rồi chạy lại `check-request.mjs` trên thư mục request (merge ở `<baseHolder>` thì sửa, commit và kiểm tại cây đó); cảnh báo còn lại ghi vào `remaining_risks`.
+4. Dọn worktree, nhánh, rồi "Đóng phiên con", theo [cleanup.md](cleanup.md): `cleanup: true` không hỏi; thiếu hoặc `false` thì hỏi một câu gộp.
 5. Chỉ với `mergeLocal: true`: push/PR hỏi riêng một lần sau bước này; không trả lời rõ → không push. Đường tay không hỏi push: push là lựa chọn 2 của chính câu hỏi G3.
 
 ## Nhiều repo
@@ -107,11 +113,12 @@ part. Repo không có commit nào so với base của nó thì bỏ khỏi suite
 1. **Docs và spec sống** cập nhật ở repo chứa design; docs của repo khác sửa trên nhánh `feature/<slug>` của repo đó.
 2. **Full suite** chạy ở từng repo có thay đổi, theo `project-knowledge/quality-bar.md` của repo đó. Mỗi repo một dòng ledger
    `root/` (chạy `ledger.mjs` khi đang đứng ở repo chứa design): `Suite: green <hash> — <lệnh> exit 0 (repo <đường dẫn>)`, repo chứa design ghi `repo .`; "dòng mới nhất" và điều
-   kiện bỏ suite tính theo từng repo. Tự rà soát theo `references/self-review.md`, cũng theo từng repo.
+   kiện bỏ suite tính theo từng repo. Tự rà soát theo `references/self-review.md`, cũng theo từng repo; lượt quét đọc lại package của review cuối, chỉ thêm diff của commit sau package ở repo có commit đó.
 3. **G3** là một câu hỏi, nêu cho từng repo: diff, nhánh feature, nhánh gốc (repo khác lấy từ dòng
    `Repo <đường dẫn>: base <nhánh> <hash>` của ledger `root/`). Lựa chọn (merge local, push + PR, giữ nguyên) áp cho mọi repo
    đã nêu. Với merge local, G3 liệt kê mọi commit sẽ tạo (`docs(evolution)`, một commit merge cho mỗi repo, một commit docs); duyệt rõ là đồng ý đúng danh sách đó, thay cho "ba commit" ở bước 7, kể cả khi nhánh gốc của repo khác là protected.
 4. **Merge local chạy hai pha.** Thứ tự repo theo cột Phụ thuộc: repo của part được phụ thuộc đứng trước; hai repo không phụ thuộc nhau thì repo chứa design đứng trước.
+   - **Cây merge** của mỗi repo: chạy `scan.mjs --repo <repo> --base <nhánh gốc>`; `baseHolder` là worktree khác cây đang đứng của repo đó thì cây merge là `baseHolder.path` (bẩn hoặc đang merge dở là lỗi chặn), còn lại là chính repo đó. Trong hai pha dưới đây, `<repo>` ở lệnh `git -C <repo>` và mọi lần merge, chạy suite, kiểm `MERGE_HEAD`, commit đều là cây merge.
    - Pha một, ở từng repo theo thứ tự đó: bước 1–2 của "Merge local theo khoá" tới hết phần chạy suite trên cây đã merge
      (`git merge --no-ff --no-commit`; bỏ suite được theo cùng điều kiện như một repo), chưa commit ở repo nào. Một repo gặp bất kỳ lỗi chặn nào của hai bước đó (cây bẩn, checkout, feature đã là tổ tiên, git từ chối bắt đầu, conflict, suite đỏ) thì `git merge --abort` chỉ ở các repo mà chính lượt này đã bắt đầu merge, không commit gì; merge dở có sẵn từ trước thì giữ nguyên.
    - Pha hai, chỉ khi pha một xanh ở mọi repo: commit merge theo cùng thứ tự. Commit lỗi thì dừng, báo repo nào đã và chưa merge, không revert.
@@ -119,7 +126,7 @@ part. Repo không có commit nào so với base của nó thì bỏ khỏi suite
      Chạy lại sau pha hai dở: repo còn `MERGE_HEAD` thì người dùng commit hoặc abort trước. Repo mà nhánh gốc đã có commit merge với parent thứ hai là tip nhánh feature (`git log --merges --format="%h %P" <nhánh gốc>` đối chiếu `git rev-parse <nhánh feature>`) là đã merge: bỏ khỏi pha một và pha hai (không tính là lỗi chặn), ghi hash merge đó ở bước 5.
 5. **Trạng thái.** `design.md` ghi `merged <hash repo chứa design>` ở Trạng thái và một dòng `Merged <đường dẫn>: <hash>` cho mỗi repo khác.
 6. **Push + PR:** mỗi repo push nhánh feature của mình và mở một PR.
-7. **Dọn** nhánh, worktree chỉ sau merge local, theo "Dọn theo khoá", ở từng repo.
+7. **Dọn** nhánh, worktree chỉ sau merge local, theo [cleanup.md](cleanup.md), ở từng repo.
 
 ## Chi tiết từng lựa chọn
 
@@ -140,36 +147,6 @@ Với hai trạng thái `in-progress`, dòng nhắc merge tay (xem mục "Ghi nh
   tắt thay đổi, kết quả test, các `Ruling:`; không thêm dòng `Co-Authored-By` hay attribution. Push và tạo PR theo
   Skill `core:git-workflow`.
 - **giữ nguyên**: đây là lựa chọn mặc định; chỉ thêm hai commit: `docs(evolution)` rồi commit docs ghi `Trạng thái` (bảng trên), nhánh và (nếu có) worktree để nguyên.
-
-## Xoá và huỷ
-
-- Xoá nhánh, huỷ công việc hoặc bỏ commit chỉ khi người dùng xác nhận rõ, sau khi bạn liệt kê commit sẽ mất. Xoá nhánh
-  feature sau merge local cũng cần xác nhận, không làm mặc định (trừ `cleanup: true`, xem "Dọn theo khoá").
-- Dọn worktree chỉ với worktree đã merge và sạch, thuộc `.claude/worktrees/`; trên Windows không `rm -rf` thư mục có
-  junction, dọn bằng `git worktree remove` hoặc `fs.rmSync` của Node.
-- Không amend, squash hay force-push khi người dùng chưa xác nhận.
-
-## Dọn theo khoá
-
-Chỉ khi `cleanup: true` và merge local đã xanh (full suite trên cây đã merge, hoặc bỏ theo điều kiện ở bước 2 của "Merge local theo khoá"): tự gỡ
-worktree sạch thuộc `.claude/worktrees/` (theo `git-worktree`) và xoá nhánh mà `git merge-base --is-ancestor <nhánh> <nhánh gốc>`
-báo là tổ tiên của nhánh gốc. Phạm vi: nhánh feature vừa merge và các nhánh part `worktree-<slug>-p<nn>` của request. Xoá bằng
-`git branch -d <nhánh>` (git từ chối khi chưa merge; không dùng `-D`). Nhánh chưa merge và worktree còn thay đổi (kể cả
-file chưa theo dõi) thì giữ nguyên. Báo một dòng đã gỡ/xoá gì. Không dọn khi suite đỏ.
-
-## Đóng phiên con
-
-Chỉ khi merge local đã xanh (cả merge theo khoá lẫn lựa chọn tay). `cleanup: true`: làm sau bước "Dọn theo khoá". Session gốc
-archive các phiên con đã mở cho request này (phiên part, phiên thực thi), chỉ phiên đã idle:
-
-- Danh sách phiên con lấy từ công cụ quản lý phiên của môi trường (liệt kê phiên liên kết với session gốc, archive); phiên
-  idle là phiên môi trường báo không đang chạy và không chờ người dùng. Không có công cụ, hoặc không xác định được danh
-  sách hay trạng thái: không archive gì, ghi một dòng trong báo cáo.
-- Phiên part đã archive sau merge (bước 10 của "Chế độ part" trong `task-loop-parts.md`) thì bỏ qua; phiên part chưa archive được lúc đó thì archive ở đây.
-- Phiên còn chạy hoặc đang chờ người dùng: giữ và nêu tên từng phiên.
-- `cleanup: true`: archive luôn, không hỏi thêm. `cleanup` không phải `true` (thiếu hoặc `false`, mặc định của `autonomy.mjs`):
-  hỏi một câu gộp xoá nhánh feature và đóng phiên con; đây là câu hỏi duy nhất, cả hai đường merge local (theo khoá và lựa chọn tay) dùng chung.
-- Archive đảo ngược được; không xoá phiên vì xoá không đảo ngược.
 
 ## Ghi nhận
 

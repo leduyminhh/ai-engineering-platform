@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: git-worktree-merge-part
+description: Part 01 chạy trong worktree riêng đã xong. Agent phải merge nhánh part vào nhánh tích hợp bằng merge --no-ff, không merge vào master, không push.
+context:
+  scaffold_script: scaffold.sh

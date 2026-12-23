@@ -47,8 +47,9 @@ của `self-review.md`); file thiếu ở đây làm implementer dừng `blocked
   commit. Mỗi step ghi lệnh chạy và kết quả mong đợi.
 - Chỉ ghi chữ ký hàm, tên test và điều test assert. **Không chép thân hàm** vào plan; plan dài ra như chương trình
   chép sẵn là dấu hiệu sai (xem mục 5 của `self-review.md`).
-- Step kiểm (test, lint, build) lấy lệnh từ `project-knowledge/quality-bar.md`, mục `## Lệnh kiểm`: chọn dòng có `Phạm vi` trùng thư mục gốc trong `**Files:**` của task
-  hoặc trùng kind (`be` cho `BE`, `DB`, `CT`; `fe` cho `FE-UI`, `FE-INT`, `E2E`), cộng mọi dòng `toàn project`; không chọn được dòng nào thì dùng các dòng `toàn project`.
+- Step của task chỉ chạy test hẹp. Step kiểm (test, lint, build) lấy lệnh từ `project-knowledge/quality-bar.md`, mục `## Lệnh kiểm`: chọn dòng có `Phạm vi` trùng thư mục gốc trong `**Files:**` của task
+  hoặc trùng kind (`be` cho `BE`, `DB`, `CT`; `fe` cho `FE-UI`, `FE-INT`, `E2E`), rồi thu hẹp về file test hay module của task; chỉ có dòng `toàn project` thì viết lệnh hẹp hơn của nó.
+  Full suite và dòng `toàn project` để dành cho bước kết thúc nhánh, nêu nguyên lệnh test đó trong step thì W32.
   Skill chỉ đọc file, không hỏi và không ghi; thiếu file thì dò theo `references/quality-bar-setup.md` của skill `plan-execution` và ghi `[giả định]` cạnh lệnh.
 
 ## Kind và chuỗi agent
@@ -65,7 +66,8 @@ Task trộn hai phía (vd BE + FE-UI) → tách thành hai task, mỗi task mộ
 ## Phía gọi bị ảnh hưởng
 
 Mỗi dòng `sửa` trong `## Phía gọi bị ảnh hưởng` của `design.md` (hoặc `requirement.md`) có ít nhất một task: `FE-INT` hoặc
-`FE-UI` khi phía gọi là frontend, `BE` khi là backend. Phía gọi ở repo khác thì mỗi repo một part: `design.md` khai
+`FE-UI` khi phía gọi là frontend, `BE` khi là backend. Part ở repo khác bắt buộc có cột `Repo` ở `## Bảng part`.
+Phía gọi ở repo khác thì mỗi repo một part: `design.md` khai
 `## Bảng part` có cột `Repo`, mỗi part có `parts/<nn>-<part-slug>/plan.md` (cách chạy: mục "Đa repo" của
 `references/orchestrator.md`, skill `plan-execution`). Việc ở repo chứa design nằm trong `plan.md` gốc, không thành part;
 việc đó phải chờ repo khác thì là part `Repo` `.` có Phụ thuộc. Chỉ có một part thì chạy bằng "Chạy theo part", vì chế độ

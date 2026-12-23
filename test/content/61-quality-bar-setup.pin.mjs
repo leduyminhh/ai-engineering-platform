@@ -55,7 +55,7 @@ export default async function run({ ok, ctx }) {
 
   // AC5.3, AC6.1–AC6.3 (điểm đọc của plan-execution): đúng mục, đúng dòng.
   const loop = fs.readFileSync(path.join(REPO_ROOT, 'core/skills/plan-execution/references/task-loop.md'), 'utf8');
-  const fin = fs.readFileSync(path.join(REPO_ROOT, 'core/skills/plan-execution/references/finish.md'), 'utf8');
+  const fin = fs.readFileSync(path.join(REPO_ROOT, 'core/skills/branch-finish/references/finish.md'), 'utf8');
   const section = (t, title) => {
     const start = t.indexOf(`\n## ${title}\n`);
     if (start < 0) return '';
