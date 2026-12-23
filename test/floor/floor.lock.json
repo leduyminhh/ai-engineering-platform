@@ -1,11 +1,11 @@
 {
   "components": {
     "baseline": 11436,
-    "claudeMd": 5785,
+    "claudeMd": 4854,
     "claudeTemplates": 3173,
     "skillListing": 20338,
     "agentListing": 4578,
     "bootstrap": 1168
   },
-  "total": 46478
+  "total": 45547
 }
