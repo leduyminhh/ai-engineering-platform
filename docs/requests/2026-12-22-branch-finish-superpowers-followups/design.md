@@ -103,9 +103,10 @@ Số đầu của ID là số part.
 
 ### Part 03 — giảm thao tác của plan-execution
 
-- [ ] **AC3.1** — Given plan có step đòi chạy full suite hoặc đúng lệnh `toàn project` của `quality-bar.md`, When
-  `check-request.mjs`, Then cảnh báo W32 nêu dòng đó; step ghi "không chạy full suite" hay lệnh test hẹp thì không cảnh
-  báo. `plan-structure.md` nêu step của task chỉ chạy test hẹp.
+- [ ] **AC3.1** — Given plan có step đòi chạy full suite hoặc đúng lệnh test `toàn project` của `quality-bar.md`, When
+  `check-request.mjs`, Then cảnh báo W32 nêu dòng đó; step ghi "không chạy full suite", lệnh test hẹp hay lệnh
+  `toàn project` không chạy test (build, lint, typecheck) thì không cảnh báo. `plan-structure.md` nêu step của task chỉ
+  chạy test hẹp.
 - [ ] **AC3.2** — Given request nhiều repo, When review cuối, Then repo chỉ có 1 task đã qua task review sạch và không có
   commit sau đó thì không gọi lại reviewer; auditor gọi đúng một lần cho cả request; lượt quét đọc cùng file package của
   review cuối.

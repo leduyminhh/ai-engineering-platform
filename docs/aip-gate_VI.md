@@ -180,7 +180,7 @@ Với công cụ file (Read, Grep, Edit, Write, MultiEdit, NotebookEdit), mode q
 
 Việc rủi ro thì hỏi người dùng.
 
-Mọi cổng chạy đầy đủ: hỏi khi push nhánh bảo vệ hay force push, chặn commit `-m` có dấu, chặn/hỏi file bí mật, giữ `writeScope` của agent, áp `mcpAllow`/`mcpDeny`. Agent chạy lệnh ghi cấu hình quyền (`aip mode <tên>`, `unset`, `aip permissions sync`, `aip permissions env on|off`) thì hook hỏi. `.claude/settings.json` giữ khối `permissions` do `aip init --full` sinh ([Chính sách quyền](#chính-sách-quyền-và-aip-permissions)). Không cần file `aip-gate.json`, chỉ tạo khi chỉnh khoá khác. Quay về `guarded`: `aip mode guarded`. Mẫu có chỉnh Stop gate, MCP và nạp đầu phiên:
+Mọi cổng chạy đầy đủ: hỏi khi push nhánh bảo vệ hay force push, hỏi khi `git commit` lúc HEAD đang ở `main`, `master`, `dev` hoặc `develop` (không hỏi khi đang merge dở, hay với một lệnh `git commit -F`/`-m` đứng một mình, không pipe hay `$(…)`, kể cả `git commit -F - <<'EOF'` có delimiter trong nháy, mà mọi file đã staged nằm trong `docs/requests/`), chặn commit `-m` có dấu, chặn/hỏi file bí mật, giữ `writeScope` của agent, áp `mcpAllow`/`mcpDeny`. Agent chạy lệnh ghi cấu hình quyền (`aip mode <tên>`, `unset`, `aip permissions sync`, `aip permissions env on|off`) thì hook hỏi. `.claude/settings.json` giữ khối `permissions` do `aip init --full` sinh ([Chính sách quyền](#chính-sách-quyền-và-aip-permissions)). Không cần file `aip-gate.json`, chỉ tạo khi chỉnh khoá khác. Quay về `guarded`: `aip mode guarded`. Mẫu có chỉnh Stop gate, MCP và nạp đầu phiên:
 
 ```json
 { "testCommands": ["^make test\\b", "^pnpm vitest\\b"], "mcpDeny": ["plugin:playwright:playwright"], "handoffMaxAgeHours": 48 }

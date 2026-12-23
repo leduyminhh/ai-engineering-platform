@@ -402,11 +402,32 @@ export function suiteCommandsIn(qualityBar) {
     .map(([cmd]) => cmd);
 }
 
+const TEST_RUNNER_RE = /^(?:pytest|jest|vitest|mocha|phpunit|rspec|ctest|tox|nox|--test)$/;
+const NOT_TEST_RE = /^(?:eslint|prettier|stylelint|tsc|ruff|flake8|mypy|pyright|black|lint|build|typecheck|type-check|format)(?::|$)/;
+const TEST_WORD_RE = /(?:^|[\\/:_-])(?:tests?|e2e)(?=$|[\\/:_.-])/;
+// `Toàn project` trong quality-bar còn chứa build, lint, typecheck; W32 chỉ tính lệnh có chạy test.
+function runsTests(command) {
+  return command.split(/&&|\|\||;|\|/).some((part) => {
+    const [tool = '', ...args] = part.trim().split(/\s+/);
+    const name = tool.split(/[\\/]/).pop().replace(/\.(cmd|bat)$/, '');
+    if (/^mvnw?$/.test(name)) {
+      return !args.some((a) => /^-D(skipTests|maven\.test\.skip)(=true)?$/.test(a)) && args.some((a) => /^(test|integration-test|verify|package|install|deploy)$/.test(a));
+    }
+    if (/^gradlew?$/.test(name)) {
+      const skipped = args.some((a, i) => /^(-x|--exclude-task)$/.test(args[i - 1]) && /(^|:)test$/.test(a));
+      return !skipped && args.some((a) => /(^|:)(test|check|build)$/.test(a));
+    }
+    // Từ đầu tiên nói loại việc quyết định: `npm run lint -- test/` là lint, `npm run test:build` là test.
+    const kind = [name, ...args.filter((a) => !a.startsWith('-') || a === '--test')].find((w) => TEST_RUNNER_RE.test(w) || NOT_TEST_RE.test(w) || TEST_WORD_RE.test(w));
+    return kind !== undefined && !NOT_TEST_RE.test(kind);
+  });
+}
+
 // Câu phủ định bỏ trước khi xét, nên "không chạy full suite" không tính.
 const NEGATED_RUN_RE = /không\s+chạy(?:\s+lại)?\s+(?:full suite|`[^`]*`)/gi;
 const runsSuite = (line, commands) => {
   const rest = line.replace(NEGATED_RUN_RE, '');
-  return /full suite/i.test(rest) || [...rest.matchAll(/`([^`]+)`/g)].some((m) => commands.includes(m[1].trim()));
+  return /full suite/i.test(rest) || [...rest.matchAll(/`([^`]+)`/g)].some((m) => commands.includes(m[1].trim()) && runsTests(m[1].trim()));
 };
 
 export function checkRequest(texts, { readTest, override, readSpec, linkExists, changedSpecs, legacy, partDirs, hasSpecs, mergedInto, readDecision, strays, requestName, hasEvol, noBase, suiteCommands = [] } = {}) {

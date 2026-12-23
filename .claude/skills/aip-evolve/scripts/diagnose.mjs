@@ -15,10 +15,50 @@ const MAX_NAME = 80;
 const cut = (text, max) => { const chars = Array.from(text); return chars.length > max ? `${chars.slice(0, max - 1).join('')}…` : text; };
 // `\n` còn ở dạng escape dính chữ n vào đầu khoá (`nAKIA…`) làm mẫu không khớp: chèn khoảng trắng trước tiền tố bí mật.
 const ESCAPE_BEFORE_SECRET = /\\[nrt](?=AKIA|AIza|eyJ|sk[_-]|pk[_-]|gh[pos][_-]|github_pat|xox|Bearer|-----BEGIN)/g;
-// Gộp khoảng trắng trước rồi mới che và cắt: che sau khi cắt sẽ để lọt nửa đầu của một bí mật vắt qua điểm cắt.
-const safe = (text) => clip(String(text ?? '').replace(ESCAPE_BEFORE_SECRET, '$& ').replace(/\s+/g, ' ').trim()) ?? '';
+// Che thêm ở đây thay vì thêm mẫu vào secret-scrub: STRICT còn được evol.mjs dùng để chặn validate.
+const REDACTED = '[đã lọc]';
+const GITLAB_TOKEN = /\bglpat-[\w-]{8,}/g;
+const AUTH_HEADER = /\bauthorization["']?[ \t]*[:=][ \t]*["']?(?:(?:basic|bearer|digest|token|apikey)[ \t]+)?[^\s"'\\]+/gi;
+// Sau `:` phải có khoảng trắng (hoặc khoá nằm trong nháy) để `token.mjs:12` không bị coi là phép gán.
+const ASSIGNED_KEY = /(?<![\w-])([\w-]+)(["']?)([ \t]*=(?!=)[ \t]*|[ \t]*:[ \t]+|(?<=["'])[ \t]*:[ \t]*)/g;
+// Chuỗi nháy viết dạng unrolled để nháy không đóng không gây backtracking mũ.
+const QUOTED = String.raw`"[^"\\\n]*(?:\\.[^"\\\n]*)*"|'[^'\n]*'`;
+const VALUE_JSON = new RegExp(String.raw`${QUOTED}|["'][^\n]*|[^\s,}\]]+`, 'y');
+const VALUE_SHELL = new RegExp(String.raw`(?:${QUOTED}|\\.|[^\s"'\\]+)+(?:["'][^\n]*)?|["'][^\n]*`, 'y');
+const VALUE_LINE = /[^\n]+/y;
+
+function secretKey(name) {
+  const parts = String(name).replace(/([a-z0-9])([A-Z])/g, '$1_$2').toLowerCase().split(/[_-]+/);
+  return parts.some((p, i) => /^(?:pass|passphrase|authorization|credentials?)$|(?:password|passwd|pwd|secret|token|apikey)$/.test(p)
+    || (p === 'key' && /^(?:api|access|private)$/.test(parts[i - 1])));
+}
+
+function hideSecrets(text) {
+  const s = text.replace(GITLAB_TOKEN, REDACTED).replace(AUTH_HEADER, REDACTED);
+  let out = '';
+  let from = 0;
+  for (const m of s.matchAll(ASSIGNED_KEY)) {
+    if (m.index < from || !secretKey(m[1])) continue;
+    // `:` đứng một mình (YAML, câu văn) thì giá trị có thể gồm nhiều từ: che tới hết dòng.
+    const re = m[2] ? VALUE_JSON : m[3].includes('=') || /["']/.test(s[m.index + m[0].length] ?? '') ? VALUE_SHELL : VALUE_LINE;
+    re.lastIndex = m.index + m[0].length;
+    if (!re.exec(s)) continue;
+    out += s.slice(from, m.index) + REDACTED;
+    from = re.lastIndex;
+  }
+  return out + s.slice(from);
+}
+
+// Che rồi gộp khoảng trắng, sau cùng mới cắt: cắt trước sẽ để lọt nửa đầu của một bí mật vắt qua điểm cắt.
+const tidy = (text) => clip(text.replace(/\s+/g, ' ').trim()) ?? '';
+// Che trước khi gộp khoảng trắng: quy tắc "tới hết dòng" cần còn ranh dòng.
+const safe = (text) => tidy(hideSecrets(String(text ?? '').replace(ESCAPE_BEFORE_SECRET, '$& ')));
 // Che từng chuỗi trước khi stringify: stringify biến xuống dòng và dấu nháy thành escape làm mẫu che hụt.
-const safeInput = (input) => safe(JSON.stringify(input ?? {}, (key, value) => (typeof value === 'string' ? safe(value) : value)));
+// Không chạy hideSecrets trên chuỗi JSON đã ghép: quy tắc "tới hết dòng" sẽ nuốt cả các trường đứng sau.
+const safeInput = (input) => tidy(JSON.stringify(input ?? {}, (key, value) => {
+  if (value !== null && secretKey(key)) return REDACTED;
+  return typeof value === 'string' ? safe(value) : value;
+}).replace(ESCAPE_BEFORE_SECRET, '$& '));
 const resultText = (content) => (Array.isArray(content) ? content.map((b) => b?.text ?? '').join(' ') : content);
 
 export function indexTranscript(file) {

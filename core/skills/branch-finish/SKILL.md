@@ -18,11 +18,13 @@ Chọn chế độ rồi đọc file của nó trước khi làm bước đầu 
 
 - **Kết thúc nhánh** ([references/finish.md](references/finish.md), từ bước 1): `plan-execution` sau review cuối,
   `workflow-feature` ở bước kết thúc nhánh, hoặc người dùng muốn merge, kết thúc nhánh.
-- **Kết thúc sau bugfix**: `workflow-bugfix` sau commit cuối, diff đã duyệt và suite đã xanh. Hỏi một câu 3 lựa chọn
-  (merge local / push + PR / giữ nguyên, mặc định giữ nguyên), không duyệt lại diff; merge local theo mục "Merge local theo
-  khoá" của [references/finish.md](references/finish.md) (bước 3 chỉ khi thư mục request có `design.md`), rồi dọn. Câu
-  trả lời này tính như lựa chọn ở G3 và vẫn hỏi khi `mergeLocal: true`; push + PR và giữ nguyên theo mục "Chi tiết từng
-  lựa chọn" của file đó.
+- **Kết thúc sau bugfix**: `workflow-bugfix` sau commit cuối, diff đã duyệt và suite đã xanh. Làm bước 6 của
+  [references/finish.md](references/finish.md) trước (chọn nhánh gốc, chạy `git remote`), rồi hỏi một câu 3 lựa chọn
+  (merge local / push + PR / giữ nguyên, mặc định giữ nguyên), không duyệt lại diff. Câu hỏi nêu nhánh gốc và các commit
+  sẽ tạo theo từng lựa chọn; repo chưa có remote thì không mời push + PR. Thư mục request không có `design.md` thì bỏ
+  commit `Trạng thái` ở cả ba lựa chọn và không tạo `design.md`. Merge local theo mục "Merge local theo khoá" của file
+  đó, rồi dọn. Câu trả lời này tính như lựa chọn ở G3 và vẫn hỏi khi `mergeLocal: true`; push + PR và giữ nguyên theo
+  mục "Chi tiết từng lựa chọn".
 - **Dọn** ([references/cleanup.md](references/cleanup.md)): người dùng muốn dọn worktree, nhánh, phiên; phiên gốc sau khi
   merge một part. Chỉ dọn thứ đã merge, không merge.
 
