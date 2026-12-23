@@ -28,4 +28,11 @@ export default async function run({ ok, ctx }) {
     const rules = ['plugins/engineering/skills/engineering-plan-writing/references/plan-structure.md', 'plugins/engineering/skills/engineering-spec-writing/references/spec-structure.md'];
     ok(rules.every((f) => /[Pp]art ở repo khác bắt buộc[^.\n]*cột `Repo`/.test(read(f))), 'AC2.3: quy tắc viết plan và design bắt buộc cột Repo khi part ở repo khác');
   }
+
+  // AC2.4: bugfix tự rà soát trước khi commit nên diff lấy từ cây làm việc, và bản sửa không được commit trước duyệt.
+  {
+    const section = read('core/skills/plan-execution/references/self-review.md').split('\n## Biến thể bugfix')[1] ?? '';
+    ok(/Bước 1[^\n]*cây làm việc[^\n]*git ls-files --others --exclude-standard/.test(section), 'AC2.4: bước 1 của bugfix lấy diff cây làm việc gồm file chưa theo dõi');
+    ok(/Bước 2[^\n]*không commit[^\n]*duyệt/.test(section), 'AC2.4: bước 2 của bugfix không commit trước khi người dùng duyệt');
+  }
 }
