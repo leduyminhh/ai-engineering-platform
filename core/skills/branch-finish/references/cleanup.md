@@ -7,28 +7,29 @@ worktree", "dọn nhánh và phiên"), khi phiên gốc vừa merge một part, 
 ## Thứ tự
 
 1. **Quét** (chỉ đọc): `node <thư mục skill branch-finish>/scripts/scan.mjs --base <nhánh gốc>`. Chỉ mục
-   `action: "remove"` mới được dọn; mục `keep` giữ nguyên, báo kèm `reason`. Không chạy được script thì kiểm tay từng
-   mục: `git branch --merged <nhánh gốc>` liệt kê nhánh (có thể kèm tiền tố `+` vì đang được worktree dùng) và
-   `git -C <worktree> status --short --ignored` không in gì ngoài mục tái tạo được.
+   `action: "remove"` mới được dọn; mục `keep` giữ nguyên, báo kèm `reason`. Không chạy được script thì không gỡ, không xoá gì:
+   liệt kê bằng `git branch --merged <nhánh gốc>` (nhánh đang được worktree dùng có tiền tố `+`) và
+   `git -C <worktree> status --short --ignored` để người dùng tự quyết, vì hai lệnh này không thấy đủ các ca phải giữ.
    Đi từ `finish.md` thì phạm vi là nhánh vừa merge, worktree của nó và các nhánh part `worktree-<slug>-p<nn>` của
    request; gọi trực tiếp thì là mọi mục `remove`.
 2. **Loại theo phiên.** Worktree có phiên đang chạy hoặc đang chờ người dùng thì giữ, kể cả phiên hiện tại đứng trong
-   worktree đó: liệt kê kèm lệnh, hoặc để phiên gốc gỡ sau khi archive phiên này.
-3. **Chép `.aip/runs/`** (ledger, brief, review package) của từng worktree sắp dọn về gốc repo chính, trước khi archive
+   worktree đó: liệt kê kèm lệnh, hoặc để phiên gốc gỡ sau khi archive phiên này. Worktree còn phiên mở mà bước 5
+   không archive được (vd phiên người dùng tự mở) cũng giữ.
+3. **Chép `.aip/runs/`** (ledger, brief, review package): worktree sắp dọn có thư mục này thì chép về gốc repo chính, trước khi archive
    và trước khi gỡ worktree, vì archive có thể xoá file git-ignored. Không ghi đè file đã có ở đích, chỉ chép:
    ```bash
    node -e "require('fs').cpSync(process.argv[1], process.argv[2], { recursive: true, force: false, errorOnExist: true })" "<worktree>/.aip/runs" "<gốc repo chính>/.aip/runs"
    ```
    Đích đã có file trùng tên thì lệnh lỗi và có thể đã chép một phần: dừng, không xoá worktree; so từng file, gộp tay.
-4. **Hỏi.** `cleanup: true` thì không hỏi. Còn lại hỏi đúng một câu gộp, liệt kê worktree, nhánh và phiên sẽ dọn; câu
+4. **Hỏi.** Đọc khoá bằng `node <thư mục skill plan-execution>/scripts/autonomy.mjs`. `cleanup: true` thì không hỏi. Còn lại hỏi đúng một câu gộp, liệt kê worktree, nhánh và phiên sẽ dọn; câu
    này dùng chung cho cả merge theo khoá lẫn lựa chọn tay. Không khoá nào bật push.
 5. **Archive phiên** đủ điều kiện ở mục "Đóng phiên con".
 6. **Quét lại** bằng `scan.mjs`: archive có thể đã đổi worktree (vd chuyển thành detached HEAD).
-7. **Gỡ worktree** còn `remove`, mỗi lệnh một worktree:
+7. **Gỡ worktree** thuộc danh sách đã chốt và vẫn `remove` sau khi quét lại, mỗi lệnh một worktree:
    ```bash
    git worktree remove .claude/worktrees/<slug>-p<nn>
    ```
-8. **Xoá nhánh** tại cây đang đứng trên nhánh gốc (`baseHolder.path`), vì git xét "đã merge" theo HEAD:
+8. **Xoá nhánh** (cùng điều kiện) tại cây đang đứng trên nhánh gốc (`baseHolder.path`), vì git xét "đã merge" theo HEAD:
    ```bash
    git -C <worktree giữ nhánh gốc> branch -d <nhánh>
    ```
@@ -52,7 +53,7 @@ Sau merge local, chỉ dọn khi merge đã xanh; suite đỏ thì không dọn.
 - Worktree ngoài `.claude/worktrees/`: chỉ liệt kê kèm lệnh cho người dùng tự chạy, không gỡ.
 - Xoá nhánh chưa merge, huỷ công việc hoặc bỏ commit chỉ khi người dùng xác nhận rõ, sau khi bạn liệt kê commit sẽ mất.
 - Phiên Claude Code còn mở trong worktree giữ cwd ở đó: trên Windows `git worktree remove` gỡ đăng ký nhưng để lại thư
-  mục không xoá được, nên archive trước.
+  mục không xoá được, nên giữ worktree tới khi phiên đóng hoặc được archive.
 
 ## Windows và junction
 
