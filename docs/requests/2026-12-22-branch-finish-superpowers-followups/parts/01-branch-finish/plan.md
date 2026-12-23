@@ -221,6 +221,11 @@ Vượt trần 5 file: chuyển một file có nhiều nơi trỏ, tách ra thì
 - Modify: `workflows/feature/references/error-matrix.md`
 - Modify: `workflows/bugfix/WORKFLOW.md`
 - Modify: `workflows/bugfix/references/commit.md`
+- Modify: `workflows/bugfix/graph.json`
+- Modify: `core/skills/plan-execution/references/inline.md`
+- Test: `test/content/41-finish-merge-edge-cases.pin.mjs`
+- Test: `test/content/60-aip-evolution-loop.pin.mjs`
+- Test: `test/content/73-part-repo-followup.pin.mjs`
 - Test: `test/content/76-branch-finish.pin.mjs`
 
 Sáu file: cùng một đổi câu trỏ sang lời gọi skill.
