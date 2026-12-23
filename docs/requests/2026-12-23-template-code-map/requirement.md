@@ -1,7 +1,7 @@
 # Requirement: thu hẹp "Bản đồ code" của template và ghi ai làm khi ước lượng (P9)
 
 - Ngày: 2026-12-23
-- Trạng thái: approved — G1 duyệt 2026-12-23 (phương án A)
+- Trạng thái: in-progress — nhánh feature/template-code-map
 - Nguồn: đề xuất P9 của [assessment.md](../2026-12-22-claude56-instructions/assessment.md) (R3, R26)
 
 ## Yêu cầu gốc
