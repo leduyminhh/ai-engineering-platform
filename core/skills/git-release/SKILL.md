@@ -96,7 +96,9 @@ Chi tiết từng chặng và ví dụ: [references/release-flow.md](references/
 3. **Chặng chưa phải cuối:** `git switch <chặng>` → `git merge --no-ff --no-edit release/X.Y.Z` → ⏸
    `git push origin <chặng> release/X.Y.Z` → dừng để người dùng deploy/test, báo chạy lại `release finish` khi đạt.
 4. **Chặng cuối:** `git switch <production>` → `git merge --no-ff --no-edit release/X.Y.Z` →
-   ghi notes file tạm ngoài repo: dòng `Release X.Y.Z`, dòng trống, rồi nội dung mục `[X.Y.Z]` của CHANGELOG
+   ghi notes file tạm ngoài repo, tiếng Việt có dấu: dòng `Release X.Y.Z`; một câu phạm vi (số commit, từ `<tag trước>`
+   đến `release/X.Y.Z`, kèm hash ngắn); mục `## Thay đổi chính` gồm các gạch đầu dòng viết lại theo kết quả người dùng
+   thấy, gom commit cùng chủ đề, không chép nguyên subject. Nguyên liệu: mục `[X.Y.Z]` của CHANGELOG
    (`changelog: none` → `git log --no-merges --format='- %s' <tag trước>..release/X.Y.Z`) →
    `git tag -a vX.Y.Z -F <notes file> --cleanup=whitespace` trên merge commit (cleanup mặc định `strip` xoá dòng
    `#`, mất heading markdown) → có integration branch thì `git switch <integration>` → `git merge --no-ff
