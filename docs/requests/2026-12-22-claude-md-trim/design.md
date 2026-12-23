@@ -1,7 +1,7 @@
 # Thiết kế: rút gọn `CLAUDE.md` của repo (P3) và xử lý đề xuất P4
 
 - Ngày: 2026-12-22
-- Trạng thái: approved — G1 duyệt 2026-12-22 (P3 làm trọn, P4-0); chờ G2
+- Trạng thái: in-progress — nhánh feature/baseline-trim
 - Requirement: [requirement.md](requirement.md)
 
 ## Vấn đề và lý do

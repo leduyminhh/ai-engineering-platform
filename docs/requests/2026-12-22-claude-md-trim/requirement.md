@@ -1,7 +1,7 @@
 # Requirement: rút gọn `CLAUDE.md` của repo (P3) và xử lý đề xuất P4
 
 - Ngày: 2026-12-22
-- Trạng thái: approved — G1 duyệt 2026-12-22 (P3 làm trọn, P4: không làm); chờ G2
+- Trạng thái: approved — G1 và G2 duyệt 2026-12-22, G3 duyệt 2026-12-23 (giữ nguyên nhánh, chưa merge)
 - Nguồn: đề xuất P3 và P4 của [assessment.md](../2026-12-22-claude56-instructions/assessment.md)
 
 ## Yêu cầu gốc
