@@ -100,6 +100,7 @@
 **Phủ AC:** AC2.4
 **Files:**
 - Modify: `core/skills/plan-execution/references/self-review.md`
+- Modify: `workflows/bugfix/references/commit.md`
 - Test: `test/content/77-cluster-fixes.pin.mjs`
 
 **Interfaces:**

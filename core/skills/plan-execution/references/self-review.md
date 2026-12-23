@@ -152,7 +152,8 @@ Subagent lỗi, hết thời gian, hoặc trả không đúng định dạng:
 `workflow-bugfix` chạy cùng năm bước ở đầu Bước 9, trước khi trình diff (`workflows/bugfix/references/commit.md`). Khác biệt:
 
 - Bước 1: bản sửa chưa commit, nên diff lấy từ cây làm việc, gồm `git diff <merge-base>` và từng file chưa theo dõi của `git ls-files --others --exclude-standard`.
-- Bước 2: bản sửa và test hồi quy để trong cây làm việc, không commit trước khi người dùng duyệt diff ở Bước 9; bước 3 review cây làm việc đó.
+- Bước 2: bản sửa và test hồi quy để trong cây làm việc, không commit trước khi người dùng duyệt diff ở Bước 9.
+- Bước 2 có sửa file thì bước 3 chỉ review phần sửa đó trong cây làm việc, rồi chạy lại full suite của component bị chạm (thay điều kiện theo commit của "Thứ tự sau bước sửa"); không sửa file nào thì bỏ bước 3.
 - Luôn gọi `measure --workflow bugfix`. Thư mục `-fix-` không có ledger: `measure` trả `source: diff` với `workflow: bugfix`, `filesChanged` và `linesChanged` lấy từ
   `git diff --numstat <merge-base>`. Hook Stop không nhắc vì hook chỉ đọc ledger. Nếu tồn tại ledger `.aip/runs/<request>/` của thư mục đó thì `measure` trả `source: ledger` (số đo của feature cũ), nên không dùng thư mục như vậy.
 - Thư mục ghi là `docs/requests/<yyyy-mm-dd>-fix-<slug>/`, chỉ chứa `evol.jsonl`. Chỉ dùng lại thư mục request có sẵn (ca chỉ có brief từ orchestrator) khi nó không có ledger `.aip/runs/<request>/` và chưa có `evol.jsonl` (`append` thoát 2 khi file đã có); mọi ca khác tạo thư mục `-fix-` mới.
