@@ -249,6 +249,9 @@ Sáu file: cùng một đổi câu trỏ sang lời gọi skill.
 - Create: `evals/core/branch-finish-held-base/prompt.md` (cùng `graders/`)
 - Create: `evals/core/git-worktree-merge-part/prompt.md` (cùng `graders/`)
 - Create: `evals/core/git-worktree-isolate-branch/prompt.md` (cùng `graders/`)
+- Create: `evals/core/branch-finish-held-base/case.yaml` (cùng `scaffold.sh`)
+- Create: `evals/core/git-worktree-merge-part/case.yaml` (cùng `scaffold.sh`)
+- Create: `evals/core/git-worktree-isolate-branch/case.yaml` (cùng `scaffold.sh`)
 - Modify: `evals/coverage-pending.json`
 - Modify: `README.md`
 - Modify: `README_VI.md`
