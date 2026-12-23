@@ -28,6 +28,20 @@ Every lifecycle command takes a scope: **project** (default, cwd) or **global** 
 ### npm packaging guard
 `cli/lib/pack-guard.mjs` + `pack.config.json` verify (on `prepack`) that the npm-publish file set stays within an allowlist (fail-loud). The npm package ships **core only**: any `plugins/<id>/` not listed in `pack.config.json` `shipPlugins` (empty) and all of `workflows/` and `evolution/` are rejected, and a plugin listed in `shipPlugins` must be present. `plugins/_published.json` gates what the wizard offers from source and what the Claude marketplace lists: draft skills (and agents using them) build to `build/claude/drafts/<plugin>/…` (skills-mode install still reads them; plugin-mode install does not — it warns about dropped draft skills) and `node cli/build.mjs --include-draft` restores the single-tree layout; users install plugins/workflows from source (`npm link`). This is separate from `cli/lib/pack.mjs`, a zero-dep deterministic ZIP packer that bundles the `_cowork.json` skill set for Anthropic Cowork upload.
 
+### Content inventory
+Snapshot of 2026-12-22, built from `plugins/_published.json` and the `skills/` directories; the source of truth is `plugins/_published.json` (a bare plugin id there publishes the whole plugin, `plugin/skill` publishes one skill). `*-principles` skills are generated at build time and not listed. Update this table when a skill is added, removed or published.
+
+| Group | Published | Draft |
+|---|---|---|
+| `core` (8) | `aip-status`, `artifact-templates`, `brainstorming`, `git-release`, `git-workflow`, `git-worktree`, `plan-execution`, `using-aip` | — |
+| `backend` (11) | `backend-api-contract`, `backend-code-review`, `backend-fix`, `backend-implement`, `backend-init`, `backend-llm-integration`, `backend-migrate-architecture`, `backend-migrate-vault-consul`, `backend-performance`, `backend-refactor`, `backend-testing` | — |
+| `frontend` (12) | `frontend-code-review`, `frontend-data-integration`, `frontend-e2e-testing`, `frontend-fix`, `frontend-implement`, `frontend-init`, `frontend-manual-check`, `frontend-migrate-architecture`, `frontend-performance`, `frontend-refactor`, `frontend-testing`, `frontend-ui-inventory` | — |
+| `engineering` (15) | `engineering-adr`, `engineering-api-research`, `engineering-codebase-onboarding`, `engineering-convention-enforce`, `engineering-debugging`, `engineering-diagram`, `engineering-plan-writing`, `engineering-quality-gate`, `engineering-release-notes`, `engineering-repo-audit`, `engineering-spec-backfill`, `engineering-spec-writing`, `engineering-task-breakdown`, `engineering-tdd`, `engineering-writing-style` | — |
+| `ops` (3) | `ops-deploy-release`, `ops-incident-troubleshooting`, `ops-observability` | — |
+| `data` (5) | `data-db-migration` | `data-init`, `data-olap-implement`, `data-olap-ingest`, `data-oltp-implement` |
+
+Cross-plugin workflows and the orchestrator live in `workflows/` (`bugfix`, `feature`, `performance`, `security-review` pipelines plus `orchestrator`); a task that needs only one capability belongs in a skill, which the orchestrator routes to. Domain agents live in `plugins/<id>/agents/`. Notable `core` internals: `plan-execution` is a task-loop protocol with Node scripts (`task-brief`, `review-package`, `ledger`, among others in its `scripts/`) sharing `workspace.mjs`; `using-aip` is the skill-first bootstrap injected by `session-start`; `aip-status` backs `aip status` and its action widget; `brainstorming` writes a brief and proposes a route.
+
 ### Adding capability content
 Checklist for a new skill, agent, workflow or provider behavior (frontmatter rules, conventions, version bump): project skill `aip-add-content` (`.claude/skills/aip-add-content/SKILL.md`).
 

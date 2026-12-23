@@ -52,8 +52,6 @@ export default async function run({ ok, ctx }) {
       ok(!(rd.split('\n').find((l) => l.startsWith('| `data` |')) ?? '').includes('draft, not yet published') && !(rd.split('\n').find((l) => l.startsWith('| `data` |')) ?? '').includes('draft, chưa publish'),
         `${f}: hàng plugin data không còn ghi draft toàn khối`);
     }
-    ok(flat22(fs.readFileSync(path.join(REPO_ROOT, 'CLAUDE.md'), 'utf8')).includes('`data-db-migration` published'),
-      'CLAUDE.md: data có data-db-migration published, 4 skill còn draft');
     ok(fs.readFileSync(path.join(REPO_ROOT, 'docs', 'decisions', '0001-database-capabilities-in-data-plugin.md'), 'utf8').includes('data-migration-writer'),
       'ADR-0001: ghi cập nhật publish data-db-migration và agent data-migration-writer');
   }
