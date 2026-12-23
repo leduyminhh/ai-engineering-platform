@@ -55,7 +55,36 @@ export default async function run({ ok, ctx }) {
   ]);
   ok(run('git add . && git push origin master', {})?.reason.includes('Đẩy code'), 'AC5.2: câu hỏi push không bị câu hỏi commit che');
 
-  const readState = hook.readCommitState ?? (() => ({ merging: null, staged: [] }));
+  // Hồi quy từ review: nháy trong chú thích/heredoc không được nuốt lệnh commit hay lệnh đổi index đứng trước.
+  check('nháy trong chú thích hoặc heredoc không che lệnh commit', wrong(
+    ['git status # don\'t\ngit commit -F msg.txt\n# it\'s done', 'echo start # it\'s\ngit commit -am wip # that\'s it',
+      'cat <<\'EOF\'\nit\'s\nEOF\ngit commit -F msg.txt\ncat <<\'EOF\'\nthat\'s\nEOF'], {}, true));
+  check('lệnh đổi index bị che vẫn làm mất ngoại lệ', wrong(
+    ['git add src/a.js # don\'t\ngit commit -F msg.txt', 'git commit -m "$(git add src/a.js; echo docs: x)"'], { staged: docs }, true));
+  check('--git-dir, --work-tree trỏ repo khác thì hỏi',
+    ['git --git-dir=../other/.git --work-tree=../other commit -F msg.txt', 'git --git-dir ../m/.git commit -F msg.txt', 'GIT_DIR=../m/.git git commit -F msg.txt']
+      .filter((c) => run(c, { staged: docs, branch: 'feature/x' })?.decision !== 'ask'));
+  check('chuyển hướng vô hại và chú thích không làm mất ngoại lệ tài liệu',
+    wrong(['git commit -F msg.txt 2>&1', 'git commit -F msg.txt 2>/dev/null', 'git commit -F msg.txt # docs'], { staged: docs }, false));
+
+  // Đọc nhánh thật: nhánh chưa có commit và nhánh trùng tên tag vẫn là master.
+  const fresh = fs.mkdtempSync(path.join(os.tmpdir(), 'aip-commit-branch-'));
+  try {
+    const git = (...args) => execFileSync('git', ['-C', fresh, '-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', '-c', 'tag.gpgsign=false', ...args], { stdio: 'pipe' });
+    const real = () => hook.decide({ tool_name: 'Bash', cwd: fresh, tool_input: { command: 'git commit -F msg.txt' } }, { reader: () => null, allowEnv: () => false });
+    git('init', '-q');
+    git('symbolic-ref', 'HEAD', 'refs/heads/master');
+    const unborn = real();
+    git('commit', '-qm', 'feat: a', '--allow-empty');
+    git('tag', 'master');
+    ok(asks(unborn, 'master') && asks(real(), 'master'), 'AC5.2: nhánh chưa có commit và nhánh trùng tên tag vẫn hỏi');
+    git('checkout', '-q', '--detach');
+    ok(real() === null, 'AC5.2: HEAD tách rời không hỏi');
+  } finally {
+    fs.rmSync(fresh, { recursive: true, force: true });
+  }
+
+  const readState = hook.readCommitState ??(() => ({ merging: null, staged: [] }));
   // Đọc index thật: rename và diff.relative không được làm rơi file ngoài docs/requests khỏi danh sách.
   const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'aip-commit-state-'));
   try {
@@ -71,7 +100,10 @@ export default async function run({ ok, ctx }) {
     const moved = readState(path.join(repo, 'docs'));
     ok(moved.merging === false && moved.staged.includes('src/a.js') && moved.staged.includes('docs/requests/a.js'),
       `AC5.2: staged thấy cả hai đầu của rename, đường dẫn tính từ gốc repo (được: ${moved.staged.join(', ')})`);
-    fs.writeFileSync(path.join(repo, '.git', 'MERGE_HEAD'), `${git('rev-parse', 'HEAD')}\n`);
+    git('update-index', '--add', '--cacheinfo', `160000,${git('rev-parse', 'HEAD')},lib`);
+    git('config', 'diff.ignoreSubmodules', 'all');
+    ok(readState(repo).staged.includes('lib'), 'AC5.2: cấu hình diff.ignoreSubmodules không làm rơi gitlink khỏi danh sách');
+    fs.writeFileSync(path.join(repo, '.git', 'MERGE_HEAD'),`${git('rev-parse', 'HEAD')}\n`);
     ok(readState(repo).merging === true, 'AC5.2: nhận ra MERGE_HEAD');
   } finally {
     fs.rmSync(repo, { recursive: true, force: true });
