@@ -50,7 +50,7 @@ Trong `test/contract/59-floor.contract.mjs`, viết trước: một danh sách c
 
 ## Rủi ro và giả định
 
-- **[Inference]** Claude Code bỏ chú thích khối ở file nạp bằng `@import`: dựa vào quan sát một lần ở phiên này (nội dung `AGENTS.md` trong ngữ cảnh thiếu hai dòng marker), tài liệu không xác nhận.
+- **[Unverified]** Claude Code bỏ chú thích khối ở file nạp bằng `@import`: dựa vào quan sát một lần ở phiên này (nội dung `AGENTS.md` trong ngữ cảnh thiếu hai dòng marker), tài liệu không xác nhận.
 - **[Unverified]** quy tắc cho chú thích có chữ cùng dòng, chú thích không đóng, chú thích trong `SKILL.md` và `.claude/rules/`.
 - Khoá hạ 90 ký tự ngay cả khi giả định sai: khoá chặt hơn thực tế chỉ làm test đỏ sớm hơn khi baseline tăng, không làm test lỏng đi; sai ở chỗ số báo cáo thấp hơn chữ nạp thật 90 ký tự.
 - Rút lui: `git revert` các commit; `floor-score.mjs --lock` không nâng được khoá nên phải sửa tay `floor.lock.json` (đưa `baseline` về 11.436 và tổng về 45.547).

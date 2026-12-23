@@ -16,7 +16,8 @@ const lf = (text) => text.replace(/\r\n/g, '\n');
 const cp = (text) => [...lf(text)].length;
 
 // Trang Memory của Claude Code: chú thích HTML khối trong CLAUDE.md bị bỏ trước khi nạp, trong code block thì giữ. Với file
-// @import (AGENTS.md) tài liệu không nói; chỉ có một quan sát ở phiên viết request html-maintainer-notes [Unverified].
+// @import (AGENTS.md) tài liệu không nói; chỉ có một quan sát ở phiên viết request html-maintainer-notes [Unverified]; chú thích
+// giữa dòng cũng [Unverified]. Chú thích ở dòng cuối không có xuống dòng làm mất xuống dòng liền trước (lệch 1 ký tự, bỏ qua).
 export function stripBlockComments(text) {
   const lines = lf(text).split('\n');
   const out = [];

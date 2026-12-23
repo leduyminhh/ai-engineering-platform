@@ -24,6 +24,8 @@ export default async function run({ ok, ctx }) {
       ['~~~md\n<!-- x -->\n~~~\n', '~~~md\n<!-- x -->\n~~~\n', 'trong fence ~~~ giữ nguyên'],
       ['a\n<!-- x\nb\n', 'a\n<!-- x\nb\n', 'chú thích không đóng giữ nguyên'],
       ['a\r\n<!-- x -->\r\nb', 'a\nb', 'CRLF chuẩn hoá về LF trước khi bỏ'],
+      ['a\n<!-- x --> t\nb\n', 'a\n<!-- x --> t\nb\n', 'còn chữ sau --> giữ nguyên'],
+      ['````\n```\n<!-- x -->\n````\n', '````\n```\n<!-- x -->\n````\n', 'fence 4 dấu không bị fence 3 dấu đóng sớm'],
     ];
     for (const [input, want, name] of cases) ok(strip(input) === want, `html-maintainer-notes AC1.1 ${name}`);
     const template = fs.readFileSync(path.join(REPO_ROOT, 'core', 'agents', 'AGENTS.template.md'), 'utf8');
