@@ -52,6 +52,8 @@ export default async function run({ ok, ctx }) {
       'AC1.4: merge, full suite, commit chạy tại baseHolder bằng git -C');
     ok(/baseHolder\.dirty/.test(local) && /baseHolder\.merging/.test(local) && !/nhánh gốc đang được worktree khác giữ\) → lỗi chặn/.test(local),
       'AC1.4: cây baseHolder bẩn hoặc có MERGE_HEAD thì dừng; bị giữ không còn là lỗi chặn');
+    const multi = finish.slice(finish.indexOf('## Nhiều repo'), finish.indexOf('## Chi tiết từng lựa chọn'));
+    ok(multi.includes('--repo <repo>') && /cây merge/i.test(multi), 'AC1.4 hồi quy: nhiều repo merge, abort, commit tại cây giữ nhánh gốc của từng repo');
     const skill = read('core/skills/branch-finish/SKILL.md');
     ok(/sau bugfix/i.test(skill) && /một câu[^\n]*3 lựa chọn/.test(skill) && /không duyệt lại diff/.test(skill), 'AC1.4: SKILL.md có chế độ kết thúc sau bugfix');
   }
