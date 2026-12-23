@@ -125,6 +125,8 @@ function scanCases({ ok, ctx, at }) {
     git(main, 'worktree', 'add', '-q', '-b', 'develop', wtPath('protected'), 'master');
     git(main, 'worktree', 'add', '-q', '-b', 'outside', path.join(tmp, 'outside'), 'master');
     git(main, 'branch', 'old-merged', 'master');
+    const longLived = ['staging', 'development', 'production', 'release/1.2', 'hotfix/login'];
+    for (const n of longLived) git(main, 'branch', n, 'master');
     commit(main, 'second.txt');
     add('same-tip');
     write(path.join(wtPath('modified'), '.gitignore'), 'changed\n');
@@ -150,6 +152,7 @@ function scanCases({ ok, ctx, at }) {
     const branch = (name) => items.find((i) => i.kind === 'branch' && i.name === name)?.action;
     ok(branch('old-merged') === 'remove' && branch('clean') === 'remove' && branch('unmerged') === 'keep' && branch('develop') === 'keep' && branch('modified') === 'keep' && branch('master') === 'keep',
       'AC1.3: nhánh đã merge được dọn; nhánh chưa merge, protected, nhánh gốc hay đang ở worktree được giữ thì giữ');
+    ok(longLived.every((n) => branch(n) === 'keep'), `AC1.3: nhánh dài hạn đã merge vẫn giữ (bị dọn: ${longLived.filter((n) => branch(n) !== 'keep').join(',')})`);
     ok(snapshot() === before, 'AC1.3: git status, nhánh và worktree trước và sau giống nhau');
     ok(run.json?.baseHolder && samePath(path, run.json.baseHolder.path, main) && run.json.baseHolder.dirty === false && run.json.baseHolder.merging === false, 'AC1.4: baseHolder là checkout chính, sạch, không merge dở');
 

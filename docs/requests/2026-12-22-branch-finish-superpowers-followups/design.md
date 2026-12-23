@@ -73,7 +73,8 @@ Số đầu của ID là số part.
   trong hai file đó khác bản ở checkout chính (hoặc checkout chính không có), worktree chính, worktree ngoài
   `.claude/worktrees/`, When chạy `scan.mjs --base master`, Then chỉ bốn worktree (sạch, chỉ mục tái tạo được, detached
   đã merge, hai file cấu hình giống hệt) được đánh dấu dọn, các cái khác giữ kèm lý do (ca cấu hình khác: lý do nêu tên
-  file, không in nội dung), và `git status`, danh sách nhánh, danh sách worktree trước và sau giống nhau.
+  file, không in nội dung), và `git status`, danh sách nhánh, danh sách worktree trước và sau giống nhau. Nhánh
+  `development`, `staging`, `production`, `release/*`, `hotfix/*` đã merge vẫn được giữ (người dùng chốt ở G3).
 - [ ] **AC1.4** — Given nhánh gốc đang do worktree khác giữ, When merge local theo skill, Then merge, full suite và các
   commit chạy tại worktree đó bằng `git -C`; worktree đó có thay đổi đã theo dõi hoặc đang có `MERGE_HEAD` thì dừng, không
   merge. `scan.mjs` trả đường dẫn worktree đang giữ nhánh gốc.
@@ -333,7 +334,6 @@ Version: bump một lần mỗi nhánh cho `core`, `workflows`, `engineering`, `
 
 Chờ người dùng quyết ở G3:
 
-- `scan.mjs` coi `staging`, `development`, `release/*` đã merge là dọn được.
 - `git switch master; git commit` trong một lệnh không bị hỏi.
 - Merge tại worktree đang giữ nhánh gốc không kiểm phiên đang chạy ở đó.
 - Chỗ điền `<nhánh>` trong hướng dẫn dọn và merge không có nháy.

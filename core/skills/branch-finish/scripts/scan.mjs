@@ -6,6 +6,9 @@ import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 
 const PROTECTED = new Set(['main', 'master', 'dev', 'develop']);
+// Nhánh sống lâu hoặc nhánh phát hành của gitflow: đã merge vẫn không phải rác.
+const LONG_LIVED = /^(?:staging|development|production|(?:release|hotfix)\/.+)$/;
+const reservedKind = (name) => (PROTECTED.has(name) ? 'nhánh protected' : LONG_LIVED.test(name ?? '') ? 'nhánh dài hạn' : null);
 const REGENERABLE = new Set(['node_modules', 'build', 'dist', 'target', '__pycache__', '.aip']);
 // Cấu hình cục bộ git-ignored: chỉ không chặn dọn khi còn bản giống hệt ở checkout chính.
 const LOCAL_CONFIGS = new Set(['.claude/aip-gate.json', '.claude/settings.local.json']);
@@ -134,7 +137,8 @@ export function scan({ repo, base }) {
     if (wt.locked) return 'đang khoá';
     if (wt.prunable) return 'thư mục không còn, cần git worktree prune';
     if (wt.branch === base) return 'đang giữ nhánh gốc';
-    if (PROTECTED.has(wt.branch)) return 'đang checkout nhánh protected';
+    const reserved = reservedKind(wt.branch);
+    if (reserved) return `đang checkout ${reserved}`;
     try {
       return mergeReason(wt.head) ?? dirtyReason(wt.path, main) ?? hiddenReason(wt.path);
     } catch {
@@ -154,7 +158,7 @@ export function scan({ repo, base }) {
     const held = worktrees.findIndex((wt) => wt.branch === name);
     let reason = null;
     if (name === base) reason = 'nhánh gốc';
-    else if (PROTECTED.has(name)) reason = 'nhánh protected';
+    else if (reservedKind(name)) reason = reservedKind(name);
     else reason = mergeReason(tip) ?? (worktrees.some((wt, i) => wt.branch === name && items[i].action === 'keep') ? 'đang checkout ở worktree được giữ' : null);
     items.push({ kind: 'branch', name, path: held >= 0 ? worktrees[held].path : null, action: reason ? 'keep' : 'remove', reason: reason ?? 'đã merge vào nhánh gốc' });
   }

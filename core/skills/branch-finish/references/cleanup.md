@@ -56,6 +56,8 @@ Sau merge local, chỉ dọn khi merge đã xanh; suite đỏ thì không dọn.
 
 ## Giữ lại
 
+- `scan.mjs` giữ `main`, `master`, `dev`, `develop`, `development`, `staging`, `production`, `release/*` và `hotfix/*` kể cả
+  khi đã merge; muốn xoá thì người dùng nêu tên nhánh.
 - Worktree ngoài `.claude/worktrees/`: chỉ liệt kê kèm lệnh cho người dùng tự chạy, không gỡ.
 - Xoá nhánh chưa merge, huỷ công việc hoặc bỏ commit chỉ khi người dùng xác nhận rõ, sau khi bạn liệt kê commit sẽ mất.
 - Phiên Claude Code còn mở trong worktree giữ cwd ở đó: trên Windows `git worktree remove` gỡ đăng ký nhưng để lại thư
