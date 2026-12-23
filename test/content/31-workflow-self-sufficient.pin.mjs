@@ -506,7 +506,7 @@ export default async function run({ ok, ctx }) {
     ok(/agent_result:[^.]*declined_to_judge\[\]/.test(rd('core', 'skills', 'plan-execution', 'references', 'prompts', 'final-review.md')), 'AC3.1: final-review trả declined_to_judge[] trong agent_result');
   }
 
-  // AC4.1, AC4.2: git-workflow cho vòng task — commit theo task không dừng trên feature, worktree hỏi một lần, kết thúc nhánh trỏ finish.md
+  // AC4.1, AC4.2: git-workflow cho vòng task — commit theo task không dừng trên feature, worktree hỏi một lần, kết thúc nhánh gọi branch-finish
   {
     const gw = fs.readFileSync(path.join(REPO_ROOT, 'core', 'skills', 'git-workflow', 'SKILL.md'), 'utf8').replace(/\r\n/g, '\n').replace(/\s+/g, ' ');
     ok(/feature[^.]*plan đã duyệt[^.]*commit[^.]*không dừng/.test(gw) && /session chính/.test(gw),
@@ -520,7 +520,7 @@ export default async function run({ ok, ctx }) {
     const bc = fs.readFileSync(path.join(REPO_ROOT, 'core', 'skills', 'git-workflow', 'references', 'branch-convention.md'), 'utf8').replace(/\r\n/g, '\n').replace(/\s+/g, ' ');
     ok(/hỏi người dùng một lần trước khi tạo/i.test(bc) && bc.includes('.claude/worktrees/') && !/worktree trừ khi người dùng yêu cầu tường minh/.test(bc),
       'AC4.2: branch-convention — mục worktree khớp SKILL (hỏi một lần, .claude/worktrees/), không còn "trừ khi yêu cầu tường minh"');
-    ok(gw.includes('branch-finish/references/finish.md'), 'AC4.2: git-workflow — mục kết thúc nhánh trỏ branch-finish/references/finish.md');
+    ok(gw.includes('gọi skill `branch-finish`'), 'AC4.2: git-workflow — mục kết thúc nhánh gọi skill branch-finish');
     ok(/không push khi chưa xác nhận branch/.test(gw) && /Co-Authored-By/.test(gw) && /commit -F/.test(gw), 'AC4.1: git-workflow — giữ ranh giới push/Co-Authored-By/commit -F');
   }
 

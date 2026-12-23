@@ -56,6 +56,20 @@ export default async function run({ ok, ctx }) {
     ok(/sau bugfix/i.test(skill) && /một câu[^\n]*3 lựa chọn/.test(skill) && /không duyệt lại diff/.test(skill), 'AC1.4: SKILL.md có chế độ kết thúc sau bugfix');
   }
 
+  // AC1.2: plan-execution, git-workflow, git-worktree chỉ gọi branch-finish, không chép bước.
+  {
+    const read = (rel) => fs.readFileSync(at(rel), 'utf8').replace(/\r\n/g, '\n');
+    const skills = 'core/skills';
+    const callers = ['plan-execution/SKILL.md', 'plan-execution/references/inline.md', 'plan-execution/references/orchestrator.md',
+      'plan-execution/references/task-loop-parts.md', 'git-workflow/SKILL.md', 'git-worktree/references/parallel-agents.md'];
+    const bad = callers.filter((f) => !read(`${skills}/${f}`).includes('branch-finish') || /merge --no-ff --no-commit|git worktree remove|git branch -d\b/.test(read(`${skills}/${f}`)));
+    ok(!bad.length, `AC1.2: nơi gọi nêu branch-finish và không chép lệnh merge, dọn${bad.length ? ` (${bad.join(', ')})` : ''}`);
+    const flowEnd = read(`${skills}/git-workflow/SKILL.md`).match(/^## Kết thúc nhánh\n([\s\S]*?)(?=^## )/m)?.[1] ?? '';
+    const step4 = read(`${skills}/plan-execution/SKILL.md`).split('\n').find((l) => l.startsWith('4. **Kết thúc nhánh**')) ?? '';
+    ok(flowEnd.includes('branch-finish') && !/mergeLocal|3 lựa chọn/.test(flowEnd) && step4.includes('branch-finish') && !/mergeLocal|3 lựa chọn/.test(step4),
+      'AC1.2: git-workflow và bước 4 của plan-execution không chép lại cổng G3');
+  }
+
   scanCases({ ok, ctx, at });
 }
 
