@@ -40,4 +40,10 @@ export default async function run({ ok, ctx }) {
     ok(/Bước 1[^\n]*cây làm việc[^\n]*git ls-files --others --exclude-standard/.test(section), 'AC2.4: bước 1 của bugfix lấy diff cây làm việc gồm file chưa theo dõi');
     ok(/Bước 2[^\n]*không commit[^\n]*duyệt/.test(section), 'AC2.4: bước 2 của bugfix không commit trước khi người dùng duyệt');
   }
+
+  // AC2.5: task TOOLING không có agent domain, nên hàng "Sửa finding" phải nói session chính sửa.
+  {
+    const row = read('core/skills/plan-execution/SKILL.md').split('\n').find((l) => l.startsWith('| Sửa finding')) ?? '';
+    ok(/`TOOLING`[^;|]*session chính/.test(row), 'AC2.5: hàng "Sửa finding" ghi finding của task TOOLING do session chính sửa');
+  }
 }
