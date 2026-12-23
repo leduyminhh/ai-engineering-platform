@@ -234,6 +234,45 @@ const { closeCluster } = mod;
   ok(hits.length === 0, `AC4.1: build/ không có đường dẫn chứa aip-evolve: ${hits.slice(0, 3).join(', ')}`);
 }
 
+// AC6.1: chỉ mục transcript của diagnose.mjs — mỗi dòng ≤ 300 ký tự, có path:line, đếm đúng, secret đã che.
+{
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'aip-diagnose-'));
+  try {
+    const transcript = path.join(tmp, 'session.jsonl');
+    // Ghép lúc chạy để chuỗi giống secret không nằm liền trong repo.
+    const secret = ['ghp', 'A1b2C3d4E5f6G7h8I9j0'].join('_');
+    const use = (id, name, input, extra = {}) => ({ type: 'assistant', ...extra, message: { content: [{ type: 'tool_use', id, name, input }] } });
+    const lines = [
+      { type: 'user', message: { content: 'x'.repeat(100000) } },
+      // Secret vắt qua ranh 300 ký tự của dòng xuất: cắt trước rồi mới che sẽ để lọt nửa đầu.
+      { type: 'user', message: { content: `${'y'.repeat(300 - `${transcript}:2 user: `.length - 14)} ${secret} hết` } },
+      use('t1', 'Bash', { command: 'ls', description: 'a\nb' }),
+      use('t2', 'Skill', { skill: 'core:git-workflow' }),
+      use('t3', 'Agent', { subagent_type: 'general-purpose', prompt: 'p' }),
+      use('t4', 'Bash', { command: 'pwd' }, { isSidechain: true }),
+      use('t1', 'Bash', { command: 'ls' }),
+      { type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: 't1', is_error: true, content: 'boom' }] } },
+    ].map((l) => JSON.stringify(l));
+    lines.splice(2, 0, '{hỏng');
+    fs.writeFileSync(transcript, `${lines.join('\n')}\n`);
+    const r = spawnSync(process.execPath, [path.join(SCRIPTS, 'diagnose.mjs'), 'index', transcript], { encoding: 'utf8' });
+    const out = (r.stdout ?? '').split('\n').filter(Boolean);
+    const has = (s) => out.some((l) => l.includes(s));
+    ok(r.status === 0 && out.length > 0, `AC6.1: index exit 0 và có dòng xuất (exit ${r.status}: ${r.stderr})`);
+    ok(out.every((l) => Array.from(l).length <= 300), 'AC6.1: mọi dòng ≤ 300 ký tự');
+    ok(out.every((l) => l.startsWith(`${transcript}:`) && /:\d+ /.test(l.slice(transcript.length))), 'AC6.1: mọi dòng có path:line');
+    ok(has(`${transcript}:1 user`) && has(`${transcript}:4 tool_use Bash`), 'AC6.1: số dòng khớp file gốc, tính cả dòng hỏng');
+    ok(has('đếm tool Bash: 1') && has('đếm tool Bash (sidechain): 1') && has('đếm skill core:git-workflow: 1') && has('đếm agent general-purpose: 1') && has('đếm tool Skill: 1') && has('đếm tool Agent: 1'),
+      `AC6.1: đếm đúng tool, skill, agent; sidechain đếm riêng, id lặp đếm một lần: ${out.filter((l) => l.includes(' đếm ')).join(' | ')}`);
+    ok(has('bỏ 1 dòng hỏng'), 'AC6.1: báo số dòng hỏng đã bỏ');
+    ok(has('[đã lọc]') && !(r.stdout ?? '').includes(secret.slice(0, 8)), 'AC6.1: secret đã che, kể cả khi vắt qua điểm cắt');
+    ok(has('tool_result (lỗi)') && has('boom'), 'AC6.1: kết quả tool lỗi có trong chỉ mục');
+    ok(spawnSync(process.execPath, [path.join(SCRIPTS, 'diagnose.mjs'), 'index', path.join(tmp, 'khong-co.jsonl')]).status === 2, 'AC6.1: file không đọc được thoát 2');
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+}
+
 if (fails.length) {
   for (const f of fails) console.error(`FAIL: ${f}`);
   console.error(`${pass} pass, ${fails.length} fail`);
