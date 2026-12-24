@@ -61,7 +61,7 @@ class OnionArchitectureTest {
             .should().dependOnClassesThat().resideInAPackage("..infrastructure.persistence..")
             .allowEmptyShould(true);
 
-    // Consumer và scheduler gọi use case chỉ đi qua application, không gọi adapter ra; `config` được dùng chung.
+    // Consumer và scheduler inbound chỉ phụ thuộc `inbound` và `config` trong infrastructure; việc gọi use case qua application kiểm bằng review.
     @ArchTest
     static final ArchRule inboundKhongGoiAdapterRa = noClasses()
             .that().resideInAPackage("..infrastructure.inbound..")

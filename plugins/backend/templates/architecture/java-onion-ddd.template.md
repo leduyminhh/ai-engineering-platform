@@ -193,7 +193,7 @@ Năm module Maven cố định (biến thể thêm module) cộng ba module tu�
 - **`billing-application`** — Application Service (`IssueInvoiceService`) điều phối use case + **khai báo gateway** hạ tầng không thuộc domain (`NotificationGateway`, `DomainEventPublisher`, `PaymentGateway`). Không chứa quy tắc nghiệp vụ (ở `domain`), không chứa chi tiết hạ tầng (ở `infrastructure`). Plain class; Spring chỉ `@Service`, `@Transactional`. Kiểu đi kèm: `command/`, `query/` (kiểu cửa vào), `port/` (gateway và kiểu cửa ra như `Page`), `exception/` (lỗi tầng application, kế thừa `KeyedException`), `policy/` (record giá trị thuần, không đọc cấu hình).
 - **`billing-infrastructure`** — vòng ngoài cùng: hiện thực repository của domain (`JpaInvoiceRepository`) + gateway của application, web controller, `@RestControllerAdvice` (`ApiExceptionHandler`, nơi duy nhất dịch key lỗi thành câu chữ theo locale), `LocaleConfig`, bundle `i18n/`, HTTP client. Nơi duy nhất được đụng Spring, JPA, mạng (biến thể nhiều deployable: `billing-web` và `billing-inbound` cũng dùng Spring). Consumer và scheduler inbound (`inbound/`) gọi use case qua `application`; migration `db/migration/` (Flyway) nằm ở đây. Map DTO/entity ↔ kiểu của lõi. Mapper (`InvoiceDtoMapper`, `InvoiceEntityMapper`) sống trong `infrastructure`, co-locate ngay cạnh adapter dùng nó, để adapter (controller, repository) luôn thin. `*Properties` đặt ở `infrastructure/config/`, cạnh adapter dùng nó.
 - **`billing-feign-client`** (tuỳ chọn) — client Feign cho consumer, publish từ CI của provider; chỉ thêm khi BC publish API cho service khác gọi bằng Feign (`cross-cutting/feign-contract.md`).
-- **`billing-bootstrap`** — `main()`, `@SpringBootApplication`, `application.yml`, `BeanConfig`, lắp ráp bean (biến thể nhiều deployable: không có `main()` và `application.yml`, mỗi app có riêng). **Module duy nhất "thấy" tất cả**; giữ Spring và wiring ra khỏi lõi. Chứa test kiến trúc và test context toàn app (biến thể nhiều deployable: ở từng app).
+- **`billing-bootstrap`** — `main()`, `@SpringBootApplication`, `application.yml`, `BeanConfig`, lắp ráp bean (biến thể nhiều deployable: không có `main()` và `application.yml`, mỗi app có riêng). **Module duy nhất "thấy" tất cả** (dạng một deployable); giữ Spring và wiring ra khỏi lõi. Chứa test kiến trúc và test context toàn app (biến thể nhiều deployable: ở từng app).
 - **`billing-event-contract`** (tuỳ chọn) — schema và topic của event bất đồng bộ (Avro hoặc JSON Schema, `docs/topics.md`); chỉ dựng khi publish hoặc consume event. Không phụ thuộc module BC nào. Producer dùng nó ở adapter messaging trong `billing-infrastructure`; consumer dùng nó ở `inbound/`. `domain`, `application`, `api-contract` không khai.
 
 **Scheduler kỹ thuật khác scheduler inbound ở chỗ gọi use case.** `OutboxRelay` (`infrastructure/messaging/outbox/`) chỉ đọc outbox và publish, là việc kỹ thuật của adapter ra, nên ở lại đó. `OverdueInvoiceScheduler` (`infrastructure/inbound/scheduler/`) gọi use case qua `application` và không chạm adapter ra.
@@ -270,7 +270,7 @@ Cô lập Maven chỉ chặn phụ thuộc **liên module**. Còn ranh giới **
 Khối dưới là mẫu **minh hoạ** cho kiểu rule (tên rule, rule `repository_interface_o_domain` và `khong_cycle` trong đó không có trong file rule mẫu); file rule thật nêu ở cuối mục. Ở biến thể nhiều deployable, `packagesOf` trỏ tới lớp main của từng app (ví dụ `ApiApplication`, `WorkerApplication` ở mục Biến thể) [Inference].
 
 ```java
-// billing-bootstrap : src/test/java — kiểm thử kiến trúc, chạy cùng `mvn test`
+// billing-bootstrap : src/test/java — kiểm thử kiến trúc, chạy cùng `mvn test` (dạng một deployable)
 @AnalyzeClasses(packagesOf = BillingApplication.class)
 class ArchitectureTest {
 
@@ -337,8 +337,8 @@ Mỗi chủ đề viết một lần ở `cross-cutting/`; dưới đây chỉ n
 - [Shared](cross-cutting/shared-module.md): `domain` phụ thuộc `billing-shared` (nơi `KeyedException` sống); `api-contract` không phụ thuộc nó; `shared` không import tầng nào của BC.
 - [Feign client](cross-cutting/feign-contract.md): `billing-feign-client` chỉ phụ thuộc `api-contract`; consumer khai nó ở `infrastructure` của mình, không ở `application` hay `domain`.
 - [Cấu hình](cross-cutting/configuration.md): `application.yml` chỉ ở `bootstrap` (biến thể nhiều deployable: mỗi app một file); `*Properties` ở `infrastructure.config` (web nằm trong `infrastructure` nên không có gói `webapi.config`), `BeanConfig` ở `bootstrap.config`; `domain` và `application` không đọc cấu hình, nhận giá trị qua constructor.
-- [Exception theo key](cross-cutting/exceptions-i18n.md): enum key `BillingErrorKey` ở `domain/exception`, `KeyedException` ở `shared`; `ApiExceptionHandler` (nơi duy nhất gọi `MessageSource`), `LocaleConfig` và bundle `i18n/` cùng nằm trong `billing-infrastructure`.
-- [Bố trí test](cross-cutting/test-layout.md): test đặt theo module; web slice (`*Test`) và adapter persistence (`*IT`) cùng ở `billing-infrastructure` vì controller nằm ở đó; test kiến trúc (`*Test`) và test context toàn app (`*IT`) ở `billing-bootstrap` (biến thể nhiều deployable: ở từng app).
+- [Exception theo key](cross-cutting/exceptions-i18n.md): enum key `BillingErrorKey` ở `domain/exception`, `KeyedException` ở `shared`; `ApiExceptionHandler` (nơi duy nhất gọi `MessageSource`), `LocaleConfig` và bundle `i18n/` cùng nằm trong `billing-infrastructure` (biến thể nhiều deployable: ở `billing-web`).
+- [Bố trí test](cross-cutting/test-layout.md): test đặt theo module; web slice (`*Test`) và adapter persistence (`*IT`) cùng ở `billing-infrastructure` vì controller nằm ở đó (biến thể nhiều deployable: web slice ở `billing-web`); test kiến trúc (`*Test`) và test context toàn app (`*IT`) ở `billing-bootstrap` (biến thể nhiều deployable: ở từng app).
 
 ## Implementation
 
@@ -429,7 +429,7 @@ Scaffold coi là đúng khi:
 - [ ] Ranh giới transaction ở use case (`@Transactional` trên application service, hoặc `TransactionPort`/proxy), không ở adapter; một transaction một aggregate.
 - [ ] Domain event phát **trong cùng transaction**; adapter JPA delegate `InvoiceEntityMapper` (MapStruct) để map aggregate ↔ entity.
 - [ ] `infrastructure/inbound/` chỉ dùng `inbound` và `config` trong infrastructure (rule `inboundKhongGoiAdapterRa`); `OutboxRelay` ở `messaging/outbox/`, không ở `inbound/`.
-- [ ] `billing-event-contract` (nếu dựng) không khai ở `domain`, `application`, `api-contract`; `db/migration/` nằm ở `billing-infrastructure`.
+- [ ] `billing-event-contract` (nếu dựng) không khai ở `domain`, `application`, `api-contract`; `db/migration/` nằm ở `billing-infrastructure` (biến thể adapter theo công nghệ: ở module persistence).
 
 ## References
 

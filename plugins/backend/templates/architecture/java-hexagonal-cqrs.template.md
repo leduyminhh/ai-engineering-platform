@@ -212,7 +212,7 @@ Sáu module Maven cố định (biến thể thêm module app: xem mục Biến 
 - **`billing-feign-client`** (tuỳ chọn) — client Feign cho consumer, publish từ CI của provider; chỉ thêm khi BC publish API cho service khác gọi bằng Feign (`cross-cutting/feign-contract.md`).
 - **`billing-inbound`** (tuỳ chọn) — driving adapter không phải web: consumer message (`messaging/`, kèm `mapper/`) và scheduler (`scheduler/`) gọi command handler của `application/command`; `*Properties` của consumer ở `inbound/config/`. Phụ thuộc `application`, có thể `event-contract`; **KHÔNG** phụ thuộc `infrastructure`. Chỉ dựng khi có consumer hoặc scheduler. `OutboxRelay` không chuyển sang đây: nó là scheduler kỹ thuật của adapter ra.
 - **`billing-event-contract`** (tuỳ chọn) — schema và topic của event bất đồng bộ (Avro hoặc JSON Schema, `docs/topics.md`); chỉ dựng khi publish hoặc consume event. Không phụ thuộc module BC nào. Producer dùng nó ở adapter messaging trong `billing-infrastructure`; consumer dùng nó ở `billing-inbound`. `domain`, `application`, `api-contract` không khai.
-- **`billing-bootstrap`** — `main()`, `@SpringBootApplication`, `application.yml`, `BeanConfig`, khai báo hai handler làm bean và lắp ráp port ↔ adapter. **Module duy nhất "thấy" tất cả**; giữ Spring và wiring ra khỏi lõi. Chứa test kiến trúc và test context toàn app (biến thể nhiều deployable: ở từng app). (biến thể nhiều deployable: bootstrap không có `main()`, `application.yml`, repackage, và không khai `web-api`/`inbound`; xem mục Biến thể.)
+- **`billing-bootstrap`** — `main()`, `@SpringBootApplication`, `application.yml`, `BeanConfig`, khai báo hai handler làm bean và lắp ráp port ↔ adapter. **Module duy nhất "thấy" tất cả** (dạng một deployable); giữ Spring và wiring ra khỏi lõi. Chứa test kiến trúc và test context toàn app (biến thể nhiều deployable: ở từng app). (biến thể nhiều deployable: bootstrap không có `main()`, `application.yml`, repackage, và không khai `web-api`/`inbound`; xem mục Biến thể.)
 
 ### Chiều phụ thuộc
 
@@ -289,7 +289,7 @@ Cô lập Maven chặn phụ thuộc **liên module** — nhờ tách `billing-w
 Khối dưới là mẫu **minh hoạ** cho kiểu rule (tên rule và rule `query_khong_dung_aggregate` trong đó không có trong file rule mẫu); file rule thật nêu ở cuối mục. Ở biến thể nhiều deployable, `packagesOf` trỏ tới lớp main của từng app (ví dụ `ApiApplication`, `WorkerApplication` ở mục Biến thể) [Inference].
 
 ```java
-// billing-bootstrap : src/test/java — kiểm thử kiến trúc, chạy cùng `mvn test`
+// billing-bootstrap : src/test/java — kiểm thử kiến trúc, chạy cùng `mvn test` (dạng một deployable)
 @AnalyzeClasses(packagesOf = BillingApplication.class)
 class ArchitectureTest {
 
