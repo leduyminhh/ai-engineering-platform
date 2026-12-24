@@ -1,7 +1,7 @@
 # Requirement: agent khai effort tường minh, không ép `high` (P2)
 
 - Ngày: 2026-12-23
-- Trạng thái: in-progress — nhánh feature/effort-explicit
+- Trạng thái: merged 01ed8420
 - Nguồn: đề xuất P2 của [assessment.md](../2026-12-22-claude56-instructions/assessment.md) (R14)
 
 ## Yêu cầu gốc

@@ -1,7 +1,7 @@
 # Thiết kế: ghi chú xử lý refusal cho việc bảo mật (P8)
 
 - Ngày: 2026-12-23
-- Trạng thái: in-progress — nhánh feature/refusal-notes
+- Trạng thái: merged 90561f36
 - Requirement: [requirement.md](requirement.md)
 
 ## Vấn đề và lý do
