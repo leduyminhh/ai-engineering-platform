@@ -8,6 +8,8 @@
 
 Size là **gợi ý** cho teamlead, không phải cam kết; teamlead chỉnh ở Checkpoint 2.
 
+Size đo bằng ngày công của một người làm tay (dev), không phải thời gian agent chạy. Khi xin model ước lượng thời gian cho một task, nêu rõ ai làm (vd "một dev, làm tay"): không nêu thì ước lượng thường giả định chính model làm việc (hai trang what's new của Opus 5.6 và Sonnet 5.6, đọc 2026-12-23). [Unverified] ghi chú tốc độ trong system prompt có xuất hiện trong Claude Code hay không; hai trang nói về API. Ước lượng phút cho task do agent làm nằm ở `**Ước lượng:**` của plan (`plan-execution`), không dùng bảng này.
+
 ## Dấu hiệu task sẽ thành L
 
 - Một task `BE` gồm nhiều command/query.
