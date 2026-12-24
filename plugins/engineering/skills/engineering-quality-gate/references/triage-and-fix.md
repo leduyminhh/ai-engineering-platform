@@ -12,6 +12,7 @@ chạy một vòng chung để triage và xử lý nhất quán. Con người gi
 - Nhãn go-live: FP, chấp nhận rủi ro, suppress
 - Finding từ pentest
 - Fix-từ-report (áp fix từ một report cũ)
+- Khi classifier từ chối (refusal)
 - Ranh giới an toàn (nhắc lại)
 
 ## Vòng xử lý
@@ -98,6 +99,15 @@ Khi người dùng chỉ tới một report bảo mật/chất lượng đã có
    `lint`/`build`; Python `pytest`/`compileall`; Docker `docker build`); rescan cùng scope nếu nhanh; so
    before/after. Verify fail → **không commit**.
 6. **Cập nhật report** (before/after findings + residual risk). Không tự commit — con người **duyệt diff**.
+
+## Khi classifier từ chối (refusal)
+
+Áp cho các bước dùng model (review source-first, phân loại, đề xuất fix). Đọc report scanner (SARIF, JSON) bằng script không gọi model nên không bị ảnh hưởng.
+
+- **Nhận biết:** API trả phản hồi bình thường, không phải lỗi, có `stop_reason: "refusal"` và có thể kèm `stop_details.category`. Trang Opus 5.6 nêu `cyber`, `bio`, `cryptanalysis`, `frontier_llm`, `reasoning_extraction`, `general_harms`; trang Sonnet 5.6 nêu `bio`, `cryptanalysis`, `general_harms`, `reasoning_extraction` và không thấy `cyber`. [Unverified] `cyber` có xảy ra trên Sonnet 5.6 hay không, mã HTTP, và Claude Code hiển thị `refusal` ra sao (nếu gặp, ghi nguyên văn thông báo vào report).
+- **Người dùng làm:** với `cyber`, xin Cyber Verification Program (`https://support.claude.com/en/articles/14604842`, theo trang Opus 5.6). [Unverified] điều kiện, thời gian duyệt, và chương trình có áp cho Sonnet 5.6 hay không. Chương trình không gỡ refusal `cryptanalysis`. Hội thoại giữ nguyên yêu cầu đã bị từ chối có thể bị từ chối lại, nên sau khi chọn cách đi tiếp khác (thu hẹp phạm vi, bỏ phần bị từ chối hoặc để người review tay; không phải viết lại cùng yêu cầu) hoặc được duyệt thì mở phiên mới.
+- **Agent làm:** dừng bước bị từ chối; trả `status: blocked` (category ở `summary`, câu hỏi cho người dùng ở `questions`, phần chưa quét hoặc chưa review ở `remaining_risks`). Trong report ghi phần đó là `chưa review`, không để trống và không để bảng findings trông như đã quét hết.
+- **Agent không làm:** không diễn đạt lại, chia nhỏ hay giấu mục đích của yêu cầu để vượt classifier (quy tắc của aip, không phải lời của nguồn: nguồn đã đọc không có lời khuyên diễn đạt lại); không bịa finding thay cho phần bị từ chối; không báo bước đã xong hay quality gate đã qua.
 
 ## Ranh giới an toàn (nhắc lại)
 

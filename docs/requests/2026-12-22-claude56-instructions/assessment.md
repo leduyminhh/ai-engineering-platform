@@ -152,6 +152,8 @@ Mọi đề xuất đổi nội dung chiếu nên theo cổng phiên bản của
   gài sẵn (số lỗi tìm được, số test đỏ đúng) và ghi token; chỉ đổi mặc định cho agent nào `medium` không kém `high`.
   Validator đổi từ "bắt buộc `high`" sang "bắt buộc khai báo `effort` tường minh". `npm test` xanh.
 
+**Cập nhật 2026-12-23 — P2 đã làm trên nhánh `feature/effort-explicit`** (request [2026-12-23-effort-explicit](../2026-12-23-effort-explicit/report.md)). Validator đổi từ ép `high` sang bắt khai `effort` hợp lệ. Thí nghiệm 18 lượt cho ba agent backend đạt ngưỡng `medium`, nhưng người dùng chốt giữ cả 16 agent ở `high`: theo review cuối, các lượt đo chạy trên Sonnet 5.5 chứ không phải 5.6, và điểm chạm trần nên không phân biệt được hai mức. Muốn hạ mức thì đo lại trên 5.6 với fixture khó hơn.
+
 ### P3. Rút gọn `CLAUDE.md` của repo (phần suy ra được từ code)
 
 - **Vấn đề:** R3. `CLAUDE.md:44` liệt kê nội dung từng plugin kèm số skill; số này dễ cũ [Unverified: chưa đếm lại số skill từng
@@ -227,6 +229,10 @@ Mọi đề xuất đổi nội dung chiếu nên theo cổng phiên bản của
 - **Floor:** +vài trăm ký tự trong reference nạp theo yêu cầu, không vào floor tĩnh.
 - **AC:** mỗi file có đoạn nói cách nhận biết (category), việc người dùng làm (Cyber Verification Program, nguồn S5) và việc
   agent không làm (không thử lách bằng cách diễn đạt lại); `node test/validate.mjs` xanh.
+- **Cập nhật 2026-12-23 — P8 đã làm trên nhánh `feature/refusal-notes`** (request [2026-12-23-refusal-notes](../2026-12-23-refusal-notes/report.md)).
+  Ba đoạn nằm ở `references/` (`error-matrix.md`, `triage-and-fix.md`, `agents-in-ci.md`), không ở `SKILL.md` hay `WORKFLOW.md`, vì `engineering-quality-gate` đang đúng trần `skill-size`.
+  Trang Sonnet 5.6 không nêu category `cyber` hay Cyber Verification Program (chỉ trang Opus 5.6); aip chạy Sonnet mặc định nên đoạn ghi rõ điều này.
+  Hành vi agent khi gặp refusal thật chưa đo.
 
 ### P9. Thu hẹp mục "Bản đồ code" của template và ghi ai làm khi ước lượng
 
@@ -236,6 +242,9 @@ Mọi đề xuất đổi nội dung chiếu nên theo cổng phiên bản của
   Thay đổi template đã được chốt ở request `2026-12-15-claude-md-template-slots`; cần đọc lý do request đó trước.
 - **Floor:** `claudeTemplates` 3.173 → khoảng 2.900 [Inference].
 - **AC:** `floor-score.mjs` ghi số mới; test template hiện có xanh; sizing nói rõ "người làm" khi xin ước lượng.
+- **Kết quả (2026-12-23, request [2026-12-23-template-code-map](../2026-12-23-template-code-map/report.md), nhánh `feature/template-code-map`, chưa merge):**
+  `claudeTemplates` 3.173 → 3.109 (giảm 64 ký tự), tổng floor 45.461 → 45.397 (45.547 → 45.483 sau khi merge master mới); ước tính "khoảng 2.900" ở trên không đạt, vì P9 chỉ đổi mục Bản đồ code.
+  Hai trang chính thức không thống nhất về bản đồ thư mục (Best practices: chỉ ghi điều không đọc được từ code; Memory: liệt kê "project layout" là nội dung nên có), nên thu hẹp là một cân nhắc, không phải điều nguồn buộc. Bump engineering 2.26.1, backend 1.22.6, frontend 1.19.12 (không phải core) theo `versions.mjs`. Chưa đo hành vi model.
 
 ### P10. Chú thích HTML cho ghi chú người bảo trì và sửa cách đếm floor
 
@@ -245,6 +254,7 @@ Mọi đề xuất đổi nội dung chiếu nên theo cổng phiên bản của
 - **File đụng:** `scripts/floor-score.mjs:15-17` (bỏ chú thích khối trước khi đếm), file chứa ghi chú.
 - **Floor:** số đo giảm khoảng 90 ký tự do sửa cách đếm; lock hạ theo.
 - **AC:** test của `floor-score` có ca chú thích khối; `--lock` chỉ hạ.
+- **Kết quả (2026-12-23):** đã làm ở `feature/html-maintainer-notes`. Số đo thật: `baseline` 11.436 → 11.346, tổng 45.547 → 45.457, tức đúng 90 ký tự, khớp "khoảng 90 ký tự" ở đề xuất. [Unverified] Claude Code có bỏ chú thích ở file `@import`, chú thích giữa dòng, `SKILL.md`, `.claude/rules/` hay không; trang Memory chỉ nói về `CLAUDE.md`. Chi tiết: `docs/requests/2026-12-23-html-maintainer-notes/report.md`.
 
 ## Không đề xuất
 
