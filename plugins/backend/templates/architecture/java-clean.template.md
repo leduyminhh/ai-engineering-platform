@@ -2,7 +2,7 @@
 
 ## Summary
 
-Blueprint **cấu trúc** cho một Bounded Context viết bằng Java theo **Clean Architecture** của Robert Martin: bốn vòng `entity` → `usecase` → `adapter` → `framework`, mỗi vòng một module Maven bị **trình biên dịch cô lập**, cộng `bootstrap` (lắp ráp) và `api-contract`; `shared`, `feign-client` và `event-contract` là module tuỳ chọn. Các thuật ngữ Input Boundary, Output Boundary, Presenter, ViewModel, Gateway, Main và Plugin theo sách *Clean Architecture* (2017) của Martin là [Unverified]: tác giả template chưa đọc sách, còn bài blog 2012 không dùng phần lớn các từ này (bảng nguồn ở [Context](#context)). Điểm riêng của Clean so với Hexagonal: use case khai báo **Input Boundary** (cửa vào) và **Output Boundary** (cửa trả kết quả), **Presenter** ở vòng adapter dựng **ViewModel**, và lớp lưu trữ gọi là **Gateway**. Cây thư mục **minh hoạ bằng domain `billing`** (aggregate `Invoice`), thay bằng domain thật theo bảng đối chiếu ở [Context](#context). **Không chứa code skeleton**: chỉ là blueprint cấu trúc để scaffold.
+Blueprint **cấu trúc** cho một Bounded Context viết bằng Java theo **Clean Architecture** của Robert Martin: bốn vòng `entity` → `usecase` → `adapter` → `framework`, mỗi vòng mặc định một module Maven bị **trình biên dịch cô lập**, cộng `bootstrap` (lắp ráp) và `api-contract`; `shared`, `feign-client` và `event-contract` là module tuỳ chọn. Các thuật ngữ Input Boundary, Output Boundary, Presenter, ViewModel, Gateway, Main và Plugin theo sách *Clean Architecture* (2017) của Martin là [Unverified]: tác giả template chưa đọc sách, còn bài blog 2012 không dùng phần lớn các từ này (bảng nguồn ở [Context](#context)). Điểm riêng của Clean so với Hexagonal: use case khai báo **Input Boundary** (cửa vào) và **Output Boundary** (cửa trả kết quả), **Presenter** ở vòng adapter dựng **ViewModel**, và lớp lưu trữ gọi là **Gateway**. Cây thư mục **minh hoạ bằng domain `billing`** (aggregate `Invoice`), thay bằng domain thật theo bảng đối chiếu ở [Context](#context). **Không chứa code skeleton**: chỉ là blueprint cấu trúc để scaffold.
 
 ## Context
 
@@ -43,7 +43,7 @@ Bốn vòng đồng tâm, **phụ thuộc mã nguồn chỉ trỏ vào trong** (
 
 ### Điểm template lệch nguồn
 
-- **Một module `adapter` chứa cả web, messaging lẫn persistence.** Bài blog 2012 chỉ có một vòng Interface Adapters nên một module bám nguồn sát hơn; hệ quả là Maven không còn ép web ↮ persistence, ArchUnit ép thay (`adapterVaoKhongGoiAdapterRa`, `adapterRaKhongGoiAdapterVao`).
+- **Mặc định một module `adapter` chứa cả web, messaging lẫn persistence.** Bài blog 2012 chỉ có một vòng Interface Adapters nên một module bám nguồn sát hơn; hệ quả là Maven không còn ép web ↮ persistence, ArchUnit ép thay (`adapterVaoKhongGoiAdapterRa`, `adapterRaKhongGoiAdapterVao`).
 - **Tên Output Boundary** thay cho "Use Case Output Port" của bài blog: giữ tên theo sách [Unverified], ghi tên blog để người đọc đối chiếu.
 - **Tên lớp `<X>Gateway` thay cho `<X>Port`** của hai template Hexagonal. [Inference] Giữ hai bộ từ vựng tách nhau để nhận ra kiểu kiến trúc qua tên lớp; không nguồn đã đọc nào quy định.
 - **Validate đầu vào ở `adapter`** (Bean Validation trên request DTO) cộng bất biến trong `entity`; bài của Hombergs validate trong constructor của Command ở tầng use case, template chọn khác vì `usecase` không import `jakarta.validation` (quy ước, chưa có rule).
@@ -160,7 +160,7 @@ billing/                                                  # Bounded Context minh
 
 > **Ghi chú cây:** [Unverified] `billing-event-contract`, `in/messaging`, `in/scheduler`, `out/messaging`, `db/migration`, `exception/`, `policy/`, `Page` và các thư mục test là đề xuất theo `cross-cutting/`; chưa dựng project nhiều module nào để chạy. [Inference] Khung đã chạy ArchUnit đặt `InvoiceGatewayImpl` ngay dưới `out/persistence/`; template đặt nó vào `persistence/adapter/` cho khớp quy ước 4 folder của `ARD.md` mục 5, rule chỉ khớp `..adapter.out..` nên đổi này không ảnh hưởng.
 
-> **Phạm vi cây và bảng:** cây, bảng vai trò module, mục ArchUnit và số module mô tả dạng một deployable (một `billing-bootstrap` có `main()`, `application.yml`, test kiến trúc và `BillingApplicationIT`); biến thể nhiều deployable đổi phần này, xem [Biến thể: nhiều deployable chung lõi](#biến-thể-nhiều-deployable-chung-lõi).
+> **Phạm vi của file:** mọi chỗ đặt module trong file (cây, bảng, mã mẫu, quy ước, checklist, ArchUnit, cross-cutting) mô tả dạng mặc định: một deployable, adapter chung một module `billing-adapter`. Khi dùng [Biến thể: nhiều deployable chung lõi](#biến-thể-nhiều-deployable-chung-lõi) hoặc [Biến thể: adapter ra theo công nghệ](#biến-thể-adapter-ra-theo-công-nghệ) thì mục đó thắng.
 
 **Scheduler kỹ thuật khác scheduler inbound ở chỗ gọi use case.** `OutboxRelay` (`adapter/out/messaging/outbox/`) chỉ đọc outbox và publish, là việc kỹ thuật của adapter ra, nên ở lại đó. `OverdueInvoiceScheduler` (`adapter/in/scheduler/`) gọi Input Boundary và không chạm Gateway hay adapter ra.
 
@@ -170,7 +170,7 @@ Bốn vòng cố định cộng ba module tuỳ chọn (`shared`, `feign-client`
 
 - **`billing-entity`** (vòng 1) — aggregate, value object, enum key và exception nghiệp vụ. **POJO thuần, KHÔNG `import org.springframework.*` / `jakarta.persistence.*` / `com.fasterxml.jackson.*`.** Phụ thuộc duy nhất là `shared` (nếu có). Đổi database, giao thức hay framework không được chạm vào đây.
 - **`billing-usecase`** (vòng 2) — Interactor hiện thực **Input Boundary**; khai báo **Output Boundary**, Output Data và **Gateway**. Kiểu đi kèm: `command/` (kiểu cửa vào), `exception/` (lỗi tầng use case, kế thừa `KeyedException`), `policy/` (record giá trị thuần), `port/out/` (Gateway và kiểu cửa ra như `Page`). Command/Query là kiểu riêng của use case, không dùng entity JPA hay request body của web. Vẫn là POJO thuần: interactor là plain class, bean khai báo ở `bootstrap`.
-- **`billing-adapter`** (vòng 3) — mọi bộ chuyển đổi. Vào (`in/`): controller, request DTO, **Presenter**, **ViewModel**, `ApiExceptionHandler`, consumer (`in/messaging`) và scheduler (`in/scheduler`) gọi Input Boundary. Ra (`out/`): Gateway implementation, entity JPA, repository, client ra ngoài, `KafkaEventPublisherAdapter` và `OutboxRelay`. Mapper cạnh adapter dùng nó; migration Flyway ở `db/migration`. Nơi duy nhất được đụng Spring Web, JPA, JDBC, Kafka, mạng ra ngoài. **Web, messaging và persistence cùng một module** nên ranh giới `in/` ↮ `out/` do ArchUnit ép.
+- **`billing-adapter`** (vòng 3) — mọi bộ chuyển đổi. Vào (`in/`): controller, request DTO, **Presenter**, **ViewModel**, `ApiExceptionHandler`, consumer (`in/messaging`) và scheduler (`in/scheduler`) gọi Input Boundary. Ra (`out/`): Gateway implementation, entity JPA, repository, client ra ngoài, `KafkaEventPublisherAdapter` và `OutboxRelay`. Mapper cạnh adapter dùng nó; migration Flyway ở `db/migration`. Bộ chuyển đổi web, messaging, persistence nằm ở đây; cấu hình Spring/JPA do `framework` và `bootstrap` giữ. **Web, messaging và persistence cùng một module** nên ranh giới `in/` ↮ `out/` do ArchUnit ép.
 - **`billing-framework`** (vòng 4) — cấu hình Spring/DB dùng chung mà không thuộc adapter nào: `@EnableJpaRepositories`, `@EntityScan`, `*Properties` chung, bean hạ tầng (`Clock`).
 - **`billing-bootstrap`** — `main()`, `@SpringBootApplication`, `application.yml`, `BeanConfig`; giữ Spring và wiring ra khỏi hai vòng trong. Không thuộc vòng nào nên được phép phụ thuộc mọi vòng. Chứa test kiến trúc và test context toàn app. (Biến thể nhiều deployable: không có `main()`, `application.yml`, repackage; xem mục Biến thể.)
 - **`billing-api-contract`** — hợp đồng gọi liên service: DTO phẳng ổn định + `@HttpExchange`. **Chỉ hợp đồng, KHÔNG logic, KHÔNG entity.**
@@ -195,9 +195,9 @@ Mũi tên chỉ trỏ **vào trong**, về phía `entity`:
 | `billing-feign-client` | `:billing-api-contract`, `spring-cloud-starter-openfeign` |
 | `billing-event-contract` | không module BC nào, không Spring; thư viện schema theo topic (Avro hoặc JSON Schema); test `junit-jupiter` |
 
-- `usecase` và `entity` không phụ thuộc `framework`, `adapter`, `bootstrap`; `framework` không phụ thuộc `bootstrap`. Vi phạm là **lỗi biên dịch**.
+- `usecase` và `entity` không phụ thuộc `framework`, `adapter`, `bootstrap`; `framework` không phụ thuộc `bootstrap`. Import module chưa khai báo là **lỗi biên dịch**; thêm dependency sai vào pom thì Maven không bắt.
 - `api-contract` **không** phụ thuộc `shared`: contract là thứ service khác kéo về, không được kéo theo `KeyedException` hay util nội bộ. `feign-client` không phụ thuộc `entity`, `usecase`, `adapter`, `framework`, `shared`.
-- `billing-event-contract` không khai trong `entity`, `usecase`, `api-contract`, `framework`; chỉ `adapter` (`out/messaging` và `in/messaging`) khai nó.
+- `billing-event-contract` không khai trong `entity`, `usecase`, `api-contract`, `framework`; chỉ module adapter (`billing-adapter`, hoặc `billing-adapter-*` ở biến thể) khai nó, cho `out/messaging` và `in/messaging`.
 - Consumer khai `<bc>-feign-client` chỉ ở `adapter` của mình (adapter ra), nơi Gateway implementation gọi client rồi map DTO sang kiểu của `entity`.
 - `bootstrap` là module duy nhất gom hết; `[Unverified]` chưa chạy trên project Clean có `bootstrap` thật và nhiều module Maven.
 
@@ -210,7 +210,7 @@ Mũi tên chỉ trỏ **vào trong**, về phía `entity`:
 | Cửa vào lõi | port vào do application service hiện thực | Input Boundary ở `usecase.port.in`, Interactor hiện thực |
 | Trả kết quả | use case trả giá trị cho controller | use case gọi Output Boundary; Presenter dựng ViewModel |
 | Interface lưu trữ | `<X>Port` ở `application/port/out` | `<X>Gateway` ở `usecase.port.out` |
-| Web và persistence | `webapi` và `infrastructure` là hai module, Maven ép | một module `adapter`; ArchUnit ép `in/` ↮ `out/` |
+| Web và persistence | `webapi` và `infrastructure` là hai module, Maven ép | mặc định một module `adapter`; ArchUnit ép `in/` ↮ `out/` |
 | Tầng ngoài cùng | không có tầng riêng cho cấu hình | `framework` giữ cấu hình Spring/DB; `bootstrap` chỉ lắp ráp |
 | Luật phụ thuộc | chỉ trỏ vào trong | giống nhau: chỉ trỏ vào trong |
 | Mapper | `webapi` và `infrastructure` | cùng `adapter` (bộ rule M1/M3 như các kiến trúc khác) |
@@ -230,7 +230,6 @@ public InvoiceViewModel place(@RequestBody PlaceInvoiceRequest request) {
     placeInvoice.execute(new PlaceInvoiceCommand(request.id(), request.amount()));
     return presenter.viewModel();
 }
-
 // usecase.interactor — chỉ biết Gateway và Output Boundary
 public class PlaceInvoiceInteractor implements PlaceInvoiceInputBoundary {
     @Override
@@ -239,7 +238,6 @@ public class PlaceInvoiceInteractor implements PlaceInvoiceInputBoundary {
         output.present(new PlaceInvoiceOutputData(command.id(), command.amount()));
     }
 }
-
 // adapter.in.presenter — hiện thực Output Boundary, dựng ViewModel
 public class InvoicePresenter implements PlaceInvoiceOutputBoundary {
     @Override
@@ -278,7 +276,7 @@ Maven ép chiều **liên module**; ranh giới **trong** `adapter` (web ↮ per
 Điều kiện dùng: cùng một Bounded Context cần chạy từ hai tiến trình khác nhịp scale, nhịp release hoặc bộ dependency (ví dụ API và worker tiêu thụ event). Chỉ khác cấu hình thì giữ một deployable và bật tắt bằng property.
 
 - `billing-bootstrap` thành **thư viện wiring**: giữ `BeanConfig`, **không** có `main()`, **không** có `application.yml`, **không** repackage (bỏ `spring-boot-maven-plugin`). Bootstrap vẫn khai `billing-adapter` (adapter ra) nhưng không khai `billing-adapter-web` và `billing-adapter-inbound`; mỗi app khai module của nó.
-- Tách `adapter/in/web` cùng `adapter/in/presenter` (controller đọc ViewModel từ Presenter nên đi cùng nhau) thành `billing-adapter-web`; `adapter/in/{messaging,scheduler}` thành `billing-adapter-inbound`; giữ package `com.acme.billing.adapter.in.*`. `billing-adapter-web` phụ thuộc `usecase`, `api-contract`; `billing-adapter-inbound` phụ thuộc `usecase` và `event-contract` (tuỳ chọn). Cả hai không phụ thuộc `billing-adapter`.
+- [Inference] Tách `adapter/in/web` cùng `adapter/in/presenter` (controller đọc ViewModel từ Presenter nên đi cùng nhau) thành `billing-adapter-web`; `adapter/in/{messaging,scheduler}` thành `billing-adapter-inbound`; giữ package `com.acme.billing.adapter.in.*`. `billing-adapter-web` phụ thuộc `usecase`, `api-contract`; `billing-adapter-inbound` phụ thuộc `usecase` và `event-contract` (tuỳ chọn). Cả hai không phụ thuộc `billing-adapter`.
 - [Inference] `LocaleConfig` và bundle `i18n/` đi cùng `billing-adapter-web` vì `ApiExceptionHandler` cần chúng; `adapter/config` còn lại ở `billing-adapter`. Hai module cùng có gói `adapter.config` (chưa kiểm trên Maven).
 - Hai app: `billing-api-app` = `billing-bootstrap` + `billing-adapter-web`; `billing-worker-app` = `billing-bootstrap` + `billing-adapter-inbound`. Cả hai có repackage; `main()` nằm ở package gốc `com.acme.billing`: `ApiApplication` và `WorkerApplication`. [Inference] Component scan phủ mọi module có trên classpath của app.
 - Mỗi app có `application.yml` riêng, test context `*IT` riêng, `archunit-junit5` và `spring-boot-starter-test` khai ở chính app đó. Mỗi app chép đủ `CleanArchitectureTest.java` và `CrossCuttingArchitectureTest.java`, với `packagesOf` trỏ lớp main của app đó [Inference: chưa chạy]. Lớp của module web hoặc inbound không có trên classpath của app kia, nên rule chạy lặp theo số app.
@@ -289,9 +287,9 @@ Maven ép chiều **liên module**; ranh giới **trong** `adapter` (web ↮ per
 
 Điều kiện dùng: có từ 3 công nghệ ra nặng dependency (ngưỡng 3 là phán đoán), hoặc app chỉ cần một phần adapter (thường đi cùng biến thể trên), hoặc muốn Maven chặn adapter gọi nhau.
 
-- Chỉ `adapter/out/*` tách module `billing-adapter-<công nghệ>`: `billing-adapter-persistence-jpa` (`out/persistence`), `billing-adapter-messaging-kafka` (`out/messaging`), `billing-adapter-payment-http` (`out/payment`). `billing-adapter` giữ `in/*` và `config/`.
+- Chỉ `adapter/out/*` tách module `billing-adapter-<công nghệ>`: `billing-adapter-persistence-jpa` (`out/persistence`), `billing-adapter-messaging-kafka` (`out/messaging`), `billing-adapter-payment-http` (`out/payment`). `billing-adapter` giữ `in/*` và `config/`. [Inference] Dùng cùng biến thể nhiều deployable thì `in/*` đã tách sang `billing-adapter-web`/`-inbound`, `billing-adapter` chỉ còn `config/`.
 - Package giữ `com.acme.billing.adapter.out.<loại>`; mỗi module sở hữu trọn một package `<loại>`, hai công nghệ cùng loại dùng hai package khác tên. `*Properties` của adapter ra nằm trong module đó. Migration Flyway nằm ở module persistence.
-- Rule `adapterRaKhongGoiLanNhau` (`..adapter.out.(*)..`) dùng lại; gói dùng chung đặt ngoài `adapter.out` (ví dụ `adapter.config`), để không bị tính là một nhóm adapter.
+- Rule `adapterRaKhongGoiLanNhau` (`..adapter.out.(*)..`) dùng lại. [Unverified] Gói dùng chung đặt ngoài `adapter.out` (ví dụ `adapter.config`), để không bị tính là một nhóm adapter.
 - `[Unverified]` Maven chặn module adapter không khai dependency tới nhau thì không import được; chưa chạy trên project nhiều module.
 
 ### Quy ước chung áp vào cây này
@@ -303,7 +301,7 @@ Mỗi chủ đề viết một lần ở `cross-cutting/`; dưới đây chỉ n
 - [Shared](cross-cutting/shared-module.md): `entity` phụ thuộc `billing-shared` (nơi `KeyedException` sống); `api-contract` không phụ thuộc nó; `shared` không import vòng nào.
 - [Feign client](cross-cutting/feign-contract.md): `billing-feign-client` chỉ phụ thuộc `api-contract`; consumer khai nó ở `adapter` của mình, không ở `usecase` hay `entity`.
 - [Cấu hình](cross-cutting/configuration.md): `application.yml` chỉ ở `bootstrap` (biến thể nhiều deployable: mỗi app một file); `*Properties` ở `adapter.config` (adapter dùng) hoặc `framework.config` (phần còn lại), `BeanConfig` ở `bootstrap.config`; `entity` và `usecase` không đọc cấu hình, nhận giá trị qua constructor.
-- [Exception theo key](cross-cutting/exceptions-i18n.md): enum key của BC ở `entity/exception`, lỗi tầng use case ở `usecase/exception`, `KeyedException` ở `shared`; `ApiExceptionHandler`, `LocaleConfig` và bundle `i18n/` cùng nằm trong module `adapter`.
+- [Exception theo key](cross-cutting/exceptions-i18n.md): enum key của BC ở `entity/exception`, lỗi tầng use case ở `usecase/exception`, `KeyedException` ở `shared`; `ApiExceptionHandler`, `LocaleConfig` và bundle `i18n/` cùng nằm trong module `adapter` (mặc định; biến thể nhiều deployable: `billing-adapter-web`).
 - [Bố trí test](cross-cutting/test-layout.md): test đặt theo module (`entity`, `usecase`, `adapter`); test kiến trúc và test context toàn app (`*IT`) ở `billing-bootstrap` (biến thể nhiều deployable: ở từng app).
 
 ## Implementation
@@ -339,6 +337,7 @@ Khi hiện thực (pom, entity, interactor, boundary, adapter, wiring), giữ ba
 - Validate hình dạng request bằng Bean Validation ở request DTO; bất biến nghiệp vụ trong `entity`.
 - Test Interactor bằng mock Gateway và Output Boundary, không bật Spring; adapter ra có integration test (`*IT`).
 - Một Output Boundary cho một use case giữ Presenter nhỏ; dùng chung một Presenter cho nhiều use case khi kết quả cùng hình dạng.
+- Chỉ dùng Clean khi team chọn từ vựng này; cùng luật phụ thuộc, các template Hexagonal vẫn hợp lệ.
 
 ## Anti-patterns
 
@@ -365,7 +364,8 @@ Luồng đặt hoá đơn `POST /invoices` (một request đi hết bốn vòng)
 2. **Use case** — `PlaceInvoiceInteractor` dựng `Invoice` (**entity** kiểm bất biến), gọi `InvoiceGateway.save(...)`, rồi gọi `PlaceInvoiceOutputBoundary.present(new PlaceInvoiceOutputData(...))`.
 3. **Adapter ra** — `InvoiceGatewayImpl` đổi `Invoice` thành `InvoiceEntity` qua `InvoiceEntityMapper` và lưu bằng Spring Data.
 4. **Adapter vào** — `InvoicePresenter.present(...)` dựng `InvoiceViewModel`; controller đọc `viewModel()` và trả HTTP 200.
-5. `BeanConfig` ở **bootstrap** nối `PlaceInvoiceInputBoundary` → `PlaceInvoiceInteractor`, `InvoiceGateway` → `InvoiceGatewayImpl`, `PlaceInvoiceOutputBoundary` → `InvoicePresenter`.
+5. Quy tắc nghiệp vụ (bất biến, chuyển trạng thái, tính tiền) nằm trong `Invoice`/`Money`; Interactor chỉ điều phối.
+6. `BeanConfig` ở **bootstrap** nối `PlaceInvoiceInputBoundary` → `PlaceInvoiceInteractor`, `InvoiceGateway` → `InvoiceGatewayImpl`, `PlaceInvoiceOutputBoundary` → `InvoicePresenter`.
 
 ## Checklist
 
@@ -379,7 +379,7 @@ Scaffold coi là đúng khi:
 - [ ] Entity JPA riêng khỏi aggregate; mapper cạnh adapter; `@Transactional` ở Gateway implementation.
 - [ ] `lombok.config` có `addLombokGeneratedAnnotation`; `entity` không `@Data`/`@Setter`.
 - [ ] `CleanArchitectureTest` và `CrossCuttingArchitectureTest` xanh ở `billing-bootstrap` (biến thể nhiều deployable: ở từng app).
-- [ ] `billing-event-contract` (nếu dựng) không khai ở `entity`, `usecase`, `api-contract`; `db/migration/` nằm ở `billing-adapter`.
+- [ ] `billing-event-contract` (nếu dựng) không khai ở `entity`, `usecase`, `api-contract`; `db/migration/` nằm ở `billing-adapter` (mặc định).
 - [ ] `mvn test` xanh **không cần** DB (unit test Interactor mock Gateway); adapter ra có integration test.
 
 ## References
