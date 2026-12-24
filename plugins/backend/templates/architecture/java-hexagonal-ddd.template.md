@@ -8,7 +8,7 @@ Blueprint **cấu trúc** cho một Bounded Context viết bằng Java theo ki�
 
 - **Stack:** Maven multi-module · Java 17 · Spring Boot 3.3.x. **CHỈ áp dụng stack Java.**
 - **Phạm vi file:** chỉ mô tả **CẤU TRÚC**. Quy tắc chung (Dependency Rule, vai trò module, checklist review) xem [ARD.md](ARD.md); bản Python cùng kiến trúc: [python-hexagonal-ddd.template.md](python-hexagonal-ddd.template.md).
-- **Biến thể 6 module so với baseline:** ARD mô tả baseline 5 module (web adapter nằm trong `infrastructure/in/web`). Template này **tách adapter web vào ra module riêng `billing-web-api`** → 6 module; `infrastructure` chỉ còn adapter ra (driven). Onion vẫn giữ 5 module. `billing-shared`, `billing-feign-client`, `billing-inbound` và `billing-event-contract` là module tuỳ chọn thêm vào, tối đa 10 module (chưa tính module của hai biến thể).
+- **Biến thể 6 module so với baseline:** ARD mô tả baseline 5 module (web adapter nằm trong `infrastructure/in/web`). Template này **tách adapter web vào ra module riêng `billing-web-api`** → 6 module; `infrastructure` chỉ còn adapter ra (driven). Onion vẫn giữ 5 module. `billing-shared`, `billing-feign-client`, `billing-inbound` và `billing-event-contract` là module tuỳ chọn thêm vào, tối đa 10 module (chưa tính module của biến thể nhiều deployable và adapter theo công nghệ).
 - **Khi nào dùng:** ứng dụng nghiệp vụ vừa–phức tạp, có (hoặc sẽ có) nhiều kênh vào/ra dùng chung một lõi. (Mặc định của kit là Onion + DDD; chọn Hexagonal khi số kênh I/O là yếu tố nổi trội.)
 - **Đối chiếu domain minh hoạ ↔ vai trò:** cây dùng domain `billing`; cột phải là "chỗ trống" cần thay khi áp cho domain của bạn.
 
@@ -222,7 +222,7 @@ Mũi tên chỉ trỏ **vào trong**, về phía `domain`:
 | `billing-infrastructure` | `:billing-application`, `:billing-domain`, `:billing-api-contract`, `:billing-event-contract` (tuỳ chọn), `spring-boot-starter-data-jpa`, `h2` (runtime), `org.flywaydb:flyway-core` [Unverified: DB cụ thể có thể cần module Flyway riêng; chưa chạy], `org.mapstruct:mapstruct` + processor, `lombok` (`provided`); theo adapter dùng: `spring-kafka` (messaging/outbox), `io.minio:minio` hoặc `s3` (storage), `<service-khác>-feign-client` hoặc `spring-cloud-openfeign` **hoặc** `spring-web` (`@HttpExchange`) cho HTTP client ra ngoài |
 | `billing-feign-client` | `:billing-api-contract`, `spring-cloud-starter-openfeign` |
 | `billing-event-contract` | không module BC nào, không Spring; thư viện schema theo topic (Avro hoặc JSON Schema); test `junit-jupiter` |
-| `billing-bootstrap` | `:billing-api-contract`, `:billing-domain`, `:billing-application`, `:billing-web-api`, `:billing-infrastructure`, `:billing-inbound` (tuỳ chọn), `spring-boot-maven-plugin` (repackage); test thêm `archunit-junit5`, `spring-boot-starter-test`. Ở biến thể nhiều deployable, bootstrap bỏ `web-api`, `inbound` và repackage; app khai chúng (xem mục Biến thể) |
+| `billing-bootstrap` | `:billing-api-contract`, `:billing-domain`, `:billing-application`, `:billing-web-api`, `:billing-infrastructure`, `:billing-inbound` (tuỳ chọn), `spring-boot-maven-plugin` (repackage); test thêm `archunit-junit5`, `spring-boot-starter-test` (biến thể nhiều deployable: khai ở từng app). Ở biến thể nhiều deployable, bootstrap bỏ `web-api`, `inbound` và repackage; app khai chúng (xem mục Biến thể) |
 
 - `billing-web-api` **KHÔNG** phụ thuộc `billing-infrastructure`: Maven ép inbound↮outbound. `billing-infrastructure` **KHÔNG** có `spring-boot-starter-web` (inbound đã sang `billing-web-api`). `domain` và `application` không phụ thuộc `infrastructure`, `web-api`, `bootstrap`; vi phạm là **lỗi biên dịch**.
 - `billing-inbound` **KHÔNG** phụ thuộc `billing-infrastructure`: consumer và scheduler chỉ gọi use case qua `port/in`, Maven chặn phần còn lại. `billing-domain`, `billing-application`, `billing-api-contract` **không** khai `billing-event-contract`; chỉ adapter messaging ở `billing-infrastructure` và `billing-inbound` (cả hai tuỳ chọn) khai.
@@ -331,9 +331,9 @@ Khi `backend-init` chọn **stack Java + profile "FPT eGov platform"**, root pom
 
 ### Ép ranh giới TRONG module bằng ArchUnit
 
-Cô lập Maven chặn phụ thuộc **liên module** (không khai báo dependency thì không import được) — nhờ tách `billing-web-api` thành module riêng, "inbound không gọi thẳng outbound" nay **do Maven ép** (web-api không phụ thuộc infrastructure nên không import được adapter ra). Còn ranh giới **trong một module** — cycle giữa package, quy ước đặt tên — thì compiler không thấy. Bổ sung một **ArchUnit test** chạy cùng `mvn test` làm fitness function (đối xứng với `import-linter` bên bản Python). Thêm `com.tngtech.archunit:archunit-junit5` scope test vào `billing-bootstrap` (module thấy mọi package):
+Cô lập Maven chặn phụ thuộc **liên module** (không khai báo dependency thì không import được) — nhờ tách `billing-web-api` thành module riêng, "inbound không gọi thẳng outbound" nay **do Maven ép** (web-api không phụ thuộc infrastructure nên không import được adapter ra). Còn ranh giới **trong một module** — cycle giữa package, quy ước đặt tên — thì compiler không thấy. Bổ sung một **ArchUnit test** chạy cùng `mvn test` làm fitness function (đối xứng với `import-linter` bên bản Python). Thêm `com.tngtech.archunit:archunit-junit5` scope test vào `billing-bootstrap` (module thấy mọi package; biến thể nhiều deployable: khai ở từng app):
 
-Khối dưới là mẫu **minh hoạ** cho kiểu rule (tên rule và quy ước đặt tên trong đó không có trong file rule mẫu); file rule thật nêu ở cuối mục.
+Khối dưới là mẫu **minh hoạ** cho kiểu rule (tên rule và quy ước đặt tên trong đó không có trong file rule mẫu); file rule thật nêu ở cuối mục. Ở biến thể nhiều deployable, `packagesOf` trỏ tới lớp main của từng app (ví dụ `ApiApplication`, `WorkerApplication` ở mục Biến thể) [Inference].
 
 ```java
 // billing-bootstrap : src/test/java — kiểm thử kiến trúc, chạy cùng `mvn test`
@@ -369,7 +369,7 @@ Maven ép chiều **liên module** (gồm cả inbound↮outbound nhờ web-api 
 
 Hai rule có thật trong `HexagonalArchitectureTest.java` bắt vi phạm khi inbound hoặc adapter ra vẫn nằm chung một module [Unverified: chưa kiểm trên project thật, chỉ kiểm trên khung mẫu]: `inboundKhongGoiAdapterRa` (gói `..inbound..` không phụ thuộc `..infrastructure..`) và `adapterKhongVongLan` (các nhóm `..infrastructure.out.(*)..` không phụ thuộc nhau).
 
-Hai file rule mẫu đặt ở `billing-bootstrap/src/test/.../architecture/`: `HexagonalArchitectureTest.java` (ranh giới Hexagonal: lõi không phụ thuộc adapter, web không gọi thẳng infrastructure, mapper; domain không dùng Spring/JPA/JDBC, application chỉ dùng `@Service`, `@Transactional` của Spring, lớp nào cũng thuộc một tầng) và `CrossCuttingArchitectureTest.java` (Lombok, cấu hình, exception theo key, `shared`; dùng chung cho cả bốn kiến trúc). Rule mẫu dạng file: [HexagonalArchitectureTest.java](../structure/rules/java-spring/HexagonalArchitectureTest.java) và [CrossCuttingArchitectureTest.java](../structure/rules/java-spring/CrossCuttingArchitectureTest.java) (đổi base package thành của project).
+Hai file rule mẫu đặt ở `billing-bootstrap/src/test/.../architecture/` (biến thể nhiều deployable: chép vào `src/test/.../architecture/` của từng app): `HexagonalArchitectureTest.java` (ranh giới Hexagonal: lõi không phụ thuộc adapter, web không gọi thẳng infrastructure, mapper; domain không dùng Spring/JPA/JDBC, application chỉ dùng `@Service`, `@Transactional` của Spring, lớp nào cũng thuộc một tầng) và `CrossCuttingArchitectureTest.java` (Lombok, cấu hình, exception theo key, `shared`; dùng chung cho cả bốn kiến trúc). Rule mẫu dạng file: [HexagonalArchitectureTest.java](../structure/rules/java-spring/HexagonalArchitectureTest.java) và [CrossCuttingArchitectureTest.java](../structure/rules/java-spring/CrossCuttingArchitectureTest.java) (đổi base package thành của project).
 
 ### Port — driving vs driven
 
@@ -487,7 +487,7 @@ Scaffold coi là đúng khi:
 
 ## References
 
-- [ARD.md](ARD.md) — Dependency Rule, vai trò module (baseline 5 module; template này tách thêm `billing-web-api` → 6, cộng `billing-shared` và `billing-feign-client` tuỳ chọn), checklist review PR (mục 7).
+- [ARD.md](ARD.md) — Dependency Rule, vai trò module (baseline 5 module; template này tách thêm `billing-web-api` → 6, cộng `billing-shared`, `billing-feign-client`, `billing-inbound` và `billing-event-contract` tuỳ chọn), checklist review PR (mục 7).
 - Ghi **lựa chọn kiến trúc này thành ADR** (theo `docs/decisions/_TEMPLATE.md`) trong `docs/decisions/` — vì sao chọn Hexagonal + DDD cho BC này, các phương án đã cân nhắc, hệ quả.
 - ArchUnit — <https://www.archunit.org>: fitness function ép ranh giới kiến trúc (Ford/Parsons/Kua, *Building Evolutionary Architectures*).
 

@@ -8,7 +8,7 @@ Blueprint **cấu trúc** cho một Bounded Context viết bằng Java theo ki�
 
 - **Stack:** Maven multi-module · Java 17 · Spring Boot 3.3.x. **CHỈ áp dụng stack Java.**
 - **Phạm vi file:** chỉ mô tả **CẤU TRÚC**. Quy tắc chung (Dependency Rule, vai trò module, checklist review) xem [ARD.md](ARD.md); bản Python cùng kiến trúc: [python-hexagonal-cqrs.template.md](python-hexagonal-cqrs.template.md).
-- **Biến thể 6 module so với baseline:** ARD mô tả baseline 5 module (web adapter trong `infrastructure/in/web`). Template này **tách hai controller (command+query) ra module riêng `billing-web-api`** → 6 module; `infrastructure` chỉ còn adapter ra (driven). `billing-shared`, `billing-feign-client`, `billing-inbound` và `billing-event-contract` là module tuỳ chọn thêm vào, tối đa 10 module (chưa tính module của hai biến thể).
+- **Biến thể 6 module so với baseline:** ARD mô tả baseline 5 module (web adapter trong `infrastructure/in/web`). Template này **tách hai controller (command+query) ra module riêng `billing-web-api`** → 6 module; `infrastructure` chỉ còn adapter ra (driven). `billing-shared`, `billing-feign-client`, `billing-inbound` và `billing-event-contract` là module tuỳ chọn thêm vào, tối đa 10 module (chưa tính module của biến thể nhiều deployable và adapter theo công nghệ).
 - **Khi nào dùng:** đọc/ghi lệch nặng — read model khác hẳn write model, hoặc cần scale đọc/ghi độc lập.
 - **Khi nào KHÔNG:** đọc/ghi cùng shape, tải nhẹ → dùng thẳng [java-hexagonal-ddd.template.md](java-hexagonal-ddd.template.md); CQRS là thừa tầng.
 - **Đối chiếu domain minh hoạ ↔ vai trò:** cây dùng domain `billing`; cột phải là "chỗ trống" cần thay khi áp cho domain của bạn.
@@ -99,8 +99,8 @@ billing/                                              # Bounded Context minh ho�
 │   │       └── out/                                  # DRIVEN port — lõi gọi RA ngoài, tách theo GHI/ĐỌC
 │   │           ├── InvoiceWriteRepository.java       #   nhận aggregate       }  TÁCH RIÊNG,
 │   │           ├── InvoiceReadRepository.java        #   trả InvoiceView       }  shape khác nhau
-│   │           ├── Page.java                             #   kiểu phân trang của read port, không phải port
-│   │   │           └── EventPublisherPort.java           #   (+ FileStoragePort, PaymentPort) — driven port phía GHI
+│   │           ├── Page.java                         #   kiểu phân trang của read port, không phải port
+│   │           └── EventPublisherPort.java           #   (+ FileStoragePort, PaymentPort) — driven port phía GHI
 │   └── src/test/java/com/acme/billing/application/
 │       ├── command/handler/
 │       │   └── IssueInvoiceCommandHandlerTest.java   # mock write port, không cần Spring
@@ -230,7 +230,7 @@ Mũi tên chỉ trỏ **vào trong**, về phía `domain`:
 | `billing-feign-client` | `:billing-api-contract`, `spring-cloud-starter-openfeign` |
 | `billing-inbound` | `:billing-application`, (tuỳ chọn) `:billing-event-contract`; `spring-kafka` (consumer), `spring-context` (`@Scheduled`), `org.mapstruct:mapstruct` + processor, `lombok` (`provided`). Test: `junit-jupiter`, `mockito-junit-jupiter`. Không JPA |
 | `billing-event-contract` | không module BC nào, không Spring; thư viện schema theo topic (Avro hoặc JSON Schema); test `junit-jupiter` |
-| `billing-bootstrap` | `:billing-api-contract`, `:billing-domain`, `:billing-application`, `:billing-web-api`, `:billing-infrastructure`, `:billing-inbound` (tuỳ chọn), `spring-boot-maven-plugin` (repackage) (biến thể nhiều deployable: không `main()`, không repackage, không khai `web-api`/`inbound`, xem mục Biến thể); test thêm `archunit-junit5`, `spring-boot-starter-test` |
+| `billing-bootstrap` | `:billing-api-contract`, `:billing-domain`, `:billing-application`, `:billing-web-api`, `:billing-infrastructure`, `:billing-inbound` (tuỳ chọn), `spring-boot-maven-plugin` (repackage) (biến thể nhiều deployable: không `main()`, không repackage, không khai `web-api`/`inbound`, xem mục Biến thể); test thêm `archunit-junit5`, `spring-boot-starter-test` (biến thể nhiều deployable: khai ở từng app) |
 
 - `billing-web-api` **KHÔNG** phụ thuộc `billing-infrastructure`: Maven ép inbound↮outbound. `billing-infrastructure` **KHÔNG** có `spring-boot-starter-web` (inbound đã sang `billing-web-api`). `domain` và `application` không phụ thuộc `infrastructure`, `web-api`, `bootstrap`; vi phạm là **lỗi biên dịch**.
 - `billing-inbound` **KHÔNG** phụ thuộc `billing-infrastructure`: consumer và scheduler chỉ gọi command handler qua `application/command`, Maven chặn phần còn lại. `billing-domain`, `billing-application`, `billing-api-contract` **không** khai `billing-event-contract`; chỉ adapter messaging ở `billing-infrastructure` và `billing-inbound` (cả hai tuỳ chọn) khai.
@@ -284,9 +284,9 @@ Khi `backend-init` chọn **stack Java + profile "FPT eGov platform"**, root pom
 
 ### Ép ranh giới TRONG module bằng ArchUnit
 
-Cô lập Maven chặn phụ thuộc **liên module** — nhờ tách `billing-web-api` thành module riêng, "inbound không gọi thẳng outbound" nay **do Maven ép** (web-api không phụ thuộc infrastructure). Ranh giới đặc thù CQRS còn lại — "**query không được đụng aggregate**", cycle, naming — thì compiler không thấy. Bổ sung một **ArchUnit test** chạy cùng `mvn test` làm fitness function (đối xứng với `import-linter` bên bản Python). Thêm `com.tngtech.archunit:archunit-junit5` scope test vào `billing-bootstrap`:
+Cô lập Maven chặn phụ thuộc **liên module** — nhờ tách `billing-web-api` thành module riêng, "inbound không gọi thẳng outbound" nay **do Maven ép** (web-api không phụ thuộc infrastructure). Ranh giới đặc thù CQRS còn lại — "**query không được đụng aggregate**", cycle, naming — thì compiler không thấy. Bổ sung một **ArchUnit test** chạy cùng `mvn test` làm fitness function (đối xứng với `import-linter` bên bản Python). Thêm `com.tngtech.archunit:archunit-junit5` scope test vào `billing-bootstrap` (biến thể nhiều deployable: khai ở từng app):
 
-Khối dưới là mẫu **minh hoạ** cho kiểu rule (tên rule và rule `query_khong_dung_aggregate` trong đó không có trong file rule mẫu); file rule thật nêu ở cuối mục.
+Khối dưới là mẫu **minh hoạ** cho kiểu rule (tên rule và rule `query_khong_dung_aggregate` trong đó không có trong file rule mẫu); file rule thật nêu ở cuối mục. Ở biến thể nhiều deployable, `packagesOf` trỏ tới lớp main của từng app (ví dụ `ApiApplication`, `WorkerApplication` ở mục Biến thể) [Inference].
 
 ```java
 // billing-bootstrap : src/test/java — kiểm thử kiến trúc, chạy cùng `mvn test`
@@ -320,7 +320,7 @@ class ArchitectureTest {
 
 Maven ép chiều **liên module** (gồm inbound↮outbound nhờ web-api tách module); ArchUnit ép các luật compiler không thấy + giữ inbound↮outbound làm defense-in-depth. Hai lớp **bổ trợ**, không thay thế.
 
-Hai file rule mẫu đặt ở `billing-bootstrap/src/test/.../architecture/`: `CqrsArchitectureTest.java` (ranh giới CQRS: `application.query` và `application.command` không gọi nhau, lõi không phụ thuộc adapter, web không gọi thẳng infrastructure, mapper; domain không dùng Spring/JPA/JDBC, application chỉ dùng `@Service`, `@Transactional` của Spring, lớp nào cũng thuộc một tầng; trong `application` chỉ có `command`, `query`, `port`, `exception`, `policy`) và `CrossCuttingArchitectureTest.java` (Lombok, cấu hình, exception theo key, `shared`; dùng chung cho cả bốn kiến trúc). Rule mẫu dạng file: [CqrsArchitectureTest.java](../structure/rules/java-spring/CqrsArchitectureTest.java) và [CrossCuttingArchitectureTest.java](../structure/rules/java-spring/CrossCuttingArchitectureTest.java) (đổi base package thành của project). `[Inference]` Chưa có rule nào trong hai file bắt "query không import aggregate" hay đặt tên adapter/port; hai điều đó kiểm bằng review hoặc thêm rule theo khối minh hoạ ở trên. Chưa chạy hai file trên project CQRS nhiều module Maven nào.
+Hai file rule mẫu đặt ở `billing-bootstrap/src/test/.../architecture/` (biến thể nhiều deployable: chép vào `src/test/.../architecture/` của từng app): `CqrsArchitectureTest.java` (ranh giới CQRS: `application.query` và `application.command` không gọi nhau, lõi không phụ thuộc adapter, web không gọi thẳng infrastructure, mapper; domain không dùng Spring/JPA/JDBC, application chỉ dùng `@Service`, `@Transactional` của Spring, lớp nào cũng thuộc một tầng; trong `application` chỉ có `command`, `query`, `port`, `exception`, `policy`) và `CrossCuttingArchitectureTest.java` (Lombok, cấu hình, exception theo key, `shared`; dùng chung cho cả bốn kiến trúc). Rule mẫu dạng file: [CqrsArchitectureTest.java](../structure/rules/java-spring/CqrsArchitectureTest.java) và [CrossCuttingArchitectureTest.java](../structure/rules/java-spring/CrossCuttingArchitectureTest.java) (đổi base package thành của project). `[Inference]` Chưa có rule nào trong hai file bắt "query không import aggregate" hay đặt tên adapter/port; hai điều đó kiểm bằng review hoặc thêm rule theo khối minh hoạ ở trên. Chưa chạy hai file trên project CQRS nhiều module Maven nào.
 
 Trong `CqrsArchitectureTest.java` có thêm `inboundKhongGoiAdapterRa` (`..inbound..` không gọi `..infrastructure..`) và `adapterKhongVongLan` (các nhóm `infrastructure.out.(*)` không phụ thuộc lẫn nhau); rule `moiLopThuocMotTang` nhận cả `application.exception` và `application.policy`.
 
@@ -441,7 +441,7 @@ Scaffold coi là đúng khi:
 
 ## References
 
-- [ARD.md](ARD.md) — Dependency Rule, vai trò module (baseline 5 module; template này tách thêm `billing-web-api` → 6, cộng `billing-shared` và `billing-feign-client` tuỳ chọn), checklist review PR (mục 7).
+- [ARD.md](ARD.md) — Dependency Rule, vai trò module (baseline 5 module; template này tách thêm `billing-web-api` → 6, cộng `billing-shared`, `billing-feign-client`, `billing-inbound` và `billing-event-contract` tuỳ chọn), checklist review PR (mục 7).
 - Ghi **lựa chọn kiến trúc này thành ADR** (theo `docs/decisions/_TEMPLATE.md`) trong `docs/decisions/` — vì sao chọn CQRS cho BC này (đọc/ghi lệch tới mức nào), phương án đã cân nhắc, hệ quả.
 - ArchUnit — <https://www.archunit.org>: fitness function ép ranh giới kiến trúc (Ford/Parsons/Kua, *Building Evolutionary Architectures*).
 
