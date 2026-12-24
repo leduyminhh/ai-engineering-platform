@@ -1,3 +1,7 @@
 package com.fixture.dungclean.adapter.out.persistence;
 
-public class OrderGatewayImpl {}
+import com.fixture.dungclean.adapter.config.PersistenceProperties;
+
+public class OrderGatewayImpl {
+  private PersistenceProperties properties;
+}

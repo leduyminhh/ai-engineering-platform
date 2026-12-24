@@ -58,6 +58,9 @@ Inbound không phải web (consumer, scheduler gọi use case) có rule riêng: 
 Clean đặt consumer ở `adapter.in.messaging` nên `adapterVaoKhongGoiAdapterRa` đã phủ. Scheduler chỉ làm việc kỹ thuật
 của một adapter (`OutboxRelay`) ở lại adapter ra.
 
+Cảnh báo: đặt port vào tên `port.inbound` sẽ va pattern `..inbound..` của rule Hexagonal/CQRS (port bị tính là adapter);
+dùng `port.in` hoặc sửa pattern.
+
 Adapter ra không gọi nhau ở cả bốn kiểu: `adapterKhongVongLan` (Hexagonal, CQRS, trên `..infrastructure.out.(*)..`),
 `adapterRaKhongGoiLanNhau` (Clean trên `..adapter.out.(*)..`; Onion trên `..infrastructure.(*)..`, bỏ qua dependency đi
 hoặc đến `..infrastructure.config..`; `web` và `inbound` của Onion cũng là một nhóm nên không được gọi `storage`,

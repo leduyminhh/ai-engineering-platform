@@ -148,7 +148,7 @@ billing/                                              # Bounded Context minh ho�
 │   │       │   ├── KafkaEventPublisherAdapter.java   #   hiện thực EventPublisherPort
 │   │       │   └── outbox/
 │   │       │       ├── OutboxEntity.java             #   bản ghi outbox (JPA) — ghi CÙNG transaction lệnh GHI
-│   │       │       └── OutboxRelay.java              #   @Scheduled đọc outbox → publish (tránh dual-write)
+│   │       │       └── OutboxRelay.java              #   @Scheduled đọc outbox → publish (tránh dual-write), không gọi use case
 │   │       ├── storage/                              # lưu file/blob (MinIO/S3)
 │   │       │   └── MinioStorageAdapter.java          #   hiện thực FileStoragePort
 │   │       ├── payment/                              # OUTBOUND HTTP client (Feign/@HttpExchange) = Anti-Corruption Layer
@@ -410,6 +410,7 @@ Khi hiện thực (pom, DTO, aggregate, handler, port, adapter, wiring), giữ r
 - `@Data`/`@Setter` trên aggregate ở `billing-domain`; `@Data`/`@EqualsAndHashCode` trên entity JPA ở tầng `infrastructure`.
 - `billing-web-api` phụ thuộc `billing-infrastructure` hoặc import adapter ra (`..infrastructure.out..`) — phá cô lập module; controller chỉ gọi handler qua `application`.
 - Để hai controller lại trong `billing-infrastructure` (hoặc để `billing-infrastructure` giữ `spring-boot-starter-web` cho inbound) — inbound web phải ở `billing-web-api`.
+- Consumer hoặc scheduler trong `billing-inbound` khai `billing-infrastructure` hoặc gọi thẳng adapter ra thay vì command handler: mất lớp chặn của Maven.
 - Áp CQRS khi đọc/ghi cùng shape, tải nhẹ (thừa tầng, tăng chi phí bảo trì).
 
 ## Examples
@@ -432,12 +433,13 @@ Scaffold coi là đúng khi:
 - [ ] Command handler **chỉ trả id**.
 - [ ] Hai controller (`InvoiceCommandController`, `InvoiceQueryController`) nằm ở `billing-web-api`; module này **không** khai dependency tới `billing-infrastructure`; `billing-infrastructure` **không** còn `spring-boot-starter-web` cho inbound.
 - [ ] `@Transactional` ở adapter ghi (command một aggregate) hoặc trên handler; command nhiều aggregate phải bao trọn handler.
-- [ ] **ArchUnit test xanh:** `CqrsArchitectureTest` (query↮command, lõi không phụ thuộc adapter, inbound↮outbound, mapper; domain không dùng Spring/JPA/JDBC, application chỉ dùng `@Service`, `@Transactional` của Spring, lớp nào cũng thuộc một tầng) và `CrossCuttingArchitectureTest` (Lombok, cấu hình, exception theo key, `shared`); "query không import aggregate" kiểm bằng review hoặc rule tự thêm.
-- [ ] Bảng "Chiều phụ thuộc" khớp pom: `domain` → `shared`; `application` → `domain`; `web-api` → `application`, `api-contract`; `api-contract` không `shared`; `feign-client` chỉ `api-contract`.
+- [ ] **ArchUnit test xanh:** `CqrsArchitectureTest` (query↮command, lõi không phụ thuộc adapter, inbound↮outbound, `adapterKhongVongLan`, `inboundKhongGoiAdapterRa`, mapper; domain không dùng Spring/JPA/JDBC, application chỉ dùng `@Service`, `@Transactional` của Spring, lớp nào cũng thuộc một tầng) và `CrossCuttingArchitectureTest` (Lombok, cấu hình, exception theo key, `shared`); "query không import aggregate" kiểm bằng review hoặc rule tự thêm.
+- [ ] Bảng "Chiều phụ thuộc" khớp pom: `domain` → `shared`; `application` → `domain`; `web-api` → `application`, `api-contract`; `api-contract` không `shared`; `feign-client` chỉ `api-contract`; `inbound` (tuỳ chọn) → `application`, `event-contract` (tuỳ chọn).
 - [ ] `lombok.config` có `addLombokGeneratedAnnotation`; `domain` không `@Data`/`@Setter`.
 - [ ] `application.yml` ở `bootstrap` (biến thể nhiều deployable: ở từng app); `*Properties` ở gói `config`; bundle `i18n/` có `messages.properties`, `messages_vi`, `messages_en` và đủ key của `BillingErrorKey`.
 - [ ] Thư mục test từng module khớp `cross-cutting/test-layout.md` (`*Test` ở surefire, `*IT` ở failsafe `[Unverified]`, chưa chạy Maven).
 - [ ] `mvn test` xanh **không cần** DB (unit test handler mock port; `[Unverified]` chưa chạy); adapter (ghi & đọc) có **integration test** (Testcontainers).
+- [ ] `billing-inbound` (nếu dựng) không khai `billing-infrastructure`; `inboundKhongGoiAdapterRa` xanh.
 
 ## References
 

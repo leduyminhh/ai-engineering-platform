@@ -89,7 +89,7 @@ public class LocaleConfig {
 }
 ```
 
-`application.yml` đặt `spring.messages.basename: i18n/messages`, `spring.messages.fallback-to-system-locale: false` (`[Inference]` không rơi về locale hệ điều hành của máy chủ; spike chưa thử) và `spring.messages.encoding: UTF-8`. `[Unverified]` `encoding: UTF-8` bắt buộc: spike giữ bundle UTF-8 và test so chuỗi có dấu xanh, chưa chạy bản bỏ khoá này. Bundle nằm ở `i18n/` trong resources của module web (`webapi`; Onion: `infrastructure`; Clean: `adapter`); `ApiExceptionHandler` và `LocaleConfig` đặt cùng module đó.
+`application.yml` đặt `spring.messages.basename: i18n/messages`, `spring.messages.fallback-to-system-locale: false` (`[Inference]` không rơi về locale hệ điều hành của máy chủ; spike chưa thử) và `spring.messages.encoding: UTF-8`. `[Unverified]` `encoding: UTF-8` bắt buộc: spike giữ bundle UTF-8 và test so chuỗi có dấu xanh, chưa chạy bản bỏ khoá này. Bundle nằm ở `i18n/` trong resources của module web (`webapi`; Onion: `infrastructure`; Clean: `adapter`) (biến thể nhiều deployable: module web); `ApiExceptionHandler` và `LocaleConfig` đặt cùng module đó.
 
 <!-- block:BUNDLE -->
 ```properties
