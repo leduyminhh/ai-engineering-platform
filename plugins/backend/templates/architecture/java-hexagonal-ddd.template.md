@@ -187,6 +187,8 @@ billing/                                              # Bounded Context minh ho�
 
 > **Ghi chú cây:** [Unverified] Thêm `billing-shared`, `billing-feign-client`, `billing-inbound`, `billing-event-contract`, `db/migration/`, `exception/`, `policy/`, `config/`, `i18n/` và các thư mục test là đề xuất theo `cross-cutting/`; chưa dựng thành project nhiều module nào để chạy. Cách đặt `MessageKeysTest` và các file test ví dụ là gợi ý, chỉ vị trí thư mục khớp bảng test của `cross-cutting/test-layout.md`.
 
+> **Phạm vi cây và bảng:** cây, bảng "Lớp khởi động" và mục số module mô tả dạng một deployable (một `billing-bootstrap` có `main()`, `application.yml`, test kiến trúc và `BillingApplicationIT`); biến thể nhiều deployable đổi phần bootstrap như mô tả ở mục [Biến thể: nhiều deployable chung lõi](#biến-thể-nhiều-deployable-chung-lõi).
+
 > **Tên module vs tầng:** thư mục/artifactId là `billing-<tầng>` (`billing-domain`, `billing-application`…) để phân biệt rõ trong reactor; phần đuôi (`api-contract`, `event-contract`, `shared`, `domain`, `application`, `web-api`, `inbound`, `infrastructure`, `feign-client`, `bootstrap`) là **tầng**, còn package Java giữ nguyên `com.acme.billing.<tầng>` — riêng `billing-web-api` dùng package `com.acme.billing.webapi` và `billing-feign-client` dùng `com.acme.billing.feign` (không gạch nối); `billing-inbound` dùng `com.acme.billing.inbound`, `billing-event-contract` dùng `com.acme.billing.contract.event`.
 
 ### Vai trò & ranh giới từng module
@@ -202,7 +204,7 @@ Sáu module Maven cố định (biến thể thêm module app) cộng bốn modu
 - **`billing-infrastructure`** — **adapter RA/driven**: JPA repository / HTTP client / messaging. Nơi duy nhất được đụng JPA, HTTP-out, mạng ra ngoài. Map entity ↔ kiểu của lõi. Mapper `InvoiceEntityMapper` (aggregate↔entity) sống ở đây, co-locate cạnh adapter dùng nó, để adapter luôn thin. `*Properties` của adapter ra đặt ở `infrastructure/config/`, cạnh adapter dùng nó. **KHÔNG còn chứa web controller** (đã tách sang `billing-web-api`). Chứa migration `db/migration/` (Flyway); có thể khai `billing-event-contract` cho adapter messaging.
 - **`billing-feign-client`** (tuỳ chọn) — client Feign cho consumer, publish từ CI của provider; chỉ thêm khi BC publish API cho service khác gọi bằng Feign (`cross-cutting/feign-contract.md`).
 - **`billing-event-contract`** (tuỳ chọn) — schema và topic của event bất đồng bộ (Avro hoặc JSON Schema, `docs/topics.md`); chỉ dựng khi publish hoặc consume event. Không phụ thuộc module BC nào. Producer dùng nó ở adapter messaging trong `billing-infrastructure`; consumer dùng nó ở `billing-inbound`. `domain`, `application`, `api-contract` không khai.
-- **`billing-bootstrap`** — `main()`, `@SpringBootApplication`, `application.yml`, `BeanConfig`, lắp ráp bean (biến thể nhiều deployable: bootstrap không có `main()`, `application.yml`; xem mục Biến thể). **Module duy nhất "thấy" tất cả**; giữ Spring và wiring ra khỏi lõi. Chứa test kiến trúc và test context toàn app.
+- **`billing-bootstrap`** — `main()`, `@SpringBootApplication`, `application.yml`, `BeanConfig`, lắp ráp bean (biến thể nhiều deployable: bootstrap không có `main()`, `application.yml`; xem mục Biến thể). **Module duy nhất "thấy" tất cả**; giữ Spring và wiring ra khỏi lõi. Chứa test kiến trúc và test context toàn app (biến thể nhiều deployable: ở từng app).
 
 ### Chiều phụ thuộc
 
@@ -315,6 +317,7 @@ Khi `backend-init` chọn **stack Java + profile "FPT eGov platform"**, root pom
 - Mỗi app có `application.yml` riêng và test context `*IT` riêng. Test kiến trúc: mỗi app chép đủ `HexagonalArchitectureTest.java` và `CrossCuttingArchitectureTest.java`. [Inference] Lớp của module inbound không có trên classpath của `bootstrap`, và rule lõi chạy lặp theo số app.
 - Migration Flyway chạy ở một app; app còn lại đặt `spring.flyway.enabled=false` [Inference: chưa chạy trên project nhiều app].
 - Khoá dùng chung: `billing-bootstrap` mang `billing-wiring.yml`, mỗi app khai `spring.config.import` tới file đó [Unverified: chưa chạy]. Không chấp nhận thì lặp khoá ở hai app.
+- [Inference] Dùng cùng biến thể nền tảng FPT eGov: `billing-bootstrap` vẫn kế thừa overlay dependency của eGov nhưng bỏ `spring-boot-maven-plugin`, `web-api`, `inbound`; hai app khai repackage.
 
 ### Biến thể: adapter ra theo công nghệ
 
