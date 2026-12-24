@@ -16,6 +16,8 @@ Handler là nơi duy nhất gọi `MessageSource`; lõi không biết locale. Ke
 
 `ErrorKey` và `KeyedException` ở `shared` (`shared-module.md`); enum key của BC ở `domain/exception`. `KeyedException` không có constructor nhận chuỗi thông báo. Exception cụ thể gọi `super(BillingErrorKey.INVOICE_NOT_DRAFT, invoiceId)`.
 
+Exception tầng application (`application/exception/`; Clean: `usecase/exception/`) cũng kế thừa `KeyedException` và dùng key của BC. Key nằm trong enum ở `domain/exception` (Clean: `entity/exception`), không khai lại ở tầng application.
+
 <!-- block:KEYED -->
 ```java
 public interface ErrorKey { String key(); }

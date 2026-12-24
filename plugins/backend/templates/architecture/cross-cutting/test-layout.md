@@ -79,6 +79,7 @@ Tên module Clean theo `java-clean.template.md` (bốn vòng), web và persisten
 - Web slice: Onion đặt ở `billing-infrastructure` vì controller nằm ở đó; Hexagonal và CQRS có module riêng `billing-web-api` (package `webapi`); Clean đặt ở `billing-adapter`.
 - Adapter client ra: dựng server HTTP giả ngay trong JVM thì đặt `*Test` (spike chạy `BillingFeignClientTest` bằng `com.sun.net.httpserver.HttpServer`); cần container thì đổi sang `*IT`.
 - `[Inference]` Module web không có `@SpringBootApplication` (nằm ở `bootstrap`), nên `@WebMvcTest` cần một lớp `@SpringBootConfiguration` riêng trong thư mục test của module.
+- Biến thể nhiều deployable: test kiến trúc và `*IT` toàn app nằm ở từng app, mỗi app chép đủ file rule; biến thể adapter theo công nghệ: `*IT` persistence nằm ở module persistence (`billing-adapter-persistence-jpa`). `[Unverified]` Chưa chạy trên project nhiều module.
 
 ## Python
 

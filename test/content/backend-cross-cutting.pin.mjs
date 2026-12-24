@@ -154,6 +154,9 @@ export default async function run({ ok, ctx }) {
     ok(/forbidden_modules =\n\s+pydantic_settings\n\s+dotenv/.test(cfg) && /ignore_imports =\n\s+\S+ -> pydantic_settings\n\s+\S+ -> dotenv/.test(cfg),
       'AC7.3: contract import-linter cấm pydantic_settings và dotenv, ngoại lệ cho cả hai ở gói config');
     ok(/## Python\n[\s\S]*\[(Unverified|Inference)\]/.test(cfg), 'AC7.1: phần Python có nhãn [Unverified]/[Inference]');
+    ok(/^### Biến thể nhiều deployable$/m.test(cfg) && /[Mm]ỗi app có `application\.yml` riêng/.test(cfg) && /billing-wiring\.yml[^\n]*\[Unverified/.test(cfg),
+      'AC1.3: configuration.md có mục nhiều deployable: mỗi app một application.yml, billing-wiring.yml gắn [Unverified]');
+    ok(/policy[^\n]*\*Properties|\*Properties[^\n]*policy/.test(cfg), 'AC1.3: configuration.md nêu policy record dựng từ *Properties');
     ok(cfg.trimEnd().split('\n').length <= 150, 'AC7.1: configuration.md không quá 150 dòng');
   }
 
@@ -268,6 +271,8 @@ export default async function run({ ok, ctx }) {
       `AC6.1: test-layout không còn nói CleanArchitectureTest/clean.importlinter chưa có file (còn ${stale.length} dòng)`);
     ok(/\[Unverified\][^\n]*failsafe/.test(javaPart) && /\[Unverified\]/.test(pyPart), 'AC6.1: failsafe (Java) và toàn phần Python có nhãn [Unverified]');
     ok(/`backend-testing`/.test(tl) && !/docs\/requests|Task \d|chuẩn hoá template/.test(tl), 'AC6.3: trỏ skill backend-testing, không nêu request hay số task');
+    ok(/^- Biến thể nhiều deployable:[^\n]*test kiến trúc[^\n]*`\*IT`[^\n]*persistence[^\n]*\[Unverified/m.test(tl),
+      'AC1.3: test-layout.md có một gạch đầu dòng nhiều deployable (test kiến trúc và *IT ở từng app) và adapter theo công nghệ (*IT persistence)');
     ok(tl.trimEnd().split('\n').length <= 150, 'AC6.1: test-layout.md không quá 150 dòng');
   }
 
