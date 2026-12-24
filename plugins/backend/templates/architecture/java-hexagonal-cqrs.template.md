@@ -2,13 +2,13 @@
 
 ## Summary
 
-Blueprint **cấu trúc** cho một Bounded Context viết bằng Java theo kiến trúc **Hexagonal + CQRS**, tổ chức thành 6 module Maven bị **trình biên dịch cô lập**, cộng 2 module tuỳ chọn (`billing-shared`, `billing-feign-client`). File mô tả cây thư mục, vai trò & ranh giới từng module, chiều phụ thuộc, chỗ đặt cấu hình, exception theo key, thư mục test, và điểm cốt lõi của CQRS: **tách luồng GHI (Command) khỏi ĐỌC (Query)** — hai repository port, hai controller, hai model. Hai controller (command + query) nằm ở **module riêng `billing-web-api`** tách khỏi `billing-infrastructure` (chỉ còn adapter ra/driven), nên "inbound không gọi outbound" do **Maven ép cứng**. Cây thư mục **minh hoạ bằng domain `billing`** (aggregate `Invoice`) cho dễ hình dung — thay bằng domain thật theo bảng đối chiếu ở [Context](#context). **Không chứa code skeleton** — chỉ là blueprint cấu trúc để scaffold; code nghiệp vụ viết theo blueprint này.
+Blueprint **cấu trúc** cho một Bounded Context viết bằng Java theo kiến trúc **Hexagonal + CQRS**, tổ chức thành 6 module Maven bị **trình biên dịch cô lập**, cộng 4 module tuỳ chọn (`billing-shared`, `billing-feign-client`, `billing-inbound`, `billing-event-contract`). File mô tả cây thư mục, vai trò & ranh giới từng module, chiều phụ thuộc, chỗ đặt cấu hình, exception theo key, thư mục test, và điểm cốt lõi của CQRS: **tách luồng GHI (Command) khỏi ĐỌC (Query)** — hai repository port, hai controller, hai model. Hai controller (command + query) nằm ở **module riêng `billing-web-api`** tách khỏi `billing-infrastructure` (chỉ còn adapter ra/driven), nên "inbound không gọi outbound" do **Maven ép cứng**. Cây thư mục **minh hoạ bằng domain `billing`** (aggregate `Invoice`) cho dễ hình dung — thay bằng domain thật theo bảng đối chiếu ở [Context](#context). **Không chứa code skeleton** — chỉ là blueprint cấu trúc để scaffold; code nghiệp vụ viết theo blueprint này.
 
 ## Context
 
 - **Stack:** Maven multi-module · Java 17 · Spring Boot 3.3.x. **CHỈ áp dụng stack Java.**
 - **Phạm vi file:** chỉ mô tả **CẤU TRÚC**. Quy tắc chung (Dependency Rule, vai trò module, checklist review) xem [ARD.md](ARD.md); bản Python cùng kiến trúc: [python-hexagonal-cqrs.template.md](python-hexagonal-cqrs.template.md).
-- **Biến thể 6 module so với baseline:** ARD mô tả baseline 5 module (web adapter trong `infrastructure/in/web`). Template này **tách hai controller (command+query) ra module riêng `billing-web-api`** → 6 module; `infrastructure` chỉ còn adapter ra (driven). `billing-shared` và `billing-feign-client` là module tuỳ chọn thêm vào, tối đa 8 module.
+- **Biến thể 6 module so với baseline:** ARD mô tả baseline 5 module (web adapter trong `infrastructure/in/web`). Template này **tách hai controller (command+query) ra module riêng `billing-web-api`** → 6 module; `infrastructure` chỉ còn adapter ra (driven). `billing-shared`, `billing-feign-client`, `billing-inbound` và `billing-event-contract` là module tuỳ chọn thêm vào, tối đa 10 module.
 - **Khi nào dùng:** đọc/ghi lệch nặng — read model khác hẳn write model, hoặc cần scale đọc/ghi độc lập.
 - **Khi nào KHÔNG:** đọc/ghi cùng shape, tải nhẹ → dùng thẳng [java-hexagonal-ddd.template.md](java-hexagonal-ddd.template.md); CQRS là thừa tầng.
 - **Đối chiếu domain minh hoạ ↔ vai trò:** cây dùng domain `billing`; cột phải là "chỗ trống" cần thay khi áp cho domain của bạn.
@@ -55,6 +55,14 @@ billing/                                              # Bounded Context minh ho�
 │       │   └── InvoiceView.java                      # DTO đọc (read shape), phẳng & ổn định (+ IssueInvoiceRequest)
 │       └── BillingApi.java                           # @HttpExchange — khai báo endpoint
 │
+├── billing-event-contract/                             # (tuỳ chọn) hợp đồng EVENT bất đồng bộ; chỉ dựng khi publish hoặc consume event
+│   ├── docs/
+│   │   └── topics.md                                   # topic, key, producer, consumer, quy tắc tương thích
+│   ├── src/main/avro/
+│   │   └── InvoiceIssued.avsc                          # namespace com.acme.billing.contract.event
+│   └── src/main/resources/schema/
+│       └── invoice-issued.schema.json                  # JSON Schema cho cùng topic (chọn Avro hoặc JSON Schema theo topic)
+│
 ├── billing-shared/                                   # (tuỳ chọn) hằng số, util tĩnh, KeyedException; không Spring, không nghiệp vụ
 │   └── src/main/java/com/acme/billing/shared/
 │       ├── exception/KeyedException.java             # lớp nền exception theo key (+ ErrorKey)
@@ -83,11 +91,16 @@ billing/                                              # Bounded Context minh ho�
 │   │   │   ├── GetInvoiceByIdQuery.java              #   query DTO vào (+ …Query khác)
 │   │   │   └── handler/
 │   │   │       └── GetInvoiceByIdQueryHandler.java   #   đọc THẲNG, BỎ QUA aggregate
+│   │   ├── exception/
+│   │   │   └── InvoiceNotFoundException.java         #   lỗi tầng application, kế thừa KeyedException (key ở domain/exception)
+│   │   ├── policy/
+│   │   │   └── DunningPolicy.java                    #   record giá trị; BeanConfig dựng từ *Properties, lõi không đọc cấu hình
 │   │   └── port/
 │   │       └── out/                                  # DRIVEN port — lõi gọi RA ngoài, tách theo GHI/ĐỌC
-│   │           ├── InvoiceWriteRepository.java       #   nhận aggregate       }  TÁCH RIÊNG,
-│   │           ├── InvoiceReadRepository.java        #   trả InvoiceView       }  shape khác nhau
-│   │           └── EventPublisherPort.java           #   (+ FileStoragePort, PaymentPort) — driven port phía GHI
+│   │   │       │   ├── InvoiceWriteRepository.java       #   nhận aggregate       }  TÁCH RIÊNG,
+│   │   │       │   ├── InvoiceReadRepository.java        #   trả InvoiceView       }  shape khác nhau
+│   │       │   ├── Page.java                             #   kiểu phân trang của read port, không phải port
+│   │   │       │   └── EventPublisherPort.java           #   (+ FileStoragePort, PaymentPort) — driven port phía GHI
 │   └── src/test/java/com/acme/billing/application/
 │       ├── command/handler/
 │       │   └── IssueInvoiceCommandHandlerTest.java   # mock write port, không cần Spring
@@ -112,6 +125,19 @@ billing/                                              # Bounded Context minh ho�
 │   └── src/test/java/com/acme/billing/webapi/
 │       ├── invoice/InvoiceCommandControllerTest.java # web slice (MockMvc) phía GHI (+ InvoiceQueryControllerTest)
 │       └── advice/MessageKeysTest.java               # mọi key của BillingErrorKey có ở messages_vi và messages_en
+│
+├── billing-inbound/                                    # (tuỳ chọn) DRIVING adapter không phải web: consumer message, scheduler gọi command handler; chỉ dựng khi có consumer/scheduler
+│   ├── src/main/java/com/acme/billing/inbound/
+│   │   ├── messaging/                                  # consumer nhận event từ broker
+│   │   │   ├── PaymentReceivedConsumer.java            #   @KafkaListener, gọi command handler (không gọi adapter ra)
+│   │   │   └── mapper/
+│   │   │       └── PaymentReceivedDtoMapper.java       #   MapStruct: event (billing-event-contract) → command
+│   │   ├── scheduler/
+│   │   │   └── OverdueInvoiceScheduler.java            #   @Scheduled gọi command handler; KHÁC OutboxRelay (scheduler kỹ thuật của adapter ra)
+│   │   └── config/
+│   │       └── PaymentConsumerProperties.java          #   *Properties của consumer, cạnh adapter dùng nó
+│   └── src/test/java/com/acme/billing/inbound/
+│       └── messaging/PaymentReceivedConsumerTest.java  # unit: mock command handler, không cần broker
 │
 ├── billing-infrastructure/                           # adapter RA/driven — nơi DUY NHẤT có JPA/JDBC/mạng ra
 │   ├── src/main/java/com/acme/billing/infrastructure/
@@ -141,6 +167,8 @@ billing/                                              # Bounded Context minh ho�
 │   │           └── read/                             # phía ĐỌC — SQL thuần, KHÔNG MapStruct
 │   │               └── adapter/
 │   │                   └── InvoiceReadPersistenceAdapter.java   # hiện thực InvoiceReadRepository; JdbcTemplate + RowMapper (KHÔNG entity/mapper/repository)
+│   ├── src/main/resources/db/migration/
+│   │   └── V1__init.sql                              #   Flyway: schema bảng ghi, đọc và outbox (một chuỗi version)
 │   └── src/test/java/com/acme/billing/infrastructure/
 │       └── out/
 │           ├── persistence/
@@ -165,22 +193,24 @@ billing/                                              # Bounded Context minh ho�
             └── BillingApplicationIT.java             #   context toàn app
 ```
 
-> **Ghi chú cây:** [Unverified] Thêm `billing-shared`, `billing-feign-client`, `config/`, `i18n/` và các thư mục test là đề xuất theo `cross-cutting/`; chưa dựng thành project nhiều module nào để chạy. Cách đặt `MessageKeysTest` và các file test ví dụ là gợi ý, chỉ vị trí thư mục khớp bảng test của `cross-cutting/test-layout.md`.
+> **Ghi chú cây:** [Unverified] Thêm `billing-shared`, `billing-feign-client`, `billing-inbound`, `billing-event-contract`, `db/migration/`, `exception/`, `policy/`, `config/`, `i18n/` và các thư mục test là đề xuất theo `cross-cutting/`; chưa dựng thành project nhiều module nào để chạy. Cách đặt `MessageKeysTest` và các file test ví dụ là gợi ý, chỉ vị trí thư mục khớp bảng test của `cross-cutting/test-layout.md`.
 
-> **Tên module vs tầng:** thư mục/artifactId là `billing-<tầng>` (`billing-domain`, `billing-application`…) để phân biệt rõ trong reactor; phần đuôi (`api-contract`, `shared`, `domain`, `application`, `web-api`, `infrastructure`, `feign-client`, `bootstrap`) là **tầng**, còn package Java giữ nguyên `com.acme.billing.<tầng>` — riêng `billing-api-contract` dùng package `com.acme.billing.contract`, `billing-web-api` dùng `com.acme.billing.webapi` và `billing-feign-client` dùng `com.acme.billing.feign` (không gạch nối). Các mục bên dưới gọi tắt theo **tầng**.
+> **Tên module vs tầng:** thư mục/artifactId là `billing-<tầng>` (`billing-domain`, `billing-application`…) để phân biệt rõ trong reactor; phần đuôi (`api-contract`, `event-contract`, `shared`, `domain`, `application`, `web-api`, `inbound`, `infrastructure`, `feign-client`, `bootstrap`) là **tầng**, còn package Java giữ nguyên `com.acme.billing.<tầng>` — riêng `billing-api-contract` dùng package `com.acme.billing.contract`, `billing-web-api` dùng `com.acme.billing.webapi` và `billing-feign-client` dùng `com.acme.billing.feign` (không gạch nối); `billing-inbound` dùng `com.acme.billing.inbound`, `billing-event-contract` dùng `com.acme.billing.contract.event`. Các mục bên dưới gọi tắt theo **tầng**.
 
 ### Vai trò & ranh giới từng module
 
-Sáu module Maven cố định cộng hai module tuỳ chọn (`shared`, `feign-client`), mỗi module một trách nhiệm; **ranh giới do trình biên dịch ép** (không khai báo dependency thì không import được). Nét riêng của CQRS: `application` và `infrastructure` **chẻ đôi theo GHI/ĐỌC**.
+Sáu module Maven cố định (biến thể thêm module app: xem mục Biến thể) cộng bốn module tuỳ chọn (`shared`, `feign-client`, `inbound`, `event-contract`), mỗi module một trách nhiệm; **ranh giới do trình biên dịch ép** (không khai báo dependency thì không import được). Nét riêng của CQRS: `application` và `infrastructure` **chẻ đôi theo GHI/ĐỌC**.
 
 - **`billing-api-contract`** — hợp đồng gọi liên service: DTO đọc phẳng ổn định (`InvoiceView`) + DTO ghi (`IssueInvoiceRequest`) + khai báo endpoint (`@HttpExchange`). **Chỉ hợp đồng, KHÔNG logic, KHÔNG domain, KHÔNG `shared`.** Service khác phụ thuộc để gọi bạn; đổi domain thoải mái, giữ contract ổn định.
 - **`billing-shared`** (tuỳ chọn) — phần kỹ thuật thuần mọi tầng cùng dùng: hằng số, util tĩnh, `KeyedException` + `ErrorKey`. Không tên aggregate, không quy tắc nghiệp vụ, không Spring/JPA. `domain` khai nó trực tiếp; các module khác nhận qua bắc cầu `[Inference]` (chưa chạy Maven) (`cross-cutting/shared-module.md`).
 - **`billing-domain`** — **write model**: aggregate (`Invoice`), value object (`Money`), enum trạng thái (`InvoiceStatus`), enum key lỗi của BC (`BillingErrorKey`) và exception nghiệp vụ kế thừa `KeyedException`. **POJO thuần, KHÔNG `import org.springframework.*` / `jakarta.persistence.*` / JDBC.** Đây là tầng trong cùng; phụ thuộc module BC duy nhất là `shared` (nếu có); **luồng ĐỌC không dùng model này**.
 - **`billing-application`** — tách `command/` (`IssueInvoiceCommandHandler` đi qua aggregate, trả id) khỏi `query/` (`GetInvoiceByIdQueryHandler` đọc thẳng read model), và **hai driven port tách riêng** ở `port/out` (`InvoiceWriteRepository` nhận aggregate, `InvoiceReadRepository` trả view). Không chứa quy tắc nghiệp vụ (ở `domain`), không chứa chi tiết hạ tầng (ở `infrastructure`). Plain class; Spring chỉ `@Service`, `@Transactional`.
 - **`billing-web-api`** — **driving/inbound adapter (web)**, MODULE RIÊNG: hai controller (`InvoiceCommandController` route GHI, `InvoiceQueryController` route ĐỌC) hiện thực driving của `application`, interface REST (`InvoiceApi`), request DTO kênh web, `@RestControllerAdvice` (`ApiExceptionHandler`, nơi duy nhất dịch key lỗi thành câu chữ theo locale), `LocaleConfig`, bundle `i18n/`, `*Properties` của web và mapper request DTO→command (`InvoiceCommandDtoMapper`, **chỉ phía GHI**). Phụ thuộc `application` + `api-contract`, **KHÔNG** phụ thuộc `infrastructure` → không import được adapter ra (Maven chặn). Nơi được đụng Spring Web (MVC).
-- **`billing-infrastructure`** — **adapter RA/driven**, chẻ đôi GHI/ĐỌC: `write/` dùng JPA (`InvoiceWritePersistenceAdapter`), `read/` dùng `JdbcTemplate` SQL thuần (`InvoiceReadPersistenceAdapter`). Nơi duy nhất được đụng JPA, JDBC, mạng ra ngoài. Map entity/row ↔ kiểu của lõi. Mapper `InvoiceEntityMapper` (aggregate↔entity, phía GHI) sống ở đây; **phía ĐỌC không dùng MapStruct**, giữ `RowMapper`. `*Properties` của adapter ra đặt ở `infrastructure/config/`, cạnh adapter dùng nó. **KHÔNG còn chứa web controller** (đã tách sang `billing-web-api`).
+- **`billing-infrastructure`** — **adapter RA/driven**, chẻ đôi GHI/ĐỌC: `write/` dùng JPA (`InvoiceWritePersistenceAdapter`), `read/` dùng `JdbcTemplate` SQL thuần (`InvoiceReadPersistenceAdapter`). Nơi duy nhất được đụng JPA, JDBC, mạng ra ngoài. Map entity/row ↔ kiểu của lõi. Mapper `InvoiceEntityMapper` (aggregate↔entity, phía GHI) sống ở đây; **phía ĐỌC không dùng MapStruct**, giữ `RowMapper`. `*Properties` của adapter ra đặt ở `infrastructure/config/`, cạnh adapter dùng nó. **KHÔNG còn chứa web controller** (đã tách sang `billing-web-api`). Chứa migration `db/migration/` (Flyway) của cả phía ghi và đọc; có thể khai `billing-event-contract` cho adapter messaging.
 - **`billing-feign-client`** (tuỳ chọn) — client Feign cho consumer, publish từ CI của provider; chỉ thêm khi BC publish API cho service khác gọi bằng Feign (`cross-cutting/feign-contract.md`).
-- **`billing-bootstrap`** — `main()`, `@SpringBootApplication`, `application.yml`, `BeanConfig`, khai báo hai handler làm bean và lắp ráp port ↔ adapter. **Module duy nhất "thấy" tất cả**; giữ Spring và wiring ra khỏi lõi. Chứa test kiến trúc và test context toàn app.
+- **`billing-inbound`** (tuỳ chọn) — driving adapter không phải web: consumer message (`messaging/`, kèm `mapper/`) và scheduler (`scheduler/`) gọi command handler của `application/command`; `*Properties` của consumer ở `inbound/config/`. Phụ thuộc `application`, có thể `event-contract`; **KHÔNG** phụ thuộc `infrastructure`. Chỉ dựng khi có consumer hoặc scheduler. `OutboxRelay` không chuyển sang đây: nó là scheduler kỹ thuật của adapter ra.
+- **`billing-event-contract`** (tuỳ chọn) — schema và topic của event bất đồng bộ (Avro hoặc JSON Schema, `docs/topics.md`); chỉ dựng khi publish hoặc consume event. Không phụ thuộc module BC nào. Producer dùng nó ở adapter messaging trong `billing-infrastructure`; consumer dùng nó ở `billing-inbound`. `domain`, `application`, `api-contract` không khai.
+- **`billing-bootstrap`** — `main()`, `@SpringBootApplication`, `application.yml`, `BeanConfig`, khai báo hai handler làm bean và lắp ráp port ↔ adapter. **Module duy nhất "thấy" tất cả**; giữ Spring và wiring ra khỏi lõi. Chứa test kiến trúc và test context toàn app (biến thể nhiều deployable: ở từng app). (biến thể nhiều deployable: bootstrap không có `main()`, `application.yml`, repackage, và không khai `web-api`/`inbound`; xem mục Biến thể.)
 
 ### Chiều phụ thuộc
 
@@ -194,11 +224,14 @@ Mũi tên chỉ trỏ **vào trong**, về phía `domain`:
 | `billing-domain` | `:billing-shared`, `lombok` (scope `provided`); test `junit-jupiter`. Không Spring, JPA |
 | `billing-application` | `:billing-domain` (`shared` đến qua `domain`), `lombok` (`provided`); test thêm `mockito-core`, `mockito-junit-jupiter`. Không JPA; Spring chỉ `spring-context`, `spring-tx` khi dùng `@Service`, `@Transactional` |
 | `billing-web-api` | `:billing-application`, `:billing-api-contract`, `spring-boot-starter-web`, `org.mapstruct:mapstruct` + processor (chỉ phía GHI), `lombok` (`provided`). Test: `spring-boot-starter-test` (MockMvc) |
-| `billing-infrastructure` | `:billing-application`, `:billing-domain`, `:billing-api-contract`, `spring-boot-starter-data-jpa`, **`spring-boot-starter-jdbc`** (cho adapter đọc), `h2` (runtime), `org.mapstruct:mapstruct` + processor (chỉ phía GHI — đọc dùng `RowMapper`), `lombok` (`provided`); theo adapter dùng: `spring-kafka` (messaging/outbox), `io.minio:minio` hoặc `s3` (storage), `<service-khác>-feign-client` hoặc `spring-cloud-openfeign` **hoặc** `spring-web` (`@HttpExchange`) cho HTTP client ra ngoài |
+| `billing-infrastructure` | `:billing-application`, `:billing-domain`, `:billing-api-contract`, `:billing-event-contract` (tuỳ chọn), `spring-boot-starter-data-jpa`, **`spring-boot-starter-jdbc`** (cho adapter đọc), `h2` (runtime), `org.flywaydb:flyway-core` [Unverified: DB cụ thể có thể cần module Flyway riêng; chưa chạy], `org.mapstruct:mapstruct` + processor (chỉ phía GHI — đọc dùng `RowMapper`), `lombok` (`provided`); theo adapter dùng: `spring-kafka` (messaging/outbox), `io.minio:minio` hoặc `s3` (storage), `<service-khác>-feign-client` hoặc `spring-cloud-openfeign` **hoặc** `spring-web` (`@HttpExchange`) cho HTTP client ra ngoài |
 | `billing-feign-client` | `:billing-api-contract`, `spring-cloud-starter-openfeign` |
-| `billing-bootstrap` | `:billing-api-contract`, `:billing-domain`, `:billing-application`, `:billing-web-api`, `:billing-infrastructure`, `spring-boot-maven-plugin` (repackage); test thêm `archunit-junit5`, `spring-boot-starter-test` |
+| `billing-inbound` | `:billing-application`, (tuỳ chọn) `:billing-event-contract`; `spring-kafka` (consumer), `spring-context` (`@Scheduled`), `org.mapstruct:mapstruct` + processor, `lombok` (`provided`). Test: `junit-jupiter`, `mockito-junit-jupiter`. Không JPA |
+| `billing-event-contract` | không module BC nào, không Spring; thư viện schema theo topic (Avro hoặc JSON Schema); test `junit-jupiter` |
+| `billing-bootstrap` | `:billing-api-contract`, `:billing-domain`, `:billing-application`, `:billing-web-api`, `:billing-infrastructure`, `:billing-inbound` (tuỳ chọn), `spring-boot-maven-plugin` (repackage) (biến thể nhiều deployable: không `main()`, không repackage, không khai `web-api`/`inbound`, xem mục Biến thể); test thêm `archunit-junit5`, `spring-boot-starter-test` |
 
 - `billing-web-api` **KHÔNG** phụ thuộc `billing-infrastructure`: Maven ép inbound↮outbound. `billing-infrastructure` **KHÔNG** có `spring-boot-starter-web` (inbound đã sang `billing-web-api`). `domain` và `application` không phụ thuộc `infrastructure`, `web-api`, `bootstrap`; vi phạm là **lỗi biên dịch**.
+- `billing-inbound` **KHÔNG** phụ thuộc `billing-infrastructure`: consumer và scheduler chỉ gọi command handler qua `application/command`, Maven chặn phần còn lại. `billing-domain`, `billing-application`, `billing-api-contract` **không** khai `billing-event-contract`; chỉ adapter messaging ở `billing-infrastructure` và `billing-inbound` (cả hai tuỳ chọn) khai.
 - `api-contract` **không** phụ thuộc `shared`: contract là thứ service khác kéo về, không được kéo theo `KeyedException` hay util nội bộ. `feign-client` không phụ thuộc `domain`, `application`, `infrastructure`, `shared`.
 - Consumer khai `<bc>-feign-client` chỉ ở `infrastructure` của mình (adapter ra), nơi adapter ACL gọi client rồi map DTO sang value object của `domain`.
 - [Inference] `bootstrap` thấy `shared` qua `domain` và không khai `feign-client`: module đó dành cho service khác gọi bạn, không dành cho chính bạn. Chưa chạy trên project CQRS nhiều module Maven nào.
@@ -223,6 +256,27 @@ Khi `backend-init` chọn **stack Java + profile "FPT eGov platform"**, root pom
 | `billing-bootstrap` | tất cả module trên + `platform-environment-starter`, `spring-boot-starter`, `spring-boot-starter-actuator`, `spring-boot-maven-plugin` |
 
 > **Không khai lại version** cho `spring-boot-*`/`lombok`/`mapstruct` — `be-egov-parent` đã quản. Chỉ `platform-*` dùng `${platform.version}`, internal module dùng `${billing.version}`. (Nguồn: `api-processor-parent` của DAPS.)
+
+### Biến thể: nhiều deployable chung lõi
+
+Điều kiện dùng: cùng một Bounded Context cần chạy từ hai tiến trình khác nhau về nhịp scale, nhịp release hoặc bộ dependency (ví dụ API nhận lệnh và worker tiêu thụ event). Chỉ khác cấu hình thì giữ một `bootstrap` và bật tắt bằng property.
+
+- `billing-bootstrap` thành **thư viện wiring**: giữ `BeanConfig` và lắp handler với adapter, **không** có `main()`, **không** có `application.yml`, **không** repackage (bỏ `spring-boot-maven-plugin` khỏi bootstrap).
+- Hai app là module Maven mới, cả hai có repackage: `billing-api-app` = `billing-bootstrap` + `billing-web-api` (hai controller command/query); `billing-worker-app` = `billing-bootstrap` + `billing-inbound` (consumer và scheduler gọi command handler).
+- `main()` nằm ở package gốc `com.acme.billing`: `ApiApplication` và `WorkerApplication`. [Inference] Component scan phủ mọi module có trên classpath của app. Rule `moiLopThuocMotTang` có mục package gốc (`com.example` trong file mẫu; đổi theo project).
+- Mỗi app có `application.yml` riêng và test context `*IT` riêng. Test kiến trúc: mỗi app chép đủ `CqrsArchitectureTest.java` và `CrossCuttingArchitectureTest.java`, vì lớp của module inbound không có trên classpath của `bootstrap` [Unverified: chưa chạy trên project nhiều module] và rule lõi chạy lặp theo số app.
+- Migration Flyway chạy ở một app; app còn lại đặt `spring.flyway.enabled=false` [Inference: chưa chạy trên project nhiều app].
+- Khoá dùng chung: `billing-bootstrap` mang `billing-wiring.yml`, mỗi app khai `spring.config.import` tới file đó [Unverified: chưa chạy]. Không chấp nhận thì lặp khoá ở hai app.
+
+### Biến thể: adapter ra theo công nghệ
+
+Điều kiện dùng: có từ 3 công nghệ ra với dependency nặng (ví dụ JPA, Kafka, MinIO) [Inference: ngưỡng 3 là đề xuất, chưa đo], hoặc có app chỉ cần một phần adapter (đi cùng biến thể nhiều deployable), hoặc muốn Maven chặn adapter gọi nhau [Unverified: chưa chạy trên project nhiều module].
+
+- `billing-infrastructure` được thay bằng module theo công nghệ, đặt tên `<bc>-adapter-<công nghệ>`: `billing-adapter-persistence-jpa` (chứa cả `write/` dùng JPA và `read/` dùng JDBC), `billing-adapter-messaging-kafka`, `billing-adapter-storage-minio`.
+- Giữ package `com.acme.billing.infrastructure.out.<loại>`; mỗi module sở hữu trọn một package `out.<loại>`. Phía persistence, `out.persistence.write` và `out.persistence.read` cùng thuộc một module. Hai công nghệ cùng loại dùng hai package khác tên, tránh split package.
+- `*Properties` của adapter ở `com.acme.billing.infrastructure.config.<loại>`, cạnh adapter dùng nó.
+- Migration Flyway nằm ở module persistence (`src/main/resources/db/migration/`).
+- Rule `adapterKhongVongLan` (`..infrastructure.out.(*)..`) dùng lại, không đổi. Ngoài ra Maven chặn module adapter không khai dependency tới nhau, nên chúng không import được nhau [Unverified: chưa chạy trên project nhiều module].
 
 ### Ép ranh giới TRONG module bằng ArchUnit
 
@@ -264,6 +318,8 @@ Maven ép chiều **liên module** (gồm inbound↮outbound nhờ web-api tách
 
 Hai file rule mẫu đặt ở `billing-bootstrap/src/test/.../architecture/`: `CqrsArchitectureTest.java` (ranh giới CQRS: `application.query` và `application.command` không gọi nhau, lõi không phụ thuộc adapter, web không gọi thẳng infrastructure, mapper; domain không dùng Spring/JPA/JDBC, application chỉ dùng `@Service`, `@Transactional` của Spring, lớp nào cũng thuộc một tầng; trong `application` chỉ có `command`, `query`, `port`) và `CrossCuttingArchitectureTest.java` (Lombok, cấu hình, exception theo key, `shared`; dùng chung cho cả bốn kiến trúc). Rule mẫu dạng file: [CqrsArchitectureTest.java](../structure/rules/java-spring/CqrsArchitectureTest.java) và [CrossCuttingArchitectureTest.java](../structure/rules/java-spring/CrossCuttingArchitectureTest.java) (đổi base package thành của project). `[Inference]` Chưa có rule nào trong hai file bắt "query không import aggregate" hay đặt tên adapter/port; hai điều đó kiểm bằng review hoặc thêm rule theo khối minh hoạ ở trên. Chưa chạy hai file trên project CQRS nhiều module Maven nào.
 
+Trong `CqrsArchitectureTest.java` có thêm `inboundKhongGoiAdapterRa` (`..inbound..` không gọi `..infrastructure..`) và `adapterKhongVongLan` (các nhóm `infrastructure.out.(*)` không phụ thuộc lẫn nhau); rule `moiLopThuocMotTang` nhận cả `application.exception` và `application.policy`.
+
 ### Command vs Query
 
 Điểm đặc trưng của CQRS: hai luồng đi hai đường tách biệt, dùng hai model khác nhau, không chia sẻ repository port.
@@ -287,7 +343,7 @@ Mỗi chủ đề viết một lần ở `cross-cutting/`; dưới đây chỉ n
 - [Feign client](cross-cutting/feign-contract.md): `billing-feign-client` chỉ phụ thuộc `api-contract`; consumer khai nó ở `infrastructure` của mình, không ở `application`, `domain` hay `web-api`.
 - [Cấu hình](cross-cutting/configuration.md): `application.yml` chỉ ở `bootstrap`; `*Properties` ở `infrastructure.config` (adapter ra dùng) hoặc `webapi.config` (web), `BeanConfig` ở `bootstrap.config`; `domain` và `application` không đọc cấu hình, nhận giá trị qua constructor.
 - [Exception theo key](cross-cutting/exceptions-i18n.md): enum key `BillingErrorKey` ở `domain/exception`, `KeyedException` ở `shared`; `ApiExceptionHandler` (nơi duy nhất gọi `MessageSource`), `LocaleConfig` và bundle `i18n/` cùng nằm trong `billing-web-api`, dùng chung cho cả hai controller.
-- [Bố trí test](cross-cutting/test-layout.md): test đặt theo module; web slice ở `billing-web-api`, adapter persistence `*IT` ở `infrastructure` (cả `write/` và `read/`); test kiến trúc (`*Test`) và test context toàn app (`*IT`) ở `billing-bootstrap`.
+- [Bố trí test](cross-cutting/test-layout.md): test đặt theo module; web slice ở `billing-web-api`, adapter persistence `*IT` ở `infrastructure` (cả `write/` và `read/`); test kiến trúc (`*Test`) và test context toàn app (`*IT`) ở `billing-bootstrap` (biến thể nhiều deployable: ở từng app).
 
 ## Implementation
 
