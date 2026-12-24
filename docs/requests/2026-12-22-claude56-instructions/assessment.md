@@ -152,6 +152,8 @@ Mọi đề xuất đổi nội dung chiếu nên theo cổng phiên bản của
   gài sẵn (số lỗi tìm được, số test đỏ đúng) và ghi token; chỉ đổi mặc định cho agent nào `medium` không kém `high`.
   Validator đổi từ "bắt buộc `high`" sang "bắt buộc khai báo `effort` tường minh". `npm test` xanh.
 
+**Cập nhật 2026-12-23 — P2 đã làm trên nhánh `feature/effort-explicit`** (request [2026-12-23-effort-explicit](../2026-12-23-effort-explicit/report.md)). Validator đổi từ ép `high` sang bắt khai `effort` hợp lệ. Thí nghiệm 18 lượt cho ba agent backend đạt ngưỡng `medium`, nhưng người dùng chốt giữ cả 16 agent ở `high`: theo review cuối, các lượt đo chạy trên Sonnet 5.5 chứ không phải 5.6, và điểm chạm trần nên không phân biệt được hai mức. Muốn hạ mức thì đo lại trên 5.6 với fixture khó hơn.
+
 ### P3. Rút gọn `CLAUDE.md` của repo (phần suy ra được từ code)
 
 - **Vấn đề:** R3. `CLAUDE.md:44` liệt kê nội dung từng plugin kèm số skill; số này dễ cũ [Unverified: chưa đếm lại số skill từng
@@ -227,6 +229,10 @@ Mọi đề xuất đổi nội dung chiếu nên theo cổng phiên bản của
 - **Floor:** +vài trăm ký tự trong reference nạp theo yêu cầu, không vào floor tĩnh.
 - **AC:** mỗi file có đoạn nói cách nhận biết (category), việc người dùng làm (Cyber Verification Program, nguồn S5) và việc
   agent không làm (không thử lách bằng cách diễn đạt lại); `node test/validate.mjs` xanh.
+- **Cập nhật 2026-12-23 — P8 đã làm trên nhánh `feature/refusal-notes`** (request [2026-12-23-refusal-notes](../2026-12-23-refusal-notes/report.md)).
+  Ba đoạn nằm ở `references/` (`error-matrix.md`, `triage-and-fix.md`, `agents-in-ci.md`), không ở `SKILL.md` hay `WORKFLOW.md`, vì `engineering-quality-gate` đang đúng trần `skill-size`.
+  Trang Sonnet 5.6 không nêu category `cyber` hay Cyber Verification Program (chỉ trang Opus 5.6); aip chạy Sonnet mặc định nên đoạn ghi rõ điều này.
+  Hành vi agent khi gặp refusal thật chưa đo.
 
 ### P9. Thu hẹp mục "Bản đồ code" của template và ghi ai làm khi ước lượng
 

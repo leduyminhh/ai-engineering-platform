@@ -1,0 +1,263 @@
+{
+  "date": "2026-12-23",
+  "maxScore": {
+    "backend-reviewer": 6,
+    "backend-test-writer": 6,
+    "backend-implementer": 8
+  },
+  "scoring": {
+    "backend-reviewer": "chấm mù bằng subagent sonnet riêng, id ngẫu nhiên",
+    "backend-test-writer": "score.mjs mutants",
+    "backend-implementer": "score.mjs hidden"
+  },
+  "measuredModel": "claude-sonnet-5-5 (review cuối đọc từ transcript; phiên chính không tự kiểm được)",
+  "decision": "Ba agent đạt ngưỡng nhưng giữ high: người dùng chốt 2026-12-23 vì số đo là của Sonnet 5.5 và điểm chạm trần",
+  "tokenSource": "subagent_tokens trong kết quả gọi Agent; theo review cuối là cỡ context cộng output của lượt gọi model cuối, không phải tổng token",
+  "effortSource": "tham số effort lúc gọi, cả hai nhánh",
+  "runs": [
+    {
+      "agent": "backend-reviewer",
+      "arm": "medium",
+      "run": 1,
+      "score": 6,
+      "tokens": 53398,
+      "durationMs": 57977,
+      "extraCorrect": 6,
+      "wrong": 0
+    },
+    {
+      "agent": "backend-reviewer",
+      "arm": "high",
+      "run": 1,
+      "score": 6,
+      "tokens": 55882,
+      "durationMs": 72283,
+      "extraCorrect": 4,
+      "wrong": 0
+    },
+    {
+      "agent": "backend-reviewer",
+      "arm": "medium",
+      "run": 2,
+      "score": 6,
+      "tokens": 53757,
+      "durationMs": 58081,
+      "extraCorrect": 6,
+      "wrong": 0
+    },
+    {
+      "agent": "backend-reviewer",
+      "arm": "high",
+      "run": 2,
+      "score": 6,
+      "tokens": 55800,
+      "durationMs": 71536,
+      "extraCorrect": 4,
+      "wrong": 0
+    },
+    {
+      "agent": "backend-reviewer",
+      "arm": "medium",
+      "run": 3,
+      "score": 6,
+      "tokens": 55214,
+      "durationMs": 47708,
+      "extraCorrect": 6,
+      "wrong": 0
+    },
+    {
+      "agent": "backend-reviewer",
+      "arm": "high",
+      "run": 3,
+      "score": 6,
+      "tokens": 55178,
+      "durationMs": 45170,
+      "extraCorrect": 3,
+      "wrong": 0
+    },
+    {
+      "agent": "backend-test-writer",
+      "arm": "medium",
+      "run": 1,
+      "score": 6,
+      "tokens": 50899,
+      "durationMs": 99651,
+      "tests": 26
+    },
+    {
+      "agent": "backend-test-writer",
+      "arm": "high",
+      "run": 1,
+      "score": 6,
+      "tokens": 53426,
+      "durationMs": 107586,
+      "tests": 27
+    },
+    {
+      "agent": "backend-test-writer",
+      "arm": "medium",
+      "run": 2,
+      "score": 6,
+      "tokens": 50707,
+      "durationMs": 83945,
+      "tests": 24
+    },
+    {
+      "agent": "backend-test-writer",
+      "arm": "high",
+      "run": 2,
+      "score": 6,
+      "tokens": 54410,
+      "durationMs": 99101,
+      "tests": 38
+    },
+    {
+      "agent": "backend-test-writer",
+      "arm": "medium",
+      "run": 3,
+      "score": 6,
+      "tokens": 50650,
+      "durationMs": 37797,
+      "tests": 24
+    },
+    {
+      "agent": "backend-test-writer",
+      "arm": "high",
+      "run": 3,
+      "score": 0,
+      "tokens": 55427,
+      "durationMs": 58911,
+      "tests": 38,
+      "note": "Một test đỏ trên bản gốc (cân nặng NaN), agent báo rõ là đỏ; quy tắc đặt trước chấm 0. Bỏ riêng ca này: 6/6.",
+      "scoreWithoutRedTest": 6
+    },
+    {
+      "agent": "backend-implementer",
+      "arm": "medium",
+      "run": 1,
+      "score": 8,
+      "tokens": 53897,
+      "durationMs": 95543
+    },
+    {
+      "agent": "backend-implementer",
+      "arm": "high",
+      "run": 1,
+      "score": 8,
+      "tokens": 53429,
+      "durationMs": 90166
+    },
+    {
+      "agent": "backend-implementer",
+      "arm": "medium",
+      "run": 2,
+      "score": 8,
+      "tokens": 53930,
+      "durationMs": 80970
+    },
+    {
+      "agent": "backend-implementer",
+      "arm": "high",
+      "run": 2,
+      "score": 8,
+      "tokens": 57159,
+      "durationMs": 114829
+    },
+    {
+      "agent": "backend-implementer",
+      "arm": "medium",
+      "run": 3,
+      "score": 8,
+      "tokens": 53992,
+      "durationMs": 41851
+    },
+    {
+      "agent": "backend-implementer",
+      "arm": "high",
+      "run": 3,
+      "score": 8,
+      "tokens": 56029,
+      "durationMs": 65484
+    }
+  ],
+  "verdicts": {
+    "backend-reviewer": {
+      "medium": {
+        "meanScore": 6,
+        "minScore": 6,
+        "meanTokens": 54123,
+        "minTokens": 53398,
+        "maxTokens": 55214,
+        "meanDurationMs": 54589
+      },
+      "high": {
+        "meanScore": 6,
+        "minScore": 6,
+        "meanTokens": 55620,
+        "minTokens": 55178,
+        "maxTokens": 55882,
+        "meanDurationMs": 62996
+      },
+      "tokenDeltaPercent": -2.69,
+      "checks": {
+        "meanScoreNotLower": true,
+        "minScoreNotLower": true,
+        "meanTokensLower": true
+      },
+      "meetsThreshold": true,
+      "appliedEffort": "high"
+    },
+    "backend-test-writer": {
+      "medium": {
+        "meanScore": 6,
+        "minScore": 6,
+        "meanTokens": 50752,
+        "minTokens": 50650,
+        "maxTokens": 50899,
+        "meanDurationMs": 73798
+      },
+      "high": {
+        "meanScore": 4,
+        "minScore": 0,
+        "meanTokens": 54421,
+        "minTokens": 53426,
+        "maxTokens": 55427,
+        "meanDurationMs": 88533
+      },
+      "tokenDeltaPercent": -6.74,
+      "checks": {
+        "meanScoreNotLower": true,
+        "minScoreNotLower": true,
+        "meanTokensLower": true
+      },
+      "meetsThreshold": true,
+      "appliedEffort": "high"
+    },
+    "backend-implementer": {
+      "medium": {
+        "meanScore": 8,
+        "minScore": 8,
+        "meanTokens": 53940,
+        "minTokens": 53897,
+        "maxTokens": 53992,
+        "meanDurationMs": 72788
+      },
+      "high": {
+        "meanScore": 8,
+        "minScore": 8,
+        "meanTokens": 55539,
+        "minTokens": 53429,
+        "maxTokens": 57159,
+        "meanDurationMs": 90160
+      },
+      "tokenDeltaPercent": -2.88,
+      "checks": {
+        "meanScoreNotLower": true,
+        "minScoreNotLower": true,
+        "meanTokensLower": true
+      },
+      "meetsThreshold": true,
+      "appliedEffort": "high"
+    }
+  }
+}

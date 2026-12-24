@@ -38,6 +38,7 @@ Chọn B. Mọi agent của plugin khai `model` (mặc định `sonnet`); việc
 C chỉ ghi thành hướng dẫn trong README (người dùng tự đặt). D để sau.
 
 Quyết định về effort (người dùng, 2026-10-21): `opus` mặc định `medium`, chỉ dùng `high` cho việc nặng (debug nguyên nhân gốc khó, thiết kế, security review, review toàn phase); `sonnet` dùng `high` (mặc định sản phẩm là `medium`, đây là chính sách của chúng ta); `haiku` giữ mặc định. Agent của plugin khai `effort: high`; agent Codex không nhận reasoning effort từ giá trị này.
+**Cập nhật 2026-12-23:** phần effort được thay bởi [ADR-0013](0013-explicit-agent-effort.md).
 
 ## Hệ quả
 

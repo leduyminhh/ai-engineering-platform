@@ -4,16 +4,16 @@
     "hash": "82562e79ba5c20b1482e80a9425e6e3301ec9c3688fe4ef54803d751154f1582"
   },
   "core": {
-    "version": "1.61.0",
-    "hash": "b83bc0ab4a6dd0658cfdfe491e67e07c109d89c20986b005bc74a4fd9c5d769a"
+    "version": "1.62.2",
+    "hash": "0f41495553783ee912c7a258c77dc4fd54cf38a8c57aa4dc4ab038f1df442001"
   },
   "data": {
     "version": "1.9.4",
     "hash": "6f6ab31d25417739035c5f4f9c188d36024b6c819bd380b94f356f93c05ee9e4"
   },
   "engineering": {
-    "version": "2.26.1",
-    "hash": "4d59f6ee1557c5e100fdb18400a5842d037364754af6aaae8b0957ad5e8decc6"
+    "version": "2.26.2",
+    "hash": "3b46d6c75b6f79197f13b9da44db8c1d328188433912aa5783896b816d572b98"
   },
   "frontend": {
     "version": "1.19.12",
@@ -24,7 +24,7 @@
     "hash": "a97f4c08a924d75972ece57308c2f5a81bddf785adceb2b9f4522bb1d28ed716"
   },
   "workflows": {
-    "version": "3.29.0",
-    "hash": "dfff111da1913ccd2e16cadef7ba0218bbf18bc8c0c44378ce144aea4ad95cca"
+    "version": "3.29.1",
+    "hash": "f50a3beb6516cb8f23e2fc7c6318886d21823e38949d6c4cf658b0b2e28db358"
   }
 }

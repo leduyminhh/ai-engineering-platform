@@ -37,7 +37,7 @@
 ## Merge và rút lui
 
 - Nhánh cắt từ master `db8679fd` (đã có P7). Giữa chừng người dùng merge `feature/branch-finish-superpowers-followups` vào master (`364ae43a`), nên nhánh này đã merge master vào (commit `75bddc3a`): xung đột ở `plugins/_versions.lock.json`, `plugins/engineering/.manifest.json` (master 2.26.0) và `test/floor/floor.lock.json` (master tổng 45.547). Giải bằng: lấy khoá của master, bump lại từ số của master (backend 1.22.5 → 1.22.6, engineering 2.26.0 → 2.26.1, frontend 1.19.11 → 1.19.12), build, `versions.mjs --lock`, `floor-score.mjs --lock` (hạ). `core`, `data`, `ops`, `workflows` không bump vì `versions.mjs` không báo.
-- `feature/refusal-notes` (P8, chưa merge) cũng bump engineering (từ 2.25.1 lên 2.25.2), core và workflows trên nền cũ: khi merge vào master mới sẽ xung đột `plugins/_versions.lock.json`, `plugins/engineering/.manifest.json` và có thể `floor.lock.json`; người merge sau bump lại từ số của master rồi `versions.mjs --lock`, không giữ số cũ.
+- Ngày 2026-12-24 đã gộp lần nữa master `b432da57` (đã có P2 và P8): chỉ xung đột ở `plugins/_versions.lock.json`. P8 đã dùng engineering 2.26.1 nên nhánh này lên 2.26.2 (git không báo xung đột ở manifest vì hai bên cùng số); backend 1.22.6 và frontend 1.19.12 giữ nguyên, floor vẫn 45.483.
 - Rút lui: `git revert` các commit của nhánh (kể cả commit merge cần `-m 1`), `npm run build`, `node cli/lib/versions.mjs --lock`; `floor-score.mjs --lock` chỉ hạ nên phải sửa tay `test/floor/floor.lock.json` (đưa `claudeTemplates` về 3.173 và tổng về 45.547).
 - `assessment.md`: `git merge-tree` với P8 (đo trước khi master di chuyển) báo tự ghép; chưa đo lại. Spec R10 không bị P8 đụng.
 
