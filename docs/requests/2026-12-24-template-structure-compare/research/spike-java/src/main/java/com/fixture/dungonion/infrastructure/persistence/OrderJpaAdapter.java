@@ -1,3 +1,7 @@
 package com.fixture.dungonion.infrastructure.persistence;
 
-public class OrderJpaAdapter {}
+import com.fixture.dungonion.infrastructure.config.PersistenceProperties;
+
+public class OrderJpaAdapter {
+  private PersistenceProperties properties;
+}

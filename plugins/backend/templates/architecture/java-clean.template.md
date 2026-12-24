@@ -233,6 +233,7 @@ Maven ép chiều **liên module**; ranh giới **trong** `adapter` (web ↮ per
 | `loiKhongPhuThuocFramework` | `entity` và `usecase` không phụ thuộc `org.springframework..`, `jakarta.persistence..`, `com.fasterxml.jackson..` |
 | `adapterVaoKhongGoiAdapterRa` | `..adapter.in..` (web, presenter) không phụ thuộc `..adapter.out..`: controller không import Gateway implementation |
 | `adapterRaKhongGoiAdapterVao` | `..adapter.out..` không phụ thuộc `..adapter.in..` |
+| `adapterRaKhongGoiLanNhau` | mỗi nhóm `..adapter.out.(*)..` (persistence, messaging, storage…) không phụ thuộc nhóm khác |
 | `usecaseKhongVongTron` | gói con của `usecase` (`port`, `interactor`, `command`…) không có vòng |
 | `lombokSetterKhongOVongLoi` | `entity` không có `set*` do Lombok sinh (`@Data`, `@Setter`); cần `lombok.addLombokGeneratedAnnotation = true`; entity JPA ở `adapter` được loại |
 | `mapperChiONgoai` | lớp tên `*Mapper` chỉ nằm ở `..adapter..`, trong gói `mapper` (hoặc `read`) |

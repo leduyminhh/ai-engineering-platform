@@ -48,9 +48,25 @@ Maven không ép ranh giới giữa hai nhóm này; `CleanArchitectureTest` ép 
 Rule `moiLopThuocMotTang` (cả bốn file kiểu) đỏ khi có lớp nằm ngoài mọi tầng đã khai. Các rule ranh giới chọn
 lớp theo tên package, nên project đặt tên khác (`adapter`, `api`, `worker`) sẽ xanh giả nếu thiếu rule này. Đỏ
 thì sửa danh sách tầng cùng pattern của các rule khác trong file, hoặc thêm gói code sinh tự động vào danh sách.
-Tầng adapter khai tới gói con: Hexagonal và CQRS nhận `infrastructure.out`, `infrastructure.config`; Clean nhận
+Tầng adapter khai tới gói con: Hexagonal và CQRS nhận `inbound`, `infrastructure.out`, `infrastructure.config`; Clean nhận
 `adapter.in`, `adapter.out`, `adapter.config`. CQRS nhận thêm ranh giới ở tầng application: `application.command`,
-`application.query`, `application.port`. Lớp đặt ở gói con khác cũng đỏ.
+`application.query`, `application.port`, `application.exception`, `application.policy`. Lớp đặt ở gói con khác cũng đỏ.
+
+Inbound không phải web (consumer, scheduler gọi use case) có rule riêng: Hexagonal và CQRS dùng
+`inboundKhongGoiAdapterRa` (`..inbound..` không phụ thuộc `..infrastructure..`; `*Properties` của consumer đặt ở
+`inbound.config`); Onion dùng `inboundKhongGoiAdapterRa` trên `..infrastructure.inbound..` (được dùng `infrastructure.config`);
+Clean đặt consumer ở `adapter.in.messaging` nên `adapterVaoKhongGoiAdapterRa` đã phủ. Scheduler chỉ làm việc kỹ thuật
+của một adapter (`OutboxRelay`) ở lại adapter ra.
+
+Adapter ra không gọi nhau ở cả bốn kiểu: `adapterKhongVongLan` (Hexagonal, CQRS, trên `..infrastructure.out.(*)..`),
+`adapterRaKhongGoiLanNhau` (Clean trên `..adapter.out.(*)..`; Onion trên `..infrastructure.(*)..`, bỏ qua dependency đi
+hoặc đến `..infrastructure.config..`). Biến thể tách adapter thành module theo công nghệ giữ nguyên package nên dùng lại
+các rule này. Project có gói tiện ích chung trong `infrastructure` (Onion) sẽ bị tính là một adapter và đỏ: chuyển nó sang
+`config` hoặc `shared`.
+
+Biến thể nhiều deployable (`<bc>-api-app`, `<bc>-worker-app` dùng chung lõi): lớp của module inbound không có trên
+classpath của `bootstrap`, nên mỗi app chép đủ file rule của kiểu đích và `CrossCuttingArchitectureTest.java` vào test
+của chính nó.
 
 Các rule ranh giới chấp nhận tập rỗng để khung đang dựng dở vẫn xanh; việc đặt sai tên package do
 `moiLopThuocMotTang` bắt. Riêng Onion nhận mọi gói con của `domain` và `infrastructure`: đặt tên khác mẫu (`rest`,

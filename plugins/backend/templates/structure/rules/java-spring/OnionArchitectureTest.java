@@ -5,13 +5,16 @@ import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
 import com.tngtech.archunit.lang.ArchRule;
 
+import static com.tngtech.archunit.base.DescribedPredicate.alwaysTrue;
 import static com.tngtech.archunit.base.DescribedPredicate.not;
 import static com.tngtech.archunit.core.domain.JavaCall.Predicates.target;
+import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAPackage;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAnyPackage;
 import static com.tngtech.archunit.core.domain.properties.HasName.Predicates.nameMatching;
 import static com.tngtech.archunit.core.domain.properties.HasOwner.Predicates.With.owner;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
+import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
 
 // Mẫu ArchUnit cho Onion+DDD. Đổi "com.example" thành base package thật của project.
 @AnalyzeClasses(packages = "com.example", importOptions = ImportOption.DoNotIncludeTests.class)
@@ -56,6 +59,24 @@ class OnionArchitectureTest {
             .that().resideInAnyPackage("..infrastructure..", "..webapi..")
             .and().resideOutsideOfPackages("..infrastructure.persistence..", "..infrastructure.config..")
             .should().dependOnClassesThat().resideInAPackage("..infrastructure.persistence..")
+            .allowEmptyShould(true);
+
+    // Consumer và scheduler gọi use case chỉ đi qua application, không gọi adapter ra; `config` được dùng chung.
+    @ArchTest
+    static final ArchRule inboundKhongGoiAdapterRa = noClasses()
+            .that().resideInAPackage("..infrastructure.inbound..")
+            .should().dependOnClassesThat(resideInAPackage("..infrastructure..")
+                    .and(not(resideInAnyPackage("..infrastructure.inbound..", "..infrastructure.config.."))))
+            .allowEmptyShould(true);
+
+    // Mỗi nhóm adapter dưới infrastructure (cũng là mỗi module khi tách adapter theo công nghệ) không phụ thuộc nhóm khác.
+    // `config` là chỗ lắp bean và *Properties dùng chung nên không tính là một adapter.
+    @ArchTest
+    static final ArchRule adapterRaKhongGoiLanNhau = slices()
+            .matching("..infrastructure.(*)..")
+            .should().notDependOnEachOther()
+            .ignoreDependency(resideInAPackage("..infrastructure.config.."), alwaysTrue())
+            .ignoreDependency(alwaysTrue(), resideInAPackage("..infrastructure.config.."))
             .allowEmptyShould(true);
 
     // Hợp đồng published (contract, feign) không kéo theo lõi hay infrastructure của service.

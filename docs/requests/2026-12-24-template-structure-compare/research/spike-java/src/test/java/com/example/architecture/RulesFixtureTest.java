@@ -130,6 +130,8 @@ class RulesFixtureTest {
   @CsvSource({
     "HexagonalArchitectureTest, com.fixture.lechinbound.hex, inboundKhongGoiAdapterRa, BadConsumer",
     "CqrsArchitectureTest,      com.fixture.lechinbound.hex, inboundKhongGoiAdapterRa, BadConsumer",
+    "OnionArchitectureTest,     com.fixture.lechinbound.onion, inboundKhongGoiAdapterRa, BadConsumer",
+    "CleanArchitectureTest,     com.fixture.lechinbound.clean, adapterVaoKhongGoiAdapterRa, BadConsumer",
   })
   void inboundGoiAdapterRaThiBao(String rules, String pkg, String rule, String violator) throws Exception {
     assertThat(loi(rules, pkg)).anyMatch(m -> m.startsWith(rule) && m.contains(violator));
@@ -139,6 +141,8 @@ class RulesFixtureTest {
   @CsvSource({
     "HexagonalArchitectureTest, com.fixture.lechadapter.hex, adapterKhongVongLan, ExportPublisher",
     "CqrsArchitectureTest,      com.fixture.lechadapter.hex, adapterKhongVongLan, ExportPublisher",
+    "OnionArchitectureTest,     com.fixture.lechadapter.onion, adapterRaKhongGoiLanNhau, ExportPublisher",
+    "CleanArchitectureTest,     com.fixture.lechadapter.clean, adapterRaKhongGoiLanNhau, ExportPublisher",
   })
   void adapterRaGoiNhauThiBao(String rules, String pkg, String rule, String violator) throws Exception {
     assertThat(loi(rules, pkg)).anyMatch(m -> m.startsWith(rule) && m.contains(violator));

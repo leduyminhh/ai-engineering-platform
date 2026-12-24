@@ -67,6 +67,13 @@ class CleanArchitectureTest {
             .should().dependOnClassesThat().resideInAPackage("..adapter.in..")
             .allowEmptyShould(true);
 
+    // Mỗi nhóm adapter ra (cũng là mỗi module khi tách adapter theo công nghệ) không phụ thuộc nhóm khác.
+    @ArchTest
+    static final ArchRule adapterRaKhongGoiLanNhau = slices()
+            .matching("..adapter.out.(*)..")
+            .should().notDependOnEachOther()
+            .allowEmptyShould(true);
+
     // Gói con của usecase (port, interactor, command, ...) không phụ thuộc vòng tròn; vòng giữa bốn tầng đã bị dependencyRule chặn.
     @ArchTest
     // Khung rỗng chưa có lớp nào khớp; ArchUnit 1.x mặc định coi rule không kiểm được lớp nào là đỏ.

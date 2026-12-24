@@ -247,6 +247,8 @@ Hai file rule mẫu đặt ở `billing-bootstrap/src/test/.../architecture/`: `
 - `applicationKhongPhuThuocHaTang`: `..application..` không phụ thuộc `..infrastructure..`.
 - `modelKhongPhuThuocDomainService`: `..domain.model..` không phụ thuộc `..domain.service..`.
 - `adapterKhacKhongGoiWeb`, `adapterKhacKhongGoiPersistence`: adapter khác (`notification`, `messaging`…) không phụ thuộc `..infrastructure.web..` hay `..infrastructure.persistence..`; riêng `config` được lắp bean.
+- `adapterRaKhongGoiLanNhau`: mỗi nhóm `..infrastructure.(*)..` không phụ thuộc nhóm khác; dependency đi hoặc đến `..infrastructure.config..` được bỏ qua.
+- `inboundKhongGoiAdapterRa`: consumer, scheduler ở `..infrastructure.inbound..` chỉ được dùng `inbound` và `config` trong `infrastructure`, gọi use case qua `application`.
 - `contractKhongPhuThuocLoi`: `..contract..`, `..feign..` không phụ thuộc `domain`, `application`, `infrastructure`.
 - `domainDocKhongPhuThuocHaTang`: gói `..domain..` không phụ thuộc `..infrastructure..` và `..application..`.
 - `webKhongGoiThangInfrastructure`: tên rule như vậy nhưng điều nó chặn là `..infrastructure.web..` phụ thuộc `..infrastructure.persistence..`; controller đi qua use case.
