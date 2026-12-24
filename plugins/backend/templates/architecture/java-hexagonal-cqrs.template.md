@@ -262,7 +262,7 @@ class ArchitectureTest {
 
 Maven ép chiều **liên module** (gồm inbound↮outbound nhờ web-api tách module); ArchUnit ép các luật compiler không thấy + giữ inbound↮outbound làm defense-in-depth. Hai lớp **bổ trợ**, không thay thế.
 
-Hai file rule mẫu đặt ở `billing-bootstrap/src/test/.../architecture/`: `CqrsArchitectureTest.java` (ranh giới CQRS: `application.query` và `application.command` không gọi nhau, lõi không phụ thuộc adapter, web không gọi thẳng infrastructure, mapper; domain không dùng Spring/JPA/JDBC, application chỉ dùng `@Service`, `@Transactional` của Spring, lớp nào cũng thuộc một tầng) và `CrossCuttingArchitectureTest.java` (Lombok, cấu hình, exception theo key, `shared`; dùng chung cho cả bốn kiến trúc). Rule mẫu dạng file: [CqrsArchitectureTest.java](../structure/rules/java-spring/CqrsArchitectureTest.java) và [CrossCuttingArchitectureTest.java](../structure/rules/java-spring/CrossCuttingArchitectureTest.java) (đổi base package thành của project). `[Inference]` Chưa có rule nào trong hai file bắt "query không import aggregate" hay đặt tên adapter/port; hai điều đó kiểm bằng review hoặc thêm rule theo khối minh hoạ ở trên. Chưa chạy hai file trên project CQRS nhiều module Maven nào.
+Hai file rule mẫu đặt ở `billing-bootstrap/src/test/.../architecture/`: `CqrsArchitectureTest.java` (ranh giới CQRS: `application.query` và `application.command` không gọi nhau, lõi không phụ thuộc adapter, web không gọi thẳng infrastructure, mapper; domain không dùng Spring/JPA/JDBC, application chỉ dùng `@Service`, `@Transactional` của Spring, lớp nào cũng thuộc một tầng; trong `application` chỉ có `command`, `query`, `port`) và `CrossCuttingArchitectureTest.java` (Lombok, cấu hình, exception theo key, `shared`; dùng chung cho cả bốn kiến trúc). Rule mẫu dạng file: [CqrsArchitectureTest.java](../structure/rules/java-spring/CqrsArchitectureTest.java) và [CrossCuttingArchitectureTest.java](../structure/rules/java-spring/CrossCuttingArchitectureTest.java) (đổi base package thành của project). `[Inference]` Chưa có rule nào trong hai file bắt "query không import aggregate" hay đặt tên adapter/port; hai điều đó kiểm bằng review hoặc thêm rule theo khối minh hoạ ở trên. Chưa chạy hai file trên project CQRS nhiều module Maven nào.
 
 ### Command vs Query
 
@@ -339,7 +339,7 @@ Khi hiện thực (pom, DTO, aggregate, handler, port, adapter, wiring), giữ r
 - Dùng chung một repository port cho cả ghi lẫn đọc (mất điểm tách CQRS).
 - Dùng chung một class cho write model, read view và JPA entity (rò rỉ + anemic model).
 - Gắn annotation JPA (`@Entity`, `@Table`) lên aggregate `Invoice` — trộn model nghiệp vụ với model lưu trữ.
-- Đặt mapper (`*Mapper`) ở `domain`/`application` là sai — mapper thuộc adapter, nằm ở `webapi` hoặc `infrastructure` theo `ARD.md` mục 5 và 9.
+- Đặt mapper (`*Mapper`) ở `domain`/`application` là sai — mapper thuộc adapter, nằm trong gói `mapper` của `webapi` hoặc `infrastructure` theo `ARD.md` mục 5 và 9.
 - Dùng MapStruct cho phía ĐỌC (`InvoiceReadPersistenceAdapter`) thay vì giữ `RowMapper` — phía đọc SQL thuần không cần/không dùng MapStruct.
 - Để MapStruct map thẳng DTO của service ngoài, bỏ qua dịch ngữ nghĩa của ACL (nếu có Anti-Corruption Layer, phần dịch ngữ nghĩa vẫn phải code tay).
 - Dựa vào `@Transactional` ở adapter cho command ghi **nhiều** aggregate/adapter → nhiều transaction rời, mất nguyên tử (phải bao trọn handler bằng `@Transactional` hoặc `TransactionPort`/proxy).

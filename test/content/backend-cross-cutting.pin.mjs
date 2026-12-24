@@ -801,7 +801,7 @@ export default async function run({ ok, ctx }) {
     const onionRules = [...read('plugins', 'backend', 'templates', 'structure', 'rules', 'java-spring', 'OnionArchitectureTest.java').matchAll(/static final ArchRule (\w+)/g)].map((m) => m[1]);
     const archSec = section(t, 'Ép ranh giới');
     const noOnionRule = onionRules.filter((r) => !archSec.includes(`\`${r}\``));
-    ok(onionRules.length === 9 && noOnionRule.length === 0, `AC9.2: mục ArchUnit của onion nêu đủ ${onionRules.length} rule của OnionArchitectureTest (thiếu: ${noOnionRule.join(', ') || 'không'})`);
+    ok(onionRules.length === 13 && noOnionRule.length === 0, `AC9.2: mục ArchUnit của onion nêu đủ ${onionRules.length} rule của OnionArchitectureTest (thiếu: ${noOnionRule.join(', ') || 'không'})`);
     ok(!/Naming ép bằng ArchUnit|ArchUnit test fail/.test(prose) && !/ArchUnit[^.\n]*\sép\s[^.\n]*(cycle|naming|đặt tên|vị trí repository|repository ở)/i.test(prose), 'AC9.2: java-onion-ddd không khẳng định ArchUnit ép đặt tên, cycle hay vị trí repository (OnionArchitectureTest không có rule đó)');
     ok(!/không cycle, naming đúng|repository ở `domain`, không cycle/.test(prose), 'AC9.2: Checklist của onion không đòi ArchUnit xanh cho cycle, naming, repository');
     ok(/kiểm bằng review/.test(prose) && /\[Inference\][^\n]*(đặt tên|cycle)/.test(prose), 'AC9.2: onion nêu đặt tên, cycle, vị trí repository kiểm bằng review, có nhãn [Inference]');

@@ -49,7 +49,12 @@ Rule `moiLopThuocMotTang` (cả bốn file kiểu) đỏ khi có lớp nằm ngo
 lớp theo tên package, nên project đặt tên khác (`adapter`, `api`, `worker`) sẽ xanh giả nếu thiếu rule này. Đỏ
 thì sửa danh sách tầng cùng pattern của các rule khác trong file, hoặc thêm gói code sinh tự động vào danh sách.
 Tầng adapter khai tới gói con: Hexagonal và CQRS nhận `infrastructure.out`, `infrastructure.config`; Clean nhận
-`adapter.in`, `adapter.out`, `adapter.config`. Lớp đặt ở gói con khác cũng đỏ.
+`adapter.in`, `adapter.out`, `adapter.config`. CQRS nhận thêm ranh giới ở tầng application: `application.command`,
+`application.query`, `application.port`. Lớp đặt ở gói con khác cũng đỏ.
+
+Các rule ranh giới chấp nhận tập rỗng để khung đang dựng dở vẫn xanh; việc đặt sai tên package do
+`moiLopThuocMotTang` bắt. Riêng Onion nhận mọi gói con của `domain` và `infrastructure`: đặt tên khác mẫu (`rest`,
+`jpa`, `models`) thì các rule ranh giới trong module không thấy, soát bằng review.
 
 Hexagonal, `hexagonal-cqrs` và Onion còn có hai rule framework: `domainKhongPhuThuocFramework` (domain không
 dùng Spring, JPA, JDBC) và `applicationChiDungAnnotationSpring` (application chỉ được dùng `@Service`/`@Component`
@@ -59,8 +64,8 @@ và `@Transactional` của Spring). Cần nới thêm annotation thì thêm pack
 
 - `kieuBienChiKhoiTaoTuMapper` (M1): kiểu ở `..webapi..dto..`, `..contract.dto..` và `..infrastructure..entity..` chỉ được khởi tạo (`new`) từ mapper. Ngoại lệ ghi ngay trong rule: lớp tên kết thúc `Mapper`/`MapperImpl` (MapStruct sinh `*MapperImpl` vào cùng gói `mapper`), gói `..advice..` (`@RestControllerAdvice` dựng error response) và `..read..` (adapter đọc CQRS dựng `*View` bằng SQL thuần). Bản Onion dùng `..infrastructure.web..dto..` vì controller Onion nằm trong `infrastructure`; bản Clean dùng `..adapter.in.web..dto..` và `..adapter.out.persistence..entity..`.
 - `mapperChiDichDuLieu` (M3): lớp trong `..mapper..` không phụ thuộc `..port.out..`, `..repository..`, `..service..`.
-- `mapperChiONgoai`: lớp tên `*Mapper` chỉ nằm ở adapter.
+- `mapperChiONgoai`: lớp tên `*Mapper` chỉ nằm ở adapter và trong gói `mapper` (`RowMapper` phía đọc được ở `read`). Rule chỉ thấy tên lớp: code map viết thẳng trong controller hay adapter không bị bắt.
 
 [Inference] M1 chỉ thấy việc khởi tạo kiểu biên. Controller copy field bằng setter vào đối tượng có sẵn, hay service dựng `Map` để trả ra, không bị bắt; phần đó thuộc review Trục 2 của `backend-code-review`. Đã chạy `mvn test` thật (JDK 21, ArchUnit 1.3.0, MapStruct 1.5.5) trên fixture Hexagonal, CQRS và Onion: bố cục đúng xanh, controller `new` response trực tiếp thì M1 đỏ. Bản Clean đã chạy cùng cách (JDK 21, ArchUnit 1.3.0, một module Maven): bố cục đúng và tập lớp rỗng xanh, mỗi rule đỏ khi gặp một fixture vi phạm riêng; [Unverified] chưa chạy trên project Clean nhiều module Maven hay có module `bootstrap` thật.
 
-Rule nào có thể chưa khớp lớp nào lúc khung còn rỗng (mapper, slices adapter) mang `allowEmptyShould(true)`: ArchUnit 1.x mặc định báo đỏ khi rule không kiểm được lớp nào. Rule có tập `that()` luôn có lớp (ví dụ `domain`, `application`) không cần cờ này; rule nhắm `adapter.in`/`adapter.out` thì cần. `dependencyRule` của Clean (`layeredArchitecture`) có layer rỗng thì đỏ, nên mang `withOptionalLayers(true)` và `allowEmptyShould(true)`; `[Inference]` theo thử nghiệm ArchUnit 1.3.0, mỗi cờ đủ một mình, giữ cả hai không hại.
+Mọi rule ranh giới mang `allowEmptyShould(true)`: ArchUnit 1.x mặc định báo đỏ khi rule không kiểm được lớp nào, mà khung đang dựng dở thì nhiều tầng còn rỗng. `dependencyRule` của Clean (`layeredArchitecture`) có layer rỗng thì đỏ, nên mang `withOptionalLayers(true)` và `allowEmptyShould(true)`; `[Inference]` theo thử nghiệm ArchUnit 1.3.0, mỗi cờ đủ một mình, giữ cả hai không hại.

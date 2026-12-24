@@ -86,11 +86,13 @@ class CleanArchitectureTest {
             .allowEmptyShould(true);
 
     // Mapper (MapStruct) chỉ ở adapter, không lọt vào entity/usecase/framework.
+    // Lớp *Mapper (MapStruct hay viết tay) nằm trong gói `mapper`; RowMapper phía đọc được ở `read`.
     @ArchTest
     // Khung rỗng chưa có lớp nào khớp; ArchUnit 1.x mặc định coi rule không kiểm được lớp nào là đỏ.
     static final ArchRule mapperChiONgoai = classes()
             .that().haveSimpleNameEndingWith("Mapper")
             .should().resideInAPackage("..adapter..")
+            .andShould().resideInAnyPackage("..mapper..", "..read..")
             .allowEmptyShould(true);
 
     // M1: kiểu biên (dto của web/contract, entity JPA của persistence) chỉ được khởi tạo từ mapper.

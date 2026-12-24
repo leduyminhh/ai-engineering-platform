@@ -22,17 +22,21 @@ class HexagonalArchitectureTest {
 
     // Lõi (domain + application/ports) KHÔNG được phụ thuộc adapter vào hay adapter ra.
     @ArchTest
+    // Khung rỗng chưa có lớp nào khớp; ArchUnit 1.x mặc định coi rule không kiểm được lớp nào là đỏ.
     static final ArchRule loiKhongPhuThuocAdapter = noClasses()
             .that().resideInAnyPackage("..domain..", "..application..")
             .should().dependOnClassesThat()
-            .resideInAnyPackage("..webapi..", "..infrastructure..");
+            .resideInAnyPackage("..webapi..", "..infrastructure..")
+            .allowEmptyShould(true);
 
     // Adapter vào (web) không gọi thẳng adapter ra; defense-in-depth khi chưa tách module Maven.
     @ArchTest
+    // Khung rỗng chưa có lớp nào khớp; ArchUnit 1.x mặc định coi rule không kiểm được lớp nào là đỏ.
     static final ArchRule webKhongGoiThangInfrastructure = noClasses()
             .that().resideInAPackage("..webapi..")
             .should().dependOnClassesThat()
-            .resideInAPackage("..infrastructure..");
+            .resideInAPackage("..infrastructure..")
+            .allowEmptyShould(true);
 
     // Adapter ra (persistence, messaging, ...) hiện thực port; mỗi nhóm adapter dưới infrastructure/out không phụ thuộc nhóm khác.
     @ArchTest
@@ -43,11 +47,13 @@ class HexagonalArchitectureTest {
             .allowEmptyShould(true);
 
     // Mapper (MapStruct) chỉ ở adapter (webapi hoặc infrastructure), không lọt vào domain/application.
+    // Lớp *Mapper (MapStruct hay viết tay) nằm trong gói `mapper`; RowMapper phía đọc được ở `read`.
     @ArchTest
     // Khung rỗng chưa có lớp nào khớp; ArchUnit 1.x mặc định coi rule không kiểm được lớp nào là đỏ.
     static final ArchRule mapperChiONgoai = classes()
             .that().haveSimpleNameEndingWith("Mapper")
             .should().resideInAnyPackage("..webapi..", "..infrastructure..")
+            .andShould().resideInAnyPackage("..mapper..", "..read..")
             .allowEmptyShould(true);
 
     // M1: kiểu biên (dto của webapi/contract, entity của infrastructure) chỉ được khởi tạo từ mapper.

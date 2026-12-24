@@ -62,6 +62,9 @@ trong một thư mục aggregate cụ thể (chúng có thể liên quan nhiều
 
 ### B3. Infrastructure (adapter) — chia theo NĂNG LỰC KỸ THUẬT, không dồn một cục
 
+Hexagonal và `hexagonal-cqrs` bản Java đặt adapter ra dưới `infrastructure/out/` (cấu hình ở `infrastructure/config/`); rule
+`moiLopThuocMotTang` báo đỏ lớp nằm ở gói con khác của `infrastructure`.
+
 | Loại phần tử hiện tại | Tầng đích | Ghi chú |
 |---|---|---|
 | Impl repository (JPA/SQLAlchemy) | `infrastructure/persistence/{adapter,entity,mapper,repository}/` (Java, 4 folder chuẩn) hoặc tương đương Python (`persistence/{models,mapper,adapter}`) | KHÔNG dồn chung một `persistence/` phẳng — xem đúng template để lấy tên folder |
@@ -71,6 +74,9 @@ trong một thư mục aggregate cụ thể (chúng có thể liên quan nhiều
 | Cấu hình/DI wiring | `bootstrap`/composition root | Nơi DUY NHẤT nối interface↔impl |
 
 ### B4. CQRS (chỉ khi đích migrate là kiểu `hexagonal-cqrs`) — chẻ đôi GHI/ĐỌC ở CẢ application lẫn infrastructure
+
+Bản Java: `application` chỉ có `command/`, `query/`, `port/`. Hàng `application/service` ở B2 không áp dụng, việc điều phối
+nằm trong handler; `moiLopThuocMotTang` báo đỏ lớp ở gói khác.
 
 | Loại phần tử hiện tại | Tầng đích | Ghi chú |
 |---|---|---|

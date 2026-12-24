@@ -12,32 +12,72 @@ import static com.tngtech.archunit.core.domain.properties.HasName.Predicates.nam
 import static com.tngtech.archunit.core.domain.properties.HasOwner.Predicates.With.owner;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
-import static com.tngtech.archunit.library.Architectures.onionArchitecture;
 
 // Mẫu ArchUnit cho Onion+DDD. Đổi "com.example" thành base package thật của project.
 @AnalyzeClasses(packages = "com.example", importOptions = ImportOption.DoNotIncludeTests.class)
 class OnionArchitectureTest {
 
     @ArchTest
-    static final ArchRule onion = onionArchitecture()
-            .domainModels("..domain.model..")
-            .domainServices("..domain.service..")
-            .applicationServices("..application..")
-            .adapter("persistence", "..infrastructure.persistence..")
-            .adapter("web", "..infrastructure.web..");
-
-    @ArchTest
+    // Khung rỗng chưa có lớp nào khớp; ArchUnit 1.x mặc định coi rule không kiểm được lớp nào là đỏ.
     static final ArchRule domainDocKhongPhuThuocHaTang = noClasses()
             .that().resideInAPackage("..domain..")
             .should().dependOnClassesThat()
-            .resideInAnyPackage("..infrastructure..", "..application..");
+            .resideInAnyPackage("..infrastructure..", "..application..")
+            .allowEmptyShould(true);
+
+    // Application chỉ gọi ra ngoài qua interface; không phụ thuộc infrastructure.
+    @ArchTest
+    // Khung rỗng chưa có lớp nào khớp; ArchUnit 1.x mặc định coi rule không kiểm được lớp nào là đỏ.
+    static final ArchRule applicationKhongPhuThuocHaTang = noClasses()
+            .that().resideInAPackage("..application..")
+            .should().dependOnClassesThat().resideInAPackage("..infrastructure..")
+            .allowEmptyShould(true);
+
+    // Aggregate và value object không gọi domain service.
+    @ArchTest
+    // Khung rỗng chưa có lớp nào khớp; ArchUnit 1.x mặc định coi rule không kiểm được lớp nào là đỏ.
+    static final ArchRule modelKhongPhuThuocDomainService = noClasses()
+            .that().resideInAPackage("..domain.model..")
+            .should().dependOnClassesThat().resideInAPackage("..domain.service..")
+            .allowEmptyShould(true);
+
+    // Web và persistence là hai adapter được giữ kín: chỉ chính nó và `config` (lắp bean) được phụ thuộc vào.
+    @ArchTest
+    // Khung rỗng chưa có lớp nào khớp; ArchUnit 1.x mặc định coi rule không kiểm được lớp nào là đỏ.
+    static final ArchRule adapterKhacKhongGoiWeb = noClasses()
+            .that().resideInAPackage("..infrastructure..")
+            .and().resideOutsideOfPackages("..infrastructure.web..", "..infrastructure.config..")
+            .should().dependOnClassesThat().resideInAPackage("..infrastructure.web..")
+            .allowEmptyShould(true);
+
+    @ArchTest
+    // Khung rỗng chưa có lớp nào khớp; ArchUnit 1.x mặc định coi rule không kiểm được lớp nào là đỏ.
+    static final ArchRule adapterKhacKhongGoiPersistence = noClasses()
+            .that().resideInAnyPackage("..infrastructure..", "..webapi..")
+            .and().resideOutsideOfPackages("..infrastructure.persistence..", "..infrastructure.config..")
+            .should().dependOnClassesThat().resideInAPackage("..infrastructure.persistence..")
+            .allowEmptyShould(true);
+
+    // Hợp đồng published (contract, feign) không kéo theo lõi hay infrastructure của service.
+    @ArchTest
+    // Khung rỗng chưa có lớp nào khớp; ArchUnit 1.x mặc định coi rule không kiểm được lớp nào là đỏ.
+    static final ArchRule contractKhongPhuThuocLoi = noClasses()
+            .that().resideInAnyPackage("..contract..", "..feign..")
+            .and().resideOutsideOfPackages("..domain..", "..application..", "..infrastructure..", "..webapi..", "..bootstrap..")
+            .should().dependOnClassesThat(
+                    // `org.springframework.data.domain.Page` cũng khớp `..domain..`
+                    resideInAnyPackage("..domain..", "..application..", "..infrastructure..")
+                            .and(not(resideInAnyPackage("org.springframework.."))))
+            .allowEmptyShould(true);
 
     // Mapper (MapStruct) chỉ ở adapter (infrastructure, hoặc webapi nếu project tách), không lọt vào domain/application.
+    // Lớp *Mapper (MapStruct hay viết tay) nằm trong gói `mapper`; RowMapper phía đọc được ở `read`.
     @ArchTest
     // Khung rỗng chưa có lớp nào khớp; ArchUnit 1.x mặc định coi rule không kiểm được lớp nào là đỏ.
     static final ArchRule mapperChiONgoai = classes()
             .that().haveSimpleNameEndingWith("Mapper")
             .should().resideInAnyPackage("..webapi..", "..infrastructure..")
+            .andShould().resideInAnyPackage("..mapper..", "..read..")
             .allowEmptyShould(true);
 
     // M1: kiểu biên (dto của web, entity của infrastructure) chỉ được khởi tạo từ mapper. Controller Onion nằm ở

@@ -244,10 +244,13 @@ Maven ép chiều **liên module**; ArchUnit ép các luật trong module mà co
 
 Hai file rule mẫu đặt ở `billing-bootstrap/src/test/.../architecture/`: `OnionArchitectureTest.java` (Onion) và `CrossCuttingArchitectureTest.java` (Lombok, cấu hình, exception theo key, `shared`; dùng chung cho cả bốn kiến trúc). Rule mẫu dạng file: [OnionArchitectureTest.java](../structure/rules/java-spring/OnionArchitectureTest.java) và [CrossCuttingArchitectureTest.java](../structure/rules/java-spring/CrossCuttingArchitectureTest.java) (đổi base package thành của project). Rule của `OnionArchitectureTest`:
 
-- `onion`: `onionArchitecture()` khai `domainModels` `..domain.model..`, `domainServices` `..domain.service..`, `applicationServices` `..application..` và hai adapter `persistence`, `web` ở `..infrastructure.persistence..`, `..infrastructure.web..`.
+- `applicationKhongPhuThuocHaTang`: `..application..` không phụ thuộc `..infrastructure..`.
+- `modelKhongPhuThuocDomainService`: `..domain.model..` không phụ thuộc `..domain.service..`.
+- `adapterKhacKhongGoiWeb`, `adapterKhacKhongGoiPersistence`: adapter khác (`notification`, `messaging`…) không phụ thuộc `..infrastructure.web..` hay `..infrastructure.persistence..`; riêng `config` được lắp bean.
+- `contractKhongPhuThuocLoi`: `..contract..`, `..feign..` không phụ thuộc `domain`, `application`, `infrastructure`.
 - `domainDocKhongPhuThuocHaTang`: gói `..domain..` không phụ thuộc `..infrastructure..` và `..application..`.
 - `webKhongGoiThangInfrastructure`: tên rule như vậy nhưng điều nó chặn là `..infrastructure.web..` phụ thuộc `..infrastructure.persistence..`; controller đi qua use case.
-- `mapperChiONgoai`, `kieuBienChiKhoiTaoTuMapper`, `mapperChiDichDuLieu`: lớp `*Mapper` chỉ nằm ở gói adapter (`..infrastructure..`), kiểu biên (DTO của `..infrastructure.web..dto..` và `..contract.dto..`, entity ở `..infrastructure..entity..`) chỉ khởi tạo từ mapper (miễn lớp ở `..mapper..`, `..dto..`, `..entity..`, `..read..` và `..advice..`, nơi `ApiExceptionHandler` dựng error response), mapper không phụ thuộc `..port.out..`, `..repository..`, `..service..`.
+- `mapperChiONgoai`, `kieuBienChiKhoiTaoTuMapper`, `mapperChiDichDuLieu`: lớp `*Mapper` chỉ nằm ở gói adapter (`..infrastructure..`, `..webapi..`) và trong gói `mapper` (hoặc `read`), kiểu biên (DTO của `..infrastructure.web..dto..` và `..contract.dto..`, entity ở `..infrastructure..entity..`) chỉ khởi tạo từ mapper (miễn lớp ở `..mapper..`, `..dto..`, `..entity..`, `..read..` và `..advice..`, nơi `ApiExceptionHandler` dựng error response), mapper không phụ thuộc `..port.out..`, `..repository..`, `..service..`.
 - `domainKhongPhuThuocFramework`: gói `..domain..` không dùng Spring, JPA, JDBC.
 - `applicationChiDungAnnotationSpring`: `..application..` chỉ được dùng `@Service`/`@Component` và `@Transactional` của Spring.
 - `moiLopThuocMotTang`: lớp nằm ngoài mọi tầng đã khai thì đỏ, để project đặt tên package khác không xanh giả.

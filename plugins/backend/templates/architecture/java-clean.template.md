@@ -235,7 +235,7 @@ Maven ép chiều **liên module**; ranh giới **trong** `adapter` (web ↮ per
 | `adapterRaKhongGoiAdapterVao` | `..adapter.out..` không phụ thuộc `..adapter.in..` |
 | `usecaseKhongVongTron` | gói con của `usecase` (`port`, `interactor`, `command`…) không có vòng |
 | `lombokSetterKhongOVongLoi` | `entity` không có `set*` do Lombok sinh (`@Data`, `@Setter`); cần `lombok.addLombokGeneratedAnnotation = true`; entity JPA ở `adapter` được loại |
-| `mapperChiONgoai` | lớp tên `*Mapper` chỉ nằm ở `..adapter..` |
+| `mapperChiONgoai` | lớp tên `*Mapper` chỉ nằm ở `..adapter..`, trong gói `mapper` (hoặc `read`) |
 | `kieuBienChiKhoiTaoTuMapper` (M1) | kiểu ở `adapter.in.web..dto..`, `contract.dto..`, `adapter.out.persistence..entity..` chỉ `new` từ mapper (miễn `dto`, `entity`, `advice`, `read`) |
 | `mapperChiDichDuLieu` (M3) | `..mapper..` không phụ thuộc `..port.out..`, `..repository..`, `..service..` |
 | `moiLopThuocMotTang` | lớp nằm ngoài mọi tầng đã khai thì đỏ, để project đặt tên package khác không xanh giả |
