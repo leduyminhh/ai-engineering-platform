@@ -1,7 +1,7 @@
 # Thiết kế: thu hẹp "Bản đồ code" của template và ghi ai làm khi ước lượng (P9)
 
 - Ngày: 2026-12-23
-- Trạng thái: in-progress — nhánh feature/template-code-map
+- Trạng thái: merged 643cd822
 - Requirement: [requirement.md](requirement.md)
 
 ## Vấn đề và lý do
