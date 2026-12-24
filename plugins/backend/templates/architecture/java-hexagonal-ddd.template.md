@@ -8,7 +8,7 @@ Blueprint **cấu trúc** cho một Bounded Context viết bằng Java theo ki�
 
 - **Stack:** Maven multi-module · Java 17 · Spring Boot 3.3.x. **CHỈ áp dụng stack Java.**
 - **Phạm vi file:** chỉ mô tả **CẤU TRÚC**. Quy tắc chung (Dependency Rule, vai trò module, checklist review) xem [ARD.md](ARD.md); bản Python cùng kiến trúc: [python-hexagonal-ddd.template.md](python-hexagonal-ddd.template.md).
-- **Biến thể 6 module so với baseline:** ARD mô tả baseline 5 module (web adapter nằm trong `infrastructure/in/web`). Template này **tách adapter web vào ra module riêng `billing-web-api`** → 6 module; `infrastructure` chỉ còn adapter ra (driven). Onion vẫn giữ 5 module. `billing-shared`, `billing-feign-client`, `billing-inbound` và `billing-event-contract` là module tuỳ chọn thêm vào, tối đa 10 module.
+- **Biến thể 6 module so với baseline:** ARD mô tả baseline 5 module (web adapter nằm trong `infrastructure/in/web`). Template này **tách adapter web vào ra module riêng `billing-web-api`** → 6 module; `infrastructure` chỉ còn adapter ra (driven). Onion vẫn giữ 5 module. `billing-shared`, `billing-feign-client`, `billing-inbound` và `billing-event-contract` là module tuỳ chọn thêm vào, tối đa 10 module (chưa tính module của hai biến thể).
 - **Khi nào dùng:** ứng dụng nghiệp vụ vừa–phức tạp, có (hoặc sẽ có) nhiều kênh vào/ra dùng chung một lõi. (Mặc định của kit là Onion + DDD; chọn Hexagonal khi số kênh I/O là yếu tố nổi trội.)
 - **Đối chiếu domain minh hoạ ↔ vai trò:** cây dùng domain `billing`; cột phải là "chỗ trống" cần thay khi áp cho domain của bạn.
 
