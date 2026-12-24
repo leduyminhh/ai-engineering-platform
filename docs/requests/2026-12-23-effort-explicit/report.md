@@ -84,10 +84,10 @@ Ngưỡng: trung bình điểm và điểm thấp nhất của `medium` không t
 | AC3.2 | `docs/specs/projection/spec.md`, R2 cùng Nguồn và Lịch sử | Đạt |
 | AC4.1 | Báo cáo này và `results.json` | Đạt |
 | AC4.2 | So với gốc nhánh `f17c14da`, không đổi file nào trong `plugins/*/agents/`; `backend` giữ 1.22.5 (AC do người dùng đổi 2026-12-23) | Đạt |
-| AC5.1 | `core` 1.61.1, versions lock khớp build, floor 45547 bằng master `f17c14da` | Đạt; `npm test` thoát 0 ở bước kết thúc nhánh |
+| AC5.1 | `core` 1.62.1 (1.61.1 trước khi gộp master), versions lock khớp build, floor 45547 bằng master `f17c14da` | Đạt; `npm test` thoát 0 ở bước kết thúc nhánh |
 
 ## Merge và rút lui
 
-- `master` đã lên `dac1cdb4` với `core` 1.62.0, cao hơn 1.61.1 của nhánh này. Merge sẽ xung đột ở `core/.manifest.json` và `plugins/_versions.lock.json`: lấy số của master, bump `core` tiếp từ 1.62.0, rồi chạy `npm run build` và `node cli/lib/versions.mjs --lock`.
+- Ngày 2026-12-24 đã gộp `master` (`dac1cdb4`, `core` 1.62.0) vào nhánh ở `a8dec373` và bump `core` lên 1.62.1; merge thử vào master không còn xung đột. Nếu master đổi `core` trước khi nhánh này được merge thì bump lại từ số của master, rồi chạy `npm run build` và `node cli/lib/versions.mjs --lock`.
 - Ba nhánh chưa merge khác của loạt này (P8 `feature/refusal-notes`, P9 `feature/template-code-map`, P10 `feature/html-maintainer-notes`) cũng có thể xung đột ở file lock hoặc `assessment.md`. Nhánh nào merge sau thì bump lại từ số của master.
 - Rút lui: `git revert` các commit của nhánh. Không có dữ liệu hay cấu hình nào phải khôi phục.
