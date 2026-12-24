@@ -831,7 +831,7 @@ export default async function run({ ok, ctx }) {
     ok(rowsMissing.length === 0, `AC4.1: bảng Chiều phụ thuộc của onion có hàng cho từng module (thiếu: ${rowsMissing.join(', ') || 'không'})`);
     ok(names('domain') === 'shared', `AC4.1: onion domain phụ thuộc shared và không module BC nào khác (đang có: ${names('domain')})`);
     ok(names('application') === 'domain', `AC4.1: onion application chỉ phụ thuộc domain (đang có: ${names('application')})`);
-    ok(names('infrastructure') === 'api-contract,application,domain' && cell('infrastructure').includes('spring-boot-starter-web'), `AC5.1: onion infrastructure phụ thuộc application, domain, api-contract và có spring-boot-starter-web, không shared, feign-client, bootstrap (đang có: ${names('infrastructure')})`);
+    ok(names('infrastructure') === 'api-contract,application,domain,event-contract' && cell('infrastructure').includes('spring-boot-starter-web'), `AC5.1: onion infrastructure phụ thuộc application, domain, api-contract, event-contract (tuỳ chọn) và có spring-boot-starter-web, không shared, feign-client, bootstrap (đang có: ${names('infrastructure')})`);
     ok(['api-contract', 'application', 'domain', 'infrastructure'].every((m) => names('bootstrap').split(',').includes(m)) && !/feign-client|shared/.test(names('bootstrap')), `AC4.1: onion bootstrap lắp đủ bốn module, không feign-client, không shared trực tiếp (đang có: ${names('bootstrap')})`);
     ok(names('api-contract') === '', `AC4.1: onion api-contract không phụ thuộc module BC nào, kể cả shared (đang có: ${names('api-contract')})`);
     ok(names('shared') === '' && !/spring-|org\.springframework/.test(cell('shared')) && /không[^|]*Spring/i.test(cell('shared')), 'AC4.1: onion shared không phụ thuộc module BC nào và không Spring');
@@ -879,6 +879,32 @@ export default async function run({ ok, ctx }) {
     ok(/web slice \(`\*Test`\)/.test(t) && /Web slice[^|]*\|[^|]*\|\s*`\*Test`/.test(read(...ARCH, 'cross-cutting', 'test-layout.md').slice(read(...ARCH, 'cross-cutting', 'test-layout.md').indexOf('J-ONION'))), 'AC6.1: java-onion-ddd ghi web slice là *Test, khớp hàng Web slice của khối J-ONION');
     ok(!/map thủ công/.test(t.slice(t.indexOf('Checklist'))), 'AC1.1: checklist java-onion-ddd không bảo adapter JPA map thủ công (Java dùng MapStruct)');
     ok(/\*\*Ghi chú cây:\*\* \[Unverified\]/.test(t) && /billing-shared`\*\* \(tuỳ chọn\)/.test(t) && /billing-feign-client`\*\* \(tuỳ chọn\)/.test(t), 'AC4.1: java-onion-ddd giữ nhãn [Unverified] ở Ghi chú cây và "tuỳ chọn" ở bullet shared/feign-client');
+
+    // P3–P8 (Onion): cây, hàng phụ thuộc, hai biến thể; event-contract không vào lõi, inbound không gọi adapter ra.
+    ok(/billing-event-contract\/[^\n]*tuỳ chọn/.test(tree) && /billing-event-contract`\*\* \(tuỳ chọn\)/.test(t), 'AC4.1: onion cây và bullet gắn nhãn "tuỳ chọn" cho billing-event-contract');
+    const newOnion = [
+      'billing-event-contract/docs/topics.md', 'billing-event-contract/src/main/avro/InvoiceIssued.avsc',
+      'billing-event-contract/src/main/resources/schema/invoice-issued.schema.json', 'billing-infrastructure/src/main/resources/db/migration/V1__init.sql',
+      `${MAIN('infrastructure', 'infrastructure/')}inbound/messaging/InvoiceRequestConsumer.java`,
+      `${MAIN('infrastructure', 'infrastructure/')}inbound/messaging/mapper/InvoiceRequestMapper.java`,
+      `${MAIN('infrastructure', 'infrastructure/')}inbound/scheduler/OverdueInvoiceScheduler.java`,
+      `${MAIN('application', 'application/')}exception/`, `${MAIN('application', 'application/')}policy/`,
+      `${MAIN('application', 'application/')}query/GetInvoiceQuery.java`, `${MAIN('application', 'application/')}port/Page.java`,
+    ];
+    const missingOnion = newOnion.filter((p) => !has(p));
+    ok(missingOnion.length === 0, `AC4.1: onion cây có billing-event-contract (kèm docs/topics.md), db/migration, inbound messaging/scheduler, mapper inbound, exception, policy, query và Page (thiếu: ${missingOnion.join(', ') || 'không'})`);
+    ok(cell('event-contract') !== '' && names('event-contract') === '', 'AC4.1: onion billing-event-contract có hàng phụ thuộc và không phụ thuộc module BC nào');
+    ok(['domain', 'application', 'api-contract'].every((m) => !cell(m).includes('event-contract')) && cell('infrastructure').includes('event-contract'), 'AC3.3: onion hàng domain, application, api-contract không chứa event-contract; infrastructure có');
+    const multiO = section(t, 'Biến thể: nhiều deployable chung lõi');
+    const adapterO = section(t, 'Biến thể: adapter ra theo công nghệ');
+    ok(multiO !== '' && ['billing-web', 'billing-inbound', 'billing-api-app', 'billing-worker-app', 'ApiApplication', 'WorkerApplication'].every((s) => multiO.includes(s)), 'AC1.1: onion biến thể nhiều deployable có tiêu đề, billing-web, billing-inbound, hai app và hai main ở package gốc');
+    ok(adapterO !== '' && ['billing-adapter-persistence-jpa', 'billing-adapter-messaging-kafka', 'billing-adapter-storage-minio', 'adapterRaKhongGoiLanNhau'].every((s) => adapterO.includes(s)), 'AC1.2: onion biến thể adapter ra có tiêu đề, ba module adapter mẫu và rule adapterRaKhongGoiLanNhau');
+    ok(multiO.includes('**không** có `main()`') && multiO.includes('**không** có `application.yml`') && multiO.includes('**không** repackage') && /thư viện wiring/.test(multiO), 'AC2.1: onion bootstrap thành thư viện wiring, không main(), không application.yml, không repackage');
+    ok(/spring\.flyway\.enabled=false[^\n]*\[Inference[^\]]*\]/.test(multiO) && /billing-wiring\.yml[^\n]*\[Unverified[^\]]*\]/.test(multiO), 'AC2.1: onion migration một app gắn [Inference], billing-wiring.yml gắn [Unverified]');
+    ok(multiO.includes('OnionArchitectureTest.java') && multiO.includes('CrossCuttingArchitectureTest.java') && multiO.includes('*IT'), 'AC3.1: onion mỗi app chép đủ hai file rule và có test context *IT riêng');
+    ok(['infrastructure.<loại>', 'infrastructure.config.<loại>', 'db/migration', 'adapterRaKhongGoiLanNhau'].every((s) => adapterO.includes(s)), 'AC3.2: onion biến thể adapter giữ package <loại>, config.<loại>, migration ở module persistence, rule adapterRaKhongGoiLanNhau');
+    ok(/Maven chặn[^\n]*\[Unverified/.test(adapterO), 'AC3.2: onion câu Maven chặn adapter import nhau gắn [Unverified]');
+    ok(/application\.yml[^\n]*mỗi app một file/.test(t) && multiO.includes('`application.yml`'), 'AC1.1: onion ghi application.yml theo từng app ở biến thể');
   }
 
   // Template python-hexagonal-ddd và python-onion-ddd: cùng bộ kiểm với python-clean; tầng, chỗ đặt config, contract, thư mục test đọc từ .importlinter, configuration.md và test-layout.md, không hard-code.
