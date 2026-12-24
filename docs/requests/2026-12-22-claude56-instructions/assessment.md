@@ -229,6 +229,10 @@ Mọi đề xuất đổi nội dung chiếu nên theo cổng phiên bản của
 - **Floor:** +vài trăm ký tự trong reference nạp theo yêu cầu, không vào floor tĩnh.
 - **AC:** mỗi file có đoạn nói cách nhận biết (category), việc người dùng làm (Cyber Verification Program, nguồn S5) và việc
   agent không làm (không thử lách bằng cách diễn đạt lại); `node test/validate.mjs` xanh.
+- **Cập nhật 2026-12-23 — P8 đã làm trên nhánh `feature/refusal-notes`** (request [2026-12-23-refusal-notes](../2026-12-23-refusal-notes/report.md)).
+  Ba đoạn nằm ở `references/` (`error-matrix.md`, `triage-and-fix.md`, `agents-in-ci.md`), không ở `SKILL.md` hay `WORKFLOW.md`, vì `engineering-quality-gate` đang đúng trần `skill-size`.
+  Trang Sonnet 5.6 không nêu category `cyber` hay Cyber Verification Program (chỉ trang Opus 5.6); aip chạy Sonnet mặc định nên đoạn ghi rõ điều này.
+  Hành vi agent khi gặp refusal thật chưa đo.
 
 ### P9. Thu hẹp mục "Bản đồ code" của template và ghi ai làm khi ước lượng
 
