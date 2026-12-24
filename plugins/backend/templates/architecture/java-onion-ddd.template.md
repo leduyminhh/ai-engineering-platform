@@ -8,7 +8,7 @@ Blueprint **cấu trúc** cho một Bounded Context viết bằng Java theo ki�
 
 - **Stack:** Maven multi-module · Java 17 · Spring Boot 3.3.x. **CHỈ áp dụng stack Java.**
 - **Phạm vi file:** chỉ mô tả **CẤU TRÚC**. Quy tắc chung (Dependency Rule, vai trò module, checklist review) xem [ARD.md](ARD.md); bản Python cùng kiến trúc: [python-onion-ddd.template.md](python-onion-ddd.template.md).
-- **Số module:** ARD mô tả baseline 5 module và Onion giữ nguyên 5 module đó (`api-contract`, `domain`, `application`, `infrastructure`, `bootstrap`; biến thể thêm module); ở dạng mặc định, web controller, consumer, scheduler và bundle `i18n/` nằm trong `billing-infrastructure`, khác Hexagonal/CQRS có module riêng `billing-web-api` và `billing-inbound`. `billing-shared`, `billing-feign-client` và `billing-event-contract` là 3 module tuỳ chọn thêm vào, tối đa 8 module (chưa tính module của hai biến thể).
+- **Số module:** ARD mô tả baseline 5 module và Onion giữ nguyên 5 module đó (`api-contract`, `domain`, `application`, `infrastructure`, `bootstrap`; biến thể thêm module); ở dạng mặc định, web controller, consumer, scheduler và bundle `i18n/` nằm trong `billing-infrastructure`, khác Hexagonal/CQRS có module riêng `billing-web-api` và `billing-inbound` (tuỳ chọn). `billing-shared`, `billing-feign-client` và `billing-event-contract` là 3 module tuỳ chọn thêm vào, tối đa 8 module (chưa tính module của hai biến thể).
 - **Khi nào dùng:** domain nhiều quy tắc nghiệp vụ, ít kênh vào/ra — nhấn mạnh domain model, phân tầng tường minh. (Đây là **mặc định** của kit; chọn Hexagonal khi số kênh I/O là yếu tố nổi trội.)
 - **Đối chiếu domain minh hoạ ↔ vai trò:** cây dùng domain `billing`; cột phải là "chỗ trống" cần thay khi áp cho domain của bạn.
 

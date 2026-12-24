@@ -248,8 +248,8 @@ Provider publish `<bc>-api-contract` gồm **DTO + interface `<Bc>Api` (`@HttpEx
 
 - **Chỗ đặt schema:** module `<bc>-event-contract` (tuỳ chọn, chỉ khi BC publish hoặc consume event). Mỗi topic chọn một kiểu: Avro ở `src/main/avro/*.avsc` hoặc JSON Schema ở `src/main/resources/schema/*.schema.json`. Module không phụ thuộc module BC nào và không có Spring.
 - **Tài liệu topic:** `docs/topics.md` trong module đó liệt kê topic, key, producer, consumer và quy tắc tương thích của từng topic.
-- **Ai khai dependency:** producer khai `<bc>-event-contract` của chính mình ở adapter messaging ra. Consumer khai `<provider>-event-contract` ở module adapter hoặc inbound của mình (Onion: `infrastructure/inbound/`; Hexagonal và CQRS: `<bc>-inbound`), không khai ở `domain`, `application` hay `api-contract`. Consumer map message sang command của mình ở ranh giới đó, để kiểu event không đi vào `application`.
-- **Version:** artifact `com.acme.<bc>:<bc>-event-contract:<version>`, publish từ CI của provider. Semver theo góc nhìn consumer như mục 6.1 [Inference: mục 6.1 viết cho `api-contract`, áp sang event là suy ra]. Thêm field optional có giá trị mặc định là MINOR; đổi kiểu, đổi tên, bỏ field hoặc đổi nghĩa là MAJOR.
+- **Ai khai dependency:** producer khai `<bc>-event-contract` của chính mình ở adapter messaging ra. Consumer khai `<provider>-event-contract` ở module adapter hoặc inbound của mình (Onion: `infrastructure/inbound/`; Hexagonal và CQRS: `<bc>-inbound`; Clean: `billing-adapter`, `adapter/in/messaging`), không khai ở `domain`, `application` hay `api-contract`. Consumer map message sang command của mình ở ranh giới đó, để kiểu event không đi vào `application`.
+- **Version:** artifact `com.acme.<bc>:<bc>-event-contract:<version>`. [Inference] Publish từ CI của provider. Semver theo góc nhìn consumer như mục 6.1 [Inference: mục 6.1 viết cho `api-contract`, áp sang event là suy ra]. [Inference] Thêm field optional có giá trị mặc định là MINOR; đổi kiểu, đổi tên, bỏ field hoặc đổi nghĩa là MAJOR.
 - **Tương thích schema:** giữ tương thích theo chiều đã ghi trong `docs/topics.md` của từng topic. [Unverified] Chế độ kiểm tương thích của schema registry (ví dụ BACKWARD, FULL) phụ thuộc registry được chọn; kit chưa đối chiếu tài liệu của registry nào, nên không chốt chế độ ở đây.
 
 [Unverified] Mô hình này chưa chạy trên project có broker thật.
@@ -318,7 +318,7 @@ Hợp đồng của slice đó (mọi stack + mọi kiến trúc):
 
 - **Một use case duy nhất, xuyên suốt mọi tầng** của kiến trúc đã chọn: inbound adapter (controller/route —
   đặt ĐÚNG module theo cây template: Java Hexagonal ở module `<bc>-web-api` package `webapi`, **KHÔNG**
-  `infrastructure/in/web`) → mapper biên (cạnh controller) đổi **kiểu-ở-biên → command** → use case/service
+  `infrastructure/web`) → mapper biên (cạnh controller) đổi **kiểu-ở-biên → command** → use case/service
   (application, gọi qua driving port `port/in`) → aggregate + quy tắc (domain) → driven port + adapter
   (persistence, kèm mapper aggregate↔entity) → wiring (bootstrap/DI). CQRS: nhánh **Command** như trên (ghi
   qua aggregate, trả id); nhánh **Query** bỏ qua aggregate, **trả read model (`*View`) trực tiếp** — KHÔNG
