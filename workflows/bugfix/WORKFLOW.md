@@ -57,7 +57,7 @@ Mỗi bước có đủ 8 trường. Bước kết thúc bằng checkpoint ngư�
 
 - **Thực hiện:** agent `backend-test-writer` ∥ agent `frontend-test-writer` (chỉ phía có lỗi theo Bước 2)
 - **Đầu vào:** Bước 2
-- **Hành động:** đầu bước: ở `main`/`master`/`dev`/`develop` → tạo `bugfix/<slug>` qua `core:git-workflow` (không tạo được → dừng `blocked`); viết failing test đỏ đúng lý do bug. Chi tiết → `references/reproduce.md`, mục Hành động.
+- **Hành động:** đầu bước: ở `main`/`master`/`dev`/`develop` → tạo `fix/<slug>` qua `core:git-workflow` (không tạo được → dừng `blocked`); viết failing test đỏ đúng lý do bug. Chi tiết → `references/reproduce.md`, mục Hành động.
 - **Ràng buộc:** không sửa code production; test không phụ thuộc thứ tự/thời gian thực/mạng thật.
 - **Đầu ra:** failing test đỏ, hoặc log tái hiện thủ công.
 - **Gate:** test đỏ đúng lý do (hoặc tái hiện thủ công kèm evidence); file đổi chỉ gồm file test (và fixture/mock).
