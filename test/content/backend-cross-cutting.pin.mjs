@@ -429,6 +429,36 @@ export default async function run({ ok, ctx }) {
     const dead = [...prose.matchAll(/\]\(([^)#\s]+)(?:#[^)]*)?\)/g)].map((m) => m[1]).filter((l) => !/^https?:/.test(l) && !exists(...ARCH, l));
     ok(dead.length === 0, `AC9.1: java-clean không có link tương đối chết (${dead.join(', ') || 'không'})`);
     ok(!/docs\/requests|\bTask \d|chuẩn hoá template/.test(t), 'AC9.1: java-clean không nêu request hay số task');
+
+    // P3–P8 (Clean): cây, hàng phụ thuộc, hai biến thể; OutboxRelay tách khỏi scheduler inbound; ArchUnit theo từng app; mục ArchUnit đếm 11 rule.
+    const cleanNew = ['billing-event-contract/', 'docs/topics.md', 'avro/InvoiceIssued.avsc', 'invoice-issued.schema.json', 'db/migration/', 'V1__init.sql',
+      'InvoiceRequestConsumer.java', 'mapper/InvoiceRequestMapper.java', 'OverdueInvoiceScheduler.java',
+      'exception/InvoiceIssueRejectedException.java', 'policy/InvoiceIssuePolicy.java', 'Page.java', 'OutboxRelay.java'];
+    const missClean = cleanNew.filter((p) => !tree.includes(p));
+    ok(missClean.length === 0, `AC1.1: java-clean cây có inbound messaging/scheduler, mapper inbound, event-contract, db/migration, exception, policy, Page, OutboxRelay (thiếu: ${missClean.join(', ') || 'không'})`);
+    ok(/OutboxRelay\.java[^\n]*KỸ THUẬT[^\n]*không gọi use case/.test(tree) && /OverdueInvoiceScheduler[^\n]*gọi Input Boundary[^\n]*OutboxRelay/.test(tree),
+      'AC2.1: java-clean phân biệt OutboxRelay (kỹ thuật, không gọi use case) với OverdueInvoiceScheduler (gọi Input Boundary)');
+    ok(cell('event-contract') !== '' && names('event-contract') === '' && ['entity', 'usecase', 'api-contract', 'framework'].every((m) => !cell(m).includes('event-contract')) && cell('adapter').includes('event-contract'),
+      'AC3.3: java-clean event-contract có hàng riêng, không khai ở entity, usecase, api-contract, framework; adapter khai nó');
+    ok(/chưa tính module của biến thể nhiều deployable và adapter theo công nghệ/.test(t) && /tối đa 9 module/.test(t) && /Mười một rule/.test(t) && !/Chín rule|bảng mười rule/.test(t),
+      'AC4.1: java-clean đếm đúng số module (tối đa 9, kèm điều kiện biến thể) và số rule (mười một)');
+    const references = section(t, 'References');
+    ok(['billing-shared', 'billing-feign-client', 'billing-event-contract'].every((s) => references.includes(s)), 'AC4.1: java-clean References liệt kê đủ ba module tuỳ chọn');
+    ok(/`archunit-junit5`[^\n]*ở từng app/.test(deps) && /@AnalyzeClasses\(packages = "com\.example"\)/.test(arch) && /packagesOf = BillingApplication\.class/.test(arch), 'AC4.1: java-clean nêu @AnalyzeClasses của nguồn (packages = "com.example") và packagesOf = BillingApplication.class khi áp, archunit-junit5 khai ở từng app');
+
+    const multi = section(t, 'Biến thể: nhiều deployable chung lõi');
+    const adapterO = section(t, 'Biến thể: adapter ra theo công nghệ');
+    ok(multi !== '' && ['billing-adapter-web', 'billing-adapter-inbound', 'billing-api-app', 'billing-worker-app', 'ApiApplication', 'WorkerApplication'].every((s) => multi.includes(s)),
+      'AC1.1: java-clean biến thể nhiều deployable có tiêu đề, billing-adapter-web, billing-adapter-inbound, hai app và hai main ở package gốc');
+    ok(multi.includes('**không** có `main()`') && multi.includes('**không** có `application.yml`') && multi.includes('**không** repackage') && /thư viện wiring/.test(multi),
+      'AC2.1: java-clean bootstrap thành thư viện wiring, không main(), không application.yml, không repackage');
+    ok(multi.includes('CleanArchitectureTest.java') && multi.includes('CrossCuttingArchitectureTest.java') && multi.includes('*IT') && /packagesOf[^\n]*\[Inference/.test(multi) && /archunit-junit5[^\n]*spring-boot-starter-test/.test(multi),
+      'AC3.1: java-clean mỗi app chép đủ hai file rule, có test *IT, packagesOf gắn [Inference], archunit-junit5 và spring-boot-starter-test khai ở app');
+    ok(/spring\.flyway\.enabled=false[^\n]*\[Inference/.test(multi) && /billing-wiring\.yml[^\n]*\[Unverified/.test(multi), 'AC2.1: java-clean migration một app gắn [Inference], billing-wiring.yml gắn [Unverified]');
+    ok(adapterO !== '' && ['billing-adapter-persistence-jpa', 'billing-adapter-messaging-kafka', 'billing-adapter-payment-http', 'adapterRaKhongGoiLanNhau', 'com.acme.billing.adapter.out.<loại>'].every((s) => adapterO.includes(s)),
+      'AC1.2: java-clean biến thể adapter ra có tiêu đề, ba module mẫu, package adapter.out.<loại>, rule adapterRaKhongGoiLanNhau');
+    ok(/\[Unverified\][^\n]*Maven chặn/.test(adapterO) && /Migration Flyway nằm ở module persistence/.test(adapterO), 'AC3.2: java-clean câu Maven chặn gắn [Unverified]; migration nằm ở module persistence');
+    ok(/application\.yml[^\n]*biến thể: mỗi app một file/.test(t), 'AC1.1: java-clean ghi application.yml theo từng app ở biến thể');
   }
 
   // Template python-clean: cùng bộ 13 H2 đã chốt (danh sách cứng) và thuật ngữ như java-clean; tầng, chỗ đặt config, contract và thư mục test đọc từ clean.importlinter và test-layout.md, không hard-code.
