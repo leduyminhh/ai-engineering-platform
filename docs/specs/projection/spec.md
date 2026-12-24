@@ -1,6 +1,6 @@
 # Spec: projection
 
-Cập nhật: 2026-10-23
+Cập nhật: 2026-12-23
 
 ## Mục đích
 
@@ -15,7 +15,7 @@ Chiếu nội dung canonical (`plugins/`, `core/`, `workflows/`) thành file nat
 ## Yêu cầu
 
 - **projection/R1** — Mỗi adapter trong `adapters/<provider>/adapter.mjs` là hàm thuần `build(plugins, ctx) → fileEntry[]`; `cli/build.mjs` tự phát hiện adapter theo quy ước thư mục và là nơi duy nhất ghi file ra `build/<provider>/`. Nguồn: không có request gốc; xác minh ở `cli/build.mjs`, `adapters/` [Unverified: request đã đưa ra].
-- **projection/R2** — Mọi agent nguồn khai `model` (`sonnet|opus|haiku|fable|inherit` hoặc ID `claude-*`) và `effort`; validator báo lỗi nêu tên agent khi thiếu `model`, `model` ngoài tập, `sonnet` mà `effort` khác `high`, `opus` mà `effort` khác `medium`/`high`, hoặc `inherit` mà body không nêu lý do. Nguồn: [2026-10-21-model-session-routing](../../requests/2026-10-21-model-session-routing/design.md) (thêm)
+- **projection/R2** — Mọi agent nguồn khai `model` (`sonnet|opus|haiku|fable|inherit` hoặc ID `claude-*`); agent `sonnet` khai thêm `effort`; validator báo lỗi nêu tên agent khi thiếu `model`, `model` ngoài tập, `sonnet` mà không khai `effort` thuộc `low|medium|high|xhigh|max`, `opus` mà `effort` khác `medium`/`high`, hoặc `inherit` mà body không nêu lý do. Mức `effort` của từng agent `sonnet` theo [ADR-0013](../../decisions/0013-explicit-agent-effort.md). Nguồn: [2026-10-21-model-session-routing](../../requests/2026-10-21-model-session-routing/design.md) (thêm), [2026-12-23-effort-explicit](../../requests/2026-12-23-effort-explicit/design.md) (đổi)
 - **projection/R3** — Build Claude ghi `model` và `effort` của agent vào frontmatter; build Codex chỉ ghi `model_reasoning_effort` khi agent không có `model` hoặc là `inherit`, nên effort của tầng model Claude không sang Codex. Nguồn: [2026-10-21-model-session-routing](../../requests/2026-10-21-model-session-routing/design.md) (thêm)
 - **projection/R4** — `graph.json` của workflow được chiếu byte-for-byte cạnh `SKILL.md` của workflow ở build Claude và Codex (`WORKFLOW_PROVIDERS`); Cursor và Antigravity không có. Nguồn: [2026-10-20-workflow-graph](../../requests/2026-10-20-workflow-graph/design.md) (thêm)
 - **projection/R5** — `aip build` thoát mã 1 khi `graph.json` của một workflow không hợp lệ theo `checkGraph`/`checkGraphAgainstBody`. Nguồn: [2026-10-23-supervisor-worker-contract](../../requests/2026-10-23-supervisor-worker-contract/design.md) (thêm) [Unverified: design không có AC riêng cho mã thoát; xác minh ở `cli/build.mjs:104` và commit 4afeaa7]
@@ -31,3 +31,4 @@ Chiếu nội dung canonical (`plugins/`, `core/`, `workflows/`) thành file nat
 | 2026-10-23 | [2026-10-20-workflow-graph](../../requests/2026-10-20-workflow-graph/design.md) | projection/R4 | thêm |
 | 2026-10-23 | [2026-10-23-supervisor-worker-contract](../../requests/2026-10-23-supervisor-worker-contract/design.md) | projection/R5 | thêm |
 | 2026-12-18 | [2026-12-18-execution-weight-cut](../../requests/2026-12-18-execution-weight-cut/design.md) | projection/R6 | đổi |
+| 2026-12-23 | [2026-12-23-effort-explicit](../../requests/2026-12-23-effort-explicit/design.md) | projection/R2 | đổi |
