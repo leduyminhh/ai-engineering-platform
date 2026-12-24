@@ -71,7 +71,7 @@ policy không. `finish` không hỏi lại; policy đổi so với lúc `start` 
 
 1. Preflight (đã gồm chọn branch ⏸).
 2. `node <thư mục skill>/scripts/next-version.mjs --base <integration, không có thì chặng cuối> --tag-prefix
-   <tiền tố> --zero-breaking <policy> --json`. Exit `2` → dừng, hỏi người dùng có thật sự release không. Trình bảng
+   <tiền tố> --zero-breaking <policy> --feat-bump <policy, mặc định patch> --json`. Exit `2` → dừng, hỏi người dùng có thật sự release không. Trình bảng
    commit theo nhóm + version đề xuất + warnings. ⏸ xác nhận version (người dùng có thể nhập số khác: phải đúng
    semver, lớn hơn `current`; lệch mức bump thì cảnh báo).
 3. `git switch -c release/X.Y.Z <integration hoặc chặng cuối>`.

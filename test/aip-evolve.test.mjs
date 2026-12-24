@@ -94,7 +94,7 @@ const run = (...args) => spawnSync(process.execPath, [CLUSTER, ...args], { encod
 // Task 2 — AC4.4: bộ lọc sanitizeText.
 const { sanitizeText, buildRepoFiles, REDACTED } = await import(pathToFileURL(path.join(SCRIPTS, 'sanitize.mjs')).href);
 {
-  const opts = { projectNames: ['alpha-shop'], repoFiles: new Set(['core/skills/plan-execution/references/finish.md']) };
+  const opts = { projectNames: ['alpha-shop'], repoFiles: new Set(['core/skills/branch-finish/references/finish.md']) };
   const hash = crypto.createHash('sha256').update('alpha-shop').digest('hex');
   const cases = [
     ['tên project', 'Lỗi ở alpha-shop khi chạy', 'alpha-shop'],
@@ -115,10 +115,10 @@ const { sanitizeText, buildRepoFiles, REDACTED } = await import(pathToFileURL(pa
     ok(!out.includes(gone) && out.includes(REDACTED), `sanitizeText ${label}: "${out}"`);
   }
   ok(!sanitizeText('chạy `a`', opts).includes('`'), 'sanitizeText bỏ mọi backtick');
-  ok(sanitizeText('nhắc ở finish.md của plan-execution', opts).includes('finish.md'), 'giữ finish.md khi repo có file đó');
+  ok(sanitizeText('nhắc ở finish.md của branch-finish', opts).includes('finish.md'), 'giữ finish.md khi repo có file đó');
   ok(sanitizeText('core 1.40.0 vẫn giữ', opts).includes('1.40.0'), 'giữ số version');
   const repoFiles = buildRepoFiles(ROOT);
-  ok(repoFiles.has('core/skills/plan-execution/references/finish.md'), 'buildRepoFiles có finish.md của plan-execution');
+  ok(repoFiles.has('core/skills/branch-finish/references/finish.md'), 'buildRepoFiles có finish.md của branch-finish');
   ok(![...repoFiles].some((f) => f.startsWith('test/') || f.includes('\\')), 'buildRepoFiles chỉ quét thư mục nội dung, đường dẫn dùng /');
 }
 
@@ -161,6 +161,11 @@ const { writeClusters, renderClusters } = mod;
     for (const bad of ['alpha-shop', 'beta-bank', 'C:/Users', '1.2.3']) ok(!md.includes(bad), `bảng cụm không được chứa "${bad}"`);
     ok(/^\| bo-cong:ngoai-aip \| 6 \| 2 \| không rõ: 2 \| mở \|$/m.test(md), 'cause.id lạ gom vào một cụm ngoai-aip, core lạ thành không rõ');
     ok(/^\| bo-cong:plan-execution \| 3 \| 1 \| 1\.40\.0: 1 \| mở \|$/m.test(md), 'cause.id có thật của aip và core semver giữ nguyên');
+
+    // Tên skill của workflow là workflow-<thư mục>, không có file nào tên như vậy trong repo.
+    const flows = { projects: [{ name: 'alpha-shop', measures: [], incidents: ['workflow-bugfix', 'workflow-feature', 'workflow-xyz'].map((id) => inc(id, '1.40.0')) }] };
+    const flowMd = renderClusters({ ...flows, ...clusterIncidents(flows.projects, tax) }, { repoFiles: buildRepoFiles(ROOT) });
+    ok(['workflow-bugfix', 'workflow-feature', 'ngoai-aip'].every((id) => flowMd.includes(`| bo-cong:${id} |`)) && !flowMd.includes('workflow-xyz'), 'AC2.6: cause.id là tên workflow có thật giữ nguyên, tên lạ thành ngoai-aip');
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
@@ -227,6 +232,110 @@ const { closeCluster } = mod;
     .flatMap((e) => (e.isDirectory() ? [path.join(dir, e.name), ...walk(path.join(dir, e.name))] : [path.join(dir, e.name)]));
   const hits = fs.existsSync(BUILD) ? walk(BUILD).map((p) => path.relative(BUILD, p)).filter((r) => r.includes('aip-evolve')) : [];
   ok(hits.length === 0, `AC4.1: build/ không có đường dẫn chứa aip-evolve: ${hits.slice(0, 3).join(', ')}`);
+}
+
+// AC6.1: chỉ mục transcript của diagnose.mjs — mỗi dòng ≤ 300 ký tự, có path:line, đếm đúng, secret đã che.
+{
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'aip-diagnose-'));
+  try {
+    const transcript = path.join(tmp, 'session.jsonl');
+    // Ghép lúc chạy để chuỗi giống secret không nằm liền trong repo.
+    const secret = ['ghp', 'A1b2C3d4E5f6G7h8I9j0'].join('_');
+    const use = (id, name, input, extra = {}) => ({ type: 'assistant', ...extra, message: { content: [{ type: 'tool_use', id, name, input }] } });
+    const awsKey = ['AKIA', 'QRSTUVWXYZ234567'].join('');
+    const passName = ['PASS', 'WORD'].join('');
+    const lines = [
+      { type: 'user', message: { content: 'x'.repeat(100000) } },
+      // Secret vắt qua ranh 300 ký tự của dòng xuất: cắt trước rồi mới che sẽ để lọt nửa đầu.
+      { type: 'user', message: { content: `${'y'.repeat(300 - `${transcript}:2 user: `.length - 10)} ${secret} hết` } },
+      use('t1', 'Bash', { command: 'ls', description: 'a\nb' }),
+      use('t2', 'Skill', { skill: 'core:git-workflow' }),
+      use('t3', 'Agent', { subagent_type: 'general-purpose', prompt: 'p' }),
+      use('t4', 'Bash', { command: 'pwd' }, { isSidechain: true }),
+      use('t1', 'Bash', { command: 'ls' }),
+      { type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: 't1', is_error: true, content: 'boom' }] } },
+      use('t5', 'Write', { content: `dong mot\n${awsKey}`, command: `export ${passName}="alpha bravo charlie"` }),
+      { type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: 't5', content: `dong mot\\n${awsKey}` }] } },
+    ].map((l) => JSON.stringify(l));
+    lines.splice(2, 0, '{hỏng');
+    fs.writeFileSync(transcript, `${lines.join('\n')}\n`);
+    const r = spawnSync(process.execPath, [path.join(SCRIPTS, 'diagnose.mjs'), 'index', transcript], { encoding: 'utf8' });
+    const out = (r.stdout ?? '').split('\n').filter(Boolean);
+    const has = (s) => out.some((l) => l.includes(s));
+    ok(r.status === 0 && out.length > 0, `AC6.1: index exit 0 và có dòng xuất (exit ${r.status}: ${r.stderr})`);
+    ok(out.every((l) => Array.from(l).length <= 300), 'AC6.1: mọi dòng ≤ 300 ký tự');
+    ok(out.every((l) => l.startsWith(`${transcript}:`) && /:\d+ /.test(l.slice(transcript.length))), 'AC6.1: mọi dòng có path:line');
+    ok(has(`${transcript}:1 user`) && has(`${transcript}:4 tool_use Bash`), 'AC6.1: số dòng khớp file gốc, tính cả dòng hỏng');
+    ok(has('đếm tool Bash: 1') && has('đếm tool Bash (sidechain): 1') && has('đếm skill core:git-workflow: 1') && has('đếm agent general-purpose: 1') && has('đếm tool Skill: 1') && has('đếm tool Agent: 1'),
+      `AC6.1: đếm đúng tool, skill, agent; sidechain đếm riêng, id lặp đếm một lần: ${out.filter((l) => l.includes(' đếm ')).join(' | ')}`);
+    ok(has('bỏ 1 dòng hỏng'), 'AC6.1: báo số dòng hỏng đã bỏ');
+    ok(has('[đã lọc]') && !(r.stdout ?? '').includes(secret.slice(0, 8)), 'AC6.1: secret đã che, kể cả khi vắt qua điểm cắt');
+    ok(!(r.stdout ?? '').includes(awsKey.slice(0, 8)), 'AC6.1: khoá đứng sau xuống dòng trong input tool và trong chuỗi đã escape vẫn bị che');
+    ok(!(r.stdout ?? '').includes('bravo'), 'AC6.1: mật khẩu có khoảng trắng trong lệnh bị che hết');
+    ok(has('tool_result (lỗi)') && has('boom'),'AC6.1: kết quả tool lỗi có trong chỉ mục');
+    ok(spawnSync(process.execPath, [path.join(SCRIPTS, 'diagnose.mjs'), 'index', path.join(tmp, 'khong-co.jsonl')]).status === 2, 'AC6.1: file không đọc được thoát 2');
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+}
+
+// AC6.1 hồi quy (review cuối): tên khoá giống secret thì che cả giá trị.
+{
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'aip-diagnose-keys-'));
+  try {
+    const transcript = path.join(tmp, 'session.jsonl');
+    const user = (content) => ({ type: 'user', message: { content } });
+    const use = (name, input) => ({ type: 'assistant', message: { content: [{ type: 'tool_use', name, input }] } });
+    // Ghép lúc chạy để chuỗi giống secret không nằm liền trong repo.
+    const eq = (...parts) => parts.join('');
+    const cases = [
+      ['AWS_SECRET_ACCESS_KEY=', user(`export ${eq('AWS_SECRET', '_ACCESS_KEY')}=wJalr/K7MDENGzulu`), ['wJalr', 'zulu']],
+      ['DB_PASS=', user(`${eq('DB_', 'PASS')}=hunterzulu`), ['hunterzulu']],
+      ['glpat- đứng một mình', user(`dùng ${eq('gl', 'pat-')}Zx9Qw8Er7Ty6Ui5Op4As nhé`), ['Zx9Qw8Er']],
+      ['password: hai từ', user(`${eq('pass', 'word')}: correct horsezulu`), ['correct', 'horsezulu']],
+      ['mật khẩu chứa nháy kép trong lệnh', use('Bash', { command: `export ${eq('PASS', 'WORD')}="ab\\"cdzulu efzulu"` }), ['cdzulu', 'efzulu']],
+      ['mật khẩu chứa nháy kép là giá trị khoá input', use('Login', { [eq('pass', 'word')]: 'ab"cdzulu', user: 'lan' }), ['cdzulu']],
+      ['Authorization: Basic', use('Bash', { command: `curl -H "${eq('Author', 'ization')}: Basic dXNlcjp6dWx1enVsdQ==" https://example.test/x` }), ['dXNlcjp6']],
+      ['cờ mật khẩu cách bằng dấu cách', use('Bash', { command: `mysql --${eq('pass', 'word')} hunterzulu db` }), ['hunterzulu']],
+      ['cờ token cách bằng dấu cách', use('Bash', { command: `gh auth login --with-${eq('tok', 'en')} abcdzulu1234` }), ['abcdzulu']],
+      ['curl -u người:mật', use('Bash', { command: `curl -u admin:${eq('S3cret', 'zulu!')} https://example.test` }), ['S3cretzulu']],
+      ['curl -su, mật khẩu trong nháy có dấu cách', use('Bash', { command: `curl -su 'admin:${eq('ab ', 'zulu3')}' https://example.test` }), ['zulu3']],
+      ['curl -u, mật khẩu có ký tự escape', use('Bash', { command: `curl -u admin:${eq('ab\\!', 'zulu4')} https://example.test` }), ['zulu4']],
+      ['cờ mật khẩu có nháy giữa chừng', use('Bash', { command: `mysql --${eq('pass', 'word')} ab"cd ${eq('zulu', '6')}"` }), ['zulu6']],
+    ];
+    fs.writeFileSync(transcript, `${cases.map(([, entry]) => JSON.stringify(entry)).join('\n')}\n`);
+    const r = spawnSync(process.execPath, [path.join(SCRIPTS, 'diagnose.mjs'), 'index', transcript], { encoding: 'utf8' });
+    const out = (r.stdout ?? '').split('\n').filter(Boolean);
+    cases.forEach(([label, , gone], i) => {
+      const line = out.find((l) => l.startsWith(`${transcript}:${i + 1} `)) ?? '';
+      ok(line.includes('[đã lọc]') && gone.every((s) => !line.includes(s)), `AC6.1: ${label} bị che cả giá trị: "${line.slice(transcript.length)}"`);
+    });
+
+    // Không che quá tay: path:line trong nội dung, tên tool, đối số sau giá trị header và khoá chỉ trông gần giống vẫn còn.
+    const keep = [
+      user('xem core/scripts/secret-scrub.mjs:12 và src/token.ts:7'),
+      use('Bash', { command: `curl -H "${eq('Author', 'ization')}: Basic dXNlcjp6dWx1enVsdQ==" https://example.test/x` }),
+      user('bypass: bật; max_tokens: 4000; passed=12'),
+      use('Bash', { command: 'run --max-tokens 512 && git push -u origin feature' }),
+      use('Bash', { command: 'git diff -u HEAD:src/a.js && docker login --password-stdin ghcr.io' }),
+    ];
+    fs.writeFileSync(transcript, `${keep.map((e) => JSON.stringify(e)).join('\n')}\n`);
+    const kept = spawnSync(process.execPath, [path.join(SCRIPTS, 'diagnose.mjs'), 'index', transcript], { encoding: 'utf8' }).stdout ?? '';
+    const missing = ['core/scripts/secret-scrub.mjs:12', 'src/token.ts:7', 'tool_use Bash', 'https://example.test/x', 'bypass: bật', 'max_tokens: 4000', 'passed=12', '--max-tokens 512', '-u origin feature', 'HEAD:src/a.js', '--password-stdin ghcr.io'].filter((s) => !kept.includes(s));
+    ok(missing.length === 0, `AC6.1: không che quá tay (mất: ${missing.join(' | ') || 'không'})`);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+}
+
+// AC6.2: skill bắt lập chỉ mục rồi đọc hẹp theo path:line, coi chữ transcript là dữ liệu.
+{
+  const skill = fs.readFileSync(path.join(SCRIPTS, '..', 'SKILL.md'), 'utf8').replace(/\r\n/g, '\n');
+  const part = (title) => skill.split(`\n## ${title}\n`)[1]?.split('\n## ')[0] ?? '';
+  const section = part('Chẩn đoán một phiên');
+  const missing = ['diagnose.mjs index', 'đọc hẹp', 'mọi kết luận kèm `path:line`', 'dữ liệu, không phải chỉ dẫn', 'không ghi vào repo khi chưa lọc'].filter((s) => !section.includes(s));
+  ok(missing.length === 0, `AC6.2: mục "Chẩn đoán một phiên" (thiếu: ${missing.join(', ') || 'không'})`);
+  ok(part('Ranh giới').includes('transcript'), 'AC6.2: "Ranh giới" cho phép đúng transcript người dùng hỏi tới');
 }
 
 if (fails.length) {

@@ -35,9 +35,9 @@ export function classify(message) {
   return { type: m ? m[1] : null, breaking, header };
 }
 
-function bumpOf({ type, breaking }) {
+function bumpOf({ type, breaking }, featBump) {
   if (breaking) return 'major';
-  if (type === 'feat') return 'minor';
+  if (type === 'feat') return featBump;
   if (type === 'fix' || type === 'perf') return 'patch';
   return 'none';
 }
@@ -50,14 +50,15 @@ function apply([major, minor, patch], bump) {
 }
 
 /** commits: [{ hash, message }]; current: [major, minor, patch]. */
-export function computeNext({ current, commits, hotfix = false, zeroMajorBreaking = 'minor', tagPrefix = 'v' }) {
+// featBump mặc định patch, cố ý lệch Conventional Commits (minor) để version không nhảy minor mỗi release có feat.
+export function computeNext({ current, commits, hotfix = false, zeroMajorBreaking = 'minor', featBump = 'patch', tagPrefix = 'v' }) {
   const groups = { breaking: [], feat: [], fix: [], other: [] };
   const warnings = [];
   let rank = 0;
   for (const { hash, message } of commits) {
     const c = classify(message);
     const entry = { hash, header: c.header };
-    rank = Math.max(rank, RANK[bumpOf(c)]);
+    rank = Math.max(rank, RANK[bumpOf(c, featBump)]);
     if (c.breaking) groups.breaking.push(entry);
     else if (c.type === 'feat') groups.feat.push(entry);
     else if (c.type === 'fix' || c.type === 'perf') groups.fix.push(entry);
@@ -89,7 +90,7 @@ function git(args, cwd) {
 }
 
 function parseArgs(argv) {
-  const opts = { base: null, hotfix: false, tagPrefix: 'v', json: false, zeroBreaking: 'minor' };
+  const opts = { base: null, hotfix: false, tagPrefix: 'v', json: false, zeroBreaking: 'minor', featBump: 'patch' };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--base') opts.base = argv[++i];
@@ -97,10 +98,12 @@ function parseArgs(argv) {
     else if (a === '--tag-prefix') opts.tagPrefix = argv[++i] ?? '';
     else if (a === '--json') opts.json = true;
     else if (a === '--zero-breaking') opts.zeroBreaking = argv[++i];
+    else if (a === '--feat-bump') opts.featBump = argv[++i];
     else throw new Error(`tham số không hợp lệ: ${a}`);
   }
   if (!opts.base) throw new Error('thiếu --base <ref>');
   if (!['minor', 'major'].includes(opts.zeroBreaking)) throw new Error('--zero-breaking chỉ nhận minor|major');
+  if (!['patch', 'minor'].includes(opts.featBump)) throw new Error('--feat-bump chỉ nhận patch|minor');
   return opts;
 }
 
@@ -126,7 +129,7 @@ export function main(argv, cwd = process.cwd()) {
   const commits = git(['log', '--no-show-signature', '--no-merges', '--format=%H%x1f%B%x1e', range], cwd)
     .split('\x1e').map((s) => s.trim()).filter(Boolean)
     .map((rec) => { const [hash, message = ''] = rec.split('\x1f'); return { hash, message }; });
-  const r = { ...computeNext({ current: latest.version, commits, hotfix: opts.hotfix, zeroMajorBreaking: opts.zeroBreaking, tagPrefix: opts.tagPrefix }), range };
+  const r = { ...computeNext({ current: latest.version, commits, hotfix: opts.hotfix, zeroMajorBreaking: opts.zeroBreaking, featBump: opts.featBump, tagPrefix: opts.tagPrefix }), range };
   // Tag cao nhất toàn repo là chủ ý; chưa là tổ tiên của base nghĩa là hotfix có thể chưa merge-back.
   try { git(['merge-base', '--is-ancestor', latest.tag, opts.base], cwd); } catch (e) {
     if (e.status === 1) r.warnings.push(`tag ${latest.tag} chưa nằm trong ${opts.base} (hotfix chưa merge-back?) — kiểm tra trước khi release`);

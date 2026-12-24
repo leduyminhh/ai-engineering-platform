@@ -54,7 +54,7 @@ Root lặp theo thứ tự `node <thư mục skill plan-execution>/scripts/dispa
 
 Định dạng báo cáo: dùng `agent_result` (`status: completed | failed | blocked`) và dòng `aip-report v1 from=part-<nn> status=<completed|blocked|failed> ...` như `workflow-output-contract.md`, mục "Báo cáo giữa phiên (aip-report)". Không định dạng nào khác. Khi root ghi dòng `aip-report` cho ledger, giá trị `status` lấy đúng từ `agent_result`.
 
-Sau nhóm cuối, root chạy review cuối toàn nhánh theo `prompts/final-review.md` (`model: opus`), rồi `references/finish.md`.
+Sau nhóm cuối, root chạy review cuối toàn nhánh theo `prompts/final-review.md` (`model: opus`), rồi skill `branch-finish`.
 
 ## Mở phiên part
 
@@ -96,7 +96,7 @@ Root dừng và hỏi người dùng ở đúng bốn chỗ:
 1. Duyệt design (trước khi viết plan).
 2. Duyệt plan (trước khi chọn chế độ).
 3. Part vướng loại "người dùng" của `task-loop-parts.md`, mục "Part vướng".
-4. G3 / kết thúc nhánh (`finish.md`): duyệt diff cả nhánh, rồi merge local hoặc push theo lựa chọn người dùng.
+4. G3 / kết thúc nhánh (skill `branch-finish`): duyệt diff cả nhánh, rồi merge local hoặc push theo lựa chọn người dùng.
 
 Giữa hai part không hỏi người dùng, trừ khi cần chọn cách chạy nhóm (câu hỏi gom một thẻ) hoặc gặp một trong bốn chỗ trên. Merge local của part vào `feature/<slug>` được đồng ý khi người dùng chọn chế độ điều phối (cùng quy tắc với `partRunner` của `task-loop-parts.md`). Push và merge vào nhánh gốc chỉ ở bước kết thúc nhánh, khi người dùng xác nhận.
 

@@ -6,11 +6,11 @@ export default async function run({ ok, ctx }) {
   const SR = read(`${PW}/self-review.md`);
   const PS = read(`${PW}/plan-structure.md`);
 
-  // AC3.1: mục 6 "Files đủ" có vế file test/fixture/cấu hình khẳng định số đếm; vẫn đúng 6 mục
-  const item6 = (SR.match(/^6\. \*\*Files đủ[\s\S]*?(?=^Sau 6 mục)/m) || [''])[0].replace(/\n\s*/g, ' ');
+  // AC3.1: mục 6 "Files đủ" có vế file test/fixture/cấu hình khẳng định số đếm; danh sách có 7 mục
+  const item6 = (SR.match(/^6\. \*\*Files đủ[\s\S]*?(?=^7\. )/m) || [''])[0].replace(/\n\s*/g, ' ');
   ok(/test, fixture, cấu hình hoặc catalog/.test(item6), 'AC3.1: mục 6 nêu file test, fixture, cấu hình hoặc catalog khẳng định số đếm/hằng');
   ok(/số đếm/.test(item6) && /grep[^\n]*giá trị cũ/.test(item6), 'AC3.1: mục 6 tìm file đó bằng grep trên giá trị cũ');
-  ok((SR.match(/^\d+\. \*\*/gm) || []).length === 6, 'AC3.1: self-review.md còn đúng 6 mục đánh số');
+  ok((SR.match(/^\d+\. \*\*/gm) || []).length === 7, 'AC3.1: self-review.md có đúng 7 mục đánh số');
 
   // AC3.3: kind DOCS có step đối chiếu khẳng định với code; self-review mục 2 nhắc
   const docs = (PS.match(/^## Task DOCS[^\n]*\n([\s\S]*?)(?=^## )/m) || [, ''])[1];

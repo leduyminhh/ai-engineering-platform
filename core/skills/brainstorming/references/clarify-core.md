@@ -13,6 +13,8 @@ phần:
 1. Một dòng nói rằng người dùng có thể **bỏ qua phần hỏi** bất cứ lúc nào.
 2. Một câu mở gợi họ kể tình huống thật.
 
+Riêng `brainstorming` đổi phần 2 khi yêu cầu đã rõ: một câu xác nhận thay cho câu mở và thẻ (bước 2 của skill đó).
+
 **Checkpoint** là điểm duyệt của skill gọi (ví dụ `engineering-spec-writing`: lúc người dùng duyệt tài liệu;
 `brainstorming`: thẻ duyệt brief).
 
@@ -42,7 +44,7 @@ theo nhánh không có code làm cơ sở):
 
 - **Code đã trả lời** ca đó: ghi thẳng vào tài liệu đang soạn (brief, hoặc requirement/design), không hỏi.
 - **Code chưa trả lời** nhưng có chỗ làm cơ sở: nêu một mặc định khuyến nghị dẫn `file:line` của code đã đọc, đưa vào
-  câu hỏi gửi người dùng (thẻ hỏi của `brainstorming`, hoặc câu hỏi kế tiếp của spec) dưới dạng đáp án khuyến nghị.
+  câu hỏi gửi người dùng (tin nhắn hỏi của `brainstorming`, hoặc câu hỏi kế tiếp của spec) dưới dạng đáp án khuyến nghị.
 - **Không có code làm cơ sở:** vẫn đề xuất một mặc định, đánh dấu **[giả định]** kèm cơ sở.
 
 Nhóm **chuẩn hoá chuỗi đầu vào** gộp bốn ca con, hỏi chung trong một câu của thẻ, không thêm câu thứ 5. Ca "khoá thiếu / `null`" áp cho mọi trường, ba ca còn lại chỉ cho chuỗi:

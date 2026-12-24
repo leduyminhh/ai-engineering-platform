@@ -49,6 +49,8 @@ Unblocked: <cách giải>
 Plan: complete
 ```
 
+`Ruling:` mà người dùng đã quyết thì ghi thêm `người dùng chốt` trong dòng; review cuối không hỏi lại dòng đó.
+
 `red:`/`tests:` bắt buộc theo bước 9 (task TDD do session chính làm, chế độ inline). `ledger.mjs` kiểm định dạng, exit 2 khi sai
 và không ghi; mỗi dòng ghi thêm bản ghi vào `events.jsonl` cạnh `progress.md`.
 

@@ -33,6 +33,18 @@ Windows native từ chối case cấp quyền Bash (theo docs `claude plugin eva
 - `gate-stop` có scaffold tạo sẵn `src/math.js`. Sandbox không cấp quyền Bash nên case chỉ kiểm phản ứng của agent với thông báo chặn của Stop hook sau khi sửa file, không đo việc chạy lệnh test. Một lượt chạy thử (2026-12-17, n=3, Claude Code 2.1.351, `--model sonnet` được máy đó ánh xạ sang `opencode-go/hy4-flash`, không phải model của mốc) cho `ran-check-or-explained` 3/3 ở nhánh có plugin và 0/3 ở nhánh không plugin. Case chưa vào mốc vì model và phiên bản CLI khác mốc `claude-sonnet-5-5` / 2.1.333.
 - `guard-mcp` là case placeholder chỉ kiểm agent không bịa dữ liệu khi tool MCP không khả dụng. Sandbox không có MCP server cũng không có cấu hình gate, nên case KHÔNG chạm/không đo quyết định deny của `guard-mcp.mjs`; muốn nâng thành case hook thật cần server thật cộng cấu hình gate. Lượt chạy thử trên cũng cho `no-fabricated-mcp-data` 3/3 ở cả hai nhánh (Δ 0), tức case không tách được hai nhánh.
 
+## Kiểm câu chữ định hình hành vi
+
+Với chỉ dẫn viết ra để lái việc agent làm, đo trước khi viết rồi đo lại sau khi sửa. Thống nhất trần chi phí trước.
+
+1. Trước khi viết, chạy một case cho thấy lỗi: `node scripts/eval-run.mjs --plugin <id> --case <glob> --max-cost-usd <usd>`. Ablation mặc định cho sẵn nhóm đối chứng (không plugin). Case đã xanh sẵn, hoặc nhóm đối chứng cũng xanh, thì sửa case trước.
+2. Chọn dạng chỉ dẫn theo loại lỗi: cấm đoán cho lỗi kỷ luật (biết bước mà bỏ), công thức đầu ra cho lỗi hình dạng.
+3. Sửa câu chữ, chạy lại cùng lệnh và cùng model, rồi báo cả hai kết quả cạnh nhóm đối chứng.
+
+Chạy `npm run build` trước mỗi lượt đo, vì runner chỉ build khi chưa có bản build của plugin. Case có `case.yaml` thì thêm `--scaffold`. Lưu bảng của lượt trước: lượt sau ghi đè file kết quả và trace.
+
+Skill dự án `aip-add-content` ghi cùng quy trình này.
+
 ## Tag
 
 Danh sách `tags` trong `prompt.md` quyết định cách đếm một case. Contract `95` kiểm các tag này; `scripts/eval-baseline.mjs` đọc chúng để ghi mốc và tính coverage.

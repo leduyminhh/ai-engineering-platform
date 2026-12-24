@@ -69,7 +69,7 @@ export default async function run({ ok, ctx }) {
   const gate = read('CLAUDE.md').split('\n').find((l) => l.startsWith('Version gate:')) || '';
   ok(has(gate, ['--lock', '--base <ref>', 'master', 'một lần mỗi nhánh']), 'AC4.6: dòng Version gate của CLAUDE.md nêu --lock, --base <ref>, master, một lần mỗi nhánh');
 
-  const fin = read(...PE, 'finish.md');
+  const fin = read('core', 'skills', 'branch-finish', 'references', 'finish.md');
   ok(flat(fin).includes('`Suite: green <hash> — <lệnh> exit 0`') && flat(read('workflows', 'bugfix', 'WORKFLOW.md')).includes('`Suite: green <hash> — <lệnh> exit 0`'),
     'AC3.1: finish.md và Evidence Bước 7 của bugfix ghi Suite: green');
   ok(has(sec(fin, 'Merge local theo khoá'), ['git merge-base --is-ancestor', '`Suite: green`', '`docs/requests/<request đang làm>/`']),

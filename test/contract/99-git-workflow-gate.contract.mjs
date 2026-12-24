@@ -127,8 +127,9 @@ export default async function run({ ok, ctx }) {
       const n = { mark: 0, branch: 0, reader: 0 };
       const spy = { hasMark: () => { n.mark++; return true; }, currentBranch: () => { n.branch++; return 'feature/x'; }, reader: () => { n.reader++; return null; } };
       const r = dec('git commit -F m.txt', { sid: s2, opts: spy });
-      ok(r === null && n.mark === 1 && n.branch === 0 && n.reader === 0,
-        `AC6.1: cổng có dấu chỉ đọc dấu một lần, không gọi git (hasMark ${n.mark}, currentBranch ${n.branch}, reader ${n.reader})`);
+      // Lần đọc nhánh duy nhất là của câu hỏi commit trên nhánh protected, không phải của cổng.
+      ok(r === null && n.mark === 1 && n.branch === 1 && n.reader === 0,
+        `AC6.1: cổng có dấu chỉ đọc dấu một lần, không đọc cấu hình (hasMark ${n.mark}, currentBranch ${n.branch}, reader ${n.reader})`);
     } finally { fs.rmSync(proj, { recursive: true, force: true }); }
 
     // R4 — xoá dấu khi compact/clear; AC5.3 — câu bootstrap

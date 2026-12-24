@@ -6,7 +6,7 @@ thành thật phần bỏ qua/giả định. Ngôn ngữ đo được — mỗi 
 ## Kiểm định tất định (phải xanh, kèm lệnh + kết quả THẬT)
 
 - [ ] **Build xanh** bằng lệnh thật của stack (Maven `mvn -q -DskipTests=false test` / `mvn verify`; Gradle
-      `./gradlew build`; Python `pytest` + build nếu có). Dán lệnh + số pass/fail. Ngoại lệ vòng task: khi slice chạy trong vòng task của `plan-execution`, chỉ compile và test hẹp; full build và full suite dồn về `finish.md` bước 4 của `plan-execution`.
+      `./gradlew build`; Python `pytest` + build nếu có). Dán lệnh + số pass/fail. Ngoại lệ vòng task: khi slice chạy trong vòng task của `plan-execution`, chỉ compile và test hẹp; full build và full suite dồn về `finish.md` bước 4 của `branch-finish`.
 - [ ] **Test use-case xanh:**
   - **Unit lõi** cho use-case chạy được **KHÔNG cần DB/framework** — mock/fake **driven port** (Java: Mockito
     mock; Python: fake/`Protocol` stub). Kiểm invariant + luồng command/query.

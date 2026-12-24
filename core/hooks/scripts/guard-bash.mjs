@@ -5,7 +5,7 @@ import { execFileSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import path from 'node:path';
 import { hasMark as hasGitWorkflowMark } from './mark-git-workflow.mjs';
-import { globalGateFile } from './gate-file.mjs';
+import { globalGateFile, outsideBare, safeGitEnv } from './gate-file.mjs';
 import { envFilesAllowed, readGate, fullEffective, openEffective, modeName, fullKeep, classifyPath, grantsOf, normalizeMsysPath, hasUnresolvedRef, showArg, isClaudeTmpRoot, denyOutsideText, CLAUDE_TMP_BLOCKED_TEXT } from './gate-config.mjs';
 
 const PROTECTED = new Set(['main', 'master', 'dev', 'develop']);
@@ -449,15 +449,97 @@ function pushReason(t, gc, cwd, currentBranch, cdUnresolved = false, msys = true
   if (specs.some(hasUnresolvedRef)) return { kind: 'unknown' };
   // -C chứa biến/~/backtick không resolve được → không biết nhánh hiện tại, hỏi thay vì tra một đường dẫn literal.
   const unresolvable = cdUnresolved || gc.dirs.some(hasUnresolvedRef);
-  // Chia lô: spread cả danh sách làm tràn stack, còn resolve từng phần tử thì bậc hai theo độ dài đường dẫn đang phình.
-  let dir = cwd;
-  for (let i = 0; i < gc.dirs.length; i += 1000) dir = path.resolve(dir, ...gc.dirs.slice(i, i + 1000).map((d) => np(d, msys)));
+  const dir = gitDir(gc, cwd, msys);
   const refs = specs.map((r) => r.split(':').pop().replace(/^refs\/heads\//, ''));
   const wantsHead = (refs.length ? refs : ['HEAD']).some((r) => r === 'HEAD' || r === '@');
   if (unresolvable && wantsHead) return { kind: 'unknown' };
   const targets = (refs.length ? refs : ['HEAD']).map((r) => (r === 'HEAD' || r === '@' ? currentBranch(dir) : r));
   const hit = targets.find((r) => r && PROTECTED.has(r));
   return hit ? { kind: 'protected', branch: hit } : null;
+}
+
+// Thư mục mà `git -C …` thật sự chạy. Chia lô: spread cả danh sách làm tràn stack, còn resolve từng phần tử thì bậc hai theo độ dài đường dẫn đang phình.
+function gitDir(gc, cwd, msys) {
+  let dir = cwd;
+  for (let i = 0; i < gc.dirs.length; i += 1000) dir = path.resolve(dir, ...gc.dirs.slice(i, i + 1000).map((d) => np(d, msys)));
+  return dir;
+}
+
+// Chỉ các cờ không đổi nội dung commit; gặp gì khác (`-a`, pathspec, `--amend`…) thì không chắc file staged là thứ sẽ được commit.
+function plainCommitArgs(args) {
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i];
+    if (/^(--(message|file)|-[qvsn]*[mF])$/.test(a)) i++;
+    else if (!/^(--(message|file)=|-[qvsn]*[mF].|-[qvsn]+$|--(quiet|verbose|signoff|no-verify|no-edit)$)/.test(a)) return false;
+  }
+  return true;
+}
+
+// Message qua `git commit -F - <<'EOF'`: delimiter có nháy nên thân là chữ thuần. Tách khỏi stripSimpleHeredocs để không nới các kiểm chặn đang dùng nó.
+const COMMIT_STDIN = /^([ \t]*git(?:[ \t]+-C[ \t]+(?:"(?:[^"$`\\\n]|\\(?![$`"\n]))*"|'[^'\n]*'|[^\s"'$`\\;&|<>()#]+))?[ \t]+commit(?=[ \t])[^;&|<>()$`\\#\n]*)<<(-?)[ \t]*(['"])(\w+)\3([^;&|<>()$`\\#\n]*)$/;
+// Trả dòng lệnh đã bỏ heredoc; null khi không đúng dạng hoặc còn lệnh sau dòng kết thúc.
+function stripCommitStdin(text) {
+  const [first, ...body] = text.split('\n').map((l) => l.replace(/\r$/, ''));
+  const m = COMMIT_STDIN.exec(first);
+  const { open, ops } = lineQuotes(first);
+  if (!m || open || ops.length !== 1) return null;
+  const [, head, dash, , delim, tail] = m;
+  const line = `${head} ${tail}`;
+  if (!/[ \t](-[qvsn]*F[ \t]*|--file[ =])-(?=[ \t]|$)/.test(line)) return null;
+  const end = body.findIndex((l) => (dash ? l.replace(/^\t+/, '') : l) === delim);
+  return end < 0 || body.slice(end + 1).some((l) => l.trim()) ? null : line;
+}
+
+// Cách nhìn hiểu chú thích và heredoc: parse() ghép nháy nằm trong hai chỗ đó và nuốt các lệnh phía sau.
+function commandView(cmd, ps) {
+  const text = cmd.replace(HARMLESS_REDIRECT, '$1');
+  const stripped = !ps && text.includes('<<') ? stripCommitStdin(text) ?? stripSimpleHeredocs(text) : text;
+  const scan = scanWords(stripped ?? text, ps ? 'powershell' : 'bash');
+  const segs = scan.segs.map((s) => Object.assign(s.words.map((w) => w.parts.map((p) => p.text).join('')), { op: s.sep === 'start' ? '' : s.sep }));
+  return { segs, reliable: stripped !== null && !scan.unclosed, text: stripped ?? text };
+}
+
+// Ngoại lệ theo file staged chỉ cho một lệnh commit đứng một mình: đoạn khác (`git add x && …`) hay `$(…)` đổi được index sau lúc hook đọc.
+function isLoneCommit(view) {
+  if (!view.reliable || view.segs.length !== 1 || /\$\(|`|<\(/.test(view.text)) return false;
+  const [tokens] = view.segs;
+  const gc = gitCmd(tokens);
+  // `GIT_INDEX_FILE=…` đứng trước lệnh đổi index được commit; chữ GIT_ trong message thì không.
+  const [, k] = unwrap(tokens);
+  if (tokens.slice(0, k).some((w) => /^GIT_[A-Z_]+\+?=/.test(w))) return false;
+  return gc?.sub === 'commit' && plainCommitArgs(tokens.slice(gc.i + 1));
+}
+
+// Hai commit cổng G3 đã duyệt được đi qua: kết thúc merge dở, và commit chỉ có tài liệu request.
+function commitAskText(commits, lone, cwd, msys, currentBranch, commitState) {
+  // Hai cách nhìn cho cùng một commit: mỗi thư mục chỉ đọc git một lần.
+  const seen = new Set();
+  for (const { u, gc, dir, unres, movedRepo } of commits) {
+    // `--git-dir`, `--work-tree`, `GIT_DIR=` đổi repo nhận commit: nhánh đọc ở thư mục này không còn đúng.
+    const elsewhere = movedRepo || u.slice(0, gc.i).some((w) => /^--(git-dir|work-tree)(=|$)/.test(w));
+    if (unres || elsewhere || gc.dirs.some(hasUnresolvedRef)) return 'Commit vào repo chưa xác định được nhánh.';
+    const at = gitDir(gc, dir, msys);
+    if (seen.has(at)) continue;
+    seen.add(at);
+    let branch = null;
+    try { branch = currentBranch(at); } catch { /* không đọc được nhánh: như ngoài repo git */ }
+    if (!PROTECTED.has(branch)) continue;
+    try {
+      const { merging, staged } = commitState(at);
+      if (merging) continue;
+      if (lone && staged.length && staged.every((f) => f.startsWith('docs/requests/'))) continue;
+    } catch { /* không đọc được index: không chứng minh được là ngoại lệ nên hỏi */ }
+    return `Commit thẳng lên nhánh bảo vệ \`${branch}\`.`;
+  }
+  return null;
+}
+
+// `--no-renames`, `--ignore-submodules=none`, `diff.relative=false`: rename hay cấu hình repo không được làm rơi file khỏi danh sách.
+export function readCommitState(dir) {
+  const git = (args) => execFileSync('git', ['-C', outsideBare(dir), ...args], { encoding: 'utf8', timeout: 3000, stdio: ['ignore', 'pipe', 'ignore'], env: safeGitEnv() });
+  let merging = false;
+  try { git(['rev-parse', '-q', '--verify', 'MERGE_HEAD']); merging = true; } catch { /* không merge dở */ }
+  return { merging, staged: git(['-c', 'core.fsmonitor=false', '-c', 'diff.relative=false', 'diff', '--cached', '--name-only', '--no-renames', '--ignore-submodules=none', '-z']).split('\0').filter(Boolean) };
 }
 
 // Git Bash đổi /e/x thành E:/x; PowerShell giải /e/x theo ổ hiện tại (E:\e\x) nên không được đổi.
@@ -467,12 +549,22 @@ const COND_KW = new Set(['if', 'then', 'else', 'elif', 'do', 'while', 'until', '
 const NON_SHELL_WRAP = new Set(['sudo', 'doas', 'env', 'nohup', 'timeout', 'nice', 'exec', 'ionice', 'stdbuf', 'busybox']);
 const CD_CMDS = new Set(['cd', 'chdir', 'pushd', 'push-location', 'set-location', 'sl']);
 const POP_CMDS = new Set(['popd', 'pop-location']);
+const REPO_ENV = /^GIT_(DIR|WORK_TREE)\+?=/;
+const ENV_SETTERS = new Set(['export', 'declare', 'typeset', 'env']);
+
+// Đoạn không tự chạy git nhưng đặt GIT_DIR cho lệnh sau: export, env, `$env:` của PowerShell, tiền tố của `bash -c`.
+function exportsRepoEnv(u) {
+  if (/^\$\{?env:GIT_(DIR|WORK_TREE)\}?\+?=/i.test(u.slice(0, 2).join(''))) return true;
+  const at = u.findIndex((w) => /^GIT_(DIR|WORK_TREE)(\+?=|$)/.test(w));
+  return at >= 0 && (u.slice(0, at).some((w) => ENV_SETTERS.has(cmdName(w))) || u.slice(at + 1).some((w) => SHELLS.has(cmdName(w)) || EVAL_CMDS.has(cmdName(w))));
+}
 
 // Theo dõi thư mục làm việc qua các đoạn theo thứ tự: `cd repo && git push` phải tra nhánh của repo, không phải của cwd phiên.
 function trackDirs(segs, cwd, msys = true) {
   let dir = cwd;
   let unres = false;
   let cdSeen = false;
+  let repoEnv = false;
   return segs.map((t, i) => {
     // u: lệnh đã bỏ tiền tố bọc (env -S, sudo, nice…) để H1 thấy `git push` thật; `cd` cũng lấy từ đây (`builtin cd`, `command -- cd`, `then cd`).
     const [u, k] = unwrap(t);
@@ -498,7 +590,10 @@ function trackDirs(segs, cwd, msys = true) {
       const bg = segs[i + 1]?.op === '&' && !/[<>]$/.test(String(u.at(-1)));
       if (prefix.some((x) => COND_KW.has(x) || (!msys && x === '{')) || sub || t.op === '||' || t.op === '|' || bg) unres = true;
     }
-    return { t, u, gc: gitCmd(u), dir, unres };
+    const gc = gitCmd(u);
+    const movedRepo = repoEnv || u.slice(0, k).some((w) => REPO_ENV.test(w));
+    if (!gc && exportsRepoEnv(u)) repoEnv = true;
+    return { t, u, gc, dir, unres, movedRepo };
   });
 }
 
@@ -1017,7 +1112,8 @@ function psNormalize(cmd) {
 
 function defaultBranch(cwd) {
   try {
-    return execFileSync('git', ['-C', cwd || '.', 'rev-parse', '--abbrev-ref', 'HEAD'], { encoding: 'utf8', timeout: 3000, stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+    // symbolic-ref đọc được nhánh chưa có commit và không đổi tên khi trùng tag; HEAD tách rời thì lỗi → null.
+    return execFileSync('git', ['-C', cwd || '.', 'symbolic-ref', '-q', 'HEAD'], { encoding: 'utf8', timeout: 3000, stdio: ['ignore', 'pipe', 'ignore'] }).trim().replace(/^refs\/heads\//, '');
   } catch { return null; }
 }
 
@@ -1926,7 +2022,7 @@ function secretScanText(cmd) {
   return [...keep(p.segs), ...keep(naiveSegments(c))].map((t) => withoutSearchPatterns(t).join(' ')).join('\n');
 }
 
-export function decide(input, { currentBranch = defaultBranch, globalFile, allowEnv = (d) => envFilesAllowed(d, { globalFile }), config, repoRoot, tracked, reader = (d) => readGate(d, { globalFile }), hasMark = hasGitWorkflowMark } = {}) {
+export function decide(input, { currentBranch = defaultBranch, commitState = readCommitState, globalFile,allowEnv = (d) => envFilesAllowed(d, { globalFile }), config, repoRoot, tracked, reader = (d) => readGate(d, { globalFile }), hasMark = hasGitWorkflowMark } = {}) {
   const raw = String(input?.tool_input?.command ?? '');
   if (!raw) return null;
   braceLeft = BRACE_BUDGET;
@@ -2087,6 +2183,15 @@ export function decide(input, { currentBranch = defaultBranch, globalFile, allow
     // Cùng mẫu với H3: allowEnvFiles bật thì .env không phải bí mật ở đây nên không được xét tới root.
     const secretRe = hits(KEY_SECRET) || !envOk() ? SECRET : KEY_SECRET;
     if (hits(secretRe) && secretOutsideRoots(walked(), rootsOf(), secretRe, msys)) return deny(denySecretText(secretName(secretRe)));
+  }
+  // Đặt cuối: câu hỏi về nhánh không được che một lệnh mà các kiểm trên chặn hoặc hỏi vì lý do khác. Chỉ ở guarded.
+  if (!full()) {
+    const ps = input?.tool_name === 'PowerShell';
+    const view = commandView(ps ? raw : cmd, ps);
+    // Hợp của hai cách nhìn; tách thô chỉ thêm khi một trong hai mất cấu trúc, dùng luôn thì `echo "a; git commit"` cũng bị hỏi.
+    const commits = [...parsed, ...withDirs(expandShells(view.segs), cwd, msys), ...(unclosed || !view.reliable ? naive : [])].filter(({ gc }) => gc.sub === 'commit');
+    const why = commits.length ? commitAskText(commits, isLoneCommit(view), cwd, msys, currentBranch, commitState) : null;
+    if (why) return ask(why);
   }
   return null;
   } catch (e) {

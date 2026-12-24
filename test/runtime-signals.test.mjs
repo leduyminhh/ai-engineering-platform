@@ -197,6 +197,13 @@ if (rsMod) {
     ok(Array.from(huge).length <= 300 && !huge.includes('ghp_'), 'clip chuỗi rất dài vẫn ≤ 300 ký tự và không lọt token');
   }
   ok(extractSignals([userBlock(INT, { isMeta: true })]).length === 0, 'dòng isMeta bị bỏ qua');
+  // Hồi quy: auto-compact chèn dòng user tóm tắt chứa lại câu sửa cũ
+  {
+    const summary = userBlock('sai rồi, làm lại đi', { isCompactSummary: true });
+    const alone = extractSignals([summary]);
+    const afterInt = extractSignals([userBlock(INT), summary]);
+    ok(alone.length === 0 && afterInt.length === 1 && afterInt[0].nextPrompt === null, 'AC2.1: dòng tóm tắt compact không sinh tín hiệu, không thành nextPrompt');
+  }
   const keepNone = extractSignals([userBlock(INT), assistant([{ type: 'text', text: 'xin lỗi' }])], { keep: () => false });
   ok(keepNone.length === 0, 'keep(entry) false thì không có tín hiệu');
   // Hồi quy (tự rà soát): nextPrompt không lấy câu của dòng bị keep loại (vd nhánh của request khác)
