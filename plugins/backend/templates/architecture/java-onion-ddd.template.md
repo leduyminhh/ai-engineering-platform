@@ -101,7 +101,7 @@ billing/                                              # Bounded Context minh ho�
 │   └── src/test/java/com/acme/billing/application/
 │       └── service/IssueInvoiceServiceTest.java      # mock repository/gateway, không cần Spring
 │
-├── billing-infrastructure/                           # VÒNG NGOÀI cùng — hiện thực interface, nơi DUY NHẤT có Spring/JPA/mạng
+├── billing-infrastructure/                           # VÒNG NGOÀI cùng — hiện thực interface, nơi DUY NHẤT có Spring/JPA/mạng (biến thể nhiều deployable: web và inbound tách module, vẫn dùng Spring)
 │   ├── src/main/java/com/acme/billing/infrastructure/
 │   │   ├── config/
 │   │   │   ├── LocaleConfig.java                     #   AcceptHeaderLocaleResolver mặc định vi
@@ -191,7 +191,7 @@ Năm module Maven cố định (biến thể thêm module) cộng ba module tu�
 - **`billing-shared`** (tuỳ chọn) — phần kỹ thuật thuần mọi tầng cùng dùng: hằng số, util tĩnh, `KeyedException` + `ErrorKey`. Không tên aggregate, không quy tắc nghiệp vụ, không Spring/JPA. `domain` khai nó trực tiếp; các module khác nhận qua bắc cầu `[Inference]` (chưa chạy Maven) (`cross-cutting/shared-module.md`).
 - **`billing-domain`** — LÕI nghiệp vụ: aggregate (`Invoice`), value object (`Money`), domain event, **domain service** (`PricingService`), **specification** (`HighValueInvoiceSpec`), **repository interface** (`InvoiceRepository`), enum key lỗi của BC (`BillingErrorKey`) và exception nghiệp vụ kế thừa `KeyedException`. **POJO thuần, KHÔNG `import org.springframework.*` / `jakarta.persistence.*` / JDBC.** Vòng trong cùng, không biết gì về hạ tầng; phụ thuộc duy nhất là `shared` (nếu có).
 - **`billing-application`** — Application Service (`IssueInvoiceService`) điều phối use case + **khai báo gateway** hạ tầng không thuộc domain (`NotificationGateway`, `DomainEventPublisher`, `PaymentGateway`). Không chứa quy tắc nghiệp vụ (ở `domain`), không chứa chi tiết hạ tầng (ở `infrastructure`). Plain class; Spring chỉ `@Service`, `@Transactional`. Kiểu đi kèm: `command/`, `query/` (kiểu cửa vào), `port/` (gateway và kiểu cửa ra như `Page`), `exception/` (lỗi tầng application, kế thừa `KeyedException`), `policy/` (record giá trị thuần, không đọc cấu hình).
-- **`billing-infrastructure`** — vòng ngoài cùng: hiện thực repository của domain (`JpaInvoiceRepository`) + gateway của application, web controller, `@RestControllerAdvice` (`ApiExceptionHandler`, nơi duy nhất dịch key lỗi thành câu chữ theo locale), `LocaleConfig`, bundle `i18n/`, HTTP client. Nơi duy nhất được đụng Spring, JPA, mạng. Consumer và scheduler inbound (`inbound/`) gọi use case qua `application`; migration `db/migration/` (Flyway) nằm ở đây. Map DTO/entity ↔ kiểu của lõi. Mapper (`InvoiceDtoMapper`, `InvoiceEntityMapper`) sống trong `infrastructure`, co-locate ngay cạnh adapter dùng nó, để adapter (controller, repository) luôn thin. `*Properties` đặt ở `infrastructure/config/`, cạnh adapter dùng nó.
+- **`billing-infrastructure`** — vòng ngoài cùng: hiện thực repository của domain (`JpaInvoiceRepository`) + gateway của application, web controller, `@RestControllerAdvice` (`ApiExceptionHandler`, nơi duy nhất dịch key lỗi thành câu chữ theo locale), `LocaleConfig`, bundle `i18n/`, HTTP client. Nơi duy nhất được đụng Spring, JPA, mạng (biến thể nhiều deployable: `billing-web` và `billing-inbound` cũng dùng Spring). Consumer và scheduler inbound (`inbound/`) gọi use case qua `application`; migration `db/migration/` (Flyway) nằm ở đây. Map DTO/entity ↔ kiểu của lõi. Mapper (`InvoiceDtoMapper`, `InvoiceEntityMapper`) sống trong `infrastructure`, co-locate ngay cạnh adapter dùng nó, để adapter (controller, repository) luôn thin. `*Properties` đặt ở `infrastructure/config/`, cạnh adapter dùng nó.
 - **`billing-feign-client`** (tuỳ chọn) — client Feign cho consumer, publish từ CI của provider; chỉ thêm khi BC publish API cho service khác gọi bằng Feign (`cross-cutting/feign-contract.md`).
 - **`billing-bootstrap`** — `main()`, `@SpringBootApplication`, `application.yml`, `BeanConfig`, lắp ráp bean (biến thể nhiều deployable: không có `main()` và `application.yml`, mỗi app có riêng). **Module duy nhất "thấy" tất cả**; giữ Spring và wiring ra khỏi lõi. Chứa test kiến trúc và test context toàn app (biến thể nhiều deployable: ở từng app).
 - **`billing-event-contract`** (tuỳ chọn) — schema và topic của event bất đồng bộ (Avro hoặc JSON Schema, `docs/topics.md`); chỉ dựng khi publish hoặc consume event. Không phụ thuộc module BC nào. Producer dùng nó ở adapter messaging trong `billing-infrastructure`; consumer dùng nó ở `inbound/`. `domain`, `application`, `api-contract` không khai.
@@ -212,12 +212,12 @@ Mũi tên chỉ trỏ **vào trong**, về phía `domain`:
 | `billing-infrastructure` | `:billing-application`, `:billing-domain`, `:billing-api-contract`, `:billing-event-contract` (tuỳ chọn), `spring-boot-starter-web`, `spring-boot-starter-data-jpa`, `h2` (runtime), `org.flywaydb:flyway-core` [Unverified: DB cụ thể có thể cần module Flyway riêng; chưa chạy], `org.mapstruct:mapstruct` + processor, `lombok` (`provided`); theo adapter dùng: `spring-kafka` (messaging/outbox), `io.minio:minio` hoặc `s3` (storage), `<service-khác>-feign-client` hoặc `spring-cloud-openfeign` **hoặc** `spring-web` (`@HttpExchange`) cho HTTP client ra ngoài. Test: `spring-boot-starter-test` (MockMvc) |
 | `billing-feign-client` | `:billing-api-contract`, `spring-cloud-starter-openfeign` |
 | `billing-event-contract` | không module BC nào, không Spring; thư viện schema theo topic (Avro hoặc JSON Schema); test `junit-jupiter` |
-| `billing-bootstrap` | `:billing-api-contract`, `:billing-domain`, `:billing-application`, `:billing-infrastructure`, `spring-boot-maven-plugin` (repackage); test thêm `archunit-junit5`, `spring-boot-starter-test`. Ở biến thể nhiều deployable, bootstrap bỏ repackage; mỗi app khai module web hoặc inbound của nó (xem mục Biến thể) |
+| `billing-bootstrap` | `:billing-api-contract`, `:billing-domain`, `:billing-application`, `:billing-infrastructure`, `spring-boot-maven-plugin` (repackage); test thêm `archunit-junit5`, `spring-boot-starter-test` (biến thể nhiều deployable: khai ở từng app). Ở biến thể nhiều deployable, bootstrap bỏ repackage; mỗi app khai module web hoặc inbound của nó (xem mục Biến thể) |
 
 - `api-contract` **không** phụ thuộc `shared`: contract là thứ service khác kéo về, không được kéo theo `KeyedException` hay util nội bộ. `feign-client` không phụ thuộc `domain`, `application`, `infrastructure`, `shared`.
 - Consumer khai `<bc>-feign-client` chỉ ở `infrastructure` của mình, nơi adapter ACL gọi client rồi map DTO sang value object của `domain`.
 - [Inference] `bootstrap` thấy `shared` qua `domain` và không khai `feign-client`: module đó dành cho service khác gọi bạn, không dành cho chính bạn. Chưa chạy trên project Onion nhiều module Maven nào.
-- `billing-event-contract` không khai trong `domain`, `application`, `api-contract`; chỉ `billing-infrastructure` (adapter messaging và `inbound/`) khai nó.
+- `billing-event-contract` không khai trong `domain`, `application`, `api-contract`; chỉ `billing-infrastructure` (adapter messaging và `inbound/`) khai nó (biến thể nhiều deployable: `billing-inbound` cũng khai).
 
 ### Biến thể: nhiều deployable chung lõi
 
@@ -233,7 +233,7 @@ Mũi tên chỉ trỏ **vào trong**, về phía `domain`:
 
 ### Biến thể: adapter ra theo công nghệ
 
-Điều kiện dùng: có từ 3 công nghệ ra có dependency nặng (ngưỡng 3 là phán đoán), hoặc app chỉ cần một phần adapter (đi cùng biến thể nhiều deployable), hoặc muốn Maven chặn adapter gọi nhau.
+Điều kiện dùng: nếu có từ 3 công nghệ ra có dependency nặng (ngưỡng 3 là phán đoán), hoặc app chỉ cần một phần adapter (đi cùng biến thể nhiều deployable), hoặc muốn Maven chặn adapter gọi nhau.
 
 Tên module `billing-adapter-<công nghệ>`: `billing-adapter-persistence-jpa`, `billing-adapter-messaging-kafka`, `billing-adapter-storage-minio`.
 
@@ -265,9 +265,9 @@ Khi `backend-init` chọn **stack Java + profile "FPT eGov platform"**, root pom
 
 ### Ép ranh giới TRONG module bằng ArchUnit
 
-Cô lập Maven chỉ chặn phụ thuộc **liên module**. Còn ranh giới **trong một module** — cycle giữa package, quy ước đặt tên, "web không gọi thẳng persistence", "repository interface phải ở `domain`" — thì compiler không thấy. Bổ sung một **ArchUnit test** chạy cùng `mvn test` `[Unverified]` (chưa chạy rule Onion trên Maven) làm fitness function (đối xứng với `import-linter` bên bản Python). Thêm `com.tngtech.archunit:archunit-junit5` scope test vào `billing-bootstrap` (module thấy mọi package):
+Cô lập Maven chỉ chặn phụ thuộc **liên module**. Còn ranh giới **trong một module** — cycle giữa package, quy ước đặt tên, "web không gọi thẳng persistence", "repository interface phải ở `domain`" — thì compiler không thấy. Bổ sung một **ArchUnit test** chạy cùng `mvn test` `[Unverified]` (chưa chạy rule Onion trên Maven) làm fitness function (đối xứng với `import-linter` bên bản Python). Thêm `com.tngtech.archunit:archunit-junit5` scope test vào `billing-bootstrap` (module thấy mọi package; biến thể nhiều deployable: khai ở từng app):
 
-Khối dưới là mẫu **minh hoạ** cho kiểu rule (tên rule, rule `repository_interface_o_domain` và `khong_cycle` trong đó không có trong file rule mẫu); file rule thật nêu ở cuối mục.
+Khối dưới là mẫu **minh hoạ** cho kiểu rule (tên rule, rule `repository_interface_o_domain` và `khong_cycle` trong đó không có trong file rule mẫu); file rule thật nêu ở cuối mục. Ở biến thể nhiều deployable, `packagesOf` trỏ tới lớp main của từng app (ví dụ `ApiApplication`, `WorkerApplication` ở mục Biến thể) [Inference].
 
 ```java
 // billing-bootstrap : src/test/java — kiểm thử kiến trúc, chạy cùng `mvn test`
@@ -297,13 +297,13 @@ class ArchitectureTest {
 
 Maven ép chiều **liên module**; ArchUnit ép các luật trong module mà compiler không thấy. Hai lớp **bổ trợ**, không thay thế.
 
-Hai file rule mẫu đặt ở `billing-bootstrap/src/test/.../architecture/`: `OnionArchitectureTest.java` (Onion) và `CrossCuttingArchitectureTest.java` (Lombok, cấu hình, exception theo key, `shared`; dùng chung cho cả bốn kiến trúc). Rule mẫu dạng file: [OnionArchitectureTest.java](../structure/rules/java-spring/OnionArchitectureTest.java) và [CrossCuttingArchitectureTest.java](../structure/rules/java-spring/CrossCuttingArchitectureTest.java) (đổi base package thành của project). Rule của `OnionArchitectureTest`:
+Hai file rule mẫu đặt ở `billing-bootstrap/src/test/.../architecture/` (biến thể nhiều deployable: chép vào `src/test/.../architecture/` của từng app): `OnionArchitectureTest.java` (Onion) và `CrossCuttingArchitectureTest.java` (Lombok, cấu hình, exception theo key, `shared`; dùng chung cho cả bốn kiến trúc). Rule mẫu dạng file: [OnionArchitectureTest.java](../structure/rules/java-spring/OnionArchitectureTest.java) và [CrossCuttingArchitectureTest.java](../structure/rules/java-spring/CrossCuttingArchitectureTest.java) (đổi base package thành của project). Rule của `OnionArchitectureTest`:
 
 - `applicationKhongPhuThuocHaTang`: `..application..` không phụ thuộc `..infrastructure..`.
 - `modelKhongPhuThuocDomainService`: `..domain.model..` không phụ thuộc `..domain.service..`.
 - `adapterKhacKhongGoiWeb`, `adapterKhacKhongGoiPersistence`: adapter khác (`notification`, `messaging`…) không phụ thuộc `..infrastructure.web..` hay `..infrastructure.persistence..`; riêng `config` được lắp bean.
 - `adapterRaKhongGoiLanNhau`: mỗi nhóm `..infrastructure.(*)..` không phụ thuộc nhóm khác; dependency đi hoặc đến `..infrastructure.config..` được bỏ qua.
-- `inboundKhongGoiAdapterRa`: consumer, scheduler ở `..infrastructure.inbound..` chỉ được dùng `inbound` và `config` trong `infrastructure`, gọi use case qua `application`.
+- `inboundKhongGoiAdapterRa`: consumer, scheduler ở `..infrastructure.inbound..` chỉ phụ thuộc `inbound` và `config` trong `infrastructure` (phần rule kiểm). Việc chúng "gọi use case qua `application`" không do rule kiểm — kiểm bằng review.
 - `contractKhongPhuThuocLoi`: `..contract..`, `..feign..` không phụ thuộc `domain`, `application`, `infrastructure`.
 - `domainDocKhongPhuThuocHaTang`: gói `..domain..` không phụ thuộc `..infrastructure..` và `..application..`.
 - `webKhongGoiThangInfrastructure`: tên rule như vậy nhưng điều nó chặn là `..infrastructure.web..` phụ thuộc `..infrastructure.persistence..`; controller đi qua use case.
@@ -422,7 +422,7 @@ Scaffold coi là đúng khi:
 - [ ] [Unverified] `mvn test` xanh **không cần** DB (unit test lõi mock repository/gateway); adapter có **integration test** (Testcontainers) — "không cần DB" chỉ áp cho unit test lõi.
 - [ ] **ArchUnit test xanh:** `OnionArchitectureTest` (phụ thuộc trỏ vào trong, web↮persistence, mapper; domain không dùng Spring/JPA/JDBC, application chỉ dùng `@Service`, `@Transactional` của Spring, lớp nào cũng thuộc một tầng) và `CrossCuttingArchitectureTest` (Lombok, cấu hình, exception theo key, `shared`, util tĩnh).
 - [ ] Repository interface ở `domain/repository`, tên adapter/gateway đúng quy ước, không cycle giữa package: kiểm bằng review, [Inference] chưa có rule ArchUnit cho ba điều này.
-- [ ] Bảng "Chiều phụ thuộc" khớp pom: `domain` → `shared`; `application` → `domain`; `infrastructure` → `application`, `domain`, `api-contract`; `api-contract` không `shared`; `feign-client` chỉ `api-contract`.
+- [ ] Bảng "Chiều phụ thuộc" khớp pom: `domain` → `shared`; `application` → `domain`; `infrastructure` → `application`, `domain`, `api-contract`, `event-contract` (tuỳ chọn); `api-contract` không `shared`; `feign-client` chỉ `api-contract`.
 - [ ] `lombok.config` có `addLombokGeneratedAnnotation`; `domain` không `@Data`/`@Setter`.
 - [ ] `application.yml` chỉ ở `bootstrap` (biến thể nhiều deployable: mỗi app một file); `*Properties` ở `infrastructure/config/`; bundle `i18n/` có `messages.properties`, `messages_vi`, `messages_en` và đủ key của `BillingErrorKey`.
 - [ ] Thư mục test từng module khớp `cross-cutting/test-layout.md` (`*Test` ở surefire, `*IT` ở failsafe `[Unverified]`).
