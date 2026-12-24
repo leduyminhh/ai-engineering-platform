@@ -1,3 +1,7 @@
 package com.fixture.dunghex.infrastructure.out.persistence;
 
-public class OrderJpaAdapter {}
+import com.fixture.dunghex.infrastructure.config.PersistenceProperties;
+
+public class OrderJpaAdapter {
+  private PersistenceProperties properties;
+}

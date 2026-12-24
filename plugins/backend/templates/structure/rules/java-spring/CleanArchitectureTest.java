@@ -19,7 +19,7 @@ import static com.tngtech.archunit.library.Architectures.layeredArchitecture;
 import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
 
 // Mẫu ArchUnit cho Clean Architecture: bốn vòng `entity` → `usecase` → `adapter` → `framework`; `bootstrap` chỉ lắp ráp nên không thuộc vòng nào.
-// Adapter vào ở `..adapter.in..` (web, presenter), adapter ra ở `..adapter.out..` (persistence).
+// Adapter vào ở `..adapter.in..` (web, presenter, messaging, scheduler), adapter ra ở `..adapter.out..` (persistence).
 // Thay "com.example" (dòng package và packages bên dưới) bằng basePackage của project-knowledge/structure.json.
 @AnalyzeClasses(packages = "com.example", importOptions = ImportOption.DoNotIncludeTests.class)
 class CleanArchitectureTest {
@@ -65,6 +65,13 @@ class CleanArchitectureTest {
     static final ArchRule adapterRaKhongGoiAdapterVao = noClasses()
             .that().resideInAPackage("..adapter.out..")
             .should().dependOnClassesThat().resideInAPackage("..adapter.in..")
+            .allowEmptyShould(true);
+
+    // Mỗi nhóm adapter ra (cũng là mỗi module khi tách adapter theo công nghệ) không phụ thuộc nhóm khác.
+    @ArchTest
+    static final ArchRule adapterRaKhongGoiLanNhau = slices()
+            .matching("..adapter.out.(*)..")
+            .should().notDependOnEachOther()
             .allowEmptyShould(true);
 
     // Gói con của usecase (port, interactor, command, ...) không phụ thuộc vòng tròn; vòng giữa bốn tầng đã bị dependencyRule chặn.

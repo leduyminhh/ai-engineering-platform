@@ -75,7 +75,7 @@ class CrossCuttingArchitectureTest {
     static final ArchRule sharedDocLap = noClasses()
             .that().resideInAPackage("..shared..")
             .should().dependOnClassesThat().resideInAnyPackage(
-                    "..domain..", "..application..", "..infrastructure..", "..webapi..",
+                    "..domain..", "..application..", "..infrastructure..", "..webapi..", "..inbound..",
                     "..entity..", "..usecase..", "..adapter..", "..framework..",
                     "org.springframework..", "jakarta.persistence..")
             .allowEmptyShould(true);

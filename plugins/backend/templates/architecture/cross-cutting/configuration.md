@@ -18,7 +18,7 @@ Bằng chứng chạy: spike Maven (JDK 21, Spring Boot 3.3.4; nằm trong repo 
 | `hexagonal-cqrs` | như `hexagonal-ddd` | `bootstrap.config` |
 | `clean` | `adapter.config` (adapter dùng), `framework.config` (phần còn lại) | `bootstrap.config` |
 
-`[Inference]` Cách chia `adapter.config` và `framework.config` của Clean là đề xuất theo vòng; rule chỉ đòi gói có đoạn tên `config`. `application.yml` chỉ nằm ở `bootstrap`; mỗi nhóm khoá có một lớp `*Properties` đặt cạnh adapter dùng nó.
+`[Inference]` Cách chia `adapter.config` và `framework.config` của Clean là đề xuất theo vòng; rule chỉ đòi gói có đoạn tên `config`. `application.yml` nằm ở `bootstrap` (biến thể nhiều deployable: mỗi app một file, xem mục "Biến thể nhiều deployable" cuối phần Java); mỗi nhóm khoá có một lớp `*Properties` đặt cạnh adapter dùng nó.
 
 ### Lớp Properties
 
@@ -42,6 +42,8 @@ public record BillingProperties(
 `[Unverified]` Giá trị sai hay thiếu thì ứng dụng lỗi lúc khởi động, không chờ tới request đầu; chưa chạy.
 
 `[Unverified]` `toString()` do record sinh ra in cả giá trị `apiKey`: không log record cấu hình, hoặc bọc khoá bí mật bằng kiểu không in giá trị (chưa chạy).
+
+Policy record (`application/policy/`; Clean: `usecase/policy/`) là record giá trị, không đọc cấu hình. `BeanConfig` ở `bootstrap.config` đọc `*Properties` rồi dựng policy và truyền qua constructor, cùng cách với mọi giá trị cấu hình vào lõi.
 
 ### application.yml
 
@@ -75,6 +77,11 @@ BILLING_API_KEY=
 - Gói chứa đoạn `config` được miễn hoàn toàn (spike: fixture đặt trong gói `config` không bị bắt, đặt gói khác thì bị bắt). Fixture kiểm rule không đặt tên gói có đoạn này.
 - `@Value` trên tham số constructor hay method cũng bị bắt, kể cả `@Bean` method của lớp `@Configuration` nằm ngoài gói `config`.
 - Rule không thấy `System.getProperty` và cách đọc biến môi trường khác ngoài `getenv`.
+
+### Biến thể nhiều deployable
+
+- Mỗi app có `application.yml` riêng; `billing-bootstrap` là thư viện wiring nên không có file này (`billing-api-app` và `billing-worker-app` mỗi app một file).
+- Khoá dùng chung đặt ở `billing-wiring.yml` trong `billing-bootstrap`, mỗi app khai `spring.config.import` trỏ tới file đó. `[Unverified]` Chưa chạy trên project nhiều app. Không dùng cách này thì lặp khoá ở mỗi app.
 
 ## Python
 

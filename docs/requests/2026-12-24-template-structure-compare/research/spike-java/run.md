@@ -6,7 +6,7 @@ Từ gốc repo:
 mvn -q -f docs/requests/2026-12-24-template-structure-compare/research/spike-java/pom.xml clean test
 ```
 
-Mong đợi: exit 0, 37 test. Không có mạng và cache `~/.m2` thiếu dependency thì ghi `not_run` kèm lỗi thật.
+Mong đợi: exit 0, 50 test. Không có mạng và cache `~/.m2` thiếu dependency thì ghi `not_run` kèm lỗi thật.
 
 `pom.xml` biên dịch thẳng file rule trong `plugins/backend/templates/structure/rules/java-spring/`. `RulesFixtureTest` chạy mọi rule của từng file trên các gói trong `src/main/java/com/fixture/`:
 
@@ -22,6 +22,13 @@ Mong đợi: exit 0, 37 test. Không có mạng và cache `~/.m2` thiếu depend
 | `lechqueries` | CQRS đặt `application.queries` thay cho `application.query` phải đỏ |
 | `framework` | `domain` cấm Spring, JPA; `application` chỉ được `@Service`, `@Component`, `@Transactional` |
 | `value` | `@Value` ngoài gói `config` bị bắt ở constructor, method và tham số |
+| `lechinbound.{hex,onion,clean}` | consumer gọi thẳng adapter ra phải đỏ ở rule inbound của từng kiểu |
+| `lechadapter.{hex,onion,clean}` | hai nhóm adapter ra gọi nhau phải đỏ ở rule adapter của từng kiểu |
+| `lechloi` | `application` phụ thuộc `inbound` phải đỏ (Hexagonal, CQRS) |
+| `lechshared` | `shared` phụ thuộc `inbound` phải đỏ |
+| `nhieuapp.{core,api,worker}` | mô phỏng classpath hai app chung lõi: `core`+`api` xanh, `core`+`worker` đỏ |
+
+Lượt thêm inbound, adapter không gọi nhau (request `2026-12-24-java-template-variants`): 9 test đỏ trước khi sửa rule Hexagonal, CQRS, cắt ngang (7 test mới, 2 test bố cục đúng của `dunghex`); 3 test đỏ trước khi sửa rule Onion, Clean.
 
 Trước khi sửa rule, 8 trong 12 test đầu đỏ (bốn test bố cục đúng xanh); 6 test thêm sau review đỏ trước khi siết rule.
 

@@ -154,6 +154,9 @@ export default async function run({ ok, ctx }) {
     ok(/forbidden_modules =\n\s+pydantic_settings\n\s+dotenv/.test(cfg) && /ignore_imports =\n\s+\S+ -> pydantic_settings\n\s+\S+ -> dotenv/.test(cfg),
       'AC7.3: contract import-linter cấm pydantic_settings và dotenv, ngoại lệ cho cả hai ở gói config');
     ok(/## Python\n[\s\S]*\[(Unverified|Inference)\]/.test(cfg), 'AC7.1: phần Python có nhãn [Unverified]/[Inference]');
+    ok(/^### Biến thể nhiều deployable$/m.test(cfg) && /[Mm]ỗi app có `application\.yml` riêng/.test(cfg) && /billing-wiring\.yml[^\n]*\[Unverified/.test(cfg),
+      'AC1.3: configuration.md có mục nhiều deployable: mỗi app một application.yml, billing-wiring.yml gắn [Unverified]');
+    ok(/policy[^\n]*\*Properties|\*Properties[^\n]*policy/.test(cfg), 'AC1.3: configuration.md nêu policy record dựng từ *Properties');
     ok(cfg.trimEnd().split('\n').length <= 150, 'AC7.1: configuration.md không quá 150 dòng');
   }
 
@@ -268,6 +271,8 @@ export default async function run({ ok, ctx }) {
       `AC6.1: test-layout không còn nói CleanArchitectureTest/clean.importlinter chưa có file (còn ${stale.length} dòng)`);
     ok(/\[Unverified\][^\n]*failsafe/.test(javaPart) && /\[Unverified\]/.test(pyPart), 'AC6.1: failsafe (Java) và toàn phần Python có nhãn [Unverified]');
     ok(/`backend-testing`/.test(tl) && !/docs\/requests|Task \d|chuẩn hoá template/.test(tl), 'AC6.3: trỏ skill backend-testing, không nêu request hay số task');
+    ok(/^- Biến thể nhiều deployable:[^\n]*test kiến trúc[^\n]*`\*IT`[^\n]*persistence[^\n]*\[Unverified/m.test(tl),
+      'AC1.3: test-layout.md có một gạch đầu dòng nhiều deployable (test kiến trúc và *IT ở từng app) và adapter theo công nghệ (*IT persistence)');
     ok(tl.trimEnd().split('\n').length <= 150, 'AC6.1: test-layout.md không quá 150 dòng');
   }
 
@@ -409,7 +414,7 @@ export default async function run({ ok, ctx }) {
     const rules = [...read('plugins', 'backend', 'templates', 'structure', 'rules', 'java-spring', 'CleanArchitectureTest.java').matchAll(/static final ArchRule (\w+)/g)].map((m) => m[1]);
     const arch = section(t, 'Ép ranh giới');
     const noRule = rules.filter((r) => !arch.includes(`\`${r}\``));
-    ok(rules.length === 10 && noRule.length === 0, `AC9.2: mục ArchUnit nêu đủ ${rules.length} rule của CleanArchitectureTest (thiếu: ${noRule.join(', ') || 'không'})`);
+    ok(rules.length === 11 && noRule.length === 0, `AC9.2: mục ArchUnit nêu đủ ${rules.length} rule của CleanArchitectureTest (thiếu: ${noRule.join(', ') || 'không'})`);
     ok(['org.springframework', 'jakarta.persistence', 'com.fasterxml.jackson'].every((p) => arch.includes(p)) && /jakarta\.validation[^\n]*(chưa có rule|không có rule)/.test(arch),
       'AC9.2: mục ArchUnit nêu ba gói bị chặn và nói jakarta.validation chỉ là quy ước, chưa có rule');
 
@@ -429,6 +434,43 @@ export default async function run({ ok, ctx }) {
     const dead = [...prose.matchAll(/\]\(([^)#\s]+)(?:#[^)]*)?\)/g)].map((m) => m[1]).filter((l) => !/^https?:/.test(l) && !exists(...ARCH, l));
     ok(dead.length === 0, `AC9.1: java-clean không có link tương đối chết (${dead.join(', ') || 'không'})`);
     ok(!/docs\/requests|\bTask \d|chuẩn hoá template/.test(t), 'AC9.1: java-clean không nêu request hay số task');
+
+    // P3–P8 (Clean): cây, hàng phụ thuộc, hai biến thể; OutboxRelay tách khỏi scheduler inbound; ArchUnit theo từng app; mục ArchUnit đếm 11 rule.
+    const cleanGroups = [
+      ['AC2.1', 'inbound messaging/scheduler, mapper inbound, OutboxRelay', ['InvoiceRequestConsumer.java', 'mapper/InvoiceRequestMapper.java', 'OverdueInvoiceScheduler.java', 'OutboxRelay.java']],
+      ['AC3.1', 'db/migration', ['db/migration/', 'V1__init.sql']],
+      ['AC3.2', 'billing-event-contract (schema, docs/topics.md)', ['billing-event-contract/', 'docs/topics.md', 'avro/InvoiceIssued.avsc', 'invoice-issued.schema.json']],
+      ['AC4.1', 'exception, policy, kiểu cửa vào command/ và port/in, Page', ['exception/InvoiceIssueRejectedException.java', 'policy/InvoiceIssuePolicy.java', 'command/PlaceInvoiceCommand.java', 'in/PlaceInvoiceInputBoundary.java', 'Page.java']],
+    ];
+    for (const [ac, what, paths] of cleanGroups) {
+      const miss = paths.filter((p) => !tree.includes(p));
+      ok(miss.length === 0, `${ac}: java-clean cây có ${what} (thiếu: ${miss.join(', ') || 'không'})`);
+    }
+    ok(/OutboxRelay\.java[^\n]*KỸ THUẬT[^\n]*không gọi use case/.test(tree) && /OverdueInvoiceScheduler[^\n]*gọi Input Boundary[^\n]*OutboxRelay/.test(tree),
+      'AC2.1: java-clean phân biệt OutboxRelay (kỹ thuật, không gọi use case) với OverdueInvoiceScheduler (gọi Input Boundary)');
+    ok(cell('event-contract') !== '' && names('event-contract') === '' && ['entity', 'usecase', 'api-contract', 'framework'].every((m) => !cell(m).includes('event-contract')) && cell('adapter').includes('event-contract'),
+      'AC3.3: java-clean event-contract có hàng riêng, không khai ở entity, usecase, api-contract, framework; adapter khai nó');
+    ok(/chưa tính module của biến thể nhiều deployable và adapter theo công nghệ/.test(t) && /tối đa 9 module/.test(t) && /Mười một rule/.test(t) && !/Chín rule|bảng mười rule/.test(t),
+      'java-clean đếm đúng số module (tối đa 9, kèm điều kiện biến thể) và số rule (mười một)');
+    const references = section(t, 'References');
+    ok(['billing-shared', 'billing-feign-client', 'billing-event-contract'].every((s) => references.includes(s)), 'java-clean References liệt kê đủ ba module tuỳ chọn');
+    ok(/`archunit-junit5`[^\n]*ở từng app/.test(deps) && /@AnalyzeClasses\(packages = "com\.example"\)/.test(arch) && /packagesOf = BillingApplication\.class/.test(arch), 'AC1.1: java-clean nêu @AnalyzeClasses của nguồn (packages = "com.example") và packagesOf = BillingApplication.class khi áp, archunit-junit5 khai ở từng app');
+
+    const multi = section(t, 'Biến thể: nhiều deployable chung lõi');
+    const adapterO = section(t, 'Biến thể: adapter ra theo công nghệ');
+    ok(multi !== '' && ['billing-adapter-web', 'billing-adapter-inbound', 'billing-api-app', 'billing-worker-app', 'ApiApplication', 'WorkerApplication'].every((s) => multi.includes(s)),
+      'AC1.1: java-clean biến thể nhiều deployable có tiêu đề, billing-adapter-web, billing-adapter-inbound, hai app và hai main ở package gốc');
+    ok(multi.includes('**không** có `main()`') && multi.includes('**không** có `application.yml`') && multi.includes('**không** repackage') && /thư viện wiring/.test(multi),
+      'AC1.1: java-clean bootstrap thành thư viện wiring, không main(), không application.yml, không repackage');
+    ok(multi.includes('CleanArchitectureTest.java') && multi.includes('CrossCuttingArchitectureTest.java') && multi.includes('*IT') && /packagesOf[^\n]*\[Inference/.test(multi) && /archunit-junit5[^\n]*spring-boot-starter-test/.test(multi),
+      'AC1.1: java-clean mỗi app chép đủ hai file rule, có test *IT, packagesOf gắn [Inference], archunit-junit5 và spring-boot-starter-test khai ở app');
+    ok(/spring\.flyway\.enabled=false[^\n]*\[Inference/.test(multi), 'AC3.1: java-clean migration chỉ chạy ở một app, gắn [Inference]');
+    ok(/billing-wiring\.yml[^\n]*\[Unverified/.test(multi), 'AC1.1: java-clean billing-wiring.yml gắn [Unverified]');
+    ok(adapterO !== '' && ['billing-adapter-persistence-jpa', 'billing-adapter-messaging-kafka', 'billing-adapter-payment-http', 'adapterRaKhongGoiLanNhau', 'com.acme.billing.adapter.out.<loại>'].every((s) => adapterO.includes(s)),
+      'AC1.2: java-clean biến thể adapter ra có tiêu đề, ba module mẫu, package adapter.out.<loại>, rule adapterRaKhongGoiLanNhau');
+    ok(/\[Unverified\][^\n]*Maven chặn/.test(adapterO), 'AC1.2: java-clean câu Maven chặn gắn [Unverified]');
+    ok(/Migration Flyway nằm ở module persistence/.test(adapterO), 'AC3.1: java-clean migration nằm ở module persistence');
+    ok(/application\.yml[^\n]*biến thể: mỗi app một file/.test(t), 'AC1.1: java-clean ghi application.yml theo từng app ở biến thể');
   }
 
   // Template python-clean: cùng bộ 13 H2 đã chốt (danh sách cứng) và thuật ngữ như java-clean; tầng, chỗ đặt config, contract và thư mục test đọc từ clean.importlinter và test-layout.md, không hard-code.
@@ -603,7 +645,7 @@ export default async function run({ ok, ctx }) {
     ok(names('domain') === 'shared', `AC4.1: domain phụ thuộc shared và không module BC nào khác (đang có: ${names('domain')})`);
     ok(names('application') === 'domain', `AC4.1: application chỉ phụ thuộc domain (đang có: ${names('application')})`);
     ok(names('web-api') === 'api-contract,application', `AC4.1: web-api phụ thuộc application và api-contract, không infrastructure, shared (đang có: ${names('web-api')})`);
-    ok(names('infrastructure') === 'api-contract,application,domain', `AC5.1: infrastructure phụ thuộc application, domain, api-contract, không web-api, bootstrap (đang có: ${names('infrastructure')})`);
+    ok(names('infrastructure') === 'api-contract,application,domain,event-contract', `AC5.1: infrastructure phụ thuộc application, domain, api-contract, event-contract (tuỳ chọn), không web-api, bootstrap (đang có: ${names('infrastructure')})`);
     ok(['api-contract', 'application', 'domain', 'infrastructure', 'web-api'].every((m) => names('bootstrap').split(',').includes(m)) && !/feign-client|shared/.test(names('bootstrap')), `AC4.1: bootstrap lắp đủ năm module, không feign-client, không shared trực tiếp (đang có: ${names('bootstrap')})`);
     ok(names('api-contract') === '', `AC4.1: api-contract không phụ thuộc module BC nào, kể cả shared (đang có: ${names('api-contract')})`);
     ok(names('shared') === '' && !/spring-|org\.springframework/.test(cell('shared')) && /không[^|]*Spring/i.test(cell('shared')), 'AC4.1: shared không phụ thuộc module BC nào và không Spring');
@@ -627,8 +669,46 @@ export default async function run({ ok, ctx }) {
     const ruleFiles = [...new Set([...t.matchAll(/\b(\w+ArchitectureTest)\.java\b/g)].map((m) => m[1]))];
     const missingRule = ruleFiles.filter((f) => !exists('plugins', 'backend', 'templates', 'structure', 'rules', 'java-spring', `${f}.java`));
     ok(ruleFiles.length >= 2 && missingRule.length === 0, `AC9.1: java-hexagonal-ddd chỉ nêu file rule ArchUnit có thật (${ruleFiles.length} file; thiếu: ${missingRule.join(', ') || 'không'})`);
+    // P3–P8: hai biến thể H3, cây và hàng phụ thuộc của billing-inbound và billing-event-contract, rule ArchUnit mới được nêu.
+    const multi = section(t, 'Biến thể: nhiều deployable');
+    const adapterVar = section(t, 'Biến thể: adapter ra theo công nghệ');
+    ok(multi !== '' && ['billing-api-app', 'billing-worker-app', 'ApiApplication', 'WorkerApplication'].every((s) => multi.includes(s)), 'AC1.1: biến thể nhiều deployable có tiêu đề và nêu hai app cùng hai main ở package gốc');
+    ok(adapterVar !== '' && ['billing-adapter-persistence-jpa', 'billing-adapter-messaging-kafka', 'billing-adapter-storage-minio', 'adapterKhongVongLan'].every((s) => adapterVar.includes(s)), 'AC1.2: biến thể adapter ra có tiêu đề, ba module adapter mẫu và rule adapterKhongVongLan');
+    ok(multi.includes('**không** có `main()`') && multi.includes('**không** có `application.yml`') && multi.includes('**không** repackage') && /thư viện wiring/.test(multi), 'AC1.1: bootstrap thành thư viện wiring, không main(), không application.yml, không repackage');
+    ok(/spring\.flyway\.enabled=false[^\n]*\[Inference[^\]]*\]/.test(multi), 'AC3.1: migration chỉ chạy ở một app, gắn [Inference]');
+    ok(/billing-wiring\.yml[^\n]*\[Unverified[^\]]*\]/.test(multi), 'AC1.1: billing-wiring.yml gắn [Unverified]');
+    ok(multi.includes('HexagonalArchitectureTest.java') && multi.includes('CrossCuttingArchitectureTest.java') && multi.includes('*IT'), 'AC1.1: mỗi app chép đủ hai file rule và có test context *IT riêng');
+    ok(['infrastructure.out.<loại>', 'infrastructure.config.<loại>', 'adapterKhongVongLan'].every((s) => adapterVar.includes(s)), 'AC1.2: biến thể adapter giữ package infrastructure.out.<loại>, config.<loại>, rule adapterKhongVongLan');
+    ok(adapterVar.includes('db/migration'), 'AC3.1: biến thể adapter nêu migration ở module persistence');
+    const newNodes = [
+      ['AC2.1', 'billing-inbound (consumer, scheduler, config)', ['billing-inbound/', 'billing-inbound/src/main/java/com/acme/billing/inbound/messaging/PaymentReceivedConsumer.java', 'billing-inbound/src/main/java/com/acme/billing/inbound/scheduler/', 'billing-inbound/src/main/java/com/acme/billing/inbound/config/']],
+      ['AC3.1', 'db/migration', ['billing-infrastructure/src/main/resources/db/migration/V1__init.sql']],
+      ['AC3.2', 'billing-event-contract (schema, docs/topics.md)', ['billing-event-contract/', 'billing-event-contract/docs/topics.md', 'billing-event-contract/src/main/avro/InvoiceIssued.avsc', 'billing-event-contract/src/main/resources/schema/invoice-issued.schema.json']],
+      ['AC4.1', 'exception, policy, GetInvoiceUseCase và Page', [`${MAIN('application', 'application/')}exception/`, `${MAIN('application', 'application/')}policy/`, `${MAIN('application', 'application/')}port/in/GetInvoiceUseCase.java`, `${MAIN('application', 'application/')}port/out/Page.java`]],
+    ];
+    for (const [ac, what, paths] of newNodes) {
+      const miss = paths.filter((p) => !has(p));
+      ok(miss.length === 0, `${ac}: cây có ${what} (thiếu: ${miss.join(', ') || 'không'})`);
+    }
+    ok(/billing-inbound\/[^\n]*tuỳ chọn/.test(tree), 'AC2.1: cây gắn nhãn "tuỳ chọn" cho billing-inbound');
+    ok(/billing-event-contract\/[^\n]*tuỳ chọn/.test(tree), 'AC3.2: cây gắn nhãn "tuỳ chọn" cho billing-event-contract');
+    ok(names('inbound') === 'application,event-contract' && !/infrastructure/.test(cell('inbound')), `AC2.1: billing-inbound phụ thuộc application và event-contract (tuỳ chọn), không infrastructure (đang có: ${names('inbound')})`);
+    ok(cell('event-contract') !== '' && names('event-contract') === '', 'AC3.3: billing-event-contract có hàng phụ thuộc và không phụ thuộc module BC nào');
+    ok(['domain', 'application', 'api-contract'].every((m) => !cell(m).includes('event-contract')) && cell('infrastructure').includes('event-contract'), 'AC3.3: hàng domain, application, api-contract không chứa event-contract; infrastructure có');
+    ok(/billing-inbound[^\n]*(KHÔNG|không)[^\n]*billing-infrastructure/.test(depsProse), 'AC2.1: mục Chiều phụ thuộc nêu billing-inbound không phụ thuộc billing-infrastructure');
+    const archHex = section(t, 'Ép ranh giới');
+    const hexRuleSrc = read('plugins', 'backend', 'templates', 'structure', 'rules', 'java-spring', 'HexagonalArchitectureTest.java');
+    for (const [ac, r] of [['AC2.2', 'inboundKhongGoiAdapterRa'], ['AC5.1', 'adapterKhongVongLan']]) {
+      ok(archHex.includes(`\`${r}\``) && hexRuleSrc.includes(`static final ArchRule ${r}`), `${ac}: mục ArchUnit nêu ${r}, rule có thật trong HexagonalArchitectureTest.java`);
+    }
     ok(/mẫu \*\*minh hoạ\*\*/.test(t),'AC9.1: khối ArchUnit tự dựng trong java-hexagonal-ddd được nêu là minh hoạ, không phải file rule thật');
 
+    ok(has(`${MAIN('infrastructure', 'infrastructure/')}out/messaging/outbox/OutboxRelay.java`)
+      && /OutboxRelay\.java[^\n]*kỹ thuật của adapter[^\n]*KHÔNG gọi use case/.test(tree)
+      && /OverdueInvoiceScheduler\.java[^\n]*KHÁC OutboxRelay \(scheduler kỹ thuật của adapter ra\)/.test(tree)
+      && /`OutboxRelay` không chuyển sang đây[^\n]*scheduler kỹ thuật của adapter ra/.test(t),
+      'AC2.1: OutboxRelay ở lại adapter ra, phân biệt với scheduler inbound ở cây và bullet billing-inbound');
+    ok(/GetInvoiceUseCase\.java[^\n]*GetInvoiceQuery[^\n]*InvoiceResult/.test(tree), 'AC4.1: cây nêu kiểu cửa vào GetInvoiceQuery, InvoiceResult cạnh GetInvoiceUseCase');
     const dead = [...prose.matchAll(/\]\(([^)#\s]+)(?:#[^)]*)?\)/g)].map((m) => m[1]).filter((l) => !/^https?:/.test(l) && !exists(...ARCH, l));
     ok(dead.length === 0, `AC9.1: java-hexagonal-ddd không có link tương đối chết (${dead.join(', ') || 'không'})`);
     ok(!/map thủ công/.test(t.slice(t.indexOf('Checklist'))), 'AC1.1: checklist java-hexagonal-ddd không bảo adapter JPA map thủ công (Java dùng MapStruct)');
@@ -688,7 +768,7 @@ export default async function run({ ok, ctx }) {
     ok(names('domain') === 'shared', `AC4.1: cqrs domain phụ thuộc shared và không module BC nào khác (đang có: ${names('domain')})`);
     ok(names('application') === 'domain', `AC4.1: cqrs application chỉ phụ thuộc domain (đang có: ${names('application')})`);
     ok(names('web-api') === 'api-contract,application', `AC4.1: cqrs web-api phụ thuộc application và api-contract, không infrastructure, shared (đang có: ${names('web-api')})`);
-    ok(names('infrastructure') === 'api-contract,application,domain', `AC5.1: cqrs infrastructure phụ thuộc application, domain, api-contract, không web-api, bootstrap (đang có: ${names('infrastructure')})`);
+    ok(names('infrastructure') === 'api-contract,application,domain,event-contract', `AC5.1: cqrs infrastructure phụ thuộc application, domain, api-contract, event-contract (tuỳ chọn), không web-api, bootstrap (đang có: ${names('infrastructure')})`);
     ok(['api-contract', 'application', 'domain', 'infrastructure', 'web-api'].every((m) => names('bootstrap').split(',').includes(m)) && !/feign-client|shared/.test(names('bootstrap')), `AC4.1: cqrs bootstrap lắp đủ năm module, không feign-client, không shared trực tiếp (đang có: ${names('bootstrap')})`);
     ok(names('api-contract') === '', `AC4.1: cqrs api-contract không phụ thuộc module BC nào, kể cả shared (đang có: ${names('api-contract')})`);
     ok(names('shared') === '' && !/spring-|org\.springframework/.test(cell('shared')) && /không[^|]*Spring/i.test(cell('shared')), 'AC4.1: cqrs shared không phụ thuộc module BC nào và không Spring');
@@ -718,6 +798,44 @@ export default async function run({ ok, ctx }) {
     ok(/spring-boot-starter-jdbc/.test(egov) && /spring-boot-starter-data-jpa/.test(egov), 'AC9.1: overlay eGov của java-hexagonal-cqrs còn hàng infrastructure với jdbc và jpa');
     ok(t.split('\n').filter((l) => /bắc cầu|qua `domain`/.test(l) && /shared/.test(l)).every((l) => l.includes('[Inference]') || /^\|/.test(l)), 'AC9.1: câu nói shared đến qua domain/bắc cầu của java-hexagonal-cqrs mang [Inference] (trừ ô bảng)');
 
+    // P3–P8 (cqrs): hai biến thể H3, cây và hàng phụ thuộc của billing-inbound và billing-event-contract, rule ArchUnit mới được nêu.
+    const multi = section(t, 'Biến thể: nhiều deployable');
+    const adapterVar = section(t, 'Biến thể: adapter ra theo công nghệ');
+    ok(multi !== '' && ['billing-api-app', 'billing-worker-app', 'ApiApplication', 'WorkerApplication'].every((s) => multi.includes(s)), 'AC1.1: cqrs biến thể nhiều deployable có tiêu đề và nêu hai app cùng hai main ở package gốc');
+    ok(adapterVar !== '' && ['billing-adapter-persistence-jpa', 'billing-adapter-messaging-kafka', 'billing-adapter-storage-minio', 'adapterKhongVongLan'].every((s) => adapterVar.includes(s)), 'AC1.2: cqrs biến thể adapter ra có tiêu đề, ba module adapter mẫu và rule adapterKhongVongLan');
+    ok(multi.includes('**không** có `main()`') && multi.includes('**không** có `application.yml`') && multi.includes('**không** repackage') && /thư viện wiring/.test(multi), 'AC1.1: cqrs bootstrap thành thư viện wiring, không main(), không application.yml, không repackage');
+    ok(/spring\.flyway\.enabled=false[^\n]*\[Inference[^\]]*\]/.test(multi), 'AC3.1: cqrs migration chỉ chạy ở một app, gắn [Inference]');
+    ok(/billing-wiring\.yml[^\n]*\[Unverified[^\]]*\]/.test(multi), 'AC1.1: cqrs billing-wiring.yml gắn [Unverified]');
+    ok(multi.includes('CqrsArchitectureTest.java') && multi.includes('CrossCuttingArchitectureTest.java') && multi.includes('*IT'), 'AC1.1: cqrs mỗi app chép đủ hai file rule và có test context *IT riêng');
+    ok(['infrastructure.out.<loại>', 'infrastructure.config.<loại>', 'adapterKhongVongLan'].every((s) => adapterVar.includes(s)), 'AC1.2: cqrs biến thể adapter giữ package infrastructure.out.<loại>, config.<loại>, rule adapterKhongVongLan');
+    ok(adapterVar.includes('db/migration'), 'AC3.1: cqrs biến thể adapter nêu migration ở module persistence');
+    const newNodes = [
+      ['AC2.1', 'billing-inbound (consumer, mapper, scheduler, config)', ['billing-inbound/', 'billing-inbound/src/main/java/com/acme/billing/inbound/messaging/PaymentReceivedConsumer.java', 'billing-inbound/src/main/java/com/acme/billing/inbound/messaging/mapper/', 'billing-inbound/src/main/java/com/acme/billing/inbound/scheduler/', 'billing-inbound/src/main/java/com/acme/billing/inbound/config/']],
+      ['AC3.1', 'db/migration', ['billing-infrastructure/src/main/resources/db/migration/V1__init.sql']],
+      ['AC3.2', 'billing-event-contract (schema, docs/topics.md)', ['billing-event-contract/', 'billing-event-contract/docs/topics.md', 'billing-event-contract/src/main/avro/InvoiceIssued.avsc', 'billing-event-contract/src/main/resources/schema/invoice-issued.schema.json']],
+      ['AC4.1', 'exception, policy, *Command, *Query và Page', [`${MAIN('application', 'application/')}exception/`, `${MAIN('application', 'application/')}policy/`, `${MAIN('application', 'application/')}command/IssueInvoiceCommand.java`, `${MAIN('application', 'application/')}query/GetInvoiceByIdQuery.java`, `${MAIN('application', 'application/')}port/out/Page.java`]],
+    ];
+    for (const [ac, what, paths] of newNodes) {
+      const miss = paths.filter((p) => !has(p));
+      ok(miss.length === 0, `${ac}: cqrs cây có ${what} (thiếu: ${miss.join(', ') || 'không'})`);
+    }
+    ok(/billing-inbound\/[^\n]*tuỳ chọn/.test(tree), 'AC2.1: cqrs cây gắn nhãn "tuỳ chọn" cho billing-inbound');
+    ok(/billing-event-contract\/[^\n]*tuỳ chọn/.test(tree), 'AC3.2: cqrs cây gắn nhãn "tuỳ chọn" cho billing-event-contract');
+    ok(names('inbound') === 'application,event-contract' && !/infrastructure/.test(cell('inbound')), `AC2.1: cqrs billing-inbound phụ thuộc application và event-contract (tuỳ chọn), không infrastructure (đang có: ${names('inbound')})`);
+    ok(cell('event-contract') !== '' && names('event-contract') === '', 'AC3.3: cqrs billing-event-contract có hàng phụ thuộc và không phụ thuộc module BC nào');
+    ok(['domain', 'application', 'api-contract'].every((m) => !cell(m).includes('event-contract')) && cell('infrastructure').includes('event-contract'), 'AC3.3: cqrs hàng domain, application, api-contract không chứa event-contract; infrastructure có');
+    ok(/billing-inbound[^\n]*(KHÔNG|không)[^\n]*billing-infrastructure/.test(depsProse), 'AC2.1: cqrs mục Chiều phụ thuộc nêu billing-inbound không phụ thuộc billing-infrastructure');
+    const archCqrs = section(t, 'Ép ranh giới');
+    const cqrsRuleSrc = read('plugins', 'backend', 'templates', 'structure', 'rules', 'java-spring', 'CqrsArchitectureTest.java');
+    for (const [ac, r] of [['AC2.2', 'inboundKhongGoiAdapterRa'], ['AC5.1', 'adapterKhongVongLan']]) {
+      ok(archCqrs.includes(`\`${r}\``) && cqrsRuleSrc.includes(`static final ArchRule ${r}`), `${ac}: cqrs mục ArchUnit nêu ${r}, rule có thật trong CqrsArchitectureTest.java`);
+    }
+    ok(/moiLopThuocMotTang[^\n]*application\.exception[^\n]*application\.policy/.test(archCqrs), 'AC4.2: cqrs mục ArchUnit nêu moiLopThuocMotTang nhận application.exception và application.policy');
+
+    ok(has(`${MAIN('infrastructure', 'infrastructure/')}out/messaging/outbox/OutboxRelay.java`)
+      && /OverdueInvoiceScheduler\.java[^\n]*KHÁC OutboxRelay \(scheduler kỹ thuật của adapter ra\)/.test(tree)
+      && /`OutboxRelay` không chuyển sang đây[^\n]*scheduler kỹ thuật của adapter ra/.test(t),
+      'AC2.1: cqrs OutboxRelay ở lại adapter ra, phân biệt với scheduler inbound ở cây và bullet billing-inbound');
     const dead = [...prose.matchAll(/\]\(([^)#\s]+)(?:#[^)]*)?\)/g)].map((m) => m[1]).filter((l) => !/^https?:/.test(l) && !exists(...ARCH, l));
     ok(dead.length === 0, `AC9.1: java-hexagonal-cqrs không có link tương đối chết (${dead.join(', ') || 'không'})`);
   }
@@ -773,7 +891,7 @@ export default async function run({ ok, ctx }) {
     ok(rowsMissing.length === 0, `AC4.1: bảng Chiều phụ thuộc của onion có hàng cho từng module (thiếu: ${rowsMissing.join(', ') || 'không'})`);
     ok(names('domain') === 'shared', `AC4.1: onion domain phụ thuộc shared và không module BC nào khác (đang có: ${names('domain')})`);
     ok(names('application') === 'domain', `AC4.1: onion application chỉ phụ thuộc domain (đang có: ${names('application')})`);
-    ok(names('infrastructure') === 'api-contract,application,domain' && cell('infrastructure').includes('spring-boot-starter-web'), `AC5.1: onion infrastructure phụ thuộc application, domain, api-contract và có spring-boot-starter-web, không shared, feign-client, bootstrap (đang có: ${names('infrastructure')})`);
+    ok(names('infrastructure') === 'api-contract,application,domain,event-contract' && cell('infrastructure').includes('spring-boot-starter-web'), `AC5.1: onion infrastructure phụ thuộc application, domain, api-contract, event-contract (tuỳ chọn) và có spring-boot-starter-web, không shared, feign-client, bootstrap (đang có: ${names('infrastructure')})`);
     ok(['api-contract', 'application', 'domain', 'infrastructure'].every((m) => names('bootstrap').split(',').includes(m)) && !/feign-client|shared/.test(names('bootstrap')), `AC4.1: onion bootstrap lắp đủ bốn module, không feign-client, không shared trực tiếp (đang có: ${names('bootstrap')})`);
     ok(names('api-contract') === '', `AC4.1: onion api-contract không phụ thuộc module BC nào, kể cả shared (đang có: ${names('api-contract')})`);
     ok(names('shared') === '' && !/spring-|org\.springframework/.test(cell('shared')) && /không[^|]*Spring/i.test(cell('shared')), 'AC4.1: onion shared không phụ thuộc module BC nào và không Spring');
@@ -801,7 +919,7 @@ export default async function run({ ok, ctx }) {
     const onionRules = [...read('plugins', 'backend', 'templates', 'structure', 'rules', 'java-spring', 'OnionArchitectureTest.java').matchAll(/static final ArchRule (\w+)/g)].map((m) => m[1]);
     const archSec = section(t, 'Ép ranh giới');
     const noOnionRule = onionRules.filter((r) => !archSec.includes(`\`${r}\``));
-    ok(onionRules.length === 13 && noOnionRule.length === 0, `AC9.2: mục ArchUnit của onion nêu đủ ${onionRules.length} rule của OnionArchitectureTest (thiếu: ${noOnionRule.join(', ') || 'không'})`);
+    ok(onionRules.length === 15 && noOnionRule.length === 0, `AC9.2: mục ArchUnit của onion nêu đủ ${onionRules.length} rule của OnionArchitectureTest (thiếu: ${noOnionRule.join(', ') || 'không'})`);
     ok(!/Naming ép bằng ArchUnit|ArchUnit test fail/.test(prose) && !/ArchUnit[^.\n]*\sép\s[^.\n]*(cycle|naming|đặt tên|vị trí repository|repository ở)/i.test(prose), 'AC9.2: java-onion-ddd không khẳng định ArchUnit ép đặt tên, cycle hay vị trí repository (OnionArchitectureTest không có rule đó)');
     ok(!/không cycle, naming đúng|repository ở `domain`, không cycle/.test(prose), 'AC9.2: Checklist của onion không đòi ArchUnit xanh cho cycle, naming, repository');
     ok(/kiểm bằng review/.test(prose) && /\[Inference\][^\n]*(đặt tên|cycle)/.test(prose), 'AC9.2: onion nêu đặt tên, cycle, vị trí repository kiểm bằng review, có nhãn [Inference]');
@@ -816,11 +934,50 @@ export default async function run({ ok, ctx }) {
     const egovInfra = egov.split('\n').find((l) => l.startsWith('| `billing-infrastructure` |')) ?? '';
     ok(t.includes('### Biến thể: nền tảng FPT eGov') && /5 module Onion giữ nguyên/.test(egov) && egovInfra.includes('platform-webapi-starter') && egovInfra.includes('spring-boot-starter-data-jpa'), 'AC9.1: overlay eGov của java-onion-ddd còn 5 module Onion, hàng infrastructure có platform-webapi-starter và starter-data-jpa');
 
+    ok(has(`${MAIN('infrastructure', 'infrastructure/')}messaging/outbox/OutboxRelay.java`)
+      && /OutboxRelay\.java[^\n]*KỸ THUẬT của adapter ra[^\n]*không gọi use case/.test(tree)
+      && /OverdueInvoiceScheduler\.java[^\n]*KHÁC OutboxRelay/.test(tree)
+      && /Scheduler kỹ thuật khác scheduler inbound[^\n]*`OutboxRelay`[^\n]*`OverdueInvoiceScheduler`[^\n]*gọi use case/.test(t),
+      'AC2.1: onion OutboxRelay ở lại adapter ra, phân biệt với scheduler inbound ở cây và đoạn giải thích');
     const dead = [...prose.matchAll(/\]\(([^)#\s]+)(?:#[^)]*)?\)/g)].map((m) => m[1]).filter((l) => !/^https?:/.test(l) && !exists(...ARCH, l));
     ok(dead.length === 0, `AC9.1: java-onion-ddd không có link tương đối chết (${dead.join(', ') || 'không'})`);
     ok(/web slice \(`\*Test`\)/.test(t) && /Web slice[^|]*\|[^|]*\|\s*`\*Test`/.test(read(...ARCH, 'cross-cutting', 'test-layout.md').slice(read(...ARCH, 'cross-cutting', 'test-layout.md').indexOf('J-ONION'))), 'AC6.1: java-onion-ddd ghi web slice là *Test, khớp hàng Web slice của khối J-ONION');
     ok(!/map thủ công/.test(t.slice(t.indexOf('Checklist'))), 'AC1.1: checklist java-onion-ddd không bảo adapter JPA map thủ công (Java dùng MapStruct)');
     ok(/\*\*Ghi chú cây:\*\* \[Unverified\]/.test(t) && /billing-shared`\*\* \(tuỳ chọn\)/.test(t) && /billing-feign-client`\*\* \(tuỳ chọn\)/.test(t), 'AC4.1: java-onion-ddd giữ nhãn [Unverified] ở Ghi chú cây và "tuỳ chọn" ở bullet shared/feign-client');
+
+    // P3–P8 (Onion): cây, hàng phụ thuộc, hai biến thể; event-contract không vào lõi, inbound không gọi adapter ra.
+    ok(/billing-event-contract\/[^\n]*tuỳ chọn/.test(tree) && /billing-event-contract`\*\* \(tuỳ chọn\)/.test(t), 'AC3.2: onion cây và bullet gắn nhãn "tuỳ chọn" cho billing-event-contract');
+    const newOnion = [
+      ['AC2.1', 'inbound messaging/scheduler, mapper inbound', [`${MAIN('infrastructure', 'infrastructure/')}inbound/messaging/InvoiceRequestConsumer.java`, `${MAIN('infrastructure', 'infrastructure/')}inbound/messaging/mapper/InvoiceRequestMapper.java`, `${MAIN('infrastructure', 'infrastructure/')}inbound/scheduler/OverdueInvoiceScheduler.java`]],
+      ['AC3.1', 'db/migration', ['billing-infrastructure/src/main/resources/db/migration/V1__init.sql']],
+      ['AC3.2', 'billing-event-contract (schema, docs/topics.md)', ['billing-event-contract/docs/topics.md', 'billing-event-contract/src/main/avro/InvoiceIssued.avsc', 'billing-event-contract/src/main/resources/schema/invoice-issued.schema.json']],
+      ['AC4.1', 'exception, policy, command, query và Page', [`${MAIN('application', 'application/')}exception/`, `${MAIN('application', 'application/')}policy/`, `${MAIN('application', 'application/')}command/IssueInvoiceCommand.java`, `${MAIN('application', 'application/')}query/GetInvoiceQuery.java`, `${MAIN('application', 'application/')}port/Page.java`]],
+    ];
+    for (const [ac, what, paths] of newOnion) {
+      const miss = paths.filter((p) => !has(p));
+      ok(miss.length === 0, `${ac}: onion cây có ${what} (thiếu: ${miss.join(', ') || 'không'})`);
+    }
+    ok(cell('event-contract') !== '' && names('event-contract') === '', 'AC3.3: onion billing-event-contract có hàng phụ thuộc và không phụ thuộc module BC nào');
+    ok(['domain', 'application', 'api-contract'].every((m) => !cell(m).includes('event-contract')) && cell('infrastructure').includes('event-contract'), 'AC3.3: onion hàng domain, application, api-contract không chứa event-contract; infrastructure có');
+    const multiO = section(t, 'Biến thể: nhiều deployable chung lõi');
+    const adapterO = section(t, 'Biến thể: adapter ra theo công nghệ');
+    ok(multiO !== '' && ['billing-web', 'billing-inbound', 'billing-api-app', 'billing-worker-app', 'ApiApplication', 'WorkerApplication'].every((s) => multiO.includes(s)), 'AC1.1: onion biến thể nhiều deployable có tiêu đề, billing-web, billing-inbound, hai app và hai main ở package gốc');
+    ok(adapterO !== '' && ['billing-adapter-persistence-jpa', 'billing-adapter-messaging-kafka', 'billing-adapter-storage-minio', 'adapterRaKhongGoiLanNhau'].every((s) => adapterO.includes(s)), 'AC1.2: onion biến thể adapter ra có tiêu đề, ba module adapter mẫu và rule adapterRaKhongGoiLanNhau');
+    ok(multiO.includes('**không** có `main()`') && multiO.includes('**không** có `application.yml`') && multiO.includes('**không** repackage') && /thư viện wiring/.test(multiO), 'AC1.1: onion bootstrap thành thư viện wiring, không main(), không application.yml, không repackage');
+    ok(/spring\.flyway\.enabled=false[^\n]*\[Inference[^\]]*\]/.test(multiO), 'AC3.1: onion migration chỉ chạy ở một app, gắn [Inference]');
+    ok(/billing-wiring\.yml[^\n]*\[Unverified[^\]]*\]/.test(multiO), 'AC1.1: onion billing-wiring.yml gắn [Unverified]');
+    ok(multiO.includes('OnionArchitectureTest.java') && multiO.includes('CrossCuttingArchitectureTest.java') && multiO.includes('*IT'), 'AC1.1: onion mỗi app chép đủ hai file rule và có test context *IT riêng');
+    ok(['infrastructure.<loại>', 'infrastructure.config.<loại>', 'adapterRaKhongGoiLanNhau'].every((s) => adapterO.includes(s)), 'AC1.2: onion biến thể adapter giữ package infrastructure.<loại>, config.<loại>, rule adapterRaKhongGoiLanNhau');
+    ok(adapterO.includes('db/migration'), 'AC3.1: onion biến thể adapter nêu migration ở module persistence');
+    ok(/Maven chặn[^\n]*\[Unverified/.test(adapterO), 'AC1.2: onion câu Maven chặn adapter import nhau gắn [Unverified]');
+    ok(/application\.yml[^\n]*mỗi app một file/.test(t) && multiO.includes('`application.yml`'), 'AC1.1: onion ghi application.yml theo từng app ở biến thể');
+  }
+
+  for (const name of ['java-hexagonal-ddd', 'java-hexagonal-cqrs', 'java-onion-ddd', 'java-clean']) {
+    const t = read(...ARCH, `${name}.template.md`);
+    for (const [ac, title] of [['AC1.1', 'Biến thể: nhiều deployable'], ['AC1.2', 'Biến thể: adapter ra theo công nghệ']]) {
+      ok(/^Điều kiện dùng: \S/m.test(section(t, title)), `${ac}: ${name} mục "${title}" nêu điều kiện dùng`);
+    }
   }
 
   // Template python-hexagonal-ddd và python-onion-ddd: cùng bộ kiểm với python-clean; tầng, chỗ đặt config, contract, thư mục test đọc từ .importlinter, configuration.md và test-layout.md, không hard-code.
@@ -1125,6 +1282,11 @@ export default async function run({ ok, ctx }) {
     ok(withCC.length === 1 && /^## /.test(withCC[0]) && withCC[0].includes('](cross-cutting/README.md)'), `AC2.1: ARD có đúng một mục trỏ cross-cutting/ và mục đó link README.md (đếm được ${withCC.length})`);
     const deadArd = [...ard.matchAll(/\]\(([^)#\s]+)(?:#[^)]*)?\)/g)].map((m) => m[1]).filter((l) => !/^https?:/.test(l) && !exists(...ARCH, l));
     ok(deadArd.length === 0, `AC2.1: ARD không có link tương đối chết (${deadArd.join(', ') || 'không'})`);
+    const s64 = section(ard, '6.4 ');
+    ok(/^### 6\.4 /m.test(ard) && s64.includes('event-contract') && s64.includes('docs/topics.md') && s64.includes('api-contract'),
+      'AC3.4: ARD mục 6.4 nêu event-contract, docs/topics.md và quan hệ với api-contract');
+    ok(/mỗi app[^\n]*application\.yml/.test(sec5) && /mỗi app[^\n]*test kiến trúc/.test(sec5) && !/application\.yml[^\n]*chỉ ở `bootstrap`/.test(ard),
+      'AC1.3: ARD mục 5 nêu nhiều deployable (mỗi app có application.yml và test kiến trúc riêng), không còn "application.yml chỉ ở bootstrap"');
 
     // Mục 8 và principles.md cùng nói: backend-init dựng khung + hạ tầng kỹ thuật không nghiệp vụ, example use case thuộc backend-implement.
     const INFRA = ['lombok.config', 'application.yml', 'messages_vi', 'surefire', 'failsafe', 'pytest'];
