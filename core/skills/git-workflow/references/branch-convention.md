@@ -3,7 +3,7 @@
 ## Role prefix
 
 - `feature/*`: tính năng mới hoặc workflow hướng người dùng.
-- `bugfix/*`: sửa bug thông thường.
+- `fix/*`: sửa bug thông thường.
 - `chore/*`: bảo trì, dọn dẹp, sắp xếp repo.
 - `refactor/*`: cải thiện cấu trúc/độ đọc, không đổi hành vi.
 - `release/*`: chuẩn bị release.
@@ -24,7 +24,7 @@ phù hợp (không phải main). Định dạng:
 Ánh xạ commit type → role:
 
 - `feat` → `feature`
-- `fix` → `bugfix`
+- `fix` → `fix`
 - `refactor`, `perf` → `refactor`
 - `docs`, `style`, `test`, `chore`, `build`, `ci`, `revert` → `chore`
 - chuẩn bị release → `release`
@@ -51,7 +51,7 @@ Quy tắc theo branch hiện tại:
 
 ```text
 feature/git-workflow-design-skill
-bugfix/audit-timezone
+fix/audit-timezone
 chore/link-installer
 refactor/validator-config
 release/2026-04
@@ -62,7 +62,7 @@ Sinh từ commit:
 
 ```text
 feat(workflow): add linked skill installer   -> feature/workflow-linked-skill-installer
-fix(audit): use Ho Chi Minh date             -> bugfix/audit-ho-chi-minh-date
+fix(audit): use Ho Chi Minh date             -> fix/audit-ho-chi-minh-date
 docs(readme): document audited runner        -> chore/readme-audited-runner
 refactor(api): simplify user payload mapping -> refactor/api-user-payload-mapping
 ```
