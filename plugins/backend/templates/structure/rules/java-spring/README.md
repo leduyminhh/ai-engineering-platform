@@ -60,7 +60,8 @@ của một adapter (`OutboxRelay`) ở lại adapter ra.
 
 Adapter ra không gọi nhau ở cả bốn kiểu: `adapterKhongVongLan` (Hexagonal, CQRS, trên `..infrastructure.out.(*)..`),
 `adapterRaKhongGoiLanNhau` (Clean trên `..adapter.out.(*)..`; Onion trên `..infrastructure.(*)..`, bỏ qua dependency đi
-hoặc đến `..infrastructure.config..`). Biến thể tách adapter thành module theo công nghệ giữ nguyên package nên dùng lại
+hoặc đến `..infrastructure.config..`; `web` và `inbound` của Onion cũng là một nhóm nên không được gọi `storage`,
+`notification`…). Biến thể tách adapter thành module theo công nghệ giữ nguyên package nên dùng lại
 các rule này. Project có gói tiện ích chung trong `infrastructure` (Onion) sẽ bị tính là một adapter và đỏ: chuyển nó sang
 `config` hoặc `shared`.
 
