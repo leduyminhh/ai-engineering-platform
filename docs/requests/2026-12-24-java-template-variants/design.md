@@ -218,3 +218,29 @@ Rủi ro:
 - [Unverified] Spike là một module: không chứng minh được Maven chặn phụ thuộc liên module, `spring.config.import`, hay test kiến trúc trên app nhiều module thật. Fixture `nhieuapp` chỉ mô phỏng classpath bằng cách chọn package.
 - [Inference] Đề xuất rút từ một project; điều kiện dùng P3, P4 là phán đoán.
 - Chưa chạy builder check bằng subagent riêng; agent viết tự soát.
+
+## Quyết định trong lúc thực thi
+
+- Task 2 đưa tên rule mới vào mục ArchUnit của template Onion, Clean và nâng số rule pin AC9.2 (13 → 15, 10 → 11) sớm hơn Task 5/6, vì pin đọc tên rule từ file nguồn nên không làm vậy thì commit Task 2 đỏ. Chạy lại: `node test/validate.mjs --only backend-cross-cutting`.
+- Task 3–6 sửa thêm bảng FILE-PLACEMENT của `cross-cutting/README.md` (chỉ cột Java của kiểu mình, hàng mới để "—" ở cột khác), vì pin AC2.2 đối chiếu hai chiều cây ↔ bảng.
+- Mâu thuẫn giữa phần thân template và hai mục biến thể xử lý bằng ghi chú "Phạm vi của file" (chỗ đặt module trong file mô tả dạng mặc định; mục Biến thể thắng khi dùng), thay cho gắn điều kiện từng câu. Lý do: ba vòng review vá từng câu không hội tụ.
+- AC4.1 đọc theo bảng P8 (AC dẫn bảng này): chỉ Hexagonal có ví dụ `*Result`; CQRS, Onion, Clean nêu kiểu cửa vào của cây mình (`*Command`, `*Query`, Clean `*InputBoundary`) và `Page`.
+- Số đo kết thúc: `mvn -q -f docs/requests/2026-12-24-template-structure-compare/research/spike-java/pom.xml clean test` → 50 test, 0 lỗi; `node test/validate.mjs --only backend` → 0 fail.
+
+## Minor đã phân loại (2026-12-24)
+
+Từ review cuối toàn nhánh (F1–F8) và minor hoãn trong các vòng review từng task.
+
+- F1 structure-schema chưa nêu module của hai biến thể là `kind: module` — task 7 — sửa ngay (đã sửa 4804bd27)
+- F2 Onion/Clean chưa nói `*Properties` của consumer đặt ở đâu khi tách module inbound — task 5, 6 — sửa ngay (đã sửa 4804bd27)
+- F3 CQRS thiếu anti-pattern, checklist inbound và cụm "không gọi use case" ở dòng `OutboxRelay` — task 4 — sửa ngay (đã sửa 4804bd27)
+- F4 fixture `dungonion`, `dungclean` thiếu exception, policy, mapper inbound, adapter dùng `config` (AC5.1 cho Clean) — task 2 — sửa ngay (đã sửa 4804bd27)
+- F5 README rule chưa cảnh báo tên `port.inbound` va pattern `..inbound..` — task 1 — sửa ngay (đã sửa 4804bd27)
+- F6 `exceptions-i18n.md` chưa nêu chỗ đặt bundle ở biến thể nhiều deployable — task 8 — sửa ngay (đã sửa 4804bd27)
+- F7 Clean dùng ví dụ `billing-adapter-payment-http` thay `-storage-minio` của Global Constraints — task 6 — bỏ: khớp cây Clean (có `out/payment`, không có storage)
+- F8 `java-clean.template.md` chạm trần 400 dòng — task 6 — bỏ: chỉ là ghi nhận; request sau cần nâng trần hoặc rút gọn
+- Câu "Maven ép ranh giới" có từ trước chưa gắn `[Unverified]` ở nhiều template — task 3–6 — gộp follow-up
+- Policy, exception tầng application trong `configuration.md`, `exceptions-i18n.md` chưa gắn nhãn `[Unverified]` — task 8 — gộp follow-up
+- Regex policy của pin AC1.3 lỏng — task 8 — gộp follow-up
+- Đường dẫn inbound Clean/Onion ở `ARD.md:47` và bước 1 của `new-project-structure.md` chưa gắn `[Unverified]` — task 7 — gộp follow-up
+- `test-layout.md` dùng tên `billing-adapter-persistence-jpa` — task 8 — bỏ: review cuối xác nhận tên này có trong mục biến thể của cả bốn template
