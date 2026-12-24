@@ -114,4 +114,11 @@ class CleanArchitectureTest {
             .should().dependOnClassesThat()
             .resideInAnyPackage("..port.out..", "..repository..", "..service..")
             .allowEmptyShould(true);
+
+    // Các rule ranh giới chọn lớp theo tên package: lớp nằm ngoài mọi tầng thì không rule nào kiểm, nên báo đỏ thay vì xanh giả.
+    // Project đặt tên tầng khác hoặc có gói code sinh tự động thì sửa danh sách này cùng các pattern ở rule khác.
+    @ArchTest
+    static final ArchRule moiLopThuocMotTang = classes()
+            .should().resideInAnyPackage("com.example", "..entity..", "..usecase..", "..adapter.in..", "..adapter.out..", "..adapter.config..", "..framework..", "..bootstrap..", "..shared..", "..contract..", "..feign..")
+            .allowEmptyShould(true);
 }

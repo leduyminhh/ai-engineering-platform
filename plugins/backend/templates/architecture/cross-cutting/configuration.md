@@ -70,10 +70,10 @@ BILLING_API_KEY=
 
 ### Rule ArchUnit
 
-`valueChiTrongGoiConfig`, `environmentChiTrongGoiConfig` và `getenvChiTrongGoiConfig` (trong `structure/rules/java-spring/CrossCuttingArchitectureTest.java`) cấm `@Value` trên field, phụ thuộc `org.springframework.core.env.Environment` và gọi `System.getenv` ở lớp nằm ngoài gói có đoạn tên `config`. Spike chạy từng rule trên ba fixture (`ValueService`, `EnvironmentService`, `GetenvService`), cả ba bị bắt, và trên khung tuân thủ thì xanh.
+`valueChiTrongGoiConfig`, `environmentChiTrongGoiConfig` và `getenvChiTrongGoiConfig` (trong `structure/rules/java-spring/CrossCuttingArchitectureTest.java`) cấm `@Value` trên field, method và tham số, phụ thuộc `org.springframework.core.env.Environment` và gọi `System.getenv` ở lớp nằm ngoài gói có đoạn tên `config`. Spike chạy từng rule trên ba fixture (`ValueService`, `EnvironmentService`, `GetenvService`), cả ba bị bắt, và trên khung tuân thủ thì xanh.
 
 - Gói chứa đoạn `config` được miễn hoàn toàn (spike: fixture đặt trong gói `config` không bị bắt, đặt gói khác thì bị bắt). Fixture kiểm rule không đặt tên gói có đoạn này.
-- `[Inference]` `@Value` trên tham số constructor không bị bắt vì rule chỉ xét field; spike chưa chạy ca này.
+- `@Value` trên tham số constructor hay method cũng bị bắt, kể cả `@Bean` method của lớp `@Configuration` nằm ngoài gói `config`.
 - Rule không thấy `System.getProperty` và cách đọc biến môi trường khác ngoài `getenv`.
 
 ## Python

@@ -1,9 +1,13 @@
 package com.example.architecture;
 
+import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
+import com.tngtech.archunit.lang.ArchCondition;
 import com.tngtech.archunit.lang.ArchRule;
+import com.tngtech.archunit.lang.ConditionEvents;
+import com.tngtech.archunit.lang.SimpleConditionEvent;
 
 import static com.tngtech.archunit.core.domain.JavaCall.Predicates.target;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.assignableTo;
@@ -14,7 +18,6 @@ import static com.tngtech.archunit.core.domain.properties.HasOwner.Predicates.Wi
 import static com.tngtech.archunit.lang.conditions.ArchPredicates.have;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
-import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noFields;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noMethods;
 
 // Rule chung cho cả bốn kiến trúc (onion-ddd, hexagonal-ddd, hexagonal-cqrs, clean): Lombok, cấu hình, exception, shared.
@@ -47,9 +50,9 @@ class CrossCuttingArchitectureTest {
     // Cấu hình chỉ đọc trong gói `config` (Properties/Settings); lớp khác nhận giá trị qua constructor.
     @ArchTest
     // Khung rỗng chưa có lớp nào khớp; ArchUnit 1.x mặc định coi rule không kiểm được lớp nào là đỏ.
-    static final ArchRule valueChiTrongGoiConfig = noFields()
-            .that().areDeclaredInClassesThat().resideOutsideOfPackage("..config..")
-            .should().beAnnotatedWith("org.springframework.beans.factory.annotation.Value")
+    static final ArchRule valueChiTrongGoiConfig = classes()
+            .that().resideOutsideOfPackage("..config..")
+            .should(khongDungValue())
             .allowEmptyShould(true);
 
     @ArchTest
@@ -94,4 +97,21 @@ class CrossCuttingArchitectureTest {
             .and().resideInAnyPackage("..domain..", "..application..", "..entity..", "..usecase..")
             .should().beAssignableTo(simpleName("KeyedException"))
             .allowEmptyShould(true);
+
+    // @Value trên field, method hay tham số (constructor injection) đều là đọc cấu hình tại chỗ.
+    private static ArchCondition<JavaClass> khongDungValue() {
+        String value = "org.springframework.beans.factory.annotation.Value";
+        return new ArchCondition<>("không dùng @Value") {
+            @Override
+            public void check(JavaClass lop, ConditionEvents events) {
+                lop.getFields().stream()
+                        .filter(field -> field.isAnnotatedWith(value))
+                        .forEach(field -> events.add(SimpleConditionEvent.violated(lop, field.getDescription() + " có @Value")));
+                lop.getCodeUnits().stream()
+                        .filter(unit -> unit.isAnnotatedWith(value)
+                                || unit.getParameters().stream().anyMatch(p -> p.isAnnotatedWith(value)))
+                        .forEach(unit -> events.add(SimpleConditionEvent.violated(lop, unit.getDescription() + " có @Value")));
+            }
+        };
+    }
 }

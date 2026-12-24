@@ -17,7 +17,7 @@ Cụ thể trong Java:
 
 - Package `domain` **không được** `import org.springframework.*`, `jakarta.persistence.*`, hay JDBC.
 - Nếu domain cần lưu dữ liệu, nó **khai báo một interface** và để tầng ngoài hiện thực (Dependency Inversion).
-- Trong cấu trúc multi-module, quy tắc này do **trình biên dịch ép**: pom của `domain`/`application` không khai báo dependency Spring, vi phạm là lỗi compile.
+- Trong cấu trúc multi-module, quy tắc này do **trình biên dịch ép**: pom của `domain` không khai báo dependency Spring, vi phạm là lỗi compile. `application` chỉ được khai `spring-context`, `spring-tx` để dùng `@Service`, `@Transactional`.
 
 > **Quy tắc vàng:** Đổi database, đổi giao thức, đổi framework — không được chạm vào một dòng logic nghiệp vụ nào. Đó là thước đo duy nhất để biết bạn có làm đúng hay không.
 
@@ -132,7 +132,7 @@ Chia module Maven để **trình biên dịch ép ranh giới** (Clean đặt t�
 | Module | Vai trò | Được phụ thuộc gì |
 |--------|---------|-------------------|
 | `:domain` | Lõi POJO thuần — aggregate, VO, domain event, domain service | Không gì cả (JUnit/Mockito chỉ scope test) |
-| `:application` | Điều phối use case, khai báo port | `:domain` |
+| `:application` | Điều phối use case, khai báo port | `:domain`; thêm `spring-context`, `spring-tx` nếu dùng `@Service`, `@Transactional` |
 | `:infrastructure` | Adapter RA/driven: JPA, HTTP client, messaging. Web controller (inbound) ở đây với **Onion**; **Hexagonal (Java) tách sang `:web-api`** — xem lưu ý dưới bảng | `:application`, `:domain`, `:api-contract`, Spring |
 | `:api-contract` | DTO + khai báo endpoint mà service khác dùng để gọi. **Chỉ hợp đồng, không logic, không domain** | (độc lập, nhẹ) |
 | `:bootstrap` | `main()`, `@SpringBootApplication`, cấu hình, lắp ráp bean. **Module duy nhất "thấy" tất cả** | Tất cả |
@@ -328,8 +328,8 @@ Hợp đồng của slice đó (mọi stack + mọi kiến trúc):
   ở nhánh response, KHÔNG để module contract rỗng.
 - **Tối giản, không phình:** một aggregate, một–hai value object, một use case, một driven port + một
   adapter. KHÔNG sinh nhiều feature trong một lượt — feature khác là slice khác.
-- **Giữ ranh giới:** đúng Dependency Rule + quy ước đặt tên của template; `domain`/`application` thuần
-  POJO; qua được block ép ranh giới mà template khai (ArchUnit ở Java / import-linter ở Python) và một
+- **Giữ ranh giới:** đúng Dependency Rule + quy ước đặt tên của template; `domain` thuần
+  POJO, `application` chỉ thêm `@Service`, `@Transactional`; qua được block ép ranh giới mà template khai (ArchUnit ở Java / import-linter ở Python) và một
   unit test lõi mock port (không cần DB/Spring).
 
 ## 9. Đặt file và tạo package

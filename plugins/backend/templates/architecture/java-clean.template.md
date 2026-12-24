@@ -238,6 +238,7 @@ Maven ép chiều **liên module**; ranh giới **trong** `adapter` (web ↮ per
 | `mapperChiONgoai` | lớp tên `*Mapper` chỉ nằm ở `..adapter..` |
 | `kieuBienChiKhoiTaoTuMapper` (M1) | kiểu ở `adapter.in.web..dto..`, `contract.dto..`, `adapter.out.persistence..entity..` chỉ `new` từ mapper (miễn `dto`, `entity`, `advice`, `read`) |
 | `mapperChiDichDuLieu` (M3) | `..mapper..` không phụ thuộc `..port.out..`, `..repository..`, `..service..` |
+| `moiLopThuocMotTang` | lớp nằm ngoài mọi tầng đã khai thì đỏ, để project đặt tên package khác không xanh giả |
 
 - Rule M3 nghĩa là mapper không nhận Output Data (nằm ở `usecase.port.out`): Output Data → ViewModel dựng trong Presenter, không qua mapper.
 - `jakarta.validation` chưa có rule: `usecase` không import nó chỉ là quy ước, giữ bằng review. Rule M1 chỉ thấy việc **khởi tạo** kiểu biên, không thấy setter hàng loạt (định nghĩa ở `ARD.md` mục 5).
@@ -277,7 +278,7 @@ Khi hiện thực (pom, entity, interactor, boundary, adapter, wiring), giữ ba
 - **Mapper:** interface MapStruct (J1) hoặc class viết tay (J2, ACL) cạnh adapter dùng nó; định nghĩa và rule M1/M3 ở `ARD.md` mục 5.
 - **DTO qua ranh giới:** Command và Output Data là kiểu của `usecase`; entity JPA và request body của web không bao giờ là kiểu của `usecase`.
 - **Exception:** lỗi nghiệp vụ kế thừa `KeyedException`, mang key và tham số, không mang câu chữ; dịch ở `ApiExceptionHandler` (`cross-cutting/exceptions-i18n.md`).
-- **Naming + ranh giới ép bằng ArchUnit:** xem bảng chín rule ở mục ArchUnit.
+- **Naming + ranh giới ép bằng ArchUnit:** xem bảng mười rule ở mục ArchUnit.
 - Đặt tên theo **Ubiquitous Language** của nghiệp vụ, không theo thuật ngữ kỹ thuật.
 
 ## Best Practices

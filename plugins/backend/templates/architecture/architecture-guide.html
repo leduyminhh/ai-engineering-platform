@@ -311,7 +311,7 @@
       <h3>Templates — cấu trúc multi-module</h3>
       <p>Các template dùng chung một cách chia module Maven, làm rõ ranh giới bằng chính trình biên dịch. <strong>Onion + DDD</strong> giữ <strong>5 module</strong> (web controller nằm trong <code>:infrastructure</code>); <strong>Hexagonal + DDD</strong> và <strong>Hexagonal + CQRS</strong> tách adapter web vào ra module riêng <code>:web-api</code> thành <strong>6 module</strong>:</p>
       <ul>
-        <li><code>:domain</code> + <code>:application</code> — lõi POJO thuần, <strong>không</strong> khai báo dependency tới Spring.</li>
+        <li><code>:domain</code> + <code>:application</code> — lõi. <code>:domain</code> là POJO thuần, <strong>không</strong> khai báo dependency tới Spring; <code>:application</code> chỉ dùng <code>@Service</code>, <code>@Transactional</code> của Spring.</li>
         <li><code>:web-api</code> — <strong>driving/inbound adapter (web)</strong>, module riêng (package <code>webapi</code>): controller + DTO kênh web + MapStruct <code>*DtoMapper</code>. <strong>Chỉ Hexagonal/CQRS</strong>; <strong>KHÔNG</strong> phụ thuộc <code>:infrastructure</code> nên Maven ép inbound↮outbound. (Onion: web controller nằm trong <code>:infrastructure</code>.)</li>
         <li><code>:infrastructure</code> — adapter RA/driven (JPA, HTTP client, messaging) hiện thực các port của lõi. Với Hexagonal/CQRS <strong>không còn</strong> web controller (đã sang <code>:web-api</code>).</li>
         <li><code>:api-contract</code> — DTO + khai báo endpoint mà service khác dùng để gọi. Chỉ hợp đồng, không logic, không domain.</li>
@@ -319,7 +319,7 @@
       </ul>
       <div class="card core">
         <span class="tag">Vì sao tách :bootstrap và :api-contract</span>
-        <p><strong>:bootstrap</strong> giữ Spring và cấu hình ra khỏi lõi — <code>domain</code>/<code>application</code> không cần biết Spring tồn tại, trình biên dịch <em>ép</em> điều đó. <strong>:api-contract</strong> là hợp đồng chia sẻ được (service khác phụ thuộc vào nó để gọi bạn), tách hẳn khỏi domain để không service nào phụ thuộc vào aggregate nội bộ của bạn.</p>
+        <p><strong>:bootstrap</strong> giữ Spring và cấu hình ra khỏi lõi — <code>domain</code> không cần biết Spring tồn tại, trình biên dịch <em>ép</em> điều đó; <code>application</code> chỉ thấy <code>@Service</code>, <code>@Transactional</code>, do ArchUnit giữ. <strong>:api-contract</strong> là hợp đồng chia sẻ được (service khác phụ thuộc vào nó để gọi bạn), tách hẳn khỏi domain để không service nào phụ thuộc vào aggregate nội bộ của bạn.</p>
       </div>
 
       <div class="tabs">

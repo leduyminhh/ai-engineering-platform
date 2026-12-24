@@ -148,6 +148,8 @@ Service có 218 lớp, 0 lớp trong package `webapi`, `infrastructure` hay `map
 
 Nói cách khác, chép mẫu sang một project đặt tên package khác thì phần lớn rule ranh giới xanh giả, còn rule đỏ lại đỏ sai chỗ.
 
+**Cập nhật sau khi sửa P1, P2, P9.** P1 chỉ xảy ra ở rule Java. Rule Python không bị: thử `lint-imports` với tên tầng khác thì lệnh trả exit 1, báo thiếu layer hoặc thiếu module, nên không sửa `*.importlinter`. Chạy lại rule Java đã sửa trên service: `moiLopThuocMotTang` đỏ 98 lớp nằm ngoài các tầng đã khai, `valueChiTrongGoiConfig` đỏ 6 chỗ. Bảng trên là kết quả của rule trước khi sửa.
+
 ## 5. Còn chưa kiểm
 
 1. Test của service (`mvn test`), trong đó có ba test kiến trúc riêng.

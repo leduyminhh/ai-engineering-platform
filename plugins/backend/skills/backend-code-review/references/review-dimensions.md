@@ -43,8 +43,9 @@ Nơi lỗi hay nấp; đây là trục ưu tiên. Dấu hiệu:
 Đối chiếu blueprint `<stack>-<kiểu>.template.md` + `architecture/ARD.md`. Phần lớn lỗi thiết kế lộ ở **ranh
 giới tầng** — soát import ở đầu file trước:
 
-- **Domain/Application không import hạ tầng:** package `domain`/`application` có `import org.springframework.*`,
-  `jakarta.persistence.*`, JDBC, driver DB, HTTP client? (Python: `domain`/`application` import `sqlalchemy`,
+- **Domain/Application không import hạ tầng:** package `domain` có `import org.springframework.*`; `application`
+  import Spring ngoài `@Service`/`@Component`, `@Transactional`; hai package có `jakarta.persistence.*`, JDBC,
+  driver DB, HTTP client? (Python: `domain`/`application` import `sqlalchemy`,
   `fastapi`, `requests`, `httpx`?) → vi phạm Dependency Rule. Nếu project có ArchUnit/import-linter mà luật
   này lọt, nghi luật chưa bao đủ.
 - **Inbound không gọi thẳng outbound:** controller/route gọi thẳng repository/adapter persistence, bỏ qua
@@ -80,8 +81,8 @@ project đã chép chúng; chưa chạy trên project thật `[Unverified]`.
   `os.getenv`, import `pydantic_settings`/`dotenv`)? → lõi (`domain`, `application`, `entity`, `usecase`) phải nhận giá trị qua constructor từ lớp
   `*Properties` (Python: `Settings`) ([configuration.md](../architecture/cross-cutting/configuration.md)). Java: `valueChiTrongGoiConfig`,
   `environmentChiTrongGoiConfig` và `getenvChiTrongGoiConfig` (`CrossCuttingArchitectureTest`) cấm ba cách đọc đó ở lớp ngoài gói có đoạn tên `config`;
-  Python: contract `config-chi-o-config` cấm import `pydantic_settings`/`dotenv` ngoài gói `config`. `@Value` trên tham số constructor
-  (`[Inference]` rule chỉ xét field) và `System.getProperty` không bị rule bắt: kiểm bằng review. `os.environ` và `os.getenv` import-linter không bắt được
+  Python: contract `config-chi-o-config` cấm import `pydantic_settings`/`dotenv` ngoài gói `config`.
+  `System.getProperty` không bị rule bắt: kiểm bằng review. `os.environ` và `os.getenv` import-linter không bắt được
   (`[Inference]` công cụ dựng đồ thị từ câu lệnh import): kiểm bằng review, lệnh grep gợi ý ở configuration.md.
 - **Exception nghiệp vụ mang key:** exception ở lõi chỉ mang key và tham số, không mang câu chữ người đọc: Java kế thừa `KeyedException` (key qua enum của
   BC), Python `DomainError`; chỉ `ApiExceptionHandler` (Python: handler của web adapter) gọi `MessageSource` hay catalog để dịch theo locale; key mới phải có ở

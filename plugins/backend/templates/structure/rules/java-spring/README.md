@@ -45,6 +45,16 @@ Maven không ép ranh giới giữa hai nhóm này; `CleanArchitectureTest` ép 
 `adapterRaKhongGoiAdapterVao` (controller không import gateway implementation). Gói `..entity..` khớp cả entity JPA
 ở `adapter.out.persistence.entity`, nên tầng lõi định nghĩa bằng `..entity..` và ngoài `..adapter..`/`..framework..`.
 
+Rule `moiLopThuocMotTang` (cả bốn file kiểu) đỏ khi có lớp nằm ngoài mọi tầng đã khai. Các rule ranh giới chọn
+lớp theo tên package, nên project đặt tên khác (`adapter`, `api`, `worker`) sẽ xanh giả nếu thiếu rule này. Đỏ
+thì sửa danh sách tầng cùng pattern của các rule khác trong file, hoặc thêm gói code sinh tự động vào danh sách.
+Tầng adapter khai tới gói con: Hexagonal và CQRS nhận `infrastructure.out`, `infrastructure.config`; Clean nhận
+`adapter.in`, `adapter.out`, `adapter.config`. Lớp đặt ở gói con khác cũng đỏ.
+
+Hexagonal, `hexagonal-cqrs` và Onion còn có hai rule framework: `domainKhongPhuThuocFramework` (domain không
+dùng Spring, JPA, JDBC) và `applicationChiDungAnnotationSpring` (application chỉ được dùng `@Service`/`@Component`
+và `@Transactional` của Spring). Cần nới thêm annotation thì thêm package của nó vào `resideOutsideOfPackages`.
+
 Định nghĩa mapper và kiểu biên nằm ở `architecture/ARD.md` mục 5. Ba rule mapper trong mỗi file mẫu:
 
 - `kieuBienChiKhoiTaoTuMapper` (M1): kiểu ở `..webapi..dto..`, `..contract.dto..` và `..infrastructure..entity..` chỉ được khởi tạo (`new`) từ mapper. Ngoại lệ ghi ngay trong rule: lớp tên kết thúc `Mapper`/`MapperImpl` (MapStruct sinh `*MapperImpl` vào cùng gói `mapper`), gói `..advice..` (`@RestControllerAdvice` dựng error response) và `..read..` (adapter đọc CQRS dựng `*View` bằng SQL thuần). Bản Onion dùng `..infrastructure.web..dto..` vì controller Onion nằm trong `infrastructure`; bản Clean dùng `..adapter.in.web..dto..` và `..adapter.out.persistence..entity..`.

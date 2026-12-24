@@ -149,7 +149,7 @@ export default async function run({ ok, ctx }) {
     const py = block(cfg, 'PY-SETTINGS');
     ok(py.includes('BaseSettings') && py.includes('pydantic_settings') && py.includes('env_prefix'), 'AC7.1: PY-SETTINGS dùng BaseSettings từ pydantic_settings với env_prefix');
     ok(['valueChiTrongGoiConfig', 'environmentChiTrongGoiConfig', 'getenvChiTrongGoiConfig'].every((r) => cfg.includes(r)), 'AC7.2: nêu ba rule config của ArchUnit');
-    ok(/\[Inference\][^\n]*tham số constructor không bị bắt[^\n]*chỉ xét field/.test(cfg), 'AC7.2: giới hạn @Value trên tham số constructor có nhãn [Inference]');
+    ok(/`@Value` trên tham số constructor hay method cũng bị bắt/.test(cfg), 'AC7.2: @Value trên tham số constructor và method bị rule bắt');
     ok(cfg.includes('grep -rnE "os\\.(environ|getenv)" src --include=*.py --exclude-dir=config') && /import-linter[\s\S]{0,300}không bắt/.test(cfg), 'AC7.3: nêu lệnh grep os.environ và import-linter không bắt được');
     ok(/forbidden_modules =\n\s+pydantic_settings\n\s+dotenv/.test(cfg) && /ignore_imports =\n\s+\S+ -> pydantic_settings\n\s+\S+ -> dotenv/.test(cfg),
       'AC7.3: contract import-linter cấm pydantic_settings và dotenv, ngoại lệ cho cả hai ở gói config');
@@ -409,7 +409,7 @@ export default async function run({ ok, ctx }) {
     const rules = [...read('plugins', 'backend', 'templates', 'structure', 'rules', 'java-spring', 'CleanArchitectureTest.java').matchAll(/static final ArchRule (\w+)/g)].map((m) => m[1]);
     const arch = section(t, 'Ép ranh giới');
     const noRule = rules.filter((r) => !arch.includes(`\`${r}\``));
-    ok(rules.length === 9 && noRule.length === 0, `AC9.2: mục ArchUnit nêu đủ ${rules.length} rule của CleanArchitectureTest (thiếu: ${noRule.join(', ') || 'không'})`);
+    ok(rules.length === 10 && noRule.length === 0, `AC9.2: mục ArchUnit nêu đủ ${rules.length} rule của CleanArchitectureTest (thiếu: ${noRule.join(', ') || 'không'})`);
     ok(['org.springframework', 'jakarta.persistence', 'com.fasterxml.jackson'].every((p) => arch.includes(p)) && /jakarta\.validation[^\n]*(chưa có rule|không có rule)/.test(arch),
       'AC9.2: mục ArchUnit nêu ba gói bị chặn và nói jakarta.validation chỉ là quy ước, chưa có rule');
 
@@ -801,7 +801,7 @@ export default async function run({ ok, ctx }) {
     const onionRules = [...read('plugins', 'backend', 'templates', 'structure', 'rules', 'java-spring', 'OnionArchitectureTest.java').matchAll(/static final ArchRule (\w+)/g)].map((m) => m[1]);
     const archSec = section(t, 'Ép ranh giới');
     const noOnionRule = onionRules.filter((r) => !archSec.includes(`\`${r}\``));
-    ok(onionRules.length === 6 && noOnionRule.length === 0, `AC9.2: mục ArchUnit của onion nêu đủ ${onionRules.length} rule của OnionArchitectureTest (thiếu: ${noOnionRule.join(', ') || 'không'})`);
+    ok(onionRules.length === 9 && noOnionRule.length === 0, `AC9.2: mục ArchUnit của onion nêu đủ ${onionRules.length} rule của OnionArchitectureTest (thiếu: ${noOnionRule.join(', ') || 'không'})`);
     ok(!/Naming ép bằng ArchUnit|ArchUnit test fail/.test(prose) && !/ArchUnit[^.\n]*\sép\s[^.\n]*(cycle|naming|đặt tên|vị trí repository|repository ở)/i.test(prose), 'AC9.2: java-onion-ddd không khẳng định ArchUnit ép đặt tên, cycle hay vị trí repository (OnionArchitectureTest không có rule đó)');
     ok(!/không cycle, naming đúng|repository ở `domain`, không cycle/.test(prose), 'AC9.2: Checklist của onion không đòi ArchUnit xanh cho cycle, naming, repository');
     ok(/kiểm bằng review/.test(prose) && /\[Inference\][^\n]*(đặt tên|cycle)/.test(prose), 'AC9.2: onion nêu đặt tên, cycle, vị trí repository kiểm bằng review, có nhãn [Inference]');
@@ -1473,13 +1473,13 @@ export default async function run({ ok, ctx }) {
     const t1 = flat(section(tmpl, '1. Phạm vi'));
     ok(t1.includes('](../architecture/cross-cutting/README.md)') && ['`*Properties`', '`KeyedException`', '`shared`'].every((s) => t1.includes(s)), 'AC11.2: review-output-template mục 1 trỏ cross-cutting/README.md và nêu ba hạng mục đã soát (*Properties, KeyedException, shared)');
 
-    // review-dimensions: nguyên văn Trục 2 cũ (hash đoạn từ tiêu đề tới hết ghi chú layered, đo trên bản trước request), ba hạng mục mới chỉ nằm phía sau.
+    // review-dimensions: nguyên văn Trục 2 cũ (hash đoạn từ tiêu đề tới hết ghi chú layered, đo trên bản trước request, cập nhật khi cho application dùng @Service/@Transactional), ba hạng mục mới chỉ nằm phía sau.
     const dim = read(...SK, 'backend-code-review', 'references', 'review-dimensions.md');
     const from = dim.indexOf('## Trục 2 — ');
     const to = dim.indexOf('\n\n## Trục 3');
-    const OLD_LEN = 2689;
+    const OLD_LEN = 2769;
     const t2 = from >= 0 && to > from ? dim.slice(from, to) : '';
-    ok(t2.length > OLD_LEN && sha1(t2.slice(0, OLD_LEN)) === 'f00022c5beff8ad79157cbc3afde3ad6b1d350ea', 'AC11.2: review-dimensions giữ nguyên văn mọi dòng Trục 2 cũ; hạng mục mới chỉ thêm phía sau (hash 2689 ký tự đầu của mục)');
+    ok(t2.length > OLD_LEN && sha1(t2.slice(0, OLD_LEN)) === '5940e6b91d8aff27ac5cf8c073c7cb4926e91875', 'AC11.2: review-dimensions giữ nguyên văn mọi dòng Trục 2 cũ; hạng mục mới chỉ thêm phía sau (hash 2769 ký tự đầu của mục)');
     const added = t2.slice(OLD_LEN);
     const bullets = added.split(/\n(?=- \*\*)/).slice(1).map(flat);
     const pick = (title) => bullets.find((b) => b.startsWith(`- **${title}`)) ?? '';
@@ -1505,7 +1505,7 @@ export default async function run({ ok, ctx }) {
       ok(b.includes(`\`${c}\``) && pyContracts.every((il) => il.includes(`[importlinter:contract:${c}]`)), `AC11.2: contract Python ${c} được nêu ở đúng hạng mục và có trong cả bốn file .importlinter`);
     }
     ok(cfgB.includes('](../architecture/cross-cutting/configuration.md)') && ['`@Value`', '`Environment`', '`System.getenv`', '`os.environ`', '`pydantic_settings`'].every((s) => cfgB.includes(s)), 'AC11.2: hạng mục config trỏ configuration.md và nêu @Value, Environment, System.getenv, os.environ, pydantic_settings');
-    ok(/`os\.environ`.{0,80}import-linter không bắt.{0,120}\[Inference\]/.test(cfgB) && /`@Value` trên tham số constructor.{0,80}kiểm bằng review/.test(cfgB), 'AC11.2: hạng mục config nói import-linter không bắt os.environ (gắn [Inference]) và @Value trên tham số constructor không bị rule bắt, kiểm bằng review');
+    ok(/`os\.environ`.{0,80}import-linter không bắt.{0,120}\[Inference\]/.test(cfgB), 'AC11.2: hạng mục config nói import-linter không bắt os.environ (gắn [Inference])');
     ok(excB.includes('](../architecture/cross-cutting/exceptions-i18n.md)') && ['`KeyedException`', '`DomainError`', '`ApiExceptionHandler`', '`MessageSource`', '`vi`', '`en`'].every((s) => excB.includes(s)), 'AC11.2: hạng mục exception trỏ exceptions-i18n.md và nêu KeyedException, DomainError, ApiExceptionHandler, MessageSource, bundle vi/en');
     ok(/`exceptionPhaiCoKey`.{0,200}không bắt.{0,120}`extends Exception`/.test(excB) && /Python.{0,80}không có contract/.test(excB), 'AC11.2: hạng mục exception nói exceptionPhaiCoKey không bắt exception kiểm tra (extends Exception) và Python không có contract');
     ok(sharedB.includes('](../architecture/cross-cutting/shared-module.md)') && ['`final`', '`private`', '`Utils`', '`Constants`'].every((s) => sharedB.includes(s)), 'AC11.2: hạng mục util tĩnh trỏ shared-module.md và nêu final, constructor private, Utils/Constants');
