@@ -603,7 +603,7 @@ export default async function run({ ok, ctx }) {
     ok(names('domain') === 'shared', `AC4.1: domain phụ thuộc shared và không module BC nào khác (đang có: ${names('domain')})`);
     ok(names('application') === 'domain', `AC4.1: application chỉ phụ thuộc domain (đang có: ${names('application')})`);
     ok(names('web-api') === 'api-contract,application', `AC4.1: web-api phụ thuộc application và api-contract, không infrastructure, shared (đang có: ${names('web-api')})`);
-    ok(names('infrastructure') === 'api-contract,application,domain', `AC5.1: infrastructure phụ thuộc application, domain, api-contract, không web-api, bootstrap (đang có: ${names('infrastructure')})`);
+    ok(names('infrastructure') === 'api-contract,application,domain,event-contract', `AC5.1: infrastructure phụ thuộc application, domain, api-contract, event-contract (tuỳ chọn), không web-api, bootstrap (đang có: ${names('infrastructure')})`);
     ok(['api-contract', 'application', 'domain', 'infrastructure', 'web-api'].every((m) => names('bootstrap').split(',').includes(m)) && !/feign-client|shared/.test(names('bootstrap')), `AC4.1: bootstrap lắp đủ năm module, không feign-client, không shared trực tiếp (đang có: ${names('bootstrap')})`);
     ok(names('api-contract') === '', `AC4.1: api-contract không phụ thuộc module BC nào, kể cả shared (đang có: ${names('api-contract')})`);
     ok(names('shared') === '' && !/spring-|org\.springframework/.test(cell('shared')) && /không[^|]*Spring/i.test(cell('shared')), 'AC4.1: shared không phụ thuộc module BC nào và không Spring');
@@ -627,6 +627,34 @@ export default async function run({ ok, ctx }) {
     const ruleFiles = [...new Set([...t.matchAll(/\b(\w+ArchitectureTest)\.java\b/g)].map((m) => m[1]))];
     const missingRule = ruleFiles.filter((f) => !exists('plugins', 'backend', 'templates', 'structure', 'rules', 'java-spring', `${f}.java`));
     ok(ruleFiles.length >= 2 && missingRule.length === 0, `AC9.1: java-hexagonal-ddd chỉ nêu file rule ArchUnit có thật (${ruleFiles.length} file; thiếu: ${missingRule.join(', ') || 'không'})`);
+    // P3–P8: hai biến thể H3, cây và hàng phụ thuộc của billing-inbound và billing-event-contract, rule ArchUnit mới được nêu.
+    const multi = section(t, 'Biến thể: nhiều deployable');
+    const adapterVar = section(t, 'Biến thể: adapter ra theo công nghệ');
+    ok(multi !== '' && ['billing-api-app', 'billing-worker-app', 'ApiApplication', 'WorkerApplication'].every((s) => multi.includes(s)), 'AC1.1: biến thể nhiều deployable có tiêu đề và nêu hai app cùng hai main ở package gốc');
+    ok(adapterVar !== '' && ['billing-adapter-persistence-jpa', 'billing-adapter-messaging-kafka', 'billing-adapter-storage-minio', 'adapterKhongVongLan'].every((s) => adapterVar.includes(s)), 'AC1.2: biến thể adapter ra có tiêu đề, ba module adapter mẫu và rule adapterKhongVongLan');
+    ok(multi.includes('**không** có `main()`') && multi.includes('**không** có `application.yml`') && multi.includes('**không** repackage') && /thư viện wiring/.test(multi), 'AC2.1: bootstrap thành thư viện wiring, không main(), không application.yml, không repackage');
+    ok(/spring\.flyway\.enabled=false[^\n]*\[Inference[^\]]*\]/.test(multi) && /billing-wiring\.yml[^\n]*\[Unverified[^\]]*\]/.test(multi), 'AC2.1: migration một app gắn [Inference], billing-wiring.yml gắn [Unverified]');
+    ok(multi.includes('HexagonalArchitectureTest.java') && multi.includes('CrossCuttingArchitectureTest.java') && multi.includes('*IT'), 'AC3.1: mỗi app chép đủ hai file rule và có test context *IT riêng');
+    ok(['infrastructure.out.<loại>', 'infrastructure.config.<loại>', 'db/migration', 'adapterKhongVongLan'].every((s) => adapterVar.includes(s)), 'AC3.2: biến thể adapter giữ package out.<loại>, config.<loại>, migration ở module persistence, rule adapterKhongVongLan');
+    const newNodes = [
+      'billing-inbound/', 'billing-inbound/src/main/java/com/acme/billing/inbound/messaging/PaymentReceivedConsumer.java',
+      'billing-inbound/src/main/java/com/acme/billing/inbound/scheduler/', 'billing-inbound/src/main/java/com/acme/billing/inbound/config/',
+      'billing-event-contract/', 'billing-event-contract/src/main/avro/InvoiceIssued.avsc', 'billing-event-contract/src/main/resources/schema/invoice-issued.schema.json',
+      'billing-infrastructure/src/main/resources/db/migration/V1__init.sql',
+      `${MAIN('application', 'application/')}exception/`, `${MAIN('application', 'application/')}policy/`,
+      `${MAIN('application', 'application/')}port/in/GetInvoiceUseCase.java`, `${MAIN('application', 'application/')}port/out/Page.java`,
+    ];
+    const missingNew = newNodes.filter((p) => !has(p));
+    ok(missingNew.length === 0, `AC4.1: cây có billing-inbound, billing-event-contract, db/migration, exception, policy, GetInvoiceUseCase và Page (thiếu: ${missingNew.join(', ') || 'không'})`);
+    ok(/billing-inbound\/[^\n]*tuỳ chọn/.test(tree) && /billing-event-contract\/[^\n]*tuỳ chọn/.test(tree), 'AC4.1: cây gắn nhãn "tuỳ chọn" cho billing-inbound và billing-event-contract');
+    ok(names('inbound') === 'application,event-contract' && !/infrastructure/.test(cell('inbound')), `AC4.1: billing-inbound phụ thuộc application và event-contract (tuỳ chọn), không infrastructure (đang có: ${names('inbound')})`);
+    ok(cell('event-contract') !== '' && names('event-contract') === '', 'AC4.1: billing-event-contract có hàng phụ thuộc và không phụ thuộc module BC nào');
+    ok(['domain', 'application', 'api-contract'].every((m) => !cell(m).includes('event-contract')) && cell('infrastructure').includes('event-contract'), 'AC3.3: hàng domain, application, api-contract không chứa event-contract; infrastructure có');
+    ok(/billing-inbound[^\n]*(KHÔNG|không)[^\n]*billing-infrastructure/.test(depsProse), 'AC4.1: mục Chiều phụ thuộc nêu billing-inbound không phụ thuộc billing-infrastructure');
+    const archHex = section(t, 'Ép ranh giới');
+    const hexRuleSrc = read('plugins', 'backend', 'templates', 'structure', 'rules', 'java-spring', 'HexagonalArchitectureTest.java');
+    const hexRules = ['inboundKhongGoiAdapterRa', 'adapterKhongVongLan'];
+    ok(hexRules.every((r) => archHex.includes(`\`${r}\``) && hexRuleSrc.includes(`static final ArchRule ${r}`)), 'AC4.1: mục ArchUnit nêu inboundKhongGoiAdapterRa và adapterKhongVongLan, cả hai có thật trong HexagonalArchitectureTest.java');
     ok(/mẫu \*\*minh hoạ\*\*/.test(t),'AC9.1: khối ArchUnit tự dựng trong java-hexagonal-ddd được nêu là minh hoạ, không phải file rule thật');
 
     const dead = [...prose.matchAll(/\]\(([^)#\s]+)(?:#[^)]*)?\)/g)].map((m) => m[1]).filter((l) => !/^https?:/.test(l) && !exists(...ARCH, l));
