@@ -3,8 +3,9 @@
 ## Phạm vi bằng chứng
 
 - **Phía aip:** đọc trực tiếp template, skill và rule trong repo này.
-- **Phía project:** danh sách file git theo dõi, POM các module, ba test kiến trúc, ADR-0004, ADR-0009, `project-knowledge/{architecture,source-structure,code-convention}.md`, `KafkaFileJobConsumer`, `ApiExceptionHandler`, `BulkFilePolicy`.
-- **Chưa làm:** không build, không chạy test hay ArchUnit, không đọc `application.yml`, code saga và phần lớn class còn lại.
+- **Phía project:** danh sách file git theo dõi, POM các module, ba test kiến trúc, ADR-0004, ADR-0009, `project-knowledge/{architecture,source-structure,code-convention}.md`, `KafkaFileJobConsumer`, `ApiExceptionHandler`, `BulkFilePolicy`, `ImportSaga`, `SagaStubConfig`, `SagaResultConsumer`, hai `application.yml`, điểm vào của Python worker.
+- **Chạy rule mẫu của aip:** chạy `HexagonalArchitectureTest` và `CrossCuttingArchitectureTest` trên class đã biên dịch sẵn trong `target/` (mới hơn source, ngày 2026-07-07). Thân rule giữ nguyên, chỉ bỏ annotation JUnit và đổi dòng `package`. Harness nằm ngoài repo, không sửa hay build service.
+- **Chưa làm:** không chạy test của service, không đọc phần lớn class còn lại.
 - Chỗ nào suy ra mà chưa kiểm được đều gắn [Inference] hoặc [Unverified].
 
 ## 1. Các template hiện có
@@ -83,8 +84,8 @@ bulk-file-python-worker/     bulk_file_worker/, tests/
 | A6 | module `bulk-file-contracts`: Avro, JSON Schema, `docs/topics.md` | `api-contract` chỉ có DTO và `@HttpExchange` | **Template nên học** |
 | A7 | `application/exception/`, `application/config/BulkFilePolicy.java` | không nêu chỗ đặt | [Inference] Template nên nêu |
 | A8 | `port/in` chứa `*Query`, `*Result`; `port/out` chứa `Page`, `PresignedUpload`, `ProgressSnapshot` | chỉ nhắc `Command` và `Port` | [Inference] Template nên nêu |
-| A9 | saga trong `worker-service/.../saga/` | không có saga | Chưa kết luận, chưa đọc code saga |
-| A10 | Python worker phẳng trong cùng repo (`requirements.txt`, không `src/`) | template Python mô tả một Bounded Context đủ tầng | Chưa kết luận; worker nhỏ có thể không cần phân tầng |
+| A9 | saga điều phối trong `worker-service/.../saga/`, dùng thư viện ngoài `com.example:saga-*`; `JpaSaga*Store` trong adapter persistence hiện thực thẳng interface của thư viện; mặc định `bulkfile.saga.stub=true` | không có saga | Chưa nên đưa vào template: saga chưa chạy thật (xem 3.3) |
+| A10 | Python worker phẳng trong cùng repo, chỉ xử lý export; storage được truyền vào nên chạy được bằng file local | template Python mô tả một Bounded Context đủ tầng | [Inference] Worker cỡ này không cần đủ tầng; template nên có dạng "worker mỏng" nếu gặp lại ở project khác |
 
 ### 3.2. Template có, project không có hoặc làm khác
 
@@ -92,7 +93,7 @@ bulk-file-python-worker/     bulk_file_worker/, tests/
 
 | # | Template | Project | Đánh giá |
 |---|---|---|---|
-| B1 | `mapper/` riêng cạnh adapter | `FileJobEntityMapper` nằm trong `entity/`, `UploadApiMapper` trong `controller/` | Lệch chuẩn aip |
+| B1 | `mapper/` riêng cạnh adapter | 7 lớp `*Mapper`, không lớp nào nằm trong `mapper/` (4 ở `entity/`, còn lại ở `controller/` và `saga/kafka/`) | Lệch chuẩn aip |
 | B2 | exception theo key, bundle `i18n/`, `advice/` | `ApiExceptionHandler` nằm trong `controller/`, title tiếng Anh cố định, detail lấy `getMessage()`; không có `messages*.properties` | Lệch chuẩn aip. Thêm một lỗi nhỏ: `UploadSessionNotFoundException` cũng trả title "Job not found" |
 | B3 | `shared` chứa `KeyedException`, util | `bulk-file-common` chỉ có `package-info.java` nhưng 7 module khai phụ thuộc vào | [Inference] Module thừa, nên dùng hoặc bỏ |
 | B4 | `*Properties` ở package `config` | `MinioProperties`, `MinioConfig` ở gốc package adapter | Lệch nhẹ |
@@ -102,11 +103,17 @@ bulk-file-python-worker/     bulk_file_worker/, tests/
 | B8 | persistence test đặt `*IT` | `FileJobRepositoryAdapterTest` (`*Test`) | Hợp với `code-convention.md` của project (`Test` hoặc `IT`) |
 | B9 | `web-api` và `api-contract` là module riêng | `api-service` vừa là web adapter vừa là app | [Inference] Chấp nhận được khi chưa có service Java khác dùng DTO |
 | B10 | `lombok.config`, `feign-client`, `domain/event/` | không có | [Inference] Phần tuỳ chọn hoặc không áp dụng |
+| B11 | khoá bí mật trong `application.yml` không có giá trị mặc định (`cross-cutting/configuration.md`) | mật khẩu DB và khoá MinIO có mặc định (`${...:bulkfile}`, `${...:minioadmin}`) | Lệch chuẩn aip; thiếu biến thì app vẫn chạy bằng mật khẩu dev |
+| B12 | tiền tố property `app.<nhóm>`, mỗi nhóm một lớp `*Properties` trong gói `config` | tiền tố `bulkfile.`; `SagaCommandTaskMapper` đọc `@Value` ngay tại constructor | Lệch chuẩn aip |
 
 ### 3.3. Điểm nên sửa trong project
 
 - `BulkFilePolicy` chỉ được tạo bằng `defaults()` trong `UseCaseConfig`, nên giới hạn file 200 MB, ngưỡng multipart 50 MB và TTL 15 phút đang cố định trong code, không đổi được bằng cấu hình.
 - `source-structure.md` ghi `adapter-messaging-kafka` phụ thuộc `contracts`; POM không có phụ thuộc đó, chỉ `worker-service` dùng `contracts`.
+- Không thấy code production nào gọi `orchestrator.start(...)`, chỉ `SagaWiringTest` gọi. Cộng với `stub=true` mặc định, saga chưa tham gia luồng chạy thật.
+- Trong repo không có consumer cho `bulk-file.processing.tasks` và `bulk-file.import.tasks`; Python worker chỉ nghe `export.tasks`. [Inference] Bật `stub=false` thì `IMPORT_SAGA` sẽ chờ tới hết giờ, trừ khi có worker ở repo khác.
+- `kafka_app.py` ném lại mọi lỗi ra khỏi vòng lặp và chưa commit offset. [Inference] Một message hỏng làm worker chết lặp lại sau mỗi lần khởi động.
+- Hai `application.yml` lặp lại cấu hình DB, Redis, Kafka, MinIO.
 
 ## 4. Đề xuất cho template
 
@@ -122,19 +129,27 @@ bulk-file-python-worker/     bulk_file_worker/, tests/
 | P6 | Thêm vị trí migration vào cây | 8 template `backend/templates/architecture/{java,python}-*.template.md` |
 | P7 | Contract bất đồng bộ: module hoặc thư mục cho schema event và tài liệu topic | `ARD.md` mục 6, các template `java-*` |
 | P8 | Nêu chỗ đặt exception tầng application, đối tượng policy, kiểu dữ liệu đi kèm port | `java-hexagonal-ddd.template.md`, `cross-cutting/exceptions-i18n.md`, `cross-cutting/configuration.md` |
+| P9 | `valueChiTrongGoiConfig` phải bắt cả `@Value` trên tham số constructor và method | `CrossCuttingArchitectureTest.java`, `cross-cutting/configuration.md` |
 
-Lý do P1 đứng đầu: mẫu `HexagonalArchitectureTest.java` cố định `..webapi..` và `..infrastructure..`, còn project dùng `.api`, `.adapter`, `.worker` và test của project viết theo các tên đó. [Inference] Nếu chép nguyên mẫu sang, chỉ đổi base package như hướng dẫn:
+### Kết quả chạy rule mẫu lên service (lý do P1 đứng đầu)
 
-- `loiKhongPhuThuocAdapter` xanh mà không kiểm được gì, vì không lớp nào nằm trong package bị cấm.
-- `adapterKhongVongLan` xanh trên tập rỗng (`allowEmptyShould(true)`).
-- `mapperChiONgoai` đỏ cả với mapper đặt đúng trong `adapter` hay `worker`.
+Service có 218 lớp, 0 lớp trong package `webapi`, `infrastructure` hay `mapper`.
 
-Ba điều này chưa được kiểm bằng cách chạy ArchUnit.
+| Rule mẫu | Kết quả | Ý nghĩa |
+|---|---|---|
+| `loiKhongPhuThuocAdapter` | xanh | không kiểm được gì: không lớp nào ở package bị cấm |
+| `adapterKhongVongLan` | xanh | tập rỗng (`allowEmptyShould(true)`) |
+| `kieuBienChiKhoiTaoTuMapper`, `mapperChiDichDuLieu` | xanh | tập đích hoặc tập nguồn rỗng |
+| `webKhongGoiThangInfrastructure` | lỗi "failed to check any classes" | đỏ vì không có lớp `..webapi..`, không phải vì vi phạm |
+| `mapperChiONgoai` | đỏ 7 | mọi mapper, kể cả mapper nằm đúng trong `adapter` |
+| `exceptionPhaiCoKey` | đỏ 12 | đúng: service không dùng `KeyedException` (B2) |
+| `valueChiTrongGoiConfig` | xanh | bỏ sót `@Value` trên tham số constructor của `SagaCommandTaskMapper` (P9) |
+| các rule còn lại trong `CrossCuttingArchitectureTest` | xanh | |
 
-Chưa đề xuất thêm saga vào template cho tới khi đọc code A9.
+Nói cách khác, chép mẫu sang một project đặt tên package khác thì phần lớn rule ranh giới xanh giả, còn rule đỏ lại đỏ sai chỗ.
 
 ## 5. Còn chưa kiểm
 
-1. Chạy mẫu ArchUnit của aip lên service để xác nhận P1.
-2. Code saga (A9) và Python worker (A10).
-3. `application.yml` của hai service.
+1. Test của service (`mvn test`), trong đó có ba test kiến trúc riêng.
+2. Rule Python (`import-linter`) trên Python worker.
+3. Code saga ngoài ba file đã đọc.
