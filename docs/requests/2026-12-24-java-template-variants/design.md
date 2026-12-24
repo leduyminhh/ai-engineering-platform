@@ -1,7 +1,7 @@
 # Thiết kế: biến thể và phần còn thiếu của template cấu trúc Java
 
 - Ngày: 2026-12-24
-- Trạng thái: approved G1 2026-12-24 (chọn cả 4 khuyến nghị ở "Rủi ro và câu hỏi mở")
+- Trạng thái: merged 06247aec
 - Requirement: [requirement.md](requirement.md)
 
 ## Vấn đề và lý do
