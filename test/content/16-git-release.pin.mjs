@@ -21,7 +21,7 @@ export default async function run({ ok, ctx }) {
   const CASES = [
     ['breaking bằng !', [1, 2, 3], ['feat(api)!: drop v1'], 'major', '2.0.0'],
     ['breaking bằng footer', [1, 2, 3], ['fix(db): change key\r\n\r\nBREAKING CHANGE: cột id đổi kiểu'], 'major', '2.0.0'],
-    ['feat → minor', [1, 2, 3], ['fix(a): x', 'feat(b): y'], 'minor', '1.3.0'],
+    ['feat → patch (mặc định)', [1, 2, 3], ['fix(a): x', 'feat(b): y'], 'patch', '1.2.4'],
     ['fix → patch', [1, 2, 3], ['fix(a): x', 'chore(deps): bump'], 'patch', '1.2.4'],
     ['perf → patch', [1, 2, 3], ['perf(q): faster'], 'patch', '1.2.4'],
     ['chỉ chore/docs → none', [1, 2, 3], ['chore: x', 'docs(readme): y'], 'none', null],
@@ -33,7 +33,9 @@ export default async function run({ ok, ctx }) {
   }
   ok(computeNext({ current: [0, 4, 1], commits: [c('feat!: x')], zeroMajorBreaking: 'major' }).next === '1.0.0',
     'computeNext: 0.x breaking với zeroMajorBreaking=major → 1.0.0');
-  ok(computeNext({ current: [1, 2, 3], commits: [c('feat: x')] }).nextDev === '1.4.0', 'computeNext: nextDev = minor kế tiếp của next');
+  ok(computeNext({ current: [1, 2, 3], commits: [c('feat: x')], featBump: 'minor' }).next === '1.3.0',
+    'computeNext: featBump=minor → feat lên minor');
+  ok(computeNext({ current: [1, 2, 3], commits: [c('feat: x')], featBump: 'minor' }).nextDev === '1.4.0', 'computeNext: nextDev = minor kế tiếp của next');
 
   const hf = computeNext({ current: [1, 2, 3], commits: [c('feat(a): x', 1)], hotfix: true });
   ok(hf.bump === 'patch' && hf.next === '1.2.4' && hf.warnings.some((w) => w.includes('feat')), 'computeNext hotfix: luôn patch, feat → warning');
@@ -76,6 +78,10 @@ export default async function run({ ok, ctx }) {
     const hot = run('--base', 'main', '--hotfix', '--json');
     ok(hot.code === 0 && JSON.parse(hot.out).next === '1.1.1', 'next-version CLI: --hotfix trên main → 1.1.1, exit 0');
     ok(run('--base', 'no-such-branch').code === 1, 'next-version CLI: ref không tồn tại → exit 1');
+    g('commit', '-q', '--allow-empty', '-m', 'feat(d): add d');
+    const fb = (...a) => { const x = run('--base', 'develop', '--json', ...a); return x.code === 0 ? JSON.parse(x.out).next : `exit ${x.code}`; };
+    ok(fb() === '1.1.1' && fb('--feat-bump', 'minor') === '1.2.0' && run('--base', 'develop', '--feat-bump', 'major').code === 1,
+      `next-version CLI: --feat-bump mặc định patch, minor → 1.2.0, giá trị khác → exit 1 (=${fb()} ${fb('--feat-bump', 'minor')})`);
 
     // Hotfix đã tag trên main nhưng chưa merge-back: tag mới nhất không nằm trong base → phải cảnh báo.
     g('checkout', '-q', 'main'); g('commit', '-q', '--allow-empty', '-m', 'fix(c): hot'); g('tag', 'v1.1.1');

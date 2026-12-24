@@ -28,6 +28,7 @@ policy vẫn qua checkpoint xác nhận ở `start`.
 | version files | `auto` | `auto` / `none` (= `--no-bump`) / danh sách đường dẫn |
 | dev suffix | `auto` | `auto` / `none` / `-SNAPSHOT` / `.dev0` |
 | breaking khi 0.x | `minor` | `minor` / `major` |
+| feat bump | `patch` | `patch` / `minor` |
 
 ## 3. Phát hành
 
@@ -49,6 +50,8 @@ policy vẫn qua checkpoint xác nhận ở `start`.
 
 - `tag format`: `{version}` được thay bằng `X.Y.Z`; phần đứng trước là tiền tố truyền vào `--tag-prefix`.
 - `breaking khi 0.x`: truyền vào `--zero-breaking`.
+- `feat bump`: truyền vào `--feat-bump`. `patch` (mặc định) cho commit `feat` chỉ tăng patch; `minor` theo đúng
+  Conventional Commits. Breaking không phụ thuộc khoá này.
 - `version files: none`: tương đương `--no-bump`; vẫn tính version và tạo tag, commit release chỉ còn CHANGELOG
   (CHANGELOG cũng `none` → không có commit release, tag đặt trên merge commit chặng cuối).
 - `github release: no`: bỏ bước tạo GitHub Release.

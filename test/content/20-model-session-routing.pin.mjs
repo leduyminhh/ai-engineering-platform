@@ -18,10 +18,11 @@ export default async function run({ ok, ctx }) {
 
   // Thí nghiệm 2026-10-30: spec-analyst chạy haiku ngang chất lượng sonnet, rẻ hơn; haiku giữ effort mặc định.
   const HAIKU = ['engineering-spec-analyst'];
+  const EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'];
   const offRoute = ctx.allAgents.filter((a) => (HAIKU.includes(a.id)
-    ? a.model !== 'haiku' || a.effort : a.model !== 'sonnet' || a.effort !== 'high'));
+    ? a.model !== 'haiku' || a.effort : a.model !== 'sonnet' || !EFFORTS.includes(a.effort)));
   ok(ctx.allAgents.length > 0 && !offRoute.length,
-    `AC1.1: agent khai model sonnet + effort high, spec-analyst khai haiku${offRoute.map((a) => ' ' + a.id).join('')}`);
+    `AC1.2: agent khai model sonnet + effort hợp lệ, spec-analyst khai haiku không effort${offRoute.map((a) => ' ' + a.id).join('')}`);
 
   // Trial 2026-11-03: task review haiku sót lỗi major ở task BE cả hai lần (opus ở review cuối mới bắt), nên task code review bằng sonnet.
   const pe = read('core', 'skills', 'plan-execution', 'SKILL.md');
@@ -29,7 +30,7 @@ export default async function run({ ok, ctx }) {
     'plan-execution: task review của task code dùng sonnet; re-review và DOCS dùng haiku');
 
   ok(['`effort`', '`medium`', '`high`'].every((s) => mr.includes(s)),
-    'AC2.1: model-routing.md nêu quy tắc effort (opus mặc định medium, sonnet high)');
+    'AC2.1: model-routing.md nêu quy tắc effort (opus mặc định medium, sonnet khai theo từng agent)');
 
   ok(['code.claude.com/docs/en/prompt-caching', 'code.claude.com/docs/en/sub-agents', 'code.claude.com/docs/en/costs',
     'anthropic.com/engineering/multi-agent-research-system'].every((s) => mr.includes(s)),

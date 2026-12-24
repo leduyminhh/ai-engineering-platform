@@ -52,11 +52,11 @@
 - **B.** Chuyển nhãn "([Inference] team heuristics)" ở `AGENTS.md:133` (28 ký tự) vào chú thích HTML. Loại vì: đổi baseline gửi tới mọi project đã init (cần `aip sync` và bump `core`); nhãn là thông tin cho model về ngưỡng heuristic, không chỉ là ghi chú cho người; Codex và Cursor đọc `AGENTS.md` và chưa biết có bỏ chú thích không [Unverified]; tiết kiệm khoảng 0,25% baseline. Chi tiết ở `design.md`.
 - **C.** Không làm: số floor tiếp tục đếm thứ model không nhận theo tài liệu. Loại vì chi phí sửa nhỏ và có test.
 
-## Nhánh P9 (`feature/template-code-map`, chưa merge)
+## Nhánh P9 (`feature/template-code-map`, đã merge vào master ở `643cd822`)
 
 - P9 cũng đổi `test/floor/floor.lock.json` (`claudeTemplates` và tổng) và `docs/requests/2026-12-22-claude56-instructions/assessment.md`.
 - `git merge-tree` giữa hai nhánh (đo bởi review cuối): `assessment.md` tự ghép được, `test/floor/floor.lock.json` xung đột. `--lock` đọc khoá bằng `JSON.parse`, nên không chạy được khi file còn dấu xung đột.
-- Người merge sau lấy nguyên một phía của `floor.lock.json`, rồi chạy `node scripts/floor-score.mjs --json` và `node scripts/floor-score.mjs --lock`. Phía nào cũng hạ được vì số đo gộp không vượt khoá của phía nào: `calc: 11346 + 4854 + 3109 + 20338 + 4578 + 1168 = 45393`. [Inference] Số này suy từ `claudeTemplates` 3.109 của P9 và các thành phần còn lại của nhánh này, chưa đo trên bản gộp thật.
+- Người merge sau lấy nguyên một phía của `floor.lock.json`, rồi chạy `node scripts/floor-score.mjs --json` và `node scripts/floor-score.mjs --lock`. Phía nào cũng hạ được vì số đo gộp không vượt khoá của phía nào: `calc: 11346 + 4854 + 3109 + 20338 + 4578 + 1168 = 45393`. Đã đo trên bản gộp ngày 2026-12-24: `total` đúng 45.393, khoá đã hạ theo; nhánh này không cần bump plugin nào.
 
 ## Rút lui
 
