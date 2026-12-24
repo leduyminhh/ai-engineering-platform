@@ -126,10 +126,55 @@ class RulesFixtureTest {
         .doesNotContain("OkProperties");
   }
 
-  private static List<String> loi(String rulesClass, String pkg) throws Exception {
+  @ParameterizedTest(name = "{0}: consumer gọi thẳng adapter ra thì đỏ")
+  @CsvSource({
+    "HexagonalArchitectureTest, com.fixture.lechinbound.hex, inboundKhongGoiAdapterRa, BadConsumer",
+    "CqrsArchitectureTest,      com.fixture.lechinbound.hex, inboundKhongGoiAdapterRa, BadConsumer",
+  })
+  void inboundGoiAdapterRaThiBao(String rules, String pkg, String rule, String violator) throws Exception {
+    assertThat(loi(rules, pkg)).anyMatch(m -> m.startsWith(rule) && m.contains(violator));
+  }
+
+  @ParameterizedTest(name = "{0}: hai nhóm adapter ra gọi nhau thì đỏ")
+  @CsvSource({
+    "HexagonalArchitectureTest, com.fixture.lechadapter.hex, adapterKhongVongLan, ExportPublisher",
+    "CqrsArchitectureTest,      com.fixture.lechadapter.hex, adapterKhongVongLan, ExportPublisher",
+  })
+  void adapterRaGoiNhauThiBao(String rules, String pkg, String rule, String violator) throws Exception {
+    assertThat(loi(rules, pkg)).anyMatch(m -> m.startsWith(rule) && m.contains(violator));
+  }
+
+  @ParameterizedTest(name = "{0}: application phụ thuộc inbound thì đỏ")
+  @CsvSource({"HexagonalArchitectureTest", "CqrsArchitectureTest"})
+  void loiPhuThuocInboundThiBao(String rules) throws Exception {
+    assertThat(loi(rules, "com.fixture.lechloi"))
+        .anyMatch(m -> m.startsWith("loiKhongPhuThuocAdapter") && m.contains("lechloi.application.command.PlaceOrder"));
+  }
+
+  @Test
+  void sharedPhuThuocInboundThiBao() throws Exception {
+    assertThat(loi("CrossCuttingArchitectureTest", "com.fixture.lechshared"))
+        .anyMatch(m -> m.startsWith("sharedDocLap") && m.contains("lechshared.shared.Ids"));
+  }
+
+  // Mỗi app chỉ thấy lõi chung cộng inbound của chính nó, như classpath của từng module app.
+  @Test
+  void appApiDungThiXanh() throws Exception {
+    assertThat(loi("HexagonalArchitectureTest", "com.fixture.nhieuapp.api", "com.fixture.nhieuapp.core")).isEmpty();
+  }
+
+  @Test
+  void appWorkerCoConsumerGoiAdapterRaThiDo() throws Exception {
+    assertThat(loi("HexagonalArchitectureTest", "com.fixture.nhieuapp.worker", "com.fixture.nhieuapp.core"))
+        .anyMatch(m -> m.startsWith("inboundKhongGoiAdapterRa") && m.contains("nhieuapp.worker.inbound.messaging.OrderConsumer"));
+  }
+
+  private static List<String> loi(String rulesClass, String pkg, String... more) throws Exception {
+    List<String> pkgs = new ArrayList<>(List.of(pkg, "com.example"));
+    pkgs.addAll(List.of(more));
     JavaClasses classes = new ClassFileImporter()
         .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
-        .importPackages(pkg, "com.example");
+        .importPackages(pkgs);
     assertThat(classes).anyMatch(c -> (c.getPackageName() + ".").startsWith(pkg + "."));
     List<String> loi = new ArrayList<>();
     for (Field field : Class.forName("com.example.architecture." + rulesClass).getDeclaredFields()) {

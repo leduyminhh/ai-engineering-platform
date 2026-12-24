@@ -26,7 +26,7 @@ class HexagonalArchitectureTest {
     static final ArchRule loiKhongPhuThuocAdapter = noClasses()
             .that().resideInAnyPackage("..domain..", "..application..")
             .should().dependOnClassesThat()
-            .resideInAnyPackage("..webapi..", "..infrastructure..")
+            .resideInAnyPackage("..webapi..", "..inbound..", "..infrastructure..")
             .allowEmptyShould(true);
 
     // Adapter vào (web) không gọi thẳng adapter ra; defense-in-depth khi chưa tách module Maven.
@@ -34,6 +34,14 @@ class HexagonalArchitectureTest {
     // Khung rỗng chưa có lớp nào khớp; ArchUnit 1.x mặc định coi rule không kiểm được lớp nào là đỏ.
     static final ArchRule webKhongGoiThangInfrastructure = noClasses()
             .that().resideInAPackage("..webapi..")
+            .should().dependOnClassesThat()
+            .resideInAPackage("..infrastructure..")
+            .allowEmptyShould(true);
+
+    // Consumer và scheduler gọi use case (module inbound) không gọi thẳng adapter ra, như web.
+    @ArchTest
+    static final ArchRule inboundKhongGoiAdapterRa = noClasses()
+            .that().resideInAPackage("..inbound..")
             .should().dependOnClassesThat()
             .resideInAPackage("..infrastructure..")
             .allowEmptyShould(true);
@@ -52,7 +60,7 @@ class HexagonalArchitectureTest {
     // Khung rỗng chưa có lớp nào khớp; ArchUnit 1.x mặc định coi rule không kiểm được lớp nào là đỏ.
     static final ArchRule mapperChiONgoai = classes()
             .that().haveSimpleNameEndingWith("Mapper")
-            .should().resideInAnyPackage("..webapi..", "..infrastructure..")
+            .should().resideInAnyPackage("..webapi..", "..inbound..", "..infrastructure..")
             .andShould().resideInAnyPackage("..mapper..", "..read..")
             .allowEmptyShould(true);
 
@@ -98,6 +106,6 @@ class HexagonalArchitectureTest {
     // Project đặt tên tầng khác hoặc có gói code sinh tự động thì sửa danh sách này cùng các pattern ở rule khác.
     @ArchTest
     static final ArchRule moiLopThuocMotTang = classes()
-            .should().resideInAnyPackage("com.example", "..domain..", "..application..", "..webapi..", "..infrastructure.out..", "..infrastructure.config..", "..bootstrap..", "..shared..", "..contract..", "..feign..")
+            .should().resideInAnyPackage("com.example", "..domain..", "..application..", "..webapi..", "..inbound..", "..infrastructure.out..", "..infrastructure.config..", "..bootstrap..", "..shared..", "..contract..", "..feign..")
             .allowEmptyShould(true);
 }
