@@ -254,6 +254,7 @@ Mọi đề xuất đổi nội dung chiếu nên theo cổng phiên bản của
 - **File đụng:** `scripts/floor-score.mjs:15-17` (bỏ chú thích khối trước khi đếm), file chứa ghi chú.
 - **Floor:** số đo giảm khoảng 90 ký tự do sửa cách đếm; lock hạ theo.
 - **AC:** test của `floor-score` có ca chú thích khối; `--lock` chỉ hạ.
+- **Kết quả (2026-12-23):** đã làm ở `feature/html-maintainer-notes`. Số đo thật: `baseline` 11.436 → 11.346, tổng 45.547 → 45.457, tức đúng 90 ký tự, khớp "khoảng 90 ký tự" ở đề xuất. [Unverified] Claude Code có bỏ chú thích ở file `@import`, chú thích giữa dòng, `SKILL.md`, `.claude/rules/` hay không; trang Memory chỉ nói về `CLAUDE.md`. Chi tiết: `docs/requests/2026-12-23-html-maintainer-notes/report.md`.
 
 ## Không đề xuất
 
