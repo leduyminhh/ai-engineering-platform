@@ -33,7 +33,7 @@ Nghiệp vụ dễ bị buộc chặt vào framework và hạ tầng: logic lẫ
 
 ## Solution
 
-Hexagonal + DDD: lõi (`domain` + `application`) là POJO thuần, giao tiếp với thế giới **chỉ qua port** (interface); mọi chi tiết kỹ thuật nằm ở adapter cắm vào port. Chia thành **6 module Maven** (cộng 2 module tuỳ chọn) với **phụ thuộc chỉ trỏ vào trong** về phía `domain` — vi phạm là **lỗi biên dịch**, không cần review thủ công. Adapter vào (web) ở module `billing-web-api`, adapter ra (JPA/HTTP/messaging) ở `billing-infrastructure`: hai loại adapter ở hai module tách biệt nên inbound **không thể** import outbound (Maven chặn). DDD tactical (aggregate, value object, domain event, domain service) giữ quy tắc nghiệp vụ nằm trong lõi.
+Hexagonal + DDD: lõi gồm `domain` (POJO thuần) và `application` (Spring chỉ `@Service`, `@Transactional`), giao tiếp với thế giới **chỉ qua port** (interface); mọi chi tiết kỹ thuật nằm ở adapter cắm vào port. Chia thành **6 module Maven** (cộng 2 module tuỳ chọn) với **phụ thuộc chỉ trỏ vào trong** về phía `domain` — vi phạm là **lỗi biên dịch**, không cần review thủ công. Adapter vào (web) ở module `billing-web-api`, adapter ra (JPA/HTTP/messaging) ở `billing-infrastructure`: hai loại adapter ở hai module tách biệt nên inbound **không thể** import outbound (Maven chặn). DDD tactical (aggregate, value object, domain event, domain service) giữ quy tắc nghiệp vụ nằm trong lõi.
 
 ## Architecture
 
@@ -78,7 +78,7 @@ billing/                                              # Bounded Context minh ho�
 │   └── src/test/java/com/acme/billing/domain/
 │       └── model/invoice/InvoiceTest.java            # unit test lõi — không cần Spring/DB
 │
-├── billing-application/                              # điều phối use case — POJO thuần
+├── billing-application/                              # điều phối use case — không JPA, không HTTP
 │   ├── src/main/java/com/acme/billing/application/
 │   │   ├── port/
 │   │   │   ├── in/                                   # DRIVING port — thế giới gọi VÀO lõi
@@ -167,7 +167,7 @@ Sáu module Maven cố định cộng hai module tuỳ chọn (`shared`, `feign-
 - **`billing-api-contract`** — hợp đồng gọi liên service: DTO phẳng ổn định + khai báo endpoint (`@HttpExchange`). **Chỉ hợp đồng, KHÔNG logic, KHÔNG domain, KHÔNG `shared`.** Là thứ service khác phụ thuộc để gọi bạn; đổi domain thoải mái, giữ contract ổn định.
 - **`billing-shared`** (tuỳ chọn) — phần kỹ thuật thuần mọi tầng cùng dùng: hằng số, util tĩnh, `KeyedException` + `ErrorKey`. Không tên aggregate, không quy tắc nghiệp vụ, không Spring/JPA. `domain` khai nó trực tiếp; các module khác nhận qua bắc cầu `[Inference]` (chưa chạy Maven) (`cross-cutting/shared-module.md`).
 - **`billing-domain`** — LÕI nghiệp vụ: aggregate (`Invoice`), value object (`Money`), domain event, domain service, enum key lỗi của BC (`BillingErrorKey`) và exception nghiệp vụ kế thừa `KeyedException`. **POJO thuần, KHÔNG `import org.springframework.*` / `jakarta.persistence.*` / JDBC.** Đây là tầng trong cùng, không biết gì về hạ tầng; phụ thuộc duy nhất là `shared` (nếu có).
-- **`billing-application`** — điều phối use case (`IssueInvoiceService`) + **khai báo port** (interface). Không chứa quy tắc nghiệp vụ (ở `domain`), không chứa chi tiết hạ tầng (ở `infrastructure`). Vẫn là POJO thuần.
+- **`billing-application`** — điều phối use case (`IssueInvoiceService`) + **khai báo port** (interface). Không chứa quy tắc nghiệp vụ (ở `domain`), không chứa chi tiết hạ tầng (ở `infrastructure`). Plain class; Spring chỉ `@Service`, `@Transactional`.
 - **`billing-web-api`** — **driving/inbound adapter (web)**, MODULE RIÊNG: REST controller (`InvoiceController`) hiện thực driving port của `application`, interface REST (`InvoiceApi`), DTO request/response của kênh web, `@RestControllerAdvice` (`ApiExceptionHandler`, nơi duy nhất dịch key lỗi thành câu chữ theo locale), `LocaleConfig`, bundle `i18n/`, `*Properties` của web và mapper DTO↔command (`InvoiceDtoMapper`). Phụ thuộc `application` (gọi use case) + `api-contract`, **KHÔNG** phụ thuộc `infrastructure` → không thể import adapter ra (Maven chặn). Nơi được đụng Spring Web (MVC). Thêm kênh vào khác (CLI/queue) = thêm module/adapter cùng loại, port không đổi.
 - **`billing-infrastructure`** — **adapter RA/driven**: JPA repository / HTTP client / messaging. Nơi duy nhất được đụng JPA, HTTP-out, mạng ra ngoài. Map entity ↔ kiểu của lõi. Mapper `InvoiceEntityMapper` (aggregate↔entity) sống ở đây, co-locate cạnh adapter dùng nó, để adapter luôn thin. `*Properties` của adapter ra đặt ở `infrastructure/config/`, cạnh adapter dùng nó. **KHÔNG còn chứa web controller** (đã tách sang `billing-web-api`).
 - **`billing-feign-client`** (tuỳ chọn) — client Feign cho consumer, publish từ CI của provider; chỉ thêm khi BC publish API cho service khác gọi bằng Feign (`cross-cutting/feign-contract.md`).
@@ -183,7 +183,7 @@ Mũi tên chỉ trỏ **vào trong**, về phía `domain`:
 | `billing-shared` | **không phụ thuộc module BC nào, không Spring**: chỉ JDK; test `junit-jupiter` |
 | `billing-api-contract` | `spring-web` (cho `@HttpExchange` — contract không phải lõi nên được phép); không module BC nào, không `shared` |
 | `billing-domain` | `:billing-shared`, `lombok` (scope `provided`); test `junit-jupiter`. Không Spring, JPA |
-| `billing-application` | `:billing-domain` (`shared` đến qua `domain`), `lombok` (`provided`); test thêm `mockito-core`, `mockito-junit-jupiter`. Không Spring, JPA |
+| `billing-application` | `:billing-domain` (`shared` đến qua `domain`), `lombok` (`provided`); test thêm `mockito-core`, `mockito-junit-jupiter`. Không JPA; Spring chỉ `spring-context`, `spring-tx` khi dùng `@Service`, `@Transactional` |
 | `billing-web-api` | `:billing-application`, `:billing-api-contract`, `spring-boot-starter-web`, `org.mapstruct:mapstruct` + processor, `lombok` (`provided`). Test: `spring-boot-starter-test` (MockMvc) |
 | `billing-infrastructure` | `:billing-application`, `:billing-domain`, `:billing-api-contract`, `spring-boot-starter-data-jpa`, `h2` (runtime), `org.mapstruct:mapstruct` + processor, `lombok` (`provided`); theo adapter dùng: `spring-kafka` (messaging/outbox), `io.minio:minio` hoặc `s3` (storage), `<service-khác>-feign-client` hoặc `spring-cloud-openfeign` **hoặc** `spring-web` (`@HttpExchange`) cho HTTP client ra ngoài |
 | `billing-feign-client` | `:billing-api-contract`, `spring-cloud-starter-openfeign` |
@@ -309,7 +309,7 @@ class ArchitectureTest {
 
 Maven ép chiều **liên module** (gồm cả inbound↮outbound nhờ web-api tách module); ArchUnit ép các luật compiler không thấy (cycle, naming, layered) + giữ inbound↮outbound làm defense-in-depth. Hai lớp **bổ trợ**, không thay thế.
 
-Hai file rule mẫu đặt ở `billing-bootstrap/src/test/.../architecture/`: `HexagonalArchitectureTest.java` (ranh giới Hexagonal: lõi không phụ thuộc adapter, web không gọi thẳng infrastructure, mapper) và `CrossCuttingArchitectureTest.java` (Lombok, cấu hình, exception theo key, `shared`; dùng chung cho cả bốn kiến trúc). Rule mẫu dạng file: [HexagonalArchitectureTest.java](../structure/rules/java-spring/HexagonalArchitectureTest.java) và [CrossCuttingArchitectureTest.java](../structure/rules/java-spring/CrossCuttingArchitectureTest.java) (đổi base package thành của project).
+Hai file rule mẫu đặt ở `billing-bootstrap/src/test/.../architecture/`: `HexagonalArchitectureTest.java` (ranh giới Hexagonal: lõi không phụ thuộc adapter, web không gọi thẳng infrastructure, mapper; domain không dùng Spring/JPA/JDBC, application chỉ dùng `@Service`, `@Transactional` của Spring, lớp nào cũng thuộc một tầng) và `CrossCuttingArchitectureTest.java` (Lombok, cấu hình, exception theo key, `shared`; dùng chung cho cả bốn kiến trúc). Rule mẫu dạng file: [HexagonalArchitectureTest.java](../structure/rules/java-spring/HexagonalArchitectureTest.java) và [CrossCuttingArchitectureTest.java](../structure/rules/java-spring/CrossCuttingArchitectureTest.java) (đổi base package thành của project).
 
 ### Port — driving vs driven
 
@@ -346,13 +346,13 @@ Khi hiện thực (pom, DTO, aggregate, port, service, adapter, wiring), giữ b
 | Aggregate ↔ JPA entity | `InvoicePersistenceAdapter` (driven adapter, ở `persistence/adapter/`) **delegate** `InvoiceEntityMapper` (MapStruct, ở `persistence/mapper/`) | `InvoiceEntity` **riêng** khỏi aggregate `Invoice`, aggregate KHÔNG mang annotation JPA; `InvoiceEntityMapper` (MapStruct) sinh `toEntity`/`toDomain`. |
 | DTO service ngoài ↔ VO domain | `PaymentGatewayAdapter` = **Anti-Corruption Layer** | ACL không chỉ đổi tên trường — nó **dịch ngữ nghĩa giữa hai model** (model của hệ ngoài ↔ model của bạn), bảo vệ lõi khỏi khái niệm "lạ". DTO của payment service không lọt vào lõi. |
 
-**Ranh giới transaction đặt ở use case, không ở adapter.** Một use case có thể ghi nhiều aggregate/adapter và cần nguyên tử **toàn use case**; đặt `@Transactional` lẻ ở từng adapter sẽ tạo nhiều transaction rời → mất nguyên tử. Để giữ `application` thuần POJO mà transaction vẫn bao trọn use case: khai báo một **`TransactionPort` (Unit of Work)** ở `application/port/out`, hiện thực `SpringTransactionAdapter` ở `infrastructure`, service gọi `txPort.inTransaction(() -> …)`; hoặc bọc transactional proxy quanh service ở `bootstrap`. Theo quy tắc DDD **một transaction sửa một aggregate** (Vernon, *Effective Aggregate Design*) — cần đổi nhiều aggregate thì dùng eventual consistency (domain event), đừng nới transaction.
+**Ranh giới transaction đặt ở use case, không ở adapter.** Một use case có thể ghi nhiều aggregate/adapter và cần nguyên tử **toàn use case**; đặt `@Transactional` lẻ ở từng adapter sẽ tạo nhiều transaction rời → mất nguyên tử. Cách ngắn nhất là `@Transactional` trên application service. Muốn `application` không dùng Spring thì khai báo một **`TransactionPort` (Unit of Work)** ở `application/port/out`, hiện thực `SpringTransactionAdapter` ở `infrastructure/out`, service gọi `txPort.inTransaction(() -> …)`; hoặc bọc transactional proxy quanh service ở `bootstrap`. Theo quy tắc DDD **một transaction sửa một aggregate** (Vernon, *Effective Aggregate Design*) — cần đổi nhiều aggregate thì dùng eventual consistency (domain event), đừng nới transaction.
 
 Domain event: aggregate `Invoice` ghi event nội bộ (`pullDomainEvents()`); **service/adapter phát sau khi lưu, TRONG cùng transaction** với lệnh ghi. Phát ra bus **ngoài** sau khi commit là **dual-write** (lưu xong nhưng phát lỗi → mất event); muốn phát ra ngoài đáng tin cậy thì dùng **transactional outbox** (ghi event cùng transaction, một relay đọc outbox phát sau).
 
 ## Standards
 
-- **Dependency Rule:** phụ thuộc chỉ trỏ vào trong; `billing-domain` và `billing-application` **không** có dependency Spring/JPA — vi phạm là lỗi compile, không cần review thủ công.
+- **Dependency Rule:** phụ thuộc chỉ trỏ vào trong; `billing-domain` **không** có dependency Spring/JPA, vi phạm là lỗi compile. `billing-application` không có JPA; Spring chỉ khai `spring-context` và `spring-tx` để dùng `@Service`, `@Transactional`, phần còn lại của Spring do `applicationChiDungAnnotationSpring` chặn. Khung ví dụ khai bean ở `BeanConfig`: mỗi bean chọn một cách, `@Service` hoặc `BeanConfig`.
 - **Driving port:** tên use case + hậu tố `UseCase` (vd `IssueInvoiceUseCase`); command đi kèm hậu tố `Command` (`IssueInvoiceCommand`).
 - **Driven port:** động từ/năng lực + hậu tố `Port` (vd `SaveInvoicePort`, `NotificationPort`, `PaymentPort`, `EventPublisherPort`, `FileStoragePort`). Mỗi adapter ra ở `out/<loại>/` hiện thực đúng một driven port.
 - **Adapter:** công nghệ/ngữ cảnh + vai trò + hậu tố `Adapter` (vd `InvoicePersistenceAdapter`, `KafkaEventPublisherAdapter`, `MinioStorageAdapter`, `PaymentGatewayAdapter`).
@@ -369,22 +369,22 @@ Domain event: aggregate `Invoice` ghi event nội bộ (`pullDomainEvents()`); *
 
 ## Best Practices
 
-- Giữ `domain`/`application` thuần POJO; để trình biên dịch ép ranh giới thay vì dựa vào review.
+- Giữ `domain` thuần POJO; `application` chỉ thêm `@Service`, `@Transactional`. Để trình biên dịch và ArchUnit ép ranh giới thay vì dựa vào review.
 - Đặt quy tắc nghiệp vụ (invariant, chuyển trạng thái, tính toán) trong aggregate/domain service; application service (`IssueInvoiceService`) chỉ **điều phối**.
 - Map dữ liệu ở biên: controller **delegate** `InvoiceDtoMapper` (MapStruct) để map DTO↔command, adapter persistence **delegate** `InvoiceEntityMapper` (MapStruct) để map aggregate↔entity, ACL (`PaymentGatewayAdapter`) map DTO ngoài↔VO bằng tay. Mapper co-locate cạnh adapter dùng nó, không gom vào một package infra dùng chung.
 - Tham chiếu aggregate khác **bằng ID** (`CustomerId`), không nhúng trực tiếp object.
-- Transaction bao quanh **use case** (qua `TransactionPort`/proxy ở `bootstrap`), không rải `@Transactional` ở từng adapter; **một transaction sửa một aggregate**.
+- Transaction bao quanh **use case** (`@Transactional` trên application service, hoặc `TransactionPort`/proxy ở `bootstrap`), không rải `@Transactional` ở từng adapter; **một transaction sửa một aggregate**.
 - Aggregate ghi domain event nội bộ; phát **trong cùng transaction** với lệnh ghi; phát ra hệ ngoài thì qua **transactional outbox** để tránh dual-write.
 - Thêm kênh vào/ra = thêm **một adapter**; năng lực mới ra ngoài = thêm **một driven port**. Lõi không đổi.
 
 ## Anti-patterns
 
-- `import org.springframework.*` / `jakarta.persistence.*` / JDBC trong `billing-domain` hoặc `billing-application`.
+- `import org.springframework.*` / `jakarta.persistence.*` / JDBC trong `billing-domain`; trong `billing-application` thì cấm JPA, JDBC và mọi thứ của Spring ngoài `@Service`/`@Component`, `@Transactional`.
 - Nhét quy tắc nghiệp vụ vào `InvoiceController` hoặc `IssueInvoiceService` (phải nằm ở aggregate/domain service).
 - Gắn annotation JPA (`@Entity`, `@Table`) lên aggregate `Invoice` — trộn model nghiệp vụ với model lưu trữ.
 - Dùng chung một class cho web-DTO, aggregate và JPA-entity (rò rỉ + anemic model).
 - Để DTO của payment service trôi thẳng vào lõi (thiếu Anti-Corruption Layer).
-- Đặt mapper (`*Mapper`) ở `domain`/`application` là sai — mapper thuộc adapter, nằm ở `webapi` hoặc `infrastructure` theo `ARD.md` mục 5 và 9.
+- Đặt mapper (`*Mapper`) ở `domain`/`application` là sai — mapper thuộc adapter, nằm trong gói `mapper` của `webapi` hoặc `infrastructure` theo `ARD.md` mục 5 và 9.
 - Để MapStruct map thẳng DTO của service ngoài, bỏ qua dịch ngữ nghĩa của ACL (`PaymentGatewayAdapter` phải giữ code tay).
 - `billing-api-contract` phụ thuộc `billing-domain` hoặc `billing-shared`, hoặc chứa logic.
 - `billing-shared` chứa tên aggregate, quy tắc nghiệp vụ, Spring hay JPA; `billing-feign-client` phụ thuộc module nào ngoài `api-contract`; consumer khai `feign-client` ở `application`, `domain` hay `web-api` thay vì `infrastructure`.
@@ -410,9 +410,9 @@ Luồng `POST /api/invoices` (phát hành hoá đơn) đi qua cấu trúc:
 
 Scaffold coi là đúng khi:
 
-- [ ] pom của `billing-domain` và `billing-application` **không** có dependency Spring/JPA.
+- [ ] pom của `billing-domain` **không** có dependency Spring/JPA; pom của `billing-application` không có JPA, Spring chỉ `spring-context`, `spring-tx`.
 - [ ] `mvn test` xanh **không cần** DB (unit test lõi mock port); adapter có **integration test** (Testcontainers) — "không cần DB" chỉ áp cho unit test lõi.
-- [ ] **ArchUnit test xanh:** lõi không phụ thuộc adapter, inbound không gọi thẳng outbound, adapter ra không vòng lẫn; `CrossCuttingArchitectureTest` xanh (Lombok, cấu hình, exception theo key, `shared`).
+- [ ] **ArchUnit test xanh:** lõi không phụ thuộc adapter, inbound không gọi thẳng outbound, adapter ra không vòng lẫn, domain không dùng Spring/JPA/JDBC, application chỉ dùng `@Service`, `@Transactional` của Spring, lớp nào cũng thuộc một tầng; `CrossCuttingArchitectureTest` xanh (Lombok, cấu hình, exception theo key, `shared`).
 - [ ] Bảng "Chiều phụ thuộc" khớp pom: `domain` → `shared`; `application` → `domain`; `web-api` → `application`, `api-contract`; `api-contract` không `shared`; `feign-client` chỉ `api-contract`.
 - [ ] `lombok.config` có `addLombokGeneratedAnnotation`; `domain` không `@Data`/`@Setter`.
 - [ ] `application.yml` chỉ ở `bootstrap`; `*Properties` ở gói `config`; bundle `i18n/` có `messages.properties`, `messages_vi`, `messages_en` và đủ key của `BillingErrorKey`.
@@ -420,7 +420,7 @@ Scaffold coi là đúng khi:
 - [ ] Controller (`InvoiceController`) nằm ở `billing-web-api`, chỉ map DTO ↔ command, không chứa quy tắc nghiệp vụ.
 - [ ] `billing-web-api` **không** khai dependency tới `billing-infrastructure` (Maven ép inbound↮outbound); `billing-infrastructure` **không** còn `spring-boot-starter-web` cho inbound.
 - [ ] Adapter JPA delegate `InvoiceEntityMapper` (MapStruct) để map aggregate ↔ entity; aggregate không có annotation JPA.
-- [ ] Ranh giới transaction ở use case (`TransactionPort`/proxy), không ở adapter; một transaction một aggregate.
+- [ ] Ranh giới transaction ở use case (`@Transactional` trên application service, hoặc `TransactionPort`/proxy), không ở adapter; một transaction một aggregate.
 - [ ] Mỗi driven port có đúng một điểm hiện thực ở `infrastructure/out`; lắp ráp ở `bootstrap`.
 
 ## References

@@ -5,8 +5,10 @@ import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
 import com.tngtech.archunit.lang.ArchRule;
 
+import static com.tngtech.archunit.base.DescribedPredicate.not;
 import static com.tngtech.archunit.core.domain.JavaCall.Predicates.target;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAnyPackage;
+import static com.tngtech.archunit.core.domain.properties.HasName.Predicates.nameMatching;
 import static com.tngtech.archunit.core.domain.properties.HasOwner.Predicates.With.owner;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
@@ -20,17 +22,21 @@ class HexagonalArchitectureTest {
 
     // Lõi (domain + application/ports) KHÔNG được phụ thuộc adapter vào hay adapter ra.
     @ArchTest
+    // Khung rỗng chưa có lớp nào khớp; ArchUnit 1.x mặc định coi rule không kiểm được lớp nào là đỏ.
     static final ArchRule loiKhongPhuThuocAdapter = noClasses()
             .that().resideInAnyPackage("..domain..", "..application..")
             .should().dependOnClassesThat()
-            .resideInAnyPackage("..webapi..", "..infrastructure..");
+            .resideInAnyPackage("..webapi..", "..infrastructure..")
+            .allowEmptyShould(true);
 
     // Adapter vào (web) không gọi thẳng adapter ra; defense-in-depth khi chưa tách module Maven.
     @ArchTest
+    // Khung rỗng chưa có lớp nào khớp; ArchUnit 1.x mặc định coi rule không kiểm được lớp nào là đỏ.
     static final ArchRule webKhongGoiThangInfrastructure = noClasses()
             .that().resideInAPackage("..webapi..")
             .should().dependOnClassesThat()
-            .resideInAPackage("..infrastructure..");
+            .resideInAPackage("..infrastructure..")
+            .allowEmptyShould(true);
 
     // Adapter ra (persistence, messaging, ...) hiện thực port; mỗi nhóm adapter dưới infrastructure/out không phụ thuộc nhóm khác.
     @ArchTest
@@ -41,11 +47,13 @@ class HexagonalArchitectureTest {
             .allowEmptyShould(true);
 
     // Mapper (MapStruct) chỉ ở adapter (webapi hoặc infrastructure), không lọt vào domain/application.
+    // Lớp *Mapper (MapStruct hay viết tay) nằm trong gói `mapper`; RowMapper phía đọc được ở `read`.
     @ArchTest
     // Khung rỗng chưa có lớp nào khớp; ArchUnit 1.x mặc định coi rule không kiểm được lớp nào là đỏ.
     static final ArchRule mapperChiONgoai = classes()
             .that().haveSimpleNameEndingWith("Mapper")
             .should().resideInAnyPackage("..webapi..", "..infrastructure..")
+            .andShould().resideInAnyPackage("..mapper..", "..read..")
             .allowEmptyShould(true);
 
     // M1: kiểu biên (dto của webapi/contract, entity của infrastructure) chỉ được khởi tạo từ mapper.
@@ -66,5 +74,30 @@ class HexagonalArchitectureTest {
             .that().resideInAPackage("..mapper..")
             .should().dependOnClassesThat()
             .resideInAnyPackage("..port.out..", "..repository..", "..service..")
+            .allowEmptyShould(true);
+
+    // Domain là Java thuần: không Spring, JPA hay JDBC.
+    @ArchTest
+    // Khung rỗng chưa có lớp nào khớp; ArchUnit 1.x mặc định coi rule không kiểm được lớp nào là đỏ.
+    static final ArchRule domainKhongPhuThuocFramework = noClasses()
+            .that().resideInAPackage("..domain..")
+            .should().dependOnClassesThat().resideInAnyPackage("org.springframework..", "jakarta.persistence..", "java.sql..", "javax.sql..")
+            .allowEmptyShould(true);
+
+    // Application được khai bean (@Service, @Component) và ranh giới giao dịch (@Transactional); phần còn lại của Spring vẫn cấm.
+    @ArchTest
+    // Khung rỗng chưa có lớp nào khớp; ArchUnit 1.x mặc định coi rule không kiểm được lớp nào là đỏ.
+    static final ArchRule applicationChiDungAnnotationSpring = noClasses()
+            .that().resideInAPackage("..application..")
+            .should().dependOnClassesThat(
+                    resideInAnyPackage("org.springframework..", "jakarta.persistence..", "java.sql..", "javax.sql..")
+                            .and(not(nameMatching("org\\.springframework\\.(stereotype\\.(Service|Component)|transaction\\.annotation\\..+)"))))
+            .allowEmptyShould(true);
+
+    // Các rule ranh giới chọn lớp theo tên package: lớp nằm ngoài mọi tầng thì không rule nào kiểm, nên báo đỏ thay vì xanh giả.
+    // Project đặt tên tầng khác hoặc có gói code sinh tự động thì sửa danh sách này cùng các pattern ở rule khác.
+    @ArchTest
+    static final ArchRule moiLopThuocMotTang = classes()
+            .should().resideInAnyPackage("com.example", "..domain..", "..application..", "..webapi..", "..infrastructure.out..", "..infrastructure.config..", "..bootstrap..", "..shared..", "..contract..", "..feign..")
             .allowEmptyShould(true);
 }
