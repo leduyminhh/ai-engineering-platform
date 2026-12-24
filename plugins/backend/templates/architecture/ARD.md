@@ -133,9 +133,11 @@ Chia module Maven để **trình biên dịch ép ranh giới** (Clean đặt t�
 |--------|---------|-------------------|
 | `:domain` | Lõi POJO thuần — aggregate, VO, domain event, domain service | Không gì cả (JUnit/Mockito chỉ scope test) |
 | `:application` | Điều phối use case, khai báo port | `:domain`; thêm `spring-context`, `spring-tx` nếu dùng `@Service`, `@Transactional` |
-| `:infrastructure` | Adapter RA/driven: JPA, HTTP client, messaging. Web controller (inbound) ở đây với **Onion**; **Hexagonal (Java) tách sang `:web-api`** — xem lưu ý dưới bảng | `:application`, `:domain`, `:api-contract`, Spring |
+| `:infrastructure` | Adapter RA/driven: JPA, HTTP client, messaging. Với **Onion**, web controller, consumer và scheduler (inbound) cũng ở đây; **Hexagonal và CQRS (Java) tách web sang `:web-api`** — xem lưu ý dưới bảng | `:application`, `:domain`, `:api-contract`, `:event-contract` (tuỳ chọn), Spring |
+| `:inbound` (tuỳ chọn, nhãn N4, chỉ khi BC có consumer hoặc scheduler) | Consumer message và scheduler inbound: gọi use case qua `:application`, không chạm adapter ra. Onion để trong `infrastructure/inbound/`; Hexagonal và CQRS (Java) tách thành `<bc>-inbound` | `:application`, `:event-contract` (tuỳ chọn), Spring |
+| `:event-contract` (tuỳ chọn, nhãn N4) | Schema và topic của event bất đồng bộ (Avro hoặc JSON Schema, `docs/topics.md`); tách khỏi `:api-contract`, xem mục 6.4 | Không module BC nào, không Spring |
 | `:api-contract` | DTO + khai báo endpoint mà service khác dùng để gọi. **Chỉ hợp đồng, không logic, không domain** | (độc lập, nhẹ) |
-| `:bootstrap` | `main()`, `@SpringBootApplication`, cấu hình, lắp ráp bean. **Module duy nhất "thấy" tất cả** | Tất cả |
+| `:bootstrap` | `main()`, `@SpringBootApplication`, cấu hình, lắp ráp bean. **Module duy nhất "thấy" tất cả** (dạng một deployable; biến thể nhiều deployable: không có `main()`, xem đoạn hai biến thể dưới bảng) | Tất cả |
 | `:shared` (tuỳ chọn, nhãn N4) | Phần kỹ thuật thuần mọi tầng của một Bounded Context cùng dùng: hằng số, util tĩnh, lớp nền exception. Không aggregate, không quy tắc nghiệp vụ, không Spring | Không gì cả |
 | `:feign-client` (tuỳ chọn, nhãn N4) | Interface Feign để provider publish cho consumer; chỉ thêm khi BC publish API cho service khác gọi bằng Feign (mục 6.2) | `:api-contract`, `spring-cloud-starter-openfeign` |
 
@@ -145,13 +147,18 @@ Vì sao tách:
 - **`:api-contract`** là hợp đồng chia sẻ được — service khác phụ thuộc nó để gọi bạn, **không service nào phụ thuộc aggregate nội bộ của bạn**; đổi domain thoải mái, giữ contract ổn định.
 
 > **Inbound web — Onion vs Hexagonal (nguồn sự thật: "Cây thư mục" của template).** Bảng trên là
-> baseline 5 module. **Onion + DDD** giữ web controller trong `:infrastructure` (`infrastructure/in/web`).
+> baseline 5 module. **Onion + DDD** giữ web controller trong `:infrastructure` (`infrastructure/web`; consumer và scheduler ở `infrastructure/inbound/`).
 > **Hexagonal + DDD** và **Hexagonal + CQRS** (bản Java) **tách adapter web VÀO (driving) ra module
 > riêng `:web-api`** (thư mục `<bc>-web-api`, package `webapi`) → 6 module; khi đó `:infrastructure` chỉ
 > còn adapter RA (driven), **KHÔNG** chứa controller và **KHÔNG** giữ `spring-boot-starter-web` cho inbound
 > (Maven ép inbound↮outbound). Bản Python mọi kiến trúc giữ inbound trong `infrastructure/inbound/web`.
 > Khi scaffold/sinh example, đặt file theo cây thư mục của template `<stack>-<kiểu>` đã chọn, **không**
 > theo mỗi bảng tổng quan này.
+
+**Hai biến thể Java** (cây thư mục và rule ở từng template `java-*.template.md`, mục "Biến thể: …"):
+
+- **Nhiều deployable chung lõi** — một Bounded Context chạy từ hai tiến trình (ví dụ API và worker) khi nhịp scale, nhịp release hoặc bộ dependency khác nhau. `:bootstrap` thành thư viện wiring không có `main()`; mỗi app có `main()`, `application.yml` và test kiến trúc riêng. Dạng một deployable thì `application.yml` chỉ có một, ở `:bootstrap`. Xem [java-onion-ddd.template.md](java-onion-ddd.template.md), [java-hexagonal-ddd.template.md](java-hexagonal-ddd.template.md), [java-hexagonal-cqrs.template.md](java-hexagonal-cqrs.template.md), [java-clean.template.md](java-clean.template.md).
+- **Adapter ra theo công nghệ** — mỗi công nghệ ra có dependency nặng (JPA, Kafka, MinIO…) thành module `<bc>-adapter-<công nghệ>`, package giữ nguyên. [Unverified] Maven chặn adapter gọi nhau chưa chạy trên project nhiều module. Xem mục "Biến thể: adapter ra theo công nghệ" của bốn template trên.
 
 Quy ước kỹ thuật: Java 17 · Spring Boot 3.3.x · parent pom import BOM `spring-boot-dependencies` · chạy `mvn test` ở gốc, `mvn spring-boot:run -pl bootstrap` (H2 in-memory) · unit test domain/application không cần Spring context.
 
@@ -185,6 +192,7 @@ Python cùng kiến trúc: mapper là **module hàm thuần** (không MapStruct)
 acme-platform/
   ordering-api-contract/ # contract của Ordering: DTO + endpoint. KHÔNG logic/domain.
   billing-api-contract/  # contract của Billing
+  billing-event-contract/ # (tuỳ chọn) schema event bất đồng bộ, không logic — xem mục 6.4
   ordering-service/      # domain đầy đủ; phụ thuộc billing-api-contract để GỌI billing
   billing-service/       # domain đầy đủ; publish billing-api-contract
   common-web/            # (tuỳ chọn, nhỏ) error handling, tracing — thuần kỹ thuật
@@ -233,6 +241,18 @@ Provider publish `<bc>-api-contract` gồm **DTO + interface `<Bc>Api` (`@HttpEx
 - **Propagate:** token (JWT service-to-service) + trace header (traceId/B3) qua interceptor của `RestClient`/Feign — không đứt chuỗi trace/authz.
 - **Chịu lỗi:** timeout + retry idempotent + circuit-breaker (Resilience4j) ở tầng adapter, KHÔNG ở lõi; lỗi HTTP map sang exception domain trong ACL.
 - **Contract test:** consumer-driven contract (Spring Cloud Contract) ở CI cả hai bên để bắt breaking change trước deploy.
+
+### 6.4 Contract bất đồng bộ (event)
+
+`<bc>-api-contract` (mục 6.1–6.2) là hợp đồng **đồng bộ** qua HTTP: DTO và `@HttpExchange`. Event là thông điệp **bất đồng bộ** qua broker, có nhiều consumer và vòng đời riêng. Hai loại tách thành hai module: không nhét schema event vào `api-contract`, cũng không khai endpoint HTTP trong `event-contract`.
+
+- **Chỗ đặt schema:** module `<bc>-event-contract` (tuỳ chọn, chỉ khi BC publish hoặc consume event). Mỗi topic chọn một kiểu: Avro ở `src/main/avro/*.avsc` hoặc JSON Schema ở `src/main/resources/schema/*.schema.json`. Module không phụ thuộc module BC nào và không có Spring.
+- **Tài liệu topic:** `docs/topics.md` trong module đó liệt kê topic, key, producer, consumer và quy tắc tương thích của từng topic.
+- **Ai khai dependency:** producer khai `<bc>-event-contract` của chính mình ở adapter messaging ra. Consumer khai `<provider>-event-contract` ở module adapter hoặc inbound của mình (Onion: `infrastructure/inbound/`; Hexagonal và CQRS: `<bc>-inbound`), không khai ở `domain`, `application` hay `api-contract`. Consumer map message sang command của mình ở ranh giới đó, để kiểu event không đi vào `application`.
+- **Version:** artifact `com.acme.<bc>:<bc>-event-contract:<version>`, publish từ CI của provider. Semver theo góc nhìn consumer như mục 6.1 [Inference: mục 6.1 viết cho `api-contract`, áp sang event là suy ra]. Thêm field optional có giá trị mặc định là MINOR; đổi kiểu, đổi tên, bỏ field hoặc đổi nghĩa là MAJOR.
+- **Tương thích schema:** giữ tương thích theo chiều đã ghi trong `docs/topics.md` của từng topic. [Unverified] Chế độ kiểm tương thích của schema registry (ví dụ BACKWARD, FULL) phụ thuộc registry được chọn; kit chưa đối chiếu tài liệu của registry nào, nên không chốt chế độ ở đây.
+
+[Unverified] Mô hình này chưa chạy trên project có broker thật.
 
 ## 7. Checklist review PR
 
@@ -283,7 +303,7 @@ class DependencyRuleTest {
 
 `backend-init` chốt kiến trúc (bước 2) rồi dựng **khung** theo template `<stack>-<kiểu>`: cây thư mục,
 `pom.xml` con hoặc `pyproject.toml`, rule ép ranh giới (ArchUnit / import-linter), thư mục test, cùng
-**hạ tầng kỹ thuật** không mang nghiệp vụ. Java: `lombok.config`, `application.yml` mẫu, lớp nền exception,
+**hạ tầng kỹ thuật** không mang nghiệp vụ. Java: `lombok.config`, `application.yml` mẫu (ở `bootstrap`; biến thể nhiều deployable: mỗi app một file), lớp nền exception,
 bundle `messages_vi` kèm cấu hình `MessageSource`, `surefire`/`failsafe` trong pom. Python: lớp nền exception
 và marker `pytest`. Init **không sinh code nghiệp vụ** (aggregate, use case, controller) và không sinh example.
 [Unverified] Phần hạ tầng kỹ thuật này chưa chạy trên một project thật.
@@ -344,7 +364,7 @@ Blueprint quyết định file thuộc tầng nào và vai trò gì; `structure.
    - **N1** aggregate/tài nguyên mới ở tầng chia theo aggregate (ví dụ `domain/model/<aggregate>`, `webapi/<tài-nguyên>`). Tầng chia theo vai trò thì không tạo gói theo aggregate.
    - **N2** vai trò mới mà blueprint đã đặt tên thư mục (ví dụ `mapper/` cạnh adapter, mục 5). Lấy tên từ blueprint.
    - **N3** tách vì lớn: chỉ khi project khai `limits.maxFilesPerPackage`, gói vượt ngưỡng và có hai nhóm file khác lý do thay đổi. Mức cảnh báo, người quyết.
-   - **N4** tầng gốc hoặc module Maven mới: AI không tự tạo khi implement; đổi Dependency Rule cần ADR và người chốt. `shared` và `feign-client` (mục 5) thuộc nhãn này; ngoại lệ duy nhất là `backend-init` dựng chúng lúc khởi tạo, hoặc người chốt dựng.
+   - **N4** tầng gốc hoặc module Maven mới: AI không tự tạo khi implement; đổi Dependency Rule cần ADR và người chốt. `shared`, `feign-client`, `event-contract` và `inbound` (mục 5, khi là module) thuộc nhãn này; ngoại lệ duy nhất là `backend-init` dựng chúng lúc khởi tạo, hoặc người chốt dựng.
 4. Không khớp nhãn nào: thêm vào gói sẵn có gần nhất theo vai trò. Quy tắc nghiệp vụ không đặt vào `shared`/`common`.
 5. Cần package mới mà agent chạy chế độ nhúng (không hỏi được): trả `status: blocked` kèm `questions[]`, không tự tạo.
 

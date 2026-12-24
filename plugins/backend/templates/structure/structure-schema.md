@@ -29,7 +29,7 @@ Cấu trúc thư mục nguồn đã chốt của project backend, đặt ở `pr
 | `tree` | Mảng node gốc, không rỗng; cây tính từ thư mục package gốc |
 | `name` (node) | Một đoạn thư mục, chỉ `[A-Za-z0-9._-]`, không phải dấu chấm thuần, không trùng tên anh em |
 | `role` (node) | Chuỗi mô tả vai trò; tuỳ chọn |
-| `kind` (node) | `module` hoặc `package` (mặc định `package`); `module` là module Maven con có `pom.xml` riêng |
+| `kind` (node) | `module` hoặc `package` (mặc định `package`); `module` là module Maven con có `pom.xml` riêng (gồm `<bc>-shared`, `<bc>-feign-client`, `<bc>-event-contract` tuỳ chọn và `<bc>-inbound` của Hexagonal và CQRS khi có consumer hoặc scheduler) |
 | `children` (node) | Mảng node con; tuỳ chọn |
 | `holds` (node) | Mảng loại file node này được chứa, mỗi phần tử một trong `mapper`, `controller`, `entity`, `repository`, `dto`; tuỳ chọn. Có khoá thì `check-placement` kiểm hậu tố file (PL2); vắng khoá thì không kiểm |
 | `limits` (gốc) | Object; tuỳ chọn. `maxFilesPerPackage` là số nguyên dương: một package vượt số file này thì `check-placement` cảnh báo (PL3). Không có số mặc định |

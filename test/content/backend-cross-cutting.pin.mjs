@@ -1239,6 +1239,11 @@ export default async function run({ ok, ctx }) {
     ok(withCC.length === 1 && /^## /.test(withCC[0]) && withCC[0].includes('](cross-cutting/README.md)'), `AC2.1: ARD có đúng một mục trỏ cross-cutting/ và mục đó link README.md (đếm được ${withCC.length})`);
     const deadArd = [...ard.matchAll(/\]\(([^)#\s]+)(?:#[^)]*)?\)/g)].map((m) => m[1]).filter((l) => !/^https?:/.test(l) && !exists(...ARCH, l));
     ok(deadArd.length === 0, `AC2.1: ARD không có link tương đối chết (${deadArd.join(', ') || 'không'})`);
+    const s64 = section(ard, '6.4 ');
+    ok(/^### 6\.4 /m.test(ard) && s64.includes('event-contract') && s64.includes('docs/topics.md') && s64.includes('api-contract'),
+      'AC3.4: ARD mục 6.4 nêu event-contract, docs/topics.md và quan hệ với api-contract');
+    ok(/mỗi app[^\n]*application\.yml/.test(sec5) && /mỗi app[^\n]*test kiến trúc/.test(sec5) && !/application\.yml[^\n]*chỉ ở `bootstrap`/.test(ard),
+      'AC1.3: ARD mục 5 nêu nhiều deployable (mỗi app có application.yml và test kiến trúc riêng), không còn "application.yml chỉ ở bootstrap"');
 
     // Mục 8 và principles.md cùng nói: backend-init dựng khung + hạ tầng kỹ thuật không nghiệp vụ, example use case thuộc backend-implement.
     const INFRA = ['lombok.config', 'application.yml', 'messages_vi', 'surefire', 'failsafe', 'pytest'];
