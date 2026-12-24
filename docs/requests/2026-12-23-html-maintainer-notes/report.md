@@ -1,7 +1,7 @@
 # Báo cáo: floor tĩnh không đếm chú thích HTML khối (P10)
 
 - Ngày: 2026-12-23
-- Request: [requirement.md](requirement.md), [design.md](design.md), [plan.md](plan.md)
+- Request: [requirement.md](requirement.md), [design.md](design.md)
 - Nhánh: `feature/html-maintainer-notes`; code, test và khoá ở Task 1 (commit `02865593`, `1f500865`, `5741ece1`)
 - Phạm vi báo cáo này: đo lại và đối chiếu ở HEAD `5741ece1`. `npm test` chưa chạy ở thời điểm viết; chạy ở bước kết thúc nhánh.
 

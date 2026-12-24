@@ -1,7 +1,7 @@
 # Requirement: floor tĩnh không đếm chú thích HTML khối (P10)
 
 - Ngày: 2026-12-23
-- Trạng thái: in-progress — nhánh feature/html-maintainer-notes
+- Trạng thái: merged 3e123eee
 - Nguồn: đề xuất P10 của [assessment.md](../2026-12-22-claude56-instructions/assessment.md) (R24)
 
 ## Yêu cầu gốc

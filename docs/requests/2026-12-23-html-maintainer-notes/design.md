@@ -1,7 +1,7 @@
 # Thiết kế: floor tĩnh không đếm chú thích HTML khối (P10)
 
 - Ngày: 2026-12-23
-- Trạng thái: in-progress — nhánh feature/html-maintainer-notes
+- Trạng thái: merged 3e123eee
 - Requirement: [requirement.md](requirement.md)
 
 ## Vấn đề và lý do
