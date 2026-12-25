@@ -43,7 +43,7 @@ public record BillingProperties(
 
 `[Unverified]` `toString()` do record sinh ra in cả giá trị `apiKey`: không log record cấu hình, hoặc bọc khoá bí mật bằng kiểu không in giá trị (chưa chạy).
 
-Policy record (`application/policy/`; Clean: `usecase/policy/`) là record giá trị, không đọc cấu hình. `BeanConfig` ở `bootstrap.config` đọc `*Properties` rồi dựng policy và truyền qua constructor, cùng cách với mọi giá trị cấu hình vào lõi.
+`[Unverified]` Policy record (`application/policy/`; Clean: `usecase/policy/`) là record giá trị, không đọc cấu hình. `BeanConfig` ở `bootstrap.config` đọc `*Properties` rồi dựng policy và truyền qua constructor, cùng cách với mọi giá trị cấu hình vào lõi.
 
 ### application.yml
 

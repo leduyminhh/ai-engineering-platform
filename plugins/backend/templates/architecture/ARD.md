@@ -17,7 +17,7 @@ Cụ thể trong Java:
 
 - Package `domain` **không được** `import org.springframework.*`, `jakarta.persistence.*`, hay JDBC.
 - Nếu domain cần lưu dữ liệu, nó **khai báo một interface** và để tầng ngoài hiện thực (Dependency Inversion).
-- Trong cấu trúc multi-module, quy tắc này do **trình biên dịch ép**: pom của `domain` không khai báo dependency Spring, vi phạm là lỗi compile. `application` chỉ được khai `spring-context`, `spring-tx` để dùng `@Service`, `@Transactional`.
+- Trong cấu trúc multi-module, quy tắc này do **trình biên dịch ép**: pom của `domain` không khai báo dependency Spring, vi phạm là lỗi compile [Unverified: chưa chạy trên project nhiều module]. `application` chỉ được khai `spring-context`, `spring-tx` để dùng `@Service`, `@Transactional`.
 
 > **Quy tắc vàng:** Đổi database, đổi giao thức, đổi framework — không được chạm vào một dòng logic nghiệp vụ nào. Đó là thước đo duy nhất để biết bạn có làm đúng hay không.
 
@@ -127,14 +127,14 @@ Cùng một class, ba tên gọi:
 
 ## 5. Quy ước module chung (Onion, Hexagonal, CQRS)
 
-Chia module Maven để **trình biên dịch ép ranh giới** (Clean đặt tên module theo vòng entity/usecase/adapter/framework: xem [java-clean.template.md](java-clean.template.md)):
+Chia module Maven để **trình biên dịch ép ranh giới** [Unverified: chưa chạy trên project nhiều module] (Clean đặt tên module theo vòng entity/usecase/adapter/framework: xem [java-clean.template.md](java-clean.template.md)):
 
 | Module | Vai trò | Được phụ thuộc gì |
 |--------|---------|-------------------|
 | `:domain` | Lõi POJO thuần — aggregate, VO, domain event, domain service | Không gì cả (JUnit/Mockito chỉ scope test) |
 | `:application` | Điều phối use case, khai báo port | `:domain`; thêm `spring-context`, `spring-tx` nếu dùng `@Service`, `@Transactional` |
 | `:infrastructure` | Adapter RA/driven: JPA, HTTP client, messaging. Với **Onion**, web controller, consumer và scheduler (inbound) cũng ở đây; **Hexagonal và CQRS (Java) tách web sang `:web-api`** — xem lưu ý dưới bảng | `:application`, `:domain`, `:api-contract`, `:event-contract` (tuỳ chọn), Spring |
-| `:inbound` (tuỳ chọn, nhãn N4, chỉ khi BC có consumer hoặc scheduler) | Consumer message và scheduler inbound: gọi use case qua `:application`, không chạm adapter ra. Onion để trong `infrastructure/inbound/`; Hexagonal và CQRS (Java) tách thành `<bc>-inbound` | `:application`, `:event-contract` (tuỳ chọn), Spring |
+| `:inbound` (tuỳ chọn, nhãn N4, chỉ khi BC có consumer hoặc scheduler) | Consumer message và scheduler inbound: gọi use case qua `:application`, không chạm adapter ra. Onion để trong `infrastructure/inbound/` [Unverified]; Hexagonal và CQRS (Java) tách thành `<bc>-inbound` | `:application`, `:event-contract` (tuỳ chọn), Spring |
 | `:event-contract` (tuỳ chọn, nhãn N4) | Schema và topic của event bất đồng bộ (Avro hoặc JSON Schema, `docs/topics.md`); tách khỏi `:api-contract`, xem mục 6.4 | Không module BC nào, không Spring |
 | `:api-contract` | DTO + khai báo endpoint mà service khác dùng để gọi. **Chỉ hợp đồng, không logic, không domain** | (độc lập, nhẹ) |
 | `:bootstrap` | `main()`, `@SpringBootApplication`, cấu hình, lắp ráp bean. **Module duy nhất "thấy" tất cả** (dạng một deployable; biến thể nhiều deployable: không có `main()`, xem đoạn hai biến thể dưới bảng) | Tất cả |
@@ -147,11 +147,11 @@ Vì sao tách:
 - **`:api-contract`** là hợp đồng chia sẻ được — service khác phụ thuộc nó để gọi bạn, **không service nào phụ thuộc aggregate nội bộ của bạn**; đổi domain thoải mái, giữ contract ổn định.
 
 > **Inbound web — Onion vs Hexagonal (nguồn sự thật: "Cây thư mục" của template).** Bảng trên là
-> baseline 5 module. **Onion + DDD** giữ web controller trong `:infrastructure` (`infrastructure/web`; consumer và scheduler ở `infrastructure/inbound/`).
+> baseline 5 module. **Onion + DDD** giữ web controller trong `:infrastructure` (`infrastructure/web`; consumer và scheduler ở `infrastructure/inbound/` [Unverified]).
 > **Hexagonal + DDD** và **Hexagonal + CQRS** (bản Java) **tách adapter web VÀO (driving) ra module
 > riêng `:web-api`** (thư mục `<bc>-web-api`, package `webapi`) → 6 module; khi đó `:infrastructure` chỉ
 > còn adapter RA (driven), **KHÔNG** chứa controller và **KHÔNG** giữ `spring-boot-starter-web` cho inbound
-> (Maven ép inbound↮outbound). Bản Python mọi kiến trúc giữ inbound trong `infrastructure/inbound/web`.
+> (Maven ép inbound↮outbound [Unverified: chưa chạy trên project nhiều module]). Bản Python mọi kiến trúc giữ inbound trong `infrastructure/inbound/web`.
 > Khi scaffold/sinh example, đặt file theo cây thư mục của template `<stack>-<kiểu>` đã chọn, **không**
 > theo mỗi bảng tổng quan này.
 
@@ -228,7 +228,7 @@ Module `<bc>-api-contract` ở sơ đồ trên (vd `billing-api-contract`) chín
 
 Provider publish `<bc>-api-contract` gồm **DTO + interface `<Bc>Api` (`@HttpExchange`)**. Consumer (vd `ordering` gọi `billing`):
 
-1. **Chỉ module `ordering-infrastructure`** khai `dependency` `com.acme.billing:billing-api-contract` (và `billing-feign-client` nếu chọn nhánh Feign ở bước 3) — Maven ép `domain`/`application` KHÔNG thấy contract của billing.
+1. **Chỉ module `ordering-infrastructure`** khai `dependency` `com.acme.billing:billing-api-contract` (và `billing-feign-client` nếu chọn nhánh Feign ở bước 3) — Maven ép `domain`/`application` KHÔNG thấy contract của billing [Unverified: chưa chạy trên project nhiều module].
 2. Khai **driven port riêng** ở `ordering-application/port/out` bằng ngôn ngữ domain của ordering (`CustomerCreditPort`, trả VO của ordering) — KHÔNG dùng thẳng `BillingApi` ở lõi.
 3. Ở `ordering-infrastructure/out/billing/`: gọi client của billing theo một trong hai cách — (a) **proxy bean tái dùng interface contract** (Spring Boot 3.x `HttpServiceProxyFactory` + `RestClient`, base-url từ config) hoặc (b) **module Feign** `billing-feign-client` do provider publish (chi tiết ở mục 10, file `feign-contract.md`). `BillingCreditAdapter implements CustomerCreditPort` = **ACL** gọi client (`BillingApi` hoặc `BillingFeignClient`) rồi **map tay** DTO billing → VO ordering. DTO billing **không rời** adapter này.
 4. Wiring bean ở `bootstrap`. Đổi provider/giao thức chỉ đụng adapter; lõi bất động.
@@ -248,7 +248,7 @@ Provider publish `<bc>-api-contract` gồm **DTO + interface `<Bc>Api` (`@HttpEx
 
 - **Chỗ đặt schema:** module `<bc>-event-contract` (tuỳ chọn, chỉ khi BC publish hoặc consume event). Mỗi topic chọn một kiểu: Avro ở `src/main/avro/*.avsc` hoặc JSON Schema ở `src/main/resources/schema/*.schema.json`. Module không phụ thuộc module BC nào và không có Spring.
 - **Tài liệu topic:** `docs/topics.md` trong module đó liệt kê topic, key, producer, consumer và quy tắc tương thích của từng topic.
-- **Ai khai dependency:** producer khai `<bc>-event-contract` của chính mình ở adapter messaging ra. Consumer khai `<provider>-event-contract` ở module adapter hoặc inbound của mình (Onion: `infrastructure/inbound/`; Hexagonal và CQRS: `<bc>-inbound`; Clean: `billing-adapter`, `adapter/in/messaging`), không khai ở `domain`, `application` hay `api-contract`. Consumer map message sang command của mình ở ranh giới đó, để kiểu event không đi vào `application`.
+- **Ai khai dependency:** producer khai `<bc>-event-contract` của chính mình ở adapter messaging ra. Consumer khai `<provider>-event-contract` ở module adapter hoặc inbound của mình (Onion: `infrastructure/inbound/`; Hexagonal và CQRS: `<bc>-inbound`; Clean: `billing-adapter`, `adapter/in/messaging`) [Unverified], không khai ở `domain`, `application` hay `api-contract`. Consumer map message sang command của mình ở ranh giới đó, để kiểu event không đi vào `application`.
 - **Version:** artifact `com.acme.<bc>:<bc>-event-contract:<version>`. [Inference] Publish từ CI của provider. Semver theo góc nhìn consumer như mục 6.1 [Inference: mục 6.1 viết cho `api-contract`, áp sang event là suy ra]. [Inference] Thêm field optional có giá trị mặc định là MINOR; đổi kiểu, đổi tên, bỏ field hoặc đổi nghĩa là MAJOR.
 - **Tương thích schema:** giữ tương thích theo chiều đã ghi trong `docs/topics.md` của từng topic. [Unverified] Chế độ kiểm tương thích của schema registry (ví dụ BACKWARD, FULL) phụ thuộc registry được chọn; kit chưa đối chiếu tài liệu của registry nào, nên không chốt chế độ ở đây.
 
@@ -286,7 +286,7 @@ Dán vào mô tả review. **Một mục fail nghĩa là ranh giới kiến trú
 - [ ] Adapter có integration test riêng (JPA/web)?
 - [ ] Contract giữa service có test (consumer-driven) khi có tích hợp?
 
-**Cách dùng hiệu quả:** reviewer duyệt mục "Ranh giới & phụ thuộc" trước (rò ranh giới là lỗi đắt nhất — xem import của `domain/` ngay đầu diff); tác giả PR tự tick trước khi mở, mục không áp dụng ghi "N/A + lý do". Mục import cấm nên tự động hoá bằng ArchUnit hoặc multi-module (trình biên dịch tự chặn); checklist chỉ giữ những gì máy không bắt được:
+**Cách dùng hiệu quả:** reviewer duyệt mục "Ranh giới & phụ thuộc" trước (rò ranh giới là lỗi đắt nhất — xem import của `domain/` ngay đầu diff); tác giả PR tự tick trước khi mở, mục không áp dụng ghi "N/A + lý do". Mục import cấm nên tự động hoá bằng ArchUnit hoặc multi-module (trình biên dịch tự chặn [Unverified: chưa chạy trên project nhiều module]); checklist chỉ giữ những gì máy không bắt được:
 
 ```java
 @AnalyzeClasses(packages = "com.acme.ordering")
