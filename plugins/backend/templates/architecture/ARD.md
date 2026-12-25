@@ -17,7 +17,7 @@ Cụ thể trong Java:
 
 - Package `domain` **không được** `import org.springframework.*`, `jakarta.persistence.*`, hay JDBC.
 - Nếu domain cần lưu dữ liệu, nó **khai báo một interface** và để tầng ngoài hiện thực (Dependency Inversion).
-- Trong cấu trúc multi-module, quy tắc này do **trình biên dịch ép**: pom của `domain` không khai báo dependency Spring, vi phạm là lỗi compile. `application` chỉ được khai `spring-context`, `spring-tx` để dùng `@Service`, `@Transactional`.
+- Trong cấu trúc multi-module, quy tắc này do **trình biên dịch ép**: pom của `domain` không khai báo dependency Spring, vi phạm là lỗi compile [Unverified: chưa chạy trên project nhiều module]. `application` chỉ được khai `spring-context`, `spring-tx` để dùng `@Service`, `@Transactional`.
 
 > **Quy tắc vàng:** Đổi database, đổi giao thức, đổi framework — không được chạm vào một dòng logic nghiệp vụ nào. Đó là thước đo duy nhất để biết bạn có làm đúng hay không.
 
@@ -127,7 +127,7 @@ Cùng một class, ba tên gọi:
 
 ## 5. Quy ước module chung (Onion, Hexagonal, CQRS)
 
-Chia module Maven để **trình biên dịch ép ranh giới** (Clean đặt tên module theo vòng entity/usecase/adapter/framework: xem [java-clean.template.md](java-clean.template.md)):
+Chia module Maven để **trình biên dịch ép ranh giới** [Unverified: chưa chạy trên project nhiều module] (Clean đặt tên module theo vòng entity/usecase/adapter/framework: xem [java-clean.template.md](java-clean.template.md)):
 
 | Module | Vai trò | Được phụ thuộc gì |
 |--------|---------|-------------------|
@@ -151,7 +151,7 @@ Vì sao tách:
 > **Hexagonal + DDD** và **Hexagonal + CQRS** (bản Java) **tách adapter web VÀO (driving) ra module
 > riêng `:web-api`** (thư mục `<bc>-web-api`, package `webapi`) → 6 module; khi đó `:infrastructure` chỉ
 > còn adapter RA (driven), **KHÔNG** chứa controller và **KHÔNG** giữ `spring-boot-starter-web` cho inbound
-> (Maven ép inbound↮outbound). Bản Python mọi kiến trúc giữ inbound trong `infrastructure/inbound/web`.
+> (Maven ép inbound↮outbound [Unverified: chưa chạy trên project nhiều module]). Bản Python mọi kiến trúc giữ inbound trong `infrastructure/inbound/web`.
 > Khi scaffold/sinh example, đặt file theo cây thư mục của template `<stack>-<kiểu>` đã chọn, **không**
 > theo mỗi bảng tổng quan này.
 
@@ -228,7 +228,7 @@ Module `<bc>-api-contract` ở sơ đồ trên (vd `billing-api-contract`) chín
 
 Provider publish `<bc>-api-contract` gồm **DTO + interface `<Bc>Api` (`@HttpExchange`)**. Consumer (vd `ordering` gọi `billing`):
 
-1. **Chỉ module `ordering-infrastructure`** khai `dependency` `com.acme.billing:billing-api-contract` (và `billing-feign-client` nếu chọn nhánh Feign ở bước 3) — Maven ép `domain`/`application` KHÔNG thấy contract của billing.
+1. **Chỉ module `ordering-infrastructure`** khai `dependency` `com.acme.billing:billing-api-contract` (và `billing-feign-client` nếu chọn nhánh Feign ở bước 3) — Maven ép `domain`/`application` KHÔNG thấy contract của billing [Unverified: chưa chạy trên project nhiều module].
 2. Khai **driven port riêng** ở `ordering-application/port/out` bằng ngôn ngữ domain của ordering (`CustomerCreditPort`, trả VO của ordering) — KHÔNG dùng thẳng `BillingApi` ở lõi.
 3. Ở `ordering-infrastructure/out/billing/`: gọi client của billing theo một trong hai cách — (a) **proxy bean tái dùng interface contract** (Spring Boot 3.x `HttpServiceProxyFactory` + `RestClient`, base-url từ config) hoặc (b) **module Feign** `billing-feign-client` do provider publish (chi tiết ở mục 10, file `feign-contract.md`). `BillingCreditAdapter implements CustomerCreditPort` = **ACL** gọi client (`BillingApi` hoặc `BillingFeignClient`) rồi **map tay** DTO billing → VO ordering. DTO billing **không rời** adapter này.
 4. Wiring bean ở `bootstrap`. Đổi provider/giao thức chỉ đụng adapter; lõi bất động.
@@ -286,7 +286,7 @@ Dán vào mô tả review. **Một mục fail nghĩa là ranh giới kiến trú
 - [ ] Adapter có integration test riêng (JPA/web)?
 - [ ] Contract giữa service có test (consumer-driven) khi có tích hợp?
 
-**Cách dùng hiệu quả:** reviewer duyệt mục "Ranh giới & phụ thuộc" trước (rò ranh giới là lỗi đắt nhất — xem import của `domain/` ngay đầu diff); tác giả PR tự tick trước khi mở, mục không áp dụng ghi "N/A + lý do". Mục import cấm nên tự động hoá bằng ArchUnit hoặc multi-module (trình biên dịch tự chặn); checklist chỉ giữ những gì máy không bắt được:
+**Cách dùng hiệu quả:** reviewer duyệt mục "Ranh giới & phụ thuộc" trước (rò ranh giới là lỗi đắt nhất — xem import của `domain/` ngay đầu diff); tác giả PR tự tick trước khi mở, mục không áp dụng ghi "N/A + lý do". Mục import cấm nên tự động hoá bằng ArchUnit hoặc multi-module (trình biên dịch tự chặn [Unverified: chưa chạy trên project nhiều module]); checklist chỉ giữ những gì máy không bắt được:
 
 ```java
 @AnalyzeClasses(packages = "com.acme.ordering")
