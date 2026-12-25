@@ -307,7 +307,7 @@ class ArchitectureTest {
         noClasses().that().resideInAPackage("..application.query..")
             .should().dependOnClassesThat().resideInAPackage("..domain.model..");
 
-    // inbound↮outbound giờ do MAVEN ép (web-api KHÔNG khai dependency tới infrastructure);
+    // inbound↮outbound giờ do MAVEN ép (web-api KHÔNG khai dependency tới infrastructure) [Unverified: chưa chạy trên project nhiều module];
     // giữ luật này làm defense-in-depth, hữu ích nếu sau này gộp lại một module.
     @ArchTest static final ArchRule web_khong_goi_thang_outbound =
         noClasses().that().resideInAPackage("..webapi..")
