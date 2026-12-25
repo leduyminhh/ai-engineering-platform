@@ -156,7 +156,7 @@ export default async function run({ ok, ctx }) {
     ok(/## Python\n[\s\S]*\[(Unverified|Inference)\]/.test(cfg), 'AC7.1: phần Python có nhãn [Unverified]/[Inference]');
     ok(/^### Biến thể nhiều deployable$/m.test(cfg) && /[Mm]ỗi app có `application\.yml` riêng/.test(cfg) && /billing-wiring\.yml[^\n]*\[Unverified/.test(cfg),
       'AC1.3: configuration.md có mục nhiều deployable: mỗi app một application.yml, billing-wiring.yml gắn [Unverified]');
-    ok(/policy[^\n]*\*Properties|\*Properties[^\n]*policy/.test(cfg), 'AC1.3: configuration.md nêu policy record dựng từ *Properties');
+    ok(/Policy record \(`application\/policy\/`[^\n]*`BeanConfig`[^\n]*đọc `\*Properties` rồi dựng policy/.test(cfg), 'AC1.3: configuration.md nêu BeanConfig đọc *Properties rồi dựng policy record ở application/policy');
     ok(cfg.trimEnd().split('\n').length <= 150, 'AC7.1: configuration.md không quá 150 dòng');
   }
 

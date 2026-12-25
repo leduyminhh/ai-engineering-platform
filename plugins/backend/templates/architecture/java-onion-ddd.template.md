@@ -2,7 +2,7 @@
 
 ## Summary
 
-Blueprint **cấu trúc** cho một Bounded Context viết bằng Java theo kiến trúc **Onion + DDD**, tổ chức thành 5 module Maven bị **trình biên dịch cô lập**, cộng 3 module tuỳ chọn (`billing-shared`, `billing-feign-client`, `billing-event-contract`). File mô tả cây thư mục, vai trò & ranh giới từng module, chiều phụ thuộc, hai điểm đặc trưng của Onion (repository interface ở `domain`, tách Domain Service khỏi Application Service), quy tắc mapping, quy ước đặt tên, chỗ đặt cấu hình, exception theo key và thư mục test. Cây thư mục **minh hoạ bằng domain `billing`** (aggregate `Invoice`) cho dễ hình dung — thay bằng domain thật theo bảng đối chiếu ở [Context](#context). **Không chứa code skeleton** — chỉ là blueprint cấu trúc để scaffold; code nghiệp vụ viết theo blueprint này.
+Blueprint **cấu trúc** cho một Bounded Context viết bằng Java theo kiến trúc **Onion + DDD**, tổ chức thành 5 module Maven bị **trình biên dịch cô lập** [Unverified: chưa chạy trên project nhiều module], cộng 3 module tuỳ chọn (`billing-shared`, `billing-feign-client`, `billing-event-contract`). File mô tả cây thư mục, vai trò & ranh giới từng module, chiều phụ thuộc, hai điểm đặc trưng của Onion (repository interface ở `domain`, tách Domain Service khỏi Application Service), quy tắc mapping, quy ước đặt tên, chỗ đặt cấu hình, exception theo key và thư mục test. Cây thư mục **minh hoạ bằng domain `billing`** (aggregate `Invoice`) cho dễ hình dung — thay bằng domain thật theo bảng đối chiếu ở [Context](#context). **Không chứa code skeleton** — chỉ là blueprint cấu trúc để scaffold; code nghiệp vụ viết theo blueprint này.
 
 ## Context
 
@@ -34,7 +34,7 @@ Nghiệp vụ dễ bị buộc chặt vào framework và hạ tầng: logic lẫ
 
 ## Solution
 
-Onion + DDD: chia thành **5 module Maven** (cộng 3 module tuỳ chọn), các tầng bọc quanh `domain` như vòng tròn đồng tâm, **phụ thuộc chỉ trỏ vào trong** về phía `domain` — vi phạm là **lỗi biên dịch**, không cần review thủ công. Khác Hexagonal ở hai điểm: **repository interface khai báo ngay trong `domain`** (để Domain Service dùng được), và **Domain Service** (nghiệp vụ thuần) tách khỏi **Application Service** (điều phối + transaction). DDD tactical (aggregate, value object, domain event, domain service, specification) giữ toàn bộ quy tắc nghiệp vụ nằm trong lõi.
+Onion + DDD: chia thành **5 module Maven** (cộng 3 module tuỳ chọn), các tầng bọc quanh `domain` như vòng tròn đồng tâm, **phụ thuộc chỉ trỏ vào trong** về phía `domain` — vi phạm là **lỗi biên dịch**, không cần review thủ công [Unverified: chưa chạy trên project nhiều module]. Khác Hexagonal ở hai điểm: **repository interface khai báo ngay trong `domain`** (để Domain Service dùng được), và **Domain Service** (nghiệp vụ thuần) tách khỏi **Application Service** (điều phối + transaction). DDD tactical (aggregate, value object, domain event, domain service, specification) giữ toàn bộ quy tắc nghiệp vụ nằm trong lõi.
 
 ## Architecture
 
@@ -185,7 +185,7 @@ billing/                                              # Bounded Context minh ho�
 
 ### Vai trò & ranh giới từng module
 
-Năm module Maven cố định (biến thể thêm module) cộng ba module tuỳ chọn (`shared`, `feign-client`, `event-contract`), mỗi module một trách nhiệm; **ranh giới do trình biên dịch ép** (không khai báo dependency thì không import được).
+Năm module Maven cố định (biến thể thêm module) cộng ba module tuỳ chọn (`shared`, `feign-client`, `event-contract`), mỗi module một trách nhiệm; **ranh giới do trình biên dịch ép** (không khai báo dependency thì không import được) [Unverified: chưa chạy trên project nhiều module].
 
 - **`billing-api-contract`** — hợp đồng gọi liên service: DTO phẳng ổn định + khai báo endpoint (`@HttpExchange`). **Chỉ hợp đồng, KHÔNG logic, KHÔNG domain, KHÔNG `shared`.**
 - **`billing-shared`** (tuỳ chọn) — phần kỹ thuật thuần mọi tầng cùng dùng: hằng số, util tĩnh, `KeyedException` + `ErrorKey`. Không tên aggregate, không quy tắc nghiệp vụ, không Spring/JPA. `domain` khai nó trực tiếp; các module khác nhận qua bắc cầu `[Inference]` (chưa chạy Maven) (`cross-cutting/shared-module.md`).
@@ -233,7 +233,7 @@ Mũi tên chỉ trỏ **vào trong**, về phía `domain`:
 
 ### Biến thể: adapter ra theo công nghệ
 
-Điều kiện dùng: nếu có từ 3 công nghệ ra có dependency nặng (ngưỡng 3 là phán đoán), hoặc app chỉ cần một phần adapter (đi cùng biến thể nhiều deployable), hoặc muốn Maven chặn adapter gọi nhau.
+Điều kiện dùng: nếu có từ 3 công nghệ ra có dependency nặng (ngưỡng 3 là phán đoán), hoặc app chỉ cần một phần adapter (đi cùng biến thể nhiều deployable), hoặc muốn Maven chặn adapter gọi nhau [Unverified: chưa chạy trên project nhiều module].
 
 Tên module `billing-adapter-<công nghệ>`: `billing-adapter-persistence-jpa`, `billing-adapter-messaging-kafka`, `billing-adapter-storage-minio`.
 
@@ -265,7 +265,7 @@ Khi `backend-init` chọn **stack Java + profile "FPT eGov platform"**, root pom
 
 ### Ép ranh giới TRONG module bằng ArchUnit
 
-Cô lập Maven chỉ chặn phụ thuộc **liên module**. Còn ranh giới **trong một module** — cycle giữa package, quy ước đặt tên, "web không gọi thẳng persistence", "repository interface phải ở `domain`" — thì compiler không thấy. Bổ sung một **ArchUnit test** chạy cùng `mvn test` `[Unverified]` (chưa chạy rule Onion trên Maven) làm fitness function (đối xứng với `import-linter` bên bản Python). Thêm `com.tngtech.archunit:archunit-junit5` scope test vào `billing-bootstrap` (module thấy mọi package; biến thể nhiều deployable: khai ở từng app):
+Cô lập Maven chỉ chặn phụ thuộc **liên module** [Unverified: chưa chạy trên project nhiều module]. Còn ranh giới **trong một module** — cycle giữa package, quy ước đặt tên, "web không gọi thẳng persistence", "repository interface phải ở `domain`" — thì compiler không thấy. Bổ sung một **ArchUnit test** chạy cùng `mvn test` `[Unverified]` (chưa chạy rule Onion trên Maven) làm fitness function (đối xứng với `import-linter` bên bản Python). Thêm `com.tngtech.archunit:archunit-junit5` scope test vào `billing-bootstrap` (module thấy mọi package; biến thể nhiều deployable: khai ở từng app):
 
 Khối dưới là mẫu **minh hoạ** cho kiểu rule (tên rule, rule `repository_interface_o_domain` và `khong_cycle` trong đó không có trong file rule mẫu); file rule thật nêu ở cuối mục. Ở biến thể nhiều deployable, `packagesOf` trỏ tới lớp main của từng app (ví dụ `ApiApplication`, `WorkerApplication` ở mục Biến thể) [Inference].
 
@@ -295,7 +295,7 @@ class ArchitectureTest {
 }
 ```
 
-Maven ép chiều **liên module**; ArchUnit ép các luật trong module mà compiler không thấy. Hai lớp **bổ trợ**, không thay thế.
+Maven ép chiều **liên module** [Unverified: chưa chạy trên project nhiều module]; ArchUnit ép các luật trong module mà compiler không thấy. Hai lớp **bổ trợ**, không thay thế.
 
 Hai file rule mẫu đặt ở `billing-bootstrap/src/test/.../architecture/` (biến thể nhiều deployable: chép vào `src/test/.../architecture/` của từng app): `OnionArchitectureTest.java` (Onion) và `CrossCuttingArchitectureTest.java` (Lombok, cấu hình, exception theo key, `shared`; dùng chung cho cả bốn kiến trúc). Rule mẫu dạng file: [OnionArchitectureTest.java](../structure/rules/java-spring/OnionArchitectureTest.java) và [CrossCuttingArchitectureTest.java](../structure/rules/java-spring/CrossCuttingArchitectureTest.java) (đổi base package thành của project). Rule của `OnionArchitectureTest`:
 
@@ -357,7 +357,7 @@ Domain event: aggregate `Invoice` ghi event nội bộ (`pullDomainEvents()`); `
 
 ## Standards
 
-- **Dependency Rule:** phụ thuộc chỉ trỏ vào trong; `billing-domain` **không** có dependency Spring/JPA, vi phạm là lỗi compile. `billing-application` không có JPA; Spring chỉ khai `spring-context` và `spring-tx` để dùng `@Service`, `@Transactional`, phần còn lại của Spring do `applicationChiDungAnnotationSpring` chặn. Khung ví dụ khai bean ở `BeanConfig`: mỗi bean chọn một cách, `@Service` hoặc `BeanConfig`.
+- **Dependency Rule:** phụ thuộc chỉ trỏ vào trong; `billing-domain` **không** có dependency Spring/JPA, vi phạm là lỗi compile [Unverified: chưa chạy trên project nhiều module]. `billing-application` không có JPA; Spring chỉ khai `spring-context` và `spring-tx` để dùng `@Service`, `@Transactional`, phần còn lại của Spring do `applicationChiDungAnnotationSpring` chặn. Khung ví dụ khai bean ở `BeanConfig`: mỗi bean chọn một cách, `@Service` hoặc `BeanConfig`.
 - **Repository interface:** danh từ aggregate + hậu tố `Repository` (`InvoiceRepository`), đặt ở `domain/repository`, **không** annotation.
 - **Domain service:** năng lực + hậu tố `Service` (`PricingService`); **application service:** use case + `Service` (`IssueInvoiceService`); **command:** use case + `Command` (`IssueInvoiceCommand`).
 - **Specification:** điều kiện + hậu tố `Spec` (`HighValueInvoiceSpec`) với `isSatisfiedBy(...)`.

@@ -2,7 +2,7 @@
 
 ## Summary
 
-Blueprint **cấu trúc** cho một Bounded Context viết bằng Java theo kiến trúc **Hexagonal (Ports & Adapters) + DDD**, tổ chức thành 6 module Maven bị **trình biên dịch cô lập**, cộng 4 module tuỳ chọn (`billing-shared`, `billing-feign-client`, `billing-inbound`, `billing-event-contract`). File mô tả cây thư mục, vai trò & ranh giới từng module, chiều phụ thuộc, luồng một use case, quy tắc mapping, quy ước đặt tên và chỗ đặt cấu hình, exception theo key, thư mục test. Điểm nhấn: **adapter web vào (driving) là một module riêng `billing-web-api`** tách khỏi `billing-infrastructure` (chỉ còn adapter ra/driven), nên luật "inbound không gọi outbound" do **Maven ép cứng** thay vì chỉ ArchUnit. Cây thư mục **minh hoạ bằng domain `billing`** (aggregate `Invoice`) cho dễ hình dung — thay bằng domain thật theo bảng đối chiếu ở [Context](#context). **Không chứa code skeleton** — chỉ là blueprint cấu trúc để scaffold; code nghiệp vụ viết theo blueprint này.
+Blueprint **cấu trúc** cho một Bounded Context viết bằng Java theo kiến trúc **Hexagonal (Ports & Adapters) + DDD**, tổ chức thành 6 module Maven bị **trình biên dịch cô lập** [Unverified: chưa chạy trên project nhiều module], cộng 4 module tuỳ chọn (`billing-shared`, `billing-feign-client`, `billing-inbound`, `billing-event-contract`). File mô tả cây thư mục, vai trò & ranh giới từng module, chiều phụ thuộc, luồng một use case, quy tắc mapping, quy ước đặt tên và chỗ đặt cấu hình, exception theo key, thư mục test. Điểm nhấn: **adapter web vào (driving) là một module riêng `billing-web-api`** tách khỏi `billing-infrastructure` (chỉ còn adapter ra/driven), nên luật "inbound không gọi outbound" do **Maven ép cứng** thay vì chỉ ArchUnit [Unverified: chưa chạy trên project nhiều module]. Cây thư mục **minh hoạ bằng domain `billing`** (aggregate `Invoice`) cho dễ hình dung — thay bằng domain thật theo bảng đối chiếu ở [Context](#context). **Không chứa code skeleton** — chỉ là blueprint cấu trúc để scaffold; code nghiệp vụ viết theo blueprint này.
 
 ## Context
 
@@ -33,7 +33,7 @@ Nghiệp vụ dễ bị buộc chặt vào framework và hạ tầng: logic lẫ
 
 ## Solution
 
-Hexagonal + DDD: lõi gồm `domain` (POJO thuần) và `application` (Spring chỉ `@Service`, `@Transactional`), giao tiếp với thế giới **chỉ qua port** (interface); mọi chi tiết kỹ thuật nằm ở adapter cắm vào port. Chia thành **6 module Maven** (cộng 4 module tuỳ chọn) với **phụ thuộc chỉ trỏ vào trong** về phía `domain` — vi phạm là **lỗi biên dịch**, không cần review thủ công. Adapter vào (web) ở module `billing-web-api`, adapter ra (JPA/HTTP/messaging) ở `billing-infrastructure` (mặc định): hai loại adapter ở hai module tách biệt nên inbound **không thể** import outbound (Maven chặn). DDD tactical (aggregate, value object, domain event, domain service) giữ quy tắc nghiệp vụ nằm trong lõi.
+Hexagonal + DDD: lõi gồm `domain` (POJO thuần) và `application` (Spring chỉ `@Service`, `@Transactional`), giao tiếp với thế giới **chỉ qua port** (interface); mọi chi tiết kỹ thuật nằm ở adapter cắm vào port. Chia thành **6 module Maven** (cộng 4 module tuỳ chọn) với **phụ thuộc chỉ trỏ vào trong** về phía `domain` — vi phạm là **lỗi biên dịch**, không cần review thủ công [Unverified: chưa chạy trên project nhiều module]. Adapter vào (web) ở module `billing-web-api`, adapter ra (JPA/HTTP/messaging) ở `billing-infrastructure` (mặc định): hai loại adapter ở hai module tách biệt nên inbound **không thể** import outbound (Maven chặn) [Unverified: chưa chạy trên project nhiều module]. DDD tactical (aggregate, value object, domain event, domain service) giữ quy tắc nghiệp vụ nằm trong lõi.
 
 ## Architecture
 
@@ -193,13 +193,13 @@ billing/                                              # Bounded Context minh ho�
 
 ### Vai trò & ranh giới từng module
 
-Sáu module Maven cố định (biến thể đổi số module: xem các mục Biến thể) cộng bốn module tuỳ chọn (`shared`, `feign-client`, `inbound`, `event-contract`), mỗi module một trách nhiệm; **ranh giới do trình biên dịch ép** (không khai báo dependency thì không import được).
+Sáu module Maven cố định (biến thể đổi số module: xem các mục Biến thể) cộng bốn module tuỳ chọn (`shared`, `feign-client`, `inbound`, `event-contract`), mỗi module một trách nhiệm; **ranh giới do trình biên dịch ép** (không khai báo dependency thì không import được) [Unverified: chưa chạy trên project nhiều module].
 
 - **`billing-api-contract`** — hợp đồng gọi liên service: DTO phẳng ổn định + khai báo endpoint (`@HttpExchange`). **Chỉ hợp đồng, KHÔNG logic, KHÔNG domain, KHÔNG `shared`.** Là thứ service khác phụ thuộc để gọi bạn; đổi domain thoải mái, giữ contract ổn định.
 - **`billing-shared`** (tuỳ chọn) — phần kỹ thuật thuần mọi tầng cùng dùng: hằng số, util tĩnh, `KeyedException` + `ErrorKey`. Không tên aggregate, không quy tắc nghiệp vụ, không Spring/JPA. `domain` khai nó trực tiếp; các module khác nhận qua bắc cầu `[Inference]` (chưa chạy Maven) (`cross-cutting/shared-module.md`).
 - **`billing-domain`** — LÕI nghiệp vụ: aggregate (`Invoice`), value object (`Money`), domain event, domain service, enum key lỗi của BC (`BillingErrorKey`) và exception nghiệp vụ kế thừa `KeyedException`. **POJO thuần, KHÔNG `import org.springframework.*` / `jakarta.persistence.*` / JDBC.** Đây là tầng trong cùng, không biết gì về hạ tầng; phụ thuộc duy nhất là `shared` (nếu có).
 - **`billing-application`** — điều phối use case (`IssueInvoiceService`) + **khai báo port** (interface). Không chứa quy tắc nghiệp vụ (ở `domain`), không chứa chi tiết hạ tầng (ở `infrastructure`). Plain class; Spring chỉ `@Service`, `@Transactional`.
-- **`billing-web-api`** — **driving/inbound adapter (web)**, MODULE RIÊNG: REST controller (`InvoiceController`) hiện thực driving port của `application`, interface REST (`InvoiceApi`), DTO request/response của kênh web, `@RestControllerAdvice` (`ApiExceptionHandler`, nơi duy nhất dịch key lỗi thành câu chữ theo locale), `LocaleConfig`, bundle `i18n/`, `*Properties` của web và mapper DTO↔command (`InvoiceDtoMapper`). Phụ thuộc `application` (gọi use case) + `api-contract`, **KHÔNG** phụ thuộc `infrastructure` → không thể import adapter ra (Maven chặn). Nơi được đụng Spring Web (MVC). Thêm kênh vào khác (CLI/queue) = thêm module/adapter cùng loại, port không đổi.
+- **`billing-web-api`** — **driving/inbound adapter (web)**, MODULE RIÊNG: REST controller (`InvoiceController`) hiện thực driving port của `application`, interface REST (`InvoiceApi`), DTO request/response của kênh web, `@RestControllerAdvice` (`ApiExceptionHandler`, nơi duy nhất dịch key lỗi thành câu chữ theo locale), `LocaleConfig`, bundle `i18n/`, `*Properties` của web và mapper DTO↔command (`InvoiceDtoMapper`). Phụ thuộc `application` (gọi use case) + `api-contract`, **KHÔNG** phụ thuộc `infrastructure` → không thể import adapter ra (Maven chặn) [Unverified: chưa chạy trên project nhiều module]. Nơi được đụng Spring Web (MVC). Thêm kênh vào khác (CLI/queue) = thêm module/adapter cùng loại, port không đổi.
 - **`billing-inbound`** (tuỳ chọn) — driving adapter không phải web: consumer message (`messaging/`, kèm `mapper/`) và scheduler gọi use case (`scheduler/`), `*Properties` của consumer ở `inbound/config/`. Phụ thuộc `application` (gọi qua `port/in`), có thể `event-contract`; **KHÔNG** phụ thuộc `infrastructure`. Chỉ dựng khi có consumer hoặc scheduler. `OutboxRelay` không chuyển sang đây: nó là scheduler kỹ thuật của adapter ra.
 - **`billing-infrastructure`** (dạng mặc định) — **adapter RA/driven**: JPA repository / HTTP client / messaging. Nơi duy nhất được đụng JPA, HTTP-out, mạng ra ngoài (biến thể adapter ra theo công nghệ: các module `billing-adapter-*` thay module này). Map entity ↔ kiểu của lõi. Mapper `InvoiceEntityMapper` (aggregate↔entity) sống ở đây, co-locate cạnh adapter dùng nó, để adapter luôn thin. `*Properties` của adapter ra đặt ở `infrastructure/config/`, cạnh adapter dùng nó. **KHÔNG còn chứa web controller** (đã tách sang `billing-web-api`). Chứa migration `db/migration/` (Flyway); có thể khai `billing-event-contract` cho adapter messaging.
 - **`billing-feign-client`** (tuỳ chọn) — client Feign cho consumer, publish từ CI của provider; chỉ thêm khi BC publish API cho service khác gọi bằng Feign (`cross-cutting/feign-contract.md`).
@@ -224,8 +224,8 @@ Mũi tên chỉ trỏ **vào trong**, về phía `domain`:
 | `billing-event-contract` | không module BC nào, không Spring; thư viện schema theo topic (Avro hoặc JSON Schema); test `junit-jupiter` |
 | `billing-bootstrap` | `:billing-api-contract`, `:billing-domain`, `:billing-application`, `:billing-web-api`, `:billing-infrastructure`, `:billing-inbound` (tuỳ chọn), `spring-boot-maven-plugin` (repackage); test thêm `archunit-junit5`, `spring-boot-starter-test` (biến thể nhiều deployable: khai ở từng app). Ở biến thể nhiều deployable, bootstrap bỏ `web-api`, `inbound` và repackage; app khai chúng (xem mục Biến thể) |
 
-- `billing-web-api` **KHÔNG** phụ thuộc `billing-infrastructure`: Maven ép inbound↮outbound. `billing-infrastructure` **KHÔNG** có `spring-boot-starter-web` (inbound đã sang `billing-web-api`). `domain` và `application` không phụ thuộc `infrastructure`, `web-api`, `bootstrap`; vi phạm là **lỗi biên dịch**.
-- `billing-inbound` **KHÔNG** phụ thuộc `billing-infrastructure`: consumer và scheduler chỉ gọi use case qua `port/in`, Maven chặn phần còn lại. `billing-domain`, `billing-application`, `billing-api-contract` **không** khai `billing-event-contract`; chỉ adapter messaging ở `billing-infrastructure` và `billing-inbound` (tuỳ chọn) khai (biến thể adapter ra theo công nghệ: module messaging thay `billing-infrastructure`).
+- `billing-web-api` **KHÔNG** phụ thuộc `billing-infrastructure`: Maven ép inbound↮outbound [Unverified: chưa chạy trên project nhiều module]. `billing-infrastructure` **KHÔNG** có `spring-boot-starter-web` (inbound đã sang `billing-web-api`). `domain` và `application` không phụ thuộc `infrastructure`, `web-api`, `bootstrap`; vi phạm là **lỗi biên dịch** [Unverified: chưa chạy trên project nhiều module].
+- `billing-inbound` **KHÔNG** phụ thuộc `billing-infrastructure`: consumer và scheduler chỉ gọi use case qua `port/in`, Maven chặn phần còn lại [Unverified: chưa chạy trên project nhiều module]. `billing-domain`, `billing-application`, `billing-api-contract` **không** khai `billing-event-contract`; chỉ adapter messaging ở `billing-infrastructure` và `billing-inbound` (tuỳ chọn) khai (biến thể adapter ra theo công nghệ: module messaging thay `billing-infrastructure`).
 - `api-contract` **không** phụ thuộc `shared`: contract là thứ service khác kéo về, không được kéo theo `KeyedException` hay util nội bộ. `feign-client` không phụ thuộc `domain`, `application`, `infrastructure`, `shared`.
 - Consumer khai `<bc>-feign-client` chỉ ở `infrastructure` của mình (adapter ra), nơi adapter ACL gọi client rồi map DTO sang value object của `domain`.
 - [Inference] `bootstrap` thấy `shared` qua `domain` và không khai `feign-client`: module đó dành cho service khác gọi bạn, không dành cho chính bạn. Chưa chạy trên project Hexagonal nhiều module Maven nào.
@@ -321,7 +321,7 @@ Khi `backend-init` chọn **stack Java + profile "FPT eGov platform"**, root pom
 
 ### Biến thể: adapter ra theo công nghệ
 
-Điều kiện dùng: có từ 3 công nghệ ra với dependency nặng (ví dụ JPA, Kafka, MinIO) [Inference: ngưỡng 3 là đề xuất, chưa đo], hoặc có app chỉ cần một phần adapter (đi cùng biến thể nhiều deployable), hoặc muốn Maven chặn adapter gọi nhau.
+Điều kiện dùng: có từ 3 công nghệ ra với dependency nặng (ví dụ JPA, Kafka, MinIO) [Inference: ngưỡng 3 là đề xuất, chưa đo], hoặc có app chỉ cần một phần adapter (đi cùng biến thể nhiều deployable), hoặc muốn Maven chặn adapter gọi nhau [Unverified: chưa chạy trên project nhiều module].
 
 - `billing-infrastructure` được thay bằng module theo công nghệ, đặt tên `<bc>-adapter-<công nghệ>`: `billing-adapter-persistence-jpa`, `billing-adapter-messaging-kafka`, `billing-adapter-storage-minio`.
 - Giữ package `com.acme.billing.infrastructure.out.<loại>`; mỗi module sở hữu trọn một package `out.<loại>`. Hai công nghệ cùng loại dùng hai package khác tên, tránh split package.
@@ -331,7 +331,7 @@ Khi `backend-init` chọn **stack Java + profile "FPT eGov platform"**, root pom
 
 ### Ép ranh giới TRONG module bằng ArchUnit
 
-Cô lập Maven chặn phụ thuộc **liên module** (không khai báo dependency thì không import được) — nhờ tách `billing-web-api` thành module riêng, "inbound không gọi thẳng outbound" nay **do Maven ép** (web-api không phụ thuộc infrastructure nên không import được adapter ra). Còn ranh giới **trong một module** — cycle giữa package, quy ước đặt tên — thì compiler không thấy. Bổ sung một **ArchUnit test** chạy cùng `mvn test` làm fitness function (đối xứng với `import-linter` bên bản Python). Thêm `com.tngtech.archunit:archunit-junit5` scope test vào `billing-bootstrap` (module thấy mọi package; biến thể nhiều deployable: khai ở từng app):
+Cô lập Maven chặn phụ thuộc **liên module** (không khai báo dependency thì không import được) — nhờ tách `billing-web-api` thành module riêng, "inbound không gọi thẳng outbound" nay **do Maven ép** (web-api không phụ thuộc infrastructure nên không import được adapter ra) [Unverified: chưa chạy trên project nhiều module]. Còn ranh giới **trong một module** — cycle giữa package, quy ước đặt tên — thì compiler không thấy. Bổ sung một **ArchUnit test** chạy cùng `mvn test` làm fitness function (đối xứng với `import-linter` bên bản Python). Thêm `com.tngtech.archunit:archunit-junit5` scope test vào `billing-bootstrap` (module thấy mọi package; biến thể nhiều deployable: khai ở từng app):
 
 Khối dưới là mẫu **minh hoạ** cho kiểu rule (tên rule và quy ước đặt tên trong đó không có trong file rule mẫu); file rule thật nêu ở cuối mục. Ở biến thể nhiều deployable, `packagesOf` trỏ tới lớp main của từng app (ví dụ `ApiApplication`, `WorkerApplication` ở mục Biến thể) [Inference].
 
@@ -365,7 +365,7 @@ class ArchitectureTest {
 }
 ```
 
-Maven ép chiều **liên module** (gồm cả inbound↮outbound nhờ web-api tách module); ArchUnit ép các luật compiler không thấy (cycle, naming, layered) + giữ inbound↮outbound làm defense-in-depth. Hai lớp **bổ trợ**, không thay thế.
+Maven ép chiều **liên module** (gồm cả inbound↮outbound nhờ web-api tách module) [Unverified: chưa chạy trên project nhiều module]; ArchUnit ép các luật compiler không thấy (cycle, naming, layered) + giữ inbound↮outbound làm defense-in-depth. Hai lớp **bổ trợ**, không thay thế.
 
 Hai rule có thật trong `HexagonalArchitectureTest.java` bắt vi phạm khi inbound hoặc adapter ra vẫn nằm chung một module [Unverified: chưa kiểm trên project thật, chỉ kiểm trên khung mẫu]: `inboundKhongGoiAdapterRa` (gói `..inbound..` không phụ thuộc `..infrastructure..`) và `adapterKhongVongLan` (các nhóm `..infrastructure.out.(*)..` không phụ thuộc nhau).
 
@@ -412,7 +412,7 @@ Domain event: aggregate `Invoice` ghi event nội bộ (`pullDomainEvents()`); *
 
 ## Standards
 
-- **Dependency Rule:** phụ thuộc chỉ trỏ vào trong; `billing-domain` **không** có dependency Spring/JPA, vi phạm là lỗi compile. `billing-application` không có JPA; Spring chỉ khai `spring-context` và `spring-tx` để dùng `@Service`, `@Transactional`, phần còn lại của Spring do `applicationChiDungAnnotationSpring` chặn. Khung ví dụ khai bean ở `BeanConfig`: mỗi bean chọn một cách, `@Service` hoặc `BeanConfig`.
+- **Dependency Rule:** phụ thuộc chỉ trỏ vào trong; `billing-domain` **không** có dependency Spring/JPA, vi phạm là lỗi compile [Unverified: chưa chạy trên project nhiều module]. `billing-application` không có JPA; Spring chỉ khai `spring-context` và `spring-tx` để dùng `@Service`, `@Transactional`, phần còn lại của Spring do `applicationChiDungAnnotationSpring` chặn. Khung ví dụ khai bean ở `BeanConfig`: mỗi bean chọn một cách, `@Service` hoặc `BeanConfig`.
 - **Driving port:** tên use case + hậu tố `UseCase` (vd `IssueInvoiceUseCase`); command đi kèm hậu tố `Command` (`IssueInvoiceCommand`).
 - **Driven port:** động từ/năng lực + hậu tố `Port` (vd `SaveInvoicePort`, `NotificationPort`, `PaymentPort`, `EventPublisherPort`, `FileStoragePort`). Mỗi adapter ra ở `out/<loại>/` hiện thực đúng một driven port.
 - **Adapter:** công nghệ/ngữ cảnh + vai trò + hậu tố `Adapter` (vd `InvoicePersistenceAdapter`, `KafkaEventPublisherAdapter`, `MinioStorageAdapter`, `PaymentGatewayAdapter`). Consumer và scheduler inbound không dùng hậu tố `Adapter` (`PaymentReceivedConsumer`, `OverdueInvoiceScheduler`).
@@ -456,7 +456,7 @@ Domain event: aggregate `Invoice` ghi event nội bộ (`pullDomainEvents()`); *
 - Thêm kênh I/O bằng cách sửa lõi thay vì thêm adapter.
 - `billing-web-api` phụ thuộc `billing-infrastructure` hoặc import adapter ra (`..infrastructure.out..`) — phá cô lập module; controller chỉ gọi use case qua `application`, không đụng thẳng adapter persistence/HTTP.
 - Để web controller lại trong `billing-infrastructure` (hoặc để `billing-infrastructure` giữ `spring-boot-starter-web` cho inbound) — inbound web phải nằm ở `billing-web-api`.
-- Consumer hoặc scheduler trong `billing-inbound` khai `billing-infrastructure` hoặc gọi thẳng adapter ra thay vì use case qua `port/in`: mất lớp chặn của Maven.
+- Consumer hoặc scheduler trong `billing-inbound` khai `billing-infrastructure` hoặc gọi thẳng adapter ra thay vì use case qua `port/in`: mất lớp chặn của Maven [Unverified: chưa chạy trên project nhiều module].
 
 ## Examples
 
@@ -479,7 +479,7 @@ Scaffold coi là đúng khi:
 - [ ] `application.yml` ở `bootstrap` (biến thể nhiều deployable: ở từng app); `*Properties` ở gói `config`; bundle `i18n/` có `messages.properties`, `messages_vi`, `messages_en` và đủ key của `BillingErrorKey`.
 - [ ] Thư mục test từng module khớp `cross-cutting/test-layout.md` (`*Test` ở surefire, `*IT` ở failsafe).
 - [ ] Controller (`InvoiceController`) nằm ở `billing-web-api`, chỉ map DTO ↔ command, không chứa quy tắc nghiệp vụ.
-- [ ] `billing-web-api` **không** khai dependency tới `billing-infrastructure` (Maven ép inbound↮outbound); `billing-infrastructure` **không** còn `spring-boot-starter-web` cho inbound.
+- [ ] `billing-web-api` **không** khai dependency tới `billing-infrastructure` (Maven ép inbound↮outbound [Unverified: chưa chạy trên project nhiều module]); `billing-infrastructure` **không** còn `spring-boot-starter-web` cho inbound.
 - [ ] Adapter JPA delegate `InvoiceEntityMapper` (MapStruct) để map aggregate ↔ entity; aggregate không có annotation JPA.
 - [ ] Ranh giới transaction ở use case (`@Transactional` trên application service, hoặc `TransactionPort`/proxy), không ở adapter; một transaction một aggregate.
 - [ ] Mỗi driven port có đúng một điểm hiện thực ở `infrastructure/out`; lắp ráp ở `bootstrap`.
