@@ -239,7 +239,7 @@ Từ review cuối toàn nhánh (F1–F8) và minor hoãn trong các vòng revie
 - F6 `exceptions-i18n.md` chưa nêu chỗ đặt bundle ở biến thể nhiều deployable — task 8 — sửa ngay (đã sửa 4804bd27)
 - F7 Clean dùng ví dụ `billing-adapter-payment-http` thay `-storage-minio` của Global Constraints — task 6 — bỏ: khớp cây Clean (có `out/payment`, không có storage)
 - F8 `java-clean.template.md` chạm trần 400 dòng — task 6 — bỏ: chỉ là ghi nhận; request sau cần nâng trần hoặc rút gọn
-- Câu "Maven ép ranh giới" có từ trước chưa gắn `[Unverified]` ở nhiều template — task 3–6 — gộp follow-up (đã sửa 0d98940c)
+- Câu "Maven ép ranh giới" có từ trước chưa gắn `[Unverified]` ở nhiều template — task 3–6 — gộp follow-up (0d98940c; comment trong khối code đã sửa 08f2ff91)
 - Policy, exception tầng application trong `configuration.md`, `exceptions-i18n.md` chưa gắn nhãn `[Unverified]` — task 8 — gộp follow-up (đã sửa 0d98940c)
 - Regex policy của pin AC1.3 lỏng — task 8 — gộp follow-up (đã sửa 0d98940c)
 - Đường dẫn inbound Clean/Onion ở `ARD.md:47` và bước 1 của `new-project-structure.md` chưa gắn `[Unverified]` — task 7 — gộp follow-up (đã sửa 0d98940c)
