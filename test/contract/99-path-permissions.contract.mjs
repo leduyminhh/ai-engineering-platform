@@ -989,7 +989,7 @@ export default async function run({ ok, ctx }) {
       [`& { cd '${OUT}' }; Remove-Item x`, 'deny', 'AC3.4'], [`if ($true) { cd '${OUT}' }; Remove-Item x`, 'deny', 'AC3.4'],
       [`cd HKCU:; Remove-Item Software/x`, 'deny', 'AC3.4'], [`cd Env:; Remove-Item x`, 'deny', 'AC3.4'], [`cd HKLM:/Software; Remove-Item x`, 'deny', 'AC3.4'],
       [`Set-Location HKCU:/Software; Remove-Item x`, 'deny', 'AC3.4'], [`pushd Cert:; Remove-Item x`, 'deny', 'AC3.4'], [`cd variable:; Remove-Item x`, 'deny', 'AC3.4'],
-      [`cd '${T}'; Remove-Item x`, null, 'AC3.4'], [`cd C:/Windows; Remove-Item x`, 'deny', 'AC3.4'],
+      [`cd '${T}'; Remove-Item x`, null, 'AC3.4'], [`cd ${process.platform === 'win32' ? 'C:/Windows' : '/etc'}; Remove-Item x`, 'deny', 'AC3.4'],
     ], { tool: 'PowerShell' });
 
     // PowerShell: Set-Alias/function:/Alias: đặt lại tên lệnh nên `gd` có thể là Remove-Item mà hook không biết.

@@ -1,3 +1,4 @@
+import "./long-tmpdir.mjs";
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -69,67 +70,71 @@ test("AC1.3: scopeKeyOf chuẩn hoá: dấu gạch xuôi, bỏ / cuối, giữ h
   assert.equal(scopeKeyOf(gone, { home, mustExist: false }).key, fwd(gone));
 });
 
+// Khoá có ổ đĩa chỉ tuyệt đối trên win32; posix bỏ ổ để resolver không loại khoá mẫu.
+const A = (k) => (WIN ? k : k.replace(/^[A-Za-z]:/, ""));
+
 const BASE = () => ({
   mcpDeny: ["a"],
   allowEnvFiles: false,
   futureKey: 1,
-  scopes: { "X:/other": { fullRoots: ["r"] }, "D:/proj": { stopGate: false } },
+  scopes: { [A("X:/other")]: { fullRoots: ["r"] }, [A("D:/proj")]: { stopGate: false } },
 });
 
 test("AC1.2: applyScope giữ khoá khác, thứ tự khoá và mục scope khác; chỉ đổi khoá patch của mục", () => {
   const before = BASE();
-  const r = applyScope(before, { key: "D:/proj", patch: { mode: "confined" } });
+  const r = applyScope(before, { key: A("D:/proj"), patch: { mode: "confined" } });
   assert.deepEqual(Object.keys(r.config), ["mcpDeny", "allowEnvFiles", "futureKey", "scopes"]);
-  assert.deepEqual(Object.keys(r.config.scopes), ["X:/other", "D:/proj"]);
-  assert.deepEqual(r.config.scopes["D:/proj"], { stopGate: false, mode: "confined" });
-  assert.deepEqual(r.config.scopes["X:/other"], { fullRoots: ["r"] });
+  assert.deepEqual(Object.keys(r.config.scopes), [A("X:/other"), A("D:/proj")]);
+  assert.deepEqual(r.config.scopes[A("D:/proj")], { stopGate: false, mode: "confined" });
+  assert.deepEqual(r.config.scopes[A("X:/other")], { fullRoots: ["r"] });
   assert.equal(r.config.futureKey, 1);
   assert.equal(r.changed, true);
   assert.deepEqual(before, BASE(), "không đổi đối tượng đầu vào");
 });
 
 test("AC1.2: applyScope thêm mục mới ở cuối scopes, tạo scopes khi thiếu", () => {
-  const r = applyScope(BASE(), { key: "D:/new", patch: { mode: "open" } });
-  assert.deepEqual(Object.keys(r.config.scopes), ["X:/other", "D:/proj", "D:/new"]);
-  const empty = applyScope({ mcpDeny: ["a"] }, { key: "D:/new", patch: { mode: "open" } });
+  const r = applyScope(BASE(), { key: A("D:/new"), patch: { mode: "open" } });
+  assert.deepEqual(Object.keys(r.config.scopes), [A("X:/other"), A("D:/proj"), A("D:/new")]);
+  const empty = applyScope({ mcpDeny: ["a"] }, { key: A("D:/new"), patch: { mode: "open" } });
   assert.deepEqual(Object.keys(empty.config), ["mcpDeny", "scopes"]);
-  assert.deepEqual(empty.config.scopes, { "D:/new": { mode: "open" } });
+  assert.deepEqual(empty.config.scopes, { [A("D:/new")]: { mode: "open" } });
 });
 
 test("AC1.3: applyScope cập nhật đúng khoá viết khác (hoa thường, dấu gạch, / cuối), không tạo mục thứ hai", () => {
-  const cfg = { scopes: { "D:\\Proj\\": { mode: "open" } } };
-  const k = WIN ? "d:/proj" : "D:\\Proj";
+  const stored = WIN ? "D:\\Proj\\" : "/Proj\\";
+  const cfg = { scopes: { [stored]: { mode: "open" } } };
+  const k = WIN ? "d:/proj" : "/Proj";
   const r = applyScope(cfg, { key: k, patch: { mode: "confined" } });
   assert.equal(Object.keys(r.config.scopes).length, 1);
-  assert.equal(r.existingKey, "D:\\Proj\\");
-  assert.equal(r.config.scopes["D:\\Proj\\"].mode, "confined");
+  assert.equal(r.existingKey, stored);
+  assert.equal(r.config.scopes[stored].mode, "confined");
 });
 
 test("AC1.3: applyScope ném lỗi khi hai khoá trùng sau chuẩn hoá, nêu cả hai", () => {
-  const cfg = { scopes: { "D:/proj": { mode: "open" }, "D:/proj/": { mode: "confined" } } };
-  assert.throws(() => applyScope(cfg, { key: "D:/proj", patch: { mode: "open" } }), (e) => e.message.includes("D:/proj") && e.message.includes("D:/proj/"));
-  assert.throws(() => applyScope(cfg, { key: "D:/proj", remove: true }), /trùng/);
+  const cfg = { scopes: { [A("D:/proj")]: { mode: "open" }, [A("D:/proj/")]: { mode: "confined" } } };
+  assert.throws(() => applyScope(cfg, { key: A("D:/proj"), patch: { mode: "open" } }), (e) => e.message.includes(A("D:/proj")) && e.message.includes(A("D:/proj/")));
+  assert.throws(() => applyScope(cfg, { key: A("D:/proj"), remove: true }), /trùng/);
 });
 
 test("AC1.3: applyScope ném lỗi khi scopes không phải đối tượng", () => {
-  assert.throws(() => applyScope({ scopes: [1] }, { key: "D:/p", patch: { mode: "open" } }), /scopes/);
+  assert.throws(() => applyScope({ scopes: [1] }, { key: A("D:/p"), patch: { mode: "open" } }), /scopes/);
 });
 
 test("AC1.8: guarded ghi tường minh, env off ghi false, giữ khoá khác của mục", () => {
-  const cfg = { scopes: { "D:/p": { mode: "open", allowEnvFiles: true } } };
-  const g = applyScope(cfg, { key: "D:/p", patch: { mode: "guarded" } });
-  assert.deepEqual(g.config.scopes["D:/p"], { mode: "guarded", allowEnvFiles: true });
-  const e = applyScope(cfg, { key: "D:/p", patch: { allowEnvFiles: false } });
-  assert.deepEqual(e.config.scopes["D:/p"], { mode: "open", allowEnvFiles: false });
+  const cfg = { scopes: { [A("D:/p")]: { mode: "open", allowEnvFiles: true } } };
+  const g = applyScope(cfg, { key: A("D:/p"), patch: { mode: "guarded" } });
+  assert.deepEqual(g.config.scopes[A("D:/p")], { mode: "guarded", allowEnvFiles: true });
+  const e = applyScope(cfg, { key: A("D:/p"), patch: { allowEnvFiles: false } });
+  assert.deepEqual(e.config.scopes[A("D:/p")], { mode: "open", allowEnvFiles: false });
 });
 
 test("AC1.8: unset gỡ cả mục và liệt kê khoá đã gỡ; không có mục thì không đổi", () => {
-  const cfg = { scopes: { "D:/p": { mode: "open", allowEnvFiles: true }, "D:/q": {} } };
-  const r = applyScope(cfg, { key: "D:/p", remove: true });
+  const cfg = { scopes: { [A("D:/p")]: { mode: "open", allowEnvFiles: true }, [A("D:/q")]: {} } };
+  const r = applyScope(cfg, { key: A("D:/p"), remove: true });
   assert.deepEqual(r.removedKeys, ["mode", "allowEnvFiles"]);
-  assert.deepEqual(Object.keys(r.config.scopes), ["D:/q"]);
+  assert.deepEqual(Object.keys(r.config.scopes), [A("D:/q")]);
   assert.equal(r.changed, true);
-  const none = applyScope(cfg, { key: "D:/zzz", remove: true });
+  const none = applyScope(cfg, { key: A("D:/zzz"), remove: true });
   assert.equal(none.changed, false);
   assert.deepEqual(none.removedKeys, []);
 });

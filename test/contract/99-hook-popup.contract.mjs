@@ -388,7 +388,9 @@ export default async function run({ ok, ctx }) {
     ok(asks('ag -G .env password'), 'AC2.2: ag -G lọc tên file nên .env vẫn được quét');
     ok(bash("S=" + T + "\ncat > \"$S/bin/x\" <<'EOF'\nbody\nEOF\nchmod +x \"$S/bin/x\"", withScratch) === null, 'AC6.2: full — cat > "$S/bin/x" <<EOF (đích có nháy) vẫn không hỏi');
     ok(bash("S=" + T + "\ncat <<'EOF' > $S/bin/x\nbody\nEOF\nchmod +x $S/bin/x", withScratch) === null, 'AC6.2: full — cat <<EOF > $S/bin/x trong scratchpad vẫn không hỏi');
-    ok(bash(String.raw`S=${scratch}\x; rm -rf $S/x`, withScratch) !== null, 'AC6.3: full — giá trị bare có dấu \\ không được tin');
+    // posix: `\x` chỉ là `x` nên vẫn trong <tmpdir>/claude; ca nguy hiểm là `.\.` vì bash đọc thành `..` để thoát root.
+    const bareBs = process.platform === 'win32' ? String.raw`S=${scratch}\x; rm -rf $S/x` : String.raw`S=${scratch}/.\./.\./.\./.\./.\./.\./etc; rm -rf $S/victim`;
+    ok(bash(bareBs, withScratch) !== null, 'AC6.3: full — dấu \\ trong giá trị bare không che được đường thoát root');
     ok(bash(`S=${T}/a; Remove-Item -Recurse -Force $S/Users`, { ...withScratch, tool: 'PowerShell' }) !== null && bash(`S=${T}; Get-Content $S/.env`, { ...withScratch, tool: 'PowerShell' }) !== null,
       'AC6.3: PowerShell không dùng phép gán S=… của bash nên không giải biến');
     ok(bash(`rm -rf ${fwd(tmpRoot)}`, { full: true }) !== null, 'AC6.1: full — xoá cả thư mục <tmpdir>/claude vẫn bị chặn (chỉ phần dưới nó là root)');

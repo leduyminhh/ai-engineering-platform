@@ -10,6 +10,7 @@
 // spec/skill, về hưu khi rule đã thành contract); tiền tố số trong tên file cố định thứ tự chạy.
 //
 // Exit code 0 = pass, 1 = có lỗi.
+import './long-tmpdir.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
