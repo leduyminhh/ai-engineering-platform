@@ -5,18 +5,12 @@ import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { locateGate, globalGateFile, outsideBare } from './gate-file.mjs';
-import { envFilesAllowed, fullEffective, openEffective, readGate, classifyPath, grantsOf, normalizeMsysPath, showArg, isClaudeTmpRoot, denyOutsideText, CLAUDE_TMP_BLOCKED_TEXT } from './gate-config.mjs';
+import { envFilesAllowed, fullEffective, openEffective, readGate, classifyPath, grantsOf, normalizeMsysPath, showArg, isClaudeTmpRoot, denyOutsideText, CLAUDE_TMP_BLOCKED_TEXT, secretGlobName, expandShortNames } from './gate-config.mjs';
 
 const WRITE_TOOLS = new Set(['Edit', 'Write', 'MultiEdit', 'NotebookEdit']);
 const SECRET = /(^|\/)(\.env(rc)?(\.(?!(example|sample|template)$)[\w.-]+)?|[^/]+\.env|[^/]+\.(pem|jks|keystore|p12|pfx|key|ppk|p8)|id_(rsa|dsa|ecdsa|ed25519)(_sk)?(\.(?!pub$)[\w.-]+)?|credentials(\.(json|ya?ml))?)$/i;
-// Tên mẫu dùng để đoán một glob của Grep có chủ đích quét file bí mật hay không.
-const SECRET_PROBES = ['.env', '.env.local', '.envrc', 'prod.env', 'server.pem', 'server.key', 'store.jks', 'store.keystore', 'a.p12', 'a.pfx', 'a.ppk', 'a.p8',
-  'id_rsa', 'id_ed25519', 'credentials', 'credentials.json', 'credentials.yml'];
-// Bản bỏ nhánh .env của SECRET/SECRET_PROBES: project bật "allowEnvFiles" thì khoá/credentials vẫn bị chặn.
+// Bản bỏ nhánh .env của SECRET: project bật "allowEnvFiles" thì khoá/credentials vẫn bị chặn.
 const KEY_SECRET = /(^|\/)([^/]+\.(pem|jks|keystore|p12|pfx|key|ppk|p8)|id_(rsa|dsa|ecdsa|ed25519)(_sk)?(\.(?!pub$)[\w.-]+)?|credentials(\.(json|ya?ml))?)$/i;
-const KEY_PROBES = SECRET_PROBES.filter((p) => !/env/i.test(p));
-// Phần chữ cố định của glob phải tự chứa từ khoá bí mật; chỉ khớp tên mẫu thôi sẽ chặn nhầm "*.json", "s*", "*rc"...
-const SECRET_WORDS = /env|pem|key|jks|keystore|p12|pfx|ppk|p8|id_|credentials/i;
 
 export function globToRegExp(glob, { ignoreCase = false } = {}) {
   let re = '';
@@ -70,11 +64,22 @@ function braceAlternatives(glob) {
   return m[1].split(',').flatMap((alt) => braceAlternatives(glob.slice(0, m.index) + alt + glob.slice(m.index + m[0].length)));
 }
 
-// Glob chỉ bị coi là nhắm file bí mật khi có phần chữ cố định (vd ".env*", "*.pem"); "*" hay "**/*" thì không.
-function globNamesSecret(glob, probes = SECRET_PROBES) {
-  return braceAlternatives(String(glob).replace(/\\/g, '/').split('/').pop())
-    .some((g) => SECRET_WORDS.test(g.replace(/[*?]/g, '')) && probes.some((p) => globToRegExp(g, { ignoreCase: true }).test(p)));
+function globNamesSecret(glob, opts) {
+  return braceAlternatives(String(glob).replace(/\\/g, '/').split('/').pop()).some((g) => secretGlobName(g, opts) !== null);
 }
+
+// Tên thật của đích: realpath phần đã tồn tại (bung 8.3, symlink, junction), phần chưa tồn tại chỉ đoán được từ chuỗi.
+function realTarget(abs) {
+  if (isUnc(abs)) return abs;
+  let head = abs;
+  const tail = [];
+  try {
+    while (!existsSync(head) && path.dirname(head) !== head) { tail.unshift(path.basename(head)); head = path.dirname(head); }
+    return path.posix.join(realpathSync.native(head).replace(/\\/g, '/'), ...tail.map((s) => expandShortNames(s)));
+  } catch { return expandShortNames(abs); }
+}
+// Mọi tên của đích cần xét: tên như gõ và tên thật.
+const namesOf = (abs) => { const clean = stripAliases(abs); return [clean, stripAliases(realTarget(clean))]; };
 
 // Cấu hình của chính các hook: agent bị tiêm lệnh không được tự đặt mode, fullKeep:[] hay allowEnvFiles:true nên luôn bị chặn hoặc hỏi, kể cả khi confined/open hiệu lực.
 const GUARD_CONFIG = /(^|\/)\.claude\/(aip-gate\.json|settings(\.[\w-]+)?\.json)$/i;
@@ -90,7 +95,7 @@ const sameFile = (a, b) => {
   const n = (p) => path.resolve(String(p)).replace(/\\/g, '/');
   return process.platform === 'win32' ? n(a).toLowerCase() === n(b).toLowerCase() : n(a) === n(b);
 };
-const isGlobalConfig = (abs, globalFile) => Boolean(globalFile) && sameFile(stripAliases(abs), globalFile);
+const isGlobalConfig = (abs, globalFile) => Boolean(globalFile) && namesOf(abs).some((p) => sameFile(p, globalFile));
 const DENY_INTERNAL = { decision: 'deny', reason: 'Lỗi nội bộ khi kiểm file nên bị từ chối. Mở: thử lại với đường dẫn khác hoặc người dùng chạy `aip mode open`.' };
 
 const SECRET_DENY = { decision: 'deny', reason: 'File bí mật (.env/khoá/credentials) — nguyên tắc nền không đọc/sửa; nhờ người dùng thao tác trực tiếp nếu thật sự cần.' };
@@ -148,8 +153,7 @@ function configTarget(input, deps) {
     const file = ti?.file_path || ti?.notebook_path;
     if (!file) return null;
     const abs = path.resolve(path.resolve(input?.cwd || '.'), normalizeMsysPath(String(file))).replace(/\\/g, '/');
-    const clean = stripAliases(abs);
-    return GUARD_CONFIG.test(clean) || SCOPE_LOCK.test(clean) ? abs : null;
+    return namesOf(abs).some((p) => GUARD_CONFIG.test(p) || SCOPE_LOCK.test(p)) ? abs : null;
   } catch { return null; }
 }
 
@@ -190,7 +194,7 @@ function decideInner(input, { scopes, repoRoot, rootOf = gitRoot, ignoreCase = p
   if (input?.tool_name === 'Grep' && ti?.glob && globNamesSecret(ti.glob)) {
     const dir = path.resolve(cwd, String(ti.path || '.'));
     const m = eff(dir);
-    if (m === 'guarded' && (globNamesSecret(ti.glob, KEY_PROBES) || !allowEnvAt(dir))) return SECRET_DENY;
+    if (m === 'guarded' && (globNamesSecret(ti.glob, { keyOnly: true }) || !allowEnvAt(dir))) return SECRET_DENY;
     // confined: glob bí mật chỉ được miễn ở thư mục có đủ ba quyền, như file bí mật cụ thể.
     if (m === 'confined') {
       const hit = confine(input, dir, cwd, { gate: confineGate(), secret: true });
@@ -219,7 +223,7 @@ function decideInner(input, { scopes, repoRoot, rootOf = gitRoot, ignoreCase = p
     if (confined) return confined;
   }
   if (!write) return null;
-  if (mode !== 'open' && GUARD_CONFIG.test(stripAliases(abs))) return mode === 'confined' ? guardConfigDeny(abs) : guardConfigAsk(abs);
+  if (mode !== 'open' && namesOf(abs).some((p) => GUARD_CONFIG.test(p))) return mode === 'confined' ? guardConfigDeny(abs) : guardConfigAsk(abs);
   const agent = String(input.agent_type || '').split(':').pop();
   const table = scopes || loadScopes();
   const scope = agent && Object.hasOwn(table, agent) ? table[agent] : null;
