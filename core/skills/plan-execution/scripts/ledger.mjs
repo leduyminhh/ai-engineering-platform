@@ -161,6 +161,7 @@ function listMinors(planArg, deps) {
 }
 
 const INCIDENT_PREFIX = 'Sự cố:';
+const SCRUB_CAP = 4000;
 
 // Ledger ghi tay có thể ở dạng NFD (gõ từ macOS hay IME khác): so và in sau khi chuẩn hoá NFC.
 function listIncidents(planArg, deps) {
@@ -168,7 +169,9 @@ function listIncidents(planArg, deps) {
   for (const [part, raw] of ledgerLines(planArg, deps)) {
     const l = raw.normalize('NFC');
     if (!l.startsWith(INCIDENT_PREFIX)) continue;
-    out.push(`- [${part}] ${scrub(l)}`);
+    // Dòng viết tay không qua MAX_LINE: cắt trước khi lọc, bỏ cụm cuối vì token bị cắt đôi không còn khớp mẫu.
+    const shown = l.length > SCRUB_CAP ? `${scrub(l.slice(0, SCRUB_CAP)).replace(/\S*$/, '')}…` : scrub(l);
+    out.push(`- [${part}] ${shown}`);
     if (l.slice(INCIDENT_PREFIX.length).split(' — ').length < 3) out.push('  cờ: thiếu phần');
   }
   return out.length ? out.join('\n') : '(không có Sự cố)';

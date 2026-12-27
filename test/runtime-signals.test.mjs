@@ -68,6 +68,32 @@ for (const sample of ['password = "ZZfake horse battery"', "secret: 'ZZfake hors
 ok(STRICT.every((p) => BROAD.includes(p)), 'BROAD gồm mọi mẫu của STRICT');
 ok(scrub('') === '' && scrub(null) === '', 'scrub chuỗi rỗng hoặc null trả chuỗi rỗng');
 
+// Dạng bí mật hay gặp trong lệnh shell và URL; ghép lúc chạy để chuỗi giả không nằm liền trong repo.
+{
+  const basic = Buffer.from('lan:ZZfakeBasicPw1').toString('base64');
+  const forms = [
+    ['--password X', `mysql --${['pass', 'word'].join('')} ZZfakeCliPw1 db`, ['ZZfakeCliPw1']],
+    ['AWS_SECRET_ACCESS_KEY=', `export ${['AWS_SECRET', '_ACCESS_KEY'].join('')}=ZZfakeAwsValue0123`, ['ZZfakeAwsValue0123']],
+    ['Authorization: Basic', `${['Author', 'ization'].join('')}: Basic ${basic}`, [basic]],
+    ['redis://:mật@host', `redis://:${'ZZfakeRedisPw1'}@cache-host:6379`, ['ZZfakeRedisPw1']],
+    ['nháy chưa đóng', `${['sec', 'ret'].join('')}: "ZZfake horse battery`, ['horse', 'battery']],
+  ];
+  for (const [label, sample, gone] of forms) {
+    const out = scrub(sample);
+    ok(gone.every((s) => !out.includes(s)), `scrub che ${label}: "${out}"`);
+  }
+}
+
+// ledger.mjs --incidents và trích đoạn transcript gọi scrub trên dòng không có trần độ dài. Ngưỡng rộng: regex bậc hai mất vài giây.
+{
+  const long = `${'a-'.repeat(50000)} password=ZZfakeTailPw1`;
+  const t0 = performance.now();
+  const out = scrub(long);
+  const ms = performance.now() - t0;
+  ok(ms < 500, `scrub 100k ký tự "a-" lặp phải dưới 500 ms, mất ${ms.toFixed(0)} ms`);
+  ok(!out.includes('ZZfakeTailPw1'), 'scrub vẫn che bí mật nằm cuối dòng rất dài');
+}
+
 // ---- runtime-signals.mjs: tách tín hiệu (Task 2) ----
 let rsMod;
 try {
