@@ -80,9 +80,13 @@ export default async function run({ ok, ctx }) {
   }
 
   // AC6.2 (runtime-signal-capture): bước 5 ghi file tạm ngoài repo, chạy --incidents trước grader, xoá file tạm kể cả khi lỗi, ghi G3 không chặn merge
-  for (const s of ['scan <requestDir> --out', 'os.tmpdir()', 'Xoá file tạm sau khi grader trả kết quả, kể cả khi lỗi', '--incidents', 'không chặn merge', '`skipped` không đổi']) {
+  for (const s of ['scan <requestDir> --out', 'Xoá file tạm sau khi grader trả kết quả, kể cả khi lỗi', '--incidents', 'không chặn merge', '`skipped` không đổi']) {
     ok(selfReview.includes(s), `AC6.2: self-review.md nêu "${s}"`);
   }
+
+  // Mode confined chặn ghi ngoài gốc project, nên câu lệnh scan không được bảo ghi --out vào thư mục tạm hệ thống
+  const scanStep = selfReview.split('\n').find((l) => l.includes('runtime-signals.mjs scan')) ?? '';
+  ok(scanStep !== '' && !scanStep.includes('os.tmpdir()'), 'self-review.md: bước scan không bảo ghi --out vào os.tmpdir()');
 
   // AC6.3 (runtime-signal-capture): 0 phiên ghi không tìm thấy transcript; bugfix ghép theo slug bỏ tiền tố fix-
   for (const s of ['`sessions: 0`', 'ghi `không tìm thấy transcript`', 'slug bỏ tiền tố `fix-`', 'không ghi incident nào từ tín hiệu transcript', 'không quét được transcript']) {

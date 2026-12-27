@@ -128,6 +128,11 @@ export default async function run({ ok, ctx }) {
     fs.appendFileSync(rootFile, `Sự cố: lộ ${fakeTok} — hook — Task 3\n`);
     const incSecret = capture(() => L.main([plan, '--incidents'], deps));
     ok(incSecret.code === 0 && !incSecret.out.includes(fakeTok) && incSecret.out.includes('[đã lọc]'), '--incidents lọc bí mật trong dòng Sự cố: trước khi in');
+    // Dòng viết tay dài hơn trần lọc 4000 ký tự: token nằm ngang điểm cắt chỉ còn 6 ký tự sau tiền tố nên không khớp mẫu, không được in ra.
+    const head = `Sự cố: dòng dài ${'x '.repeat(2000)}`.slice(0, 3989) + ' ';
+    fs.appendFileSync(rootFile, `${head}${fakeTok} — hook — Task 4\n`);
+    const incLong = capture(() => L.main([plan, '--incidents'], deps));
+    ok(incLong.code === 0 && incLong.out.includes('- [root] Sự cố: dòng dài') && !incLong.out.includes('ghp_'), '--incidents: token nằm ngang điểm cắt của dòng > 4000 ký tự không lọt ra, kể cả một phần');
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }

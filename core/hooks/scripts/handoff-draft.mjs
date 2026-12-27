@@ -1,5 +1,9 @@
 // Dựng bản nháp handoff.md từ ledger và thông tin git; hàm thuần, không đọc file, không gọi git, không nhận transcript. Chỉ được import.
 // Khung theo core/skills/artifact-templates/references/handoff.template.md.
+import { scrub, SECRETS } from '../../skills/plan-execution/scripts/secret-scrub.mjs';
+
+// Bản nháp được nạp lại vào phiên sau. Chỉ dùng SECRETS: mẫu rộng sẽ che cả mã commit và slug request.
+const hide = (s) => scrub(s, SECRETS);
 
 export const HANDOFF_MAX_CHARS = 3000;
 // Chỉ đọc phần đuôi ledger: ledger dài hàng chục KB không được làm hook chậm.
@@ -11,7 +15,7 @@ const clip = (s, n = LINE_MAX) => (s.length > n ? `${s.slice(0, n - 1)}…` : s)
 const bullets = (items) => (items.length ? items.map((s) => `- ${s}`).join('\n') : '- không có');
 
 function classify(text) {
-  const lines = String(text ?? '').slice(-TAIL_CHARS).split(/\r\n|\r|\n/).map((l) => l.trim()).filter(Boolean);
+  const lines = String(text ?? '').slice(-TAIL_CHARS).split(/\r\n|\r|\n/).map((l) => hide(l.trim())).filter(Boolean);
   const done = new Map();
   const started = new Map();
   const rest = { rulings: [], minors: [], incidents: [] };
@@ -46,7 +50,7 @@ function render({ req, ledgerPath, git, c, max }) {
     `Nhánh: \`${g.branch ?? 'không rõ'}\``,
     `HEAD: \`${g.head ?? 'không rõ'}\``,
     `File đang đổi chưa commit: ${Number.isFinite(g.dirtyCount) ? g.dirtyCount : 'không rõ'}`,
-    ...(Array.isArray(g.recent) ? g.recent.slice(0, max).map((r) => `Commit gần đây: ${clip(String(r), 100)}`) : []),
+    ...(Array.isArray(g.recent) ? g.recent.slice(0, max).map((r) => `Commit gần đây: ${clip(hide(String(r)), 100)}`) : []),
   ];
   const docs = [req.design && `design: ${req.design}`, req.plan && `plan: ${req.plan}`].filter(Boolean).join('; ');
   return [

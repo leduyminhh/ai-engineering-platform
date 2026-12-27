@@ -1,7 +1,7 @@
 // Đọc <git-root>/.claude/aip-gate.json cho các hook của core; không phải hook, chỉ được import.
 import path from 'node:path';
 import os from 'node:os';
-import { existsSync } from 'node:fs';
+import { existsSync, realpathSync } from 'node:fs';
 import { locateGate, gateTracked, lsFiles, trustedValue, resolveLayered } from './gate-file.mjs';
 
 export { gateTracked, lsFiles };
@@ -137,7 +137,108 @@ export function classifyPath(p, cwd, roots, msys = true, need = 'write') {
 }
 
 // Thư mục tạm do chính Claude Code sinh ra (scratchpad, thư mục kết quả tool): không phải "ngoài project" với agent. [Unverified] Bố cục <tmpdir>/claude đo trên Windows, chưa kiểm POSIX.
-export const claudeTmpRoots = (tmp = os.tmpdir()) => [path.join(tmp, 'claude')];
+// TEMP có thể là tên khác (8.3, junction) của thư mục thật nên nhận cả hai dạng; nhớ theo chuỗi vì mỗi đích phân loại đều hỏi.
+const tmpRootsMemo = new Map();
+export function claudeTmpRoots(tmp = os.tmpdir()) {
+  let roots = tmpRootsMemo.get(tmp);
+  if (!roots) {
+    roots = [path.join(tmp, 'claude')];
+    try {
+      const real = path.join(realpathSync.native(tmp), 'claude');
+      if (norm(real) !== norm(roots[0])) roots.push(real);
+    } catch { /* không resolve được: chỉ còn dạng thô */ }
+    tmpRootsMemo.set(tmp, roots);
+  }
+  return [...roots];
+}
+
+// Tên 8.3 (win32) là tên khác của cùng file; chỉ từ chuỗi thì không biết nó trỏ đâu, nên dạng rút gọn của thư mục/file cấu hình coi là chính chúng.
+const SHORT_NAMES = [[/^claude~\d+$/i, '.claude'], [/^(?:settin|se[0-9a-f]{4})~\d+\.jso$/i, 'settings.json'], [/^(?:aip-ga|ai[0-9a-f]{4})~\d+\.jso$/i, 'aip-gate.json']];
+export function expandShortNames(p, platform = process.platform) {
+  if (platform !== 'win32') return p;
+  return String(p).split(/([\\/])/).map((s) => SHORT_NAMES.find(([re]) => re.test(s))?.[1] ?? s).join('');
+}
+
+// Một đoạn glob (không có "/") thành regex; ký tự thường và lớp một ký tự được bắt nhóm để biết glob ghim chữ nào của tên.
+function pinnedRegExp(glob) {
+  let re = '';
+  for (let i = 0; i < glob.length; i++) {
+    let c = glob[i];
+    if (c === '*') { if (!re.endsWith('.*')) re += '.*'; continue; }
+    if (c === '?') { re += '.'; continue; }
+    const cls = c === '[' ? /^\[([!^]?)(\]?(?:\[:\w+:\]|[^\]])*)\]/.exec(glob.slice(i)) : null;
+    if (cls) {
+      i += cls[0].length - 1;
+      if (cls[1] || cls[2].length !== 1) { re += '.'; continue; }
+      c = cls[2];
+    }
+    re += `(${c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`;
+  }
+  return new RegExp(`^${re}$`, 'id');
+}
+
+// Mỗi từ glob được xét với mọi tên mẫu, qua nhiều lượt kiểm: dịch regex lại mỗi lần làm lệnh dài tốn vài trăm ms.
+const pinnedMemo = new Map();
+function pinnedOf(glob) {
+  let re = pinnedMemo.get(glob);
+  if (!re) {
+    if (pinnedMemo.size > 10000) pinnedMemo.clear();
+    pinnedMemo.set(glob, (re = pinnedRegExp(glob)));
+  }
+  return re;
+}
+
+// Vị trí (tính từ đầu phần `mark` của `name`) mà glob ghim bằng chữ; null khi glob không khớp name.
+function pinnedAt(glob, name, mark) {
+  const m = glob.length > 256 ? null : pinnedOf(glob).exec(name);
+  if (!m) return null;
+  const hit = mark.exec(name);
+  return m.indices.slice(1).map(([at]) => at - hit.index).filter((at) => at >= 0 && at < hit[0].length);
+}
+
+// Số ký tự glob ghim vào phần `mark` của `name`; -1 khi glob không khớp name.
+export function globPins(glob, name, mark) {
+  return pinnedAt(glob, name, mark)?.length ?? -1;
+}
+
+// Khoá đứng trước .env để "allowEnvFiles" không che được glob cũng mở ra khoá.
+const SECRET_SAMPLES = ['server.pem', 'server.key', 'store.jks', 'store.keystore', 'a.p12', 'a.pfx', 'a.ppk', 'a.p8', 'id_rsa', 'id_dsa', 'id_ecdsa', 'id_ed25519',
+  'credentials', 'credentials.json', 'credentials.yml', 'credentials.yaml', '.env', '.envrc', '.env.local', '.env.production', '.env.development', '.env.test', 'prod.env'];
+const SECRET_MARK = /^\.env|^id_\w+|^credentials|\.(env|pem|jks|keystore|p12|pfx|key|ppk|p8)$/i;
+const SECRET_EXT = /\.(env|pem|jks|keystore|p12|pfx|key|ppk|p8)$/i;
+
+// Ghim trọn phần cuối của tên mẫu dù ít chữ. Chỉ xét khi phần bí mật chạy tới hết tên (`server.pem`, `id_rsa`; không phải `credentials.json`, `.env.local`).
+function aimsAtTail(glob, name, pins) {
+  const { 0: mark, index } = SECRET_MARK.exec(name);
+  if (index + mark.length !== name.length) return false;
+  // `*sa`, `??nv`: glob kết thúc bằng đúng hai chữ cuối của tên.
+  if (!/[*?]$/.test(glob) && pins.includes(mark.length - 1) && pins.includes(mark.length - 2)) return true;
+  if (mark[0] !== '.') return false;
+  // `*p8*` ghim đủ phần mở rộng.
+  if (pins.filter((at) => at > 0).length === mark.length - 1) return true;
+  // `*.e*`, `*.??m`, `server.p??`: dấu chấm cộng một chữ. `*.p*`, `*.j*` còn mở ra .py/.png/.js/.json nên không tính.
+  return pins.includes(0) && pins.length >= 2 && !(pins[1] === 1 && /^\.[pj]/i.test(mark) && /^[*?]/.test(glob));
+}
+
+// Dotfile viết tường minh dấu chấm đầu là đủ; còn lại phải ghim ≥3 chữ, 2 chữ đầu của chính tên (`id*`, `cr*`), hoặc trọn phần cuối tên.
+// Chỉ ghim 2 chữ ở giữa (`*re*`, `*en*`, `*.p*`) khớp quá nhiều file thường nên không tính.
+function aimsAtSecret(glob, name) {
+  const pins = pinnedAt(glob, name, SECRET_MARK);
+  if (!pins) return false;
+  if (glob.startsWith('.') && name.startsWith('.')) return pins.length >= 1;
+  if (pins.length >= 3 || (!glob.startsWith('*') && name.search(SECRET_MARK) === 0 && pins[0] === 0 && pins[1] === 1)) return true;
+  return aimsAtTail(glob, name, pins);
+}
+
+// Tên bí mật mà một đoạn glob mở ra được, hoặc null.
+export function secretGlobName(glob, { keyOnly = false } = {}) {
+  const names = keyOnly ? SECRET_SAMPLES.filter((n) => !/env/i.test(n)) : SECRET_SAMPLES;
+  const hit = names.find((n) => aimsAtSecret(glob, n));
+  if (hit) return hit;
+  // Phần đầu tuỳ ý (`my*.pem`) không mẫu nào phủ: thay wildcard bằng chữ rồi xét phần mở rộng.
+  const ext = /[*?]/.test(glob) ? SECRET_EXT.exec(glob.replace(/[*?]+/g, 'a')) : null;
+  return ext && !(keyOnly && /env/i.test(ext[0])) ? `a${ext[0]}` : null;
+}
 
 // Chỉ phần dưới <tmpdir>/claude là root: xoá hay di chuyển cả thư mục gốc của Claude vẫn bị chặn, ở cả guard-bash lẫn guard-files.
 export function isClaudeTmpRoot(p, dir) {

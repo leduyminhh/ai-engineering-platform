@@ -6,7 +6,7 @@ import { pathToFileURL } from 'node:url';
 import path from 'node:path';
 import { hasMark as hasGitWorkflowMark } from './mark-git-workflow.mjs';
 import { globalGateFile, outsideBare, safeGitEnv } from './gate-file.mjs';
-import { envFilesAllowed, readGate, fullEffective, openEffective, modeName, fullKeep, classifyPath, grantsOf, normalizeMsysPath, hasUnresolvedRef, showArg, isClaudeTmpRoot, denyOutsideText, CLAUDE_TMP_BLOCKED_TEXT } from './gate-config.mjs';
+import { envFilesAllowed, readGate, fullEffective, openEffective, modeName, fullKeep, classifyPath, grantsOf, normalizeMsysPath, hasUnresolvedRef, showArg, isClaudeTmpRoot, denyOutsideText, CLAUDE_TMP_BLOCKED_TEXT, secretGlobName, globPins, expandShortNames } from './gate-config.mjs';
 
 const PROTECTED = new Set(['main', 'master', 'dev', 'develop']);
 // Biên gồm cả > : ` @ { , (vd x>.env, HEAD:.env, @.env, {a,.env}) vì tên file dính các ký tự này vẫn được lệnh đọc/ghi.
@@ -162,6 +162,7 @@ export function scanWords(cmd, dialect = 'bash') {
   let substOpen = false;
   let braceVar = 0;
   let callNext = false;
+  let callee = null;
   const add = (text, quote) => {
     parts ??= [];
     const last = parts[parts.length - 1];
@@ -189,13 +190,14 @@ export function scanWords(cmd, dialect = 'bash') {
     if (words.length) {
       const sep = pending ?? (segs.length ? ';' : 'start');
       // kd/pn/km: độ sâu `{`, độ sâu `(` và cờ khối của riêng đoạn, để psUnsafe phân biệt đoạn phức chỉ vì vòng `foreach` với đoạn phức vì lý do khác.
-      segs.push({ words, sep, pipeIn: sep === '|', pipeOut: false, background: false, compound: paren > 0 || kwDepth > 0 || kwMark, call: callNext, kd: kwDepth, pn: paren, km: kwMark, top: sep === '&&' && pendingTop });
+      segs.push({ words, sep, pipeIn: sep === '|', pipeOut: false, background: false, compound: paren > 0 || kwDepth > 0 || kwMark, call: callNext, kd: kwDepth, pn: paren, km: kwMark, top: sep === '&&' && pendingTop, callee });
       callNext = false;
       if (sep === '|' && segs.length > 1) segs[segs.length - 2].pipeOut = true;
       pending = null;
     }
     words = [];
     kwMark = false;
+    callee = null;
   };
   const setSep = (o) => { if (pending !== '||' && pending !== '|') pending = o; };
   for (let i = 0; i < cmd.length; i++) {
@@ -222,7 +224,14 @@ export function scanWords(cmd, dialect = 'bash') {
     if (c === '\n') { endSeg(); if (pending !== '&&') setSep(';'); continue; }
     // Chỉ space, tab, CR là khoảng trắng của bash; BOM/NBSP/VT dính vào từ nên `<BOM>S=v` là tên lệnh lạ, không phải phép gán.
     if (c === ' ' || c === '\t' || c === '\r') { endWord(); continue; }
-    if (c === '(') { endSeg(); paren++; continue; }
+    if (c === '(') {
+      // `(` dính liền tên (không khoảng trắng) là lời gọi hàm: đoạn kế là đối số của nó.
+      const name = ps && parts ? parts.map((p) => p.text).join('') : null;
+      endSeg();
+      paren++;
+      callee = name;
+      continue;
+    }
     if (c === ')') { endSeg(); paren = Math.max(0, paren - 1); continue; }
     if (c === ';') { endSeg(); setSep(';'); continue; }
     if (c === '|') { endSeg(); if (cmd[i + 1] === '|') { i++; setSep('||'); } else setSep('|'); continue; }
@@ -552,6 +561,10 @@ const POP_CMDS = new Set(['popd', 'pop-location']);
 const REPO_ENV = /^GIT_(DIR|WORK_TREE)\+?=/;
 const ENV_SETTERS = new Set(['export', 'declare', 'typeset', 'env']);
 
+// CDPATH đưa `cd <tên>` tới thư mục khác cwd/<tên>; bash chỉ bỏ qua nó khi đối số mở đầu bằng `/`, `.`, `..` (hoặc ổ đĩa). decide đặt lại mỗi lệnh.
+let cdPathSet = false;
+const viaCdPath = (arg) => cdPathSet && !/^(?:\.{1,2}(?:[\\/]|$)|[\\/]|[A-Za-z]:)/.test(arg);
+
 // Đoạn không tự chạy git nhưng đặt GIT_DIR cho lệnh sau: export, env, `$env:` của PowerShell, tiền tố của `bash -c`.
 function exportsRepoEnv(u) {
   if (/^\$\{?env:GIT_(DIR|WORK_TREE)\}?\+?=/i.test(u.slice(0, 2).join(''))) return true;
@@ -577,7 +590,7 @@ function trackDirs(segs, cwd, msys = true) {
     if (CD_CMDS.has(name)) {
       cdSeen = true;
       const arg = u.slice(k + 1).find((x) => !(/^-[A-Za-z]/.test(x) || x === '--' || x === '/d' || x === '/D'));
-      if (arg === undefined || hasUnresolvedRef(arg) || arg === '-') unres = true;
+      if (arg === undefined || hasUnresolvedRef(arg) || arg === '-' || viaCdPath(arg)) unres = true;
       else { const a = np(arg, msys); dir = path.resolve(dir, a); if (path.isAbsolute(a)) unres = false; }
     } else if (POP_CMDS.has(name)) {
       cdSeen = true;
@@ -874,7 +887,35 @@ function psWriteCandidates(args) {
   return out;
 }
 
-// Đích ghi của một đoạn lệnh (chuyển hướng, đối số của WRITE_CMDS, cờ đường dẫn PowerShell) kèm tên lệnh và đối số sau khi bỏ tiền tố bọc.
+// Cờ tên file đầu ra của lệnh ngoài WRITE_CMDS; `bundle` chỉ nhận các cờ không giá trị đứng trước trong cùng cụm.
+const OUTPUT_FLAGS = new Map([
+  ['curl', { long: '--output', bundle: /^-[sSLfkvniIgJRqNGO46#]*o([\s\S]*)$/ }],
+  ['wget', { long: '--output-document', bundle: /^-[qvcSNbrnd46]*O([\s\S]*)$/ }],
+  ['sort', { long: '--output', bundle: /^-[bdfghiMnRrVcCmsuz]*o([\s\S]*)$/ }],
+]);
+// `curl`, `wget` là alias của Invoke-WebRequest trong Windows PowerShell nên cũng nhận -OutFile.
+const WEB_CMDLETS = new Set(['invoke-webrequest', 'iwr', 'invoke-restmethod', 'irm', 'curl', 'wget']);
+function outputTargets(name, args, msys) {
+  const out = [];
+  // `sort` của PowerShell là Sort-Object, không ghi file.
+  const flag = name === 'sort' && !msys ? undefined : OUTPUT_FLAGS.get(name);
+  const web = WEB_CMDLETS.has(name);
+  if (!flag && !web) return out;
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i];
+    const ps = web ? /^-outf(?:i(?:le?)?)?(?::([\s\S]*))?$/i.exec(a) : null;
+    if (ps) out.push(ps[1] || args[++i]);
+    else if (a === flag?.long) out.push(args[++i]);
+    else if (flag && a.startsWith(`${flag.long}=`)) out.push(a.slice(flag.long.length + 1));
+    else {
+      const m = flag?.bundle.exec(a);
+      if (m) out.push(m[1] || args[++i]);
+    }
+  }
+  return out.filter((p) => p && p !== '-');
+}
+
+// Đích ghi của một đoạn lệnh (chuyển hướng, đối số của WRITE_CMDS, cờ đường dẫn PowerShell, cờ file đầu ra) kèm tên lệnh và đối số sau khi bỏ tiền tố bọc.
 function writeTargets(t, msys = true) {
   const rest = [];
   const targets = [];
@@ -980,6 +1021,7 @@ function writeTargets(t, msys = true) {
       pushAll(needs, pos.map((_, i) => (blurred ? blurredNeeds(name) : MOVE_CMDS.has(name) && pos.length > 1 ? [i === pos.length - 1 ? 'write' : 'delete'] : nd)));
     }
   }
+  for (const p of outputTargets(name, args, msys)) { targets.push(p); needs.push(['write']); }
   // PowerShell nhận mảng `a,b` trong một token: tách thành từng đích để phần tử ngoài root không lọt. Chỉ PowerShell: ở Bash dấu phẩy là ký tự của tên file.
   if (!msys) {
     // Giữ cả token gốc: chuỗi trong nháy có dấu phẩy là một đường dẫn literal, và từng phần tách riêng có thể resolve khác khi chứa `..`.
@@ -1061,9 +1103,11 @@ function secretOutsideRoots(walked, roots, re, msys = true) {
   for (const { t, dir, unres } of walked) {
     // Đường dẫn có dấu cách là một token: mảnh tách theo khoảng trắng (cho chuỗi `sh -c "…"`) cộng thêm cả token khi nó mở đầu như đường dẫn.
     const cands = t.flatMap((x) => {
-      if (!/\s/.test(x)) return [[x, cut(x)]];
+      // Mảng `a,b` và `-Path:x` của PowerShell: phân loại thêm từng phần tử, vì cả token resolve thành tên tương đối trong cwd.
+      const items = msys ? [] : x.split(',').map((s) => stripEnvPrefix(s.replace(/^[\s@('"]+|[\s)'"]+$/g, ''))).filter((s) => s && s !== x).map((s) => [s, cut(s)]);
+      if (!/\s/.test(x)) return [[x, cut(x)], ...items];
       const whole = stripEnvPrefix(x);
-      return [...x.split(/\s+/).map((s) => [s, cut(s)]), ...(/^(?:[A-Za-z]:|[\\/~]|\.\.?[\\/])/.test(whole) ? [[whole, whole]] : [])];
+      return [...items, ...x.split(/\s+/).map((s) => [s, cut(s)]), ...(/^(?:[A-Za-z]:|[\\/~]|\.\.?[\\/])/.test(whole) ? [[whole, whole]] : [])];
     });
     for (const [tok, p] of cands) {
       // Nhóm giá trị của biến vòng được đọc như brace để tên bí mật đứng sau ký tự mở nhóm vẫn khớp.
@@ -1074,6 +1118,76 @@ function secretOutsideRoots(walked, roots, re, msys = true) {
     }
   }
   return !found;
+}
+
+// Tên file là glob được shell mở thành file thật: trả các đường dẫn đã thay bằng tên bí mật mẫu, mỗi nhánh một mục vì là file riêng; null khi không nhánh nào.
+function globSecretPaths(tok, msys) {
+  if (!GLOB.test(tok)) return null;
+  const braced = LOOP_MARKS.test(tok) || (msys && tok.includes('{'));
+  const branches = braced ? expandBraces(loopBraces(tok)) : tok.split(',');
+  // Quá trần brace thì không biết nhánh nào: đường dẫn mẫu có biến để mọi kiểm coi là bí mật ở nơi chưa rõ.
+  if (!branches) return ['$_/.env'];
+  const out = [];
+  for (const b of branches) {
+    const [, prefix = '', base] = /^(.*(?:[\\/=@<>(]|(?<!\[):(?!\])))?(.*)$/s.exec(b);
+    const name = /[$`]/.test(base) ? null : secretGlobName(base);
+    if (name) out.push(prefix + name);
+  }
+  return out.length ? out : null;
+}
+
+// Nhãn `case … in pat)` và vế phải `==` trong `[[ ]]` chỉ để so chuỗi, shell không mở chúng thành file. Mẫu hẹp: gặp nháy, `$(`, `;` thì giữ nguyên.
+const CASE_LABEL = /(\bcase\s+[^\s;&|()<>`]+\s+in\s|;;&?|;&)(\s*\(?)[^\s;&|()<>$`'"]+(?:\s*\|\s*[^\s;&|()<>$`'"]+)*\s*\)/g;
+const TEST_EXPR = /(^|[;&|\n])([ \t]*(?:(?:if|elif|while|until|then|!)[ \t]+)*\[\[[ \t])([^;'"`()\n]{0,200}?[ \t]\]\])/g;
+function maskPatterns(cmd) {
+  const s = /\besac\b/.test(cmd) ? cmd.replace(CASE_LABEL, '$1$2_)') : cmd;
+  if (!s.includes('[[')) return s;
+  return s.replace(TEST_EXPR, (_, lead, open, body) => lead + open + body.replace(/([ \t](?:==|!=|=)[ \t]+)[^ \t$]+/g, '$1_'));
+}
+
+// Chuỗi đưa cho shell con (`bash -c`, `eval`, `iex`, `pwsh -Command`) được chính shell đó mở glob dù ở ngoài nó nằm trong nháy.
+const PS_STRING_CMDS = new Set(['pwsh', 'powershell', 'iex', 'invoke-expression']);
+function shellViews(list, ps, depth = 0) {
+  const out = [];
+  for (const e of list) {
+    out.push({ ...e, ps });
+    const [tk, k] = unwrap(e.t);
+    const name = cmdName(tk[k] ?? '');
+    const inner = depth < MAX_INNER_DEPTH ? shellString(name, tk.slice(k + 1)) : null;
+    if (!inner) continue;
+    const innerPs = PS_STRING_CMDS.has(name) || (ps && (name === 'cmd' || !SHELLS.has(name)));
+    const dialect = innerPs ? 'powershell' : 'bash';
+    const sub = walkSegments(scanWords(inner, dialect), { cwd: e.dir, msys: !innerPs, dialect }, undefined, { dir: e.dir, unres: e.unres });
+    pushAll(out, shellViews(sub, innerPs, depth + 1));
+  }
+  return out;
+}
+
+// PowerShell tự mở wildcard cả trong chuỗi nháy, trừ -LiteralPath; chuỗi có khoảng trắng mà không có dấu tách đường dẫn là thông điệp.
+const psExpandsQuoted = (t, i) => !/^-lit/i.test(t[i]) && !/^-lit\w*:?$/i.test(t[i - 1] ?? '') && (!/\s/.test(t[i]) || /[\\/]/.test(t[i]));
+
+const PS_REGEX_OP = /^-(?:[ic]?(?:match|notmatch|replace|split)|pattern)$/i;
+const PS_REGEX_CALL = /(?:^|=)\[(?:System\.Text\.RegularExpressions\.)?regex\]::\w+$/i;
+const PS_REGEX_OPEN = /(?:^|=)\[(?:System\.Text\.RegularExpressions\.)?regex\]::\w+\(/i;
+
+// Vị trí các token là mẫu so khớp (chuỗi sau toán tử regex, đối số `[regex]::X(`): không mở ra file nên không xét như glob.
+function psRegexOperands(t) {
+  const out = new Set();
+  // scanWords cắt đoạn ở `(` và ghi tên hàm vào `t.callee`; lần quét thô không cắt nên phải nhận lời gọi ngay trong token.
+  let inCall = PS_REGEX_CALL.test(t.callee ?? '');
+  t.forEach((x, i) => {
+    if (!t.callee) {
+      const head = t.qpos?.[i] === 0 ? null : PS_REGEX_OPEN.exec(x);
+      if (head) inCall = true;
+      // Ngoặc khác trong lần quét thô có thể mở lệnh con (`((gc …`): thôi miễn.
+      if (inCall && /[()]/.test((head ? x.slice(head.index + head[0].length) : x).replace(/\)$/, ''))) inCall = false;
+    }
+    // Toán tử phải viết trần: `'-split'` trong nháy chỉ là một đối số.
+    const operand = i > 0 && t.qpos?.[i] === 0 && t.qpos[i - 1] === Infinity && PS_REGEX_OP.test(t[i - 1]) && t.globs?.[i] !== true;
+    if (inCall || operand) out.add(i);
+    if (!t.callee && x.endsWith(')')) inCall = false;
+  });
+  return out;
 }
 
 // R35: thư mục cần tra allowEnvFiles cho một đường dẫn trong đoạn lệnh nhắc .env; null = không chắc (hỏi). Glob tra ở thư mục trước đoạn glob đầu tiên.
@@ -1152,6 +1266,80 @@ const CONFIG_FILE_NAME = /^(?:settings(?:\.[\w-]+)?|aip-gate)\.json[. ]*$/i;
 const COPY_MOVE = new Set(['cp', 'copy', 'copy-item', 'cpi', 'mv', 'move', 'move-item', 'mi']);
 // PowerShell gắn giá trị vào tham số (`-Path:x`) và nhận danh sách phân cách bằng dấu phẩy (`a,b`): tách trước khi lấy tên file.
 const hasConfigName = (a) => a.replace(/^-\w+:/, '').split(',').some((x) => CONFIG_FILE_NAME.test(x.split(/[\\/]/).pop()));
+
+const CONFIG_NAMES = ['settings.json', 'settings.local.json', 'aip-gate.json'];
+const globCanName = (glob, name) => globPins(glob, name, /^/) >= 0;
+const isConfigGlob = (base) => GLOB.test(base) && CONFIG_NAMES.some((n) => globCanName(base, n));
+const posixPath = (p) => path.posix.normalize(expandShortNames(String(p)).replace(/\\/g, '/'));
+// Đích ghi có glob mở ra được file cấu hình. Ngoài `.claude` chỉ tính `aip-gate.json` khi glob ghim ≥2 chữ "aip-gate", để `rm *.json` không bị hỏi.
+function globHitsConfig(p) {
+  const parts = posixPath(p).split('/');
+  const base = parts.pop();
+  const dir = parts.at(-1) ?? '';
+  if (!GLOB.test(base) && !GLOB.test(dir)) return false;
+  if (dir.startsWith('.') && globCanName(dir, '.claude') && CONFIG_NAMES.some((n) => globCanName(base, n))) return true;
+  return GLOB.test(base) && globPins(base, 'aip-gate.json', /^aip-gate/) >= 2;
+}
+
+// Lệnh ngoài WRITE_CMDS vẫn ghi được file cấu hình: `files` là đích ghi, `dirs` là thư mục bị đổ nội dung vào, `copies` là kiểu chép như cp.
+function otherWrites(t, name, args) {
+  const out = { files: [], dirs: [], copies: false };
+  const plain = args.filter((a) => !a.startsWith('-'));
+  const valueOf = (short, long) => args.flatMap((a, i) => {
+    if (a === short || a === long) return args.slice(i + 1, i + 2);
+    if (a.startsWith(`${long}=`)) return [a.slice(long.length + 1)];
+    return a.startsWith(short) && a.length > short.length ? [a.slice(short.length)] : [];
+  });
+  if (name === 'ln' || name === 'rsync' || name === 'install') {
+    out.copies = true;
+    const into = name === 'rsync' ? [] : valueOf('-t', '--target-directory');
+    out.files = into.length ? into : plain.length > 1 ? plain.slice(-1) : [];
+  } else if (name === 'dd') {
+    out.files = args.filter((a) => a.startsWith('of=')).map((a) => a.slice(3));
+  } else if (name === 'tar') {
+    if (args.some((a, i) => a === '--extract' || a === '--get' || (i ? /^-[A-Za-z]*x/ : /^-?[A-Za-z]*x/).test(a))) {
+      out.dirs = valueOf('-C', '--directory');
+      out.files = plain;
+    }
+  } else if (name === 'unzip') {
+    out.dirs = valueOf('-d', '-d');
+  } else if (name === 'git') {
+    const [u] = unwrap(t);
+    const g = gitCmd(u);
+    if (g && (g.sub === 'checkout' || g.sub === 'restore')) out.files = out.dirs = u.slice(g.i + 1).filter((a) => !a.startsWith('-'));
+  }
+  return out;
+}
+
+// Chép nội dung thư mục, hoặc glob khớp tên cấu hình, vào `.claude` ghi đè được file cấu hình dù không token nào nêu tên.
+// `/.`, `/*` cuối chỉ có nghĩa "chép cả thư mục" ở nguồn: `cp notes.md .claude/.` chỉ chép một file.
+function mergesIntoClaude(args, msys, dests) {
+  const recursive = msys ? /^(-[A-Za-z]*[rRa][A-Za-z]*|--recursive|--archive)$/ : /^-r(e(c(u(r(s(e)?)?)?)?)?)?$/i;
+  const isDest = new Set(dests);
+  return args.some((a) => recursive.test(a) || (!isDest.has(a) && /(^|[\\/])[.*]$/.test(a)) || isConfigGlob(a.split(/[\\/]/).pop()));
+}
+
+// Đích ghi là file cấu hình quyền, kể cả viết bằng tên 8.3 hay glob.
+const isConfigTarget = (p) => GUARD_CONFIG.test(expandShortNames(p)) || globHitsConfig(p);
+
+const findWrites = (args) => inPlaceEdit(args) || args.some((x) => x === '-delete' || SHELLS.has(cmdName(x)) || WRITE_CMDS.has(cmdName(x)));
+// Phán quyết cho `<gốc>/<tên>` chỉ phụ thuộc đuôi gốc nên quy mỗi gốc về một đại diện: ghép mọi gốc với mọi tên là bậc hai, hook quá giờ bị huỷ thì lệnh chạy không qua cổng.
+function rootStandIn(root) {
+  const tail = posixPath(root).replace(/\/$/, '').split('/').pop();
+  if (/^\.claude[. ]*$/i.test(tail) || (tail.startsWith('.') && globCanName(tail, '.claude'))) return '.claude';
+  // `x.claude` khớp GUARD_CONFIG với tên viết tường minh, nhưng tên glob thì không coi nó là thư mục `.claude`.
+  return /\.claude[. ]*$/i.test(tail) ? 'x.claude' : '.';
+}
+// `find <gốc> -name <mẫu>` không nêu đường dẫn đầy đủ: ghép gốc với mẫu rồi xét cùng các gốc.
+function findPaths(argv) {
+  // -H/-L/-P đứng trước gốc tìm.
+  const args = argv.filter((a) => !/^-[HLP]$/.test(a));
+  const first = args.findIndex((a) => a.startsWith('-') || a === '(' || a === '!');
+  const roots = first < 0 ? args : args.slice(0, first);
+  const names = args.flatMap((a, i) => (/^-i?name$/.test(a) ? args.slice(i + 1, i + 2) : []));
+  const standIns = [...new Set((roots.length ? roots : ['.']).map(rootStandIn))];
+  return [...roots, ...names.flatMap((n) => standIns.map((r) => `${r}/${n}`))];
+}
 
 // Chỉ đích ghi mới tính: tên file cấu hình nằm trong message hay đối số đọc không làm lệnh bị hỏi.
 // xargs/find/parallel nhận lệnh ghi qua đối số hay đầu vào pipe nên không có đích ghi nhìn thấy được: coi là ghi khi đoạn có tên lệnh ghi hoặc -exec/-delete.
@@ -1264,11 +1452,15 @@ function guardConfigHit(segs, naiveAll, cmd, msys) {
 function writesGuardConfig(t, msys = true) {
   const w = writeTargets(t, msys);
   const { name, args, allPos } = w;
+  const other = otherWrites(t, name, args);
   // Đích chỉ có vai read (nguồn của cp/Copy-Item) là file bị đọc, không phải file bị ghi.
-  const targets = w.targets.filter((_, i) => w.needs[i].some((n) => n !== 'read'));
-  if (targets.some((p) => GUARD_CONFIG.test(p)) || (FIRST_ONLY.has(name) && allPos.some((p) => GUARD_CONFIG.test(p)))) return true;
+  const targets = [...w.targets.filter((_, i) => w.needs[i].some((n) => n !== 'read')), ...other.files];
+  if (targets.some(isConfigTarget) || (FIRST_ONLY.has(name) && allPos.some(isConfigTarget))) return true;
   // Chuẩn hoá trước khi so: `.claude/.` và `.claude/sub/..` cùng là thư mục .claude.
-  if (COPY_MOVE.has(name) && targets.some((p) => CLAUDE_DIR.test(path.posix.normalize(String(p).replace(/\\/g, '/')))) && args.some(hasConfigName)) return true;
+  const isClaudeDir = (p) => CLAUDE_DIR.test(posixPath(p));
+  if (other.dirs.some(isClaudeDir)) return true;
+  if ((COPY_MOVE.has(name) || other.copies) && targets.some(isClaudeDir) && (args.some(hasConfigName) || mergesIntoClaude(args, msys, targets.filter(isClaudeDir)))) return true;
+  if (name === 'find' && findWrites(args) && findPaths(args).some(isConfigTarget)) return true;
   // Lệnh không thuộc WRITE_CMDS (khối script PowerShell, xargs, find, parallel…): không đọc được đích ghi thì hỏi khi cùng đoạn có đường dẫn cấu hình và tín hiệu ghi.
   if (name !== 'sed' && name !== 'perl' && !WRITE_CMDS.has(name)) {
     const all = [name, ...args];
@@ -1276,7 +1468,7 @@ function writesGuardConfig(t, msys = true) {
     const indirect = INDIRECT.has(name);
     if (all.some((x) => (indirect ? GUARD_CONFIG.test(x) : isConfigPath(x))) && writeSignal(all, indirect)) return true;
   }
-  return (name === 'sed' || name === 'perl') && args.some((a) => IN_PLACE_FLAG.test(a)) && args.some((a) => GUARD_CONFIG.test(a));
+  return (name === 'sed' || name === 'perl') && args.some((a) => IN_PLACE_FLAG.test(a)) && args.some(isConfigTarget);
 }
 
 // Câu hỏi hiện trong popup cho người dùng: chỉ nói lệnh đang làm gì và đụng nhánh/đường dẫn nào; không lý do, không lời khuyên, không thuật ngữ nội bộ.
@@ -1315,7 +1507,8 @@ function mentionsGlobal(cmd, cwd, msys, globalFile) {
 }
 
 // open không hỏi, không rào: chỉ còn chặn ghi file cấu hình quyền và aip mode (K1, K12, K13). Kiểm rẻ chuỗi trước để lệnh thường không tốn parse.
-const OPEN_CHEAP = /aip-gate|settings(?:\.[\w-]+)?\.json|\bmode\b|\bpermissions\b/i;
+// Nhánh cuối để lọt `.cla?de/s*.json`: thư mục viết bằng glob không còn chuỗi nào ở các nhánh trước.
+const OPEN_CHEAP = /aip-g|settin|\.claude|claude~\d|\bmode\b|\bpermissions\b|\.[\w-]*[*?[]/i;
 const AIP_MODE_TEXT = /\b(?:aip|ai-engineering-platform|index\.mjs)\b[^\n;&|]{0,200}(?:\bmode\b|\bpermissions\b[^\n;&|]{0,200}\b(?:sync|env)\b)/i;
 function decideOpen(cmd, msys, globalHit = () => false) {
   // Bỏ nháy và `\` trước khi kiểm: shell ghép `aip-"gate".json` hay `p\ermissions` thành tên thật nên kiểm trên chuỗi thô sẽ để lọt.
@@ -1933,6 +2126,7 @@ export function walkSegments(scan, { cwd, msys = true, dialect = 'bash', noVars 
     const lookup = t[infos[i].lead] === 'command' && /^-[vV]$/.test(t[infos[i].lead + 1] ?? '');
     if (!ps && !lookup) { const [tk, k] = unwrap(tNo ?? t); if (k < tk.length && /[$`]/.test(tk[k])) opaque = true; }
     t.op = seg.sep === 'start' ? '' : seg.sep;
+    t.callee = seg.callee;
     t.pipeFrom = seg.pipeIn ? prevT : null;
     prevT = t;
     // PowerShell: đoạn trong khối mở bằng từ `{` (scanWords không tách nó ra khỏi lệnh).
@@ -1947,7 +2141,7 @@ export function walkSegments(scan, { cwd, msys = true, dialect = 'bash', noVars 
       const arg = POP_CMDS.has(name) ? undefined : t.slice(ci + 1).find((x) => !(/^-[A-Za-z]/.test(x) || x === '--' || x === '/d' || x === '/D'));
       // `Env:`, `HKCU:`, `Cert:`… là ổ provider, không phải thư mục đĩa (ổ đĩa chỉ một chữ cái).
       // Nhóm giá trị của biến vòng (nhiều thư mục) không phải một thư mục: coi như chưa rõ.
-      if (arg === undefined || hasUnresolvedRef(arg) || LOOP_MARKS.test(arg) || arg === '-' || (ps && /^[A-Za-z][\w]+:/.test(arg))) unres = true;
+      if (arg === undefined || hasUnresolvedRef(arg) || LOOP_MARKS.test(arg) || arg === '-' || (ps && /^[A-Za-z][\w]+:/.test(arg)) || viaCdPath(arg)) unres = true;
       else { const a = np(arg, msys); dir = path.resolve(dir, a); if (sure && path.isAbsolute(a)) unres = false; }
       if (!sure) unres = true;
     }
@@ -2027,6 +2221,7 @@ export function decide(input, { currentBranch = defaultBranch, commitState = rea
   if (!raw) return null;
   braceLeft = BRACE_BUDGET;
   braceCache.clear();
+  cdPathSet = input?.tool_name !== 'PowerShell' && (Boolean(process.env.CDPATH) || /\bCDPATH\+?=/.test(raw));
   // Shell POSIX nối dòng bằng \<xuống dòng>; không nối thì \ thành refspec và che nhánh phía sau. PowerShell đã nối bằng backtick ở psNormalize.
   const cmd = input?.tool_name === 'PowerShell' ? psNormalize(raw) : raw.replace(/\\\r?\n/g, ' ').replace(/>\|/g, '>');
   const cwd = input?.cwd || '.';
@@ -2131,11 +2326,39 @@ export function decide(input, { currentBranch = defaultBranch, commitState = rea
   if (!bypass && [...segs, ...naiveAll].some(matchesAsk) && ['confined', 'open'].includes(modeName(gate()?.mode))) {
     return ask(FULL_NO_BYPASS_TEXT);
   }
+  // Glob shell mở được thành file bí mật: thêm token đã thay bằng tên mẫu để các kiểm bên dưới xét như tên tường minh.
+  let globbed;
+  const globHits = () => {
+    if (globbed) return globbed;
+    globbed = [];
+    // Lọc rẻ trên chuỗi thô (và bản bỏ nháy, `\`) để lệnh thường không phải quét theo từ.
+    const probe = msys ? maskPatterns(raw) : raw;
+    const words = new Set([probe, probe.replace(/["'\\]/g, '')].flatMap((s) => s.split(/[\s;&|<>()"'`]+/)));
+    if (![...words].some((x) => globSecretPaths(x, msys))) return globbed;
+    const list = shellViews(walked(), !msys);
+    // Cùng luật miễn lệnh metadata như secretScanText.
+    const substituted = /\$\(|`|<\(/.test(cmd);
+    list.forEach(({ t, dir, unres, ps }, k) => {
+      if (!substituted && isMetaOnly(t) && list[k + 1]?.t.op !== '|' && !t.some((x) => /[<>]/.test(x))) return;
+      const kept = new Set(withoutSearchPatterns(t));
+      const patterns = ps ? psRegexOperands(t) : null;
+      t.forEach((x, i) => {
+        if (patterns?.has(i) || !kept.has(x) ||(t.globs?.[i] === false && !(ps && psExpandsQuoted(t, i)))) return;
+        for (const p of globSecretPaths(x, msys) ?? []) globbed.push({ t: [p], dir, unres, glob: x });
+      });
+    });
+    return globbed;
+  };
   let scanned;
-  const scans = () => (scanned ??= [secretScanText(cmd), secretScanText(raw)]);
+  const literalScans = () => (scanned ??= [secretScanText(cmd), secretScanText(raw)]);
+  const scans = () => [...literalScans(), globHits().map((e) => e.t[0]).join('\n')];
   const hits = (re) => scans().some((text) => re.test(text));
   // Cấu hình chỉ đọc khi lệnh đã nhắc tới file bí mật: lệnh thường không tốn thêm lời gọi git.
-  const secretName = (re) => { for (const text of scans()) { const m = re.exec(text); if (m) return m[2]; } return ''; };
+  // Lý do hiện cho người dùng nêu chính glob đã gõ, không nêu tên mẫu.
+  const secretName = (re) => {
+    for (const text of literalScans()) { const m = re.exec(text); if (m) return m[2]; }
+    return globHits().find((e) => re.test(e.t[0]))?.glob ?? '';
+  };
   const secretAsk = (re) => ask(secretText(secretName(re)));
   // R35: allowEnvFiles tra theo thư mục của từng file .env trong lệnh; mọi chỗ không chắc (UNC, biến, quá trần, lỗi) ⇒ không cho.
   let envMemo;
@@ -2148,7 +2371,7 @@ export function decide(input, { currentBranch = defaultBranch, commitState = rea
       const here = path.resolve(cwd);
       const dirs = new Set();
       // Mọi đối số dạng đường dẫn của mọi đoạn (`git -C`, `tar -C`, thư mục của `find`/`grep -r`, thư mục đưa qua ống hay `xargs`) cũng là nơi file có thể được đọc.
-      for (const { t, dir, unres } of walked()) {
+      for (const { t, dir, unres } of [...walked(), ...globHits()]) {
         for (const [i, raw] of t.entries()) {
           // Mảng PowerShell `a,b` đọc từng phần tử.
           for (const tok of msys || !raw.includes(',') ? [raw] : raw.split(',').map((x) => x.replace(/^[\s@('"]+|[\s)'"]+$/g, '')).filter(Boolean)) {
@@ -2182,7 +2405,7 @@ export function decide(input, { currentBranch = defaultBranch, commitState = rea
   if (hits(SECRET) && full()) {
     // Cùng mẫu với H3: allowEnvFiles bật thì .env không phải bí mật ở đây nên không được xét tới root.
     const secretRe = hits(KEY_SECRET) || !envOk() ? SECRET : KEY_SECRET;
-    if (hits(secretRe) && secretOutsideRoots(walked(), rootsOf(), secretRe, msys)) return deny(denySecretText(secretName(secretRe)));
+    if (hits(secretRe) && secretOutsideRoots([...walked(), ...globHits()], rootsOf(), secretRe, msys)) return deny(denySecretText(secretName(secretRe)));
   }
   // Đặt cuối: câu hỏi về nhánh không được che một lệnh mà các kiểm trên chặn hoặc hỏi vì lý do khác. Chỉ ở guarded.
   if (!full()) {

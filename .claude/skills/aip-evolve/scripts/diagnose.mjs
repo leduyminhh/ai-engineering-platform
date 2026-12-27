@@ -44,7 +44,7 @@ function secretKey(name) {
     || (p === 'key' && /^(?:api|access|private)$/.test(parts[i - 1])));
 }
 
-function hideSecrets(text) {
+export function hideSecrets(text) {
   const s = text.replace(GITLAB_TOKEN, REDACTED).replace(AUTH_HEADER, REDACTED)
     .replace(USER_PASS, hideUserPass)
     // `--password-stdin` là cờ bật tắt: chữ đứng sau nó không phải mật khẩu.

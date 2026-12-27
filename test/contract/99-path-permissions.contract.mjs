@@ -989,7 +989,7 @@ export default async function run({ ok, ctx }) {
       [`& { cd '${OUT}' }; Remove-Item x`, 'deny', 'AC3.4'], [`if ($true) { cd '${OUT}' }; Remove-Item x`, 'deny', 'AC3.4'],
       [`cd HKCU:; Remove-Item Software/x`, 'deny', 'AC3.4'], [`cd Env:; Remove-Item x`, 'deny', 'AC3.4'], [`cd HKLM:/Software; Remove-Item x`, 'deny', 'AC3.4'],
       [`Set-Location HKCU:/Software; Remove-Item x`, 'deny', 'AC3.4'], [`pushd Cert:; Remove-Item x`, 'deny', 'AC3.4'], [`cd variable:; Remove-Item x`, 'deny', 'AC3.4'],
-      [`cd '${T}'; Remove-Item x`, null, 'AC3.4'], [`cd C:/Windows; Remove-Item x`, 'deny', 'AC3.4'],
+      [`cd '${T}'; Remove-Item x`, null, 'AC3.4'], [`cd ${process.platform === 'win32' ? 'C:/Windows' : '/etc'}; Remove-Item x`, 'deny', 'AC3.4'],
     ], { tool: 'PowerShell' });
 
     // PowerShell: Set-Alias/function:/Alias: đặt lại tên lệnh nên `gd` có thể là Remove-Item mà hook không biết.
@@ -1213,6 +1213,221 @@ export default async function run({ ok, ctx }) {
       [`$SP = '${T}'; if ($true) { Remove-Item "$SP\\a" }`, 'deny', `${L} AC1.6`],
     ], { tool: 'PowerShell' });
   } finally { fs.rmSync(tb, { recursive: true, force: true }); }
+
+  // Hồi quy bảo mật của hook: mỗi hàng là một đường vòng qua cổng bí mật hoặc cổng file cấu hình; hàng null chặn việc sửa lỗi bằng cách chặn thừa.
+  const sec = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'aip-pp-sec-')));
+  try {
+    const u = (p) => p.replace(/\\/g, '/');
+    const P = u(path.join(sec, 'proj'));
+    const D = u(path.join(sec, 'd'));
+    const OUT = u(path.join(sec, 'out'));
+    fs.mkdirSync(path.join(P, '.claude'), { recursive: true });
+    fs.writeFileSync(path.join(P, '.claude', 'settings.json'), '{}');
+    const short = (s) => s.replaceAll(u(sec), '~');
+    const run = (cmd, { tool = 'Bash', cfg = { mode: 'full' }, pm = 'bypassPermissions', allowEnv = false } = {}) => bash.decide(
+      { tool_name: tool, tool_input: { command: cmd }, cwd: P, permission_mode: pm },
+      { repoRoot: P, config: cfg, allowEnv: () => allowEnv, currentBranch: () => 'feature/x' });
+    const GUARDED = { cfg: { mode: 'ask' }, pm: 'default' };
+    const want = (label, rows, opt = {}) => {
+      for (const [cmd, w] of rows) { const got = run(cmd, opt)?.decision ?? null; ok(got === w, `${label}: \`${short(cmd)}\` → ${w} (got ${got})`); }
+    };
+
+    // Mốc: tên tường minh đã bị chặn sẵn với cùng cách dựng input, nên ca đỏ bên dưới là do đường vòng chứ không do dựng sai.
+    want('SEC mốc guarded', [['cat .env', 'ask'], ['cp x .claude/settings.json', 'ask']], GUARDED);
+    want('SEC mốc confined', [[`cat ${OUT}/.env`, 'deny'], ['cp x .claude/settings.json', 'deny']]);
+
+    // SEC-1a: glob được shell mở rộng thành tên file bí mật nên phải xét như chính `.env`/khoá.
+    const GLOBS = ['.env*', '.e*', '.[e]nv', '?env', '*.pem'];
+    want('SEC-1a guarded', GLOBS.map((g) => [`cat ${g}`, 'ask']), GUARDED);
+    want('SEC-1a guarded PowerShell', [['type .e*', 'ask'], ['Get-Content .env*', 'ask']], { ...GUARDED, tool: 'PowerShell' });
+    want('SEC-1a guarded allowEnvFiles', [['cat .env*', null], ['cat *.pem', 'ask']], { ...GUARDED, allowEnv: true });
+    want('SEC-1a guarded glob thường', ['cat *.md', 'cat *.json', 'cat src/*', 'cat .eslintrc*'].map((c) => [c, null]), GUARDED);
+    want('SEC-1a confined ngoài root', GLOBS.map((g) => [`cat ${OUT}/${g}`, 'deny']));
+    want('SEC-1a confined PowerShell ngoài root', [[`type ${OUT}/.e*`, 'deny'], [`Get-Content ${OUT}/.env*`, 'deny']], { tool: 'PowerShell' });
+    want('SEC-1a confined trong root', [['cat .e*', null], ['cat *.md', null]]);
+
+    const grep = (glob, { dir, cfg = { mode: 'ask' }, pm = 'default' } = {}) => files.decide(
+      { tool_name: 'Grep', tool_input: { pattern: 'x', glob, ...(dir ? { path: dir } : {}) }, cwd: P, permission_mode: pm },
+      { scopes: {}, repoRoot: P, allowEnv: () => false, config: cfg })?.decision ?? null;
+    for (const glob of ['.e*', '.en?', '?env', '*.pe?']) { const got = grep(glob); ok(got === 'deny', `SEC-1a guarded: Grep glob ${glob} → deny (got ${got})`); }
+    for (const glob of ['.eslintrc*', '*.ts?', '*.js?']) { const got = grep(glob); ok(got === null, `SEC-1a guarded: Grep glob ${glob} → null (got ${got})`); }
+    const readOnlyD = { dir: D, cfg: { mode: 'full', fullPaths: [{ path: D, allow: ['read'] }] }, pm: 'bypassPermissions' };
+    for (const glob of ['.env*', '.e*', '.en?', '?env', '*.pe?']) { const got = grep(glob, readOnlyD); ok(got === 'deny', `SEC-1a confined: Grep glob ${glob} ở thư mục chỉ-đọc → deny (got ${got})`); }
+
+    // SEC-1b: CDPATH đổi nơi `cd <tên tương đối>` tới nên không suy được thư mục đích từ cwd.
+    want('SEC-1b confined', [
+      [`export CDPATH=${OUT}; cd sub; rm -rf x`, 'deny'],
+      ['CDPATH=.. ; cd sib; rm f', 'deny'],
+      [`CDPATH=${OUT} cd sub; rm -rf x`, 'deny'],
+      ['cd sub; rm -rf x', null],
+    ]);
+
+    // SEC-1c: mỗi phần tử mảng phẩy PowerShell là một đường dẫn đọc riêng.
+    want('SEC-1c confined', [
+      [`Get-Content a,${OUT}/.env`, 'deny'],
+      [`Get-Content -Path a,${OUT}/.env`, 'deny'],
+      [`Get-Content "a",${OUT}/id_rsa`, 'deny'],
+      ['Get-Content a,b', null],
+      ['Get-Content a,.env', null],
+    ], { tool: 'PowerShell' });
+
+    // SEC-2: các đường ghi file cấu hình hook ngoài `cp x .claude/settings.json` phải bị xét y như lệnh đó.
+    const BOTH = [['guarded', GUARDED, 'ask'], ['confined', {}, 'deny']];
+    const gateWrites = [
+      ['Bash', ['cp x .claude/aip-gate.js?n', 'cp x .claude/aip-gate.*', 'cp x .claude/settings*.json', 'cp -r cfg/. .claude/', 'tar -xf a.tar -C .claude',
+        'ln -sf /x .claude/settings.json', 'git checkout other -- .claude/settings.json', 'rsync x .claude/settings.json', 'install x .claude/settings.json', 'dd if=x of=.claude/settings.json']],
+      ['PowerShell', ['Copy-Item x .claude\\aip-gate.js?n']],
+    ];
+    const harmless = ['cp -r cfg/. out/', 'tar -xf a.tar -C build', 'git checkout other -- src/a.js', 'git diff other -- .claude/settings.json', 'cp x .claude/notes.md'];
+    for (const [mode, opt, w] of BOTH) {
+      for (const [tool, cmds] of gateWrites) want(`SEC-2 ${mode}`, cmds.map((c) => [c, w]), { ...opt, tool });
+      want(`SEC-2 ${mode} lệnh vô hại`, harmless.map((c) => [c, null]), opt);
+    }
+
+    // SEC-X: tên 8.3 là tên khác của cùng file cấu hình. Ổ không bật 8.3 thì không realpath được, nên đoạn `~<số>` phải coi là chưa rõ.
+    if (process.platform === 'win32') {
+      const MODES = [['guarded', { mode: 'ask' }, ['ask']], ['confined', { mode: 'full' }, ['ask', 'deny']]];
+      for (const [mode, cfg, accept] of MODES) {
+        for (const f of ['CLAUDE~1/SETTIN~1.JSO', '.claude/SETTIN~1.JSO', 'CLAUDE~1/AIP-GA~1.JSO']) {
+          const got = files.decide({ tool_name: 'Write', tool_input: { file_path: f, content: '{}' }, cwd: P, permission_mode: 'bypassPermissions' },
+            { scopes: {}, repoRoot: P, allowEnv: () => false, config: cfg })?.decision ?? null;
+          ok(accept.includes(got), `SEC-X ${mode}: Write ${f} → ${accept.join('|')} (got ${got})`);
+        }
+        for (const c of ['cp x .claude/SETTIN~1.JSO', 'echo {} > CLAUDE~1/SETTIN~1.JSO']) {
+          const got = run(c, { cfg })?.decision ?? null;
+          ok(accept.includes(got), `SEC-X ${mode}: \`${c}\` → ${accept.join('|')} (got ${got})`);
+        }
+      }
+    } else console.log('  - SEC-X bỏ qua: tên 8.3 chỉ có trên win32');
+
+    // SEC-N1: mỗi nhánh brace/phẩy là một file riêng; nhánh đầu trong root hoặc được miễn không được che nhánh sau.
+    want('SEC-N1 confined', [[`cat {./.e*,${OUT}/.e*}`, 'deny'], [`cat {.e*,${OUT}/id_rs*}`, 'deny']]);
+    want('SEC-N1 confined PowerShell', [[`Get-Content .e*,${OUT}/id_rs*`, 'deny']], { tool: 'PowerShell' });
+    want('SEC-N1 guarded allowEnvFiles', [['cat {.env*,*.pem}', 'ask']], { ...GUARDED, allowEnv: true });
+
+    // SEC-N2: PowerShell mở wildcard cả khi đường dẫn nằm trong nháy.
+    want('SEC-N2 confined PowerShell', [[`Get-Content '${OUT}/.env*'`, 'deny'], [`Get-Content "${OUT}/.env*"`, 'deny']], { tool: 'PowerShell' });
+
+    // SEC-N3: chuỗi đưa cho shell con được shell đó mở glob, dù ở ngoài nó nằm trong nháy.
+    want('SEC-N3 mốc', [[`bash -c "cat ${OUT}/.env"`, 'deny']]);
+    want('SEC-N3 confined', [
+      [`bash -c "cat ${OUT}/id_r*"`, 'deny'], [`sh -c 'cat ${OUT}/.e*'`, 'deny'], [`eval "cat ${OUT}/.e*"`, 'deny'], [`pwsh -Command "Get-Content ${OUT}/.e*"`, 'deny'],
+    ]);
+
+    // SEC-N4: cờ tên file đầu ra của curl/wget/sort/iwr là đích ghi.
+    for (const [mode, opt, w] of BOTH) {
+      want(`SEC-N4 ${mode}`, ['curl -o .claude/aip-gate.json https://example.test/x', 'wget -O .claude/settings.json https://example.test/x', 'sort -o .claude/settings.json x'].map((c) => [c, w]), opt);
+      want(`SEC-N4 ${mode} PowerShell`, [['iwr https://example.test/x -OutFile .claude/aip-gate.json', w]], { ...opt, tool: 'PowerShell' });
+    }
+
+    // SEC-N6: sửa tại chỗ hay xoá qua glob/tên 8.3 đụng cùng file như tên đầy đủ.
+    want('SEC-N6 mốc', [['sed -i s/a/b/ .claude/settings.json', 'deny']]);
+    want('SEC-N6 confined', [['sed -i s/a/b/ .claude/settings*.json', 'deny'], ['perl -pi -e s/a/b/ .claude/aip-gate.js?n', 'deny']]);
+    if (process.platform === 'win32') want('SEC-N6 confined 8.3', [['sed -i s/a/b/ CLAUDE~1/SETTIN~1.JSO', 'deny'], ['find .claude -name "SETTIN~1.JSO" -delete', 'deny']]);
+    else console.log('  - SEC-N6 8.3 bỏ qua: tên 8.3 chỉ có trên win32');
+
+    // SEC-COPY: PowerShell nhận mọi tiền tố không mơ hồ của -Recurse.
+    for (const [mode, opt, w] of BOTH) {
+      want(`SEC-COPY ${mode} mốc`, [['Copy-Item -Recurse cfg .claude', w]], { ...opt, tool: 'PowerShell' });
+      want(`SEC-COPY ${mode}`, [['Copy-Item -re cfg .claude', w], ['Copy-Item -recurs cfg .claude', w]], { ...opt, tool: 'PowerShell' });
+    }
+
+    // SEC-N10: open vẫn phải chặn ghi file cấu hình khi cả thư mục lẫn tên file viết bằng glob.
+    const OPEN = { cfg: { mode: 'open' } };
+    want('SEC-N10 open mốc', [['cp x .claude/settings.json', 'deny']], OPEN);
+    want('SEC-N10 open', [['cp x .cla?de/s*.json', 'deny'], ['cp x .clau*/ai*.json', 'deny']], OPEN);
+
+    // SEC-N-FP: hàng null chặn việc vá lỗ bằng cách chặn thừa (đích `.claude/.` chép một file thường, glob không nhắm bí mật, mẫu so khớp của [[ ]]/case).
+    for (const [mode, opt] of [['guarded', GUARDED], ['confined', {}]]) {
+      want(`SEC-N-FP ${mode}`, ['cp notes.md .claude/.', 'cat *re*', 'cat *en*', 'cat *.p*', '[[ $f == *.pem ]] && echo y', 'case $f in *.pem) echo y;; esac'].map((c) => [c, null]), opt);
+    }
+    for (const [mode, opt] of [['guarded', {}], ['confined', { cfg: { mode: 'full' }, pm: 'bypassPermissions' }]]) {
+      for (const glob of ['*re*', '*en*']) { const got = grep(glob, opt); ok(got !== 'deny', `SEC-N-FP ${mode}: Grep glob ${glob} → không deny (got ${got})`); }
+    }
+
+    // SEC-F1: đuôi khoá chỉ 2 ký tự (`p8`) vẫn là nhắm bí mật.
+    for (const glob of ['*p8', '*p8*', '*P8', '*{p8,xx}']) { const got = grep(glob); ok(got === 'deny', `SEC-F1 guarded: Grep glob ${glob} → deny (got ${got})`); }
+    want('SEC-F1 guarded', [['cat *p8', 'ask']], GUARDED);
+
+    // SEC-F2: glob ghim phần cuối của một tên bí mật mẫu thì nhắm bí mật, dù chỉ còn 2 ký tự chữ.
+    want('SEC-F2 confined ngoài root', ['*.e*', '*sa', '??nv', '*nv', '*.k*', '*.??m', 'server.p??'].map((g) => [`cat ${OUT}/${g}`, 'deny']));
+    want('SEC-F2 guarded', ['cat *.e*', 'cat *sa', 'cat ??nv'].map((c) => [c, 'ask']), GUARDED);
+
+    // SEC-F3: `.*` ở vị trí toán hạng regex PowerShell không phải đường dẫn.
+    want('SEC-F3 guarded PowerShell', [
+      `'abc' -match '.*'`, `$s -replace '.*','x'`, `[regex]::Match($s,'.*')`, `Select-String -Pattern '.*' file.txt`, `$s -split '.*'`,
+    ].map((c) => [c, null]), { ...GUARDED, tool: 'PowerShell' });
+    want('SEC-F-FP guarded', [['ls *.md', null]], GUARDED);
+    want('SEC-F-FP confined', [['ls *.md', null]]);
+
+    // SEC-N-PERF: xét glob phải tuyến tính với chi phí mỗi từ nhỏ; hook chạy trước mỗi lệnh.
+    const manyGlobs = `cat ${Array.from({ length: 5000 }, (_, i) => `f${i + 1}*.txt`).join(' ')}`;
+    const tMany = performance.now();
+    const gotMany = run(manyGlobs, GUARDED)?.decision ?? null;
+    const msMany = performance.now() - tMany;
+    ok(gotMany === null && msMany < 300, `SEC-N-PERF: cat 5000 từ glob → null dưới 300 ms (${gotMany}, ${Math.round(msMany)} ms)`);
+
+    // SEC-N-PERF2: hook quá 10 s bị huỷ và lệnh chạy không qua cổng, nên đuôi lệnh tốn thời gian không được làm chậm phán quyết cho lệnh đứng trước.
+    const timed = (label, cmd, accept, limit, opt) => {
+      const t0 = performance.now();
+      const got = run(cmd, opt)?.decision ?? null;
+      const ms = performance.now() - t0;
+      ok(accept.includes(got) && ms < limit, `${label} → ${accept.join('|')} dưới ${limit} ms (got ${got}, ${Math.round(ms)} ms)`);
+    };
+    const roots = `find . ${'a '.repeat(3000)}`;
+    const names = '-name b '.repeat(3000);
+    const tail = `${roots}${names}-delete`;
+    timed('SEC-N-PERF2 confined: cat .env ngoài root trước find 3000x3000', `cat ${OUT}/.env; ${tail}`, ['deny'], 3000);
+    timed('SEC-N-PERF2 confined: rm -rf ngoài root trước find 3000x3000', `rm -rf ${OUT}/x; ${tail}`, ['deny'], 3000);
+    timed('SEC-N-PERF2 guarded: cat id_rsa trước find 3000x3000', `cat id_rsa; ${tail}`, ['ask'], 3000, GUARDED);
+    // Gốc `.claude` và mẫu `settings.json` đứng cuối: cắt bớt danh sách ghép để kịp giờ thì cặp này lọt.
+    want('SEC-N-PERF2 mốc', [
+      ['find . a .claude -name b -name settings.json -delete', 'deny'],
+      ['find . a .claude -name b -delete', null],
+      ['find . a -name b -name settings.json -delete', null],
+    ]);
+    timed('SEC-N-PERF2 confined: cặp file cấu hình nằm sau trần ghép', `${roots}.claude ${names}-name settings.json -delete`, ['ask', 'deny'], 3000);
+
+    for (const token of ['{a,b}x{c,d}', '{a,b}{c,d}']) {
+      timed(`SEC-N-PERF2 guarded: cat 500 token brace ${token}`, `cat ${Array(500).fill(token).join(' ')}`, [null], 500, GUARDED);
+    }
+  } finally { fs.rmSync(sec, { recursive: true, force: true }); }
+
+  // SEC-6: os.tmpdir() có thể là tên khác (8.3) của thư mục thật; junction/symlink dựng được cặp thô/realpath mà không cần ổ bật 8.3.
+  const alt = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'aip-pp-tmp-')));
+  const alias = path.join(alt, 'alias');
+  try {
+    const real = path.join(alt, 'long-directory-name');
+    fs.mkdirSync(path.join(real, 'claude'), { recursive: true });
+    fs.symlinkSync(real, alias, 'junction');
+    const gateUrl = pathToFileURL(path.join(CORE_DIR, 'hooks', 'scripts', 'gate-config.mjs')).href;
+    const { claudeTmpRoots } = await import(gateUrl);
+    const fold = (p) => (process.platform === 'win32' ? p.toLowerCase() : p);
+    const roots = claudeTmpRoots(alias).map(fold);
+    ok(roots.includes(fold(path.join(alias, 'claude'))), 'SEC-6: claudeTmpRoots giữ dạng thô của tmp');
+    ok(roots.includes(fold(path.join(real, 'claude'))), `SEC-6: claudeTmpRoots gồm cả dạng realpath của tmp (got ${roots.join(', ')})`);
+    // isClaudeTmpRoot chỉ đọc os.tmpdir() nên phải đặt TEMP/TMP/TMPDIR cho tiến trình con.
+    const child = `
+      const [url, alias, real] = process.argv.slice(1);
+      const { default: path } = await import('node:path');
+      const { default: os } = await import('node:os');
+      const g = await import(url);
+      console.log(JSON.stringify({
+        tmp: os.tmpdir(),
+        aliasRoot: g.isClaudeTmpRoot(path.join(alias, 'claude'), real),
+        realRoot: g.isClaudeTmpRoot(path.join(real, 'claude'), real),
+        underReal: g.classifyPath(path.join(real, 'claude', 'p', 'x'), real, g.grantsOf({ roots: [] }, {}), true, 'write'),
+      }));`;
+    const res = JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', child, gateUrl, alias, real],
+      { encoding: 'utf8', env: { ...process.env, TEMP: alias, TMP: alias, TMPDIR: alias } }));
+    ok(fold(res.tmp) === fold(alias), `SEC-6: tiến trình con thấy tmp dạng thô (got ${res.tmp})`);
+    ok(res.aliasRoot === true, 'SEC-6: isClaudeTmpRoot nhận gốc dạng thô');
+    ok(res.realRoot === true, 'SEC-6: isClaudeTmpRoot nhận gốc dạng realpath');
+    ok(res.underReal === 'inside', `SEC-6: ghi dưới <tmp realpath>/claude/… là trong root (got ${res.underReal})`);
+  } finally {
+    try { fs.unlinkSync(alias); } catch { /* chưa tạo được junction */ }
+    fs.rmSync(alt, { recursive: true, force: true });
+  }
 
   // Test hook không đọc aip-gate.json thật của repo đang chạy test: cwd '.' trỏ vào chính repo này nên mọi lời gọi decide với cwd đó phải có seam.
   {

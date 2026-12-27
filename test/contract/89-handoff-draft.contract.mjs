@@ -49,6 +49,22 @@ export default async function run({ ok, ctx }) {
   const baited = buildHandoffDraft({ request, ledgerTail: ledger, git, transcript: bait, transcriptText: bait });
   ok(!baited.includes(bait), 'AC1.8: nội dung transcript không bao giờ vào bản nháp');
 
+  // Ledger và subject commit có thể chứa token; bản nháp được nạp lại vào phiên sau nên phải che. Ghép lúc chạy để chuỗi giả không nằm liền trong repo.
+  const ghp = ['ghp', 'ZZfake0123456789ZZfake0123456789ZZfa'].join('_');
+  const skAnt = ['sk', 'ant', 'ZZfakeAnthropicKey0123456789'].join('-');
+  const leaks = [
+    ['Ruling:', ghp, `${ledger}\nRuling: dùng ${ghp} để gọi API`, git],
+    ['Sự cố:', skAnt, `${ledger}\nSự cố: dán nhầm ${skAnt} vào log`, git],
+    ['Blocked:', ghp, `${ledger}\nBlocked: token ${ghp} hết hạn`, git],
+    ['minor (deferred):', skAnt, `${ledger}\nminor (deferred): còn ${skAnt} trong test`, git],
+    ['dòng Task complete', ghp, `${ledger}\nTask 3: complete (đã thử ${ghp})`, git],
+    ['subject commit', ghp, ledger, { ...git, recent: [`abc1234 fix: bỏ ${ghp}`] }],
+  ];
+  for (const [where, token, ledgerTail, g] of leaks) {
+    const out = buildHandoffDraft({ request, ledgerTail, git: g });
+    ok(!out.includes(token.slice(-20)) && out.includes('[đã lọc]'), `bản nháp che token giả ở ${where}`);
+  }
+
   // Đầu vào thiếu: không ném
   let threw = false;
   let empty = '';

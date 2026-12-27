@@ -2,6 +2,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { scrub } from '../../../../core/skills/plan-execution/scripts/secret-scrub.mjs';
+import { hideSecrets } from './diagnose.mjs';
 
 export const REPO_DIRS = ['core', 'plugins', 'workflows', 'templates', path.join('.claude', 'skills')];
 export const REDACTED = '[đã lọc]';
@@ -29,7 +31,8 @@ function hashesOf(name) {
 }
 
 export function sanitizeText(text, { projectNames = [], repoFiles = new Set() } = {}) {
-  let s = String(text ?? '');
+  // Che bí mật trước lọc đường dẫn (lọc đường dẫn cắt đôi URL); hideSecrets chạy trước scrub vì cần còn tên khoá.
+  let s = scrub(hideSecrets(String(text ?? '')));
   s = s.replace(/`[^`]*`?/g, REDACTED);
   // Đường dẫn: ổ đĩa Windows, UNC, POSIX tuyệt đối, rồi tương đối có dấu / hoặc \.
   s = s.replace(/[A-Za-z]:[\\/][^\s,;:()"'<>]*/g, REDACTED);

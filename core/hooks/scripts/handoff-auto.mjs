@@ -1,7 +1,7 @@
 // Ghi bản nháp handoff.md khi context của phiên chạm ngưỡng; gọi từ gate-stop.mjs (Stop) và handoff-auto-post.mjs (PostToolUse). Không phải hook độc lập, chỉ được import.
 // Chỉ ghi vào .aip/runs/<request>/ đã tồn tại và dấu phiên ở os.tmpdir(); không tạo .aip/, không chạm cây làm việc, không bao giờ chặn.
 import { execFileSync } from 'node:child_process';
-import { closeSync, existsSync, fstatSync, openSync, readdirSync, readFileSync, readSync, statSync, writeFileSync } from 'node:fs';
+import { closeSync, existsSync, fstatSync, lstatSync, openSync, readdirSync, readFileSync, readSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { resolveGate } from './gate-config.mjs';
@@ -63,7 +63,7 @@ function newestOpenLedger(deps, runs, maxAgeMs) {
   return null;
 }
 
-// deps: { main, config, readdir, stat, readFile, readTail(file, maxBytes), exists, tmpdir, marker: { has, set }, write(file, text, flag), git(), now, env }; mọi lỗi (kể cả của deps) trả null.
+// deps: { main, config, readdir, stat, readFile, readTail(file, maxBytes), exists, tmpdir, marker: { has, set }, write(file, text, flag, stale) → đường dẫn bản giữ lại | undefined, git(), now, env }; mọi lỗi (kể cả của deps) trả null.
 export function handoffAuto(input, deps) {
   try {
     const env = deps.env ?? {};
@@ -90,12 +90,9 @@ export function handoffAuto(input, deps) {
     if (!ledger) { deps.marker.set(mark); return noLedger; }
 
     const target = path.join(runs, ledger.req, 'handoff.md');
-    let flag = 'wx';
-    if (deps.exists(target)) {
-      // Handoff còn hạn có thể là bản người dùng đã sửa: không ghi đè.
-      if (deps.now() - deps.stat(target).mtimeMs <= maxAgeMs) { deps.marker.set(mark); return null; }
-      flag = 'w';
-    }
+    const stale = deps.exists(target);
+    // Handoff còn hạn có thể là bản người dùng đã sửa: không ghi đè.
+    if (stale && deps.now() - deps.stat(target).mtimeMs <= maxAgeMs) { deps.marker.set(mark); return null; }
     const draft = buildHandoffDraft({
       request: {
         name: ledger.req,
@@ -106,9 +103,9 @@ export function handoffAuto(input, deps) {
       ledgerTail: ledger.text,
       git: deps.git(),
     });
-    deps.write(target, draft, flag);
+    const kept = deps.write(target, draft, 'wx', stale);
     deps.marker.set(mark);
-    return { systemMessage: `${hint} Đã ghi bản nháp bàn giao ${target} (từ ledger và git, không có nội dung hội thoại). Sửa nếu cần rồi mở phiên mới; tắt bằng "handoffAuto": false trong .claude/aip-gate.json.` };
+    return { systemMessage: `${hint} Đã ghi bản nháp bàn giao ${target} (từ ledger và git, không có nội dung hội thoại).${kept ? ` Bản cũ quá hạn giữ ở ${kept}.` : ''} Sửa nếu cần rồi mở phiên mới; tắt bằng "handoffAuto": false trong .claude/aip-gate.json.` };
   } catch { return null; }
 }
 
@@ -121,6 +118,20 @@ function readTailBytes(file, maxBytes) {
     readSync(fd, buf, 0, len, size - len);
     return buf.toString('utf8');
   } finally { closeSync(fd); }
+}
+
+// Từ chối symlink để không ghi xuyên ra ngoài .aip. Bản quá hạn có thể đã được người dùng sửa nên đổi tên giữ lại.
+function writeDraft(file, text, flag, stale) {
+  let st = null;
+  try { st = lstatSync(file); } catch (e) { if (e?.code !== 'ENOENT') throw e; }
+  if (st && !st.isFile()) throw new Error('handoff.md không phải file thường');
+  let kept;
+  if (st && stale) {
+    kept = path.join(path.dirname(file), `handoff-${Math.trunc(st.mtimeMs)}.bak.md`);
+    renameSync(file, kept);
+  }
+  writeFileSync(file, text, { flag });
+  return kept;
 }
 
 const gitOut = (cwd, ...args) => execFileSync('git', ['-C', cwd, ...args], { encoding: 'utf8', timeout: 3000, stdio: ['ignore', 'pipe', 'ignore'], env: safeGitEnv() }).trim();
@@ -142,7 +153,7 @@ export function makeHandoffDeps(input, gate = resolveGate(path.resolve(input?.cw
       // flag wx: không đi theo symlink đặt sẵn ở tmpdir; đã tồn tại thì ném lỗi và hook im lặng.
       set: (m) => writeFileSync(m, '', { flag: 'wx' }),
     },
-    write: (p, text, flag) => writeFileSync(p, text, { flag }),
+    write: writeDraft,
     git: () => {
       const top = gate?.top ?? outsideBare(cwd);
       const lines = (s) => s.split('\n').filter(Boolean);

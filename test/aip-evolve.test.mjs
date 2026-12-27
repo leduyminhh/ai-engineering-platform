@@ -122,6 +122,32 @@ const { sanitizeText, buildRepoFiles, REDACTED } = await import(pathToFileURL(pa
   ok(![...repoFiles].some((f) => f.startsWith('test/') || f.includes('\\')), 'buildRepoFiles chỉ quét thư mục nội dung, đường dẫn dùng /');
 }
 
+// Bí mật trong evidence/proposal không được lọt vào evolution/clusters.md (file nằm trong repo aip). Ghép lúc chạy để chuỗi giả không nằm liền.
+{
+  const basic = Buffer.from('lan:ZZfakeBasicPw1').toString('base64');
+  const cases = [
+    ['AWS_SECRET_ACCESS_KEY=', `export ${['AWS_SECRET', '_ACCESS_KEY'].join('')}=ZZfakeAwsValue0123 rồi chạy`, 'ZZfakeAwsValue0123'],
+    ['Authorization: Basic', `gửi ${['Author', 'ization'].join('')}: Basic ${basic} bị từ chối`, basic],
+    ['--password X', `chạy mysql --${['pass', 'word'].join('')} ZZfakeCliPw1 bị lỗi`, 'ZZfakeCliPw1'],
+    ['redis://:mật@host', `nối redis://:${'ZZfakeRedisPw1'}@cache-host:6379 lỗi`, 'ZZfakeRedisPw1'],
+    ['IPv4 nội bộ', 'máy 10.20.30.40 trả 500', '10.20.30.40'],
+  ];
+  for (const [label, input, gone] of cases) {
+    const out = sanitizeText(input, {});
+    ok(!out.includes(gone), `sanitizeText che ${label}: "${out}"`);
+  }
+  const inc = (evidence, proposal) => ({ type: 'incident', category: 'bo-cong', group: 'quy-trinh-dac-ta', cause: { kind: 'skill', id: 'plan-execution' }, evidence, proposal, severity: 'major', safety: false, confirm: 'đồng ý', core: '1.40.0' });
+  // Mỗi cụm chỉ giữ SAMPLES mẫu nên chia ca thành nhiều cụm một mẫu, không để ca nào bị cắt khỏi đầu ra.
+  const leaked = cases.filter(([, input, gone]) => {
+    for (const pair of [[input, 'y'], ['x', input]]) {
+      const projects = [{ name: 'du-an-mau', measures: [], incidents: [inc(...pair)] }];
+      if (mod.renderClusters({ projects, ...clusterIncidents(projects, tax) }, { repoFiles: new Set(['core/skills/plan-execution/SKILL.md']) }).includes(gone)) return true;
+    }
+    return false;
+  }).map(([label]) => label);
+  ok(leaked.length === 0, `renderClusters: bí mật còn trong clusters.md: ${leaked.join(' | ')}`);
+}
+
 // Task 2 — AC4.4: writeClusters chỉ ghi evolution/clusters.md, bản xem trước khi chưa --yes.
 const { writeClusters, renderClusters } = mod;
 {
