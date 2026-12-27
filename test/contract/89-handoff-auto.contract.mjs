@@ -112,13 +112,10 @@ export default async function run({ ok, ctx }) {
     const r5 = handoffAuto(stopInput(), noRuns.deps);
     ok(r5?.systemMessage.includes('aip handoff') && noRuns.calls.write.length === 0 && noRuns.marks.has(path.join('T', 'aip-handoff-sid-1')), 'AC1.4: .aip có nhưng thiếu runs/ (readdir ENOENT) → nhắc aip handoff và đặt dấu phiên');
   }
-  // AC1.5: handoff.md còn hạn không bị ghi đè; quá hạn thì ghi đè bằng cờ w
+  // AC1.5: handoff.md còn hạn không bị ghi đè; bản quá hạn không được ghi đè làm mất nội dung (ca tiến trình thật ở dưới)
   {
     const fresh = mk({ files: { [ledgerOf()]: open, [`.aip/runs/${REQ}/handoff.md`]: { text: 'cũ', mtime: NOW - 2 * HOUR } } });
     ok(handoffAuto(stopInput(), fresh.deps) === null && fresh.calls.write.length === 0, 'AC1.5: handoff.md còn hạn → không ghi đè');
-    const old = mk({ files: { [ledgerOf()]: open, [`.aip/runs/${REQ}/handoff.md`]: { text: 'cũ', mtime: NOW - 30 * HOUR } } });
-    handoffAuto(stopInput(), old.deps);
-    ok(old.calls.write.length === 1 && old.calls.write[0].flag === 'w', 'AC1.5: handoff.md quá hạn → ghi đè bằng cờ w');
     const short = mk({ files: { [ledgerOf()]: open, [`.aip/runs/${REQ}/handoff.md`]: { text: 'cũ', mtime: NOW - 2 * HOUR } }, cfg: { handoffMaxAgeHours: 1 } });
     handoffAuto(stopInput(), short.deps);
     ok(short.calls.write.length === 1, 'AC1.5: handoffMaxAgeHours = 1 được dùng làm hạn');
@@ -273,6 +270,33 @@ export default async function run({ ok, ctx }) {
       ok(JSON.parse(p1 || '{}').systemMessage?.includes('handoff.md') && fs.existsSync(path.join(proj4, '.aip', 'runs', REQ2, 'handoff.md')), 'AC1.12: PostToolUse thật ghi bản nháp và in systemMessage');
       ok(exec('handoff-auto-post.mjs', postIn) === '' && git(proj4, 'status', '--porcelain').toString().trim() === '', 'AC1.12: lần hai im lặng, cây làm việc sạch');
       ok(exec('handoff-auto-post.mjs', { ...postIn, session_id: sidOf(), transcript_path: path.join(proj4, 'khong-co.jsonl') }) === '', 'AC1.12: lỗi đọc transcript → stdout rỗng, thoát 0');
+
+      // AC1.5: bản quá hạn có thể là bản người dùng đã sửa: nội dung cũ phải còn trên đĩa, bản nháp mới vẫn được ghi
+      const stopOn = (cwd) => exec('gate-stop.mjs', { hook_event_name: 'Stop', stop_hook_active: false, cwd, session_id: sidOf(), transcript_path: mkTranscript(300000) });
+      const expired = new Date(Date.now() - 30 * HOUR);
+      const proj5 = mkProj({ [`${REQ2}/root`]: OPEN });
+      const dir5 = path.join(proj5, '.aip', 'runs', REQ2);
+      const USER_NOTE = 'Ghi chú người dùng tự sửa: nhớ hỏi lại về migration\n';
+      fs.writeFileSync(path.join(dir5, 'handoff.md'), USER_NOTE);
+      fs.utimesSync(path.join(dir5, 'handoff.md'), expired, expired);
+      stopOn(proj5);
+      const texts = fs.readdirSync(dir5, { withFileTypes: true }).filter((e) => e.isFile()).map((e) => fs.readFileSync(path.join(dir5, e.name), 'utf8'));
+      ok(texts.some((t) => t.includes(USER_NOTE.trim())), 'AC1.5: tiến trình thật, handoff.md quá hạn → nội dung cũ vẫn còn trên đĩa sau khi hook chạy');
+      ok(texts.some((t) => t.includes('## Đang dở') && t.includes('Task 2')), 'AC1.5: tiến trình thật, handoff.md quá hạn → vẫn có bản nháp mới trong cùng thư mục');
+
+      // handoff.md là symlink: hook không được ghi xuyên qua sang file đích ngoài .aip
+      const proj6 = mkProj({ [`${REQ2}/root`]: OPEN });
+      const outDir = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'aip-ha-out-')));
+      cleanups.push(outDir);
+      const victim = path.join(outDir, 'victim.txt');
+      fs.writeFileSync(victim, 'KHONG-DUOC-DOI\n');
+      fs.utimesSync(victim, expired, expired);
+      let linked = false;
+      try { fs.symlinkSync(victim, path.join(proj6, '.aip', 'runs', REQ2, 'handoff.md'), 'file'); linked = true; } catch (e) { console.log(`[bỏ qua] không tạo được symlink (${e.code}): ca handoff.md là symlink không chạy`); }
+      if (linked) {
+        stopOn(proj6);
+        ok(fs.readFileSync(victim, 'utf8') === 'KHONG-DUOC-DOI\n', 'handoff.md là symlink → hook không ghi xuyên qua, file đích giữ nguyên');
+      }
 
       // Đo chi phí tiến trình PostToolUse (Task 3 Step 3): AIP_MEASURE_HANDOFF=1 in trung vị ms; phiên mới mỗi lần để mọi lần đều đọc transcript.
       if (process.env.AIP_MEASURE_HANDOFF === '1') {
