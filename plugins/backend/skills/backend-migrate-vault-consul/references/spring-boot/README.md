@@ -1,6 +1,6 @@
 # Template Spring Boot — externalize config sang Consul + Vault
 
-Áp dụng khi `stack-profile.md` cho biết project là Java/Spring Boot. Đọc kỹ trước khi wiring.
+Áp dụng khi `tech-stack.yml` cho biết project là Java/Spring Boot. Đọc kỹ trước khi wiring.
 
 ## Chọn cơ chế tích hợp (đọc version THẬT từ pom.xml/build.gradle)
 - **Spring Boot ≥ 2.4 / Spring Cloud ≥ 2020 (khuyến nghị):** dùng `spring.config.import` trong

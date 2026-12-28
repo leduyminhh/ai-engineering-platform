@@ -46,7 +46,7 @@ test pyramid của skill `backend-testing`.
 
 ## Quy trình
 
-1. Đọc skill `backend-testing`; nạp `project-knowledge/` (`architecture.md`, `stack-profile.md`,
+1. Đọc skill `backend-testing`; nạp `project-knowledge/` (`architecture.md`, `tech-stack.yml`,
    `code-convention.md`) và dò test runner + lệnh test thật từ project (Maven/Gradle/pytest).
 2. Chọn loại test hẹp nhất chứng minh được rủi ro theo tầng: lõi domain/application → unit mock/fake port,
    KHÔNG DB; adapter → integration (Testcontainers/DB thật); controller → web slice.

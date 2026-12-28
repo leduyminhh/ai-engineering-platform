@@ -16,7 +16,7 @@ nghị đã chạy `backend-init` trước để có cấu trúc workflow, nhưn
 
 ## Tiền đề
 - Project đã có cấu trúc workflow (đã chạy `backend-init`). Nếu chưa, gợi ý khởi tạo trước.
-- Đọc CLAUDE.md + `project-knowledge/` (đặc biệt `stack-profile.md`) để biết ranh giới an toàn
+- Đọc CLAUDE.md + `project-knowledge/` (đặc biệt `tech-stack.yml`) để biết ranh giới an toàn
   và idiom stack. Nếu stack là Java/Spring, theo template ở `references/spring-boot/`.
 
 ## Ranh giới an toàn (CLAUDE.md)
@@ -40,7 +40,7 @@ Không viết tiếng Việt không dấu, không trộn tiếng Anh khi đã c�
 ## Quy trình (trung tính stack)
 
 ### 1. Nạp context + xác định phạm vi
-Đọc CLAUDE.md, project-knowledge/, stack-profile.md. Liệt kê mọi nguồn cấu hình hiện có:
+Đọc CLAUDE.md, project-knowledge/, tech-stack.yml. Liệt kê mọi nguồn cấu hình hiện có:
 `.env`, `.env.*`, file cấu hình app (properties/yml/toml...) — với `.env*` chỉ ghi nhận TÊN file, không mở.
 Xác định `<app-name>` + các profile (dev/staging/prod).
 

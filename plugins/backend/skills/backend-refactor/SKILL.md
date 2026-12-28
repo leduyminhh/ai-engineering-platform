@@ -54,7 +54,7 @@ Dependency Rule của nó — refactor *trong* ranh giới, không dời ranh gi
 ### 0. Nạp context — trước khi động code
 - **Chốt scope refactor:** file/class/module/thư mục nào? Đọc code THẬT trong scope, không đoán.
 - Đọc `project-knowledge/` (`architecture.md` = **kiến trúc đã chốt**, `source-structure.md`,
-  `code-convention.md`, `stack-profile`/`tech-stack`) + blueprint `architecture/<stack>-<kiểu>.template.md`
+  `code-convention.md`, `tech-stack.yml`) + blueprint `architecture/<stack>-<kiểu>.template.md`
   + [architecture/ARD.md](architecture/ARD.md) để biết kiểu kiến trúc, ranh giới tầng, quy ước đặt tên.
 - Có `project-knowledge/structure.json` thì đọc: đó là cây thư mục đã chốt, nguồn sự thật về vị
   trí file. Node chưa khai trong cây → tra [architecture/ARD.md](architecture/ARD.md) mục 9 trước khi tạo package mới.

@@ -32,7 +32,7 @@ config vào Consul", "bỏ .env dùng vault" trên một project đã có cấu 
 **B0. Kích hoạt.** Mở Claude Code trong project đích, nói ví dụ: *"migrate .env sang Vault + Consul"*.
 Skill dẫn qua 8 bước sau (agent làm phần đọc mã/sửa file, còn lệnh cần giá trị `.env` do BẠN chạy); mỗi bước sửa file đều DỪNG cho bạn duyệt diff trước khi commit.
 
-1. **Nạp context** — đọc `CLAUDE.md`, `project-knowledge/`, `stack-profile.md`; liệt kê nguồn cấu hình
+1. **Nạp context** — đọc `CLAUDE.md`, `project-knowledge/`, `tech-stack.yml`; liệt kê nguồn cấu hình
    (`.env`, `.env.*`, file cấu hình app) và xác định `<app-name>` + các profile.
 2. **Kiểm kê & phân loại biến** — agent KHÔNG đọc giá trị trong `.env*`. **Bạn chạy** lệnh kiểm kê chỉ-in-TÊN do
    agent đề xuất (bash `awk` / PowerShell) và dán kết quả vào chat: mỗi dòng là `TÊN` + cờ `CRED`/`-` (cờ `CRED` =

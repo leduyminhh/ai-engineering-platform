@@ -40,7 +40,7 @@ framework/DB** (nhanh, nhiều), còn adapter mới cần dependency thật (ít
 
 ### 0. Nạp context + dò stack, test runner, lệnh test — trước khi viết
 - Đọc CLAUDE.md + `project-knowledge/` (`architecture.md`, `source-structure.md`,
-  `stack-profile.md`, `code-convention.md`) để biết **kiến trúc đã chọn**, ranh giới an toàn,
+  `tech-stack.yml`, `code-convention.md`) để biết **kiến trúc đã chọn**, ranh giới an toàn,
   quy ước đặt tên và idiom test hiện có.
 - Dò **stack + test runner + lệnh chạy** từ chính project, không đoán:
   - Java Maven → `pom.xml` (surefire/failsafe, `spring-boot-starter-test`, testcontainers,

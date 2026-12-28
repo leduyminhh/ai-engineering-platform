@@ -21,7 +21,7 @@ quy trình nhưng **chưa có template** — nói rõ điều này với ngườ
 hướng dẫn agent, KHÔNG phải công cụ tự chạy migration lên DB.
 
 ## Tiền đề
-- Project có mã nguồn backend. Đọc CLAUDE.md / AGENTS.md, `project-knowledge/` (`stack-profile.md`,
+- Project có mã nguồn backend. Đọc CLAUDE.md / AGENTS.md, `project-knowledge/` (`tech-stack.yml`,
   `data-model.md`, `architecture.md`), ADR trong `docs/decisions/` để biết ranh giới an toàn và quyết định đã chốt.
 - Project đã chạy `data-init` (nhánh OLTP) hoặc sở hữu DB như sản phẩm (schema contract cho nhiều consumer) → KHÔNG dùng
   skill này; dùng `data-oltp-implement` (cùng plugin `data`).
