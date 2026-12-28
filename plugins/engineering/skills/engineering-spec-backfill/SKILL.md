@@ -46,7 +46,7 @@ Sao checklist này vào phản hồi và đánh dấu từng bước khi làm:
     ```bash
     node "<thư mục skill>/scripts/check-backfill.mjs" --root "<gốc repo>" --tmp "<thư mục scratchpad>" --check-request "<thư mục skill artifact-templates>/scripts/check-request.mjs" <năng-lực>...
     ```
-  Kỳ vọng exit 0 và `0 phát hiện`. Exit 2 là lỗi đầu vào hoặc phép kiểm không chạy được, không coi là đạt. Mỗi phát hiện mở đầu bằng nhóm:
+  Kỳ vọng exit 0 và `0 phát hiện`, trừ `[d]` có sẵn đã được người dùng xác nhận. Exit 2 là lỗi đầu vào hoặc phép kiểm không chạy được, không coi là đạt. Mỗi phát hiện mở đầu bằng nhóm:
   - `[a]` trích dẫn `file:line` không tồn tại.
   - `[b]` W11 hoặc W14 (cấu trúc spec), kiểm trên bản copy `docs/` trong thư mục tạm.
   - `[c]` R thiếu `Nguồn:`, `Nguồn:` không đúng một trong bốn loại, hoặc request làm nguồn chưa `merged`.
@@ -101,7 +101,7 @@ Mỗi dòng yêu cầu là một câu hành vi đo được, có đúng một lo
 
 ## Verification (trước khi báo hoàn thành)
 
-- Bước 5: `check-backfill.mjs` exit 0, in `0 phát hiện`; mọi R vừa ghi có đúng một loại nguồn.
+- Bước 5: `check-backfill.mjs` exit 0, in `0 phát hiện`; mọi R vừa ghi có đúng một loại nguồn. Ngoại lệ: chỉ còn `[d]` có sẵn đã được người dùng xác nhận.
 - Năng lực đã có spec: báo cáo có hai nhóm và số citation hỏng; file spec của chúng không đổi.
 - Báo residual risk: phần chưa kiểm kê, R dựa trên `[Unverified]`, mục Câu hỏi mở còn lại.
 
