@@ -97,3 +97,10 @@ Chi tiết: [references/integrity-tests.md](references/integrity-tests.md).
 - Tối ưu index và query: [references/tuning-index-query.md](references/tuning-index-query.md).
 - Sao lưu và khôi phục: [references/backup-restore.md](references/backup-restore.md). Thử khôi phục là điều kiện trước khi tuyên bố có sao lưu.
 - Kiểm chất lượng dữ liệu đang sống (sau bàn giao hoặc định kỳ): [references/data-quality-oltp.md](references/data-quality-oltp.md).
+
+## Verification (trước khi báo hoàn thành)
+
+- Hình dạng schema đã được người dùng duyệt trước khi viết migration.
+- Migration chạy được trên DB tạm, gồm đường lùi theo công cụ; nêu lệnh và exit code.
+- Test ràng buộc và khoá đạt; seed chạy hai lần không nhân đôi dòng.
+- Không lệnh nào chạy trên production.

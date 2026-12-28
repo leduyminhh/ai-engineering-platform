@@ -1,0 +1,11 @@
+{
+  "positive": [
+    "Mình mở repo dữ liệu mới, cần dựng khung tài liệu cho nhánh warehouse trước khi viết pipeline.",
+    "Project database dùng chung cho mấy service mới lập, tạo giúp mình cấu trúc nền với project-knowledge.",
+    "Bắt đầu kho dữ liệu báo cáo từ con số không, chuẩn bị thư mục docs và contract giúp mình."
+  ],
+  "negative": [
+    "Thêm cột ngày huỷ vào bảng đơn hàng của service Java, viết migration Flyway.",
+    "Viết transform từ staging ra bảng fact doanh thu."
+  ]
+}

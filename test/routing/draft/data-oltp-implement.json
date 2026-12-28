@@ -1,0 +1,11 @@
+{
+  "positive": [
+    "ERD đã chốt rồi, viết DDL PostgreSQL cho database vận hành dùng chung giúp mình.",
+    "Cần thêm index và ràng buộc unique cho schema đã công bố, đi theo expand-contract.",
+    "Seed bảng danh mục tỉnh thành sao cho chạy lại nhiều lần không bị nhân đôi."
+  ],
+  "negative": [
+    "Dựng mô hình dimensional cho báo cáo bán hàng trên warehouse.",
+    "App Spring của mình còn dùng ddl-auto, chuyển sang Flyway giúp."
+  ]
+}
