@@ -43,12 +43,24 @@ function parseArgs(argv) {
   return opts;
 }
 
+// Chép nội dung, không chép link: giữ nguyên link thì request giả sẽ được ghi xuyên vào docs/ thật.
+function copyTree(from, to) {
+  fs.mkdirSync(to, { recursive: true });
+  for (const name of fs.readdirSync(from)) {
+    const source = path.join(from, name);
+    let stat;
+    try { stat = fs.statSync(source); } catch (e) { if (e.code === 'ENOENT') continue; throw e; }
+    if (stat.isDirectory()) copyTree(source, path.join(to, name));
+    else fs.copyFileSync(source, path.join(to, name));
+  }
+}
+
 // check-request chỉ kiểm spec qua một request khai năng lực, nên dựng request giả trên bản copy của docs/.
 function checkStructure({ root, tmp, checkRequest, caps }) {
   fs.mkdirSync(tmp, { recursive: true });
   const work = fs.mkdtempSync(path.join(tmp, 'w14-'));
   try {
-    fs.cpSync(path.join(root, 'docs'), path.join(work, 'docs'), { recursive: true });
+    copyTree(path.join(root, 'docs'), path.join(work, 'docs'));
     const now = new Date();
     const today = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
     const request = path.join(work, 'docs', 'requests', `${today}-backfill-check`);
@@ -82,7 +94,8 @@ function checkSources(root, specs) {
   for (const design of [...designs].sort()) {
     let text = '';
     try { text = fs.readFileSync(path.join(root, design), 'utf8'); } catch {}
-    if (!/^-\s+Trạng thái\s*:\s*merged\b/m.test(text)) found.push(`[c] ${design}: request chưa merged`);
+    // Xét từng dòng: `\s` của JS vượt được xuống dòng.
+    if (!text.split(/\r?\n/).some((l) => /^-\s+Trạng thái\s*:\s*merged\b/.test(l))) found.push(`[c] ${design}: request chưa merged`);
   }
   return found;
 }
@@ -90,7 +103,7 @@ function checkSources(root, specs) {
 function checkScope(root) {
   let out;
   try {
-    out = execFileSync('git', ['-C', root, 'status', '--porcelain'], { encoding: 'utf8', stdio: 'pipe' });
+    out = execFileSync('git', ['-C', root, 'status', '--porcelain', '--untracked-files=all'], { encoding: 'utf8', stdio: 'pipe' });
   } catch (e) {
     throw new InputError(`git status lỗi ở ${root}: ${String(e.stderr).trim()}`);
   }
@@ -117,8 +130,8 @@ export function main(argv) {
     console.log(`${found.length} phát hiện`);
     return found.length ? 1 : 0;
   } catch (e) {
-    if (!(e instanceof InputError)) throw e;
-    console.error(e.message);
+    // Exit 1 dành cho phát hiện; mọi lỗi khác là kiểm chưa chạy xong.
+    console.error(e instanceof InputError ? e.message : `Phép kiểm không chạy được: ${e.message}`);
     return 2;
   }
 }

@@ -44,7 +44,7 @@ Sao checklist này vào phản hồi và đánh dấu từng bước khi làm:
 - [ ] 4. **Ghi README.** Nếu chưa có `docs/specs/README.md`, tạo từ `<thư mục skill artifact-templates>/references/specs-readme.template.md` (skill `artifact-templates`, core) rồi điền bảng năng lực đã duyệt. Đã có thì chỉ thêm dòng năng lực vào bảng, không đổi phần khác.
 - [ ] 5. **Kiểm cơ học.** Chỉ kiểm năng lực vừa ghi ở bước 3 (spec cũ do request ghi không đúng dạng của skill này). Thay mọi `<…>` bằng giá trị thật rồi chạy:
     ```bash
-    node <thư mục skill>/scripts/check-backfill.mjs --root <gốc repo> --tmp "<thư mục scratchpad>" --check-request <thư mục skill artifact-templates>/scripts/check-request.mjs <năng-lực>...
+    node "<thư mục skill>/scripts/check-backfill.mjs" --root "<gốc repo>" --tmp "<thư mục scratchpad>" --check-request "<thư mục skill artifact-templates>/scripts/check-request.mjs" <năng-lực>...
     ```
   Kỳ vọng exit 0 và `0 phát hiện`. Exit 2 là lỗi đầu vào hoặc phép kiểm không chạy được, không coi là đạt. Mỗi phát hiện mở đầu bằng nhóm:
   - `[a]` trích dẫn `file:line` không tồn tại.
@@ -52,7 +52,7 @@ Sao checklist này vào phản hồi và đánh dấu từng bước khi làm:
   - `[c]` R thiếu `Nguồn:`, `Nguồn:` không đúng một trong bốn loại, hoặc request làm nguồn chưa `merged`.
   - `[d]` thay đổi ngoài `docs/specs/`: có sẵn trước khi chạy hoặc lỗi; liệt kê cho người dùng, không tự xử lý.
 
-  **Vòng kiểm:** trích dẫn hỏng thì sửa thành `file:line` đúng (đọc lại file để chọn dòng). Không tìm được dòng đúng thì bỏ token `file:line` hỏng và ghi `Nguồn: [Unverified] <mô tả ngắn chỗ suy ra>` (loại 3). `## Câu hỏi mở` chỉ dành cho hành vi mơ hồ, không dùng để chứa R có trích dẫn hỏng. Sửa xong → chạy lại script → chỉ qua bước 6 khi sạch. Sau 3 vòng vẫn lỗi thì dừng và báo người dùng; không nới checker.
+  **Vòng kiểm:** trích dẫn hỏng thì sửa thành `file:line` đúng (đọc lại file để chọn dòng). Không tìm được dòng đúng thì bỏ token `file:line` hỏng và ghi `Nguồn: [Unverified] <mô tả ngắn chỗ suy ra>` (loại 3). `## Câu hỏi mở` chỉ dành cho hành vi mơ hồ, không dùng để chứa R có trích dẫn hỏng. Sửa xong → chạy lại script → chỉ qua bước 6 khi sạch, hoặc chỉ còn `[d]` có sẵn đã được người dùng xác nhận. Sau 3 vòng vẫn lỗi thì dừng và báo người dùng; không nới checker.
 - [ ] 6. **Cổng duyệt diff ⏸ rồi commit.** Trình `git diff` và danh sách file mới của `docs/specs/`. Sau khi người dùng duyệt, commit qua `core:git-workflow` trên nhánh không protected (không `main`/`master`/`dev`/`develop`), header `docs(specs): …`, không thêm dòng `Co-authored-by`. Không push.
 - [ ] 7. **Báo lệch cho năng lực đã có spec (chỉ đọc).** Áp cho từng năng lực đã có `docs/specs/<năng-lực>/spec.md`, giao cùng đợt với bước 3 được. Đường đã chọn: subagent chỉ đọc, mỗi năng lực một con (chế độ "chạy lại" trong [references/subagent-prompt.md](references/subagent-prompt.md)), đối chiếu R với code và nguồn của chính nó, trả findings. Session chính:
   1. chạy `check-citations.mjs docs/specs/<năng-lực>/spec.md --root <gốc repo>` cho từng năng lực đã có spec và cộng số vào dòng "Citation hỏng" của báo cáo;

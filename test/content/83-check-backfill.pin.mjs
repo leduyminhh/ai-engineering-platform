@@ -68,18 +68,62 @@ export default async function run({ ok, ctx }) {
     ok(!fs.existsSync(tmp) || fs.readdirSync(tmp).length === 0, 'AC2.9: thư mục tạm được dọn sau khi chạy');
 
     reset();
+    const ghost = exec([...base, 'billing', 'ghost']);
+    ok(ghost.code === 1 && /^\[b\] .*ghost/m.test(ghost.out), 'AC2.9: check-backfill — năng lực không có spec.md → [b]');
+
+    write('docs/specs/billing/spec.md', spec([
+      R1, R2,
+      '- **billing/R3** — x. Nguồn: `src/a.js:1` [Unverified]',
+      '- **billing/R4** — x. Nguồn: [Unverified] lịch chạy trong cấu hình deploy',
+      '- **billing/R5** — x. Nguồn: `src/a.js:2` lệch: [refund](../../requests/2026-01-02-refund/design.md)',
+    ]));
+    ok(exec([...base, 'billing']).code === 0, 'AC2.9: check-backfill — cả năm dạng Nguồn hợp lệ → exit 0');
+
+    reset();
+    write('docs/requests/2026-01-02-refund/design.md', '# Refund\n\n- Trạng thái:\nmerged khi xong\n');
+    ok(/^\[c\] .*chưa merged/m.test(exec([...base, 'billing']).out), 'AC2.9: check-backfill — trạng thái để trống, chữ merged ở dòng sau → [c]');
+
+    reset();
+    const silent = path.join(outer, 'silent.mjs');
+    fs.writeFileSync(silent, '');
+    const notDir = path.join(outer, 'not-a-dir');
+    fs.writeFileSync(notDir, '');
     const usage = [
       { name: 'thiếu năng lực', args: base },
       { name: 'thiếu --check-request', args: ['--root', root, '--tmp', tmp, 'billing'] },
       { name: 'còn placeholder ở --tmp', args: ['--root', root, '--tmp', '<thư mục scratchpad>', '--check-request', checkRequest, 'billing'] },
-      { name: 'còn placeholder ở năng lực', args: [...base, '<năng-lực>'] },
       { name: 'check-request không tồn tại', args: ['--root', root, '--tmp', tmp, '--check-request', path.join(outer, 'khong-co.mjs'), 'billing'] },
+      { name: 'check-request không in kết quả', args: ['--root', root, '--tmp', tmp, '--check-request', silent, 'billing'] },
+      { name: '--tmp là file', args: ['--root', root, '--tmp', notDir, '--check-request', checkRequest, 'billing'] },
     ];
     for (const c of usage) ok(exec(c.args).code === 2, `AC2.9: check-backfill — ${c.name} → exit 2`);
 
+    // docs/ là link: request giả không được ghi xuyên link vào repo.
+    const realDocs = path.join(outer, 'docs-real');
+    fs.renameSync(path.join(root, 'docs'), realDocs);
+    fs.symlinkSync(realDocs, path.join(root, 'docs'), 'junction');
+    const linked = exec([...base, 'billing']);
+    ok(/^\d+ phát hiện$/m.test(linked.out) && !linked.out.includes('[b]') && fs.readdirSync(path.join(realDocs, 'requests')).join() === '2026-01-02-refund',
+      `AC2.9: check-backfill — docs/ là link: chạy hết, không ghi vào đích của link (exit ${linked.code})`);
+    fs.unlinkSync(path.join(root, 'docs'));
+
+    // docs/ chưa track: git gộp thành "?? docs/" nếu không liệt kê từng file.
+    const fresh = path.join(outer, 'fresh');
+    fs.mkdirSync(path.join(fresh, 'src'), { recursive: true });
+    fs.writeFileSync(path.join(fresh, 'src', 'a.js'), 'l1\nl2\nl3\n');
+    const gitFresh = (...a) => execFileSync('git', ['-C', fresh, ...a], { stdio: 'pipe' });
+    gitFresh('init', '-q');
+    gitFresh('add', '-A');
+    gitFresh('-c', 'user.email=a@b.c', '-c', 'user.name=a', 'commit', '-q', '-m', 'init');
+    fs.mkdirSync(path.join(fresh, 'docs', 'specs', 'billing'), { recursive: true });
+    fs.writeFileSync(path.join(fresh, 'docs', 'specs', 'billing', 'spec.md'), spec([R1]));
+    const r = exec(['--root', fresh, '--tmp', tmp, '--check-request', checkRequest, 'billing']);
+    ok(r.code === 0, `AC2.9: check-backfill — docs/ chưa track, chỉ viết spec → exit 0 (exit ${r.code}: ${r.out.trim()})`);
+
     const skill = fs.readFileSync(path.join(skillDir, 'SKILL.md'), 'utf8');
     ok(skill.includes('scripts/check-backfill.mjs'), 'AC2.9: SKILL.md trỏ check-backfill.mjs');
-    ok(!/grep -[a-zA-Z]*[nhE]|while IFS= read/.test(skill.split('## Quy tắc viết R')[0].split('## Quy trình — backfill')[1] || ''), 'AC2.5: bước 5 không còn khối bash tự kiểm');
+    const steps = skill.split('## Quy tắc viết R')[0].split('## Quy trình — backfill')[1] || '';
+    ok(steps !== '' && !/grep -[a-zA-Z]*[nhE]|while IFS= read/.test(steps), 'AC2.5: bước 5 không còn khối bash tự kiểm');
   } finally {
     fs.rmSync(outer, { recursive: true, force: true });
   }
