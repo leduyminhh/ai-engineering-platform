@@ -1360,12 +1360,28 @@ export default async function run({ ok, ctx }) {
     want('SEC-F-FP guarded', [['ls *.md', null]], GUARDED);
     want('SEC-F-FP confined', [['ls *.md', null]]);
 
+    // Ngưỡng ms tuyệt đối đỏ khi máy bận; so n với 8n thì tuyến tính ~8×, bậc hai ~64×.
+    // Lấy lần nhanh nhất trong 3 để bớt nhiễu GC; trần tuyệt đối rộng chỉ để bắt treo.
+    const growth = (label, make, n, accept, opt) => {
+      const best = (cmd) => {
+        let ms = Infinity;
+        let got;
+        for (let i = 0; i < 3; i++) {
+          const t0 = performance.now();
+          got = run(cmd, opt)?.decision ?? null;
+          ms = Math.min(ms, performance.now() - t0);
+        }
+        return { got, ms };
+      };
+      best(make(Math.max(1, Math.floor(n / 16))));
+      const small = best(make(n));
+      const big = best(make(8 * n));
+      const ratio = big.ms / Math.max(small.ms, 1);
+      ok(accept.includes(big.got) && ratio < 24 && big.ms < 3000,
+        `${label}: ${n}→${8 * n} → ${accept.map(String).join('|')}, tăng < 24× và dưới 3000 ms (got ${big.got}, ${Math.round(small.ms)}→${Math.round(big.ms)} ms, ×${ratio.toFixed(1)})`);
+    };
     // SEC-N-PERF: xét glob phải tuyến tính với chi phí mỗi từ nhỏ; hook chạy trước mỗi lệnh.
-    const manyGlobs = `cat ${Array.from({ length: 5000 }, (_, i) => `f${i + 1}*.txt`).join(' ')}`;
-    const tMany = performance.now();
-    const gotMany = run(manyGlobs, GUARDED)?.decision ?? null;
-    const msMany = performance.now() - tMany;
-    ok(gotMany === null && msMany < 300, `SEC-N-PERF: cat 5000 từ glob → null dưới 300 ms (${gotMany}, ${Math.round(msMany)} ms)`);
+    growth('SEC-N-PERF: cat từ glob', (k) => `cat ${Array.from({ length: k }, (_, i) => `f${i + 1}*.txt`).join(' ')}`, 1250, [null], GUARDED);
 
     // SEC-N-PERF2: hook quá 10 s bị huỷ và lệnh chạy không qua cổng, nên đuôi lệnh tốn thời gian không được làm chậm phán quyết cho lệnh đứng trước.
     const timed = (label, cmd, accept, limit, opt) => {
@@ -1389,7 +1405,7 @@ export default async function run({ ok, ctx }) {
     timed('SEC-N-PERF2 confined: cặp file cấu hình nằm sau trần ghép', `${roots}.claude ${names}-name settings.json -delete`, ['ask', 'deny'], 3000);
 
     for (const token of ['{a,b}x{c,d}', '{a,b}{c,d}']) {
-      timed(`SEC-N-PERF2 guarded: cat 500 token brace ${token}`, `cat ${Array(500).fill(token).join(' ')}`, [null], 500, GUARDED);
+      growth(`SEC-N-PERF2 guarded: cat token brace ${token}`, (k) => `cat ${Array(k).fill(token).join(' ')}`, 500, [null], GUARDED);
     }
   } finally { fs.rmSync(sec, { recursive: true, force: true }); }
 
