@@ -90,11 +90,27 @@ Mở lại khi đủ ba điều:
 
 `cli/lib/paths.mjs` giữ nguyên `PROVIDERS`.
 
+### Sửa thêm sau review cuối (người dùng chốt 2026-12-28)
+
+| Vấn đề | Hướng đã chọn | Hướng bị loại |
+|---|---|---|
+| Bản cài copy: `update`, cài thêm plugin, `uninstall` làm mất `AGENTS.md` mà `aip init` đã ghi khối (AC3.6) | Sửa hẹp: giữ `AGENTS.md` có marker baseline, cảnh báo | Lưu hash vào manifest (đổi định dạng manifest và hành vi gỡ của mọi provider); để lại, ghi rủi ro |
+| Manifest chứa đường dẫn ngoài gốc làm xoá file ngoài project, CWE-22, có từ trước nhánh (AC3.7) | Sửa trong nhánh: bỏ qua và cảnh báo | Request riêng |
+
+Tái hiện F1 ngày 2026-12-28 bằng bản sao kit đặt dưới `node_modules/`: cài `antigravity` core, `aip init`, thêm một dòng vào `AGENTS.md`, rồi `update`, cài `backend` hoặc `uninstall`; cả ba làm mất khối và dòng đó.
+
+Hệ quả đã được nêu khi chọn:
+
+- `uninstall` không xoá `AGENTS.md` có khối baseline; file rời khỏi manifest.
+- Plugin cài sau đó không đặt được `AGENTS.md` của nó (báo bỏ qua), nên mục lục skill của plugin đó không có.
+- Sửa tay ở file không có khối baseline vẫn mất khi gỡ.
+- Phép kiểm đường dẫn chỉ so chuỗi đường dẫn; thư mục là junction trỏ ra ngoài gốc không được phát hiện.
+
 ## Ảnh hưởng spec
 
-- install-lifecycle: thêm R15, R16
+- install-lifecycle: thêm R15, R16, R17, R18
 - projection: thêm R8
-- cli-wizard: thêm R18
+- cli-wizard: sửa R14, thêm R18
 
 ## Ngoài phạm vi và anti-goal
 
@@ -115,6 +131,8 @@ Theo [requirement.md](requirement.md).
 | AC3.3 | `test/install.test.mjs`: cài core, cài thêm plugin, gỡ plugin; kiểm `.cursor/rules/` |
 | AC3.4 | `test/transcript-usage.test.mjs`: một bảng id, kiểm `costAnthropicUsd`, `costOtherUsd`, `otherModels` |
 | AC3.5 | `test/install.test.mjs`: cài riêng core cho Antigravity, rồi cài thêm plugin |
+| AC3.6 | `test/install.test.mjs`: manifest ghi `AGENTS.md` dạng file có khối, rồi cài lại và gỡ |
+| AC3.7 | `test/install.test.mjs`: manifest có đường dẫn ngoài gốc, gỡ rồi kiểm file còn |
 
 Lệnh: `npm run build`, `npm test`.
 

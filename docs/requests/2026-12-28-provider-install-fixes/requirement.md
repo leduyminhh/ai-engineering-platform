@@ -43,3 +43,8 @@ Số AC3.1, AC3.3, AC3.4 giữ theo lộ trình để truy vết; AC3.5 là ph�
 - [ ] **AC3.3** — Given cài riêng plugin core cho Cursor, When xem đích cài, Then có `.cursor/rules/core-00-principles.mdc` mang principles của core với `alwaysApply: true`. Given cài thêm một plugin khác, Then rule core đó không còn, rule của plugin mang principles; gỡ plugin đó mà còn core thì rule core có lại.
 - [ ] **AC3.4** — Given `cost-state` có model ghi bằng một trong các dạng id ở `design.md`, When tính usage, Then tiền của model đó nằm ở `costAnthropicUsd` và model không nằm trong `otherModels`; model không phải Anthropic vẫn nằm ở `costOtherUsd`.
 - [ ] **AC3.5** — Given cài riêng plugin core cho Antigravity, When xem đích cài, Then có `AGENTS.md` và mọi skill của core trong `docs/workflow/`; cài thêm plugin khác thì bundle core riêng không được đặt thêm.
+
+AC3.6 và AC3.7 thêm sau review cuối, người dùng chốt hướng sửa ngày 2026-12-28.
+
+- [ ] **AC3.6** — Given manifest ghi một `AGENTS.md` là file thường (bản cài copy) và file đó có marker khối baseline do `aip init` ghi, When chạy `update`, cài thêm plugin hoặc `uninstall`, Then file còn nguyên byte và aip in cảnh báo nêu file được giữ. Given file không có marker, Then nó được gỡ như trước.
+- [ ] **AC3.7** — Given manifest có mục trong `files[]` hoặc `links[]` trỏ ra ngoài gốc cài (vd `../victim.txt`), When `uninstall`, `install` hoặc `update` gỡ bản cũ, Then đích đó không bị xoá, aip in cảnh báo nêu đường dẫn, và các mục nằm trong gốc vẫn được gỡ.

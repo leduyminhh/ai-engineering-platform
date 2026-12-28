@@ -14,7 +14,7 @@
 
 | File | Trách nhiệm | Task |
 |---|---|---|
-| `cli/lib/install.mjs` | Đặt file từ `build/` vào đích theo layout provider | Task 1, Task 2 |
+| `cli/lib/install.mjs` | Đặt file từ `build/` vào đích theo layout provider | Task 1, Task 2, Task 4 |
 | `adapters/antigravity/adapter.mjs` | Chiếu nội dung sang Antigravity, gồm bundle core | Task 2 |
 | `adapters/cursor/adapter.mjs` | Chiếu nội dung sang Cursor, gồm rule core | Task 2 |
 | `core/.manifest.json` | Version của plugin core | Task 2 |
@@ -105,5 +105,27 @@
 - [ ] **Step 3:** Sửa `isAnthropicModel` theo bảng.
 - [ ] **Step 4:** `node test/transcript-usage.test.mjs` → xanh (exit 0).
 - [ ] **Step 5:** Commit `fix(usage): count Bedrock and gateway Claude ids as Anthropic`.
+
+### Task 4: Gỡ bản cài không làm mất dữ liệu người dùng
+
+**Kind:** TOOLING
+**TDD:** có
+**Ước lượng:** 15'
+**Phủ AC:** AC3.6, AC3.7
+**Files:**
+- Modify: `cli/lib/install.mjs`
+- Test: `test/install.test.mjs`
+- Test: `test/transcript-usage.test.mjs`
+
+**Interfaces:**
+- Consumes: không có
+- Produces: không có
+
+- [ ] **Step 1:** Thêm test vào `test/install.test.mjs`. (a) Cài `antigravity` core vào thư mục tạm; thay `AGENTS.md` bằng file thường và chuyển mục đó từ `links[]` sang `files[]` trong manifest (mô phỏng bản cài copy); nối một khối có marker baseline và một dòng riêng; cài lại rồi gỡ: byte không đổi. Ca đối chứng: `AGENTS.md` dạng file không có marker thì bị gỡ. (b) Thêm `../<tên>` vào `files[]` (file) và `links[]` (link) của manifest; gỡ: đích ngoài gốc còn, mục trong gốc đã gỡ.
+- [ ] **Step 2:** `node test/install.test.mjs` → đỏ ở (a) và (b).
+- [ ] **Step 3:** Sửa `uninstallEntries`: bỏ qua và cảnh báo với đường dẫn ngoài gốc và với `AGENTS.md` có marker baseline (dùng `baselineStatus` của `managed-block.mjs`).
+- [ ] **Step 4:** `node test/install.test.mjs` → xanh (exit 0).
+- [ ] **Step 5:** Commit `fix(install): keep user data when removing an install`.
+- [ ] **Step 6:** Việc gọn từ review cuối, commit riêng `fix(install): align comment and usage negative cases`: bỏ hoặc sửa comment nhánh `cursor` của `installOne` (ghi "ship khi plugin có ≥1 skill hiệu lực", nay dùng `bundleActive`); thêm `us.anthropic.titan-x` và `anthropic/other-model` vào ca âm của `test/transcript-usage.test.mjs`.
 
 Sau task cuối: review toàn nhánh, spec sống (`install-lifecycle`, `projection`, `cli-wizard`), `npm test`, G3 (theo `finish.md` của `plan-execution`).
