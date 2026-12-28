@@ -1158,7 +1158,7 @@ ok(claudeCliScope('global') === 'user' && claudeCliScope('project') === 'project
     const file = path.join(dir, 'AGENTS.md');
     if (isLink(file)) {
       fs.rmSync(file);
-      const mine = `${textOf(path.join(BUILD_AGY, 'core/AGENTS.md'))}\n<!-- AI-ENGINEERING BEGIN -->\nrule của tôi\n<!-- AI-ENGINEERING END -->\n`;
+      const mine = `${textOf(path.join(BUILD_AGY, 'core/AGENTS.md'))}${block}`;
       fs.writeFileSync(file, mine);
       uninstall({ providers: 'antigravity', scope: 'project' });
       ok(fs.existsSync(file) && textOf(file) === mine, 'AC3.6: link AGENTS.md đã thành file có khối baseline thì gỡ vẫn giữ');
