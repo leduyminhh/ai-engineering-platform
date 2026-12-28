@@ -18,11 +18,7 @@ bớt churn nội bộ (refactor/format/chore không đổi hành vi người d�
 ngữ **kết quả/giá trị** (không lặp nguyên văn subject), nêu rõ breaking change kèm cách migrate, và **giữ truy
 vết** (tag/hash/PR/ticket) để đối chiếu ngược.
 
-Skill này là **bước HOÀN TẤT của handoff** từ skill core `git-workflow`: `git-workflow` gom lịch sử git theo
-phạm vi (`Quy trình — changelog / release notes`) và giao phần **VIẾT nội dung cuối** cho skill này. Nếu chỉ có
-`git-workflow` mà thiếu skill này, `git-workflow` chỉ tạo bản tóm tắt tối thiểu; skill này viết bản đầy đủ,
-hướng người dùng. Gọi khi cần ở giai đoạn
-**plan** (chuẩn bị phát hành). Con người giữ chốt: **duyệt release notes** trước khi công bố.
+Gọi khi cần ở giai đoạn **plan** (chuẩn bị phát hành). Con người giữ chốt: **duyệt release notes** trước khi công bố.
 
 ## Ranh giới an toàn
 
@@ -76,9 +72,7 @@ tác git khác thuộc skill core **`git-workflow`**; tag, release branch, merge
 - `git-workflow` (`Quy trình — changelog / release notes`) → gom lịch sử, giữ tag/hash/PR/ticket → **giao** phần viết
   nội dung cuối cho skill này.
 - Skill này → phân loại + viết hướng người dùng + định dạng → trả bản release notes để con người duyệt, rồi
-  quay lại `git-release` nếu cần tag/release thật.
-
-Nếu người dùng vừa muốn tag/release vừa muốn nội dung: dùng `git-workflow` để gom lịch sử, `git-release` cho tag/release, skill này cho phần viết.
+  quay lại `git-release` nếu cần tag/release thật. Khi người dùng cần cả hai: `git-workflow` gom lịch sử, skill này viết, `git-release` tag.
 
 ## Verification (trước khi báo hoàn thành)
 
