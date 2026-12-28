@@ -1099,6 +1099,77 @@ ok(claudeCliScope('global') === 'user' && claudeCliScope('project') === 'project
     ok(!rules(), 'AC3.3: gỡ hết không còn rule');
     fs.rmSync(dir, { recursive: true, force: true });
   }
+
+  // E) Gỡ bản cài không được lấy mất dữ liệu của người dùng.
+  const manifestOf = (dir) => path.join(dir, '.ai-engineering/manifest.json');
+  const editEntry = (dir, edit) => {
+    const m = JSON.parse(fs.readFileSync(manifestOf(dir), 'utf8'));
+    edit(m.installs[0]);
+    fs.writeFileSync(manifestOf(dir), JSON.stringify(m));
+  };
+  const warnings = (fn) => {
+    const got = [];
+    const warn = console.warn;
+    console.warn = (...a) => got.push(a.join(' '));
+    try { fn(); } finally { console.warn = warn; }
+    return got.join('\n');
+  };
+  // Bản cài copy (node_modules, hoặc không tạo được symlink) ghi AGENTS.md vào files[]; `aip init` ghi được khối vào đó.
+  const copiedAgents = (extra) => {
+    const dir = mkTmp('cwf-agy-copy-');
+    process.env.AIE_INSTALL_ROOT = dir;
+    install({ providers: 'antigravity', plugins: 'core', scope: 'project' });
+    const file = path.join(dir, 'AGENTS.md');
+    if (isLink(file)) {
+      fs.rmSync(file);
+      fs.copyFileSync(path.join(BUILD_AGY, 'core/AGENTS.md'), file);
+      editEntry(dir, (e) => {
+        e.links = e.links.filter((f) => f !== 'AGENTS.md');
+        e.files.push('AGENTS.md');
+      });
+    }
+    fs.appendFileSync(file, extra);
+    return { dir, file, before: textOf(file) };
+  };
+  const block = '\n<!-- AI-ENGINEERING:BEGIN AGENTS_BASELINE -->\nkhối\n<!-- AI-ENGINEERING:END AGENTS_BASELINE -->\nDÒNG RIÊNG\n';
+  for (const [name, act] of [
+    ['cài lại', () => install({ providers: 'antigravity', plugins: 'core', scope: 'project' })],
+    ['cài thêm plugin', () => install({ providers: 'antigravity', plugins: 'backend', scope: 'project' })],
+    ['update', () => update({ scope: 'project', pull: false, providers: 'antigravity' })],
+    ['uninstall', () => uninstall({ providers: 'antigravity', scope: 'project' })],
+  ]) {
+    const { dir, file, before } = copiedAgents(block);
+    const out = warnings(act);
+    ok(textOf(file) === before, `AC3.6: ${name} giữ nguyên AGENTS.md có khối baseline`);
+    ok(/Giữ AGENTS\.md/.test(out), `AC3.6: ${name} cảnh báo nêu file được giữ`);
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+  {
+    const { dir, file } = copiedAgents('\nkhông có khối\n');
+    uninstall({ providers: 'antigravity', scope: 'project' });
+    ok(!fs.existsSync(file), 'AC3.6: AGENTS.md không có khối baseline vẫn được gỡ');
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+  {
+    const dir = mkTmp('cwf-escape-');
+    const proj = path.join(dir, 'proj');
+    fs.mkdirSync(path.join(dir, 'target'), { recursive: true });
+    fs.mkdirSync(proj);
+    fs.writeFileSync(path.join(dir, 'victim.txt'), 'của người dùng');
+    fs.symlinkSync(path.join(dir, 'target'), path.join(dir, 'victim-link'), 'junction');
+    process.env.AIE_INSTALL_ROOT = proj;
+    install({ providers: 'antigravity', plugins: 'backend', scope: 'project' });
+    editEntry(proj, (e) => {
+      e.files.push('../victim.txt');
+      e.links.push('../victim-link');
+    });
+    const out = warnings(() => uninstall({ providers: 'antigravity', scope: 'project' }));
+    ok(fs.existsSync(path.join(dir, 'victim.txt')), 'AC3.7: file ngoài gốc trong files[] không bị xoá');
+    ok(isLink(path.join(dir, 'victim-link')), 'AC3.7: link ngoài gốc trong links[] không bị xoá');
+    ok(out.includes('../victim.txt') && out.includes('../victim-link'), 'AC3.7: cảnh báo nêu đường dẫn bị bỏ qua');
+    ok(!fs.existsSync(path.join(proj, 'AGENTS.md')), 'AC3.7: mục trong gốc vẫn được gỡ');
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
   process.env.AIE_INSTALL_ROOT = TMP;
 }
 
