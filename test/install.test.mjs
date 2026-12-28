@@ -1010,6 +1010,44 @@ ok(claudeCliScope('global') === 'user' && claudeCliScope('project') === 'project
   ok(B('docs/workflow/git-workflow/SKILL.md'), 'agy skill-lẻ: core git-workflow đi kèm');
   ok(!B('docs/workflow/backend-testing/SKILL.md'), 'agy skill-lẻ: KHÔNG kéo skill anh em');
   fs.rmSync(TB, { recursive: true, force: true });
+
+  // C) Skill không kèm asset build ra file phẳng `docs/workflow/<id>.md`; phải được cài và gỡ như skill dạng thư mục.
+  const BUILD_AGY = path.join(REPO, 'build/antigravity');
+  const skillNames = (dir) => (fs.existsSync(dir) ? fs.readdirSync(dir).map((n) => n.replace(/\.md$/, '')).sort() : []);
+  const builtSkills = (id) => skillNames(path.join(BUILD_AGY, id, 'docs/workflow'));
+  const missingIn = (id, dest) => {
+    const got = new Set(skillNames(path.join(dest, 'docs/workflow')));
+    return builtSkills(id).filter((n) => !got.has(n));
+  };
+  const agyCase = (opts, assert) => {
+    const dir = mkTmp('cwf-agy-flat-');
+    process.env.AIE_INSTALL_ROOT = dir;
+    install({ providers: 'antigravity', scope: 'project', ...opts });
+    const roots = assert(dir);
+    uninstall({ providers: 'antigravity', scope: 'project' });
+    for (const r of roots) {
+      ok(skillNames(path.join(r, 'docs/workflow')).length === 0, `AC3.1: gỡ xong không còn skill ở ${path.relative(dir, r) || '.'}`);
+    }
+    fs.rmSync(dir, { recursive: true, force: true });
+  };
+  for (const id of fs.readdirSync(BUILD_AGY).filter((n) => n !== 'core')) {
+    agyCase({ plugins: id }, (dir) => {
+      const miss = missingIn(id, dir);
+      ok(miss.length === 0, `AC3.1: cài antigravity ${id} thiếu skill: ${miss.join(', ')}`);
+      return [dir];
+    });
+  }
+  agyCase({ plugins: ['data', 'engineering'] }, (dir) => ['data', 'engineering'].map((id) => {
+    const dest = path.join(dir, 'cowork-antigravity', id);
+    const miss = missingIn(id, dest);
+    ok(miss.length === 0, `AC3.1: cài nhiều plugin, bundle ${id} thiếu skill: ${miss.join(', ')}`);
+    return dest;
+  }));
+  agyCase({ skills: ['data/data-olap-ingest'] }, (dir) => {
+    ok(fs.existsSync(path.join(dir, 'docs/workflow/data-olap-ingest.md')), 'AC3.1: chọn lẻ skill phẳng vẫn được cài');
+    ok(!fs.existsSync(path.join(dir, 'docs/workflow/data-init')), 'AC3.1: chọn lẻ không kéo skill anh em');
+    return [dir];
+  });
   process.env.AIE_INSTALL_ROOT = TMP;
 }
 
