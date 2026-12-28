@@ -839,6 +839,40 @@ export function install({ providers, plugins, skills, scope = 'project', mode = 
   return { root, scope, results, coworkPack };
 }
 
+/** Manifest có thể bị sửa tay hoặc đi kèm repo lạ: mục trỏ ra ngoài gốc cài thì không được dùng để xoá. */
+function escapesRoot(root, rel) {
+  const back = path.relative(root, path.resolve(root, rel));
+  return !back || back === '..' || back.startsWith(`..${path.sep}`) || path.isAbsolute(back);
+}
+
+/** AGENTS.md dạng copy mang khối `aip init` là file người dùng đang dùng, không còn chỉ là bản cài. */
+function holdsBaselineBlock(file) {
+  if (path.basename(file) !== 'AGENTS.md' || !fs.existsSync(file) || !fs.statSync(file).isFile()) return false;
+  const text = fs.readFileSync(file, 'utf8');
+  return text.includes(MB_BEGIN) || text.includes(MB_END);
+}
+
+/** Gỡ file và link của một entry; trả số mục đã gỡ. */
+function removeEntryPaths(root, entry) {
+  let removed = 0;
+  const drop = (rel, remove, keepUserFile) => {
+    if (escapesRoot(root, rel)) {
+      console.warn(`[aip] Bỏ qua đường dẫn ngoài ${root} trong manifest: ${JSON.stringify(rel)}`);
+      return;
+    }
+    const abs = path.join(root, rel);
+    if (keepUserFile && holdsBaselineBlock(abs)) {
+      console.warn(`[aip] Giữ ${rel}: có khối baseline của aip init. Xoá tay nếu không cần.`);
+      return;
+    }
+    remove(abs, root);
+    removed++;
+  };
+  for (const rel of entry.files) drop(rel, removeFileAndPruneEmpty, true);
+  for (const rel of (entry.links || [])) drop(rel, removeLinkAndPruneEmpty, false);
+  return removed;
+}
+
 function uninstallEntries(m, root, scope, predicate) {
   const keep = [], remove = [];
   for (const e of m.installs) (predicate(e) ? remove : keep).push(e);
@@ -852,9 +886,7 @@ function uninstallEntries(m, root, scope, predicate) {
       if (drop) done.add(e.marketplace);
       removed += (e.plugins || []).length;
     } else {
-      for (const rel of e.files) removeFileAndPruneEmpty(path.join(root, rel), root);
-      for (const rel of (e.links || [])) removeLinkAndPruneEmpty(path.join(root, rel), root);
-      removed += e.files.length + (e.links || []).length;
+      removed += removeEntryPaths(root, e);
     }
   }
   cleanLegacyManaged(root, scope, remove);
