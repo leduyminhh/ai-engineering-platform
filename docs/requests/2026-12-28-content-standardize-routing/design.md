@@ -64,17 +64,17 @@ Cột "Đã kiểm" ghi phần agent đã đọc lại trong phiên này; phần
 
 | Mục | Hiện trạng | Đã kiểm 2026-12-28 | Việc | Kết quả |
 |---|---|---|---|---|
-| A1 | `stack-profile.md` không có skill/template nào sinh ra; `backend-init` sinh `project-knowledge/tech-stack.yml` | Đã kiểm bằng grep: `plugins/backend/agents/backend-test-writer.md:49`, `plugins/backend/skills/backend-code-review/SKILL.md:55`, `backend-migrate-architecture/SKILL.md:22,58`, `backend-migrate-vault-consul/SKILL.md:19,43`, `backend-migrate-vault-consul/README.md:35`, `backend-migrate-vault-consul/references/spring-boot/README.md:3`, `backend-refactor/SKILL.md:57` (ghi cả hai tên), `backend-testing/SKILL.md:43`, `data-db-migration/SKILL.md:24`, `data-db-migration/references/adopt/inventory-checklist.md:16` (ngoài danh sách cũ) | Đổi thành `tech-stack.yml`. Giữ nguyên `CHANGELOG.md` và `docs/requests/` (lịch sử) | |
-| A2 | Mount `dls-hcm` viết cứng | Đã kiểm: `scripts/seed-vault.sh:16`, `references/spring-boot/README.md:22,65`, `references/spring-boot/application.yml:48`, `references/spring-boot/env.example:22` | Mặc định `secret`; ví dụ `dls-hcm/my-app/prod` đổi thành `secret/my-app/prod` | |
-| A3 | "workflow-kit" trong README vault-consul | Đã kiểm: `README.md:27` | Đổi thành `aip`. `cli/lib/plugins.mjs:71` có chuỗi `workflow-kit` làm tên mặc định, thuộc `cli/` nên không sửa | |
-| A4 | `frontend-testing` trích "Presentational trong `ui`" | Đã kiểm: `SKILL.md:20–21`; template ghi `components/` ở `react-feature-based.template.md:330` | Đổi SKILL sang `components/` | |
-| A5 | Hỏi từng câu ở `engineering-spec-writing`, `engineering-adr`, `workflows/feature/references/error-matrix.md` | Đã kiểm: `engineering-spec-writing/SKILL.md:31` ("hỏi từng câu"), `engineering-adr/SKILL.md:31` ("hỏi TỪNG câu"), `error-matrix.md:7` ("hỏi lại người dùng từng câu"). Cùng lỗi ở `engineering-spec-writing/SKILL.md:189` (mô tả `elicitation.md`: "từng câu, câu mở") và `engineering-adr/SKILL.md:52` ("Hỏi **TỪNG câu** khi thiếu") | Đổi sang "gom một thẻ" theo `ask-user.md`. Sửa pin `test/content/31-workflow-self-sufficient.pin.mjs:81` | |
-| A6 | README và README_VI hàng `engineering` liệt kê 6/15 skill | Đã kiểm: `README.md:132`, `README_VI.md:127` | Liệt kê đủ 15 skill, cả hai file | |
-| A7 | `engineering-task-breakdown/SKILL.md:34` có "(Duyệt / Sửa / Dừng)" | Đã kiểm: đúng dòng 34. `plan-execution/references/ask-user.md` không có hàng Checkpoint tách task (grep không thấy) | Thêm hàng vào bảng cổng của `ask-user.md`, SKILL trỏ tới hàng đó và không chép lựa chọn | |
-| A8 | `data-oltp-implement` đòi `down`; `data-db-migration` và agent `data-migration-writer` theo forward-only | Đã kiểm: `data-oltp-implement/SKILL.md:29,63,80,86`. Các file `references/schema-and-migration.md` mục C, `integrity-tests.md` mục C và `data/shared/principles.md` chưa đọc lại từng dòng | Theo mục E (phương án A) | |
-| A9 | ADR-0004 bị dùng cho cơ chế schema | Đã kiểm: `plugins/data/shared/principles.md:32,59`, `plugins/backend/shared/principles.md:8`. ADR-0004 của repo là chủ đề workflow | Bỏ số, viết "ADR chốt ở init" (`data-init`, `backend-init` sinh ADR 0001, 0002) | |
-| A10 | `plugins/_cowork.json` thiếu `data:data-olap-ingest` | Đã kiểm: danh sách data có 4 mục, không có `data-olap-ingest` | Thêm dòng. [giả định] Kiểm trong `plugins/_published.json` và build cowork trước khi merge | |
-| A11 | Changelog chồng ở `git-workflow`, `git-release`, `engineering-release-notes` | Đã kiểm: `git-workflow/SKILL.md:105-118`, `git-release/SKILL.md:80-81,94-95`, `engineering-release-notes/SKILL.md` (đoạn mở đầu và mục quan hệ lặp cùng nội dung) | Gom cách viết nội dung về `engineering-release-notes`. `git-workflow` chỉ gom lịch sử và trỏ sang. `git-release` giữ fallback tối thiểu khi không cài release-notes | |
+| A1 | `stack-profile.md` không có skill/template nào sinh ra; `backend-init` sinh `project-knowledge/tech-stack.yml` | Đã kiểm bằng grep: `plugins/backend/agents/backend-test-writer.md:49`, `plugins/backend/skills/backend-code-review/SKILL.md:55`, `backend-migrate-architecture/SKILL.md:22,58`, `backend-migrate-vault-consul/SKILL.md:19,43`, `backend-migrate-vault-consul/README.md:35`, `backend-migrate-vault-consul/references/spring-boot/README.md:3`, `backend-refactor/SKILL.md:57` (ghi cả hai tên), `backend-testing/SKILL.md:43`, `data-db-migration/SKILL.md:24`, `data-db-migration/references/adopt/inventory-checklist.md:16` (ngoài danh sách cũ) | Đổi thành `tech-stack.yml`. Giữ nguyên `CHANGELOG.md` và `docs/requests/` (lịch sử) | `c1afcda2` |
+| A2 | Mount `dls-hcm` viết cứng | Đã kiểm: `scripts/seed-vault.sh:16`, `references/spring-boot/README.md:22,65`, `references/spring-boot/application.yml:48`, `references/spring-boot/env.example:22` | Mặc định `secret`; ví dụ `dls-hcm/my-app/prod` đổi thành `secret/my-app/prod` | `97b33a68` |
+| A3 | "workflow-kit" trong README vault-consul | Đã kiểm: `README.md:27` | Đổi thành `aip`. `cli/lib/plugins.mjs:71` có chuỗi `workflow-kit` làm tên mặc định, thuộc `cli/` nên không sửa | `97b33a68`; `cli/lib/plugins.mjs:71` để nguyên (ngoài phạm vi) |
+| A4 | `frontend-testing` trích "Presentational trong `ui`" | Đã kiểm: `SKILL.md:20–21`; template ghi `components/` ở `react-feature-based.template.md:330` | Đổi SKILL sang `components/` | `97b33a68` |
+| A5 | Hỏi từng câu ở `engineering-spec-writing`, `engineering-adr`, `workflows/feature/references/error-matrix.md` | Đã kiểm: `engineering-spec-writing/SKILL.md:31` ("hỏi từng câu"), `engineering-adr/SKILL.md:31` ("hỏi TỪNG câu"), `error-matrix.md:7` ("hỏi lại người dùng từng câu"). Cùng lỗi ở `engineering-spec-writing/SKILL.md:189` (mô tả `elicitation.md`: "từng câu, câu mở") và `engineering-adr/SKILL.md:52` ("Hỏi **TỪNG câu** khi thiếu") | Đổi sang "gom một thẻ" theo `ask-user.md`. Sửa pin `test/content/31-workflow-self-sufficient.pin.mjs:81` | `bf5b6e36` (pin `71aae1c1`) |
+| A6 | README và README_VI hàng `engineering` liệt kê 6/15 skill | Đã kiểm: `README.md:132`, `README_VI.md:127` | Liệt kê đủ 15 skill, cả hai file | `1060b8fb` |
+| A7 | `engineering-task-breakdown/SKILL.md:34` có "(Duyệt / Sửa / Dừng)" | Đã kiểm: đúng dòng 34. `plan-execution/references/ask-user.md` không có hàng Checkpoint tách task (grep không thấy) | Thêm hàng vào bảng cổng của `ask-user.md`, SKILL trỏ tới hàng đó và không chép lựa chọn | `bf5b6e36`, `b8f835e0` |
+| A8 | `data-oltp-implement` đòi `down`; `data-db-migration` và agent `data-migration-writer` theo forward-only | Đã kiểm: `data-oltp-implement/SKILL.md:29,63,80,86`. Các file `references/schema-and-migration.md` mục C, `integrity-tests.md` mục C và `data/shared/principles.md` chưa đọc lại từng dòng | Theo mục E (phương án A) | `79e43fd0`, `8d3821ac` |
+| A9 | ADR-0004 bị dùng cho cơ chế schema | Đã kiểm: `plugins/data/shared/principles.md:32,59`, `plugins/backend/shared/principles.md:8`. ADR-0004 của repo là chủ đề workflow | Bỏ số, viết "ADR chốt ở init" (`data-init`, `backend-init` sinh ADR 0001, 0002) | `97b33a68` |
+| A10 | `plugins/_cowork.json` thiếu `data:data-olap-ingest` | Đã kiểm: danh sách data có 4 mục, không có `data-olap-ingest` | Thêm dòng. [giả định] Kiểm trong `plugins/_published.json` và build cowork trước khi merge | `97b33a68` |
+| A11 | Changelog chồng ở `git-workflow`, `git-release`, `engineering-release-notes` | Đã kiểm: `git-workflow/SKILL.md:105-118`, `git-release/SKILL.md:80-81,94-95`, `engineering-release-notes/SKILL.md` (đoạn mở đầu và mục quan hệ lặp cùng nội dung) | Gom cách viết nội dung về `engineering-release-notes`. `git-workflow` chỉ gom lịch sử và trỏ sang. `git-release` giữ fallback tối thiểu khi không cài release-notes | `1060b8fb` |
 
 Ghi chú về ngân sách: các sửa A1–A4, A9 đều rút ngắn ký tự, nên không tăng trần. Sửa A5, A7 có thể thêm vài ký tự vào `description` nếu chạm vào phần mô tả; phải tính vào mục C.
 
@@ -207,6 +207,28 @@ Bump và lock chạm file dùng chung với P2a (`.manifest.json` của core, `t
 
 - `skill-quality/R13` (đề xuất): fixture của skill chưa publish ở `test/routing/draft/<id>.json` không tính tỉ lệ, không vào `rank1.lock.json`; test kiểm ≥ 3 positive và ≥ 2 negative; khi publish thì chuyển lên `test/routing/<id>.json`.
 - `workflows/R17` (đề xuất đổi): `workflow-feature` Bước 2–3, khi thông tin còn mơ hồ thì hỏi lại bằng một tin nhắn gom (`error-matrix.md` dòng 7 trước đây viết "hỏi từng câu").
+
+## Số đo sau khi làm (2026-12-28)
+
+| Thước đo | Trước | Sau | Ngưỡng |
+|---|---|---|---|
+| Routing positive | 199/239 (83%) | 226/251 (90%) | ≥ 90% (226/251) |
+| Routing negative | 165/172 (95%) | 175/184 (95%) | ≥ 95% (175/184) |
+| Floor tĩnh (`total`) | 45.393 | 45.307 | ≤ 45.993 |
+| Tổng `description` (contract 72) | 18.493 | 18.407 | ≤ 18.500 |
+| `engineering-quality-gate` (bản build) | 17.130 | 11.286 | ≤ 12.000 |
+| `engineering-spec-writing` (bản build) | 16.254 | 10.979 | ≤ 12.000 |
+| `engineering-spec-backfill` (bản build) | 13.784 | 10.887 | ≤ 12.000 |
+
+Cả hai ngưỡng routing đạt đúng mức tối thiểu, không có đệm: fixture mới hoặc skill mới nào trượt cũng làm tỷ lệ xuống dưới.
+Trên tập fixture cũ (239 và 172), bộ description đã đo 217 positive trước khi chỉnh thêm 4 trigger ở Task 10.
+[Unverified] TF-IDF không đo được việc model chọn skill thật; eval ở P4 mới kiểm được.
+
+Phần còn để lại cho request sau:
+
+- `data-db-migration` và agent `data-migration-writer` còn ghi "migration bù", chưa nêu Alembic downgrade và khôi phục dữ liệu (skill đã xuất bản, design giữ nguyên).
+- `check-backfill.mjs` chưa có test cho link vòng và `--tmp` nằm trong `docs/`.
+- `cli/lib/plugins.mjs:71` còn tên mặc định `workflow-kit`.
 
 ## Ảnh hưởng spec
 
