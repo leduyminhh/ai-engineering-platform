@@ -22,7 +22,7 @@ Người dùng chốt:
 - **Cấu trúc: lộ trình + request con.** File này chỉ điều phối, không có bảng part, vì cơ chế part của repo gắn một request với một nhánh (dùng ở đây sẽ gây W19). Mỗi request con có thư mục, design, plan, nhánh `feature/<slug>` và G3 riêng, merge vào master độc lập. Quyết định này thay đầu ra "design tổng có Bảng part" ghi trong brief.
 - **Hướng A, theo tầng, nền trước.** P0 → P1 → P2 → P3 → P4. Đánh đổi: qua 2 tầng nội dung và provider mới thấy skill mới; đổi lại mỗi bump sau P0 có CI và mốc đo.
 - **Trần floor 48.000 ký tự.** Ưu tiên làm giàu bằng `references/` của skill có sẵn (không tính vào floor). Chỉ thêm skill mới khi nội dung không gắn được vào skill nào. Chạm trần thì dừng và hỏi.
-- **11 request con**, thứ tự và route ở `## Lộ trình`.
+- **11 request con**, thứ tự và route ở `## Lộ trình`; P2 tách thành P2a và P2b ngày 2026-12-28 nên nay là 12.
 - **Mốc eval:** dùng mốc có sẵn ở `evals/baseline/` (7 plugin, 174 case, 3 lần chạy, `ranAt` 2026-12-01/02, tổng `costUsd` 99,79 USD, khoảng 0,57 USD mỗi case) làm mốc trước, không chạy lại. P4 đo lại một tập con ≤ 50 USD, khoảng 87 case (87 case × 57 cent = 4.959 cent ≤ 5.000 cent, `calc: 87 * 57 = 4959`), gồm cả lượt chạy lại. Đánh đổi đã chấp nhận: Δ gồm cả thay đổi từ 2026-12-02 tới khi lộ trình bắt đầu. Brief ghi "eval thật bị chặn" là thông tin cũ: mốc trên cho thấy eval thật đã chạy được.
 - **Cỡ việc:** dự án. **Phạm vi:** backend (CLI và nội dung). Không đổi schema, không e2e, không tách task.
 - **Routing:** positive ≥ 90%, negative không dưới 95% (G1 2026-12-25).
@@ -110,6 +110,12 @@ Việc khác:
 
 ### P2 — đồng bộ provider
 
+Tách hai request (người dùng chốt 2026-12-28): P2a chỉ đụng `cli/`, `adapters/`, `test/` nên chạy song song với P1; P2b lọc nội dung skill nên chờ P1.
+
+- **P2a:** cài file phẳng Antigravity (AC3.1), rule principles core cho Cursor (AC3.3), `isAnthropicModel` (AC3.4), đánh giá `PROVIDERS`.
+- **P2b:** lọc nội dung riêng Claude theo provider (AC3.2).
+
+
 - Antigravity: build ra file phẳng (vd `docs/workflow/aip-status.md`, `docs/workflow/data-olap-ingest.md`), còn vòng cài ở `cli/lib/install.mjs:748` bỏ qua mục không phải thư mục. Thêm test và sửa. [giả định] Lỗi là thật: đã đọc code và build, chưa chạy thử cài.
 - Lọc nội dung riêng Claude (hook, tên model) theo provider; design của P2 liệt kê danh sách chuỗi.
 - Cursor: cài riêng core thì có rule principles core.
@@ -166,22 +172,25 @@ Slug có `<ngày>` là ngày mở request. Cỡ S/M/L là ước lượng [giả
 
 | Mã | Request con | Tầng | Route | Phụ thuộc | Phạm vi file chính | Kết quả đo được | Cỡ | Trạng thái |
 |---|---|---|---|---|---|---|---|---|
-| P0a | `<ngày>-ci-green` | P0 | `workflow-bugfix` | — | `.github/`, `test/` | 5 job CI xanh | S | chưa mở |
-| P0b | `<ngày>-hook-gate-hardening` | P0 | `workflow-security-review` | P0a | `core/hooks/`, `cli/lib/`, `test/` | mỗi lỗ có commit hoặc lý do bỏ | M | chưa mở |
-| P0c | `<ngày>-commit-stop-adr-eval-set` | P0 | `engineering-adr` | P0b | `docs/decisions/`, design của P0c | 1 ADR, danh sách tập đo | S | chưa mở |
+| P0a | không mở thư mục riêng (nhánh `fix/ci-green`) | P0 | `workflow-bugfix` | — | `.github/`, `test/` | 5 job CI xanh | S | merged `7d9f6575` (cùng P0b); CI runner chưa kiểm |
+| P0b | `2026-12-25-hook-gate-hardening` | P0 | `workflow-security-review` | P0a | `core/hooks/`, `cli/lib/`, `test/` | mỗi lỗ có commit hoặc lý do bỏ | M | merged `7d9f6575` |
+| P0c | `2026-12-27-commit-stop-adr-eval-set` | P0 | `engineering-adr` | P0b | `docs/decisions/`, design của P0c | 1 ADR, danh sách tập đo | S | merged `b3b99cad` |
 | P1 | `<ngày>-content-standardize-routing` | P1 | `workflow-feature` | P0c | `core/`, `plugins/*/`, `workflows/`, `test/routing/` | AC2.1, AC2.2 | L | chưa mở |
-| P2 | `<ngày>-provider-parity` | P2 | `workflow-feature` | P1 | `adapters/`, `cli/`, `test/` | AC3.1–AC3.4 | M | chưa mở |
-| P3a | `<ngày>-backend-enrich` | P3 | `workflow-feature` | P2 | `plugins/backend/` | AC4.1, AC4.3 | L | chưa mở |
-| P3b | `<ngày>-frontend-enrich` | P3 | `workflow-feature` | P2 | `plugins/frontend/` | AC4.1, AC4.3 | L | chưa mở |
-| P3c | `<ngày>-ops-enrich` | P3 | `workflow-feature` | P2 | `plugins/ops/` | AC4.1, AC4.3 | M | chưa mở |
-| P3d | `<ngày>-data-publish` | P3 | `workflow-feature` | P2 | `plugins/data/`, `plugins/_published.json` | AC4.2 | M | chưa mở |
-| P3e | `<ngày>-core-workflows-trim` | P3 | `workflow-feature` | P2 | `plugins/engineering/`, `core/`, `workflows/` | AC4.1, AC2.5 | M | chưa mở |
+| P2a | `<ngày>-provider-install-fixes` | P2 | `workflow-feature` | P0c | `cli/`, `adapters/`, `test/` | AC3.1, AC3.3, AC3.4 | S | chưa mở |
+| P2b | `<ngày>-provider-content-filter` | P2 | `workflow-feature` | P1, P2a | `adapters/`, `test/` | AC3.2 | S | chưa mở |
+| P3a | `<ngày>-backend-enrich` | P3 | `workflow-feature` | P2b, P3e | `plugins/backend/` | AC4.1, AC4.3 | L | chưa mở |
+| P3b | `<ngày>-frontend-enrich` | P3 | `workflow-feature` | P2b, P3e | `plugins/frontend/` | AC4.1, AC4.3 | L | chưa mở |
+| P3c | `<ngày>-ops-enrich` | P3 | `workflow-feature` | P2b, P3e | `plugins/ops/` | AC4.1, AC4.3 | M | chưa mở |
+| P3d | `<ngày>-data-publish` | P3 | `workflow-feature` | P2b, P3e | `plugins/data/`, `plugins/_published.json` | AC4.2 | M | chưa mở |
+| P3e | `<ngày>-core-workflows-trim` | P3 | `workflow-feature` | P2b | `plugins/engineering/`, `core/`, `workflows/` | AC4.1, AC2.5 | M | chưa mở |
 | P4 | `<ngày>-eval-after-report` | P4 | `workflow-feature` | P3a–P3e | `evals/`, `docs/requests/` | AC5.1–AC5.3 | S | chưa mở |
 
 ### Thứ tự và chạy song song
 
-- P0a → P0b → P0c → P1 → P2 → P3 → P4, tuần tự giữa các tầng.
-- P1 và P3 cùng sửa skill, nên P3 chờ P1 merge. P2 lọc nội dung trong skill, nên cũng chờ P1; P3 chờ P2 theo thứ tự tầng.
+- P0a → P0b → P0c → (P1 ∥ P2a) → P2b → P3e → (P3a ∥ P3b ∥ P3c ∥ P3d) → P4 (người dùng chốt 2026-12-28).
+- P1 và P3 cùng sửa skill, nên P3 chờ P1 merge. P2b lọc nội dung trong skill, nên chờ P1; P3 chờ P2b theo thứ tự tầng. P2a không đụng nội dung skill nên chạy song song với P1; nhánh nào merge sau thì cập nhật từ master rồi build và khoá lại.
+- [Inference] P3e chạy trước P3a–P3d: P3e tách output contract khỏi principles, mà 23 file ở 5 plugin trỏ tới contract đó (đếm 2026-12-28).
+- Mỗi request con chạy ở phiên `sonnet` riêng trong worktree riêng; phiên gốc duyệt và merge từng nhánh một. Phiên con không sửa file này: phiên gốc cập nhật cột Trạng thái.
 - P3a–P3d sửa các thư mục `plugins/<id>/` rời nhau, chạy song song được.
 - P3e có thể chạm chung với P3a–P3d ở: `core/` (principles, output contract mà skill plugin trỏ tới) và `workflows/` (nhất là performance với skill `*-performance`). Request nào đổi đường dẫn tham chiếu trong `core/` thì merge trước hoặc sau, không song song với request đang sửa file trỏ tới nó.
 - File dùng chung của mọi nhánh P3: `.manifest.json` và versions lock, `test/routing/rank1.lock.json`, `test/floor/floor.lock.json`, `test/skill-size.lock.json`, `plugins/_published.json`, `docs/architecture.md`, `package.json`, `README.md`/`README_VI.md`. Nhánh merge sau cập nhật từ master rồi build và lock lại.
@@ -199,7 +208,7 @@ Gợi ý năng lực trong `docs/specs/` mà request con có thể chạm [Infer
 | P0b | hooks-gates, evolution |
 | P0c | skill-quality, baseline |
 | P1 | skill-quality, workflows, artifact-templates |
-| P2 | projection, install-lifecycle, cli-wizard |
+| P2a, P2b | projection, install-lifecycle, cli-wizard |
 | P3a | backend-templates |
 | P3b, P3c, P3d | chưa có năng lực tương ứng; request con quyết định tạo mới |
 | P3e | workflows, baseline, artifact-templates |
