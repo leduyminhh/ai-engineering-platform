@@ -1,6 +1,6 @@
 # Spec: install-lifecycle
 
-Cập nhật: 2026-12-08
+Cập nhật: 2026-12-28
 
 ## Mục đích
 
@@ -29,6 +29,8 @@ Cập nhật: 2026-12-08
 - **install-lifecycle/R13** — `aip check` (doctor) chỉ đọc, không ném và thoát mã 0; cảnh báo khi: file global `~/.claude/CLAUDE.md` hoặc `~/.codex/AGENTS.md` còn khối baseline (ở mọi scope; gợi ý `aip update -g`, lệnh này chỉ gỡ được khi manifest global còn entry ghi file đó trong `managed[]`, không thì xoá tay vùng giữa marker); ở scope project, `AGENTS.md` có khối khác template (so sau chuẩn hoá `\r\n`, gợi ý `aip init`), `CLAUDE.md` thiếu `@AGENTS.md` (chỉ khi `AGENTS.md` có khối hợp lệ, gợi ý `aip init`) hoặc còn khối hợp lệ (luôn báo, kể cả khi `AGENTS.md` chưa có hoặc không có marker, gợi ý `aip init`); `AGENTS.md`/`CLAUDE.md` là symlink/junction thì bỏ qua như `aip init` (không gợi ý init cho file đó; khi `AGENTS.md` là link, `CLAUDE.md` chỉ còn cảnh báo marker hỏng, không xét import hay khối); marker hỏng ở các file trên (kể cả `CLAUDE.md` khi chưa có `AGENTS.md`). Project chưa có `AGENTS.md`, hoặc `AGENTS.md` không có marker, thì không báo "thiếu `@AGENTS.md`" và không có cảnh báo nào khác ngoài "còn khối" ở `CLAUDE.md`. Nguồn: [2026-11-04-project-baseline-init](../../requests/2026-11-04-project-baseline-init/design.md) (thêm); `test/install.test.mjs`.
 
 - **install-lifecycle/R14** — Trạng thái khối baseline của `AGENTS.md` do một hàm thuần `baselineStatus` trong `cli/lib/managed-block.mjs` quyết định, trả `none` (không có marker), `broken` (marker hỏng), `current` (khối giống template) hoặc `stale` (khác template); so sau khi chuẩn hoá `\r\n` về `\n`, marker không mang băm hay phiên bản. `baselineDigest` là sha256 của khối đã chuẩn hoá đó. `aip check` dùng `baselineStatus` cho cảnh báo của R13. Khi build cho Claude, adapter ghi `plugins/core/hooks/baseline.json` dạng `{ "sha256": … }` (băm khối của `core/agents/AGENTS.template.md`) để hook `session-start` đối chiếu mà không import từ `cli/` (hooks-gates/R26); test parity giữ hai cách băm cùng kết quả. Không ghi gì ngoài hai marker. Nguồn: [2026-12-08-rules-audit-tool](../../requests/2026-12-08-rules-audit-tool/design.md) (thêm); `test/managed-block.test.mjs`, `test/contract/90-hooks.contract.mjs`
+- **install-lifecycle/R15** — Khi cài Antigravity, mọi skill được chọn có mặt trong `docs/workflow/`, dù bản build của skill là thư mục `<id>/` hay file phẳng `<id>.md`. Nguồn: [2026-12-28-provider-install-fixes](../../requests/2026-12-28-provider-install-fixes/design.md) (thêm); `test/install.test.mjs`
+- **install-lifecycle/R16** — Với Cursor và Antigravity, bản core riêng (rule `core-00-principles.mdc`; `AGENTS.md` và `docs/workflow/` của bundle core) chỉ được đặt khi không có plugin nào khác được chọn: cài thêm plugin thì bản core riêng được gỡ, gỡ hết plugin thì đặt lại. Nguồn: [2026-12-28-provider-install-fixes](../../requests/2026-12-28-provider-install-fixes/design.md) (thêm); `test/install.test.mjs`
 
 ## Lịch sử
 
@@ -54,3 +56,5 @@ Cập nhật: 2026-12-08
 | 2026-11-04 | [2026-11-04-project-baseline-init](../../requests/2026-11-04-project-baseline-init/design.md) | install-lifecycle/R11 | đổi |
 | 2026-11-04 | [2026-11-04-project-baseline-init](../../requests/2026-11-04-project-baseline-init/design.md) | install-lifecycle/R13 | thêm |
 | 2026-12-08 | [2026-12-08-rules-audit-tool](../../requests/2026-12-08-rules-audit-tool/design.md) | install-lifecycle/R14 | thêm |
+| 2026-12-28 | [2026-12-28-provider-install-fixes](../../requests/2026-12-28-provider-install-fixes/design.md) | install-lifecycle/R15 | thêm |
+| 2026-12-28 | [2026-12-28-provider-install-fixes](../../requests/2026-12-28-provider-install-fixes/design.md) | install-lifecycle/R16 | thêm |
