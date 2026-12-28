@@ -16,7 +16,7 @@ export default async function run({ ok, ctx }) {
   ];
   for (const rel of [...skills.map((s) => `${s}/SKILL.md`), ...others]) {
     const text = read(rel);
-    ok(!/duyệt[*\s]*diff|mới commit/i.test(text), `AC2.7: ${rel} không còn điểm dừng duyệt diff riêng trước commit`);
+    ok(!/duyệt[*\s]*diff|mới commit|chốt riêng|(áp|kể)\s+cả\s+trên\s+feature/i.test(text), `AC2.7: ${rel} không còn điểm dừng duyệt diff riêng trước commit`);
     ok(/git-workflow`? bước 7/.test(text), `AC2.7: ${rel} trỏ core:git-workflow bước 7`);
   }
   for (const s of skills) {
