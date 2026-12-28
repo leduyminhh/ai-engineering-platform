@@ -1015,9 +1015,12 @@ ok(claudeCliScope('global') === 'user' && claudeCliScope('project') === 'project
   const BUILD_AGY = path.join(REPO, 'build/antigravity');
   const skillNames = (dir) => (fs.existsSync(dir) ? fs.readdirSync(dir).map((n) => n.replace(/\.md$/, '')).sort() : []);
   const builtSkills = (id) => skillNames(path.join(BUILD_AGY, id, 'docs/workflow'));
-  const missingIn = (id, dest) => {
-    const got = new Set(skillNames(path.join(dest, 'docs/workflow')));
-    return builtSkills(id).filter((n) => !got.has(n));
+  const sameAsBuild = (id, dest, label) => {
+    const got = skillNames(path.join(dest, 'docs/workflow'));
+    const want = builtSkills(id);
+    const miss = want.filter((n) => !got.includes(n));
+    const extra = got.filter((n) => !want.includes(n));
+    ok(!miss.length && !extra.length, `AC3.1: ${label} lệch tập skill, thiếu: [${miss.join(', ')}], thừa: [${extra.join(', ')}]`);
   };
   const agyCase = (opts, assert) => {
     const dir = mkTmp('cwf-agy-flat-');
@@ -1032,15 +1035,13 @@ ok(claudeCliScope('global') === 'user' && claudeCliScope('project') === 'project
   };
   for (const id of fs.readdirSync(BUILD_AGY).filter((n) => n !== 'core')) {
     agyCase({ plugins: id }, (dir) => {
-      const miss = missingIn(id, dir);
-      ok(miss.length === 0, `AC3.1: cài antigravity ${id} thiếu skill: ${miss.join(', ')}`);
+      sameAsBuild(id, dir, `cài antigravity ${id}`);
       return [dir];
     });
   }
   agyCase({ plugins: ['data', 'engineering'] }, (dir) => ['data', 'engineering'].map((id) => {
     const dest = path.join(dir, 'cowork-antigravity', id);
-    const miss = missingIn(id, dest);
-    ok(miss.length === 0, `AC3.1: cài nhiều plugin, bundle ${id} thiếu skill: ${miss.join(', ')}`);
+    sameAsBuild(id, dest, `cài nhiều plugin, bundle ${id}`);
     return dest;
   }));
   agyCase({ skills: ['data/data-olap-ingest'] }, (dir) => {
