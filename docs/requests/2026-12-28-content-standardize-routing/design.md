@@ -221,7 +221,7 @@ Bump và lock chạm file dùng chung với P2a (`.manifest.json` của core, `t
 | `engineering-spec-backfill` (bản build) | 13.784 | 10.887 | ≤ 12.000 |
 
 Cả hai ngưỡng routing đạt đúng mức tối thiểu, không có đệm: fixture mới hoặc skill mới nào trượt cũng làm tỷ lệ xuống dưới.
-Trên tập fixture cũ (239 và 172), bộ description đã đo 217 positive trước khi chỉnh thêm 4 trigger ở Task 10.
+Trên tập fixture cũ (239 và 172), bộ description đo 217 positive trước khi chỉnh thêm 4 trigger ở Task 10 và 216 ở commit `a870dc14`.
 [Unverified] TF-IDF không đo được việc model chọn skill thật; eval ở P4 mới kiểm được.
 
 Giới hạn của số positive (review cuối đo tại commit `a870dc14`, phiên viết không chạy lại):
@@ -233,7 +233,7 @@ Giới hạn của số positive (review cuối đo tại commit `a870dc14`, phi
 
 Phần còn để lại cho request sau:
 
-- `data-db-migration` còn ghi "migration bù mới" ở `SKILL.md` và `references/change/verify-cycle.md`, chưa nêu khôi phục dữ liệu (skill đã xuất bản, design giữ nguyên).
+- `data-db-migration` còn ghi "migration bù" ở `SKILL.md` và `references/change/verify-cycle.md`, chưa nêu khôi phục dữ liệu (skill đã xuất bản, design giữ nguyên).
 - `check-backfill.mjs` chưa có test cho link vòng và `--tmp` nằm trong `docs/`.
 - `cli/lib/plugins.mjs:71` còn tên mặc định `workflow-kit`.
 
@@ -326,7 +326,7 @@ Rủi ro:
 - README và README_VI liệt kê 3/4 skill data draft — task 4 — sửa ngay
 - Pin 31 vẫn xanh nếu file được kiểm bị đổi tên — task 3 — bỏ: chỉ đòi thêm độ phủ
 - Hàng thẻ tách task trong `ask-user.md` chưa nói file cho pane ở CP1, câu hỏi mở và thẻ gộp sau G2 — task 3 — gộp follow-up F1 (thẻ tách task)
-- `data-db-migration` còn "migration bù mới", chưa nêu khôi phục dữ liệu; `backend/shared/principles.md` còn "up/down reversible" — task 6 — gộp follow-up F2 (chính sách down cho skill đã xuất bản và backend)
+- `data-db-migration` còn "migration bù", chưa nêu khôi phục dữ liệu; `backend/shared/principles.md` còn "up/down reversible" — task 6 — gộp follow-up F2 (chính sách down cho skill đã xuất bản và backend)
 - `check-backfill.mjs` bỏ sót rename từ `docs/specs` ra ngoài (khối grep cũ cũng vậy), đọc link `../` ra ngoài root, chưa có test link vòng và `--tmp` trong `docs/` — task 7 — gộp follow-up F3 (siết check-backfill)
 - `seed-vault.sh` mặc định mount `secret` nhưng không in đích trước khi ghi — task 2 — gộp follow-up F4 (seed-vault xác nhận đích)
 - `KEEP_STOP` ở `test/contract/30-templates.contract.mjs` đã thừa; `cli/lib/plugins.mjs` còn "workflow-kit" — task 5 — gộp follow-up F5 (dọn test và cli, ngoài phạm vi P1)
