@@ -105,6 +105,7 @@
 **Files:**
 - Modify: `plugins/engineering/skills/engineering-spec-writing/SKILL.md`
 - Modify: `plugins/engineering/skills/engineering-adr/SKILL.md`
+- Modify: `plugins/engineering/skills/engineering-adr/references/decision-facilitation.md` (thêm khi làm: cùng câu "hỏi TỪNG câu", cần cho AC2.1)
 - Modify: `plugins/engineering/skills/engineering-task-breakdown/SKILL.md`
 - Modify: `workflows/feature/references/error-matrix.md`
 - Modify: `core/skills/plan-execution/references/ask-user.md`
