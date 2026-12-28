@@ -214,8 +214,8 @@ Bump và lock chạm file dùng chung với P2a (`.manifest.json` của core, `t
 |---|---|---|---|
 | Routing positive | 199/239 (83%) | 226/251 (90%) | ≥ 90% (226/251) |
 | Routing negative | 165/172 (95%) | 175/184 (95%) | ≥ 95% (175/184) |
-| Floor tĩnh (`total`) | 45.393 | 45.307 | ≤ 45.993 |
-| Tổng `description` (contract 72) | 18.493 | 18.407 | ≤ 18.500 |
+| Floor tĩnh (`total`) | 45.393 | 45.291 | ≤ 45.993 |
+| Tổng `description` (contract 72) | 18.493 | 18.391 | ≤ 18.500 |
 | `engineering-quality-gate` (bản build) | 17.130 | 11.286 | ≤ 12.000 |
 | `engineering-spec-writing` (bản build) | 16.254 | 10.979 | ≤ 12.000 |
 | `engineering-spec-backfill` (bản build) | 13.784 | 10.887 | ≤ 12.000 |
@@ -224,9 +224,16 @@ Cả hai ngưỡng routing đạt đúng mức tối thiểu, không có đệm:
 Trên tập fixture cũ (239 và 172), bộ description đã đo 217 positive trước khi chỉnh thêm 4 trigger ở Task 10.
 [Unverified] TF-IDF không đo được việc model chọn skill thật; eval ở P4 mới kiểm được.
 
+Giới hạn của số positive (review cuối đo tại commit `a870dc14`, phiên viết không chạy lại):
+
+- 23/45 trigger mới (từ 3 từ trở lên) có mọi từ nằm trong một fixture cùng id. Bỏ 23 trigger đó thì positive còn 211/251 (84%), trên fixture cũ là 203/239.
+- Fixture cũ một mình đạt 216/239, nên ngưỡng AC2.2 không dựa vào fixture mới.
+- Phép so "8 từ liên tiếp" gần như không bắt được gì vì 38/45 trigger mới ngắn hơn 8 từ.
+- Đề xuất cho P3 hoặc P4: thêm tập câu giữ riêng do người khác viết và không xem khi sửa trigger; thay phép so 8 từ bằng tỉ lệ từ trùng.
+
 Phần còn để lại cho request sau:
 
-- `data-db-migration` và agent `data-migration-writer` còn ghi "migration bù", chưa nêu Alembic downgrade và khôi phục dữ liệu (skill đã xuất bản, design giữ nguyên).
+- `data-db-migration` còn ghi "migration bù mới" ở `SKILL.md` và `references/change/verify-cycle.md`, chưa nêu khôi phục dữ liệu (skill đã xuất bản, design giữ nguyên).
 - `check-backfill.mjs` chưa có test cho link vòng và `--tmp` nằm trong `docs/`.
 - `cli/lib/plugins.mjs:71` còn tên mặc định `workflow-kit`.
 

@@ -1,6 +1,6 @@
 ---
 name: frontend-init
-description: "Khởi tạo cấu trúc nền cho frontend project (web app/SPA): project-knowledge, docs/, CLAUDE.md, layout src/; chỉ scaffold tài liệu; chạy một lần. Dùng khi người dùng muốn \"khởi tạo frontend\", \"scaffold web app/SPA\", \"app React mới\", \"chọn Feature-Based hay FSD\", \"ADR\". Không dùng khi đã có mã nguồn React → frontend-migrate-architecture."
+description: "Khởi tạo cấu trúc nền cho frontend project (web app/SPA): project-knowledge, docs/, CLAUDE.md, layout src/; chỉ scaffold tài liệu; chạy một lần. Dùng khi người dùng muốn \"khởi tạo frontend\", \"scaffold web app/SPA\", \"app React mới\", \"chọn Feature-Based hay FSD\". Không dùng khi đã có mã nguồn React → frontend-migrate-architecture."
 order: 1
 title: "Frontend Init — Khởi tạo cấu trúc frontend project"
 runsIn: plan

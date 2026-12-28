@@ -26,7 +26,7 @@ KHÔNG sinh code ứng dụng.
   Mọi thử nghiệm chạy trên DB dev/tạm.
 - KHÔNG drop/rename/thay kiểu theo hướng phá tương thích trong MỘT bước; đi theo expand-contract
   nhiều pha (xem bước 2).
-- Migration PHẢI có đường lùi theo công cụ trước khi coi là xong: công cụ có rollback (Liquibase `rollback`, Alembic `downgrade`) thì mỗi `up` có block lùi tương ứng; công cụ chỉ tiến (Flyway Community) thì không viết `down`, thay bằng SQL bù dạng văn bản kèm cách khôi phục dữ liệu.
+- Migration PHẢI có đường lùi theo công cụ trước khi áp dụng: công cụ có rollback (Liquibase `rollback`, Alembic `downgrade`) thì mỗi `up` có block lùi tương ứng; công cụ chỉ tiến (Flyway Community) thì không viết `down`, thay bằng SQL bù dạng văn bản kèm cách khôi phục dữ liệu.
 - Bám cơ chế quản lý schema đã chốt ở init (ADR) làm nguồn sự thật cho cách sinh + áp migration;
   auto-DDL trên DB dùng chung là anti-pattern. Đổi cơ chế/engine KHÔNG thuộc skill này.
 - Secret kết nối qua biến môi trường / vault; KHÔNG hardcode, KHÔNG commit.
