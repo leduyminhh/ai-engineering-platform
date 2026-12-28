@@ -160,6 +160,8 @@ Lệnh: `npm run build`, `npm test`.
 - Task 2 sửa thêm `adapters/_shared/lib.mjs` ngoài `Files`: header `AGENTS.md` của bundle core phải ghi nguồn `core/` thay vì `plugins/core/`.
 - Id gateway dạng `bedrock/`, `vertex_ai/`, `openrouter/anthropic/` chưa được nhận (ngoài AC3.4): tiền của các dạng này, nếu có thật, vẫn vào "model khác".
 - Mục `files[]` không phải chuỗi vẫn làm `uninstall` ném lỗi giữa chừng (ngoài AC, có từ trước): bản gỡ dở tới khi sửa manifest bằng tay.
+- Entry plugin-mode có một giá trị sai thì bỏ cả entry: chỉ manifest bị sửa mới có giá trị sai; nếu plugin còn cài trong Claude thì gỡ bằng `claude plugin uninstall`.
+- Review bản sửa tự rà soát còn 2 minor và 1 nit, không sửa thêm: chưa có test bắt việc bỏ điều kiện link còn nguyên; ca link đã thành file thường bị bỏ qua lặng lẽ trên máy không tạo được symlink; `lstatSync` nằm ngoài `try`.
 
 ## Minor đã phân loại (2026-12-28)
 
