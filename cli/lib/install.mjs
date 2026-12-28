@@ -744,8 +744,10 @@ function installOne(provider, effSetArg, scope) {
         if (top.name === 'docs') {
           const wf = path.join(src, 'docs', 'workflow');
           if (!fs.existsSync(wf)) continue;
+          // Skill có asset là thư mục `<id>/`, còn lại là file phẳng `<id>.md`.
           for (const skill of fs.readdirSync(wf, { withFileTypes: true })) {
-            if (!skill.isDirectory() || !shipWorkflow(id, skill.name)) continue;
+            const skillId = skill.isDirectory() ? skill.name : skill.name.replace(/\.md$/, '');
+            if (!shipWorkflow(id, skillId)) continue;
             placeEntry(path.join(wf, skill.name), path.join(dest, 'docs', 'workflow', skill.name), ctx);
           }
         } else {
