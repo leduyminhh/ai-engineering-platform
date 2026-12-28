@@ -29,7 +29,7 @@ const { install, uninstall, update, check, linkDisabledForRoot, claudePluginComm
   await import('../cli/lib/install.mjs');
 const { zipBuffer, coworkSkillIds, coworkBuildSet, pack } = await import('../cli/lib/pack.mjs');
 const { wizardReportModel, renderWizardReportMd } = await import('../cli/lib/report.mjs');
-const { normalizePublished } = await import('../cli/lib/plugins.mjs');
+const { normalizePublished, loadCore } = await import('../cli/lib/plugins.mjs');
 const { parse } = await import('../cli/lib/args.mjs');
 
 let pass = 0;
@@ -1049,6 +1049,56 @@ ok(claudeCliScope('global') === 'user' && claudeCliScope('project') === 'project
     ok(!fs.existsSync(path.join(dir, 'docs/workflow/data-init')), 'AC3.1: chọn lẻ không kéo skill anh em');
     return [dir];
   });
+
+  // D) Bản core riêng chỉ đặt khi không plugin nào khác được cài: rule/AGENTS.md của plugin đã inline principles core.
+  const core = loadCore();
+  const principles = core.principles.trim();
+  const coreSkills = core.stages.map((s) => s.id).sort();
+  const textOf = (file) => (fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '');
+  {
+    const dir = mkTmp('cwf-agy-core-');
+    process.env.AIE_INSTALL_ROOT = dir;
+    const agents = () => textOf(path.join(dir, 'AGENTS.md'));
+    const skillsNow = () => skillNames(path.join(dir, 'docs/workflow'));
+
+    install({ providers: 'antigravity', plugins: 'core', scope: 'project' });
+    ok(agents().includes(principles), 'AC3.5: chỉ cài core có AGENTS.md mang principles core');
+    ok(skillsNow().join() === coreSkills.join(), `AC3.5: chỉ cài core đủ skill core, đang có: ${skillsNow().join(', ')}`);
+
+    install({ providers: 'antigravity', plugins: ['backend', 'data'], scope: 'project' });
+    ok(!fs.existsSync(path.join(dir, 'cowork-antigravity/core')), 'AC3.5: có plugin khác thì không đặt bundle core riêng');
+    ok(!agents() && !skillsNow().length, 'AC3.5: chuyển sang nhiều plugin không để sót file core ở gốc');
+    for (const id of ['backend', 'data']) sameAsBuild(id, path.join(dir, 'cowork-antigravity', id), `core + nhiều plugin, bundle ${id}`);
+
+    uninstall({ providers: 'antigravity', plugins: ['backend', 'data'], scope: 'project' });
+    ok(agents().includes(principles) && skillsNow().join() === coreSkills.join(), 'AC3.5: gỡ hết plugin thì bản core có lại');
+    uninstall({ providers: 'antigravity', scope: 'project' });
+    ok(!agents() && !skillsNow().length, 'AC3.5: gỡ hết không còn file core');
+
+    install({ providers: 'antigravity', skills: ['core/aip-status'], scope: 'project' });
+    ok(agents().includes(principles) && skillsNow().join() === 'aip-status', `AC3.5: chọn lẻ skill core, đang có: ${skillsNow().join(', ')}`);
+    uninstall({ providers: 'antigravity', scope: 'project' });
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+  {
+    const dir = mkTmp('cwf-cursor-core-');
+    process.env.AIE_INSTALL_ROOT = dir;
+    const rulesDir = path.join(dir, '.cursor/rules');
+    const rules = () => (fs.existsSync(rulesDir) ? fs.readdirSync(rulesDir).sort().join() : '');
+
+    install({ providers: 'cursor', plugins: 'core', scope: 'project' });
+    ok(rules() === 'core-00-principles.mdc', `AC3.3: chỉ cài core có đúng rule core, đang có: ${rules()}`);
+    const rule = textOf(path.join(rulesDir, 'core-00-principles.mdc'));
+    ok(/^---\n[\s\S]*?\nalwaysApply: true\n---\n/.test(rule) && rule.includes(principles), 'AC3.3: rule core alwaysApply và mang principles core');
+
+    install({ providers: 'cursor', plugins: 'frontend', scope: 'project' });
+    ok(rules() === 'frontend-00-principles.mdc', `AC3.3: có plugin khác thì chỉ còn rule của plugin, đang có: ${rules()}`);
+    uninstall({ providers: 'cursor', plugins: 'frontend', scope: 'project' });
+    ok(rules() === 'core-00-principles.mdc', `AC3.3: gỡ plugin thì rule core có lại, đang có: ${rules()}`);
+    uninstall({ providers: 'cursor', scope: 'project' });
+    ok(!rules(), 'AC3.3: gỡ hết không còn rule');
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
   process.env.AIE_INSTALL_ROOT = TMP;
 }
 
