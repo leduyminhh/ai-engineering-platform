@@ -74,6 +74,16 @@ function removeLinkAndPruneEmpty(link, stopAt) {
 }
 
 // ── manifest ─────────────────────────────────────────────────────────────────
+// Ba trường của entry plugin-mode đi vào dòng lệnh `claude` (cmd.exe trên Windows); manifest có thể đến từ repo lạ.
+const CLI_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
+function safeForCli(entry) {
+  if (entry?.mode !== 'plugin') return true;
+  const values = [entry.marketplace, entry.cliScope, ...[entry.plugins].flat()];
+  const bad = values.filter((v) => v !== undefined && !(typeof v === 'string' && CLI_NAME.test(v)));
+  if (bad.length) console.warn(`[aip] Bỏ qua bản cài plugin có giá trị không hợp lệ trong manifest: ${bad.map(String).join(', ')}`);
+  return !bad.length;
+}
+
 function readManifest(scope) {
   const p = manifestPath(scope);
   if (!fs.existsSync(p)) return { version: 1, installs: [] };
@@ -83,6 +93,7 @@ function readManifest(scope) {
     throw new Error(`Manifest hỏng, không đọc được: ${p} (${e.message}). Sửa hoặc xoá thủ công rồi chạy lại; aip không tự ghi đè.`);
   }
   if (!m || !Array.isArray(m.installs)) throw new Error(`Manifest sai dạng (thiếu mảng "installs"): ${p}. Sửa hoặc xoá thủ công rồi chạy lại; aip không tự ghi đè.`);
+  m.installs = m.installs.filter(safeForCli);
   return m;
 }
 function writeManifest(scope, m) {
@@ -838,10 +849,15 @@ export function install({ providers, plugins, skills, scope = 'project', mode = 
   return { root, scope, results, coworkPack };
 }
 
-/** Manifest có thể bị sửa tay hoặc đi kèm repo lạ: mục trỏ ra ngoài gốc cài thì không được dùng để xoá. */
-function escapesRoot(root, rel) {
-  const back = path.relative(root, path.resolve(root, rel));
-  return !back || back === '..' || back.startsWith(`..${path.sep}`) || path.isAbsolute(back);
+/**
+ * Đích tuyệt đối của một mục manifest, null khi không được dùng để xoá (manifest có thể đi kèm repo lạ).
+ * Phải xoá đúng giá trị đã kiểm: join và resolve cho đích khác nhau với đường dẫn tuyệt đối.
+ */
+function pathInRoot(root, rel) {
+  if (path.isAbsolute(rel)) return null;
+  const abs = path.resolve(root, rel);
+  const back = path.relative(root, abs);
+  return !back || back === '..' || back.startsWith(`..${path.sep}`) || path.isAbsolute(back) ? null : abs;
 }
 
 /** AGENTS.md dạng copy mang khối `aip init` là file người dùng đang dùng, không còn chỉ là bản cài. */
@@ -855,11 +871,11 @@ function holdsBaselineBlock(file) {
 function removeEntryPaths(root, entry) {
   let removed = 0;
   const drop = (rel, remove, keepUserFile) => {
-    if (escapesRoot(root, rel)) {
+    const abs = pathInRoot(root, rel);
+    if (!abs) {
       console.warn(`[aip] Bỏ qua đường dẫn ngoài ${root} trong manifest: ${JSON.stringify(rel)}`);
       return;
     }
-    const abs = path.join(root, rel);
     if (keepUserFile && holdsBaselineBlock(abs)) {
       console.warn(`[aip] Giữ ${rel}: có khối baseline của aip init. Xoá tay nếu không cần.`);
       return;
