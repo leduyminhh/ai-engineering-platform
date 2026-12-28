@@ -306,6 +306,8 @@ try {
     'us.amazon.nova-pro-v1:0',
     'arn:aws:bedrock:us-east-1:1:application-inference-profile/abc123',
     'vendor/claude-like',
+    'us.anthropic.titan-x',
+    'anthropic/other-model',
   ]) ok(eq(split(model), [0, 2, [model]]), `AC3.4: ${model} vẫn là model khác`);
 
   const fh = fs.mkdtempSync(path.join(os.tmpdir(), 'aip-usage-first-'));

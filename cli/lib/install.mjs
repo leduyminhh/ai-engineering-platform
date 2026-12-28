@@ -719,7 +719,6 @@ function installOne(provider, effSetArg, scope) {
       const base = path.join(pbuild, id);
       if (!fs.existsSync(base) || !fs.statSync(base).isDirectory()) continue;
       const rulesSrc = path.join(base, '.cursor', 'rules');
-      // Rule 00-principles = generated <id>-principles → ship khi plugin có ≥1 skill hiệu lực.
       if (bundleActive(id) && fs.existsSync(rulesSrc)) {
         for (const e of fs.readdirSync(rulesSrc, { withFileTypes: true })) {
           placeEntry(path.join(rulesSrc, e.name), path.join(rulesDir, e.name), ctx);
