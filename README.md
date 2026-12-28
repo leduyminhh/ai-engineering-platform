@@ -128,7 +128,7 @@ published (e.g. the `data-oltp-*` / `data-olap-*` skills) stay drafts, installab
 | `core` | Shared baseline every plugin depends on. | `principles`, `git-workflow`, `git-release`, `artifact-templates` |
 | `backend` | Backend (REST API / service) project. | `backend-init`, `backend-migrate-architecture`, `backend-migrate-vault-consul` |
 | `frontend` | Frontend (web app / SPA) project. | `frontend-init`, `frontend-migrate-architecture` |
-| `data` | Data project — OLTP DB (`data-oltp-*`) + OLAP warehouse/pipeline (`data-olap-*`). *(partly published: `data-db-migration`; the other four are draft)* | `data-db-migration` (published); `data-init`, `data-oltp-implement`, `data-olap-implement` (draft) |
+| `data` | Data project — OLTP DB (`data-oltp-*`) + OLAP warehouse/pipeline (`data-olap-*`). *(partly published: `data-db-migration`; the other four are draft)* | `data-db-migration` (published); `data-init`, `data-oltp-implement`, `data-olap-implement`, `data-olap-ingest` (draft) |
 | `engineering` | Cross-cutting engineering capabilities (quality gate, spec, plan, task breakdown, TDD, debugging, diagram, ADR, release notes, convention, onboarding, repo audit, writing style). | `engineering-adr`, `engineering-api-research`, `engineering-codebase-onboarding`, `engineering-convention-enforce`, `engineering-debugging`, `engineering-diagram`, `engineering-plan-writing`, `engineering-quality-gate`, `engineering-release-notes`, `engineering-repo-audit`, `engineering-spec-backfill`, `engineering-spec-writing`, `engineering-task-breakdown`, `engineering-tdd`, `engineering-writing-style` |
 | `ops` | Server maintenance — deploy/release, incident triage, observability. | `ops-deploy-release`, `ops-incident-troubleshooting`, `ops-observability` |
 

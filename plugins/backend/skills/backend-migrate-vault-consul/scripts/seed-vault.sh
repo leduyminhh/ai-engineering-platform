@@ -5,7 +5,7 @@
 #   có profile    -> path <backend>/<app>/<profile> (P2 đa môi trường)
 #   global        -> APP_NAME=global ./seed-vault.sh configs/vault/vault-secrets-global.yml
 #                    (path <backend>/global — dùng chung mọi app)
-# Env đọc từ .env: APP_NAME, VAULT_BACKEND, VAULT_URI. Seed dùng token admin (VAULT_TOKEN), KHÁC với
+# Biến môi trường (script không tự nạp .env): APP_NAME, VAULT_BACKEND, VAULT_URI. Seed dùng token admin (VAULT_TOKEN), KHÁC với
 # AppRole của app lúc chạy. Yêu cầu: vault CLI + yq (chuyển YAML phẳng -> key=value). KHÔNG commit file secret.
 set -euo pipefail
 

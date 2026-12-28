@@ -52,7 +52,7 @@ Mục tiêu: cùng một `.env` phải cho ra CÙNG một bộ property-key ở 
    (`SPRING_DATASOURCE_URL` → `spring.datasource.url`, `SERVER_PORT` → `server.port`) → dùng property chuẩn.
 3. **Biến custom (đọc qua `System.getenv` / `@Value`):** đặt dưới namespace `app.` theo kebab-case
    (`EXTERNAL_API_TIMEOUT` → `app.external.api-timeout`); ghi tên ENV gốc vào cột Ghi chú của bảng ánh xạ
-   và cập nhật code đọc property mới (1 task riêng, có duyệt diff).
+   và cập nhật code đọc property mới (1 task riêng).
 Không suy diễn ngữ nghĩa mới; mọi quy đổi phải hiện trong bảng ánh xạ để người dùng rà soát.
 
 ## Đầu ra

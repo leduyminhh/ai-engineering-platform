@@ -310,3 +310,25 @@ Rủi ro:
 - `cli/lib/plugins.mjs:71` còn `workflow-kit` làm tên mặc định. Ngoài phạm vi, không sửa. [giả định] Không ảnh hưởng nội dung đã chiếu.
 - Chưa đọc lại từng dòng: các chỗ A8 ở `references/` và `data/shared/principles.md`; đọc khi sửa.
 - Số đo routing và floor ở đây là số của agent này đo 2026-12-28; không tái dùng số của session chính nếu khác.
+
+## Ruling khi làm
+
+- Task 3 thêm `decision-facilitation.md` vào Files vì cùng câu sai, cần cho AC2.1.
+- Task 10: sau khi thêm fixture, positive còn 223/251 nên chỉnh thêm 4 trigger (Core Web Vitals, file tsx, kiểm thử component, vitest). Trả 4 cụm này về chữ cũ thì còn 224/251 (89%), số do review cuối đo. Chạy lại số hiện tại: `node scripts/routing-score.mjs`.
+- Task 10 gọt thêm ba cụm trong thân `frontend-code-review` để giữ trần skill-size, dù plan ghi chỉ sửa `description`.
+
+## Minor đã phân loại (2026-12-28)
+
+- Trigger "ADR" đứng một mình ở `frontend-init`, "xem tiến độ" bị bỏ ở `aip-status`, lỗi câu ở `codebase-onboarding`, comment mốc routing cũ — task 10 — sửa ngay (đã sửa e9a6b83f)
+- Data principles ghi "trước khi áp dụng" còn skill ghi "trước khi coi là xong" — task 6 — sửa ngay (đã sửa e9a6b83f)
+- `classification-heuristic.md` còn "có duyệt diff", trái ADR-0014 — task 5 — sửa ngay
+- Comment của `seed-vault.sh` ghi env đọc từ `.env` dù script không nạp — task 2 — sửa ngay
+- README và README_VI liệt kê 3/4 skill data draft — task 4 — sửa ngay
+- Pin 31 vẫn xanh nếu file được kiểm bị đổi tên — task 3 — bỏ: chỉ đòi thêm độ phủ
+- Hàng thẻ tách task trong `ask-user.md` chưa nói file cho pane ở CP1, câu hỏi mở và thẻ gộp sau G2 — task 3 — gộp follow-up F1 (thẻ tách task)
+- `data-db-migration` còn "migration bù mới", chưa nêu khôi phục dữ liệu; `backend/shared/principles.md` còn "up/down reversible" — task 6 — gộp follow-up F2 (chính sách down cho skill đã xuất bản và backend)
+- `check-backfill.mjs` bỏ sót rename từ `docs/specs` ra ngoài (khối grep cũ cũng vậy), đọc link `../` ra ngoài root, chưa có test link vòng và `--tmp` trong `docs/` — task 7 — gộp follow-up F3 (siết check-backfill)
+- `seed-vault.sh` mặc định mount `secret` nhưng không in đích trước khi ghi — task 2 — gộp follow-up F4 (seed-vault xác nhận đích)
+- `KEEP_STOP` ở `test/contract/30-templates.contract.mjs` đã thừa; `cli/lib/plugins.mjs` còn "workflow-kit" — task 5 — gộp follow-up F5 (dọn test và cli, ngoài phạm vi P1)
+
+Ledger chỉ ghi số đếm cho minor của review từng task, nên danh sách trên gồm những mục đã ghi được nội dung.
