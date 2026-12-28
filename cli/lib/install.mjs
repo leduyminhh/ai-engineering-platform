@@ -861,7 +861,7 @@ function pathInRoot(root, rel) {
   return !back || back === '..' || back.startsWith(`..${path.sep}`) || path.isAbsolute(back) ? null : abs;
 }
 
-/** AGENTS.md dạng copy mang khối `aip init` là file người dùng đang dùng, không còn chỉ là bản cài. */
+/** AGENTS.md là file thường mang khối `aip init` là file người dùng đang dùng, không còn chỉ là bản cài. */
 function holdsBaselineBlock(file) {
   if (path.basename(file) !== 'AGENTS.md' || !fs.existsSync(file) || !fs.statSync(file).isFile()) return false;
   const text = fs.readFileSync(file, 'utf8');
@@ -871,21 +871,23 @@ function holdsBaselineBlock(file) {
 /** Gỡ file và link của một entry; trả số mục đã gỡ. */
 function removeEntryPaths(root, entry) {
   let removed = 0;
-  const drop = (rel, remove, keepUserFile) => {
+  const drop = (rel, remove, isLinkEntry) => {
     const abs = pathInRoot(root, rel);
     if (!abs) {
       console.warn(`[aip] Bỏ qua đường dẫn ngoài ${root} trong manifest: ${JSON.stringify(rel)}`);
       return;
     }
-    if (keepUserFile && holdsBaselineBlock(abs)) {
+    // Link còn nguyên trỏ vào bản build: đọc xuyên qua nó sẽ giữ nhầm bản cài.
+    const intactLink = isLinkEntry && fs.lstatSync(abs, { throwIfNoEntry: false })?.isSymbolicLink();
+    if (!intactLink && holdsBaselineBlock(abs)) {
       console.warn(`[aip] Giữ ${rel}: có khối baseline của aip init. Xoá tay nếu không cần.`);
       return;
     }
     remove(abs, root);
     removed++;
   };
-  for (const rel of entry.files) drop(rel, removeFileAndPruneEmpty, true);
-  for (const rel of (entry.links || [])) drop(rel, removeLinkAndPruneEmpty, false);
+  for (const rel of entry.files) drop(rel, removeFileAndPruneEmpty, false);
+  for (const rel of (entry.links || [])) drop(rel, removeLinkAndPruneEmpty, true);
   return removed;
 }
 
