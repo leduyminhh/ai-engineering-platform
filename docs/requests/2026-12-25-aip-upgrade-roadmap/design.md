@@ -157,6 +157,13 @@ Tách hai request (người dùng chốt 2026-12-28): P2a chỉ đụng `cli/`, 
 - Gọt references của `plan-execution` (21–25k); xem lại `workflow-orchestrator` (13k).
 - `workflow-performance` và `workflow-security-review` dùng branch-finish.
 - `references` của `workflow-feature` trỏ về `plan-execution`.
+- Học từ docs của một project đang chuyển sang aip (so sánh 2026-12-28, người dùng chọn đưa vào P3e). Ưu tiên `references/`, không tăng floor quá phần của P3e:
+  1. Phản biện giả định trước khi code: bước "Rà plan trước khi chạy" của `plan-execution` đối chiếu giả định của plan với code thật (`file:dòng`, khớp hoặc lệch), xếp phát hiện thành tự áp / quay về design / hỏi người dùng.
+  2. Kiểm chứng ở bước kết thúc nhánh: bảng AC → code → test, kết luận đạt hoặc đạt có điều kiện, mục bắt buộc cho phần không kiểm được (`finish.md`, `design.template.md`).
+  3. Lệnh kiểm phải cho thấy đã chạy trên ít nhất một file; lệnh khớp 0 file không tính là xanh (`quality-bar-setup.md`).
+  4. Template `bugfix` trong `artifact-templates`: hiện tượng, tái hiện, nguyên nhân gốc, phương án, xác nhận; rồi cách sửa, kiểm chứng, rủi ro.
+  5. `git-release` sinh file preview trước khi tag: kiểm tra chặn, version đề xuất, kế hoạch, xác nhận; cân nhắc file cấu hình release (tiền tố tag, mặc định rc).
+- Không học: trạng thái request commit trong repo (dễ lệch, aip đọc từ ledger), review không giới hạn vòng, luật nằm ngoài repo.
 - Lệnh kiểm: như P3a. Xong khi: AC4.1 đạt cho P3e.
 
 ### P4 — đo sau và báo cáo
