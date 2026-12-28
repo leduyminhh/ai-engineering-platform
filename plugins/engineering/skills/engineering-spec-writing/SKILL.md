@@ -28,7 +28,7 @@ Phân rã story/task chi tiết → `engineering-task-breakdown`; viết `plan.m
 ## Ranh giới an toàn
 
 - **Docs-only** — KHÔNG sinh code; KHÔNG phân rã story (giữ ở mức feature-level).
-- **KHÔNG bịa yêu cầu.** Thiếu thông tin quan trọng → hỏi từng câu (references/elicitation.md); phần suy đoán phải
+- **KHÔNG bịa yêu cầu.** Thiếu thông tin quan trọng → hỏi gom thẻ (references/elicitation.md); phần suy đoán phải
   đánh dấu **[giả định]** và đưa vào mục câu hỏi mở, không âm thầm điền. Người dùng **bỏ qua phần hỏi** thì mọi lựa
   chọn của agent ghi là **quyết định của agent**, không trình bày như điều người dùng đã đồng ý.
 - Acceptance criteria phải **đo được** (Given/When/Then hoặc tiêu chí kiểm được); ngôn ngữ đo được, KHÔNG
@@ -186,7 +186,7 @@ Nạp đúng file khi cần, đừng nạp tất cả:
   nên có gì; feature-level granularity (không phân rã story); acceptance criteria đo được; phân biệt
   functional vs NFR; cách link ADR/contract/data-model; cách điền `design.md` (đã chốt / quyết định của agent /
   để builder quyết / anti-goal); cách map vào `requirement.md` (+ `design.md` khi có) của `_TEMPLATE`.
-- [references/elicitation.md](references/elicitation.md): cách hỏi ở session chính (từng câu, câu mở, đoán để họ
+- [references/elicitation.md](references/elicitation.md): cách hỏi ở session chính (gom thẻ, câu mở, đoán để họ
   sửa, playback) + tám nhóm vùng phủ (mục tiêu, actors, phạm vi/out-of-scope, luồng + edge case, dữ liệu &
   tích hợp, NFR, ràng buộc & giả định, tiêu chí chấp nhận) kèm câu gợi ý để tự chọn, không đọc ra.
 - [references/builder-check.md](references/builder-check.md): prompt mẫu cho subagent mới đóng vai người lập

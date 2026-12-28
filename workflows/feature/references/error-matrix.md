@@ -4,7 +4,7 @@ Bổ sung cho bảng "Xử lý lỗi & rollback" trong `WORKFLOW.md`; trường 
 
 | Tình huống | Hành động |
 |---|---|
-| Thông tin còn mơ hồ hoặc người dùng chưa chọn hướng (sau Bước 2 ⏸) | Dừng, hỏi lại người dùng từng câu, không tự suy diễn; người dùng đã bỏ qua phần hỏi thì ghi "quyết định của agent" |
+| Thông tin còn mơ hồ hoặc người dùng chưa chọn hướng (sau Bước 2 ⏸) | Dừng, hỏi lại bằng một tin nhắn gom, không tự suy diễn; người dùng đã bỏ qua phần hỏi thì ghi "quyết định của agent" |
 | Acceptance criteria không đo được hoặc agent `blocked` (sau Bước 3 ⏸) | Session chính thử trả lời từ đầu vào đã chốt; không được thì hỏi người dùng, gom một tin nhắn |
 | Chưa rõ có API hay contract xung đột (sau Bước 3 ⏸) | Dừng, hỏi lại người dùng cách xử lý breaking change |
 | `check-request.mjs` còn cảnh báo ngoài W9 (Bước 4 ⏸) | Sửa `plan.md`; lỗi ở tài liệu → quay lại Bước 3; không xoá `**Files:**`/test để tắt cảnh báo |
