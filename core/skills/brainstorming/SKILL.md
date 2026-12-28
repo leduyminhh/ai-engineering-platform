@@ -1,6 +1,6 @@
 ---
 name: brainstorming
-description: "Nghĩ cùng người dùng về việc chưa rõ loại, hỏi gom một thẻ rồi ghi brief.md kèm route đề xuất. Dùng khi người dùng muốn \"brainstorm\", \"nghĩ cùng\", \"chưa rõ nên làm gì\", \"bàn ý tưởng\". Không dùng khi đã rõ cần viết spec → engineering-spec-writing."
+description: "Nghĩ cùng người dùng về việc chưa rõ loại, hỏi gom một thẻ rồi ghi brief.md kèm route đề xuất. Dùng khi người dùng muốn \"brainstorm\", \"nghĩ cùng\", \"chưa rõ nên làm gì\", \"ý tưởng mơ hồ\", \"bàn xem feature hay bug\". Không dùng khi đã rõ cần viết spec → engineering-spec-writing."
 order: 9
 title: "Brainstorming — nghĩ cùng, ghi brief và đề xuất route (dùng chung)"
 runsIn: plan

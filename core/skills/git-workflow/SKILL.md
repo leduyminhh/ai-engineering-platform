@@ -1,6 +1,6 @@
 ---
 name: git-workflow
-description: "Git an toàn: commit Conventional Commits (header tiếng Anh, body tiếng Việt có dấu, commit -F), branch theo role, merge, revert, gom lịch sử cho changelog; không push khi chưa xác nhận. Dùng khi người dùng muốn \"commit\", \"push\", \"tạo branch\", \"chuẩn bị PR\", \"merge\", hoặc skill khác sắp chạy commit/merge. Không dùng khi release/hotfix có version → git-release."
+description: "Git an toàn: commit Conventional Commits, branch theo role, merge, revert, gom lịch sử cho changelog; không tự push. Dùng khi người dùng muốn \"commit\", \"push nhánh lên origin\", \"tạo branch\", \"chuẩn bị PR\", \"merge\", hoặc skill khác sắp chạy commit/merge. Không dùng khi release/hotfix có version → git-release."
 order: 2
 title: "Git Workflow — commit, branch, push, PR, merge, release (dùng chung)"
 runsIn: execute

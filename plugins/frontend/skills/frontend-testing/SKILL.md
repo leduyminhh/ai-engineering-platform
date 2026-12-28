@@ -1,6 +1,6 @@
 ---
 name: frontend-testing
-description: "Chiến lược và viết test frontend React/TypeScript bám kiến trúc UI: render + interaction bằng Testing Library, test hook, mock mạng bằng msw, characterization cho code cũ. Dùng khi người dùng muốn \"test frontend\", \"test React\", \"unit test component\", \"test hook\", \"mock API msw\". Không dùng khi test đầu-cuối → frontend-e2e-testing."
+description: "Chiến lược và viết test frontend React/TypeScript: render + interaction bằng Testing Library, test hook, mock mạng bằng msw, characterization cho code cũ. Dùng khi người dùng muốn \"test frontend\", \"kiểm thử component React\", \"test custom hook, mock API msw\", \"khoá hành vi màn hình cũ\", \"thiếu test, độ phủ\". Không dùng khi test đầu-cuối → frontend-e2e-testing."
 order: 3
 title: "Frontend Testing — Chiến lược và viết test React bám kiến trúc (recipe on-demand)"
 runsIn: execute

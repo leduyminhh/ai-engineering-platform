@@ -1,6 +1,6 @@
 ---
 name: frontend-fix
-description: "Sửa code frontend (React/TypeScript) theo oracle đỏ (failing test, test bảo mật, bottleneck): fix tối thiểu trong file khoanh trước, không đụng test. Dùng khi người dùng muốn \"sửa bug React theo failing test\", \"fix finding bảo mật frontend\", \"test React/vitest đang đỏ, sửa lỗi này\". Không dùng khi chưa có oracle đỏ → workflow-bugfix."
+description: "Sửa code frontend (React/TypeScript) theo oracle đỏ (test đỏ, bottleneck): fix tối thiểu trong file khoanh trước, không đụng test. Dùng khi người dùng muốn \"sửa bug React theo failing test\", \"fix finding bảo mật frontend\", \"vitest đang đỏ, fail\", \"áp bản vá, giữ snapshot\". Không dùng khi chưa có oracle đỏ → workflow-bugfix; code Java/Python → backend-fix."
 order: 9
 title: "Frontend Fix — Sửa code React theo oracle đỏ, phạm vi khoanh trước (recipe on-demand)"
 runsIn: execute

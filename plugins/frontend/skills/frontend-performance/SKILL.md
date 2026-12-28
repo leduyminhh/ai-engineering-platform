@@ -1,6 +1,6 @@
 ---
 name: frontend-performance
-description: "Đo và profile hiệu năng frontend (React/TypeScript), chỉ local/test: Lighthouse ≥3 lần báo median LCP/TBT/CLS, bundle size; tìm bottleneck có evidence, không sửa code. Dùng khi người dùng muốn \"đo hiệu năng frontend\", \"Lighthouse\", \"LCP\", \"bundle size\". Không dùng khi cần cả quy trình tối ưu → workflow-performance."
+description: "Đo và profile hiệu năng frontend (React/TypeScript), chỉ local/test: Lighthouse ≥3 lần báo median LCP/TBT/CLS, bundle size; tìm bottleneck có evidence, không sửa code. Dùng khi người dùng muốn \"đo hiệu năng frontend\", \"Lighthouse\", \"LCP, Core Web Vitals\", \"đo bundle size\", \"React Profiler\". Không dùng khi cần cả quy trình tối ưu → workflow-performance."
 order: 10
 title: "Frontend Performance — Đo và profile hiệu năng frontend có điều kiện tái lập (recipe on-demand)"
 runsIn: execute

@@ -5,11 +5,13 @@
     "Xử lý vướng part 02 giúp mình.",
     "Mở trang status ở panel bên cho mình xem tổng quan các part.",
     "Cả tuần nay nhiều request chạy song song, bạn liệt kê giúp mình các việc đã xong gần đây, kèm những chỗ đã đổi spec sống.",
-    "Mình vừa rời máy một lúc, có việc nào đang chờ mình quyết hay duyệt không? Liệt kê giúp để mình xử lý luôn."
+    "Mình vừa rời máy một lúc, có việc nào đang chờ mình quyết hay duyệt không? Liệt kê giúp để mình xử lý luôn.",
+    "Request chia part của mình tới đâu rồi, part nào còn đang chờ?"
   ],
   "negative": [
     "Làm tiếp plan từ task chưa hoàn thành, chạy vòng review từng task.",
     "Tạo worktree riêng cho part 3 để chạy song song.",
-    "Viết release notes tổng hợp những gì đã làm trong request này."
+    "Viết release notes tổng hợp những gì đã làm trong request này.",
+    "Soát diff backend của part 02 và chỉ lỗi kèm số dòng."
   ]
 }

@@ -1,6 +1,6 @@
 ---
 name: frontend-code-review
-description: "Review diff/PR/module frontend (React/TypeScript) theo correctness, boundary kiến trúc UI, a11y, naming và test; trả finding có severity + file:line, chỉ đọc mặc định. Dùng khi người dùng muốn \"review code frontend\", \"review PR React\", \"review component\". Không dùng khi cần quét bảo mật → engineering-quality-gate."
+description: "Review diff/PR/module frontend (React/TypeScript) theo correctness, boundary kiến trúc UI, a11y, naming và test; trả finding có severity + file:line, chỉ đọc mặc định. Dùng khi người dùng muốn \"review code frontend\", \"review PR React\", \"soát file tsx trước merge\", \"xem lại finding đã xử lý\". Không dùng khi cần quét bảo mật → engineering-quality-gate."
 order: 4
 title: "Frontend Code Review — Review diff/PR frontend React/TS theo trục, có evidence (recipe on-demand)"
 runsIn: execute
@@ -145,7 +145,7 @@ quan sát ngoài diff ghi riêng, không thành finding và không kéo dài vò
 
 | Suy nghĩ | Thực tế |
 |---|---|
-| "Diff nhỏ, đọc lướt là đủ" | Gate R1: phải đọc diff thật và chốt scope ở bước 0 trước khi review; diff nhỏ không miễn bước này. |
+| "Diff nhỏ, đọc lướt là đủ" | Gate R1: phải đọc diff thật và chốt scope ở bước 0 trước khi review. |
 | "Giao diện trông ổn, bỏ qua a11y" | A11y là một trục của bước 1 (Review theo TRỤC); bỏ trục thì phần đó phải nằm trong mục chưa soát của báo cáo. |
 | "Chỗ này có mùi, ghi blocker cho chắc" | Gate R3: finding chỉ có mùi là suspected; không thổi thành blocker, severity bám tác động thật. |
 | "Finding hơi chung chung nhưng chắc đúng" | Gate R2: thiếu `file:line`, trục và rationale thì bỏ finding, không đưa vào báo cáo. |
@@ -154,6 +154,5 @@ quan sát ngoài diff ghi riêng, không thành finding và không kéo dài vò
 
 ## Sau khi xong
 Tóm tắt: số finding theo severity, các mục **cần người quyết**, phần **chưa soát + residual risk**. Con người
-đọc review và **tự quyết** hướng xử lý (sửa / hoãn / route). Nếu gặp ràng buộc mâu thuẫn (stack ngoài
-React/TS chưa có dấu hiệu trong references, hoặc không lấy được diff rõ để soát), DỪNG và BÁO thay vì tự
-đi chệch hay review mò.
+**tự quyết** hướng xử lý (sửa / hoãn / route). Nếu gặp ràng buộc mâu thuẫn (stack ngoài
+React/TS chưa có dấu hiệu trong references, hoặc không lấy được diff rõ để soát), DỪNG và BÁO, không review mò.

@@ -1,6 +1,6 @@
 ---
 name: workflow-security-review
-description: "Điều phối review bảo mật: threat model, scan theo OWASP, validate finding bằng file:line, remediation (người dùng tự rotate secret bị lộ), regression test, sửa, re-scan, commit. Dùng khi người dùng muốn \"security review\", \"review bảo mật\", \"OWASP\", \"kiểm secret\", \"CVE\", hoặc quét lỗ hổng. Không dùng khi chỉ quét một lần → engineering-quality-gate."
+description: "Điều phối review bảo mật: threat model, scan theo OWASP, validate finding, sửa, regression test, re-scan. Dùng khi người dùng muốn \"security review\", \"review bảo mật\", \"OWASP, CVE\", \"kiểm secret\", hoặc quét lỗ hổng, \"review luồng auth rồi sửa\". Không dùng khi chỉ quét một lần → engineering-quality-gate."
 order: 6
 title: "Security review — threat model, scan, remediation, re-scan"
 kind: workflow
