@@ -54,7 +54,7 @@ Chi tiết: [references/schema-and-migration.md](references/schema-and-migration
 - In bảng ánh xạ data-model → schema vật lý cho người duyệt. DỪNG cho duyệt hình dạng trước khi
   lập kế hoạch thay đổi.
 
-### 2. Migration expand-contract (reversible, online)
+### 2. Migration expand-contract (đường lùi theo công cụ, online)
 Chi tiết + mẫu: [references/schema-and-migration.md](references/schema-and-migration.md).
 - Viết migration **versioned** theo cơ chế đã chốt ở init; thứ tự an toàn nhiều pha:
   **expand** (thêm cấu trúc mới, cột nullable / bảng mới, không phá cái cũ) → **migrate data**

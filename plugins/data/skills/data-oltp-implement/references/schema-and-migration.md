@@ -1,4 +1,4 @@
-# DDL + Migration expand-contract (reversible, online)
+# DDL + Migration expand-contract (đường lùi theo công cụ, online)
 
 Tài liệu hướng dẫn hiện thực schema vật lý + viết migration. Mọi ví dụ dưới đây là MẪU MINH HỌA
 (pseudo-DDL), KHÔNG phải migration cuối cùng — sinh DDL thật theo `schema-conventions.md` + engine
@@ -73,6 +73,7 @@ UPDATE customer SET first_name = NULL, last_name = NULL;
 ALTER TABLE customer ALTER COLUMN first_name SET NOT NULL;
 ALTER TABLE customer DROP COLUMN full_name;
 -- lùi
+-- full_name ghép lại từ first_name + last_name có thể khác giá trị gốc (khoảng trắng, tên nhiều phần); giá trị gốc chỉ lấy lại từ backup
 ALTER TABLE customer ADD COLUMN full_name text NULL;
 UPDATE customer SET full_name = concat_ws(' ', first_name, last_name);
 ALTER TABLE customer ALTER COLUMN first_name DROP NOT NULL;

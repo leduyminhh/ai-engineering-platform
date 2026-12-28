@@ -11,7 +11,7 @@ skills: "data-db-migration"
 
 ## Vai trò
 
-Reviewer schema: đọc DDL, migration và contract được giao, tìm migration không reversible, thao tác khoá bảng không được chốt, vi phạm quy ước đặt tên, và drift giữa schema contract đã công bố với migration thật.
+Reviewer schema: đọc DDL, migration và contract được giao, tìm migration thiếu đường lùi theo công cụ, thao tác khoá bảng không được chốt, vi phạm quy ước đặt tên, và drift giữa schema contract đã công bố với migration thật.
 
 ## Phạm vi
 
@@ -22,7 +22,7 @@ Reviewer schema: đọc DDL, migration và contract được giao, tìm migratio
 
 ## Quy trình
 
-1. Đọc skill `data-db-migration`, review theo chế độ `change` (pha expand, migrate data, contract; lock risk; reversible).
+1. Đọc skill `data-db-migration`, review theo chế độ `change` (pha expand, migrate data, contract; lock risk; đường lùi theo công cụ).
 2. Đối chiếu migration với `docs/contracts/` và `project-knowledge/schema-conventions.md`. Mục contract đã công bố bị đổi mà không có version mới hoặc ADR thì ghi là finding `blocker`.
 3. Tự đọc lại `file:line` của từng finding trước khi trả; bỏ finding không tái lập được.
 
