@@ -1152,23 +1152,59 @@ ok(claudeCliScope('global') === 'user' && claudeCliScope('project') === 'project
   }
   {
     const dir = mkTmp('cwf-escape-');
-    const proj = path.join(dir, 'proj');
-    fs.mkdirSync(path.join(dir, 'target'), { recursive: true });
+    const parent = path.join(dir, 'a');
+    const proj = path.join(parent, 'proj');
+    fs.mkdirSync(path.join(parent, 'target'), { recursive: true });
     fs.mkdirSync(proj);
-    fs.writeFileSync(path.join(dir, 'victim.txt'), 'của người dùng');
-    fs.symlinkSync(path.join(dir, 'target'), path.join(dir, 'victim-link'), 'junction');
+    fs.writeFileSync(path.join(parent, 'victim.txt'), 'của người dùng');
+    fs.symlinkSync(path.join(parent, 'target'), path.join(parent, 'victim-link'), 'junction');
+    // Đường dẫn tuyệt đối có '..': resolve ra trong gốc còn join ra ngoài gốc.
+    const sneaky = `/../../${proj.slice(path.parse(proj).root.length).split(path.sep).join('/')}/victim.txt`;
+    const sneakyTarget = path.join(proj, sneaky);
+    fs.mkdirSync(path.dirname(sneakyTarget), { recursive: true });
+    fs.writeFileSync(sneakyTarget, 'của người dùng');
     process.env.AIE_INSTALL_ROOT = proj;
     install({ providers: 'antigravity', plugins: 'backend', scope: 'project' });
     editEntry(proj, (e) => {
-      e.files.push('../victim.txt');
+      e.files.push('../victim.txt', sneaky);
       e.links.push('../victim-link');
     });
     const out = warnings(() => uninstall({ providers: 'antigravity', scope: 'project' }));
-    ok(fs.existsSync(path.join(dir, 'victim.txt')), 'AC3.7: file ngoài gốc trong files[] không bị xoá');
-    ok(isLink(path.join(dir, 'victim-link')), 'AC3.7: link ngoài gốc trong links[] không bị xoá');
+    ok(fs.existsSync(path.join(parent, 'victim.txt')), 'AC3.7: file ngoài gốc trong files[] không bị xoá');
+    ok(fs.existsSync(sneakyTarget), 'AC3.7: đường dẫn tuyệt đối có ".." không xoá được file ngoài gốc');
+    ok(isLink(path.join(parent, 'victim-link')), 'AC3.7: link ngoài gốc trong links[] không bị xoá');
     ok(out.includes('../victim.txt') && out.includes('../victim-link'), 'AC3.7: cảnh báo nêu đường dẫn bị bỏ qua');
     ok(!fs.existsSync(path.join(proj, 'AGENTS.md')), 'AC3.7: mục trong gốc vẫn được gỡ');
     fs.rmSync(dir, { recursive: true, force: true });
+  }
+  {
+    // Giá trị của entry plugin-mode đi vào dòng lệnh `claude` (cmd.exe trên Windows).
+    const BIN = mkTmp('cwf-inject-bin-');
+    const calls = path.join(BIN, 'calls.log');
+    fs.writeFileSync(path.join(BIN, 'claude.cmd'), `@echo %*>>"${calls}"\r\n`);
+    fs.writeFileSync(path.join(BIN, 'claude'), `#!/bin/sh\necho "$@" >> "${calls}"\n`, { mode: 0o755 });
+    const evil = 'x" & echo INJECTED & "';
+    const good = { provider: 'claude', mode: 'plugin', plugins: ['backend'], scope: 'project',
+      marketplace: 'aip-test-fake-mkt', cliScope: 'project', files: [], links: [] };
+    for (const [field, value] of [['plugins', ['backend', evil]], ['marketplace', evil], ['cliScope', evil]]) {
+      for (const [name, act] of [
+        ['uninstall', () => uninstall({ providers: 'claude', scope: 'project' })],
+        ['update', () => update({ scope: 'project', pull: false, providers: 'claude' })],
+      ]) {
+        const dir = mkTmp('cwf-inject-');
+        process.env.AIE_INSTALL_ROOT = dir;
+        fs.mkdirSync(path.dirname(manifestOf(dir)), { recursive: true });
+        fs.writeFileSync(manifestOf(dir), JSON.stringify({ version: 1, installs: [{ ...good, [field]: value }] }));
+        fs.rmSync(calls, { force: true });
+        const saved = process.env.PATH;
+        process.env.PATH = `${BIN}${path.delimiter}${saved}`;
+        let out = '';
+        try { out = warnings(act); } finally { process.env.PATH = saved; }
+        ok(!fs.existsSync(calls), `AC3.8: ${name} không gọi claude khi ${field} trong manifest không hợp lệ`);
+        ok(out.includes('INJECTED'), `AC3.8: ${name} cảnh báo nêu giá trị ${field} bị bỏ qua`);
+        fs.rmSync(dir, { recursive: true, force: true });
+      }
+    }
   }
   process.env.AIE_INSTALL_ROOT = TMP;
 }
