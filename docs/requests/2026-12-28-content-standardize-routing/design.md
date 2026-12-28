@@ -330,5 +330,6 @@ Rủi ro:
 - `check-backfill.mjs` bỏ sót rename từ `docs/specs` ra ngoài (khối grep cũ cũng vậy), đọc link `../` ra ngoài root, chưa có test link vòng và `--tmp` trong `docs/` — task 7 — gộp follow-up F3 (siết check-backfill)
 - `seed-vault.sh` mặc định mount `secret` nhưng không in đích trước khi ghi — task 2 — gộp follow-up F4 (seed-vault xác nhận đích)
 - `KEEP_STOP` ở `test/contract/30-templates.contract.mjs` đã thừa; `cli/lib/plugins.mjs` còn "workflow-kit" — task 5 — gộp follow-up F5 (dọn test và cli, ngoài phạm vi P1)
+- `data-oltp-implement/SKILL.md` ghi "SQL bù" mà không nói vị trí; tên gọi report, plan, runbook chưa thống nhất giữa các skill data — task 6 — gộp follow-up F2 (chính sách down cho skill đã xuất bản và backend)
 
 Ledger chỉ ghi số đếm cho minor của review từng task, nên danh sách trên gồm những mục đã ghi được nội dung.
