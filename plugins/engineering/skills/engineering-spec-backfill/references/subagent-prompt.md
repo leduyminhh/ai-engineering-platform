@@ -93,4 +93,4 @@ Dùng cho năng lực đã có `docs/specs/<tên-kebab>/spec.md`, kể cả khi 
 - `changes` chỉ có `docs/specs/<tên-kebab>/spec.md`. File khác: ghi nhận tên file, báo người dùng (không tự xoá), rồi giao lại cho chính con đó kèm đúng luật vi phạm (tối đa 2 lần).
 - `status: blocked` với `questions[]`: session chính không hỏi người dùng thay subagent; xem câu hỏi có thể trả lời từ docs và request hay không, không thì đưa thành mục Câu hỏi mở và ghi lý do vào báo cáo cuối.
 - `status: completed` nhưng `remaining_risks` không rỗng: ghi vào báo cáo cuối của skill, không coi là lỗi.
-- Sau khi mọi subagent xong, chạy `check-citations.mjs` trên `docs/specs` (bước 5 của skill), không tin vào `validation` tự khai của con.
+- Sau khi mọi subagent xong, chạy `check-backfill.mjs` (bước 5 của skill), không tin vào `validation` tự khai của con.
