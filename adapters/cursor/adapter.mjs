@@ -4,7 +4,8 @@
 //   rules/<id>-00-principles.mdc   — alwaysApply=true (core + phần riêng đã gộp)
 //   skills/<skill-id>/{ SKILL.md, references/, templates/, … }
 // build/cursor/core/.cursor/
-//   skills/<skill-id>/…            — skill dùng chung (vd git-workflow); không có rule
+//   rules/core-00-principles.mdc   — chỉ được cài khi không có plugin nào khác
+//   skills/<skill-id>/…            — skill dùng chung (vd git-workflow)
 //
 // Per-stage KHÔNG còn .mdc (tránh trùng với skill). Nguyên tắc nền tảng vẫn always-on
 // qua 00-principles; quy trình dài gọi bằng /skill-id (Cursor Agent Skills).
@@ -34,21 +35,21 @@ export default {
     'Cursor — build/cursor/<id>/.cursor/rules/<id>-00-principles.mdc + .cursor/skills/<skill>/',
   build(plugins, { core }) {
     const files = [];
-    // Skill DÙNG CHUNG của core → build/cursor/core/.cursor/skills/ (không sinh principles skill —
-    // nguyên tắc đã inline vào <id>-00-principles của từng plugin). Không preamble: Cursor
-    // nạp principles qua alwaysApply rule.
+    const principlesRule = (id, label, plugin) => ({
+      path: `${id}/.cursor/rules/${id}-00-principles.mdc`,
+      content: mdc(
+        { description: `Nguyên tắc nền tảng (${label}) — luôn áp dụng`, alwaysApply: true },
+        fullPrinciples(core, plugin),
+      ),
+    });
+    // Rule core chỉ dành cho bản cài riêng core: rule của plugin đã inline principles core.
+    files.push(principlesRule(core.id, 'CORE', {}));
+    // Skill dùng chung của core không kèm preamble: Cursor nạp principles qua alwaysApply rule.
     for (const s of core.stages || []) {
       files.push(...skillFiles(s, `${core.id}/.cursor/skills`, '', { keys: PROVIDER_SKILL_KEYS.cursor }));
     }
     for (const p of plugins) {
-      const rulesBase = `${p.id}/.cursor/rules`;
-      files.push({
-        path: `${rulesBase}/${p.id}-00-principles.mdc`,
-        content: mdc(
-          { description: `Nguyên tắc nền tảng (CORE + ${p.name}) — luôn áp dụng`, alwaysApply: true },
-          fullPrinciples(core, p),
-        ),
-      });
+      files.push(principlesRule(p.id, `CORE + ${p.name}`, p));
       // Stage skills dưới .cursor/skills/<skill-id>/ — không preamble (00-principles always-on).
       for (const s of p.stages) {
         files.push(...skillFiles(s, `${p.id}/.cursor/skills`, '', { keys: PROVIDER_SKILL_KEYS.cursor }));

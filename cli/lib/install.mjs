@@ -653,6 +653,9 @@ function installOne(provider, effSetArg, scope) {
   const ctx = { files: [], links: [], skipped: [], useLink: USE_LINK, warned: false, root };
   const effSet = new Set(effSetArg); // LỌC thuần: chỉ đặt skill-dir có id trong tập (không tự ép core)
   const pluginActive = (id) => { for (const s of effSet) if (s.startsWith(`${id}/`)) return true; return false; };
+  // Cursor, Antigravity: rule/AGENTS.md của plugin đã inline principles core nên bản core riêng chỉ đặt khi đứng một mình.
+  const otherBundle = [...effSet].some((s) => { const id = s.split('/')[0]; return id !== 'core' && fs.existsSync(path.join(pbuild, id)); });
+  const bundleActive = (id) => pluginActive(id) && !(id === 'core' && otherBundle);
   const agentSkills = new Map(loadPlugins().flatMap((p) => p.agents).map((a) => [a.id, a.skills]));
   // Agent chỉ hữu ích khi mọi skill nó gói đã có mặt, tránh agent trỏ tới skill chưa cài.
   const agentActive = (id) => { const s = agentSkills.get(id); return !!s && s.every((x) => effSet.has(x)); };
@@ -717,7 +720,7 @@ function installOne(provider, effSetArg, scope) {
       if (!fs.existsSync(base) || !fs.statSync(base).isDirectory()) continue;
       const rulesSrc = path.join(base, '.cursor', 'rules');
       // Rule 00-principles = generated <id>-principles → ship khi plugin có ≥1 skill hiệu lực.
-      if (pluginActive(id) && fs.existsSync(rulesSrc)) {
+      if (bundleActive(id) && fs.existsSync(rulesSrc)) {
         for (const e of fs.readdirSync(rulesSrc, { withFileTypes: true })) {
           placeEntry(path.join(rulesSrc, e.name), path.join(rulesDir, e.name), ctx);
         }
@@ -731,10 +734,10 @@ function installOne(provider, effSetArg, scope) {
       }
     }
   } else if (layout.kind === 'agents') {
-    // Antigravity: 1 bundle/plugin (AGENTS.md + docs/workflow/<skill>/). Skill dùng chung của core
+    // Antigravity: 1 bundle/plugin (AGENTS.md + docs/workflow/<skill>[.md]). Skill dùng chung của core
     // được gộp vào docs/workflow của TỪNG plugin (giữ id gốc core/<skill>) → lọc theo cả hai tiền tố.
     const activeIds = [...new Set([...effSet].map((s) => s.split('/')[0]))]
-      .filter((id) => id !== 'core' && fs.existsSync(path.join(pbuild, id)));
+      .filter((id) => bundleActive(id) && fs.existsSync(path.join(pbuild, id)));
     const single = activeIds.length === 1;
     const shipWorkflow = (id, name) => effSet.has(`${id}/${name}`) || effSet.has(`core/${name}`);
     for (const id of activeIds) {

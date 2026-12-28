@@ -171,10 +171,12 @@ export function agentsFiles(plugin, { tool, base, core }) {
   const L = [];
   L.push(`# ${plugin.name} — Quy trình làm việc (AGENTS.md)`);
   L.push('');
+  const source = plugin.id === core.id
+    ? `\`${plugin.id}\` (nguồn trung tính trong \`core/\`)`
+    : `\`${plugin.id}\` (nguồn trung tính trong \`plugins/${plugin.id}/\`) + nguyên tắc CORE chung (\`core/principles/\`)`;
   L.push(
     `> File AGENTS.md này do \`cli/build.mjs\` sinh tự động cho công cụ **${tool}** từ plugin ` +
-      `\`${plugin.id}\` (nguồn trung tính trong \`plugins/${plugin.id}/\`) + nguyên tắc CORE chung ` +
-      `(\`core/principles/\`). KHÔNG sửa tay — sửa ở nguồn rồi build lại.`,
+      `${source}. KHÔNG sửa tay — sửa ở nguồn rồi build lại.`,
   );
   L.push('');
   L.push(fullPrinciples(core, plugin).trim());

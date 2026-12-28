@@ -8,8 +8,11 @@ export default {
   build(plugins, { core }) {
     // Skill dùng chung của core (core/skills/) gộp vào bundle TỪNG plugin —
     // cùng cách core principles được inline per-plugin; chúng nằm chung nhóm "Skill (gọi theo yêu cầu)".
-    return plugins.flatMap((p) =>
-      agentsFiles({ ...p, stages: [...p.stages, ...(core.stages || [])] }, { tool: 'Antigravity', base: p.id, core }),
-    );
+    const bundle = (p, stages) => agentsFiles({ ...p, stages }, { tool: 'Antigravity', base: p.id, core });
+    return [
+      // Bundle core chỉ dành cho bản cài riêng core.
+      ...bundle(core, core.stages || []),
+      ...plugins.flatMap((p) => bundle(p, [...p.stages, ...(core.stages || [])])),
+    ];
   },
 };
