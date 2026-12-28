@@ -1,0 +1,131 @@
+# Thiết kế: Sửa lỗi cài đặt theo provider và nhận diện model Anthropic (P2a)
+
+- Ngày: 2026-12-28
+- Trạng thái: approved — G1 duyệt 2026-12-28
+- Requirement: [requirement.md](requirement.md)
+
+## Vấn đề và lý do
+
+Theo bảng tái hiện trong [requirement.md](requirement.md): người dùng cài Antigravity hoặc Cursor nhận bản thiếu (mất skill, mất principles) mà không có cảnh báo, và `aip stats --usage` xếp nhầm chi phí của model Anthropic chạy qua Bedrock sang "model khác".
+
+Nguyên nhân đã đọc trong code:
+
+| Lỗi | Chỗ gây ra |
+|---|---|
+| Skill phẳng bị bỏ | `cli/lib/install.mjs`, nhánh `agents` của `installOne`: `if (!skill.isDirectory()) continue` |
+| Core-only Antigravity trống | cùng nhánh: `activeIds` loại `core`, mà build không có bundle core riêng |
+| Cursor core không có rule | `adapters/cursor/adapter.mjs` chỉ phát skill cho core |
+| Id Bedrock bị coi là model khác | `cli/lib/transcript-usage.mjs`: `model.startsWith('claude-')` |
+
+## Quyết định đã chốt
+
+Người dùng chốt ở lộ trình (2026-12-25, 2026-12-28):
+
+- P2 tách thành P2a (request này) và P2b (lọc nội dung riêng Claude, chờ P1).
+- Đánh giá `PROVIDERS` được phép park.
+- G1 2026-12-28: duyệt các quyết định và hướng A trong tài liệu này.
+
+Kiểm thử BE: TDD
+
+## Quyết định của agent
+
+Duyệt design là duyệt cả các mục này.
+
+- **Cỡ việc:** dự án. **Phạm vi:** backend (CLI và adapter). Không đổi schema, không e2e, không tách task.
+- **Skill phẳng (AC3.1):** sửa trình cài để nhận cả thư mục và file `.md` trong `docs/workflow/`; tên skill là tên file bỏ `.md`. Layout bản build giữ nguyên.
+- **Core-only (AC3.3, AC3.5):** adapter phát thêm bản riêng cho core (Cursor: `core/.cursor/rules/core-00-principles.mdc`; Antigravity: `build/antigravity/core/` gồm `AGENTS.md` và `docs/workflow/`). Trình cài chỉ đặt bản core riêng khi không plugin nào khác được cài, vì rule và `AGENTS.md` của từng plugin đã inline principles core.
+- **Dạng id được coi là Anthropic (AC3.4):**
+
+  | Dạng | Ví dụ |
+  |---|---|
+  | Id gốc, Vertex | `claude-sonnet-5-6`, `claude-opus-4-5@20251101` |
+  | Bedrock không tiền tố vùng | `anthropic.claude-haiku-5-5` |
+  | Bedrock có tiền tố vùng (`us`, `eu`, `apac`, `jp`, `au`, `global`, `us-gov`, …) | `us.anthropic.claude-sonnet-5-6` |
+  | ARN Bedrock `inference-profile` hoặc `foundation-model` có tên model | `arn:aws:bedrock:us-east-1:<account>:inference-profile/eu.anthropic.claude-opus-5-6` |
+  | Gateway kiểu LiteLLM/OpenRouter | `anthropic/claude-sonnet-5-6` |
+
+  Không nhận: ARN `application-inference-profile` (id không chứa tên model) và model của hãng khác trên Bedrock (vd `us.amazon.…`). Hai nhóm này vẫn nằm ở "model khác".
+- **Version:** bump `core` một lần vì bản chiếu Cursor và Antigravity của core đổi.
+- **Antigravity trong `PROVIDERS`:** park, xem mục dưới.
+
+## Thiết kế
+
+### Hướng cho bản core riêng
+
+| Hướng | Nội dung | Đánh đổi |
+|---|---|---|
+| A (khuyến nghị, chọn) | Adapter phát bản core riêng; trình cài đặt nó chỉ khi không có plugin nào khác | Rule và `AGENTS.md` của plugin không đổi; bump một plugin; thêm một điều kiện ở trình cài |
+| B | Tách principles: bản core luôn đặt, bản của plugin chỉ còn phần riêng | Hết lặp principles core giữa nhiều plugin, nhưng đổi mọi rule, phải bump cả 5 plugin và đụng phiên P1 đang sửa `plugins/` |
+| C | Trình cài tự sinh bản core từ nguồn lúc cài | Trình cài thành nơi sinh nội dung, trái quy ước adapter sinh và trình cài chỉ sao chép |
+
+Với skill phẳng còn một hướng bị loại: adapter gom mọi skill Antigravity thành thư mục `<id>/SKILL.md`. Trình cài không phải sửa, nhưng đổi đường dẫn trong `AGENTS.md`, đổi bản chiếu của mọi plugin, và không chạm tới lỗi ở trình cài nếu sau này có file phẳng khác.
+
+### Thay đổi theo file
+
+- `cli/lib/install.mjs`: nhánh `agents` nhận file `.md`; nhánh `agents` và `cursor` chỉ đặt bản core riêng khi không có plugin nào khác được cài.
+- `adapters/cursor/adapter.mjs`: phát rule core.
+- `adapters/antigravity/adapter.mjs`: phát bundle core.
+- `cli/lib/transcript-usage.mjs`: `isAnthropicModel` dùng một biểu thức theo bảng dạng id ở trên.
+- `test/install.test.mjs`, `test/transcript-usage.test.mjs`: test mới.
+- `test/contract/20-build.contract.mjs`: khẳng định `build cursor core: không còn rules/` đổi thành "đúng một rule `core-00-principles.mdc`". Đây là hành vi cũ bị AC3.3 thay, không phải nới test.
+
+Cài lại hoặc gỡ lẻ đi qua `install` nên bản core riêng được tính lại theo tập plugin mới.
+
+### Đánh giá đưa Antigravity vào `PROVIDERS`: park
+
+Đã chạy thử ngày 2026-12-28 (Windows, chạy từ source), cài vào thư mục tạm:
+
+| Thứ tự | Kết quả |
+|---|---|
+| `install antigravity` rồi `aip init` | `AGENTS.md` là symlink vào `build/`; `init` bỏ qua nó, project không có khối baseline cho Claude và Codex |
+| `aip init` rồi `install antigravity` | Trình cài bỏ qua `AGENTS.md` đã có; project không có mục lục skill của Antigravity |
+
+Đưa vào `PROVIDERS` thì lựa chọn "all" tạo đúng hai tình huống này. `aip` hiện không tự ghi xuyên vào `build/` (install không ghi khối, `init` và bước gỡ khối legacy bỏ qua symlink), nhưng công cụ khác sửa `AGENTS.md` đó thì sửa vào `build/` và mất ở lần build sau.
+
+Mở lại khi đủ ba điều:
+
+1. Nội dung Antigravity không còn chiếm `AGENTS.md` ở gốc bằng symlink (khối quản lý riêng hoặc file riêng).
+2. Đã kiểm trên Antigravity thật rằng nó đọc `docs/workflow/` và layout `cowork-antigravity/<plugin>/` khi cài nhiều plugin [Unverified].
+3. Đường cài `agy plugin install` hoặc skill native đã được quyết định (nghiên cứu, lộ trình cho phép park).
+
+`cli/lib/paths.mjs` giữ nguyên `PROVIDERS`.
+
+## Ảnh hưởng spec
+
+- install-lifecycle: thêm R15, R16
+- projection: thêm R8
+- cli-wizard: thêm R18
+
+## Ngoài phạm vi và anti-goal
+
+- Lọc nội dung riêng Claude (hook, tên model) theo provider: P2b.
+- Principles core bị lặp khi cài nhiều plugin cho Cursor hoặc Antigravity: hành vi có sẵn, ghi làm follow-up.
+- Không đổi layout cài của Claude và Codex.
+- Không sửa nội dung trong `core/`, `plugins/`, `workflows/`.
+
+## Ràng buộc
+
+Theo [requirement.md](requirement.md).
+
+## Kiểm thử
+
+| AC | Cách kiểm |
+|---|---|
+| AC3.1 | `test/install.test.mjs`: cài rồi gỡ Antigravity, so tập skill ở đích với tập trong `build/` |
+| AC3.3 | `test/install.test.mjs`: cài core, cài thêm plugin, gỡ plugin; kiểm `.cursor/rules/` |
+| AC3.4 | `test/transcript-usage.test.mjs`: một bảng id, kiểm `costAnthropicUsd`, `costOtherUsd`, `otherModels` |
+| AC3.5 | `test/install.test.mjs`: cài riêng core cho Antigravity, rồi cài thêm plugin |
+
+Lệnh: `npm run build`, `npm test`.
+
+## Để builder quyết
+
+- Cách viết điều kiện "không có plugin nào khác" trong `installOne`.
+- Tên hàm, hằng và cấu trúc fixture trong test.
+
+## Rủi ro và câu hỏi mở
+
+- [Unverified] Claude Code chạy trên Bedrock hoặc gateway ghi `model` trong transcript theo dạng nào; chưa có transcript thật. Các dạng ở bảng lấy từ định dạng id của Bedrock và Vertex trong tài liệu skill `claude-api`.
+- [Unverified] Antigravity thật đọc được bundle core riêng; chỉ kiểm được cấu trúc file.
+- Trên Windows không bật Developer Mode, symlink file có thể lỗi và trình cài chuyển sang copy kèm cảnh báo (hành vi có sẵn của `AGENTS.md`), nên skill phẳng khi đó không tự cập nhật lúc rebuild.
+- P1 cũng bump `core`: nhánh merge sau cập nhật từ master rồi build và lock lại.
