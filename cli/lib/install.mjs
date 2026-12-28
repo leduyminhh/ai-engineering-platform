@@ -80,7 +80,8 @@ function safeForCli(entry) {
   if (entry?.mode !== 'plugin') return true;
   const values = [entry.marketplace, entry.cliScope, ...[entry.plugins].flat()];
   const bad = values.filter((v) => v !== undefined && !(typeof v === 'string' && CLI_NAME.test(v)));
-  if (bad.length) console.warn(`[aip] Bỏ qua bản cài plugin có giá trị không hợp lệ trong manifest: ${bad.map(String).join(', ')}`);
+  if (bad.length) console.warn(`[aip] Bỏ qua bản cài plugin có giá trị không hợp lệ trong manifest: ${bad.map((v) => JSON.stringify(v)).join(', ')}. ` +
+    'Plugin đã cài thật thì gỡ bằng `claude plugin uninstall`.');
   return !bad.length;
 }
 
