@@ -24,7 +24,7 @@ config vào Consul", "bỏ .env dùng vault" trên một project đã có cấu 
 
 ## Tiền đề
 1. Project đã chạy `backend-init` (có `project-knowledge/`, `CLAUDE.md`, `docs/`).
-2. Đã cài workflow-kit vào project để skill này khả dụng (mở Claude Code trong thư mục project).
+2. Đã cài aip vào project để skill này khả dụng (mở Claude Code trong thư mục project).
 3. Có sẵn Consul + Vault để seed/verify (skill KHÔNG dựng hạ tầng — xem ranh giới ở dưới).
 
 ## Step-by-step áp dụng vào project

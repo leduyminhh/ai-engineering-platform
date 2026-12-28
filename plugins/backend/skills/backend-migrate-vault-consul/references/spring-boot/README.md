@@ -19,7 +19,7 @@ hợp lệ → khi site dev không có Consul, paste file đó thành `config/ap
 đổi import sang `optional:` — xem mục P4).
 
 ## Vault KV v2
-Mount engine KV v2, tên mount = VAULT_BACKEND (vd `dls-hcm`; `vault -dev` mặc định là `secret`). Nếu tự
+Mount engine KV v2, tên mount = VAULT_BACKEND (mặc định `secret`, như `vault -dev`). Nếu tự
 dựng: `vault secrets enable -version=2 -path=<backend> kv`. Spring đọc `<backend>/global` (global, dùng
 chung) + `<backend>/<app>` (riêng app, override) — client tự thêm tầng `data/` của KV v2.
 Auth qua công tắc env `VAULT_AUTH` (không sửa file): `APPROLE` (mặc định — role-id/secret-id +
@@ -62,7 +62,7 @@ cấu hình vào Consul/Vault (idempotent, nhận tham số profile).
 Khi giá trị khác nhau theo môi trường, dùng context riêng cho từng profile — Spring Cloud tự đọc
 base + profile:
 - Consul: base `<prefix>/<app>/data` + `<prefix>/<app>-<profile>/data` (profile-separator "-", vd `config/my-app-prod/data`).
-- Vault:  base `<backend>/<app>` + `<backend>/<app>/<profile>` (vd `dls-hcm/my-app/prod`).
+- Vault:  base `<backend>/<app>` + `<backend>/<app>/<profile>` (vd `secret/my-app/prod`).
 Sinh file theo cặp trong `configs/<type>`: `consul-config.yml` (+ `consul-config-<profile>.yml`),
 `vault-secrets.yml` (+ `vault-secrets-<profile>.yml`). Seed với tham số profile:
 `./seed-consul.sh configs/consul/consul-config-prod.yml prod` · `./seed-vault.sh configs/vault/vault-secrets-prod.yml prod`.

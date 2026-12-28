@@ -5,7 +5,7 @@
 
 ## Phân tầng mã nguồn backend
 Layout `src/` theo **KIẾN TRÚC chọn khi init** (Layered thường / Onion+DDD / Hexagonal+DDD /
-Hexagonal+CQRS / Clean — chốt ở ADR-0004; mô tả tầng thực tế ở `project-knowledge/architecture.md` +
+Hexagonal+CQRS / Clean — xem ADR chốt ở init; mô tả tầng thực tế ở `project-knowledge/architecture.md` +
 `source-structure.md` = **NGUỒN SỰ THẬT layout**, mọi skill downstream đọc từ đó, KHÔNG hardcode tên tầng).
 INVARIANT chung mọi kiến trúc — **Dependency Rule**: tầng trên gọi tầng dưới, KHÔNG ngược lại; lõi
 nghiệp vụ (domain) không biết hạ tầng (framework/DB/giao thức). Code dùng chung ở `src/shared/`; module

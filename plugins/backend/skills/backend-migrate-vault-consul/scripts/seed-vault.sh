@@ -13,7 +13,7 @@ command -v yq >/dev/null 2>&1 || { echo "Thiếu 'yq' (mikefarah/yq) — cần �
 command -v vault >/dev/null 2>&1 || { echo "Thiếu 'vault' CLI." >&2; exit 1; }
 
 APP="${APP_NAME:-my-app}"
-BACKEND="${VAULT_BACKEND:-dls-hcm}"
+BACKEND="${VAULT_BACKEND:-secret}"
 SECRET_FILE="${1:-configs/vault/vault-secrets.yml}"
 PROFILE="${2:-}"
 

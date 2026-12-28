@@ -18,7 +18,7 @@ recipe** — hướng dẫn cách agent viết/chạy test, KHÔNG phải bộ t
 Nguyên tắc trục: kiến trúc phân tầng tách **UI thuần (presentational)** khỏi **state/data layer**,
 nên **test presentational không cần bật mạng** (render + props, nhanh, nhiều), còn tầng chạm dữ
 liệu mới cần **mock mạng bằng msw** — xem `architecture/react-feature-based.template.md` mục "Presentational
-trong `ui` ... test được bằng render + props". Test **hành vi người dùng nhìn thấy**, không test chi tiết cài đặt.
+trong `components/` ... test được bằng render + props". Test **hành vi người dùng nhìn thấy**, không test chi tiết cài đặt.
 
 ## Ranh giới an toàn (CLAUDE.md)
 - Test bám **kiến trúc UI đã chốt** (`project-knowledge/architecture.md` — Feature-Based / FSD / Micro-FE) +

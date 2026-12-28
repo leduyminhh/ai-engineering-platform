@@ -45,6 +45,6 @@ spring:
         app-role-path: ${VAULT_APP_ROLE_PATH:gw}    # auth mount của AppRole (đổi theo tổ chức)
       kv:
         enabled: true
-        backend: ${VAULT_BACKEND:dls-hcm}            # KV v2 mount (đổi theo tổ chức)
+        backend: ${VAULT_BACKEND:secret}            # KV v2 mount (đổi theo tổ chức)
         application-name: ${APP_NAME:my-app}         # APP: <backend>/<app>
         default-context: ${VAULT_DEFAULT_CONTEXT:global}  # GLOBAL: <backend>/global (dùng chung)
