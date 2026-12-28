@@ -111,7 +111,7 @@
 **Kind:** TOOLING
 **TDD:** có
 **Ước lượng:** 15'
-**Phủ AC:** AC3.6, AC3.7
+**Phủ AC:** AC3.6, AC3.7, AC3.8
 **Files:**
 - Modify: `cli/lib/install.mjs`
 - Test: `test/install.test.mjs`

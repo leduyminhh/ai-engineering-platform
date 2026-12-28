@@ -1,7 +1,7 @@
 # Thiết kế: Sửa lỗi cài đặt theo provider và nhận diện model Anthropic (P2a)
 
 - Ngày: 2026-12-28
-- Trạng thái: approved — G1 duyệt 2026-12-28
+- Trạng thái: in-progress — nhánh feature/provider-install-fixes
 - Requirement: [requirement.md](requirement.md)
 
 ## Vấn đề và lý do
@@ -96,6 +96,9 @@ Mở lại khi đủ ba điều:
 |---|---|---|
 | Bản cài copy: `update`, cài thêm plugin, `uninstall` làm mất `AGENTS.md` mà `aip init` đã ghi khối (AC3.6) | Sửa hẹp: giữ `AGENTS.md` có marker baseline, cảnh báo | Lưu hash vào manifest (đổi định dạng manifest và hành vi gỡ của mọi provider); để lại, ghi rủi ro |
 | Manifest chứa đường dẫn ngoài gốc làm xoá file ngoài project, CWE-22, có từ trước nhánh (AC3.7) | Sửa trong nhánh: bỏ qua và cảnh báo | Request riêng |
+| Tên plugin, marketplace, `cliScope` trong manifest đi vào dòng lệnh `cmd.exe`, CWE-78, có từ trước nhánh (AC3.8) | Sửa trong nhánh: bỏ cả entry plugin-mode khi một giá trị sai | Request riêng |
+
+Entry bị bỏ biến mất khỏi manifest ở lần ghi kế tiếp; plugin đã cài qua entry đó phải gỡ bằng `claude plugin uninstall`.
 
 Tái hiện F1 ngày 2026-12-28 bằng bản sao kit đặt dưới `node_modules/`: cài `antigravity` core, `aip init`, thêm một dòng vào `AGENTS.md`, rồi `update`, cài `backend` hoặc `uninstall`; cả ba làm mất khối và dòng đó.
 
@@ -108,7 +111,7 @@ Hệ quả đã được nêu khi chọn:
 
 ## Ảnh hưởng spec
 
-- install-lifecycle: thêm R15, R16, R17, R18
+- install-lifecycle: thêm R15, R16, R17, R18, R19
 - projection: thêm R8
 - cli-wizard: sửa R14, thêm R18
 
@@ -133,6 +136,7 @@ Theo [requirement.md](requirement.md).
 | AC3.5 | `test/install.test.mjs`: cài riêng core cho Antigravity, rồi cài thêm plugin |
 | AC3.6 | `test/install.test.mjs`: manifest ghi `AGENTS.md` dạng file có khối, rồi cài lại và gỡ |
 | AC3.7 | `test/install.test.mjs`: manifest có đường dẫn ngoài gốc, gỡ rồi kiểm file còn |
+| AC3.8 | `test/install.test.mjs`: manifest có giá trị chèn lệnh, `claude` giả không được gọi |
 
 Lệnh: `npm run build`, `npm test`.
 
@@ -147,3 +151,20 @@ Lệnh: `npm run build`, `npm test`.
 - [Unverified] Antigravity thật đọc được bundle core riêng; chỉ kiểm được cấu trúc file.
 - Trên Windows không bật Developer Mode, symlink file có thể lỗi và trình cài chuyển sang copy kèm cảnh báo (hành vi có sẵn của `AGENTS.md`), nên skill phẳng khi đó không tự cập nhật lúc rebuild.
 - P1 cũng bump `core`: nhánh merge sau cập nhật từ master rồi build và lock lại.
+- Cài riêng core cho Antigravity đặt `AGENTS.md` ở gốc (symlink khi chạy từ source), nên `aip init` chạy sau bỏ qua file đó. Bundle plugin đã như vậy từ trước; đây là một trong ba điều kiện mở lại mục park ở trên.
+
+## Ruling trong lúc thực thi
+
+- Task 2 sửa thêm `adapters/_shared/lib.mjs` ngoài `Files`: header `AGENTS.md` của bundle core phải ghi nguồn `core/` thay vì `plugins/core/`.
+- Id gateway dạng `bedrock/`, `vertex_ai/`, `openrouter/anthropic/` chưa được nhận (ngoài AC3.4): tiền của các dạng này, nếu có thật, vẫn vào "model khác".
+- Mục `files[]` không phải chuỗi vẫn làm `uninstall` ném lỗi giữa chừng (ngoài AC, có từ trước): bản gỡ dở tới khi sửa manifest bằng tay.
+
+## Minor đã phân loại (2026-12-28)
+
+- Ca chọn lẻ không assert skill phẳng anh em vắng mặt — task 1 — bỏ: chỉ là độ phủ; review cuối chạy thử thấy hành vi đúng.
+- Comment nhánh `agents` chỉ nêu dạng thư mục `docs/workflow/<skill>/` — task 1 — sửa ngay (đã sửa 040c10f4)
+- Mục lục `AGENTS.md` của Antigravity liệt kê cả skill chưa cài khi chọn lẻ, có từ trước — task 2 — gộp follow-up F1 (mục lục Antigravity theo tập đã cài)
+- Test AC3.5 thêm hai plugin, không có ca thêm đúng một plugin — task 2 — bỏ: chỉ là độ phủ.
+- Chưa có ca âm chứa chữ `anthropic` như Review Focus nêu — task 3 — sửa ngay (đã sửa b6777644)
+- Comment nhánh `cursor` còn mô tả điều kiện cũ (review cuối) — task 2 — sửa ngay (đã sửa b6777644)
+- Bảng "Provider Outputs" của hai README chưa theo nhánh (review cuối) — task 2 — sửa ngay (đã sửa b3e50259)
