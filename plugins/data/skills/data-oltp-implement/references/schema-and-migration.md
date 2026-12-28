@@ -83,8 +83,9 @@ ALTER TABLE customer ALTER COLUMN first_name DROP NOT NULL;
 
 - Công cụ có rollback (Liquibase `rollback`, Alembic `downgrade`): mỗi `up` có block lùi khôi phục
   cấu trúc về trạng thái trước migration; thử theo chu trình up → rollback → up trên DB tạm.
-- Công cụ chỉ tiến (Flyway Community): không viết `down`. Thay bằng SQL bù dạng văn bản đặt cạnh
-  migration, đủ để áp nguyên văn, kèm cách khôi phục dữ liệu (thường là restore từ backup của người vận hành).
+- Công cụ chỉ tiến (Flyway Community): không viết `down`. Thay bằng SQL bù dạng văn bản ghi trong
+  report/plan của thay đổi (KHÔNG tạo file migration bù trong thư mục migration, vì lần migrate sau sẽ áp nó),
+  đủ để áp nguyên văn, kèm cách khôi phục dữ liệu (thường là restore từ backup của người vận hành).
 - Block lùi của bước migrate-data KHÔNG bắt buộc khôi phục nguyên vẹn dữ liệu đã biến đổi; nhưng phải
   nêu rõ phần nào KHÔNG thể khôi phục (`[giả định]` về khả năng mất mát) để con người cân nhắc.
 - Với thao tác một chiều thực sự (vd đã DROP cột ở contract), block lùi hoặc SQL bù chỉ tái tạo cấu trúc

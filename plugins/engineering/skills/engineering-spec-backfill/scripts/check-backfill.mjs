@@ -103,7 +103,7 @@ function checkSources(root, specs) {
 function checkScope(root) {
   let out;
   try {
-    out = execFileSync('git', ['-C', root, 'status', '--porcelain', '--untracked-files=all'], { encoding: 'utf8', stdio: 'pipe' });
+    out = execFileSync('git', ['-C', root, 'status', '--porcelain', '--untracked-files=all'], { encoding: 'utf8', stdio: 'pipe', maxBuffer: 64 * 1024 * 1024 });
   } catch (e) {
     throw new InputError(`git status lỗi ở ${root}: ${String(e.stderr).trim()}`);
   }

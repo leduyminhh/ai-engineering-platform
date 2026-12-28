@@ -24,7 +24,7 @@ export default async function run({ ok, ctx }) {
   const design = (status) => `# Refund\n\n- Trạng thái: ${status}\n`;
   const exec = (args) => {
     try {
-      return { code: 0, out: execFileSync(process.execPath, [script, ...args], { stdio: 'pipe', encoding: 'utf8' }) };
+      return { code: 0, out: execFileSync(process.execPath, [script, ...args], { stdio: 'pipe', encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }) };
     } catch (e) {
       return { code: e.status, out: `${e.stdout}${e.stderr}` };
     }
@@ -66,6 +66,15 @@ export default async function run({ ok, ctx }) {
       if (c.cleanup) fs.rmSync(path.join(root, c.cleanup));
     }
     ok(!fs.existsSync(tmp) || fs.readdirSync(tmp).length === 0, 'AC2.9: thư mục tạm được dọn sau khi chạy');
+
+    // Tên có dấu bị git quote thành \ooo, nên 1200 file đã cho đầu ra git status vượt 1 MB.
+    reset();
+    git('config', 'core.quotePath', 'true');
+    const many = path.join(root, 'many');
+    for (let i = 0; i < 1200; i++) write(`many/${'ề'.repeat(80)}${i}`, '');
+    const big = exec([...base, 'billing']);
+    ok(big.code === 1 && /^1200 phát hiện$/m.test(big.out), `AC2.9: check-backfill — git status lớn hơn 1 MB vẫn báo đủ [d] (exit ${big.code})`);
+    fs.rmSync(many, { recursive: true, force: true });
 
     reset();
     const ghost = exec([...base, 'billing', 'ghost']);
