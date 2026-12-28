@@ -38,8 +38,7 @@ GIỮ NGUYÊN hành vi: chỉ đổi cách phân tầng/slice + ranh giới impo
   để biết hiện trạng đã tuyên bố; skill CHỈ cung cấp bộ đích mới, **KHÔNG ép** đổi — con người chốt đích.
 
 ## Ranh giới an toàn (CLAUDE.md)
-Không push thẳng main. Mỗi bước = 1 commit logic, DỪNG cho người duyệt diff trước khi commit.
-Đây là chốt riêng của skill, áp cả trên feature branch. **KHÔNG đổi
+Không push thẳng main. Mỗi bước = 1 commit logic. Dừng trước commit theo `core:git-workflow` bước 7: nhánh protected hoặc chưa có plan đã duyệt. **KHÔNG đổi
 hành vi nghiệp vụ khi diff không thể hiện — đổi hành vi là bước TÁCH RIÊNG sau migrate.** Không đụng
 secret/config/CI infra ngoài cấu hình lint boundary. Cho phép code cũ/mới cùng tồn tại TẠM (barrel re-export)
 trong lúc migrate để giữ mỗi bước XANH. Defer `design-system.md` + `code-convention.md` của project tuyệt đối.
@@ -104,7 +103,7 @@ Thứ tự an toàn mặc định: **lá trước → gốc sau** (Feature-Based
    cùng tồn tại TẠM để giữ XANH. KHÔNG đổi logic/JSX/hành vi.
 3. **CỔNG G3:** `tsc` ✓ + test suite (gồm characterization) ✓ + build ✓ (vòng task của `plan-execution`: chỉ `tsc` + test hẹp; full suite và build ở G5). Đỏ → sửa hoặc revert lô đó, KHÔNG
    đi tiếp.
-4. DỪNG cho người duyệt diff → commit (header ≤72, body tiếng Việt có dấu, nói đúng MỘT việc của lô).
+4. Commit theo `git-workflow` bước 7 (header ≤72, body tiếng Việt có dấu, nói đúng MỘT việc của lô).
 
 ### 5. Ép ranh giới kiến trúc — CỔNG G4 (đặc thù migrate)
 Sau khi dời xong, bật CÔNG CỤ kiểm ranh giới import để chứng minh kiến trúc đích THỰC SỰ thành hình (không
@@ -133,7 +132,7 @@ thành hình, quay lại bước 4 sửa. Cấu hình này ở lại repo làm g
 | G3 | tsc + test + build XANH sau MỖI lô | 4 | Sửa/revert lô, không đi tiếp |
 | G4 | Ép ranh giới (eslint-plugin-boundaries / Steiger) | 5 | Kiến trúc chưa thành hình → chưa xong |
 | G5 | Hồi quy toàn bộ so baseline + characterization | 6 | Không tuyên bố hoàn tất |
-| G6 | 1 bước = 1 commit, DỪNG duyệt diff, không push main | Xuyên suốt | — |
+| G6 | 1 bước = 1 commit (`git-workflow` bước 7), không push main | Xuyên suốt | — |
 
 ## Sau khi xong
 Tóm tắt file đã đổi + bảng ánh xạ; xác nhận full suite XANH (G5) và gate ranh giới XANH (G4) trước khi bàn

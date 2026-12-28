@@ -21,8 +21,7 @@ nghị đã chạy `backend-init` trước để có cấu trúc workflow, nhưn
 
 ## Ranh giới an toàn (CLAUDE.md)
 Không push thẳng main. Không commit secret (giá trị secret CHỈ nằm trong Vault; file chứa secret
-phải gitignore). Mỗi task = 1 commit, DỪNG cho người duyệt diff trước khi commit.
-Đây là chốt riêng của skill, áp cả trên feature branch. Không chạy lệnh
+phải gitignore). Mỗi task = 1 commit. Dừng trước commit theo `core:git-workflow` bước 7: nhánh protected hoặc chưa có plan đã duyệt. Không chạy lệnh
 phá huỷ dữ liệu khi chưa duyệt.
 
 **Không đọc GIÁ TRỊ secret (nguyên tắc nền):** agent KHÔNG dùng công cụ Read/Edit/Write/Grep trên `.env*`
@@ -155,7 +154,7 @@ template stack; không hardcode `config/`, `secret/` khi tổ chức dùng giá 
 - **Commit message NGẮN GỌN, human-readable:** header Conventional Commits ≤ 72 ký tự nói đúng MỘT việc
   của task; body tối đa 3 gạch đầu dòng tiếng Việt có dấu nêu ĐÃ ĐỔI GÌ + VÌ SAO — không liệt kê máy móc
   từng file, không lặp lại diff, không lan man. Người đọc `git log --oneline` phải hiểu ngay task làm gì.
-- Trước mỗi task: tóm tắt ngắn + file dự kiến đụng tới. Sau task: DỪNG cho duyệt diff, xác nhận mới commit.
+- Trước mỗi task: tóm tắt ngắn + file dự kiến đụng tới. Sau task: commit theo `core:git-workflow` bước 7.
 
 ### 6. Sinh FILE CẤU HÌNH từ `.env` cũ — tối thiểu 2 file, KÈM biến thể profile/global (đầu ra bắt buộc)
 Nguồn là `.env.bak` (bản gốc đã backup ở bước 5 — `.env` lúc này CHƯA rút gọn) + key trong file cấu hình cũ,

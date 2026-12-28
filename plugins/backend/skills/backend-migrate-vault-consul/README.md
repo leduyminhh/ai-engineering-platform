@@ -30,7 +30,7 @@ config vào Consul", "bỏ .env dùng vault" trên một project đã có cấu 
 ## Step-by-step áp dụng vào project
 
 **B0. Kích hoạt.** Mở Claude Code trong project đích, nói ví dụ: *"migrate .env sang Vault + Consul"*.
-Skill dẫn qua 8 bước sau (agent làm phần đọc mã/sửa file, còn lệnh cần giá trị `.env` do BẠN chạy); mỗi bước sửa file đều DỪNG cho bạn duyệt diff trước khi commit.
+Skill dẫn qua 8 bước sau (agent làm phần đọc mã/sửa file, còn lệnh cần giá trị `.env` do BẠN chạy); mỗi bước sửa file commit theo `core:git-workflow` bước 7.
 
 1. **Nạp context** — đọc `CLAUDE.md`, `project-knowledge/`, `tech-stack.yml`; liệt kê nguồn cấu hình
    (`.env`, `.env.*`, file cấu hình app) và xác định `<app-name>` + các profile.
@@ -73,7 +73,7 @@ chỉ nâng biến lên **global** khi giá trị giống nhau ở mọi project
 [references/spring-boot/README.md](references/spring-boot/README.md).
 
 ## Ranh giới an toàn
-- Không push thẳng `main`; mỗi task = 1 commit, dừng duyệt diff.
+- Không push thẳng `main`; mỗi task = 1 commit theo `core:git-workflow` bước 7.
 - Không commit secret (`vault-secrets*.yml` phải gitignore, xoá sau seed).
 - `optional:` import chỉ ở dev/local; staging/prod bỏ `optional:` cho Vault (fail-fast, tránh boot lặng lẽ
   thiếu secret).
