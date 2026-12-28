@@ -100,6 +100,8 @@ Mở lại khi đủ ba điều:
 
 Entry bị bỏ biến mất khỏi manifest ở lần ghi kế tiếp; plugin đã cài qua entry đó phải gỡ bằng `claude plugin uninstall`.
 
+Lượt quét tự rà soát thấy thêm một đường cùng loại với AC3.6: manifest ghi `AGENTS.md` là link nhưng trên đĩa đã thành file thường có khối, gỡ vẫn xoá mất. Đã sửa theo cùng hướng (69b0db68), không đổi câu chữ AC3.6; chạy lại: `node test/install.test.mjs`.
+
 Tái hiện F1 ngày 2026-12-28 bằng bản sao kit đặt dưới `node_modules/`: cài `antigravity` core, `aip init`, thêm một dòng vào `AGENTS.md`, rồi `update`, cài `backend` hoặc `uninstall`; cả ba làm mất khối và dòng đó.
 
 Hệ quả đã được nêu khi chọn:

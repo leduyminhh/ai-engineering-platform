@@ -546,7 +546,7 @@ Một lần đo ngày 2026-10-23 (n=3–5 mỗi nhánh, Windows) nằm trong b�
 | Codex | `<id>/skills/<skill>/SKILL.md` (native skills) | `.agents/skills/<skill>` (global: `~/.agents/skills`; agent giữ ở `.codex/agents/`) |
 | Antigravity | `<id>/AGENTS.md` + `docs/workflow/<skill>/` hoặc `<skill>.md` | khi cài tường minh (bundle `core` chỉ cài khi không có plugin nào khác) |
 
-Khối baseline không phải đầu ra build, và không provider nào được install ghi nó. `aip init` ghi khối vào `AGENTS.md` của project; `CLAUDE.md` import file đó. `AGENTS.md` dạng copy (không phải link) mà có khối này thì gỡ và cài lại giữ nguyên file, kèm cảnh báo.
+Khối baseline không phải đầu ra build, và không provider nào được install ghi nó. `aip init` ghi khối vào `AGENTS.md` của project; `CLAUDE.md` import file đó. `AGENTS.md` là file thường (không phải link) mà có khối này thì gỡ và cài lại giữ nguyên file, kèm cảnh báo.
 
 Skill nào ship thư mục `references/` thì ship tới **mọi** provider (parity, do
 `test/validate.mjs` bắt buộc).
