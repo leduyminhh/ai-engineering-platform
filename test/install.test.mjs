@@ -1151,6 +1151,21 @@ ok(claudeCliScope('global') === 'user' && claudeCliScope('project') === 'project
     fs.rmSync(dir, { recursive: true, force: true });
   }
   {
+    // Manifest ghi link nhưng người dùng hoặc editor đã thay link bằng file thường rồi `aip init` ghi khối.
+    const dir = mkTmp('cwf-agy-relinked-');
+    process.env.AIE_INSTALL_ROOT = dir;
+    install({ providers: 'antigravity', plugins: 'core', scope: 'project' });
+    const file = path.join(dir, 'AGENTS.md');
+    if (isLink(file)) {
+      fs.rmSync(file);
+      const mine = `${textOf(path.join(BUILD_AGY, 'core/AGENTS.md'))}\n<!-- AI-ENGINEERING BEGIN -->\nrule của tôi\n<!-- AI-ENGINEERING END -->\n`;
+      fs.writeFileSync(file, mine);
+      uninstall({ providers: 'antigravity', scope: 'project' });
+      ok(fs.existsSync(file) && textOf(file) === mine, 'AC3.6: link AGENTS.md đã thành file có khối baseline thì gỡ vẫn giữ');
+    }
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+  {
     const dir = mkTmp('cwf-escape-');
     const parent = path.join(dir, 'a');
     const proj = path.join(parent, 'proj');
