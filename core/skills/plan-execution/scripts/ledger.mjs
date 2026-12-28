@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Sổ tiến độ của một plan: <gốc repo chính>/.aip/runs/<request>/<part>/progress.md (xem workspace.mjs; git bỏ qua .aip).
-// Cách dùng: <plan.md | requestDir> "<dòng>" — thêm một dòng vào ledger, in đường dẫn file. Exit 2 khi thiếu đối số hoặc dòng bị từ chối.
+// Cách dùng: <plan.md | requestDir> "<dòng>" — thêm một dòng vào ledger, in đường dẫn file. Exit 2 khi thiếu hay thừa đối số hoặc dòng bị từ chối.
 // Dòng có `chạy lại: `lệnh`` truyền trong nháy đơn: nháy kép làm bash thay backtick bằng kết quả lệnh, ledger mất lệnh.
 // <plan.md | requestDir> --rulings — chỉ đọc: in mọi dòng Ruling: của request (root và part) kèm cờ và lệnh chạy lại; exit 0 kể cả khi có cờ.
 // <plan.md | requestDir> --minors — chỉ đọc: in mọi dòng 'minor (deferred):' của request (root trước, part theo tên); không có thì in (không có minor hoãn).
@@ -195,6 +195,11 @@ export function main(argv, deps) {
   const [planArg, line] = argv;
   const usage = 'Cách dùng: ledger.mjs <plan.md|requestDir> "<dòng>" | ledger.mjs <plan.md|requestDir> --rulings | ledger.mjs <plan.md|requestDir> --minors | ledger.mjs <plan.md|requestDir> --incidents';
   const readers = { '--rulings': listRulings, '--minors': listMinors, '--incidents': listIncidents };
+  // Thừa đối số là gọi nhiều dòng một lượt hoặc nháy bị vỡ: ghi phần nào cũng làm ledger thiếu hay sai mà không ai biết.
+  if (argv.length > 2) {
+    console.error(`thừa đối số, không ghi gì: mỗi lệnh đúng một dòng. ${usage}`);
+    return 2;
+  }
   // Rẽ trước mọi kiểm dòng và trước ledgerFile: cờ đọc không bao giờ được ghi thành dòng ledger.
   if (Object.hasOwn(readers, planArg)) {
     console.error(usage);

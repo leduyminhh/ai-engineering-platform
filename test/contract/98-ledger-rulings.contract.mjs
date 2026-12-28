@@ -62,6 +62,12 @@ export default async function run({ ok, ctx }) {
       'Ruling: hoãn major: x — đã có test — lọt lỗi — chạy lại: `npm test`'];
     for (const l of lines) ok(capture(() => L.main([plan, l], deps)).code === 0, `AC2.5: ghi dòng Ruling vẫn exit 0: ${l}`);
 
+    // Hồi quy: đối số dòng thứ hai từng bị bỏ âm thầm (exit 0); thừa đối số phải exit 2 và không ghi
+    const written = path.join(root, '.aip', 'runs', '2026-11-11-x', 'root', 'progress.md');
+    const beforeExtra = fs.readFileSync(written, 'utf8');
+    const extra = capture(() => L.main([plan, 'Task 1: complete (commits a..b, review clean)', 'minor (deferred): x — task 1'], deps));
+    ok(extra.code === 2 && fs.readFileSync(written, 'utf8') === beforeExtra, `ledger.mjs thừa đối số dòng → exit 2, không ghi dòng nào (exit ${extra.code})`);
+
     // AC2.1: root + part, kèm nguồn; ledger không đổi sau --rulings
     const partFile = path.join(root, '.aip', 'runs', '2026-11-11-x', '02-api', 'progress.md');
     fs.mkdirSync(path.dirname(partFile), { recursive: true });

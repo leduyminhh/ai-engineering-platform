@@ -32,8 +32,8 @@ Người dùng theo dõi qua danh sách task của công cụ và một dòng ti
 ## Ledger
 
 `<gốc repo chính>/.aip/runs/<request>/<part>/progress.md`, mỗi dòng thêm bằng `scripts/ledger.mjs <plan.md> "<dòng>"` (cỡ
-"thay đổi nhỏ" không có `plan.md`: đối số đầu là thư mục request). Bảng dưới là đủ mọi dạng dòng, theo thứ tự xuất hiện; không cần
-đọc mã nguồn `ledger.mjs`:
+"thay đổi nhỏ" không có `plan.md`: đối số đầu là thư mục request). Mỗi lệnh đúng một dòng; nhiều dòng thì gọi nhiều lệnh, thừa đối số
+là exit 2, không ghi. Bảng dưới là đủ mọi dạng dòng, theo thứ tự xuất hiện; không cần đọc mã nguồn `ledger.mjs`:
 
 ```
 # Ledger — plan: <đường dẫn plan.md hoặc thư mục request>
