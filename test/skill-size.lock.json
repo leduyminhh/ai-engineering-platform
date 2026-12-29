@@ -3,6 +3,6 @@
   "backend/backend-llm-integration": 12825,
   "backend/backend-migrate-architecture": 15557,
   "backend/backend-migrate-vault-consul": 19663,
-  "core/principles": 24134,
+  "core/principles": 14076,
   "frontend/frontend-code-review": 12946
 }
