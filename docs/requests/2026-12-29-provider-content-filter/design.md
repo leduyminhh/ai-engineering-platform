@@ -138,7 +138,12 @@ Lệnh: `npm run build`, `npm test`.
 - README mục "New provider behavior" không nhắc `transform` — task 4 — sửa ngay (đã sửa 67c54a1e)
 - Test cài core vẫn đạt nếu nội dung principles lọc ra rỗng, chưa kiểm độ dài — task 4 — bỏ: chỉ đòi thêm độ phủ, đầu ra hiện tại không rỗng
 
+## Sau tự rà soát (2026-12-29)
+
+- Tên model nằm trong URL, slug hay id được giữ nguyên ở bản chiếu (sửa ở `8010bcf3`): thay vào là hỏng liên kết (AC3.12). Nguồn hiện tại không có chuỗi như vậy. Nếu nguồn thêm, contract AC3.2 sẽ đỏ vì chưa có ngoại lệ.
+- Còn lại sau review bản sửa: dạng "model sonnet/opus" chỉ thay tên đầu; tên tầng kèm số phiên bản rồi nối `-` hoặc `/` sinh "model mạnh 5.6-…"; id dạng `@ngày` vẫn bị thay. Nguồn hiện tại không có các dạng này.
+
 ## Follow-up
 
-- F1, contract bộ lọc chặt hơn: kiểm đoạn giữa `start` và `end` và tính duy nhất của `start`.
+- F1, contract bộ lọc chặt hơn: kiểm đoạn giữa `start` và `end`, tính duy nhất của `start`, chọn file quét độc lập với `isInstructionFile`, ngoại lệ cho URL và id.
 - F2, mở rộng danh sách lọc: ngoài hai mục ở trên, bản lọc còn chuỗi riêng Claude nằm ngoài danh sách hẹp đã duyệt, vd `Read`, `Grep`, `Glob`, `/clear`, `/compact`, `CLAUDE_CODE_SUBAGENT_MODEL`, statusline.
