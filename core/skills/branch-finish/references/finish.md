@@ -49,7 +49,7 @@ skill đều của skill `plan-execution`.
 4b. **Tự rà soát.** Làm theo `references/self-review.md` (năm bước; không chặn merge). Nếu bước sửa có commit thì chạy lại full suite
    của bước 4 trước khi sang bước 5 khi điều kiện ở mục "Thứ tự sau bước sửa" của `self-review.md` đạt (commit sau `Suite: green` đụng ngoài thư mục request); đỏ thì dừng và báo như bước 4. Kết quả trình ở thẻ G3 (bước 7).
 5. **Gom `Ruling:`.** Đọc ledger (request chia part: ledger `root/` và mọi ledger part), liệt kê mọi dòng `Ruling:` (cùng `minor (deferred)` còn mở) và đưa vào trường `rulings`
-   của `workflow_result` (định dạng theo contract đầu ra, `core:principles`); `Ruling:` lấy bằng `ledger.mjs <plan.md gốc> --rulings`. Trình các dòng này cho người dùng cùng
+   của `workflow_result` (định dạng ở mục "Result contract" của `plan-execution/references/output-contract.md`); `Ruling:` lấy bằng `ledger.mjs <plan.md gốc> --rulings`. Trình các dòng này cho người dùng cùng
    diff cả nhánh ở G3 (bước 7); dòng nào thuộc loại dừng hỏi của `task-loop-review.md` thì nêu riêng để người dùng quyết. Ruling mà review cuối gắn nhãn cần người dùng quyết (`ruling_review[]`: `matches: false`, cờ số đo không có lệnh chạy lại, lý do sai với code) cũng nêu riêng trong thẻ G3, kèm nhãn và lý do, không gộp vào danh sách Ruling thường.
    Liệt kê trong thẻ G3 mọi finding **ngoài AC, đổi hành vi hoặc API** (`task-loop-review.md`, mục "Nhận review"), mỗi mục kèm hệ quả.
    Người dùng chọn "làm" cho mục nào thì ghi mục đó thành follow-up (request hoặc task riêng, làm sau khi nhánh xong); không chạy tiếp trong nhánh và không thêm lane mới.

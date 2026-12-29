@@ -52,7 +52,7 @@ Root lặp theo thứ tự `node <thư mục skill plan-execution>/scripts/dispa
 
 **Part do root lái.** Part do root lái không có `report.md` nên không chạy `consume`. Sau `Part: complete`, root đối chiếu `git -C <repo> diff --name-only <base>..<nhánh part>` (part tuần tự: `<base>` là HEAD trước task đầu, `<nhánh part>` là `HEAD`), bỏ qua `docs/requests/<request>/`, với hợp `**Files:**` của part. Part song song: `<base>` là BASE của `Task 1` trong ledger part. Rồi kiểm cây sạch ở worktree của part (part tuần tự: ở checkout của repo part), cả hai phép kiểm bỏ qua `docs/requests/<request>/`. Task được mở rộng `**Files:**` bằng `Ruling:` thì root ghi file đó vào `**Files:**` của task trong plan part trước khi đối chiếu. Có file ngoài hợp `**Files:**` của part hoặc còn file chưa commit thì không merge, sửa theo vòng sửa của task loop. Đạt thì chạy lệnh kiểm, merge và ghi ledger như bước 7.
 
-Định dạng báo cáo: dùng `agent_result` (`status: completed | failed | blocked`) và dòng `aip-report v1 from=part-<nn> status=<completed|blocked|failed> ...` như `workflow-output-contract.md`, mục "Báo cáo giữa phiên (aip-report)". Không định dạng nào khác. Khi root ghi dòng `aip-report` cho ledger, giá trị `status` lấy đúng từ `agent_result`.
+Định dạng báo cáo: dùng `agent_result` (`status: completed | failed | blocked`) và dòng `aip-report v1 from=part-<nn> status=<completed|blocked|failed> ...` như `output-contract.md`, mục "Báo cáo giữa phiên (aip-report)". Không định dạng nào khác. Khi root ghi dòng `aip-report` cho ledger, giá trị `status` lấy đúng từ `agent_result`.
 
 Sau nhóm cuối, root chạy review cuối toàn nhánh theo `prompts/final-review.md` (`model: opus`), rồi skill `branch-finish`.
 

@@ -6,7 +6,7 @@ export default async function run({ ok, ctx }) {
   const read = (...p) => fs.readFileSync(path.join(REPO_ROOT, ...p), 'utf8').replace(/\r\n/g, '\n');
   const flat = (s) => s.replace(/\s*\n\s*/g, ' ');
   const PE = ['core', 'skills', 'plan-execution'];
-  const contract = flat(read('core', 'principles', 'workflow-output-contract.md'));
+  const contract = flat(`${read('core', 'principles', 'workflow-output-contract.md')}\n${read('core', 'skills', 'plan-execution', 'references', 'output-contract.md')}`);
   const impl = flat(read(...PE, 'references', 'prompts', 'implementer.md'));
   const tr = flat(read(...PE, 'references', 'prompts', 'task-review.md'));
   const rr = flat(read(...PE, 'references', 'prompts', 're-review.md'));

@@ -12,9 +12,9 @@ invoke: per-request
 Giao thức để **session chính** thực thi một `plan.md` đã duyệt: mỗi task đi một vòng
 (brief → implement → review task → sửa → commit → ledger), cả plan kết thúc bằng một lần review toàn nhánh rồi
 bước kết thúc nhánh. Session chính điều phối; mọi việc viết code, viết test và review do agent domain
-làm (trừ inline, `references/inline.md`), kết quả trả theo contract đầu ra (`core:principles`). Điều kiện chạy: có `plan.md` đã duyệt trong `docs/requests/<ngày>-<slug>/`, nhánh `feature/<slug>`; cỡ "thay đổi nhỏ" không có `plan.md` thì brief là `requirement.md` (kind và task id: khi đó đọc `references/startup-details.md`).
+làm (trừ inline, `references/inline.md`), kết quả trả theo contract đầu ra. Điều kiện chạy: có `plan.md` đã duyệt trong `docs/requests/<ngày>-<slug>/`, nhánh `feature/<slug>`; cỡ "thay đổi nhỏ" không có `plan.md` thì brief là `requirement.md` (kind và task id: khi đó đọc `references/startup-details.md`).
 
-Skill chỉ **điều phối**. `kind` của task và chuỗi agent tương ứng theo bảng ở [references/kinds.md](references/kinds.md); `engineering-plan-writing` (khi đã cài) ghi `**Kind:**` theo cùng bảng.
+Skill chỉ **điều phối**. `kind` của task và chuỗi agent tương ứng theo bảng ở [references/kinds.md](references/kinds.md).
 
 ## Quy trình
 
@@ -54,7 +54,7 @@ Khi người dùng chọn chế độ điều phối ở thẻ sau khi duyệt p
 | Quality/security gate | `engineering-quality-auditor`, chỉ ở review cuối |
 | Chế độ inline (chọn ở thẻ Cách thực thi, nói rõ, hoặc không có tool subagent) | session chính làm mọi task theo `references/inline.md` |
 
-Model khi gọi agent (tham số `model`): implementer mặc định `sonnet`; task review của task code (mọi kind trừ `DOCS`) dùng `sonnet`; re-review, task `DOCS` và task review của task `DOCS` dùng `haiku` (haiku sai một lần trong task đó → gọi lại bằng `sonnet`); vòng 3 của vòng sửa và reviewer của review cuối toàn nhánh dùng `opus`; lần sửa sau review cuối dùng `sonnet`. Plan không cần khai báo model riêng cho từng task.
+Model khi gọi agent (tham số `model`): implementer mặc định `sonnet`; task review của task code (mọi kind trừ `DOCS`) dùng `sonnet`; re-review, task `DOCS` và task review của task `DOCS` dùng `haiku` (haiku sai một lần trong task đó → gọi lại bằng `sonnet`); vòng 3 của vòng sửa và reviewer của review cuối toàn nhánh dùng `opus`; lần sửa sau review cuối dùng `sonnet`.
 
 ## Ranh giới an toàn
 
@@ -69,7 +69,7 @@ Model khi gọi agent (tham số `model`): implementer mặc định `sonnet`; t
 - Không merge, không push khi người dùng chưa chọn ở bước kết thúc nhánh (trừ merge part local đã được đồng ý; `mergeLocal: true` biến duyệt G3 thành chọn merge local; không khoá nào bật push); không xoá nhánh khi chưa được xác nhận rõ (trừ `cleanup: true`: chỉ nhánh đã là tổ tiên của nhánh gốc, skill `branch-finish`).
 - Không tuyên bố task hoặc plan xong khi chưa có evidence lệnh kiểm chứng; "xanh" do agent báo phải đối chiếu bằng diff và lần chạy test của chính session chính.
 - Ledger, brief và review package nằm ở `<gốc repo chính>/.aip/runs/<request>/<part>/` (`<part>` là `root` cho plan gốc), không bao giờ commit (`.aip/.gitignore` chứa `*`); script tự tính đường dẫn từ plan.
-- Thang severity và định dạng `agent_result`, `spec_verdict`, `tdd`, `rulings` theo contract đầu ra (`core:principles`).
+- Severity, `agent_result`, `spec_verdict`, `tdd` theo contract đầu ra (`core:principles`); `rulings` theo [references/output-contract.md](references/output-contract.md).
 
 ## Dấu hiệu đang tự biện minh
 
@@ -93,4 +93,4 @@ Model khi gọi agent (tham số `model`): implementer mặc định `sonnet`; t
 - [references/inline.md](references/inline.md): chế độ inline (ledger cần `tests: <lệnh> exit 0`); [references/orchestrator.md](references/orchestrator.md): điều phối part.
 - [references/minor-triage.md](references/minor-triage.md): phân loại minor; [references/self-review.md](references/self-review.md): tự rà soát; [references/evol-schema.md](references/evol-schema.md): schema `evol.jsonl`.
 - [references/model-routing.md](references/model-routing.md): model, effort, xoay phiên; [references/ask-user.md](references/ask-user.md): cách hỏi người dùng ở mọi cổng.
-- `scripts/`: `task-brief.mjs`, `review-package.mjs`, `ledger.mjs` (`--rulings`, `--minors`, `--incidents`: chỉ đọc), `autonomy.mjs` `runtime-signals.mjs` (`scan`), `secret-scrub.mjs`, `dispatch.mjs`: Node thuần, không cần bash.
+- `scripts/`: `task-brief.mjs`, `review-package.mjs`, `ledger.mjs` (`--rulings`, `--minors`, `--incidents`: chỉ đọc), `autonomy.mjs` `runtime-signals.mjs` (`scan`), `secret-scrub.mjs`, `dispatch.mjs`: Node thuần.

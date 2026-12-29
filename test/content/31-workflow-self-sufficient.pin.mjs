@@ -402,7 +402,8 @@ export default async function run({ ok, ctx }) {
 
   // AC3.4, AC3.2, AC4.3: contract đầu ra mở rộng cho vòng task (trường mới, vòng sửa riêng, re-review có phạm vi, ánh xạ blocked)
   {
-    const oc = fs.readFileSync(path.join(REPO_ROOT, 'core', 'principles', 'workflow-output-contract.md'), 'utf8').replace(/\r\n/g, '\n');
+    const oc = [['core', 'principles', 'workflow-output-contract.md'], ['core', 'skills', 'plan-execution', 'references', 'output-contract.md']]
+      .map((p) => fs.readFileSync(path.join(REPO_ROOT, ...p), 'utf8')).join('\n').replace(/\r\n/g, '\n');
     const flat = oc.replace(/\s+/g, ' ');
     const heads = oc.split(/^## /m).slice(1);
     const section = (title) => {

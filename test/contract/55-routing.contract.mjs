@@ -137,7 +137,8 @@ export default async function run({ ok, ctx }) {
   ok(flags.length > 0 && unknown.length === 0, `AC5.1: cờ trong lệnh route.mjs của orchestrator đều thuộc tập cờ route.mjs${unknown.length ? ' — lạ: ' + unknown.join(', ') : ''}`);
 
   // status: misrouted chỉ thuộc workflow_result; agent_result là worker, không định tuyến.
-  const contract = fs.readFileSync(path.join(CORE_DIR, 'principles', 'workflow-output-contract.md'), 'utf8').replace(/\r\n/g, '\n').split('\n');
+  const contract = [['principles', 'workflow-output-contract.md'], ['skills', 'plan-execution', 'references', 'output-contract.md']]
+    .map((p) => fs.readFileSync(path.join(CORE_DIR, ...p), 'utf8')).join('\n').replace(/\r\n/g, '\n').split('\n');
   const statusUnder = (key) => {
     const at = contract.indexOf(`${key}:`);
     return at === -1 ? undefined : contract.slice(at + 1).find((l) => /^\s+status:/.test(l));
