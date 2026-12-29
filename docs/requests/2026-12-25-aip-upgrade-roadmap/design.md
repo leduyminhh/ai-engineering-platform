@@ -184,7 +184,7 @@ Slug có `<ngày>` là ngày mở request. Cỡ S/M/L là ước lượng [giả
 | P0c | `2026-12-27-commit-stop-adr-eval-set` | P0 | `engineering-adr` | P0b | `docs/decisions/`, design của P0c | 1 ADR, danh sách tập đo | S | merged `b3b99cad` |
 | P1 | [`2026-12-28-content-standardize-routing`](../2026-12-28-content-standardize-routing/design.md) | P1 | `workflow-feature` | P0c | `core/`, `plugins/*/`, `workflows/`, `test/routing/` | AC2.1, AC2.2 | L | merged `e0d9f1da`; routing 90% / 95% (sát ngưỡng), floor 45.291 |
 | P2a | [`2026-12-28-provider-install-fixes`](../2026-12-28-provider-install-fixes/design.md) | P2 | `workflow-feature` | P0c | `cli/`, `adapters/`, `test/` | AC3.1, AC3.3, AC3.4 | S | merged `4eea8a9d` (thêm AC3.5–AC3.8); Antigravity chưa vào `PROVIDERS` |
-| P2b | `<ngày>-provider-content-filter` | P2 | `workflow-feature` | P1, P2a | `adapters/`, `test/` | AC3.2 | S | chưa mở |
+| P2b | [`2026-12-29-provider-content-filter`](../2026-12-29-provider-content-filter/design.md) | P2 | `workflow-feature` | P1, P2a | `adapters/`, `test/` | AC3.2 | S | merged `cdd0675b`; lọc danh sách hẹp, mở rộng là F2 của request |
 | P3a | `<ngày>-backend-enrich` | P3 | `workflow-feature` | P2b, P3e | `plugins/backend/` | AC4.1, AC4.3 | L | chưa mở |
 | P3b | `<ngày>-frontend-enrich` | P3 | `workflow-feature` | P2b, P3e | `plugins/frontend/` | AC4.1, AC4.3 | L | chưa mở |
 | P3c | `<ngày>-ops-enrich` | P3 | `workflow-feature` | P2b, P3e | `plugins/ops/` | AC4.1, AC4.3 | M | chưa mở |
