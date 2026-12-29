@@ -22,7 +22,7 @@ invoke: per-request
 
 ## Điều kiện tiên quyết
 
-- Skill/agent đã cài: agent ở frontmatter (gồm `backend-performance-analyst`, `frontend-performance-analyst`), skill `core/git-workflow`.
+- Skill/agent đã cài: agent ở frontmatter (gồm `backend-performance-analyst`, `frontend-performance-analyst`), skill `core/git-workflow`, `core/branch-finish`.
 - Phía FE: cần bản production + Chrome (Lighthouse), thiếu → `not_run`.
 - Baseline: build/test vùng đụng XANH, đo ở Bước 1.
 
@@ -38,7 +38,7 @@ Phạm vi có phía FE → đọc thêm `references/frontend.md`, mục Bước 
 
 - **Thực hiện:** session chính
 - **Đầu vào:** mô tả vấn đề hiệu năng
-- **Hành động:** có `brief.md` → đối chiếu `loại-việc`, `phạm-vi`, `rủi-ro` (theo `điều-kiện`) với hàng `workflow-performance` trong Registry (`references/baseline-routing.md`). Chạy build + test theo lệnh project, ghi số mốc (lệnh, exit code, pass/fail).
+- **Hành động:** có `brief.md` → đối chiếu `loại-việc`, `phạm-vi`, `rủi-ro` (theo `điều-kiện`) với hàng `workflow-performance` trong Registry (`references/baseline-routing.md`). Chạy build + test theo lệnh project, ghi số mốc.
 - **Ràng buộc:** chỉ build/test cục bộ; không sửa code để làm xanh.
 - **Đầu ra:** baseline build/test (lệnh + exit code + số liệu).
 - **Gate:** build xanh; test trong phạm vi xanh, số mốc đã ghi.
@@ -81,7 +81,7 @@ Phạm vi có phía FE → đọc thêm `references/frontend.md`, mục Bước 
 ### Bước 5 — Tối ưu
 
 - **Thực hiện:** agent `backend-fixer` ∥ agent `frontend-fixer` (chỉ phía có đụng)
-- **Đầu vào:** Bước 4 (oracle = giả thuyết có evidence profile); quay lại từ Bước 7: oracle = finding `file:line`.
+- **Đầu vào:** Bước 4 (oracle = giả thuyết có evidence profile); quay lại từ Bước 7/8: oracle = finding `file:line` hoặc test đỏ.
 - **Hành động:** ghi mốc `git status --porcelain` (+ `git hash-object` file test bẩn) TRƯỚC khi dispatch; agent áp thay đổi theo giả thuyết (skill `backend-fix`/`frontend-fix`, chế độ `performance`) trong danh sách file; agent **không kết luận nhanh hơn** — số đo thuộc Bước 6. Chi tiết → `references/optimize.md`.
 - **Ràng buộc:** không tối ưu ngoài bottleneck và danh sách file (cần mở rộng → agent trả `blocked`, hỏi người dùng); không nới/skip test.
 - **Đầu ra:** code đã tối ưu, build/test xanh so với số mốc Bước 1.
@@ -115,9 +115,9 @@ Phạm vi có phía FE → đọc thêm `references/frontend.md`, mục Bước 
 
 - **Thực hiện:** skill `git-workflow`, rồi skill `branch-finish`
 - **Đầu vào:** Bước 1–7
-- **Hành động:** đề xuất commit message; trình diff cho người dùng duyệt. Commit xong, full suite xanh thì `branch-finish` "Kết thúc sau bugfix".
+- **Hành động:** trình commit message và diff cho người dùng duyệt. Commit xong, chạy full suite; xanh thì `branch-finish` "Kết thúc sau bugfix".
 - **Ràng buộc:** hỏi duyệt theo `ask-user.md`; không tự commit khi người dùng chưa duyệt diff, kể cả trên feature branch.
-- **Đầu ra:** commit đã tạo sau khi người dùng duyệt.
+- **Đầu ra:** commit đã tạo.
 - **Gate:** người dùng duyệt diff.
 - **Khi fail:** người dùng yêu cầu sửa thêm → quay lại bước người dùng chỉ định, không commit tạm; suite đỏ → quay lại Bước 5, tối đa 2 lần rồi hỏi.
 - **Evidence:** hash commit + message; full suite + exit code.
@@ -140,7 +140,7 @@ Supervisor (session chính) kiểm `agent_result` của worker và giới hạn 
 Tình huống khác → `references/error-matrix.md`.
 
 - **Điều kiện dừng:** không có số đo trước/sau cùng điều kiện; không đồng ý hướng tối ưu; `blocker` không sửa được; không duyệt diff.
-- **Rollback:** người dùng tự revert bằng git khi benchmark không đạt.
+- **Rollback:** người dùng tự revert bằng git khi benchmark không đạt, kể cả sau commit.
 
 ## Definition of Done
 

@@ -22,7 +22,7 @@ Chọn chế độ rồi đọc file của nó trước khi làm bước đầu 
   [references/finish.md](references/finish.md) trước (chọn nhánh gốc, chạy `git remote`), rồi hỏi một câu 3 lựa chọn
   (merge local / push + PR / giữ nguyên, mặc định giữ nguyên), không duyệt lại diff. Câu hỏi nêu nhánh gốc và các commit
   sẽ tạo theo từng lựa chọn; repo chưa có remote thì không mời push + PR. Thư mục request không có `design.md` thì bỏ
-  commit `Trạng thái` ở cả ba lựa chọn và không tạo `design.md`. Merge local theo mục "Merge local theo khoá" của file
+  commit `Trạng thái` ở cả ba lựa chọn và không tạo `design.md`. Workflow không ghi `evol.jsonl` thì không có commit `docs(evolution)`. Merge local theo mục "Merge local theo khoá" của file
   đó, rồi dọn. Câu trả lời này tính như lựa chọn ở G3 và vẫn hỏi khi `mergeLocal: true`; push + PR và giữ nguyên theo
   mục "Chi tiết từng lựa chọn".
 - **Dọn** ([references/cleanup.md](references/cleanup.md)): người dùng muốn dọn worktree, nhánh, phiên; phiên gốc sau khi

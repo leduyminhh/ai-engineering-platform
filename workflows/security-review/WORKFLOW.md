@@ -23,7 +23,7 @@ invoke: per-request
 
 ## Điều kiện tiên quyết
 
-- Skill/agent đã cài: các agent trong `agents` (gồm `backend-reviewer`, `frontend-reviewer`), skill `core/git-workflow`.
+- Skill/agent đã cài: các agent trong `agents` (gồm `backend-reviewer`, `frontend-reviewer`), skill `core/git-workflow`, `core/branch-finish`.
 - Baseline: build/test phạm vi review XANH, đo ở Bước 1.
 
 Thiếu điều kiện nào → dừng, báo thiếu gì, không tự tạo thay.
@@ -112,7 +112,7 @@ Mỗi bước có đủ 8 trường. Bước kết thúc bằng checkpoint ngư�
 ### Bước 8 — Sửa
 
 - **Thực hiện:** agent `backend-fixer` ∥ agent `frontend-fixer` (phía có finding)
-- **Đầu vào:** oracle = test regression Bước 7 + finding, danh sách file Bước 5.
+- **Đầu vào:** oracle = test regression Bước 7 + finding (Bước 10: test đỏ), danh sách file Bước 5.
 - **Hành động:** ghi mốc `git status --porcelain` TRƯỚC khi dispatch; agent sửa đúng finding theo skill `backend-fix`/`frontend-fix` (chế độ `security`) trong danh sách file (`references/fix.md`).
 - **Ràng buộc:** không sửa ngoài finding và danh sách file (cần mở rộng → agent trả `blocked`, hỏi người dùng); không nới test regression.
 - **Đầu ra:** code đã sửa, build/test và regression xanh.
@@ -135,9 +135,9 @@ Mỗi bước có đủ 8 trường. Bước kết thúc bằng checkpoint ngư�
 
 - **Thực hiện:** skill `git-workflow`, rồi skill `branch-finish`
 - **Đầu vào:** Bước 1–9
-- **Hành động:** tóm tắt finding đã sửa + chấp nhận rủi ro; đề xuất commit message; trình diff. Commit xong, full suite xanh thì `branch-finish` "Kết thúc sau bugfix".
+- **Hành động:** tóm tắt finding đã sửa + chấp nhận rủi ro; trình commit message, diff. Commit xong, chạy full suite; xanh thì `branch-finish` "Kết thúc sau bugfix".
 - **Ràng buộc:** hỏi duyệt theo `ask-user.md`; không tự commit khi chưa duyệt diff; không push trừ khi được yêu cầu; không commit secret thật.
-- **Đầu ra:** commit đã tạo sau khi người dùng duyệt.
+- **Đầu ra:** commit đã tạo.
 - **Gate:** người dùng duyệt diff.
 - **Khi fail:** người dùng yêu cầu sửa thêm → quay lại bước người dùng chỉ định, không commit tạm; suite đỏ → quay lại Bước 8, tối đa 2 lần rồi hỏi.
 - **Evidence:** hash commit + message; full suite + exit code.

@@ -69,5 +69,7 @@ export default async function run({ ok, ctx }) {
     const commit = (node.nodes ?? node.steps ?? []).find((n) => n.id === 'commit');
     ok(['git-workflow', 'branch-finish'].every((s) => commit?.run?.skills?.includes(s)), `AC3.1: ${wf}/graph.json bước commit có cả hai skill`);
     ok(text.includes(`\`${branch}\``) && text.includes('nhánh protected'), `AC3.2: ${wf} tạo nhánh ${branch} khi đang ở nhánh protected`);
+    const prereq = (text.split('## Điều kiện tiên quyết')[1] ?? '').split(/\n## /)[0];
+    ok(prereq.includes('`core/branch-finish`'), `AC3.1: ${wf} điều kiện tiên quyết nêu branch-finish`);
   }
 }

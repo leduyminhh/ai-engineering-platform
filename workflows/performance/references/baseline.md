@@ -4,7 +4,7 @@ Chi tiết Bước 3. Hành động, Gate, Khi fail, Evidence đầy đủ của
 
 ## Hành động
 
-- **Hành động:** session chính ghi mốc `git status --porcelain` rồi dispatch agent; agent chốt bảng điều kiện đo
+- **Hành động:** đang ở nhánh protected thì session chính tạo `refactor/<slug>` qua `git-workflow` trước. Session chính ghi mốc `git status --porcelain` rồi dispatch agent; agent chốt bảng điều kiện đo
   theo skill `backend-performance`, viết/tái dùng script trong `perf/` hoặc `bench/`, chạy ≥ 3 lần trên môi trường
   local/test, ghi p50/p95/p99, throughput, error rate, độ lệch. Khi phạm vi có phía FE → đọc
   `references/frontend.md`, mục Bước 3. Khi phạm vi có cả hai phía, hai agent chạy song song, mỗi phía ghi vào thư mục
