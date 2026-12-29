@@ -85,6 +85,10 @@ export default async function run({ ok, ctx }) {
     ['nâng lên opus khi cần', 'nâng lên model mạnh khi cần'],
     ['hoặc fable khi cần', 'hoặc model mạnh nhất khi cần'],
     ['dùng model Opus 5.6', 'dùng model mạnh'],
+    // Tên tầng nằm trong URL, slug hay id: thay vào là hỏng liên kết, nên giữ nguyên.
+    ['https://platform.claude.com/docs/en/whats-new-claude-opus-5-6', 'https://platform.claude.com/docs/en/whats-new-claude-opus-5-6'],
+    ['claude-3-5-sonnet-20241022', 'claude-3-5-sonnet-20241022'],
+    ['docs/opus-guide.md', 'docs/opus-guide.md'],
     // Câu vắt hai dòng: thay mất tên tham số ở dòng trước thì câu gãy.
     ['của `plan-execution`), tham số\n`model` mặc định `sonnet`;', 'của `plan-execution`), mặc định\ndùng model tiêu chuẩn;'],
     ['truyền (model: "haiku")', 'truyền (chọn model nhẹ nếu công cụ cho chọn)'],

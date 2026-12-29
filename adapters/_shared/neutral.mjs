@@ -455,6 +455,12 @@ export const PHRASE_RULES = [
 const PLUGIN_NOTE = 'bản cài (?:dạng )?plugin:?\\s+`[^`]*`';
 // Số phiên bản đi kèm tên model phải bỏ theo, nếu không sẽ ra "model mạnh 5.6".
 const VERSION = '(?:[ \\t]+\\d+\\.\\d+)?';
+// Tên nối với chữ khác bằng `-./#` hoặc nằm sau `?k=` là một phần của URL, slug, id: thay vào là hỏng.
+// Riêng các tên tầng nối nhau bằng `/` ("Opus/Sonnet") là văn xuôi nên vẫn thay.
+const LISTED = `(?:${Object.keys(TIERS).join('|')})${VERSION}`;
+const GLUED_AFTER = '[\\p{L}\\p{N}_]|[-./#][\\p{L}\\p{N}_]';
+const FREE_START = `(?:(?<![\\p{L}\\p{N}_][-./#]|[?&][\\w-]+=)|(?<=(?<![\\p{L}\\p{N}_./#-])(?:${LISTED}/)+))`;
+const FREE_END = `(?:(?!${GLUED_AFTER})|(?=(?:/${LISTED})+(?!${GLUED_AFTER})))`;
 
 // Thứ tự có ý nghĩa: dạng dài (kèm ngữ cảnh) phải thay trước dạng trần.
 const TOKEN_RULES = [
@@ -471,13 +477,13 @@ const TOKEN_RULES = [
     new RegExp(`(?:(?:[Tt]ool|[Cc]ông cụ)\\s+)?(\`?)${named(name)}\\1`, 'g'), () => phrase,
   ]),
 
-  [new RegExp(`claude-${TIER}-[\\w.-]*\\w`, 'gi'), (_, name) => tierOf(name)],
+  [new RegExp(`(?<![\\p{L}\\p{N}_])${FREE_START}claude-${TIER}-[\\w.-]*\\w${FREE_END}`, 'giu'), (_, name) => tierOf(name)],
   // `\\?` cho dấu ngoặc kép đã escape trong chuỗi TOML.
-  [new RegExp(`(\\(|và )?(\`?)model\\s*[:=]\\s*\\\\?["']?${TIER}\\\\?["']?\\2`, 'gi'),
+  [new RegExp(`(\\(|và )?(\`?)model\\s*[:=]\\s*\\\\?["']?${FREE_START}${TIER}\\\\?["']?\\2${FREE_END}`, 'giu'),
     (_, lead, tick, name) => (lead ? `${lead}chọn ${tierOf(name)} nếu công cụ cho chọn` : tierOf(name))],
-  [new RegExp(`(?<![\\p{L}\\p{N}_])(model[ \\t]+)(\`?)${TIER}(?![\\p{L}\\p{N}_])${VERSION}\\2`, 'giu'),
+  [new RegExp(`(?<![\\p{L}\\p{N}_])(model[ \\t]+)(\`?)${TIER}(?![\\p{L}\\p{N}_])${VERSION}\\2${FREE_END}`, 'giu'),
     (_, head, tick, name) => `${head}${tierOf(name).slice('model '.length)}`],
-  [new RegExp(`(?<![\\p{L}\\p{N}_])(\`?)${TIER}(?![\\p{L}\\p{N}_])${VERSION}\\1`, 'giu'),
+  [new RegExp(`(?<![\\p{L}\\p{N}_])${FREE_START}(\`?)${TIER}(?![\\p{L}\\p{N}_])${VERSION}\\1${FREE_END}`, 'giu'),
     (_, tick, name) => tierOf(name)],
 ];
 
