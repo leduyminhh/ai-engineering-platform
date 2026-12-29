@@ -88,4 +88,18 @@ export default async function run({ ok, ctx }) {
 
   // AC5.3: lệnh khớp 0 file không phải bằng chứng xanh
   ok(read(`${PE}/references/quality-bar-setup.md`).includes('0 file không tính là xanh'), 'AC5.3: quality-bar-setup.md nêu lệnh khớp 0 file không tính là xanh');
+
+  // AC5.4: template báo cáo lỗi
+  const bugfix = read('core/skills/artifact-templates/references/bugfix.template.md');
+  const BUG_PARTS = ['Hiện tượng', 'Tái hiện', 'Nguyên nhân gốc', 'Phương án', 'Xác nhận', 'Cách sửa', 'Kiểm chứng', 'Rủi ro'];
+  ok(BUG_PARTS.every((h) => headings(bugfix).includes(h)), 'AC5.4: bugfix.template.md có đủ tám mục');
+  ok(bugfix.includes('report.md'), 'AC5.4: bugfix.template.md nêu file điền ra là report.md');
+
+  // AC5.5: preview phải có trước lệnh tag
+  const flow = read('core/skills/git-release/references/release-flow.md');
+  const preview = flow.split('## File preview trước khi tag')[1]?.split(/\n## /)[0] ?? '';
+  ok(preview.includes('.aip/release/<version>-preview.md') && preview.includes('.aip/.gitignore'), 'AC5.5: release-flow.md ghi file preview vào .aip được git bỏ qua');
+  ok(['Điều kiện chặn', 'Version đề xuất', 'Kế hoạch', 'Xác nhận'].every((t) => preview.includes(t)), 'AC5.5: preview gồm điều kiện chặn, version đề xuất, kế hoạch, xác nhận');
+  const last = read('core/skills/git-release/SKILL.md').split('4. **Chặng cuối:**')[1] ?? '';
+  ok(last.indexOf('preview') >= 0 && last.indexOf('preview') < last.indexOf('git tag -a'), 'AC5.5: git-release ghi preview trước lệnh tạo tag');
 }
