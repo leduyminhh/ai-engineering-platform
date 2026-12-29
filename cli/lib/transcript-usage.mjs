@@ -70,7 +70,9 @@ const addTurn = (acc, t) => {
   acc.turns++;
 };
 const tokensOf = (u) => u.input + u.cacheRead + u.cacheCreate + u.output;
-export const isAnthropicModel = (model) => typeof model === 'string' && model.startsWith('claude-');
+// ARN `application-inference-profile` không chứa tên model nên không nhận được, cố ý để ở "model khác".
+const ANTHROPIC_MODEL_ID = /^(?:arn:aws[a-z-]*:bedrock:[^:]*:[^:]*:(?:inference-profile|foundation-model)\/)?(?:(?:[a-z-]+\.)?anthropic\.|anthropic\/)?claude-/;
+export const isAnthropicModel = (model) => typeof model === 'string' && ANTHROPIC_MODEL_ID.test(model);
 
 export function buildSessionUsage(sessionId, parts, opts = {}) {
   // Cùng message.id có thể nằm ở nhiều file (resume/fork); chuỗi của lần xuất hiện đầu được giữ.

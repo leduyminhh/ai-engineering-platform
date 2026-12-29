@@ -283,6 +283,33 @@ try {
   const rn = buildUsageReport([build([turn('m1', 'claude-opus-5-5', u(1, 0, 0))])], { sinceMs: null });
   ok(rn.totals.costAnthropicUsd === null && rn.totals.costOtherUsd === null && eq(rn.totals.otherModels, []), 'AC5.3: không có cost-state thì hai khoản tiền null');
 
+  // AC3.4: id Claude qua Bedrock, Vertex hoặc gateway vẫn là tiền Anthropic.
+  const split = (model) => {
+    const t = buildUsageReport([buildSessionUsage('s1', [part(null, [
+      turn('m1', model, u(1, 0, 0)), cost(2, { modelUsage: { [model]: { costUSD: 2 } } }),
+    ])])], { sinceMs: null }).totals;
+    return [t.costAnthropicUsd, t.costOtherUsd, t.otherModels];
+  };
+  for (const model of [
+    'claude-sonnet-5-6',
+    'claude-opus-4-5@20251101',
+    'anthropic.claude-haiku-5-5',
+    'us.anthropic.claude-sonnet-5-6',
+    'global.anthropic.claude-opus-5-6',
+    'us-gov.anthropic.claude-sonnet-5-6',
+    'arn:aws:bedrock:us-east-1:123456789012:inference-profile/eu.anthropic.claude-opus-5-6',
+    'arn:aws:bedrock:us-east-1::foundation-model/anthropic.claude-haiku-5-5',
+    'arn:aws-us-gov:bedrock:us-gov-west-1:123456789012:inference-profile/us-gov.anthropic.claude-sonnet-5-6',
+    'anthropic/claude-sonnet-5-6',
+  ]) ok(eq(split(model), [2, 0, []]), `AC3.4: ${model} tính vào tiền Anthropic`);
+  for (const model of [
+    'us.amazon.nova-pro-v1:0',
+    'arn:aws:bedrock:us-east-1:1:application-inference-profile/abc123',
+    'vendor/claude-like',
+    'us.anthropic.titan-x',
+    'anthropic/other-model',
+  ]) ok(eq(split(model), [0, 2, [model]]), `AC3.4: ${model} vẫn là model khác`);
+
   const fh = fs.mkdtempSync(path.join(os.tmpdir(), 'aip-usage-first-'));
   try {
     const cwd = 'E:\\ft';

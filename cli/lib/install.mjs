@@ -74,6 +74,17 @@ function removeLinkAndPruneEmpty(link, stopAt) {
 }
 
 // ── manifest ─────────────────────────────────────────────────────────────────
+// Ba trường của entry plugin-mode đi vào dòng lệnh `claude` (cmd.exe trên Windows); manifest có thể đến từ repo lạ.
+const CLI_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
+function safeForCli(entry) {
+  if (entry?.mode !== 'plugin') return true;
+  const values = [entry.marketplace, entry.cliScope, ...[entry.plugins].flat()];
+  const bad = values.filter((v) => v !== undefined && !(typeof v === 'string' && CLI_NAME.test(v)));
+  if (bad.length) console.warn(`[aip] Bỏ qua bản cài plugin có giá trị không hợp lệ trong manifest: ${bad.map((v) => JSON.stringify(v)).join(', ')}. ` +
+    'Plugin đã cài thật thì gỡ bằng `claude plugin uninstall`.');
+  return !bad.length;
+}
+
 function readManifest(scope) {
   const p = manifestPath(scope);
   if (!fs.existsSync(p)) return { version: 1, installs: [] };
@@ -83,6 +94,7 @@ function readManifest(scope) {
     throw new Error(`Manifest hỏng, không đọc được: ${p} (${e.message}). Sửa hoặc xoá thủ công rồi chạy lại; aip không tự ghi đè.`);
   }
   if (!m || !Array.isArray(m.installs)) throw new Error(`Manifest sai dạng (thiếu mảng "installs"): ${p}. Sửa hoặc xoá thủ công rồi chạy lại; aip không tự ghi đè.`);
+  m.installs = m.installs.filter(safeForCli);
   return m;
 }
 function writeManifest(scope, m) {
@@ -653,6 +665,9 @@ function installOne(provider, effSetArg, scope) {
   const ctx = { files: [], links: [], skipped: [], useLink: USE_LINK, warned: false, root };
   const effSet = new Set(effSetArg); // LỌC thuần: chỉ đặt skill-dir có id trong tập (không tự ép core)
   const pluginActive = (id) => { for (const s of effSet) if (s.startsWith(`${id}/`)) return true; return false; };
+  // Cursor, Antigravity: rule/AGENTS.md của plugin đã inline principles core nên bản core riêng chỉ đặt khi đứng một mình.
+  const otherBundle = [...effSet].some((s) => { const id = s.split('/')[0]; return id !== 'core' && fs.existsSync(path.join(pbuild, id)); });
+  const bundleActive = (id) => pluginActive(id) && !(id === 'core' && otherBundle);
   const agentSkills = new Map(loadPlugins().flatMap((p) => p.agents).map((a) => [a.id, a.skills]));
   // Agent chỉ hữu ích khi mọi skill nó gói đã có mặt, tránh agent trỏ tới skill chưa cài.
   const agentActive = (id) => { const s = agentSkills.get(id); return !!s && s.every((x) => effSet.has(x)); };
@@ -716,8 +731,7 @@ function installOne(provider, effSetArg, scope) {
       const base = path.join(pbuild, id);
       if (!fs.existsSync(base) || !fs.statSync(base).isDirectory()) continue;
       const rulesSrc = path.join(base, '.cursor', 'rules');
-      // Rule 00-principles = generated <id>-principles → ship khi plugin có ≥1 skill hiệu lực.
-      if (pluginActive(id) && fs.existsSync(rulesSrc)) {
+      if (bundleActive(id) && fs.existsSync(rulesSrc)) {
         for (const e of fs.readdirSync(rulesSrc, { withFileTypes: true })) {
           placeEntry(path.join(rulesSrc, e.name), path.join(rulesDir, e.name), ctx);
         }
@@ -731,10 +745,10 @@ function installOne(provider, effSetArg, scope) {
       }
     }
   } else if (layout.kind === 'agents') {
-    // Antigravity: 1 bundle/plugin (AGENTS.md + docs/workflow/<skill>/). Skill dùng chung của core
+    // Antigravity: 1 bundle/plugin (AGENTS.md + docs/workflow/<skill>[.md]). Skill dùng chung của core
     // được gộp vào docs/workflow của TỪNG plugin (giữ id gốc core/<skill>) → lọc theo cả hai tiền tố.
     const activeIds = [...new Set([...effSet].map((s) => s.split('/')[0]))]
-      .filter((id) => id !== 'core' && fs.existsSync(path.join(pbuild, id)));
+      .filter((id) => bundleActive(id) && fs.existsSync(path.join(pbuild, id)));
     const single = activeIds.length === 1;
     const shipWorkflow = (id, name) => effSet.has(`${id}/${name}`) || effSet.has(`core/${name}`);
     for (const id of activeIds) {
@@ -744,8 +758,10 @@ function installOne(provider, effSetArg, scope) {
         if (top.name === 'docs') {
           const wf = path.join(src, 'docs', 'workflow');
           if (!fs.existsSync(wf)) continue;
+          // Skill có asset là thư mục `<id>/`, còn lại là file phẳng `<id>.md`.
           for (const skill of fs.readdirSync(wf, { withFileTypes: true })) {
-            if (!skill.isDirectory() || !shipWorkflow(id, skill.name)) continue;
+            const skillId = skill.isDirectory() ? skill.name : skill.name.replace(/\.md$/, '');
+            if (!shipWorkflow(id, skillId)) continue;
             placeEntry(path.join(wf, skill.name), path.join(dest, 'docs', 'workflow', skill.name), ctx);
           }
         } else {
@@ -834,6 +850,47 @@ export function install({ providers, plugins, skills, scope = 'project', mode = 
   return { root, scope, results, coworkPack };
 }
 
+/**
+ * Đích tuyệt đối của một mục manifest, null khi không được dùng để xoá (manifest có thể đi kèm repo lạ).
+ * Phải xoá đúng giá trị đã kiểm: join và resolve cho đích khác nhau với đường dẫn tuyệt đối.
+ */
+function pathInRoot(root, rel) {
+  if (path.isAbsolute(rel)) return null;
+  const abs = path.resolve(root, rel);
+  const back = path.relative(root, abs);
+  return !back || back === '..' || back.startsWith(`..${path.sep}`) || path.isAbsolute(back) ? null : abs;
+}
+
+/** AGENTS.md là file thường mang khối `aip init` là file người dùng đang dùng, không còn chỉ là bản cài. */
+function holdsBaselineBlock(file) {
+  if (path.basename(file) !== 'AGENTS.md' || !fs.existsSync(file) || !fs.statSync(file).isFile()) return false;
+  const text = fs.readFileSync(file, 'utf8');
+  return text.includes(MB_BEGIN) || text.includes(MB_END);
+}
+
+/** Gỡ file và link của một entry; trả số mục đã gỡ. */
+function removeEntryPaths(root, entry) {
+  let removed = 0;
+  const drop = (rel, remove, isLinkEntry) => {
+    const abs = pathInRoot(root, rel);
+    if (!abs) {
+      console.warn(`[aip] Bỏ qua đường dẫn ngoài ${root} trong manifest: ${JSON.stringify(rel)}`);
+      return;
+    }
+    // Link còn nguyên trỏ vào bản build: đọc xuyên qua nó sẽ giữ nhầm bản cài.
+    const intactLink = isLinkEntry && fs.lstatSync(abs, { throwIfNoEntry: false })?.isSymbolicLink();
+    if (!intactLink && holdsBaselineBlock(abs)) {
+      console.warn(`[aip] Giữ ${rel}: có khối baseline của aip init. Xoá tay nếu không cần.`);
+      return;
+    }
+    remove(abs, root);
+    removed++;
+  };
+  for (const rel of entry.files) drop(rel, removeFileAndPruneEmpty, false);
+  for (const rel of (entry.links || [])) drop(rel, removeLinkAndPruneEmpty, true);
+  return removed;
+}
+
 function uninstallEntries(m, root, scope, predicate) {
   const keep = [], remove = [];
   for (const e of m.installs) (predicate(e) ? remove : keep).push(e);
@@ -847,9 +904,7 @@ function uninstallEntries(m, root, scope, predicate) {
       if (drop) done.add(e.marketplace);
       removed += (e.plugins || []).length;
     } else {
-      for (const rel of e.files) removeFileAndPruneEmpty(path.join(root, rel), root);
-      for (const rel of (e.links || [])) removeLinkAndPruneEmpty(path.join(root, rel), root);
-      removed += e.files.length + (e.links || []).length;
+      removed += removeEntryPaths(root, e);
     }
   }
   cleanLegacyManaged(root, scope, remove);

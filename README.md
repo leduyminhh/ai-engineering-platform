@@ -546,11 +546,11 @@ One measured run on 2026-10-23 (n=3–5 per arm, Windows) is in the results tabl
 | Provider | Build output | Installed into (project scope) |
 | --- | --- | --- |
 | Claude | `.claude-plugin/marketplace.json` + `plugins/<id>/` (core as a dependency plugin) | `.claude/skills/<skill>` |
-| Cursor | `<id>/.cursor/rules/<id>-00-principles.mdc` + `.cursor/skills/<skill>/` | `.cursor/rules` + `.cursor/skills` |
+| Cursor | `<id>/.cursor/rules/<id>-00-principles.mdc` + `.cursor/skills/<skill>/` | `.cursor/rules` + `.cursor/skills` (`core`'s rule only when no other plugin is installed) |
 | Codex | `<id>/skills/<skill>/SKILL.md` (native skills) | `.agents/skills/<skill>` (global: `~/.agents/skills`; agents stay in `.codex/agents/`) |
-| Antigravity | `<id>/AGENTS.md` + `docs/workflow/<skill>/` | on explicit install |
+| Antigravity | `<id>/AGENTS.md` + `docs/workflow/<skill>/` or `<skill>.md` | on explicit install (`core`'s bundle only when no other plugin is installed) |
 
-The baseline block is not a build output and no provider's install writes it. `aip init` writes it into the project's `AGENTS.md`, and `CLAUDE.md` imports that file.
+The baseline block is not a build output and no provider's install writes it. `aip init` writes it into the project's `AGENTS.md`, and `CLAUDE.md` imports that file. If `AGENTS.md` is a regular file (not a link) holding that block, uninstall and reinstall keep the file and print a warning.
 
 Any skill that ships a `references/` folder ships it to **every** provider (parity,
 enforced by `test/validate.mjs`).

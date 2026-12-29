@@ -181,8 +181,9 @@ export default async function run({ ok, ctx }) {
           `build cursor ${p.id}: chỉ còn ${p.id}-00-principles.mdc (không per-stage rule)`);
       }
       const coreRules = path.join(cursorDir, 'core', '.cursor', 'rules');
-      ok(!fs.existsSync(coreRules) || fs.readdirSync(coreRules).length === 0,
-        'build cursor core: không còn rules/ (skills-only)');
+      const coreMdc = fs.existsSync(coreRules) ? fs.readdirSync(coreRules) : [];
+      ok(coreMdc.length === 1 && coreMdc[0] === 'core-00-principles.mdc',
+        'build cursor core: đúng một rule core-00-principles.mdc');
     }
   }
 
