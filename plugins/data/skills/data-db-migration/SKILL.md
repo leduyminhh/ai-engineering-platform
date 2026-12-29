@@ -1,6 +1,6 @@
 ---
 name: data-db-migration
-description: "Quản lý schema DB backend: ADOPT so Flyway/Liquibase để người dùng chọn; CHANGE viết expand/contract, verify DB test, không chạy production. Dùng khi người dùng muốn \"migrate db\", \"flyway\", \"bỏ ddl-auto\", \"đổi schema\", \"thêm cột\". Không dùng khi đã chạy data-init → data-oltp-implement."
+description: "Quản lý schema DB backend: ADOPT so Flyway/Liquibase để người dùng chọn; CHANGE viết expand/contract, verify DB test, không chạy production. Dùng khi người dùng muốn \"migrate db\", \"flyway\", \"bỏ ddl-auto\", \"đổi schema\", \"thêm cột bảng lớn không khoá\". Không dùng khi đã chạy data-init → data-oltp-implement."
 order: 5
 title: "Data DB Migration — Áp công cụ migration & viết thay đổi schema an toàn (recipe on-demand)"
 runsIn: execute
@@ -21,7 +21,7 @@ quy trình nhưng **chưa có template** — nói rõ điều này với ngườ
 hướng dẫn agent, KHÔNG phải công cụ tự chạy migration lên DB.
 
 ## Tiền đề
-- Project có mã nguồn backend. Đọc CLAUDE.md / AGENTS.md, `project-knowledge/` (`stack-profile.md`,
+- Project có mã nguồn backend. Đọc CLAUDE.md / AGENTS.md, `project-knowledge/` (`tech-stack.yml`,
   `data-model.md`, `architecture.md`), ADR trong `docs/decisions/` để biết ranh giới an toàn và quyết định đã chốt.
 - Project đã chạy `data-init` (nhánh OLTP) hoặc sở hữu DB như sản phẩm (schema contract cho nhiều consumer) → KHÔNG dùng
   skill này; dùng `data-oltp-implement` (cùng plugin `data`).

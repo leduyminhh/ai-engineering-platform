@@ -57,6 +57,13 @@ Skill hướng dẫn đưa dữ liệu từ nguồn vận hành (gồm database 
 - Secret kết nối qua biến môi trường hoặc vault; KHÔNG hardcode, KHÔNG commit.
 - Viết mọi đầu ra cho người dùng bằng tiếng Việt có dấu; nêu số đo được; đánh dấu `[giả định]` khi suy đoán.
 
+## Verification (trước khi báo hoàn thành)
+
+- Bảng ánh xạ nguồn → landing đã được người dùng duyệt.
+- Chạy lại cùng khoảng không nhân đôi dòng; watermark chỉ lưu sau khi ghi thành công.
+- Số dòng nguồn và landing trong cùng cửa sổ đã đối chiếu, nêu chênh lệch.
+- Không ghi vào nguồn; không chạy lên production khi chưa duyệt.
+
 ## Ghi chú
 - Transform, mart và data-quality test sau ingest → `data-olap-implement`.
 - Kiểm chất lượng dữ liệu đang sống trong database vận hành → skill `data-oltp-implement`, tài liệu data-quality-oltp.

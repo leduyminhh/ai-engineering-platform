@@ -1,6 +1,6 @@
 ---
 name: workflow-performance
-description: "Điều phối tối ưu hiệu năng: đo baseline build/test, chốt metric + ngưỡng, đo baseline hiệu năng, profile bottleneck có evidence, tối ưu, benchmark trước/sau cùng điều kiện, review, commit. Dùng khi người dùng muốn \"chậm\", \"tối ưu hiệu năng\", \"performance\", \"latency\". Không dùng khi chậm do lỗi logic → workflow-bugfix."
+description: "Điều phối tối ưu hiệu năng: chốt metric, đo baseline, profile bottleneck, tối ưu, benchmark trước/sau. Dùng khi người dùng muốn \"chậm\", \"tối ưu hiệu năng\", \"performance\", \"latency\", \"memory tăng dần\". Không dùng khi chậm do lỗi logic → workflow-bugfix; chỉ đo → backend-performance, frontend-performance."
 order: 9
 title: "Performance — profile, tối ưu, benchmark trước/sau"
 kind: workflow

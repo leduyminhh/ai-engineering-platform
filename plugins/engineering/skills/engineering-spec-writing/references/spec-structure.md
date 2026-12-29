@@ -15,6 +15,8 @@ chấp nhận`) và **mở rộng** nó bằng các mục dưới đây — KHÔ
 - Link ADR / contract / data-model
 - Điền `design.md` (cỡ dự án)
 - Map vào `_TEMPLATE` (requirement.md + design.md)
+- Chia part (dự án lớn)
+- Handoff FIS (khi cần artifact sâu)
 
 ## Feature-level granularity (nguyên tắc)
 
@@ -118,3 +120,17 @@ Hai gạch dưới đây áp dụng khi project chưa có `_TEMPLATE` hoặc `_T
 - **`design.md`** (khi có thiết kế) theo template design của skill `artifact-templates`; AC nằm ở mục Tiêu chí chấp nhận
   với ID `AC<n>.<m>`. Skill này KHÔNG dựng `plan.md`: kế hoạch triển khai và phân rã story/task thuộc bước sau.
 - Đặt các file trong `docs/requests/<yyyy-mm-dd>-<slug>/` (slug ngắn, kebab-case, mô tả tính năng).
+
+## Chia part (dự án lớn)
+
+Dự án lớn, nhiều chức năng độc lập (mỗi chức năng đủ lớn để có plan riêng) vẫn dùng **một** thư mục request: chia part ở
+`parts/<nn>-<part-slug>/` và thêm mục `## Bảng part` vào `design.md` gốc (template `design.template.md`). AC chỉ khai ở gốc.
+Không tách thành nhiều thư mục request; request không chia part thì bỏ mục này.
+
+## Handoff FIS (khi cần artifact sâu)
+
+Khi cần **bộ artifact BA đầy đủ** (PRD, SOD, DDD, FSD, BRD, personas chi tiết, feature-catalog) hoặc **đặc tả
+SAP-specific** (module FI/CO/MM/SD…, fit-to-standard, scope item, tài liệu FIS) và đang **ở Cowork có skill FIS**
+(`fisba` / `fissap` / `fispm`) → **chuyển phần sâu sang FIS**; skill này lo phần **spec lõi + tích hợp cấu trúc tài liệu
+repo**, rồi trỏ tới artifact FIS. **Không có FIS** (ví dụ đang trên Codex/Cursor/Antigravity) thì recipe này vẫn **đủ cho
+spec feature-level**: cứ hoàn thành đặc tả gọn theo luồng của skill.

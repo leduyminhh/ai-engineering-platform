@@ -1,0 +1,11 @@
+{
+  "positive": [
+    "Từ data contract này, viết model dbt theo tầng staging rồi mart giúp mình.",
+    "Bảng fact đơn hàng cần test not-null, unique và freshness trước khi publish.",
+    "Ghi lineage mức cột cho dataset doanh thu theo ngày."
+  ],
+  "negative": [
+    "Kéo dữ liệu từ PostgreSQL nguồn về lớp landing theo watermark.",
+    "Viết DDL cho bảng mới của database giao dịch."
+  ]
+}

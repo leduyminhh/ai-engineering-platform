@@ -1,6 +1,6 @@
 ---
 name: git-workflow
-description: "Git an toàn: commit Conventional Commits (header tiếng Anh, body tiếng Việt có dấu, commit -F), branch theo role, merge, revert, gom lịch sử cho changelog; không push khi chưa xác nhận. Dùng khi người dùng muốn \"commit\", \"push\", \"tạo branch\", \"chuẩn bị PR\", \"merge\", hoặc skill khác sắp chạy commit/merge. Không dùng khi release/hotfix có version → git-release."
+description: "Git an toàn: commit Conventional Commits, branch theo role, merge, revert, gom lịch sử cho changelog; không tự push. Dùng khi người dùng muốn \"commit\", \"push nhánh lên origin\", \"tạo branch\", \"chuẩn bị PR\", \"merge\", hoặc skill khác sắp chạy commit/merge. Không dùng khi release/hotfix có version → git-release."
 order: 2
 title: "Git Workflow — commit, branch, push, PR, merge, release (dùng chung)"
 runsIn: execute
@@ -110,12 +110,9 @@ tuần/tháng từ commit, changelog thân thiện người dùng.
 1. Chốt phạm vi so sánh nhỏ nhất có ích: giữa 2 tag (`v2.4.0..v2.5.0`), giữa 2 ngày,
    N ngày gần nhất, hoặc từ nhóm commit trước.
 2. Đọc lịch sử commit của phạm vi đó; giữ lại tag, hash, PR, ticket để truy vết.
-3. Giao phần phân loại, lọc theo đối tượng đọc, xử lý breaking change và VIẾT nội dung
-   cuối cho skill `engineering-release-notes` khi được cài. Nếu không có: tạo bản tóm tắt
-   tối thiểu theo nhóm (New Features / Improvements / Fixes / Breaking Changes / Security),
-   lọc bớt churn nội bộ, và NÓI RÕ rằng skill `engineering-release-notes` chưa được cài.
-4. Với release notes hướng người dùng: viết lại commit khô khan thành ngôn ngữ kết quả,
-   không lặp nguyên văn subject.
+3. Phân loại và viết nội dung thuộc skill `engineering-release-notes`. Nếu skill đó chưa
+   được cài: chỉ liệt kê commit theo nhóm (New Features / Improvements / Fixes / Breaking
+   Changes / Security) và nói rõ skill `engineering-release-notes` chưa được cài.
 
 ## Merge / Revert / Release / Hotfix
 

@@ -1,6 +1,6 @@
 ---
 name: git-release
-description: "Chạy release/hotfix theo Gitflow: tính semver từ Conventional Commits, tạo release/hotfix branch, bump version Java/Python/Node, merge qua staging → main, tag, merge-back; push chờ xác nhận. Dùng khi người dùng muốn \"release start\", \"release finish\", \"hotfix start\", \"tạo tag version\", \"merge release vào main\". Không dùng khi chỉ commit/merge → git-workflow."
+description: "Chạy release/hotfix theo Gitflow: tính semver từ Conventional Commits, tạo release/hotfix branch, bump version, merge qua staging → main, tag, merge-back; push chờ xác nhận. Dùng khi người dùng muốn \"release start\", \"release finish\", \"hotfix từ tag mới nhất, phát hành patch\", \"tạo tag version\", \"merge release vào main\". Không dùng khi chỉ commit/merge → git-workflow."
 order: 3
 title: "Git Release — release/hotfix theo Gitflow, semver, tag, merge-back (dùng chung)"
 argument-hint: "[release|hotfix] [start|finish] [--no-bump]"

@@ -28,7 +28,7 @@ người giữ chốt: **duyệt và chốt Status** trước khi ADR được c
 - **KHÔNG tự quyết quyết định lớn thay con người.** Skill *điều phối*: làm rõ forces, đề xuất phương án + phân
   tích đánh đổi, có thể **khuyến nghị** một phương án — nhưng **con người chốt** và đặt `Status`. Quyết định lớn
   còn chưa chốt → để `Status: Proposed`, không tự đặt `Accepted`.
-- **KHÔNG bịa phương án hay đánh đổi.** Thiếu thông tin → hỏi TỪNG câu (references/decision-facilitation.md);
+- **KHÔNG bịa phương án hay đánh đổi.** Thiếu thông tin → hỏi gom một thẻ (references/decision-facilitation.md);
   phần suy đoán đánh dấu **[giả định]**, không âm thầm điền.
 - **Ghi hệ quả trung thực** — nêu cả tiêu cực + **residual risk**; ngôn ngữ đo được, KHÔNG tuyên bố "đảm bảo /
   loại bỏ / chặn triệt để".
@@ -49,7 +49,7 @@ người giữ chốt: **duyệt và chốt Status** trước khi ADR được c
 1. **Facilitate (điều phối quyết định).**
    Theo [references/decision-facilitation.md](references/decision-facilitation.md): làm rõ **vấn đề/lực đẩy
    (forces)** — ràng buộc, mục tiêu, yếu tố đánh đổi; liệt kê **2–4 phương án thực chất** (không phải phương án
-   rơm) kèm **đánh đổi** của từng cái; nêu **tiêu chí chọn**. Hỏi **TỪNG câu** khi thiếu; đánh dấu mọi
+   rơm) kèm **đánh đổi** của từng cái; nêu **tiêu chí chọn**. Khi thiếu thì hỏi **gom một thẻ**; đánh dấu mọi
    **[giả định]**. Với quyết định lớn: đề xuất + phân tích, **không tự chốt thay người dùng**.
 
 2. **Viết ADR.**

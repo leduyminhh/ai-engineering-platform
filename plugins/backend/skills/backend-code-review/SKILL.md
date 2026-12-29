@@ -52,7 +52,7 @@ tầng, map rò kiểu ở biên) — review bám `architecture/ARD.md` mục "D
 - **Chốt scope review:** diff làm việc (`git diff`), một PR, hay một module/thư mục? Dò cách lấy diff thật
   từ project (`git diff <base>...<head>`, `git diff --staged`) — không đoán nội dung thay đổi, đọc diff thật.
 - Đọc `project-knowledge/` (`architecture.md` = **kiến trúc đã chọn**, `source-structure.md`,
-  `code-convention.md`, `stack-profile`/`tech-stack`) để biết **kiến trúc, quy ước đặt tên, ranh giới an toàn**.
+  `code-convention.md`, `tech-stack.yml`) để biết **kiến trúc, quy ước đặt tên, ranh giới an toàn**.
   Đối chiếu blueprint `architecture/<stack>-<kiểu>.template.md` + [architecture/ARD.md](architecture/ARD.md)
   cho Dependency Rule + checklist review PR (mục 7).
 - Đọc [robustness/robustness-checklist.md](robustness/robustness-checklist.md) (5 nhóm: kích thước input, che secret, idempotency, race/CAS, việc mồ côi sau lỗi) và đối chiếu diff với từng nhóm khi review Trục 1.

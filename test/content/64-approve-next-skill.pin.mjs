@@ -104,7 +104,9 @@ export default async function run({ ok, ctx }) {
     "i1: dự phòng dùng Set-Location -LiteralPath, nhân đôi ' và nháy cong ở PowerShell, '\\'' ở bash");
 
   // Hai SKILL.md chỉ trỏ tới hàng của bảng cổng, không chép lại danh sách lựa chọn (một nguồn, tránh lệch như thẻ duyệt brief).
-  for (const [skill, row] of [['engineering-spec-writing', 'hàng G1'], ['engineering-plan-writing', 'hàng G2']]) {
+  ok(read('core', 'skills', 'plan-execution', 'references', 'ask-user.md').includes('| Checkpoint tách task |'),
+    'AC2.1: bảng cổng của ask-user.md có hàng "Checkpoint tách task"');
+  for (const [skill, row] of [['engineering-spec-writing', 'hàng G1'], ['engineering-plan-writing', 'hàng G2'], ['engineering-task-breakdown', 'Checkpoint tách task']]) {
     const text = read('plugins', 'engineering', 'skills', skill, 'SKILL.md');
     ok(text.includes('ask-user.md') && text.includes(row) && !text.includes('Duyệt / Sửa') && !text.includes(CLI),
       `12-09 AC2.1: ${skill}/SKILL.md trỏ ${row} của ask-user.md và không chép danh sách lựa chọn`);

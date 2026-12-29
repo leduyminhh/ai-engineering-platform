@@ -24,15 +24,15 @@ config vào Consul", "bỏ .env dùng vault" trên một project đã có cấu 
 
 ## Tiền đề
 1. Project đã chạy `backend-init` (có `project-knowledge/`, `CLAUDE.md`, `docs/`).
-2. Đã cài workflow-kit vào project để skill này khả dụng (mở Claude Code trong thư mục project).
+2. Đã cài aip vào project để skill này khả dụng (mở Claude Code trong thư mục project).
 3. Có sẵn Consul + Vault để seed/verify (skill KHÔNG dựng hạ tầng — xem ranh giới ở dưới).
 
 ## Step-by-step áp dụng vào project
 
 **B0. Kích hoạt.** Mở Claude Code trong project đích, nói ví dụ: *"migrate .env sang Vault + Consul"*.
-Skill dẫn qua 8 bước sau (agent làm phần đọc mã/sửa file, còn lệnh cần giá trị `.env` do BẠN chạy); mỗi bước sửa file đều DỪNG cho bạn duyệt diff trước khi commit.
+Skill dẫn qua 8 bước sau (agent làm phần đọc mã/sửa file, còn lệnh cần giá trị `.env` do BẠN chạy); mỗi bước sửa file commit theo `core:git-workflow` bước 7.
 
-1. **Nạp context** — đọc `CLAUDE.md`, `project-knowledge/`, `stack-profile.md`; liệt kê nguồn cấu hình
+1. **Nạp context** — đọc `CLAUDE.md`, `project-knowledge/`, `tech-stack.yml`; liệt kê nguồn cấu hình
    (`.env`, `.env.*`, file cấu hình app) và xác định `<app-name>` + các profile.
 2. **Kiểm kê & phân loại biến** — agent KHÔNG đọc giá trị trong `.env*`. **Bạn chạy** lệnh kiểm kê chỉ-in-TÊN do
    agent đề xuất (bash `awk` / PowerShell) và dán kết quả vào chat: mỗi dòng là `TÊN` + cờ `CRED`/`-` (cờ `CRED` =
@@ -73,7 +73,7 @@ chỉ nâng biến lên **global** khi giá trị giống nhau ở mọi project
 [references/spring-boot/README.md](references/spring-boot/README.md).
 
 ## Ranh giới an toàn
-- Không push thẳng `main`; mỗi task = 1 commit, dừng duyệt diff.
+- Không push thẳng `main`; mỗi task = 1 commit theo `core:git-workflow` bước 7.
 - Không commit secret (`vault-secrets*.yml` phải gitignore, xoá sau seed).
 - `optional:` import chỉ ở dev/local; staging/prod bỏ `optional:` cho Vault (fail-fast, tránh boot lặng lẽ
   thiếu secret).

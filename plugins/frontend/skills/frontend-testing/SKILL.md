@@ -1,6 +1,6 @@
 ---
 name: frontend-testing
-description: "Chiến lược và viết test frontend React/TypeScript bám kiến trúc UI: render + interaction bằng Testing Library, test hook, mock mạng bằng msw, characterization cho code cũ. Dùng khi người dùng muốn \"test frontend\", \"test React\", \"unit test component\", \"test hook\", \"mock API msw\". Không dùng khi test đầu-cuối → frontend-e2e-testing."
+description: "Chiến lược và viết test frontend React/TypeScript: render + interaction bằng Testing Library, test hook, mock mạng bằng msw, characterization cho code cũ. Dùng khi người dùng muốn \"test frontend\", \"kiểm thử component React\", \"test custom hook, mock API msw\", \"khoá hành vi màn hình cũ\", \"thiếu test, độ phủ\". Không dùng khi test đầu-cuối → frontend-e2e-testing."
 order: 3
 title: "Frontend Testing — Chiến lược và viết test React bám kiến trúc (recipe on-demand)"
 runsIn: execute
@@ -18,7 +18,7 @@ recipe** — hướng dẫn cách agent viết/chạy test, KHÔNG phải bộ t
 Nguyên tắc trục: kiến trúc phân tầng tách **UI thuần (presentational)** khỏi **state/data layer**,
 nên **test presentational không cần bật mạng** (render + props, nhanh, nhiều), còn tầng chạm dữ
 liệu mới cần **mock mạng bằng msw** — xem `architecture/react-feature-based.template.md` mục "Presentational
-trong `ui` ... test được bằng render + props". Test **hành vi người dùng nhìn thấy**, không test chi tiết cài đặt.
+trong `components/` ... test được bằng render + props". Test **hành vi người dùng nhìn thấy**, không test chi tiết cài đặt.
 
 ## Ranh giới an toàn (CLAUDE.md)
 - Test bám **kiến trúc UI đã chốt** (`project-knowledge/architecture.md` — Feature-Based / FSD / Micro-FE) +
@@ -27,8 +27,7 @@ trong `ui` ... test được bằng render + props". Test **hành vi người d�
   KHÔNG mock `fetch`/`axios` thủ công rải rác và KHÔNG trỏ test vào backend staging/production.
 - Không đổi hành vi UI để "cho test xanh"; nếu test lộ bug thật (a11y, luồng lỗi) → BÁO, để người
   quyết sửa code hay sửa kỳ vọng.
-- Mỗi task = 1 commit, DỪNG cho người **duyệt diff** trước khi commit; không push thẳng main.
-  Đây là chốt riêng của skill, áp cả trên feature branch.
+- Mỗi task = 1 commit, không push thẳng main. Dừng trước commit theo `core:git-workflow` bước 7: nhánh protected hoặc chưa có plan đã duyệt.
 - **Ngôn ngữ (bắt buộc):** mọi đầu ra hướng người dùng — mô tả `describe/it`, bảng phủ, báo cáo,
   commit message, comment trong file test — viết **tiếng Việt CÓ DẤU** (UTF-8). Comment chỉ giải
   thích *vì sao* (bất biến, cạm bẫy dễ tái phạm), không kể lại *cái gì* code đã nói.
@@ -115,18 +114,18 @@ không chạy theo con số phần trăm tổng.
 | T3 | Query theo role/accessible + userEvent; mạng qua msw, không mock fetch tay | 2 | Sửa cách query/mock trước khi kết luận |
 | T4 | Characterization khóa hành vi màn hình cũ XANH TRƯỚC khi refactor | 3 | Chưa dám refactor sâu vùng đó |
 | T5 | Suite chạy được, ghi lệnh + kết quả thật, không phụ thuộc thứ tự/timer thực | 4 | Sửa test giòn / báo trước khi kết luận |
-| T6 | 1 task = 1 commit, DỪNG duyệt diff, không push main | Xuyên suốt | — |
+| T6 | 1 task = 1 commit (`git-workflow` bước 7), không push main | Xuyên suốt | — |
 | T7 | Mỗi AC mô tả thứ người dùng thấy có ít nhất một assertion trên text hoặc role ở trạng thái cuối chuỗi sự kiện, kể cả sau tải lại | 2 | Thêm assertion vào test đã có của AC, hoặc ghi AC vào khoảng trống chưa phủ ở báo cáo |
 
 ## Ranh giới
 - **Docs-only:** hướng dẫn cách viết/chạy test; không phải bộ test dựng sẵn hay codegen.
 - Test bám **boundary kiến trúc** + `code-convention` + `design-system` của project; không áp idiom lạ.
 - **Mock mạng qua msw**, không gọi API thật, không mock `fetch`/`axios` thủ công rải rác.
-- Ngôn ngữ đo được; con người **duyệt diff** trước khi commit. e2e thuộc skill `frontend-e2e-testing`.
+- Ngôn ngữ đo được; commit theo `core:git-workflow` bước 7. e2e thuộc skill `frontend-e2e-testing`.
 
 ## Sau khi xong
 Tóm tắt: test đã thêm (số + tầng), lệnh chạy + kết quả THẬT, nhánh/state đã phủ, **khoảng trống +
-residual risk** còn lại. Con người **duyệt diff** trước khi commit; **người dùng** tự push nhánh
+residual risk** còn lại. Commit theo `core:git-workflow` bước 7; **người dùng** tự push nhánh
 + mở PR. Nếu gặp
 ràng buộc mâu thuẫn (runner ngoài Vitest/Jest chưa có idiom trong references, thiếu msw, hoặc không
 có điểm vào rõ để characterization), DỪNG và BÁO thay vì tự đi chệch.

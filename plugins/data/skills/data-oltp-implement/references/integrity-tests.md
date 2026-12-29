@@ -1,4 +1,4 @@
-# Test toàn vẹn + chạy migration up/down
+# Test toàn vẹn + chạy migration lùi theo công cụ
 
 Tài liệu hướng dẫn kiểm chứng schema + migration TRƯỚC khi bàn giao. Mọi kiểm chạy trên **DB tạm**
 (container/DB dev dùng một lần), KHÔNG chạm production. Báo cáo kết quả THẬT (lệnh + số pass/fail);
@@ -32,16 +32,20 @@ INSERT INTO customer (email) VALUES ('a@x.io');  -- kỳ vọng: vi phạm uniqu
 
 Ghi rõ mỗi phép thử: PASS nếu vi phạm bị chặn / cấu trúc tồn tại đúng, FAIL nếu ngược lại.
 
-## C. Chạy migration up → down → up (reversible)
+## C. Đường lùi theo công cụ (chạy thử trên DB tạm)
 
-Xác nhận migration mới đảo ngược sạch và lặp lại được:
+Áp dụng cho công cụ có rollback (Liquibase `rollback`, Alembic `downgrade`). Xác nhận migration mới
+đảo ngược sạch và lặp lại được:
 
 1. **up**: áp migration mới lên DB tạm → không lỗi.
-2. **down**: hoàn tác → schema trở về trạng thái trước migration (đối chiếu cấu trúc bảng/cột/ràng
+2. **rollback**: hoàn tác → schema trở về trạng thái trước migration (đối chiếu cấu trúc bảng/cột/ràng
    buộc; công cụ diff schema nếu có).
 3. **up lại**: áp lại → không lỗi (migration không phụ thuộc trạng thái sót lại từ lần trước).
 
-`down` lỗi hoặc để lại cấu trúc lệch = migration CHƯA reversible → sửa trước khi bàn giao.
+Rollback lỗi hoặc để lại cấu trúc lệch = đường lùi CHƯA hoạt động → sửa trước khi bàn giao.
+
+Công cụ chỉ tiến (Flyway Community): bỏ bước 2 và 3. Thay bằng kiểm SQL bù: áp SQL bù nguyên văn trên DB
+tạm sau bước 1, xác nhận cấu trúc trở về trạng thái trước migration, và ghi cách khôi phục dữ liệu đã kiểm.
 
 ## D. Không mất dữ liệu ở dải backfill
 
@@ -56,8 +60,8 @@ Với migration có backfill/biến đổi dữ liệu:
 
 ## E. Cổng kết luận
 
-- Mọi phép thử ràng buộc PASS + chu trình up/down/up sạch + kiểm mất dữ liệu đạt → mới coi là xong
+- Mọi phép thử ràng buộc PASS + chu trình up → rollback → up (hoặc up + kiểm SQL bù với công cụ chỉ tiến) sạch + kiểm mất dữ liệu đạt → mới coi là xong
   bước test.
 - Còn phép thử FAIL → DỪNG, phân tích, sửa migration/DDL; KHÔNG commit migration còn fail.
-- Báo cáo: engine + version DB tạm, danh sách phép thử + kết quả, kết quả up/down/up, chênh lệch
+- Báo cáo: engine + version DB tạm, danh sách phép thử + kết quả, kết quả chu trình lùi (rollback hoặc kiểm SQL bù), chênh lệch
   số bản ghi (nếu có backfill), và residual risk còn lại trước khi con người áp prod.

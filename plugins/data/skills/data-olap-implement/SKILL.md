@@ -94,3 +94,10 @@ Chi tiết: [references/lineage.md](references/lineage.md).
   biên chưa phủ, skew/khối lượng khác); freshness/row-count baseline có thể lệch khi tải nguồn
   thay đổi. Ràng buộc mâu thuẫn (engine không hỗ trợ incremental đã chọn) → DỪNG và báo, không tự
   đi chệch.
+
+## Verification (trước khi báo hoàn thành)
+
+- Hình dạng mô hình (grain, key) đã được người dùng duyệt trước khi build.
+- Transform chạy lại cùng input cho cùng output; nêu lệnh và số dòng.
+- Data-quality test đạt trước khi publish; test fail thì dataset không được publish.
+- Lineage nguồn → đích đã ghi ra file.

@@ -1,4 +1,4 @@
-# DDL + Migration expand-contract (reversible, online)
+# DDL + Migration expand-contract (đường lùi theo công cụ, online)
 
 Tài liệu hướng dẫn hiện thực schema vật lý + viết migration. Mọi ví dụ dưới đây là MẪU MINH HỌA
 (pseudo-DDL), KHÔNG phải migration cuối cùng — sinh DDL thật theo `schema-conventions.md` + engine
@@ -8,7 +8,7 @@ của project. Ngôn ngữ đo được; đánh dấu `[giả định]` khi suy 
 
 - A. Từ data-model → schema vật lý (bước 1)
 - B. Nguyên tắc expand-contract (bước 2)
-- C. Reversible — quy tắc viết `down`
+- C. Đường lùi theo công cụ
 - D. Tương thích online (giảm khóa)
 - E. DB object + seed (bước 3)
 - F. Nguồn sự thật + bàn giao
@@ -49,11 +49,13 @@ một bước — rename an toàn = thêm cột mới (expand) → backfill → 
 
 ### Ví dụ minh họa — tách cột `full_name` thành `first_name` + `last_name`
 
+Ví dụ dưới đây có block `-- lùi` (công cụ có rollback). Với công cụ chỉ tiến (Flyway Community), không viết block này; thay bằng SQL bù dạng văn bản và cách khôi phục dữ liệu (mục C).
+
 ```
 -- Migration N (expand): up
 ALTER TABLE customer ADD COLUMN first_name text NULL;
 ALTER TABLE customer ADD COLUMN last_name  text NULL;
--- down
+-- lùi
 ALTER TABLE customer DROP COLUMN first_name;
 ALTER TABLE customer DROP COLUMN last_name;
 
@@ -64,25 +66,30 @@ UPDATE customer
  WHERE id IN (
    SELECT id FROM customer WHERE first_name IS NULL AND full_name IS NOT NULL LIMIT 5000
  );
--- down — dữ liệu đã backfill; hoàn tác bằng cách để cột mới trở lại NULL (không mất full_name)
+-- lùi — dữ liệu đã backfill; hoàn tác bằng cách để cột mới trở lại NULL (không mất full_name)
 UPDATE customer SET first_name = NULL, last_name = NULL;
 
 -- Migration N+2 (contract): up — chỉ chạy khi mọi consumer đã đọc cột mới
 ALTER TABLE customer ALTER COLUMN first_name SET NOT NULL;
 ALTER TABLE customer DROP COLUMN full_name;
--- down
+-- lùi
+-- full_name ghép lại từ first_name + last_name có thể khác giá trị gốc (khoảng trắng, tên nhiều phần); giá trị gốc chỉ lấy lại từ backup
 ALTER TABLE customer ADD COLUMN full_name text NULL;
 UPDATE customer SET full_name = concat_ws(' ', first_name, last_name);
 ALTER TABLE customer ALTER COLUMN first_name DROP NOT NULL;
 ```
 
-## C. Reversible — quy tắc viết `down`
+## C. Đường lùi theo công cụ
 
-- Mỗi `up` có `down` khôi phục cấu trúc về trạng thái trước migration.
-- `down` của bước migrate-data KHÔNG bắt buộc khôi phục nguyên vẹn dữ liệu đã biến đổi; nhưng phải
+- Công cụ có rollback (Liquibase `rollback`, Alembic `downgrade`): mỗi `up` có block lùi khôi phục
+  cấu trúc về trạng thái trước migration; thử theo chu trình up → rollback → up trên DB tạm.
+- Công cụ chỉ tiến (Flyway Community): không viết `down`. Thay bằng SQL bù dạng văn bản ghi trong
+  report/plan của thay đổi (KHÔNG tạo file migration bù trong thư mục migration, vì lần migrate sau sẽ áp nó),
+  đủ để áp nguyên văn, kèm cách khôi phục dữ liệu (thường là restore từ backup của người vận hành).
+- Block lùi của bước migrate-data KHÔNG bắt buộc khôi phục nguyên vẹn dữ liệu đã biến đổi; nhưng phải
   nêu rõ phần nào KHÔNG thể khôi phục (`[giả định]` về khả năng mất mát) để con người cân nhắc.
-- Với thao tác một chiều thực sự (vd đã DROP cột ở contract), `down` chỉ tái tạo cấu trúc rỗng —
-  ghi chú rõ dữ liệu cũ không tự quay lại; khôi phục dữ liệu là việc restore từ backup.
+- Với thao tác một chiều thực sự (vd đã DROP cột ở contract), block lùi hoặc SQL bù chỉ tái tạo cấu trúc
+  rỗng — ghi chú rõ dữ liệu cũ không tự quay lại; khôi phục dữ liệu là việc restore từ backup.
 
 ## D. Tương thích online (giảm khóa)
 

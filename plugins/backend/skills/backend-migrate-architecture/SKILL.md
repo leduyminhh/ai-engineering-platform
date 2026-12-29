@@ -19,7 +19,7 @@ KHÔNG tách microservice, KHÔNG đổi logic nghiệp vụ.
 
 ## Tiền đề
 - Project có mã nguồn thật + VCS sạch có kiểm soát. **Baseline XANH** (bước 1, G1).
-- Đọc CLAUDE.md + `project-knowledge/` (đặc biệt `stack-profile.md`, `architecture.md`,
+- Đọc CLAUDE.md + `project-knowledge/` (đặc biệt `tech-stack.yml`, `architecture.md`,
   `source-structure.md`) để biết ranh giới an toàn và idiom stack.
 - Bộ kiểu kiến trúc đích: `onion-ddd`, `hexagonal-ddd`, `hexagonal-cqrs`, `clean`, `layered`; xem
   `architecture/ARD.md` + `architecture/<stack>-<kiểu>.template.md` (ship kèm skill qua
@@ -33,8 +33,7 @@ KHÔNG tách microservice, KHÔNG đổi logic nghiệp vụ.
   `not_run` kèm lý do và kiểm tay theo từng reference.
 
 ## Ranh giới an toàn (CLAUDE.md)
-Không push thẳng main. Mỗi task = 1 commit, DỪNG cho người duyệt diff trước khi commit.
-Đây là chốt riêng của skill, áp cả trên feature branch.
+Không push thẳng main. Mỗi task = 1 commit. Dừng trước commit theo `core:git-workflow` bước 7: nhánh protected hoặc chưa có plan đã duyệt.
 KHÔNG đổi hành vi nghiệp vụ khi diff không thể hiện. Không chạy lệnh phá huỷ dữ liệu khi
 chưa duyệt. Cho phép code cũ/mới cùng tồn tại TẠM trong lúc migrate để giữ mỗi bước XANH.
 Bước quét (2a) chỉ đọc: subagent không ghi, không commit, không đọc `.env`, `*.env`, credentials,
@@ -55,7 +54,7 @@ từng bước, commit message, comment trong file sinh ra — viết **tiếng 
 ## Quy trình (trung tính stack)
 
 ### 1. Nạp context + xác lập baseline — CỔNG G1
-Đọc CLAUDE.md, `project-knowledge/`, `stack-profile.md`. Dùng một `Glob` kiểm có file nguồn nghiệp
+Đọc CLAUDE.md, `project-knowledge/`, `tech-stack.yml`. Dùng một `Glob` kiểm có file nguồn nghiệp
 vụ chưa; chưa có (chỉ `pom.xml`/`pyproject.toml`, thư mục rỗng) thì không có baseline để chạy:
 làm theo bước 2b ngay, nêu `backend-init` là bước kế. Chạy build + FULL test hiện trạng
 (vd Maven `mvn verify`, Gradle `./gradlew build`, Python `pytest` + lint). **Phải XANH mới đi
@@ -145,7 +144,7 @@ phạm phụ thuộc nhất và nêu lý do. Mỗi LÔ của `mapping.md` là m�
 3. **CỔNG G3:** build ✓ + test suite (gồm characterization) ✓ + app boot ✓ (vòng task: chỉ `compile` + `test hẹp` + `test kiến trúc`; full suite ở G1/G5). Đỏ → sửa hoặc
    revert task đó, KHÔNG đi tiếp. Tối đa 3 vòng sửa mỗi lô; hết 3 vòng vẫn đỏ thì dừng, hỏi
    người dùng và báo (ghi `kẹt` ở cột `Trạng thái`).
-4. DỪNG cho người duyệt diff → commit (header ≤72, body tiếng Việt có dấu, nói đúng MỘT việc
+4. Commit theo `git-workflow` bước 7 (header ≤72, body tiếng Việt có dấu, nói đúng MỘT việc
    của task).
 5. Sau commit, ghi `xong <hash commit>` vào cột `Trạng thái` của mọi hàng trong lô. Phiên mới
    đọc `mapping.md` để biết lô kế (lô nhỏ nhất còn hàng `chưa`), không cần hội thoại cũ.
@@ -188,7 +187,7 @@ rule ở `structure/rules/`: ghi `not_run` kèm lý do và hỏi người dùng 
 | G3 | Build + test + boot XANH sau MỖI task (vòng task: bước 7) | 7 | Sửa/revert task, không đi tiếp |
 | G4 | Kiểm chiều phụ thuộc (ArchUnit / import-linter) | 8 | Kiến trúc chưa thành hình → chưa xong |
 | G5 | Hồi quy toàn bộ so baseline + lint + build | 9 | Không tuyên bố hoàn tất |
-| G6 | 1 task = 1 commit, DỪNG duyệt diff, không push main | Xuyên suốt | — |
+| G6 | 1 task = 1 commit (`git-workflow` bước 7), không push main | Xuyên suốt | — |
 
 ## Sau khi xong
 Tóm tắt file đã đổi + bảng ánh xạ; xác nhận full test suite XANH (G5) và gate ranh giới XANH

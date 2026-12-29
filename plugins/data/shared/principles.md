@@ -29,7 +29,7 @@ contract cho nhiều consumer hoặc project sở hữu DB như một sản ph�
 ### Phân tầng mã nguồn database
 Schema/migration/DB object nằm trong root riêng (mặc định `db/`): `db/schema/` (DDL nguồn sự
 thật của trạng thái HIỆN TẠI) → thư mục migration THEO cơ chế đã chọn (mặc định `db/migrations/`;
-Liquibase `db/changelog/`, Flyway `db/migration/`, ORM dir framework — xem ADR-0004) · `db/seeds/`
+Liquibase `db/changelog/`, Flyway `db/migration/`, ORM dir framework — xem ADR chốt ở init) · `db/seeds/`
 (seed cho DB dev) · `db/queries/` (query dùng chung) · `db/functions/` (view/function/trigger),
 tách hẳn khỏi tài liệu. `docs/contracts/` chứa SCHEMA CONTRACT đã CÔNG BỐ cho consumer (app
 backend, service khác tiêu thụ cùng database).
@@ -39,7 +39,7 @@ backend, service khác tiêu thụ cùng database).
 
 ### Pipeline database (thứ tự bắt buộc)
 **Schema Contract** (schema vật lý: bảng/cột/kiểu/ràng buộc/khóa/index + seed mẫu) →
-**Migration** (kế hoạch versioned, expand-contract, reversible) → **Implement đầy đủ** (áp
+**Migration** (kế hoạch versioned, expand-contract, có đường lùi theo công cụ) → **Implement đầy đủ** (áp
 migration + DB object thật + test toàn vẹn). Chốt HÌNH DẠNG schema trước (tên bảng/cột, kiểu,
 nullability, khóa chính/khóa ngoại, unique/check, index), rồi mới lập kế hoạch thay đổi
 (migration), rồi mới áp dụng lên DB thật.
@@ -55,8 +55,8 @@ seed/sample khớp schema. Đây là HỢP ĐỒNG công bố cho consumer, KHÁ
   được duyệt.
 - Không tự kết nối / áp migration lên database production khi chưa được phép; ưu tiên DB
   dev/seed cho mọi thao tác thử nghiệm.
-- Migration PHẢI reversible (có kịch bản down/rollback tương ứng mỗi up) trước khi áp dụng.
-- Cơ chế quản lý schema chốt ở init (ADR-0004) là NGUỒN SỰ THẬT cho cách sinh + áp migration.
+- Migration PHẢI có đường lùi theo công cụ trước khi áp dụng: công cụ có rollback (Liquibase `rollback`, Alembic `downgrade`) thì mỗi up có block lùi tương ứng; công cụ chỉ tiến (Flyway Community) thì không viết down, thay bằng SQL bù dạng văn bản kèm cách khôi phục dữ liệu.
+- Cơ chế quản lý schema ghi trong ADR chốt ở init là NGUỒN SỰ THẬT cho cách sinh + áp migration.
   Auto-DDL (`hbm2ddl.auto=update/create/create-drop` hay tương đương) trên DB dùng chung /
   production là ANTI-PATTERN (không kiểm soát, khó rollback) — ưu tiên migration versioned tường
   minh hoặc SINH RA có review; auto-DDL chỉ chấp nhận ở DB dev cá nhân.

@@ -1,0 +1,11 @@
+{
+  "positive": [
+    "Đồng bộ bảng khách hàng từ database nguồn vào kho, chỉ lấy dòng thay đổi từ lần chạy trước.",
+    "Nguồn vừa đổi kiểu một cột làm job nạp dữ liệu hỏng, thiết kế lại bước đọc và phát hiện drift.",
+    "Nạp bù ba tháng dữ liệu cũ theo từng phân vùng mà không ghi đè phần đã có."
+  ],
+  "negative": [
+    "Join các bảng staging thành mart cho đội phân tích.",
+    "Viết migration đổi kiểu cột trên database vận hành."
+  ]
+}

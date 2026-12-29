@@ -27,8 +27,7 @@ framework/DB** (nhanh, nhiều), còn adapter mới cần dependency thật (ít
   đè dữ liệu ngoài phạm vi của chính nó.
 - Không đổi hành vi nghiệp vụ để "cho test xanh"; nếu test lộ bug thật → BÁO, để người quyết
   sửa code hay sửa kỳ vọng.
-- Mỗi task = 1 commit, DỪNG cho người **duyệt diff** trước khi commit; không push thẳng main.
-  Đây là chốt riêng của skill, áp cả trên feature branch.
+- Mỗi task = 1 commit, không push thẳng main. Dừng trước commit theo `core:git-workflow` bước 7: nhánh protected hoặc chưa có plan đã duyệt.
 - **Ngôn ngữ (bắt buộc):** mọi đầu ra hướng người dùng — tên test, bảng phủ, báo cáo, commit
   message, comment trong file test — viết **tiếng Việt CÓ DẤU** (UTF-8). Comment chỉ giải thích
   *vì sao* (bất biến nghiệp vụ, cạm bẫy dễ tái phạm), không kể lại *cái gì* code đã nói.
@@ -40,7 +39,7 @@ framework/DB** (nhanh, nhiều), còn adapter mới cần dependency thật (ít
 
 ### 0. Nạp context + dò stack, test runner, lệnh test — trước khi viết
 - Đọc CLAUDE.md + `project-knowledge/` (`architecture.md`, `source-structure.md`,
-  `stack-profile.md`, `code-convention.md`) để biết **kiến trúc đã chọn**, ranh giới an toàn,
+  `tech-stack.yml`, `code-convention.md`) để biết **kiến trúc đã chọn**, ranh giới an toàn,
   quy ước đặt tên và idiom test hiện có.
 - Dò **stack + test runner + lệnh chạy** từ chính project, không đoán:
   - Java Maven → `pom.xml` (surefire/failsafe, `spring-boot-starter-test`, testcontainers,
@@ -119,12 +118,12 @@ con số phần trăm tổng.
 | T2 | Test đặt đúng tầng theo kiến trúc (lõi unit-no-DB / adapter integration) | 1–2 | Xếp lại tầng trước khi viết thêm |
 | T3 | Characterization khóa hành vi cũ XANH TRƯỚC khi sửa code ít test | 3 | Chưa dám refactor sâu vùng đó |
 | T4 | Suite chạy được, ghi lệnh + kết quả thật, không phụ thuộc thứ tự | 4 | Sửa test giòn / báo trước khi kết luận |
-| T5 | 1 task = 1 commit, DỪNG duyệt diff, không push main | Xuyên suốt | — |
+| T5 | 1 task = 1 commit (`git-workflow` bước 7), không push main | Xuyên suốt | — |
 | T6 | Test cần container tách khỏi lệnh test mặc định (`*IT`/`integrationTest`/marker) | 2 | Đổi tên hoặc gắn marker trước khi báo xong |
 
 ## Sau khi xong
 Tóm tắt: test đã thêm (số + tầng), lệnh chạy + kết quả THẬT, nhánh/case đã phủ, **khoảng trống
-+ residual risk** còn lại. Con người **duyệt diff** trước khi commit; **người dùng** tự push nhánh
++ residual risk** còn lại. Commit theo `core:git-workflow` bước 7; **người dùng** tự push nhánh
 + mở PR.
 Nếu gặp ràng buộc mâu thuẫn (stack ngoài Java/Python chưa có idiom trong references, hoặc không
 có điểm vào rõ để characterization), DỪNG và BÁO thay vì tự đi chệch.

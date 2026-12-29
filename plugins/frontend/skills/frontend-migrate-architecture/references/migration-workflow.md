@@ -59,7 +59,7 @@ Nhờ vậy mỗi lô độc lập vẫn `tsc` + test XANH mà không phải s�
 
 ### Cổng cuối mỗi lô (G3)
 `tsc --noEmit` ✓ + test suite (gồm characterization) ✓ + build ✓. Đỏ → sửa hoặc **revert lô đó**, KHÔNG đi
-tiếp. Xanh → DỪNG cho người duyệt diff → commit (1 lô = 1 commit, header ≤72, body tiếng Việt có dấu).
+tiếp. Xanh → commit theo `core:git-workflow` bước 7 (1 lô = 1 commit, header ≤72, body tiếng Việt có dấu).
 
 ## G4 — Ép ranh giới (bước 5)
 
@@ -76,7 +76,7 @@ Xem [boundary-tooling.md](boundary-tooling.md). Bật công cụ đúng theo ki�
 
 ## G6 — Một bước = một commit (xuyên suốt)
 
-Mỗi lô một commit logic, DỪNG cho người duyệt diff trước khi commit, không push thẳng main. Diff nhỏ giúp
+Mỗi lô một commit logic theo `core:git-workflow` bước 7, không push thẳng main. Diff nhỏ giúp
 người kiểm chứng "chỉ dời, không đổi hành vi" — đó là cơ chế an toàn chính của recipe này.
 
 ## Quy tắc vàng

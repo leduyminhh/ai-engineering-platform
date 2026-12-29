@@ -123,8 +123,8 @@ Skill chưa được publish của một plugin (vd các skill `data-oltp-*` / `
 | `core` | Baseline mọi plugin phụ thuộc. | `principles`, `git-workflow`, `git-release`, `artifact-templates` |
 | `backend` | Project backend (REST API / service). | `backend-init`, `backend-migrate-architecture`, `backend-migrate-vault-consul` |
 | `frontend` | Project frontend (web app / SPA). | `frontend-init`, `frontend-migrate-architecture` |
-| `data` | Project dữ liệu — CSDL OLTP (`data-oltp-*`) + kho/pipeline OLAP (`data-olap-*`). *(publish một phần: `data-db-migration`; bốn skill còn lại là draft)* | `data-db-migration` (đã publish); `data-init`, `data-oltp-implement`, `data-olap-implement` (draft) |
-| `engineering` | Capability kỹ thuật xuyên suốt (quality gate, spec, phân rã task, diagram, ADR, release notes, convention). | `engineering-quality-gate`, `engineering-spec-writing`, `engineering-spec-backfill`, `engineering-task-breakdown`, `engineering-adr`, `engineering-codebase-onboarding` |
+| `data` | Project dữ liệu — CSDL OLTP (`data-oltp-*`) + kho/pipeline OLAP (`data-olap-*`). *(publish một phần: `data-db-migration`; bốn skill còn lại là draft)* | `data-db-migration` (đã publish); `data-init`, `data-oltp-implement`, `data-olap-implement`, `data-olap-ingest` (draft) |
+| `engineering` | Capability kỹ thuật xuyên suốt (quality gate, spec, plan, phân rã task, TDD, debugging, diagram, ADR, release notes, convention, onboarding, repo audit, văn phong). | `engineering-adr`, `engineering-api-research`, `engineering-codebase-onboarding`, `engineering-convention-enforce`, `engineering-debugging`, `engineering-diagram`, `engineering-plan-writing`, `engineering-quality-gate`, `engineering-release-notes`, `engineering-repo-audit`, `engineering-spec-backfill`, `engineering-spec-writing`, `engineering-task-breakdown`, `engineering-tdd`, `engineering-writing-style` |
 | `ops` | Maintain server — deploy/release, xử lý sự cố, observability. | `ops-deploy-release`, `ops-incident-troubleshooting`, `ops-observability` |
 
 Mỗi skill `*-init` là **bộ scaffold TÀI LIỆU**: drop cây `templates/init` +

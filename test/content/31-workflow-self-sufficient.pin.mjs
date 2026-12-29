@@ -78,7 +78,17 @@ export default async function run({ ok, ctx }) {
       ok(skill.includes(phrase), `AC1.1–AC1.3: SKILL spec-writing nhắc "${phrase}"`);
     }
     ok(/đủ thông tin/.test(skill), 'AC1.1: SKILL có cổng "đủ thông tin" trước khi hỏi');
-    ok(/playback|tóm tắt lại/.test(skill) && /từng câu/.test(skill), 'AC1.1: SKILL hỏi từng câu và tóm tắt lại từng phần');
+    ok(/playback|tóm tắt lại/.test(skill) && /gom một thẻ|một thẻ gom/.test(skill), 'AC1.1: SKILL hỏi gom một thẻ và tóm tắt lại từng phần');
+    // AC2.1 (request 2026-12-28): "từng câu" chỉ còn ở câu phủ định, không còn chỉ dẫn hỏi lần lượt.
+    for (const rel of [
+      'plugins/engineering/skills/engineering-spec-writing/SKILL.md',
+      'plugins/engineering/skills/engineering-adr/SKILL.md',
+      'plugins/engineering/skills/engineering-adr/references/decision-facilitation.md',
+      'workflows/feature/references/error-matrix.md',
+    ]) {
+      ok(!/từng câu/i.test(flat(read(REPO_ROOT, ...rel.split('/'))).replace(/không hỏi từng câu|phân từng câu/g, '')),
+        `AC2.1: ${rel} không còn bảo hỏi từng câu`);
+    }
     ok(/khuyến nghị/.test(skill) && /đánh đổi/.test(skill), 'AC1.1: SKILL đề xuất kèm 1 khuyến nghị và đánh đổi');
     ok(/sau (khi )?playback/.test(skill) && /lệch có chủ đích/.test(skill),
       'AC1.1: SKILL đặt đề xuất sau playback và ghi đây là lệch có chủ đích');

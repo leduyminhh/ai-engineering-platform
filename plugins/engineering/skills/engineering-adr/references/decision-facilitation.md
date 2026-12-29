@@ -2,7 +2,7 @@
 
 Mục tiêu của bước này: **làm rõ đủ để quyết định có truy vết**, KHÔNG phải để agent tự chốt. Agent *điều phối*
 (facilitate): đặt câu hỏi, tổng hợp phương án, phân tích đánh đổi, có thể **khuyến nghị** — nhưng **con người
-chốt** và đặt `Status`. Hỏi **TỪNG câu** khi thiếu; xác nhận hiểu đúng; đánh dấu mọi **[giả định]**. KHÔNG bịa
+chốt** và đặt `Status`. Khi thiếu thì hỏi **gom một thẻ**; xác nhận hiểu đúng; đánh dấu mọi **[giả định]**. KHÔNG bịa
 để lấp chỗ trống.
 
 ## 1. Vấn đề & lực đẩy (forces)

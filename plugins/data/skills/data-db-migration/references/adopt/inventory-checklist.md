@@ -13,7 +13,7 @@ không suy đoán.
 | DB engine + version | Cấu hình datasource, driver | T1 |
 | Số bảng | Đếm `CREATE TABLE` trong DDL, hoặc số entity | Quy mô baseline |
 | Object engine-specific | Grep `PARTITION BY`, `CREATE TRIGGER`, `CREATE.*FUNCTION`, `WHERE` trong `CREATE INDEX`, `jsonb`, `$$` | **T2 — tiêu chí nặng** |
-| Số DB engine phải hỗ trợ | ADR / `stack-profile.md` | **T1 — tiêu chí nặng** |
+| Số DB engine phải hỗ trợ | ADR / `tech-stack.yml` | **T1 — tiêu chí nặng** |
 | Chính sách rollback | ADR, CONTRIBUTING | T3 |
 | Hiện trạng DB | **HỎI** người dùng: dev bỏ được / có dữ liệu / có production | T4 + nhánh baseline |
 | Ai review migration | **HỎI** người dùng | T5 |

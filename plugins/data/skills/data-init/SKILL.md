@@ -54,6 +54,12 @@ Hỏi người dùng hai việc:
 - CHỈ scaffold tài liệu: KHÔNG sinh code skeleton, DDL, migration hay transform, KHÔNG viết code thực thi.
 - Con người chốt nhánh, phương án và duyệt diff.
 
+## Verification (trước khi báo hoàn thành)
+
+- Cây thư mục đã liệt kê; file có sẵn không bị ghi đè.
+- Nhánh OLTP hoặc OLAP do người dùng chọn, không tự suy.
+- `project-knowledge/` đã điền theo nhánh; không có file DDL, migration hay transform nào được tạo.
+
 ## Ghi chú
 - Muốn viết schema, migration, seed thật cho database OLTP → `data-oltp-implement`.
 - Muốn build transform, DQ test, lineage cho pipeline OLAP → `data-olap-implement`.
