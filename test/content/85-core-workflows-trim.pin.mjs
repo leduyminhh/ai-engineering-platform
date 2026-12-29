@@ -54,4 +54,20 @@ export default async function run({ ok, ctx }) {
   ok(featureRefs.every((t) => t.length > 0) && total <= 17500, `AC4.1: ba reference của workflow-feature ≤ 17.500 ký tự (đang ${total})`);
   ok(featureRefs[0].includes('`plan-execution`'), 'AC4.1: task-loop.md của workflow-feature trỏ skill plan-execution');
   ok(featureRefs[1].split('\n').some((l) => l.startsWith('| Việc rõ và nhỏ') && l.includes('báo người dùng')), 'AC4.1: bảng lỗi giữ luật việc rõ và nhỏ thì báo người dùng');
+
+  // AC3.1, AC3.2: performance và security-review kết thúc bằng branch-finish, trên nhánh riêng
+  for (const [wf, step, branch] of [['performance', 8, 'refactor/<slug>'], ['security-review', 10, 'fix/<slug>']]) {
+    const text = read(`workflows/${wf}/WORKFLOW.md`);
+    const requires = (text.match(/^requires: "([^"]*)"/m)?.[1] ?? '').split(',');
+    ok(['core/git-workflow', 'core/branch-finish', 'core/plan-execution'].every((r) => requires.includes(r)), `AC3.1: ${wf} requires git-workflow, branch-finish, plan-execution`);
+    const body = (text.split(`### Bước ${step} — Commit`)[1] ?? '').split(/\n## /)[0];
+    const action = body.split('\n').find((l) => l.startsWith('- **Hành động:**')) ?? '';
+    const suite = action.indexOf('full suite');
+    ok(suite > 0 && suite < action.indexOf('`branch-finish`') && /Thực hiện:\*\*.*`git-workflow`.*`branch-finish`/.test(body),
+      `AC3.1: ${wf} commit qua git-workflow, chạy full suite rồi mới gọi branch-finish`);
+    const node = JSON.parse(read(`workflows/${wf}/graph.json`) || '{"nodes":[]}');
+    const commit = (node.nodes ?? node.steps ?? []).find((n) => n.id === 'commit');
+    ok(['git-workflow', 'branch-finish'].every((s) => commit?.run?.skills?.includes(s)), `AC3.1: ${wf}/graph.json bước commit có cả hai skill`);
+    ok(text.includes(`\`${branch}\``) && text.includes('nhánh protected'), `AC3.2: ${wf} tạo nhánh ${branch} khi đang ở nhánh protected`);
+  }
 }
