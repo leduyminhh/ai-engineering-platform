@@ -140,6 +140,8 @@ export const HOOK_CLAIMS = [
   'hook của core chặn công cụ file',
   'không dựa vào bước hỏi của hook',
   'nên hook Stop không nhắc',
+  'message bị hook từ chối',
+  'hook để lọt lệnh',
 ];
 
 // Câu mà thay token không đủ: đọc sai, trỏ tới đoạn đã bỏ hoặc nói về hook của aip.
@@ -219,6 +221,50 @@ export const PHRASE_RULES = [
     to: 'lượt do tin nhắn giữa phiên hay',
   },
 
+  // Thay token xong thì lặp chữ, mất chữ hoa đầu câu, thành câu luẩn quẩn hoặc mất nguồn trích.
+  {
+    name: 'lời gọi công cụ Skill',
+    source: 'core/skills/plan-execution/SKILL.md',
+    from: 'gọi công cụ Skill',
+    to: 'dùng công cụ gọi skill',
+  },
+  {
+    name: 'đầu câu công cụ mở phiên bị từ chối',
+    source: 'core/skills/plan-execution/references/orchestrator.md',
+    from: '**`start_session` bị từ chối.**',
+    to: '**Công cụ mở phiên bị từ chối.**',
+  },
+  {
+    name: 'không có công cụ hỏi ở root cause',
+    source: 'workflows/bugfix/references/root-cause.md',
+    from: '(`AskUserQuestion` không có, `ToolSearch` không nạp được, hoặc',
+    to: '(không có sẵn, không nạp được, hoặc',
+  },
+  {
+    name: 'danh sách task của Claude Code',
+    source: 'core/skills/plan-execution/references/task-loop-ledger.md',
+    from: ' hoặc `TodoWrite`;',
+    to: ';',
+  },
+  {
+    name: 'model mặc định của implementer',
+    source: 'core/skills/plan-execution/references/prompts/implementer.md',
+    from: '`model` mặc định',
+    to: 'Mặc định dùng',
+  },
+  {
+    name: 'phiên mới dùng model mạnh ở bảng routing',
+    source: 'core/skills/plan-execution/references/model-routing.md',
+    from: 'new `opus` session',
+    to: 'new session on model mạnh',
+  },
+  {
+    name: 'nguồn trích ước lượng thời gian',
+    source: 'plugins/engineering/skills/engineering-task-breakdown/references/sizing.md',
+    from: 'what\'s new của Opus 5.6 và Sonnet 5.6',
+    to: 'what\'s new của Anthropic',
+  },
+
   // Chỗ còn trỏ tới đoạn mà DROP_RULES đã bỏ.
   {
     name: 'mục lục Mở Claude bên cạnh',
@@ -287,6 +333,24 @@ export const PHRASE_RULES = [
   },
 
   // Hook của aip không được chiếu sang provider khác.
+  {
+    name: 'nguyên nhân commit merge hỏng',
+    source: 'core/skills/branch-finish/references/finish.md',
+    from: '(vd chưa gọi `core:git-workflow`, message bị hook từ chối)',
+    to: '(vd message bị hook của repo từ chối)',
+  },
+  {
+    name: 'cờ safety trong schema evol',
+    source: 'core/skills/plan-execution/references/evol-schema.md',
+    from: '(hook để lọt lệnh nguy hiểm',
+    to: '(để lọt lệnh nguy hiểm',
+  },
+  {
+    name: 'cờ safety trong prompt chấm lỗi',
+    source: 'core/skills/plan-execution/references/prompts/aip-grader.md',
+    from: '(hook để lọt lệnh\n',
+    to: '(để lọt lệnh\n',
+  },
   {
     name: 'hook nạp ledger khi làm tiếp',
     source: 'core/skills/artifact-templates/references/docs-conventions.md',
@@ -389,6 +453,8 @@ export const PHRASE_RULES = [
 
 // Ngoặc hoặc vế chỉ để nêu tên kiểu plugin: bỏ tiền tố thôi sẽ thành lặp tên skill.
 const PLUGIN_NOTE = 'bản cài (?:dạng )?plugin:?\\s+`[^`]*`';
+// Số phiên bản đi kèm tên model phải bỏ theo, nếu không sẽ ra "model mạnh 5.6".
+const VERSION = '(?:[ \\t]+\\d+\\.\\d+)?';
 
 // Thứ tự có ý nghĩa: dạng dài (kèm ngữ cảnh) phải thay trước dạng trần.
 const TOKEN_RULES = [
@@ -409,10 +475,9 @@ const TOKEN_RULES = [
   // `\\?` cho dấu ngoặc kép đã escape trong chuỗi TOML.
   [new RegExp(`(\\(|và )?(\`?)model\\s*[:=]\\s*\\\\?["']?${TIER}\\\\?["']?\\2`, 'gi'),
     (_, lead, tick, name) => (lead ? `${lead}chọn ${tierOf(name)} nếu công cụ cho chọn` : tierOf(name))],
-  [new RegExp(`(?<![\\p{L}\\p{N}_])(model[ \\t]+)(\`?)${TIER}(?![\\p{L}\\p{N}_])\\2`, 'giu'),
+  [new RegExp(`(?<![\\p{L}\\p{N}_])(model[ \\t]+)(\`?)${TIER}(?![\\p{L}\\p{N}_])${VERSION}\\2`, 'giu'),
     (_, head, tick, name) => `${head}${tierOf(name).slice('model '.length)}`],
-  // Bỏ luôn số phiên bản đi kèm, nếu không sẽ ra "model mạnh 5.6".
-  [new RegExp(`(?<![\\p{L}\\p{N}_])(\`?)${TIER}(?![\\p{L}\\p{N}_])(?:[ \\t]+\\d+\\.\\d+)?\\1`, 'giu'),
+  [new RegExp(`(?<![\\p{L}\\p{N}_])(\`?)${TIER}(?![\\p{L}\\p{N}_])${VERSION}\\1`, 'giu'),
     (_, tick, name) => tierOf(name)],
 ];
 

@@ -18,6 +18,7 @@
 // Cursor Rules; SKILL.md theo Cursor Agent Skills (name khớp folder + description).
 import { fullPrinciples, skillFiles, PROVIDER_SKILL_KEYS } from '../_shared/lib.mjs';
 import { yamlScalar } from '../../cli/lib/write.mjs';
+import { neutralize } from '../_shared/neutral.mjs';
 
 function mdc({ description = '', alwaysApply = false, globs = '' }, body) {
   const fm = ['---'];
@@ -33,6 +34,7 @@ export default {
   name: 'cursor',
   describe:
     'Cursor — build/cursor/<id>/.cursor/rules/<id>-00-principles.mdc + .cursor/skills/<skill>/',
+  transform: neutralize,
   build(plugins, { core }) {
     const files = [];
     const principlesRule = (id, label, plugin) => ({

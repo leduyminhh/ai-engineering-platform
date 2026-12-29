@@ -6,53 +6,10 @@ import antigravityAdapter from '../../adapters/antigravity/adapter.mjs';
 const PROTECTED = /\.(?:mjs|json|sh|ts)$|\.template\.md$|(?:^|\/)[^/]+-init\/templates\//;
 
 export default async function run({ ok, ctx }) {
-  const { fs, path, BUILD, REPO_ROOT, listFilesRec, core,plugins, workflows, loadMarketplace, loadPublished, claudeAdapter, codexAdapter, cursorAdapter } = ctx;
+  const { fs, path, BUILD, REPO_ROOT, listFilesRec, core, plugins, workflows, loadMarketplace, loadPublished, claudeAdapter, codexAdapter, cursorAdapter } = ctx;
   const readOut = (provider, rel) => fs.readFileSync(path.join(BUILD, provider, rel));
   const outFiles = (provider) => listFilesRec(path.join(BUILD, provider));
   const report = (hits) => `${hits.slice(0, 15).join(', ')}${hits.length > 15 ? `, … (${hits.length})` : ''}`;
-
-  const codexFiles = outFiles('codex').filter(isInstructionFile);
-  ok(codexFiles.length > 0, 'AC3.2 build/codex không có file hướng dẫn nào để quét');
-  const hits = [];
-  for (const rel of codexFiles) {
-    const text = readOut('codex', rel).toString('utf8');
-    for (const { re } of FORBIDDEN) {
-      const m = text.match(re);
-      if (m) hits.push(`${rel} "${m[0]}"`);
-    }
-  }
-  ok(hits.length === 0, `AC3.2 build/codex còn chuỗi riêng Claude: ${report(hits)}`);
-
-  const claims = codexFiles.flatMap((rel) => {
-    const text = readOut('codex', rel).toString('utf8');
-    return HOOK_CLAIMS.filter((c) => text.includes(c)).map((c) => `${rel} "${c}"`);
-  });
-  ok(claims.length === 0, `AC3.13 build/codex còn câu nói hook của aip: ${report(claims)}`);
-
-  // Quy tắc khớp nguyên văn nên nguồn đổi chữ là quy tắc im lặng mất tác dụng.
-  const staleRules = (drops, phrases) => {
-    const read = (rule) => fs.readFileSync(path.join(REPO_ROOT, rule.source), 'utf8');
-    const startsAt = (lines, prefix) => lines.findIndex((l) => l.startsWith(prefix));
-    return [
-      ...drops.filter((rule) => {
-        const lines = read(rule).split('\n');
-        const from = startsAt(lines, rule.start);
-        return from < 0 || (rule.end !== undefined && startsAt(lines.slice(from + 1), rule.end) < 0);
-      }),
-      ...phrases.filter((rule) => !read(rule).includes(rule.from)),
-    ].map((rule) => rule.name);
-  };
-  const stale = staleRules(DROP_RULES, PHRASE_RULES);
-  ok(stale.length === 0, `AC3.11 quy tắc không còn khớp nguồn: ${report(stale)}`);
-  const source = 'core/skills/using-aip/SKILL.md';
-  const fake = staleRules(
-    [{ name: 'mục giả', source, start: '## Không có mục này' }],
-    [{ name: 'câu giả', source, from: 'chữ không có trong nguồn', to: '' }],
-  );
-  ok(fake.join() === 'mục giả,câu giả', `AC3.11 hàm kiểm không nêu tên quy tắc đã mất chỗ khớp: "${fake.join()}"`);
-
-  const lookalike = '<img src="data:image/png;base64,AA==">\nops:\n  replicas: 1\ndata: core\n';
-  ok(neutralize('x/SKILL.md', lookalike) === lookalike, 'AC3.2 neutralize đổi `data:image` hoặc khoá YAML `ops:`');
 
   // Đường dẫn đích -> byte nguồn, lấy từ chính danh sách entry của adapter; entry sau ghi đè entry trước như writeFiles.
   const sourcesOf = (adapter) => {
@@ -65,6 +22,120 @@ export default async function run({ ok, ctx }) {
     }
     return map;
   };
+
+  // Cụm chỉ sinh ra khi thay chuỗi: lặp chữ, số phiên bản còn sót, giá trị `model:` giả, đầu câu mất chữ hoa.
+  const MISREADS = [
+    /model model/iu,
+    /model (?:nhẹ|tiêu chuẩn|mạnh nhất|mạnh) \d+\.\d+/iu,
+    /(?<![\p{L}\p{N}_])model`?[ \t]*[:=][ \t]*\\?["'`]?(?:model (?:nhẹ|tiêu chuẩn|mạnh)|haiku|sonnet|opus|fable)/iu,
+    /(?<!\p{L})gọi công cụ gọi/u,
+    /(?:^|[.!?] |\*\*)công cụ (?:hỏi có lựa chọn|mở phiên|nhắn tin giữa phiên|subagent|gọi skill)/mu,
+  ];
+  // Số ô mỗi dòng, gom theo từng bảng; `\|` là chữ trong ô.
+  const tables = (text) => text.split('\n')
+    .map((l) => (/^\s*\|/.test(l) ? l.split(/(?<!\\)\|/).length : 0))
+    .join(',').split(/(?:^|,)0(?=,|$)/)
+    .map((block) => block.split(',').filter(Boolean)).filter((block) => block.length);
+  // Bản lọc được phép bỏ dòng hoặc bảng, không được đổi số ô hay thứ tự.
+  const isSubsequence = (part, whole) => {
+    let i = 0;
+    for (const x of whole) if (x === part[i]) i++;
+    return i === part.length;
+  };
+  const tablesKept = (out, src) => {
+    let next = 0;
+    return out.every((block) => {
+      const found = src.findIndex((s, i) => i >= next && isSubsequence(block, s));
+      next = found + 1;
+      return found >= 0;
+    });
+  };
+
+  for (const adapter of [codexAdapter, cursorAdapter, antigravityAdapter]) {
+    const { name } = adapter;
+    const files = outFiles(name).filter(isInstructionFile);
+    ok(files.length > 0, `AC3.2 build/${name} không có file hướng dẫn nào để quét`);
+    const sources = sourcesOf(adapter);
+    const hits = [], claims = [], misreads = [], badTables = [], badFences = [];
+    for (const rel of files) {
+      const text = readOut(name, rel).toString('utf8');
+      for (const { re } of FORBIDDEN) {
+        const m = text.match(re);
+        if (m) hits.push(`${rel} "${m[0]}"`);
+      }
+      claims.push(...HOOK_CLAIMS.filter((c) => text.includes(c)).map((c) => `${rel} "${c}"`));
+      for (const re of MISREADS) {
+        const m = text.match(re);
+        if (m) misreads.push(`${rel} "${m[0].trim()}"`);
+      }
+      const source = sources.get(rel)?.bytes.toString('utf8');
+      if (source === undefined || !tablesKept(tables(text), tables(source))) badTables.push(rel);
+      if ((text.match(/^\s*```/gm) || []).length % 2) badFences.push(rel);
+    }
+    ok(hits.length === 0, `AC3.2 build/${name} còn chuỗi riêng Claude: ${report(hits)}`);
+    ok(claims.length === 0, `AC3.13 build/${name} còn câu nói hook của aip: ${report(claims)}`);
+    ok(misreads.length === 0, `AC3.12 build/${name} có cụm đọc sai do thay chuỗi: ${report(misreads)}`);
+    ok(badTables.length === 0, `AC3.12 build/${name} bảng lệch số ô so với nguồn: ${report(badTables)}`);
+    ok(badFences.length === 0, `AC3.12 build/${name} rào code lẻ: ${report(badFences)}`);
+  }
+
+  const SWAPS = [
+    ['chạy bằng `haiku` trước', 'chạy bằng model nhẹ trước'],
+    ['dùng sonnet cho task', 'dùng model tiêu chuẩn cho task'],
+    ['nâng lên opus khi cần', 'nâng lên model mạnh khi cần'],
+    ['hoặc fable khi cần', 'hoặc model mạnh nhất khi cần'],
+    ['dùng model Opus 5.6', 'dùng model mạnh'],
+    ['truyền (model: "haiku")', 'truyền (chọn model nhẹ nếu công cụ cho chọn)'],
+    ['hỏi bằng `AskUserQuestion`.', 'hỏi bằng công cụ hỏi có lựa chọn.'],
+    ['gọi `start_session` sau', 'gọi công cụ mở phiên sau'],
+    ['dùng `SendMessage` sau', 'dùng công cụ nhắn tin giữa phiên sau'],
+    ['ghi vào `TodoWrite`.', 'ghi vào danh sách task.'],
+    ['qua tool `Agent`.', 'qua công cụ subagent.'],
+    ['qua tool `Skill`.', 'qua công cụ gọi skill.'],
+    ['theo `core:git-workflow`.', 'theo `git-workflow`.'],
+    ['skill `git-workflow` (bản cài dạng plugin: `core:git-workflow`).', 'skill `git-workflow`.'],
+  ];
+  const wrongSwaps = SWAPS.filter(([from, to]) => neutralize('x/SKILL.md', from) !== to)
+    .map(([from]) => `"${from}" → "${neutralize('x/SKILL.md', from)}"`);
+  ok(wrongSwaps.length === 0, `AC3.2 chữ thay thế sai: ${report(wrongSwaps)}`);
+
+  // Quy tắc khớp nguyên văn nên nguồn đổi chữ là quy tắc im lặng mất tác dụng.
+  const staleRules = (drops, phrases) => {
+    const read = (rule) => fs.readFileSync(path.join(REPO_ROOT, rule.source), 'utf8');
+    const startsAt = (lines, prefix) => lines.findIndex((l) => l.startsWith(prefix));
+    const level = (line) => line.match(/^#+(?= )/)?.[0].length ?? Infinity;
+    // Không khai `end` là cắt tới hết file: mục cùng cấp hoặc cao hơn thêm vào sau đó sẽ bị nuốt theo.
+    const swallows = (tail, start) => {
+      let fenced = false;
+      return tail.some((l) => {
+        if (/^\s*```/.test(l)) fenced = !fenced;
+        return !fenced && /^#+ /.test(l) && level(l) <= level(start);
+      });
+    };
+    return [
+      ...drops.filter((rule) => {
+        const lines = read(rule).split('\n');
+        const from = startsAt(lines, rule.start);
+        if (from < 0) return true;
+        const tail = lines.slice(from + 1);
+        return rule.end === undefined ? swallows(tail, rule.start) : startsAt(tail, rule.end) < 0;
+      }),
+      ...phrases.filter((rule) => !read(rule).includes(rule.from)),
+    ].map((rule) => rule.name);
+  };
+  const stale = staleRules(DROP_RULES, PHRASE_RULES);
+  ok(stale.length === 0, `AC3.11 quy tắc không còn khớp nguồn: ${report(stale)}`);
+  const source = 'core/skills/using-aip/SKILL.md';
+  const firstSection = fs.readFileSync(path.join(REPO_ROOT, source), 'utf8').split('\n').find((l) => l.startsWith('## '));
+  const fake = staleRules(
+    [{ name: 'mục giả', source, start: '## Không có mục này' }, { name: 'mục cắt lố', source, start: firstSection }],
+    [{ name: 'câu giả', source, from: 'chữ không có trong nguồn', to: '' }],
+  );
+  ok(fake.join() === 'mục giả,mục cắt lố,câu giả', `AC3.11 hàm kiểm không nêu tên quy tắc đã mất chỗ khớp: "${fake.join()}"`);
+
+  const lookalike = '<img src="data:image/png;base64,AA==">\nops:\n  replicas: 1\ndata: core\n';
+  ok(neutralize('x/SKILL.md', lookalike) === lookalike, 'AC3.2 neutralize đổi `data:image` hoặc khoá YAML `ops:`');
+
   const differs = (provider, rel, bytes) => !fs.existsSync(path.join(BUILD, provider, rel)) || !readOut(provider, rel).equals(bytes);
 
   for (const adapter of [claudeAdapter, codexAdapter, cursorAdapter, antigravityAdapter]) {
@@ -87,5 +158,5 @@ export default async function run({ ok, ctx }) {
   // Chuỗi nhận diện gõ sai thì kiểm AC3.13 ở trên xanh vô nghĩa; bản claude giữ nguyên văn nên phải thấy đủ.
   const unseen = HOOK_CLAIMS.filter((c) => !claudeText.includes(c));
   ok(HOOK_CLAIMS.length > 0 && unseen.length === 0, `AC3.13 chuỗi HOOK_CLAIMS không có trong build/claude: ${report(unseen)}`);
-  ok(claudeAdapter.transform === undefined,'AC3.9 claude adapter không được khai transform');
+  ok(claudeAdapter.transform === undefined, 'AC3.9 claude adapter không được khai transform');
 }
