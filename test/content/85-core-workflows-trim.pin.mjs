@@ -47,4 +47,10 @@ export default async function run({ ok, ctx }) {
   // Luật part chỉ kiểm chứng nằm trong file nhiều repo nhưng áp cả cho request một repo.
   ok(read(`${PE}/references/orchestrator.md`).split('\n').some((l) => l.includes('(orchestrator-multirepo.md)') && l.includes('`verify`')),
     'AC2.1: next là verify thì cũng đọc orchestrator-multirepo.md');
+
+  // AC4.1: references của workflow-feature trỏ về plan-execution, không chép lại
+  const featureRefs = ['task-loop', 'error-matrix', 'checkpoints'].map((f) => read(`workflows/feature/references/${f}.md`));
+  const total = featureRefs.reduce((n, t) => n + t.length, 0);
+  ok(featureRefs.every((t) => t.length > 0) && total <= 17500, `AC4.1: ba reference của workflow-feature ≤ 17.500 ký tự (đang ${total})`);
+  ok(featureRefs[0].includes('`plan-execution`'), 'AC4.1: task-loop.md của workflow-feature trỏ skill plan-execution');
 }
