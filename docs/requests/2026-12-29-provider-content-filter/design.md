@@ -136,6 +136,7 @@ Lệnh: `npm run build`, `npm test`.
 - Bản lọc còn `workflows:workflow-<slug>` ở `orchestrator/references/install-check.md` — task 2 — gộp follow-up F2 (mở rộng danh sách lọc)
 - Bản lọc còn số "5.5" không kèm tên model ở `model-routing.md` — task 3 — gộp follow-up F2 (mở rộng danh sách lọc)
 - README mục "New provider behavior" không nhắc `transform` — task 4 — sửa ngay (đã sửa 67c54a1e)
+- Test cài core vẫn đạt nếu nội dung principles lọc ra rỗng, chưa kiểm độ dài — task 4 — bỏ: chỉ đòi thêm độ phủ, đầu ra hiện tại không rỗng
 
 ## Follow-up
 
