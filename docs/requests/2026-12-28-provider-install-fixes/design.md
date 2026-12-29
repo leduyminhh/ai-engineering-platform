@@ -1,7 +1,7 @@
 # Thiết kế: Sửa lỗi cài đặt theo provider và nhận diện model Anthropic (P2a)
 
 - Ngày: 2026-12-28
-- Trạng thái: in-progress — nhánh feature/provider-install-fixes
+- Trạng thái: merged 4eea8a9d
 - Requirement: [requirement.md](requirement.md)
 
 ## Vấn đề và lý do

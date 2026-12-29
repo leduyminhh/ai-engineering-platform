@@ -1,6 +1,6 @@
 # Thiết kế: Chuẩn hoá nội dung mọi plugin và routing (P1)
 - Ngày: 2026-12-28
-- Trạng thái: in-progress — nhánh feature/content-standardize-routing (người dùng duyệt G3 2026-12-28, chờ phiên gốc merge)
+- Trạng thái: merged e0d9f1da
 - Requirement: [requirement.md](requirement.md)
 - Lộ trình: [design.md của lộ trình](../2026-12-25-aip-upgrade-roadmap/design.md), mục `### P1`
 - Kiểm thử BE: TDD
