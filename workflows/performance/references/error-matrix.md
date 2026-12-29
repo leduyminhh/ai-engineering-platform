@@ -13,6 +13,7 @@ Bổ sung cho bảng "Xử lý lỗi & rollback" trong `WORKFLOW.md`; trường 
 | Fixer trả `blocked` vì đã thất bại lần sửa thứ 3 (Bước 5) | `ask_user` kèm lý do từng lần; không gọi lại tự động |
 | Build/test đỏ sau tối ưu (Bước 5) | Revert thay đổi đỏ (không `reset --hard`), thử thay đổi khác; tối đa 3 lần thất bại rồi `ask_user` |
 | Không đạt ngưỡng mục tiêu (Bước 6) | Báo rõ, quay lại Bước 4 tìm hướng khác hoặc dừng theo quyết định người dùng |
+| Full suite đỏ sau commit (Bước 8) | Quay lại Bước 5 sửa bằng commit thêm, tối đa 2 lần rồi `ask_user` |
 | Người dùng không duyệt diff (sau Bước 8 ⏸) | Không commit, quay lại bước người dùng yêu cầu sửa |
 | Build fail | Chẩn đoán → sửa → build lại, tối đa 3 lần thất bại ở Bước 5 rồi `ask_user` |
 | Test fail | Phân tích failure → sửa code (không xoá/nới test) → chạy lại, tối đa 3 lần thất bại ở Bước 5 rồi `ask_user` |

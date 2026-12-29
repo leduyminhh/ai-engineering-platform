@@ -105,4 +105,6 @@ export default async function run({ ok, ctx }) {
   ok(last.indexOf('preview') >= 0 && last.indexOf('preview') < last.indexOf('git tag -a'), 'AC5.5: git-release ghi preview trước lệnh tạo tag');
 
   ok(read('workflows/feature/references/checkpoints.md').includes('rà plan'), 'checkpoints.md liệt kê câu hỏi của rà plan là một điểm dừng');
+
+  ok(read('core/skills/branch-finish/SKILL.md').includes('git log <nhánh gốc>..HEAD'), 'chế độ sau bugfix duyệt cả commit không do lượt này tạo');
 }

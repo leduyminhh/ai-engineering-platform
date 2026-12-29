@@ -18,6 +18,7 @@ Bổ sung cho bảng "Xử lý lỗi & rollback" trong `WORKFLOW.md`; trường 
 | Reviewer báo finding `blocker` về bản sửa (Bước 9) | Quay lại Bước 8 sửa theo finding đó, re-scan và review lại; tối đa 2 lần quay lại |
 | Build/Test fail | Chẩn đoán → sửa (không xoá/nới test) → chạy lại, tối đa 3 lần sửa thất bại/finding (Bước 8), rồi `ask_user` |
 | Finding `blocker` | Chặn hoàn thành cho tới khi sửa hoặc người dùng chấp nhận rủi ro rõ ràng |
+| Full suite đỏ sau commit (Bước 10) | Quay lại Bước 8 sửa bằng commit thêm, tối đa 2 lần rồi `ask_user` |
 | Người dùng không duyệt diff (sau Bước 10 ⏸) | Không commit, quay lại bước người dùng yêu cầu sửa |
 
 **Refusal** (classifier an toàn từ chối một lượt của worker):
