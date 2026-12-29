@@ -44,4 +44,7 @@ export default async function run({ ok, ctx }) {
     ok(headings(read(moved)).includes(title) && read(moved).length > 1000, `AC2.1: thân mục "${title}" nằm ở ${name}`);
     ok(read(skill).includes(`references/${name}`), `AC2.1: SKILL.md nêu ${name}`);
   }
+  // Luật part chỉ kiểm chứng nằm trong file nhiều repo nhưng áp cả cho request một repo.
+  ok(read(`${PE}/references/orchestrator.md`).split('\n').some((l) => l.includes('(orchestrator-multirepo.md)') && l.includes('`verify`')),
+    'AC2.1: next là verify thì cũng đọc orchestrator-multirepo.md');
 }

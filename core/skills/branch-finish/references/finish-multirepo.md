@@ -1,6 +1,7 @@
 # Kết thúc nhánh nhiều repo
 
-Một phần của [finish.md](finish.md); các số bước và mục nêu ở đây là của file đó. `references/…`, `ask-user.md` và script
+Một phần của [finish.md](finish.md). "Bước 5" trong danh sách dưới là mục 5 của chính danh sách; "bước 1–2", "bước 7" và các
+mục nêu tên là của finish.md. `references/…`, `ask-user.md` và script
 (`ledger.mjs`) không ghi skill đều của skill `plan-execution`.
 
 ## Nhiều repo

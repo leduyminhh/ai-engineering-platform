@@ -1,6 +1,6 @@
 # Điều phối part nhiều repo
 
-Một phần của [orchestrator.md](orchestrator.md); đọc khi Bảng part có cột `Repo` hoặc `Chạy`.
+Một phần của [orchestrator.md](orchestrator.md); đọc khi Bảng part có cột `Repo` hoặc `Chạy`, hoặc `consume` trả `next` là `verify`.
 
 ## Đa repo
 

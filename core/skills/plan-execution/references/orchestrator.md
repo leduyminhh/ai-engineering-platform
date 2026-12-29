@@ -70,7 +70,7 @@ Sau nhóm cuối, root chạy review cuối toàn nhánh theo `prompts/final-rev
 
 ## Đa repo
 
-Bảng part có cột `Repo` hoặc `Chạy` thì đọc [orchestrator-multirepo.md](orchestrator-multirepo.md) trước khi giao part.
+Bảng part có cột `Repo` hoặc `Chạy`, hoặc `consume` trả `next` là `verify`, thì đọc [orchestrator-multirepo.md](orchestrator-multirepo.md) trước bước kế.
 
 ## Trạng thái và đánh thức
 
