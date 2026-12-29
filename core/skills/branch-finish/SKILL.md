@@ -20,7 +20,7 @@ Chọn chế độ rồi đọc file của nó trước khi làm bước đầu 
   `workflow-feature` ở bước kết thúc nhánh, hoặc người dùng muốn merge, kết thúc nhánh.
 - **Kết thúc sau bugfix**: `workflow-bugfix`, `workflow-performance`, `workflow-security-review` sau commit cuối, diff đã duyệt và suite đã xanh. Làm bước 6 của
   [references/finish.md](references/finish.md) trước (chọn nhánh gốc, chạy `git remote`), rồi hỏi một câu 3 lựa chọn
-  (merge local / push + PR / giữ nguyên, mặc định giữ nguyên), không duyệt lại diff của lượt này; `git log <nhánh gốc>..HEAD` có commit không do lượt này tạo thì trình thêm `git diff <nhánh gốc>...HEAD` để duyệt cả nhánh, kèm bảng và kết luận theo [verification.md](references/verification.md). Câu hỏi nêu nhánh gốc và các commit
+  (merge local / push + PR / giữ nguyên, mặc định giữ nguyên), kèm bảng và kết luận theo [verification.md](references/verification.md), không duyệt lại diff của lượt này. `git log <nhánh gốc>..HEAD` có commit không do lượt này tạo thì trình thêm `git diff <nhánh gốc>...HEAD` để duyệt cả nhánh. Câu hỏi nêu nhánh gốc và các commit
   sẽ tạo theo từng lựa chọn; repo chưa có remote thì không mời push + PR. Thư mục request không có `design.md` thì bỏ
   commit `Trạng thái` ở cả ba lựa chọn và không tạo `design.md`. Workflow không ghi `evol.jsonl` thì không có commit `docs(evolution)`. Merge local theo mục "Merge local theo khoá" của file
   đó, rồi dọn. Câu trả lời này tính như lựa chọn ở G3 và vẫn hỏi khi `mergeLocal: true`; push + PR và giữ nguyên theo

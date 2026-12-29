@@ -107,4 +107,11 @@ export default async function run({ ok, ctx }) {
   ok(read('workflows/feature/references/checkpoints.md').includes('rà plan'), 'checkpoints.md liệt kê câu hỏi của rà plan là một điểm dừng');
 
   ok(read('core/skills/branch-finish/SKILL.md').includes('git log <nhánh gốc>..HEAD'), 'chế độ sau bugfix duyệt cả commit không do lượt này tạo');
+
+  // hồi quy: bảng kiểm chứng không phụ thuộc việc nhánh có commit ngoài lượt
+  const mode = read('core/skills/branch-finish/SKILL.md');
+  ok(mode.indexOf('kèm bảng') < mode.indexOf('git log <nhánh gốc>..HEAD'), 'AC5.2: chế độ sau bugfix luôn kèm bảng kiểm chứng');
+  // hồi quy: chạy lại khi đã merge mà chưa có tag vẫn cần preview được xác nhận
+  const rerun = read('core/skills/git-release/SKILL.md').split('(b) Chặng cuối đã merge')[1]?.split('(c)')[0] ?? '';
+  ok(rerun.includes('preview'), 'AC5.5: đặt tag khi chạy lại vẫn cần preview đã xác nhận');
 }
