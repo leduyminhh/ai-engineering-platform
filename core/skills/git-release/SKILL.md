@@ -95,7 +95,7 @@ Chi tiết từng chặng, file preview và ví dụ: [references/release-flow.m
    `docs(changelog): update vX.Y.Z`.
 3. **Chặng chưa phải cuối:** `git switch <chặng>` → `git merge --no-ff --no-edit release/X.Y.Z` → ⏸
    `git push origin <chặng> release/X.Y.Z` → dừng để người dùng deploy/test, báo chạy lại `release finish` khi đạt.
-4. **Chặng cuối:** ghi file preview ⏸ → `git switch <production>` → `git merge --no-ff --no-edit release/X.Y.Z` →
+4. **Chặng cuối:** kiểm, ghi preview ⏸ → `git switch <production>` → `git merge --no-ff --no-edit release/X.Y.Z` →
    ghi notes file tạm ngoài repo, tiếng Việt có dấu: dòng `Release X.Y.Z`; một câu phạm vi (số commit, từ `<tag trước>`
    đến `release/X.Y.Z`, kèm hash ngắn); mục `## Thay đổi chính` gồm các gạch đầu dòng viết lại theo kết quả người dùng
    thấy, gom commit cùng chủ đề, không chép nguyên subject. Nguyên liệu: mục `[X.Y.Z]` của CHANGELOG
