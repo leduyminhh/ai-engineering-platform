@@ -249,8 +249,8 @@ export const PHRASE_RULES = [
   {
     name: 'model mặc định của implementer',
     source: 'core/skills/plan-execution/references/prompts/implementer.md',
-    from: '`model` mặc định',
-    to: 'Mặc định dùng',
+    from: 'tham số\n`model` mặc định',
+    to: 'mặc định\ndùng',
   },
   {
     name: 'phiên mới dùng model mạnh ở bảng routing',

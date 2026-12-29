@@ -85,6 +85,8 @@ export default async function run({ ok, ctx }) {
     ['nâng lên opus khi cần', 'nâng lên model mạnh khi cần'],
     ['hoặc fable khi cần', 'hoặc model mạnh nhất khi cần'],
     ['dùng model Opus 5.6', 'dùng model mạnh'],
+    // Câu vắt hai dòng: thay mất tên tham số ở dòng trước thì câu gãy.
+    ['của `plan-execution`), tham số\n`model` mặc định `sonnet`;', 'của `plan-execution`), mặc định\ndùng model tiêu chuẩn;'],
     ['truyền (model: "haiku")', 'truyền (chọn model nhẹ nếu công cụ cho chọn)'],
     ['hỏi bằng `AskUserQuestion`.', 'hỏi bằng công cụ hỏi có lựa chọn.'],
     ['gọi `start_session` sau', 'gọi công cụ mở phiên sau'],
