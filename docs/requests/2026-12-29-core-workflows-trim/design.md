@@ -106,3 +106,17 @@ Test đang đọc mục được chuyển (`test/task-loop-text.mjs`, contract 5
 - [Unverified] Antigravity chép file reference mới giống claude và cursor; `npm run build` sẽ cho biết.
 - Request P3a–P3d trỏ tới contract phải theo đường dẫn mới nếu nói về phần session chính.
 - [Inference] Một nhánh khoảng 8 task. Có thể cắt: nhánh 1 gồm điểm 1–4 của phạm vi, nhánh 2 gồm năm điểm học.
+
+## Quyết định trong lúc chạy
+
+- Task 5 thêm cạnh `on_fail` và gọt chỗ lặp trong hai `WORKFLOW.md` để bản build không quá 12.000 ký tự; không nâng trần.
+- Bump năm plugin, gồm `backend` và `frontend`, vì `design.template.md` được chép vào `_TEMPLATE` của các skill init.
+- Preview release giữ câu "(đã xác nhận ở `start`)": version nằm trong tên nhánh `release/X.Y.Z`, tạo sau bước xác nhận.
+- Chế độ "Kết thúc sau bugfix" trình thêm diff cả nhánh khi nhánh có commit không do lượt chạy tạo (review cuối).
+
+## Minor đã phân loại (2026-12-29)
+
+- Spec workflows R3, R29 còn trỏ file contract cũ — task 1 — sửa ngay (đã sửa 4d8a3e73)
+- Spec workflows còn nói mode kết thúc chỉ cho bugfix — task 5 — sửa ngay (đã sửa 4d8a3e73)
+- check-request báo W1 cho thư mục chỉ có `report.md`; miễn W1 là đổi validator, ngoài AC — task 7 — gộp follow-up F1 (check-request cho request chỉ có report.md)
+- Report cuối của security-review bỏ chú thích "theo contract đầu ra" ở khoá `findings` — task 5 — bỏ: nit, Bước 3 vẫn trỏ `core:principles`
