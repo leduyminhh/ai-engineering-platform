@@ -8,8 +8,7 @@ Một request chỉ dừng chờ người dùng ở ba cổng cố định: G1 d
 
 ## Giữa G2 và G3
 
-Giữa G2 và G3 (Bước 5–6) chạy liên tục, không hỏi người dùng ngoài 6 loại dừng của `plan-execution`, câu Kiểm thử của phía chưa có giá trị và thẻ Cách thực thi cùng câu hỏi cách chạy part (khoá chỉ đặt lựa chọn đứng đầu), còn câu hỏi chỉ ở G1, G2, G3, câu hỏi push, câu Kiểm thử, thẻ Cách thực thi, câu hỏi cách chạy part, loại dừng hoặc lỗi chặn (định nghĩa ở mục "Báo cáo" của `task-loop.md` trong skill `plan-execution`). Người dùng vẫn thấy tiến độ tổng thể theo mục "Báo tiến độ" của `task-loop.md`: danh sách task của công cụ đăng đủ mọi task trước Task 1, mỗi task xong có một dòng tiến độ (task n/N, đã chạy, còn lại theo ước lượng) không chờ trả lời. Session chính commit theo task trên nhánh `feature/` qua `core:git-workflow` không dừng; merge, push,
-tag chỉ sau lựa chọn của người dùng ở Bước 7 (`mergeLocal: true` đã là chọn merge local; không khoá nào bật push); ngoại lệ: `merge --no-ff` nhánh part vào `feature/<slug>` đã được người dùng đồng ý bằng câu trả lời Subagent hoặc Phiên riêng trước nhóm Song song (Bước 5) là merge local, không chờ Bước 7; agent không tự commit (ngoại lệ: subagent part theo `inline.md`).
+Giữa G2 và G3 (Bước 5–6) chạy liên tục, không hỏi người dùng ngoài các điểm ở mục trên (gồm câu Kiểm thử) và lỗi chặn; commit theo task, và tiến độ theo mục "Báo tiến độ" của `task-loop.md` trong skill `plan-execution`. Merge, push, tag chỉ sau lựa chọn của người dùng ở Bước 7 (`mergeLocal: true` đã là chọn merge local; không khoá nào bật push); ngoại lệ: `merge --no-ff` nhánh part vào `feature/<slug>` đã được người dùng đồng ý bằng câu trả lời Subagent hoặc Phiên riêng trước nhóm Song song (Bước 5) là merge local, không chờ Bước 7; agent không tự commit (ngoại lệ: subagent part theo `inline.md`).
 
 ## Điều kiện dừng
 
@@ -21,15 +20,6 @@ tag chỉ sau lựa chọn của người dùng ở Bước 7 (`mergeLocal: true
 - **Rollback:** các task đã commit trên nhánh `feature/`; người dùng huỷ giữa chừng thì bỏ commit hoặc nhánh bằng thao
   tác git thủ công của họ (workflow không tự `reset --hard`, không xoá nhánh, không amend hay squash khi chưa được xác
   nhận; ngoại lệ: dọn theo khoá `cleanup` của skill `branch-finish`). Chưa duyệt G3 (hoặc chưa chọn ở Bước 7) thì không có merge vào nhánh gốc hay push nào để hoàn tác; merge local gặp lỗi chặn thì xử lý theo skill `branch-finish`; merge part vào `feature/<slug>` (nếu có) hoàn tác bằng thao tác git thủ công của người dùng.
-
-## Mục tiêu và đầu vào
-
-- **Mục tiêu:** biến một yêu cầu/user story thành một feature hoàn chỉnh, có test theo từng acceptance
-  criterion, mỗi task đã qua review và commit, nhánh đã qua review cuối và cập nhật docs/spec liên quan, sẵn sàng
-  để người dùng duyệt diff cả nhánh và chọn cách tích hợp.
-- **Đầu vào bắt buộc:** mô tả yêu cầu/user story (câu lệnh tự nhiên hoặc file `docs/requests/…`).
-- **Đầu vào tuỳ chọn:** contract API có sẵn (`docs/contracts/…`), thiết kế UI có sẵn (Figma/HTML/ảnh),
-  ADR liên quan.
 
 ## Điều kiện tiên quyết
 
