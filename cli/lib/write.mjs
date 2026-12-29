@@ -6,12 +6,25 @@ export function ensureDir(d) { fs.mkdirSync(d, { recursive: true }); }
 
 export function rmrf(d) { fs.rmSync(d, { recursive: true, force: true }); }
 
-function copyDir(src, dst) {
+// File transform không đổi thì chép byte: đọc utf8 rồi ghi lại sẽ làm hỏng file nhị phân.
+function copyFile(src, dst, rel, transform) {
+  if (transform) {
+    const text = fs.readFileSync(src, 'utf8');
+    const out = transform(rel, text);
+    if (out !== text) {
+      fs.writeFileSync(dst, out, 'utf8');
+      return;
+    }
+  }
+  fs.copyFileSync(src, dst);
+}
+
+function copyDir(src, dst, rel, transform) {
   ensureDir(dst);
   for (const e of fs.readdirSync(src, { withFileTypes: true })) {
     const s = path.join(src, e.name), d = path.join(dst, e.name);
-    if (e.isDirectory()) copyDir(s, d);
-    else fs.copyFileSync(s, d);
+    if (e.isDirectory()) copyDir(s, d, `${rel}/${e.name}`, transform);
+    else copyFile(s, d, `${rel}/${e.name}`, transform);
   }
 }
 
@@ -22,22 +35,23 @@ function copyDir(src, dst) {
  *   { path, copyFrom }  -> copy a single file
  *   { path, copyDir }   -> copy a directory tree
  * `path` is always relative to outDir and uses '/' separators.
+ * `transform(relPath, text)` (tuỳ chọn) áp lên mọi file ghi ra; trả nguyên text nghĩa là giữ nguyên byte.
  * Returns the number of files written/copied.
  */
-export function writeFiles(outDir, files) {
+export function writeFiles(outDir, files, { transform } = {}) {
   let count = 0;
   for (const f of files) {
     const dest = path.join(outDir, f.path);
     if (f.content != null) {
       ensureDir(path.dirname(dest));
-      fs.writeFileSync(dest, f.content, 'utf8');
+      fs.writeFileSync(dest, transform ? transform(f.path, f.content) : f.content, 'utf8');
       count++;
     } else if (f.copyFrom) {
       ensureDir(path.dirname(dest));
-      fs.copyFileSync(f.copyFrom, dest);
+      copyFile(f.copyFrom, dest, f.path, transform);
       count++;
     } else if (f.copyDir) {
-      if (fs.existsSync(f.copyDir)) { copyDir(f.copyDir, dest); count++; }
+      if (fs.existsSync(f.copyDir)) { copyDir(f.copyDir, dest, f.path, transform); count++; }
     }
   }
   return count;

@@ -15,6 +15,7 @@
 // nhắc đọc nguyên tắc nền tảng trước (giống claude).
 import { skillFiles, frontmatter, principlesDigest } from '../_shared/lib.mjs';
 import { codexAgentToml, workflowPreamble } from '../_shared/agents.mjs';
+import { neutralize } from '../_shared/neutral.mjs';
 
 // CORE = skill "principles" (nguyên tắc nền tảng) + các SKILL DÙNG CHUNG từ core/skills/
 // (vd git-workflow) — install kind 'codex' luôn kèm core nên các skill này đi theo.
@@ -50,6 +51,7 @@ function pluginPrinciplesSkill(p) {
 export default {
   name: 'codex',
   describe: 'OpenAI Codex — build/codex/<id>/skills/<skill>/SKILL.md (native skills → .agents/skills/, ~/.agents/skills/)',
+  transform: neutralize,
   build(plugins, { core, workflows }) {
     const files = [...coreSkill(core)];
     for (const p of plugins) {
