@@ -30,4 +30,4 @@ Một trong hai, ghi ngay trên bảng:
 - **Đạt có điều kiện:** không có AC không đạt nhưng chưa đủ để "Đạt" (AC chỉ kiểm được bằng đọc code, kiểm tay chưa làm,
   còn mục không kiểm được); nêu điều kiện phải thoả trước khi dùng.
 
-Có AC không đạt thì chưa trình G3: sửa trong phạm vi plan rồi quay lại bước 4 của [finish.md](finish.md), hoặc báo `blocked`.
+Có AC không đạt thì chưa trình G3: sửa trong phạm vi request rồi quay lại bước 4 của [finish.md](finish.md), hoặc báo `blocked`.

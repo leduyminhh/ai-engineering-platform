@@ -112,7 +112,8 @@ Bảng part của design có `Repo` khác `.` thì đọc [finish-multirepo.md](
 
 ## Chi tiết từng lựa chọn
 
-Ghi `Trạng thái` trong `design.md` bằng một commit docs trước khi kết thúc, theo lựa chọn đã chọn:
+Ghi `Trạng thái` trong `design.md` bằng một commit docs trước khi kết thúc, theo lựa chọn đã chọn (commit này chép cả
+bảng kiểm chứng vào `## Kiểm chứng`):
 
 | Lựa chọn | Trạng thái ghi | Thời điểm |
 |---|---|---|
