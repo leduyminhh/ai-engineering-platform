@@ -30,4 +30,18 @@ export default async function run({ ok, ctx }) {
   ok(['file:dòng', 'khớp', 'lệch', 'Tự áp', 'Quay về design', 'Hỏi người dùng'].every((t) => check.includes(t)),
     'AC5.1: plan-check.md đối chiếu giả định với file:dòng và xếp ba nhóm');
   ok(check.includes('hỏi riêng một lần trước') && check.includes('`questions[]`'), 'AC5.1: không có thẻ thì vẫn hỏi người dùng, part trả questions[]');
+
+  // AC2.1: phần nhiều repo sang file riêng
+  const BF = 'core/skills/branch-finish';
+  for (const [rel, max, moved, title, skill] of [
+    [`${PE}/references/orchestrator.md`, 15000, `${PE}/references/orchestrator-multirepo.md`, 'Đa repo', `${PE}/SKILL.md`],
+    [`${BF}/references/finish.md`, 17500, `${BF}/references/finish-multirepo.md`, 'Nhiều repo', `${BF}/SKILL.md`],
+  ]) {
+    const source = read(rel);
+    const name = moved.split('/').pop();
+    ok(source.length > 0 && source.length <= max, `AC2.1: ${rel.split('/').pop()} ≤ ${max} ký tự (đang ${source.length})`);
+    ok(headings(source).includes(title) && source.includes(`(${name})`), `AC2.1: mục "${title}" còn heading và trỏ ${name}`);
+    ok(headings(read(moved)).includes(title) && read(moved).length > 1000, `AC2.1: thân mục "${title}" nằm ở ${name}`);
+    ok(read(skill).includes(`references/${name}`), `AC2.1: SKILL.md nêu ${name}`);
+  }
 }
