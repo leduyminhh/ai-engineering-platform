@@ -21,4 +21,12 @@ export default async function run({ ok, ctx }) {
   const stale = ['core', 'plugins', 'workflows'].flatMap(markdownUnder).filter((f) => read(f).split('\n')
     .some((l) => l.includes('core:principles') && MOVED.some((h) => l.includes(h))));
   ok(stale.length === 0, `AC1.2: không file nào nêu mục đã chuyển kèm core:principles (${stale.join(', ')})`);
+
+  // AC2.1, AC5.1: task-loop gọn lại, rà plan đối chiếu giả định với code
+  const loop = read(`${PE}/references/task-loop.md`);
+  ok(loop.length > 0 && loop.length <= 19500, `AC2.1: task-loop.md ≤ 19.500 ký tự (đang ${loop.length})`);
+  ok(read(`${PE}/references/task-loop-unplanned.md`).includes('Xét theo thứ tự, dừng ở dòng đầu khớp'), 'AC2.1: việc phát sinh ngoài plan có chỗ mới');
+  const check = read(`${PE}/references/plan-check.md`);
+  ok(['file:dòng', 'khớp', 'lệch', 'Tự áp', 'Quay về design', 'Hỏi người dùng'].every((t) => check.includes(t)),
+    'AC5.1: plan-check.md đối chiếu giả định với file:dòng và xếp ba nhóm');
 }
