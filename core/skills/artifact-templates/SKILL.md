@@ -30,6 +30,7 @@ và `sources`. Skill chỉ cấp khung và chỉ đường tới validator; nộ
 | specs-readme | [specs-readme.template.md](references/specs-readme.template.md) | `scripts/check-request.mjs` | docs/requests/2026-11-04-living-spec-bootstrap/design.md |
 | brief | [brief.template.md](references/brief.template.md) | `scripts/check-request.mjs` | docs/requests/2026-10-31-brainstorming-routing/design.md |
 | quality-bar | [quality-bar.template.md](references/quality-bar.template.md) | chưa có | docs/requests/2026-11-10-agent-skills-gap-closure/design.md (D4) |
+| bugfix | [bugfix.template.md](references/bugfix.template.md) | chưa có | docs/requests/2026-12-29-core-workflows-trim/design.md |
 | project-knowledge | [project-knowledge/](references/project-knowledge/) | chưa có | Chuyển nguyên từ templates/init/project-knowledge (giữ nội dung); tech-stack.yml không có khối header |
 
 Cột Validator ghi `chưa có` khi loại đó chưa có kiểm tra máy; khi đó chỉ đối chiếu heading và mẫu dòng của template.
@@ -90,6 +91,8 @@ Khối header nằm ngay sau frontmatter nếu template có frontmatter, ngượ
 - [references/task.template.md](references/task.template.md): khung `tasks.md` chung (Use case, Bảng tổng task, Chi tiết task với
   header task, Câu hỏi mở); phụ lục có 6 loại task, quy ước ID `UC<nn>-<loại>-<nn>`, mục `CT`/`DB`/`E2E`, quy tắc điền.
   Template chi tiết BE (B1–B10) và FE (F1–F9) ở skill `engineering-task-breakdown`.
+- [references/bugfix.template.md](references/bugfix.template.md): khung báo cáo lỗi (hiện tượng, tái hiện, nguyên nhân gốc,
+  phương án, xác nhận, cách sửa, kiểm chứng, rủi ro), điền ra `report.md` của thư mục request.
 - [references/adr.template.md](references/adr.template.md): khung ADR theo MADR 4.0 tiếng Việt (metadata `Trạng thái`/`Ngày`/
   `Người quyết định`, bối cảnh, yếu tố quyết định, phương án, kết quả + hệ quả + xác nhận, ưu nhược từng phương án).
 - [references/handoff.template.md](references/handoff.template.md): khung bàn giao phiên (nhánh + HEAD, đã xong, đang dở, bước kế, câu hỏi chờ, ràng buộc, run-log, context từng phiên) cho việc xoay phiên không kế thừa hội thoại.

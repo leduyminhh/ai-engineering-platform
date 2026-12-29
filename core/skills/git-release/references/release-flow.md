@@ -45,6 +45,19 @@ main                                     ●  tag v1.3.0
    đầu CHANGELOG xử lý theo `conflict-rules.md`) ⏸ → `push --atomic origin main release/1.3.0 v1.2.4` ⏸.
 5. `release finish` thấy `release/1.3.0` có commit mới → đưa lại lên `staging` trước, rồi mới tới `main`.
 
+## File preview trước khi tag
+
+Trước khi merge vào chặng cuối (release và hotfix) ghi `.aip/release/<version>-preview.md` ở gốc repo, tạo
+`.aip/.gitignore` chứa `*` khi thiếu để file không vào commit. Chưa có "Xác nhận" của người dùng thì không merge, không tag.
+
+```text
+# Preview vX.Y.Z
+- Điều kiện chặn: worktree bẩn, tag đã tồn tại, build/test đỏ, conflict ngoài conflict-rules.md (ghi "không" nếu sạch)
+- Version đề xuất: X.Y.Z, trước đó <tag>, mức bump và commit quyết định mức
+- Kế hoạch: merge vào chặng cuối → tag → merge-back → push (liệt kê đúng từng lệnh)
+- Xác nhận: <chờ | đồng ý, ngày>
+```
+
 ## Không có integration branch
 
 `release/*` tách từ chặng cuối; `finish` không merge-back; hotfix merge-back vào `release/*` nếu đang mở, không

@@ -23,7 +23,7 @@ mỗi lần làm đúng một chặng kế tiếp của chuỗi promotion.
 - KHÔNG: `push --force`, `reset --hard`, viết lại lịch sử, sửa/ghi đè tag đã có (tag tồn tại → dừng), commit trực
   tiếp lên branch trong chuỗi promotion (chỉ merge), tự sửa code trên `release/*` / `hotfix/*`, đọc file secret
   (`.env`, `*.jks`, `*.keystore`, file properties chứa secret) khi dò version.
-- Luôn ⏸ chờ người dùng xác nhận: bảng branch ở `start`, version, diff trước mỗi commit, mọi lệnh `git push`, tạo
+- Luôn ⏸ chờ người dùng xác nhận: bảng branch ở `start`, version, preview, diff trước mỗi commit, mọi lệnh `git push`, tạo
   GitHub Release, xoá branch local/remote, ghi/sửa `project-knowledge/release-policy.md`, cách resolve conflict
   dự đoán được.
 - Conflict ngoài danh sách trong [references/conflict-rules.md](references/conflict-rules.md) → dừng, liệt kê
@@ -86,7 +86,7 @@ policy không. `finish` không hỏi lại; policy đổi so với lúc `start` 
 
 ## Quy trình — release finish
 
-Chi tiết từng chặng và ví dụ: [references/release-flow.md](references/release-flow.md).
+Chi tiết từng chặng, file preview và ví dụ: [references/release-flow.md](references/release-flow.md).
 
 1. Preflight. Xác định chặng kế tiếp: chặng đầu tiên trong chain mà `git merge-base --is-ancestor
    release/X.Y.Z <chặng>` sai. Chặng trước chỉ tính là xong khi chứa đúng HEAD hiện tại của `release/X.Y.Z`; có
@@ -95,7 +95,7 @@ Chi tiết từng chặng và ví dụ: [references/release-flow.md](references/
    `docs(changelog): update vX.Y.Z`.
 3. **Chặng chưa phải cuối:** `git switch <chặng>` → `git merge --no-ff --no-edit release/X.Y.Z` → ⏸
    `git push origin <chặng> release/X.Y.Z` → dừng để người dùng deploy/test, báo chạy lại `release finish` khi đạt.
-4. **Chặng cuối:** `git switch <production>` → `git merge --no-ff --no-edit release/X.Y.Z` →
+4. **Chặng cuối:** ghi file preview ⏸ → `git switch <production>` → `git merge --no-ff --no-edit release/X.Y.Z` →
    ghi notes file tạm ngoài repo, tiếng Việt có dấu: dòng `Release X.Y.Z`; một câu phạm vi (số commit, từ `<tag trước>`
    đến `release/X.Y.Z`, kèm hash ngắn); mục `## Thay đổi chính` gồm các gạch đầu dòng viết lại theo kết quả người dùng
    thấy, gom commit cùng chủ đề, không chép nguyên subject. Nguyên liệu: mục `[X.Y.Z]` của CHANGELOG
@@ -106,8 +106,8 @@ Chi tiết từng chặng và ví dụ: [references/release-flow.md](references/
    `chore(release): start <nextDev>-SNAPSHOT` (hoặc `.dev0`).
 5. ⏸ `git push --atomic origin <production> <integration nếu có> vX.Y.Z`.
 6. ⏸ GitHub Release, chỉ khi `origin` trỏ GitHub và `gh auth status` thành công: `gh release create vX.Y.Z
-   --title "vX.Y.Z" --notes-file <notes file của bước 4>`. Thiếu điều kiện → ghi "bỏ qua tạo GitHub Release" vào
-   báo cáo, không coi là lỗi; notes vẫn nằm trong tag.
+   --title "vX.Y.Z" --notes-file <notes file của bước 4>`. Thiếu điều kiện → báo cáo ghi "bỏ qua tạo
+   GitHub Release"; notes vẫn nằm trong tag.
 7. ⏸ Xoá branch theo policy (`ask` mặc định): `git branch -d release/X.Y.Z` và `git push origin --delete release/X.Y.Z`.
 8. Báo cáo theo [references/output-template-vi.md](references/output-template-vi.md).
 
