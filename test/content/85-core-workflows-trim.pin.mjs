@@ -103,4 +103,6 @@ export default async function run({ ok, ctx }) {
   ok(preview.includes('chưa kiểm') && preview.includes('git merge-tree'), 'AC5.5: điều kiện chặn chưa kiểm thì không được ghi là không');
   const last = read('core/skills/git-release/SKILL.md').split('4. **Chặng cuối:**')[1] ?? '';
   ok(last.indexOf('preview') >= 0 && last.indexOf('preview') < last.indexOf('git tag -a'), 'AC5.5: git-release ghi preview trước lệnh tạo tag');
+
+  ok(read('workflows/feature/references/checkpoints.md').includes('rà plan'), 'checkpoints.md liệt kê câu hỏi của rà plan là một điểm dừng');
 }

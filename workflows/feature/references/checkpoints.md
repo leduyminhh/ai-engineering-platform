@@ -4,7 +4,7 @@ Chi tiết mục "Checkpoint" và "Xử lý lỗi & rollback" của `WORKFLOW.md
 
 ## Các cổng dừng
 
-Một request chỉ dừng chờ người dùng ở ba cổng cố định: G1 duyệt tài liệu (Bước 3), G2 duyệt plan (Bước 4), G3 duyệt diff cả nhánh (Bước 7); thiếu khoá `mergeLocal` thì push + PR là lựa chọn 2 của chính câu hỏi G3, còn `mergeLocal: true` thì câu hỏi push/PR đứng riêng một lần sau merge local. Ngoài ba cổng và câu push chỉ còn Bước 2 (khi còn câu làm rõ, một tin nhắn gom), cổng ⏸ của `frontend-ui-inventory` ở đầu Bước 3 (khi người dùng đã đồng ý ở tin gom), câu Kiểm thử cho phía chưa có giá trị (trước Task 1 hoặc khi có task phát sinh), thẻ Cách thực thi trước Task 1 và câu hỏi cách chạy part trước mỗi nhóm Song song (Bước 5; khoá chỉ đặt lựa chọn đứng đầu) và 6 loại dừng của `plan-execution`.
+Một request chỉ dừng chờ người dùng ở ba cổng cố định: G1 duyệt tài liệu (Bước 3), G2 duyệt plan (Bước 4), G3 duyệt diff cả nhánh (Bước 7); thiếu khoá `mergeLocal` thì push + PR là lựa chọn 2 của chính câu hỏi G3, còn `mergeLocal: true` thì câu hỏi push/PR đứng riêng một lần sau merge local. Ngoài ba cổng và câu push chỉ còn Bước 2 (khi còn câu làm rõ, một tin nhắn gom), cổng ⏸ của `frontend-ui-inventory` ở đầu Bước 3 (khi người dùng đã đồng ý ở tin gom), câu Kiểm thử cho phía chưa có giá trị (trước Task 1 hoặc khi có task phát sinh), thẻ Cách thực thi trước Task 1 và câu hỏi cách chạy part trước mỗi nhóm Song song (Bước 5; khoá chỉ đặt lựa chọn đứng đầu), câu hỏi riêng của rà plan (plan-check.md) và 6 loại dừng của `plan-execution`.
 
 ## Giữa G2 và G3
 

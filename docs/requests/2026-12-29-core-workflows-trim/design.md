@@ -71,8 +71,8 @@ Không thêm skill hay description. Rút gọn description của hai agent trong
 
 ## Ảnh hưởng spec
 
-- workflows: sửa R2, R3, R29, R48; thêm R50, R51, R52, R53
-- artifact-templates: thêm R26
+- workflows: sửa R2, R3, R7, R29, R48; thêm R50, R51, R52, R53
+- artifact-templates: sửa R2; thêm R26
 
 ## Ngoài phạm vi và anti-goal
 
