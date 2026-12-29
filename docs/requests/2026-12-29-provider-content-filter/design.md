@@ -1,7 +1,7 @@
 # Thiết kế: Lọc nội dung riêng Claude khỏi bản chiếu codex, cursor, antigravity (P2b)
 
 - Ngày: 2026-12-29
-- Trạng thái: approved — G1 duyệt 2026-12-29
+- Trạng thái: in-progress — nhánh feature/provider-content-filter
 - Requirement: [requirement.md](requirement.md)
 
 ## Vấn đề và lý do
