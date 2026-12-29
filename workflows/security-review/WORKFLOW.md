@@ -8,7 +8,7 @@ tier: 1
 risk: high
 argument-hint: "[phạm vi | PR]"
 agents: "engineering-quality-auditor,backend-test-writer,frontend-test-writer,backend-fixer,frontend-fixer,backend-reviewer,frontend-reviewer"
-requires: "core/git-workflow"
+requires: "core/git-workflow,core/branch-finish,core/plan-execution"
 runsIn: execute
 invoke: per-request
 ---
@@ -23,8 +23,8 @@ invoke: per-request
 
 ## Điều kiện tiên quyết
 
-- Skill/agent đã cài: các agent trong `agents` (gồm `backend-reviewer`, `frontend-reviewer`), skill `core/git-workflow`; artifact không bắt buộc.
-- Baseline: build/test của phạm vi review XANH — đo và ghi số mốc ở Bước 1.
+- Skill/agent đã cài: các agent trong `agents` (gồm `backend-reviewer`, `frontend-reviewer`), skill `core/git-workflow`.
+- Baseline: build/test phạm vi review XANH, đo ở Bước 1.
 
 Thiếu điều kiện nào → dừng, báo thiếu gì, không tự tạo thay.
 
@@ -51,14 +51,14 @@ Mỗi bước có đủ 8 trường. Bước kết thúc bằng checkpoint ngư�
 - **Ràng buộc:** không mở rộng phạm vi; không bỏ vùng rủi ro mà không ghi lý do.
 - **Đầu ra:** vùng rủi ro áp dụng + lý do loại vùng không áp dụng.
 - **Gate:** như Đầu ra.
-- **Khi fail:** không xác định được phạm vi rõ ràng → hỏi lại người dùng.
+- **Khi fail:** phạm vi không rõ → hỏi lại người dùng.
 - **Evidence:** report bước.
 
 ### Bước 3 — Review & scan
 
 - **Thực hiện:** agent `engineering-quality-auditor`
 - **Đầu vào:** Bước 2
-- **Hành động:** review code theo từng vùng (STRIDE/OWASP), gồm kiểm quyền, cấu hình mặc định; quét secret hardcode, dependency có CVE; mask secret thật; đánh dấu secret bị lộ cho Bước 6.
+- **Hành động:** review code theo từng vùng (STRIDE/OWASP), gồm kiểm quyền, cấu hình mặc định; quét secret hardcode, dependency có CVE; đánh dấu secret bị lộ cho Bước 6.
 - **Ràng buộc:** không in giá trị secret thật (luôn mask); không tự sửa code.
 - **Đầu ra:** finding theo severity (`core:principles`), secret đã mask.
 - **Gate:** như Đầu ra.
@@ -82,7 +82,7 @@ Mỗi bước có đủ 8 trường. Bước kết thúc bằng checkpoint ngư�
 - **Đầu vào:** Bước 4
 - **Hành động:** trình finding theo severity; người dùng chọn finding sửa ngay, finding chấp nhận rủi ro (ghi lý do).
 - **Ràng buộc:** hỏi duyệt theo `ask-user.md`; không tự bỏ qua finding `blocker` khi chưa có xác nhận rõ ràng.
-- **Đầu ra:** finding chọn sửa + **danh sách file được sửa cho mỗi finding** (đầu vào Bước 8) + finding chấp nhận rủi ro.
+- **Đầu ra:** finding chọn sửa + **danh sách file được sửa cho mỗi finding** + finding chấp nhận rủi ro.
 - **Gate:** người dùng chọn finding cần sửa; có danh sách file được sửa.
 - **Khi fail:** người dùng chưa quyết định → dừng, không tự sửa.
 - **Evidence:** finding chọn sửa/chấp nhận + xác nhận người dùng.
@@ -93,16 +93,16 @@ Mỗi bước có đủ 8 trường. Bước kết thúc bằng checkpoint ngư�
 - **Đầu vào:** Bước 4 + 5
 - **Hành động:** có finding secret bị lộ → yêu cầu người dùng tự rotate/thu hồi rồi xác nhận; không có → "không áp dụng" (`references/secret-revocation.md`).
 - **Ràng buộc:** hỏi duyệt theo `ask-user.md`; không tự rotate, không đọc hay in giá trị secret; không viết lại lịch sử git.
-- **Đầu ra:** xác nhận của người dùng đã rotate, hoặc "không áp dụng".
-- **Gate:** người dùng xác nhận đã rotate mọi secret bị lộ, hoặc không có.
+- **Đầu ra:** người dùng xác nhận đã rotate mọi secret bị lộ, hoặc "không áp dụng".
+- **Gate:** như Đầu ra.
 - **Khi fail:** chưa rotate → dừng; finding không đóng, ghi vào `remaining_risks`.
-- **Evidence:** xác nhận của người dùng (không kèm secret), hoặc "không áp dụng".
+- **Evidence:** như Đầu ra, không kèm secret.
 
 ### Bước 7 — Regression test (đỏ)
 
 - **Thực hiện:** agent `backend-test-writer` ∥ agent `frontend-test-writer` (phía có finding)
 - **Đầu vào:** Bước 5
-- **Hành động:** viết test tái hiện lỗ hổng cho finding kiểm được, đỏ đúng lý do trên code chưa sửa; finding không kiểm được (secret, dependency, cấu hình) ghi "không áp dụng" (`references/regression-test.md`).
+- **Hành động:** nhánh protected thì tạo `fix/<slug>` trước; viết test tái hiện lỗ hổng cho finding kiểm được, đỏ đúng lý do trên code chưa sửa; finding không kiểm được (secret, dependency, cấu hình) ghi "không áp dụng" (`references/regression-test.md`).
 - **Ràng buộc:** chỉ viết test; chỉ chạy local/test; không secret thật, không dịch vụ ngoài.
 - **Đầu ra:** test regression đỏ đúng lý do + finding "không áp dụng".
 - **Gate:** test đỏ đúng lý do lỗ hổng; file đổi so với mốc đầu bước chỉ gồm file test (và fixture/mock).
@@ -112,7 +112,7 @@ Mỗi bước có đủ 8 trường. Bước kết thúc bằng checkpoint ngư�
 ### Bước 8 — Sửa
 
 - **Thực hiện:** agent `backend-fixer` ∥ agent `frontend-fixer` (phía có finding)
-- **Đầu vào:** oracle = test regression Bước 7 + finding, danh sách file Bước 5 (`references/fix.md`).
+- **Đầu vào:** oracle = test regression Bước 7 + finding, danh sách file Bước 5.
 - **Hành động:** ghi mốc `git status --porcelain` TRƯỚC khi dispatch; agent sửa đúng finding theo skill `backend-fix`/`frontend-fix` (chế độ `security`) trong danh sách file (`references/fix.md`).
 - **Ràng buộc:** không sửa ngoài finding và danh sách file (cần mở rộng → agent trả `blocked`, hỏi người dùng); không nới test regression.
 - **Đầu ra:** code đã sửa, build/test và regression xanh.
@@ -124,7 +124,7 @@ Mỗi bước có đủ 8 trường. Bước kết thúc bằng checkpoint ngư�
 
 - **Thực hiện:** agent `engineering-quality-auditor` ∥ agent `backend-reviewer` ∥ agent `frontend-reviewer` (reviewer chỉ phía có sửa)
 - **Đầu vào:** Bước 8 + Bước 5
-- **Hành động:** auditor scan lại vùng đã sửa; reviewer review bản sửa; có report pentest → đối chiếu với kết quả re-scan (`references/re-scan.md`).
+- **Hành động:** auditor scan lại vùng đã sửa; reviewer review bản sửa; có report pentest → đối chiếu với re-scan (`references/re-scan.md`).
 - **Ràng buộc:** không tự đóng finding khi chưa scan lại; finding chấp nhận rủi ro không tính blocker còn lại; reviewer chỉ đọc.
 - **Đầu ra:** finding đã sửa không còn; finding còn lại; finding của reviewer.
 - **Gate:** finding đã sửa không còn; 0 finding `blocker` (từ auditor và từ reviewer) hoặc blocker được chấp nhận rõ ràng.
@@ -133,14 +133,14 @@ Mỗi bước có đủ 8 trường. Bước kết thúc bằng checkpoint ngư�
 
 ### Bước 10 — Commit ⏸
 
-- **Thực hiện:** skill `git-workflow`
+- **Thực hiện:** skill `git-workflow`, rồi skill `branch-finish`
 - **Đầu vào:** Bước 1–9
-- **Hành động:** tóm tắt finding đã sửa + chấp nhận rủi ro; đề xuất commit message (header EN, body VI); trình diff.
+- **Hành động:** tóm tắt finding đã sửa + chấp nhận rủi ro; đề xuất commit message; trình diff. Commit xong, full suite xanh thì `branch-finish` "Kết thúc sau bugfix".
 - **Ràng buộc:** hỏi duyệt theo `ask-user.md`; không tự commit khi chưa duyệt diff; không push trừ khi được yêu cầu; không commit secret thật.
 - **Đầu ra:** commit đã tạo sau khi người dùng duyệt.
 - **Gate:** người dùng duyệt diff.
-- **Khi fail:** người dùng yêu cầu sửa thêm → quay lại bước người dùng chỉ định, không commit tạm.
-- **Evidence:** hash commit + message.
+- **Khi fail:** người dùng yêu cầu sửa thêm → quay lại bước người dùng chỉ định, không commit tạm; suite đỏ → quay lại Bước 8, tối đa 2 lần rồi hỏi.
+- **Evidence:** hash commit + message; full suite + exit code.
 
 ## Checkpoint
 
@@ -149,7 +149,6 @@ Mỗi bước có đủ 8 trường. Bước kết thúc bằng checkpoint ngư�
 | 5 | Toàn bộ finding theo severity | Người dùng chọn finding sửa/chấp nhận |
 | 6 | Secret bị lộ (đã mask), trạng thái rotate | Người dùng xác nhận đã rotate, hoặc không có |
 | 10 | Diff sửa + test regression | Người dùng duyệt diff |
-
 
 ## Xử lý lỗi & rollback
 
@@ -174,17 +173,17 @@ Trả về đúng khối sau; mục nào không chạy được ghi `status: not
 ```yaml
 workflow_result:
   workflow: workflow-security-review
-  status: completed        # completed | failed | blocked | misrouted
+  status: completed # completed | failed | blocked | misrouted
   summary: "<1–3 câu>"
   changes: { added: [], modified: [], deleted: [] }
   validation:
     - command: "<lệnh>"
       exit_code: 0
-      status: passed       # passed | failed | not_run
+      status: passed # passed | failed | not_run
       summary: "<số liệu>"
       reason: ""
-  findings: []             # theo contract đầu ra
-  remaining_risks: []      # blocker được chấp nhận + lý do
+  findings: []
+  remaining_risks: [] # blocker được chấp nhận + lý do
   docs_updated: []
-  next_actions: []         # nhắc dọn secret khỏi lịch sử git nếu có secret bị lộ
+  next_actions: [] # nhắc dọn secret bị lộ khỏi lịch sử git
 ```

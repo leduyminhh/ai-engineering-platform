@@ -18,7 +18,7 @@ Chọn chế độ rồi đọc file của nó trước khi làm bước đầu 
 
 - **Kết thúc nhánh** ([references/finish.md](references/finish.md), từ bước 1): `plan-execution` sau review cuối,
   `workflow-feature` ở bước kết thúc nhánh, hoặc người dùng muốn merge, kết thúc nhánh.
-- **Kết thúc sau bugfix**: `workflow-bugfix` sau commit cuối, diff đã duyệt và suite đã xanh. Làm bước 6 của
+- **Kết thúc sau bugfix**: `workflow-bugfix`, `workflow-performance`, `workflow-security-review` sau commit cuối, diff đã duyệt và suite đã xanh. Làm bước 6 của
   [references/finish.md](references/finish.md) trước (chọn nhánh gốc, chạy `git remote`), rồi hỏi một câu 3 lựa chọn
   (merge local / push + PR / giữ nguyên, mặc định giữ nguyên), không duyệt lại diff. Câu hỏi nêu nhánh gốc và các commit
   sẽ tạo theo từng lựa chọn; repo chưa có remote thì không mời push + PR. Thư mục request không có `design.md` thì bỏ
