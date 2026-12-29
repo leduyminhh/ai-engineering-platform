@@ -72,4 +72,17 @@ export default async function run({ ok, ctx }) {
     const prereq = (text.split('## Điều kiện tiên quyết')[1] ?? '').split(/\n## /)[0];
     ok(prereq.includes('`core/branch-finish`'), `AC3.1: ${wf} điều kiện tiên quyết nêu branch-finish`);
   }
+
+  // AC5.2: bảng kiểm chứng trước G3
+  const verification = read(`${BF}/references/verification.md`);
+  ok(/\| AC \| Code \| Test \|/.test(verification), 'AC5.2: verification.md có bảng AC → code → test');
+  ok(headings(verification).includes('Phần không kiểm được'), 'AC5.2: verification.md có mục phần không kiểm được');
+  ok(verification.includes('**Đạt:**') && verification.includes('**Đạt có điều kiện:**'), 'AC5.2: verification.md có hai kết luận');
+  const g3 = read(`${BF}/references/finish.md`).split('\n').find((l) => l.startsWith('7. **G3.**')) ?? '';
+  ok(g3.includes('verification.md'), 'AC5.2: bước trình G3 của finish.md trỏ verification.md');
+  ok(read(`${BF}/SKILL.md`).includes('references/verification.md'), 'AC5.2: SKILL.md của branch-finish nêu verification.md');
+  ok(headings(read('core/skills/artifact-templates/references/design.template.md')).includes('Kiểm chứng'), 'AC5.2: design.template.md có mục Kiểm chứng');
+
+  // AC5.3: lệnh khớp 0 file không phải bằng chứng xanh
+  ok(read(`${PE}/references/quality-bar-setup.md`).includes('0 file không tính là xanh'), 'AC5.3: quality-bar-setup.md nêu lệnh khớp 0 file không tính là xanh');
 }
