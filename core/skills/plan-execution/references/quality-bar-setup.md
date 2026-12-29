@@ -49,6 +49,9 @@ Project không khai ngưỡng coverage thì ngưỡng để trống; agent khôn
 **Phạm vi** lấy theo thư mục chứa file build (monorepo: `be`, `fe` hoặc tên module). Không chắc thì ghi `toàn project`.
 `Phạm vi` là tên tự do; `engineering-plan-writing` đọc lại file và chọn lệnh theo cột này, không dò lại.
 
+**Lệnh khớp 0 file không tính là xanh.** Lệnh thoát 0 nhưng chạy 0 test hoặc không khớp file nào (sai glob, thư mục hay
+bộ lọc) là chưa kiểm: sửa lệnh hoặc phạm vi rồi chạy lại; không sửa được thì ghi `not_run` kèm lý do.
+
 ### Mục Review và công cụ quét
 
 - `Công cụ quét ở review cuối` có tên công cụ (ví dụ `sonar`, `blackduck`): lệnh chạy công cụ phải nằm ở `## Lệnh kiểm`
