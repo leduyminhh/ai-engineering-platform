@@ -20,7 +20,7 @@ Skill chỉ **điều phối**. `kind` của task và chuỗi agent tương ứn
 
 1. **Chuẩn bị.** Đọc `plan.md` một lần (bản đồ file, Global Constraints, Review Focus, `**Interfaces:**`).
    Chạy `node <thư mục skill plan-execution>/scripts/ledger.mjs <plan.md> "# Ledger — plan: <đường dẫn plan.md>"` để tạo workspace `.aip/` và dòng đầu ledger;
-   ledger đã có thì đọc phần cuối và làm tiếp từ task chưa `complete`. Rà các cặp task chung file hoặc nối interface (`references/task-loop.md`, "Rà plan trước khi chạy"),
+   ledger đã có thì đọc phần cuối và làm tiếp từ task chưa `complete`. Rà các cặp task chung file hoặc nối interface (`references/plan-check.md`),
    chạy `node <thư mục skill plan-execution>/scripts/autonomy.mjs` để lấy `mergeLocal`, `cleanup`, `partRunner`, `planRunner`.
    Đọc `project-knowledge/quality-bar.md`; trước `Task 1: start` hỏi thẻ Kiểm thử (phía thiếu giá trị) và thẻ Cách thực thi theo `references/startup-details.md` khi chuẩn bị; phiên part và subagent part không hỏi. `subagent` chạy vòng task bên dưới, `inline` chạy theo `references/inline.md`, `part` (`Chạy theo part`) đọc `references/task-loop-parts.md`.
 2. **Vòng task**, lần lượt từng task chưa `complete`, theo `references/task-loop.md`. Đọc file đó trước task đầu tiên
@@ -82,7 +82,7 @@ Model khi gọi agent (tham số `model`): implementer mặc định `sonnet`; t
 
 ## Tham chiếu
 
-- [references/task-loop.md](references/task-loop.md): giao thức từng task, bảng bước → file; `references/task-loop-review.md` đọc khi xếp finding, sửa, hết vòng 3; `references/task-loop-parts.md` đọc khi chia part hoặc part vướng; `references/task-loop-ledger.md` đọc khi ghi ledger, báo tiến độ.
+- [references/task-loop.md](references/task-loop.md): giao thức từng task, bảng bước → file; `references/task-loop-review.md` đọc khi xếp finding, sửa, hết vòng 3; `references/task-loop-parts.md` đọc khi chia part hoặc part vướng; `references/task-loop-ledger.md` đọc khi ghi ledger, báo tiến độ; [plan-check.md](references/plan-check.md) trước Task 1; [task-loop-unplanned.md](references/task-loop-unplanned.md) khi có việc ngoài plan.
 - [references/startup-details.md](references/startup-details.md): đọc khi chuẩn bị trước Task 1.
 - [references/task-size.md](references/task-size.md): bốn điều kiện cỡ Nhỏ; [references/quality-bar-setup.md](references/quality-bar-setup.md): dò lệnh kiểm, ghi `project-knowledge/quality-bar.md` (mục `## Review`).
 - [references/prompts/implementer.md](references/prompts/implementer.md), [task-review.md](references/prompts/task-review.md),

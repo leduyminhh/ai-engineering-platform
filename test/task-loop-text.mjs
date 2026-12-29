@@ -4,7 +4,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const REFS = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'core', 'skills', 'plan-execution', 'references');
-const FILES = ['task-loop.md', 'task-loop-review.md', 'task-loop-parts.md', 'task-loop-ledger.md'];
+// File sau đè mục cùng tên của file trước: task-loop-unplanned.md giữ thân của mục mà task-loop.md chỉ còn con trỏ.
+const FILES = ['task-loop.md', 'task-loop-review.md', 'task-loop-parts.md', 'task-loop-ledger.md', 'task-loop-unplanned.md'];
 export const TASK_LOOP_ORDER = [
   'Rà plan trước khi chạy', 'Các bước của một task', 'Nhận review', 'Vòng sửa', 'Breaker và `Ruling:`', 'Báo tiến độ', 'Part vướng',
   'Cỡ task và review từng task', 'Gom task nhỏ', 'Chế độ part', 'Review cuối và các điểm cố định', 'Ledger',

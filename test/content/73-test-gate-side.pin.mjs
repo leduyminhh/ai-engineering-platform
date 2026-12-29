@@ -197,7 +197,7 @@ export default async function run({ ok, ctx }) {
     }
     ok(lg.rulingFlags(COMMON).flags.length === 0, 'AC2.3: Ruling câu chung không bị cờ thiếu phần');
     const extra = ask.split('\n').find((l) => l.startsWith('| Task phát sinh |')) ?? '';
-    const loopLine = read('references', 'task-loop.md').split('\n').find((l) => l.startsWith('Task mới thuộc phía')) ?? '';
+    const loopLine = read('references', 'task-loop-unplanned.md').split('\n').find((l) => l.startsWith('Task mới thuộc phía')) ?? '';
     ok(extra.includes('Ruling: kiểm thử') && loopLine.includes('Ruling: kiểm thử'), 'AC2.4: task phát sinh không hỏi lại phía đã chọn giữ như plan');
     const rule10 = read('references', 'prompts', 'final-review.md').split('\n').find((l) => l.startsWith('10. ')) ?? '';
     ok(rule10.includes('brief ghi `**Kiểm thử:** không viết test`'), 'AC1.3: review cuối miễn cả TOOLING, DOCS mà brief ghi không viết test');
@@ -228,9 +228,9 @@ export default async function run({ ok, ctx }) {
       ok(t.includes('Kiểm thử BE:') || /[Tt]ask thuộc phía `không viết test`/.test(t), `AC1.3: ${f} nói chế độ kiểm thử theo phía của task`);
       ok(!/[Pp]lan `không viết test`|[Pp]lan có header `\*\*Kiểm thử:\*\* không viết test`/.test(t), `AC1.3: ${f} không còn gắn "không viết test" cho cả plan`);
     }
-    const loop = read('task-loop.md');
+    const loop = read('task-loop-unplanned.md');
     const from = loop.indexOf('\n## Việc phát sinh ngoài plan');
-    const sec = loop.slice(from, loop.indexOf('\n## ', from + 1));
+    const sec = loop.slice(from);
     ok(from > 0 && sec.includes('Câu Kiểm thử theo phía') && /trước khi giao/.test(sec), 'AC2.4: task phát sinh ở phía chưa có giá trị thì hỏi trước khi giao');
     const prompt = read('prompts/implementer.md').split('\n').find((l) => l.includes('Dòng `Kiểm thử:` của prompt')) ?? '';
     ok(prompt.includes('**Kiểm thử BE:**') && prompt.includes('**Kiểm thử FE:**'), 'AC1.3: dòng Kiểm thử: của prompt lấy theo phía của task');
