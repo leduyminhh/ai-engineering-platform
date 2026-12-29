@@ -45,6 +45,7 @@ skill đều của skill `plan-execution`.
 4. **Full suite** của mọi component bị chạm và component phụ thuộc vào chúng, chạy một lần, chọn theo component chứ không
    theo từng test. Lệnh lấy từ `project-knowledge/quality-bar.md`, mục `## Lệnh kiểm`: các dòng có `Phạm vi` trùng component bị chạm hoặc `toàn project`; component là thư mục chứa file build của file đã đổi (monorepo: `be`, `fe` hoặc tên module), cùng cách `references/quality-bar-setup.md` đặt `Phạm vi`. File thiếu, hoặc không dòng nào khớp: dò theo `references/quality-bar-setup.md`, ghi lệnh dò được vào evidence, không hỏi và không ghi đè hay thêm dòng vào file. Nếu thay đổi cần bước phát hành theo quy ước dự án (bump version, cập nhật lock), làm trước lần chạy
    này. Đỏ → dừng: sửa trong phạm vi plan rồi chạy lại, hoặc báo `blocked`. Không đưa menu khi suite còn đỏ.
+   Lệnh chạy 0 test hoặc khớp 0 file không tính là xanh.
    Xanh thì session chính ghi một dòng ledger nguyên văn `Suite: green <hash> — <lệnh> exit 0` (hash là HEAD lúc chạy).
 4b. **Tự rà soát.** Làm theo `references/self-review.md` (năm bước; không chặn merge). Nếu bước sửa có commit thì chạy lại full suite
    của bước 4 trước khi sang bước 5 khi điều kiện ở mục "Thứ tự sau bước sửa" của `self-review.md` đạt (commit sau `Suite: green` đụng ngoài thư mục request); đỏ thì dừng và báo như bước 4. Kết quả trình ở thẻ G3 (bước 7).

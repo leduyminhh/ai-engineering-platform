@@ -1,7 +1,8 @@
 # Bảng kiểm chứng trước G3
 
-Lập ở bước 7 của [finish.md](finish.md), sau full suite. Bảng và kết luận nằm trong tin nhắn G3; request có `design.md`
-thì chép vào mục `## Kiểm chứng` trước khi trình.
+Lập sau full suite, ở bước 7 của [finish.md](finish.md) hoặc ở câu hỏi của chế độ "Kết thúc sau bugfix". Bảng và kết
+luận nằm trong tin nhắn đó, không ghi file trước khi người dùng chọn; request có `design.md` thì chép vào mục
+`## Kiểm chứng` trong commit docs ghi `Trạng thái`.
 
 ## Bảng AC → code → test
 
@@ -13,6 +14,7 @@ thì chép vào mục `## Kiểm chứng` trước khi trình.
 - Mỗi `AC` của request một hàng; request chia part gom ở `design.md` gốc.
 - Cột Code ghi `file:dòng` đọc được ở HEAD; cột Test ghi test và lệnh đã chạy kèm exit code.
 - Lệnh chạy 0 test hoặc khớp 0 file không phải bằng chứng.
+- Build, lint, typecheck xanh không tính là kiểm một AC về hành vi; hàng đó ghi `chưa kiểm`.
 - Request không có AC (bugfix cỡ nhỏ): một hàng cho mỗi tiêu chí thành công.
 
 ## Phần không kiểm được
@@ -25,6 +27,7 @@ cách người dùng tự kiểm. Không có thì ghi "không".
 Một trong hai, ghi ngay trên bảng:
 
 - **Đạt:** mọi AC có test hoặc lệnh kiểm đã chạy xanh, và phần không kiểm được là "không".
-- **Đạt có điều kiện:** còn AC chỉ kiểm được bằng đọc code, hoặc kiểm tay chưa làm; nêu điều kiện phải thoả trước khi dùng.
+- **Đạt có điều kiện:** không có AC không đạt nhưng chưa đủ để "Đạt" (AC chỉ kiểm được bằng đọc code, kiểm tay chưa làm,
+  còn mục không kiểm được); nêu điều kiện phải thoả trước khi dùng.
 
-Có AC không đạt thì chưa trình G3: sửa trong phạm vi plan, hoặc báo `blocked`.
+Có AC không đạt thì chưa trình G3: sửa trong phạm vi plan rồi quay lại bước 4 của [finish.md](finish.md), hoặc báo `blocked`.

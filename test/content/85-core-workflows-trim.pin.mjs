@@ -81,6 +81,9 @@ export default async function run({ ok, ctx }) {
   const g3 = read(`${BF}/references/finish.md`).split('\n').find((l) => l.startsWith('7. **G3.**')) ?? '';
   ok(g3.includes('verification.md'), 'AC5.2: bước trình G3 của finish.md trỏ verification.md');
   ok(read(`${BF}/SKILL.md`).includes('references/verification.md'), 'AC5.2: SKILL.md của branch-finish nêu verification.md');
+  const afterCommit = read(`${BF}/SKILL.md`).split('- **Kết thúc sau bugfix**')[1]?.split('- **Dọn**')[0] ?? '';
+  ok(afterCommit.includes('verification.md'), 'AC5.2: chế độ sau bugfix cũng kèm bảng kiểm chứng');
+  ok(verification.includes('không ghi file trước khi người dùng chọn'), 'AC5.2: bảng không làm bẩn cây trước khi merge');
   ok(headings(read('core/skills/artifact-templates/references/design.template.md')).includes('Kiểm chứng'), 'AC5.2: design.template.md có mục Kiểm chứng');
 
   // AC5.3: lệnh khớp 0 file không phải bằng chứng xanh
