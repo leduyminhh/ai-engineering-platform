@@ -22,6 +22,9 @@ Mỗi dòng lệch vào đúng một nhóm:
 
 | Nhóm | Khi nào | Làm gì |
 |---|---|---|
-| Tự áp | chỉ lệch tên, đường dẫn hay chữ ký; AC, hành vi và phạm vi giữ nguyên | sửa `plan.md`, ghi `Ruling:` |
+| Tự áp | chỉ còn một cách sửa hợp lý (vd lệch tên, đường dẫn, chữ ký); AC, hành vi và phạm vi giữ nguyên | sửa `plan.md`, ghi `Ruling:` |
 | Quay về design | hướng duyệt ở G1 dựa vào điều sai, hoặc phải đổi AC | loại dừng 6: sửa design rồi duyệt lại |
 | Hỏi người dùng | còn hơn một cách hợp lý, hoặc đổi phạm vi | gom vào thẻ Cách thực thi |
+
+Lượt này không có thẻ Cách thực thi, hoặc thẻ đã đủ 4 câu, thì câu nhóm "Hỏi người dùng" được hỏi riêng một lần trước
+Task 1, không tự chọn thay. Phiên part hay subagent part không hỏi: trả `blocked` kèm `questions[]`.

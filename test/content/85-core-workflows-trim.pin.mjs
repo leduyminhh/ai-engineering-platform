@@ -29,4 +29,5 @@ export default async function run({ ok, ctx }) {
   const check = read(`${PE}/references/plan-check.md`);
   ok(['file:dòng', 'khớp', 'lệch', 'Tự áp', 'Quay về design', 'Hỏi người dùng'].every((t) => check.includes(t)),
     'AC5.1: plan-check.md đối chiếu giả định với file:dòng và xếp ba nhóm');
+  ok(check.includes('hỏi riêng một lần trước') && check.includes('`questions[]`'), 'AC5.1: không có thẻ thì vẫn hỏi người dùng, part trả questions[]');
 }
