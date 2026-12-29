@@ -8,7 +8,7 @@ Một request chỉ dừng chờ người dùng ở ba cổng cố định: G1 d
 
 ## Giữa G2 và G3
 
-Giữa G2 và G3 (Bước 5–6) chạy liên tục, không hỏi người dùng ngoài các điểm ở mục trên (gồm câu Kiểm thử) và lỗi chặn; commit theo task, và tiến độ theo mục "Báo tiến độ" của `task-loop.md` trong skill `plan-execution`. Merge, push, tag chỉ sau lựa chọn của người dùng ở Bước 7 (`mergeLocal: true` đã là chọn merge local; không khoá nào bật push); ngoại lệ: `merge --no-ff` nhánh part vào `feature/<slug>` đã được người dùng đồng ý bằng câu trả lời Subagent hoặc Phiên riêng trước nhóm Song song (Bước 5) là merge local, không chờ Bước 7; agent không tự commit (ngoại lệ: subagent part theo `inline.md`).
+Giữa G2 và G3 (Bước 5–6) chạy liên tục, không hỏi người dùng ngoài các điểm ở mục trên (gồm câu Kiểm thử) và lỗi chặn (định nghĩa ở `task-loop-review.md` của `plan-execution`); commit theo task, tiến độ theo mục "Báo tiến độ" của `task-loop-ledger.md`. Merge, push, tag chỉ sau lựa chọn của người dùng ở Bước 7 (`mergeLocal: true` đã là chọn merge local; không khoá nào bật push); ngoại lệ: `merge --no-ff` nhánh part vào `feature/<slug>` đã được người dùng đồng ý bằng câu trả lời Subagent hoặc Phiên riêng trước nhóm Song song (Bước 5) là merge local, không chờ Bước 7; agent không tự commit (ngoại lệ: subagent part theo `inline.md`).
 
 ## Điều kiện dừng
 

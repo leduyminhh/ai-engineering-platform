@@ -53,4 +53,5 @@ export default async function run({ ok, ctx }) {
   const total = featureRefs.reduce((n, t) => n + t.length, 0);
   ok(featureRefs.every((t) => t.length > 0) && total <= 17500, `AC4.1: ba reference của workflow-feature ≤ 17.500 ký tự (đang ${total})`);
   ok(featureRefs[0].includes('`plan-execution`'), 'AC4.1: task-loop.md của workflow-feature trỏ skill plan-execution');
+  ok(featureRefs[1].split('\n').some((l) => l.startsWith('| Việc rõ và nhỏ') && l.includes('báo người dùng')), 'AC4.1: bảng lỗi giữ luật việc rõ và nhỏ thì báo người dùng');
 }
