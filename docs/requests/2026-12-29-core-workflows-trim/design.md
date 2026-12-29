@@ -1,7 +1,7 @@
 # Thiết kế: Gọn core và workflows, thêm năm điểm học (P3e)
 
 - Ngày: 2026-12-29
-- Trạng thái: approved — G1 2026-12-29
+- Trạng thái: in-progress — nhánh feature/core-workflows-trim
 - Requirement: [requirement.md](requirement.md)
 
 ## Vấn đề và lý do
@@ -120,3 +120,27 @@ Test đang đọc mục được chuyển (`test/task-loop-text.mjs`, contract 5
 - Spec workflows còn nói mode kết thúc chỉ cho bugfix — task 5 — sửa ngay (đã sửa 4d8a3e73)
 - check-request báo W1 cho thư mục chỉ có `report.md`; miễn W1 là đổi validator, ngoài AC — task 7 — gộp follow-up F1 (check-request cho request chỉ có report.md)
 - Report cuối của security-review bỏ chú thích "theo contract đầu ra" ở khoá `findings` — task 5 — bỏ: nit, Bước 3 vẫn trỏ `core:principles`
+
+## Kiểm chứng
+
+Kết luận: **Đạt có điều kiện** (HEAD `3709d523`, `npm test` exit 0; G3 duyệt 2026-12-29).
+
+| AC | Code | Test | Kết quả |
+|---|---|---|---|
+| AC1.1 | `core/principles/workflow-output-contract.md:35` | pin 85 | đạt |
+| AC1.2 | `core/skills/plan-execution/references/output-contract.md:15` | pin 85 | đạt |
+| AC2.1 | `core/skills/plan-execution/references/task-loop-unplanned.md:5`, hai file `*-multirepo.md` | pin 85 | đạt |
+| AC2.2 | mục thiết kế của file này (park `workflow-orchestrator`) | không có test tự động | đạt theo đọc design |
+| AC3.1 | `workflows/performance/WORKFLOW.md:116`, `workflows/security-review/WORKFLOW.md:136` | pin 85 | đạt |
+| AC3.2 | `workflows/performance/WORKFLOW.md:63`, `workflows/security-review/WORKFLOW.md:105` | pin 85 | đạt |
+| AC4.1 | `workflows/feature/references/task-loop.md:13` | pin 85 | đạt |
+| AC5.1 | `core/skills/plan-execution/references/plan-check.md:15` | pin 85 | đạt |
+| AC5.2 | `core/skills/branch-finish/references/verification.md:7` | pin 85 | đạt |
+| AC5.3 | `core/skills/plan-execution/references/quality-bar-setup.md:52` | pin 85 | đạt |
+| AC5.4 | `core/skills/artifact-templates/references/bugfix.template.md:14` | pin 85 | đạt |
+| AC5.5 | `core/skills/git-release/references/release-flow.md:48` | pin 85 | đạt |
+| AC6.1 | các file lock | `npm test` exit 0, `floor-score`, `routing-score`, `skill-size` | đạt |
+| AC6.2 | file này | không có test tự động | đạt theo đọc design |
+
+Phần không kiểm được: agent có làm đúng theo workflow và skill đã đổi hay không (chỉ kiểm chữ, chưa chạy eval thật); cách tự
+kiểm là chạy thử `workflow-performance` và `release finish` trên repo thử.
