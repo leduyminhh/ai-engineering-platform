@@ -368,6 +368,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `plan-execution/scripts/ledger.mjs` chỉ ghi đối số dòng đầu và vẫn thoát 0, nên các dòng sau mất khỏi ledger mà không
+  ai biết. Giờ thừa đối số thì thoát 2 và không ghi gì; mỗi lệnh đúng một dòng (core 1.62.5).
 - `aip update` / `aip install` skip (with a warning) skills recorded in the install manifest that no longer exist
   in the source, instead of failing with `Skill không tồn tại`.
 - `core/git-release`: the version-consistency check now accounts for `-SNAPSHOT`/`.devN` suffixes (no false warning on every
