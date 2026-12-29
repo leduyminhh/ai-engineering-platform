@@ -114,7 +114,7 @@ Chi tiết từng chặng, file preview và ví dụ: [references/release-flow.m
 **Chạy lại sau khi bị gián đoạn.** (a) Push bị từ chối hoặc dừng sau khi đã merge local: branch/tag local đi trước
 `origin` là bình thường với đúng những branch và tag lần chạy trước đã tạo; preflight không báo lỗi mà tiếp tục ở
 checkpoint push của chặng đó. (b) Chặng cuối đã merge nhưng chưa có tag → thiếu preview đã xác nhận thì lập ⏸, rồi đặt
-`vX.Y.Z` lên đúng merge commit đó và làm tiếp. (c) Bước CHANGELOG (bước 2) chỉ chạy khi có commit sau commit changelog gần nhất.
+`vX.Y.Z` lên merge commit đó và làm tiếp. (c) Bước CHANGELOG chỉ chạy khi có commit sau commit changelog gần nhất.
 
 ## Quy trình — hotfix start / hotfix finish
 
@@ -126,8 +126,8 @@ checkpoint push của chặng đó. (b) Chặng cuối đã merge nhưng chưa c
 - `hotfix finish`: giống `release finish` với `hotfix/X.Y.Z` thay cho `release/X.Y.Z`, cộng: bước bump + CHANGELOG
   của `release start` (bước 4–5) chạy ở lần `finish` đầu tiên; merge-back theo đích đã xác nhận ở `start`; KHÔNG
   bump hậu tố dev cho integration. Ở chặng cuối push theo bộ
-  `git push --atomic origin <production> <đích merge-back nếu có> vX.Y.Z`. Khẩn cấp thì người dùng được
-  bỏ chặng; báo cáo ghi rõ.
+  `git push --atomic origin <production> <đích merge-back nếu có> vX.Y.Z`. Người dùng có thể yêu cầu bỏ chặng khi
+  khẩn cấp; báo cáo ghi rõ chặng đã bỏ.
 - Merge-back vào `release/*` hay gặp conflict ở dòng version và đầu CHANGELOG → xử lý theo
   [references/conflict-rules.md](references/conflict-rules.md).
 
