@@ -568,7 +568,8 @@ Skill nào ship thư mục `references/` thì ship tới **mọi** provider (par
   agent ≤ 260 ký tự và kết thúc bằng `Dùng khi …`.
 - **Hành vi provider mới** → sửa `adapters/<provider>/adapter.mjs`; giữ là hàm thuần
   `build(plugins, { outDir, marketplace, core }) -> fileEntry[]` với entry là
-  `{path, content}` | `{path, copyFrom}` | `{path, copyDir}`.
+  `{path, content}` | `{path, copyFrom}` | `{path, copyDir}`. Provider khác Claude khai thêm
+  `transform: neutralize` để lọc chuỗi riêng Claude (xem [docs/architecture.md](docs/architecture.md)).
 - Chạy `npm run build` và `npm test` (đã gồm `test/validate.mjs --build`).
 - Mọi thay đổi nội dung → bump version của plugin sở hữu một lần mỗi nhánh rồi chạy `node cli/lib/versions.mjs --lock` (so với lock của `master`, đổi bằng `--base <ref>`; Claude Code cache plugin theo version).
 
