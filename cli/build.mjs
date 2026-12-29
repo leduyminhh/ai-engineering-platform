@@ -126,7 +126,7 @@ async function main() {
     rmrf(outDir);
     ensureDir(outDir);
     const files = await adapter.build(plugins, { outDir, marketplace, core, workflows, published: args.includeDraft ? null : loadPublished() });
-    const n = writeFiles(outDir, files);
+    const n = writeFiles(outDir, files, { transform: adapter.transform });
     console.log(`[${adapter.name}] ${plugins.length} plugin, ${n} mục -> ${path.relative(REPO_ROOT, outDir) || '.'}`);
   }
 

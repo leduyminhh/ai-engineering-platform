@@ -571,7 +571,8 @@ enforced by `test/validate.mjs`).
   descriptions are ≤ 260 characters and end with `Dùng khi …`.
 - **New provider behavior** → edit `adapters/<provider>/adapter.mjs`; keep it a pure
   `build(plugins, { outDir, marketplace, core }) -> fileEntry[]` where an entry is
-  `{path, content}` | `{path, copyFrom}` | `{path, copyDir}`.
+  `{path, content}` | `{path, copyFrom}` | `{path, copyDir}`. A non-Claude provider also
+  declares `transform: neutralize` to filter Claude-only strings (see [docs/architecture.md](docs/architecture.md)).
 - Run `npm run build` and `npm test` (which runs `test/validate.mjs --build`).
 - Any content change → bump the owning plugin's version once per branch and run `node cli/lib/versions.mjs --lock` (compares against the `master` lock, `--base <ref>` to change; Claude Code caches plugins by version).
 

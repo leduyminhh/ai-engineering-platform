@@ -1,6 +1,6 @@
 # Spec: projection
 
-Cập nhật: 2026-12-28
+Cập nhật: 2026-12-29
 
 ## Mục đích
 
@@ -22,6 +22,7 @@ Chiếu nội dung canonical (`plugins/`, `core/`, `workflows/`) thành file nat
 - **projection/R6** — `node cli/lib/versions.mjs --lock` từ chối ghi `plugins/_versions.lock.json` khi hash build của một plugin đổi mà `version` trong `.manifest.json` không cao hơn version trong lock của nhánh gốc (`git show <ref>:plugins/_versions.lock.json`, `<ref>` mặc định `master`, đổi bằng `--base <ref>`; ref bắt đầu bằng `-` thì thoát 2), nên mỗi nhánh bump một lần; không đọc được lock nhánh gốc thì in cảnh báo và áp luật cũ (version chưa đổi so với lock trên nhánh thì từ chối). Không ghi khi build thiếu plugin đã có trong lock; `npm test` đỏ nếu lock lệch build. Nguồn: code `cli/lib/versions.mjs` (`planLock`, `lockDecision`, `readBaseLock`) và `test/contract/60-versions.contract.mjs`; đổi bởi [2026-12-18-execution-weight-cut](../../requests/2026-12-18-execution-weight-cut/design.md)
 - **projection/R7** — Skill draft (chưa có trong `plugins/_published.json`) build vào `build/claude/drafts/<plugin>/…` thay vì cây chính, trừ khi truyền `--include-draft`. Nguồn: không có request gốc; xác minh ở `cli/build.mjs` [Unverified: request đã đưa ra; hành vi `_published.json` ở phía wizard thuộc `cli-wizard`/`install-lifecycle`, chưa kiểm].
 - **projection/R8** — Ngoài bản của từng plugin, build Cursor phát `core/.cursor/rules/core-00-principles.mdc` (`alwaysApply: true`, principles core) và build Antigravity phát bundle `core/` gồm `AGENTS.md` và `docs/workflow/` chứa skill core; hai bản này chỉ dùng cho bản cài riêng core (install-lifecycle/R16). Nguồn: [2026-12-28-provider-install-fixes](../../requests/2026-12-28-provider-install-fixes/design.md) (thêm); `test/contract/20-build.contract.mjs`, `test/install.test.mjs`
+- **projection/R9** — Bản chiếu Codex, Cursor, Antigravity lọc khỏi file hướng dẫn (`.md`, `.mdc`, `.toml`) ở tầng adapter các chuỗi và đoạn riêng Claude có trong danh sách cố định của `adapters/_shared/neutral.mjs`: một số tên model, tên công cụ, permission mode, cờ dòng lệnh, tên hook, kiểu gọi `plugin:skill`, cùng các đoạn và câu khai đích danh về tính năng của Claude hoặc hook của aip; nội dung ngoài danh sách giữ nguyên. Script, `*.template.md` và file dưới `*-init/templates/` giữ nguyên byte; bản Claude không lọc. Nguồn: [2026-12-29-provider-content-filter](../../requests/2026-12-29-provider-content-filter/design.md) (thêm); `test/contract/61-provider-neutral.contract.mjs`
 
 ## Lịch sử
 
@@ -34,3 +35,4 @@ Chiếu nội dung canonical (`plugins/`, `core/`, `workflows/`) thành file nat
 | 2026-12-18 | [2026-12-18-execution-weight-cut](../../requests/2026-12-18-execution-weight-cut/design.md) | projection/R6 | đổi |
 | 2026-12-23 | [2026-12-23-effort-explicit](../../requests/2026-12-23-effort-explicit/design.md) | projection/R2 | đổi |
 | 2026-12-28 | [2026-12-28-provider-install-fixes](../../requests/2026-12-28-provider-install-fixes/design.md) | projection/R8 | thêm |
+| 2026-12-29 | [2026-12-29-provider-content-filter](../../requests/2026-12-29-provider-content-filter/design.md) | projection/R9 | thêm |

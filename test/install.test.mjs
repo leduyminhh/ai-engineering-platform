@@ -31,6 +31,7 @@ const { zipBuffer, coworkSkillIds, coworkBuildSet, pack } = await import('../cli
 const { wizardReportModel, renderWizardReportMd } = await import('../cli/lib/report.mjs');
 const { normalizePublished, loadCore } = await import('../cli/lib/plugins.mjs');
 const { parse } = await import('../cli/lib/args.mjs');
+const { neutralize } = await import('../adapters/_shared/neutral.mjs');
 
 let pass = 0;
 const fails = [];
@@ -1052,7 +1053,8 @@ ok(claudeCliScope('global') === 'user' && claudeCliScope('project') === 'project
 
   // D) Bản core riêng chỉ đặt khi không plugin nào khác được cài: rule/AGENTS.md của plugin đã inline principles core.
   const core = loadCore();
-  const principles = core.principles.trim();
+  // Chỉ dùng cho cursor và antigravity: hai bản này đã lọc nội dung riêng Claude.
+  const principles = neutralize('AGENTS.md', core.principles).trim();
   const coreSkills = core.stages.map((s) => s.id).sort();
   const textOf = (file) => (fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '');
   {
