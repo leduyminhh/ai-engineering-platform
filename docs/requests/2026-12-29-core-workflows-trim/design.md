@@ -1,7 +1,7 @@
 # Thiết kế: Gọn core và workflows, thêm năm điểm học (P3e)
 
 - Ngày: 2026-12-29
-- Trạng thái: draft — chờ duyệt G1
+- Trạng thái: approved — G1 2026-12-29
 - Requirement: [requirement.md](requirement.md)
 
 ## Vấn đề và lý do
@@ -10,7 +10,9 @@
 
 ## Quyết định đã chốt
 
-Chưa có; chờ G1.
+Người dùng chốt ở G1 ngày 2026-12-29: duyệt design (gồm các mục park và bỏ), làm cả phạm vi trên một nhánh.
+
+Kiểm thử: TDD
 
 ## Thiết kế
 
