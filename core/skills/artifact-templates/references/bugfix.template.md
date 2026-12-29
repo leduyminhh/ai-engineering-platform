@@ -3,7 +3,7 @@ type: bugfix
 version: 1
 validator: chưa có
 sources: docs/requests/2026-12-29-core-workflows-trim/design.md
-Ghi bản điền ở docs/requests/<ngày>-<slug>/report.md.
+Ghi bản điền ở docs/requests/<ngày>-<slug>/report.md, trong thư mục đã có requirement.md hoặc design.md (check-request báo W1 nếu thiếu).
 Bỏ khối này khi chép template ra dùng.
 -->
 

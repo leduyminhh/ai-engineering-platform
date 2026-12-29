@@ -107,7 +107,7 @@ Chi tiết từng chặng, file preview và ví dụ: [references/release-flow.m
 5. ⏸ `git push --atomic origin <production> <integration nếu có> vX.Y.Z`.
 6. ⏸ GitHub Release, chỉ khi `origin` trỏ GitHub và `gh auth status` thành công: `gh release create vX.Y.Z
    --title "vX.Y.Z" --notes-file <notes file của bước 4>`. Thiếu điều kiện → báo cáo ghi "bỏ qua tạo
-   GitHub Release"; notes vẫn nằm trong tag.
+   GitHub Release" (không phải lỗi); notes vẫn nằm trong tag.
 7. ⏸ Xoá branch theo policy (`ask` mặc định): `git branch -d release/X.Y.Z` và `git push origin --delete release/X.Y.Z`.
 8. Báo cáo theo [references/output-template-vi.md](references/output-template-vi.md).
 

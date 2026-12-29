@@ -47,16 +47,21 @@ main                                     ●  tag v1.3.0
 
 ## File preview trước khi tag
 
-Trước khi merge vào chặng cuối (release và hotfix) ghi `.aip/release/<version>-preview.md` ở gốc repo, tạo
+Trước khi merge vào chặng cuối (release và hotfix) ghi `.aip/release/<version>-preview.md` ở gốc repo chính, tạo
 `.aip/.gitignore` chứa `*` khi thiếu để file không vào commit. Chưa có "Xác nhận" của người dùng thì không merge, không tag.
 
 ```text
 # Preview vX.Y.Z
-- Điều kiện chặn: worktree bẩn, tag đã tồn tại, build/test đỏ, conflict ngoài conflict-rules.md (ghi "không" nếu sạch)
-- Version đề xuất: X.Y.Z, trước đó <tag>, mức bump và commit quyết định mức
-- Kế hoạch: merge vào chặng cuối → tag → merge-back → push (liệt kê đúng từng lệnh)
+- HEAD: release/X.Y.Z <hash>
+- Điều kiện chặn (mỗi mục: có | không | chưa kiểm): worktree bẩn; tag đã tồn tại; build/test đỏ; conflict ngoài conflict-rules.md
+- Version đề xuất: X.Y.Z, trước đó <tag>, mức bump đã xác nhận ở `start`
+- Kế hoạch: merge vào chặng cuối → tag → merge-back → commit hậu tố dev (nếu có, chỉ release) → push (liệt kê đúng từng lệnh)
 - Xác nhận: <chờ | đồng ý, ngày>
 ```
+
+Chỉ ghi "không" khi đã kiểm thật, kèm lệnh: build/test chạy (hoặc nhờ người dùng chạy) trên HEAD của `release/*`;
+conflict xem bằng `git merge-tree --write-tree <production> release/X.Y.Z` (git 2.38+, exit 1 là có conflict). Chạy lại
+`finish` mà HEAD của `release/*` khác dòng HEAD thì lập lại preview, "Xác nhận" về `chờ`.
 
 ## Không có integration branch
 

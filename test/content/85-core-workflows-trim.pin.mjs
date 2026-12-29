@@ -100,6 +100,7 @@ export default async function run({ ok, ctx }) {
   const preview = flow.split('## File preview trước khi tag')[1]?.split(/\n## /)[0] ?? '';
   ok(preview.includes('.aip/release/<version>-preview.md') && preview.includes('.aip/.gitignore'), 'AC5.5: release-flow.md ghi file preview vào .aip được git bỏ qua');
   ok(['Điều kiện chặn', 'Version đề xuất', 'Kế hoạch', 'Xác nhận'].every((t) => preview.includes(t)), 'AC5.5: preview gồm điều kiện chặn, version đề xuất, kế hoạch, xác nhận');
+  ok(preview.includes('chưa kiểm') && preview.includes('git merge-tree'), 'AC5.5: điều kiện chặn chưa kiểm thì không được ghi là không');
   const last = read('core/skills/git-release/SKILL.md').split('4. **Chặng cuối:**')[1] ?? '';
   ok(last.indexOf('preview') >= 0 && last.indexOf('preview') < last.indexOf('git tag -a'), 'AC5.5: git-release ghi preview trước lệnh tạo tag');
 }
