@@ -27,4 +27,4 @@ Mỗi dòng lệch vào đúng một nhóm:
 | Hỏi người dùng | còn hơn một cách hợp lý, hoặc đổi phạm vi | gom vào thẻ Cách thực thi |
 
 Lượt này không có thẻ Cách thực thi, hoặc thẻ đã đủ 4 câu, thì câu nhóm "Hỏi người dùng" được hỏi riêng một lần trước
-Task 1, không tự chọn thay. Phiên part hay subagent part không hỏi: trả `blocked` kèm `questions[]`.
+Task 1, không tự chọn thay (ngoại lệ duy nhất của "không thêm điểm dừng" ở trên). Phiên part hay subagent part không hỏi: trả `blocked` kèm `questions[]`.
