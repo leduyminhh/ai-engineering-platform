@@ -121,3 +121,23 @@ Lệnh: `npm run build`, `npm test`.
 - [Unverified] Codex, Cursor, Antigravity hiểu các cụm "model nhẹ", "công cụ subagent"; chưa chạy thử trên công cụ thật.
 - Quy tắc thay câu khớp nguyên văn, nên request P3 sửa một câu có quy tắc sẽ gặp test đỏ và phải sửa quy tắc.
 - Script còn in chuỗi Claude khi chạy trên provider khác (vd `dispatch.mjs` nhắc `start_session`).
+
+## Minor đã phân loại (2026-12-29)
+
+- Quy tắc "model <tầng>" không nuốt số phiên bản, sinh "model mạnh 5.6" — task 1 — sửa ngay (đã sửa 859b0b7a)
+- Contract 61 không kiểm chữ thay thế theo cặp vào/ra — task 1 — sửa ngay (đã sửa 859b0b7a)
+- "gọi công cụ gọi skill" lặp chữ trong bản codex — task 1 — sửa ngay (đã sửa 859b0b7a)
+- Bản codex còn câu ngầm định có cổng hoặc hook của aip — task 2 — sửa ngay (đã sửa 859b0b7a)
+- Quy tắc bỏ mục không có `end` cắt tới hết file mà contract chưa đỏ khi nguồn nối mục mới — task 2 — sửa ngay (đã sửa 859b0b7a)
+- `agents-in-ci` bản lọc mất lời nhắc giới hạn công cụ, số lượt, ngân sách cho agent CI — task 2 — bỏ: plan đã duyệt bỏ các dòng nêu cờ dòng lệnh đó
+- Kiểm rào code chỉ xét số chẵn, không so số cặp với nguồn — task 3 — bỏ: chỉ đòi thêm độ phủ, đầu ra hiện tại đúng
+- Contract 61 không đỏ khi nội dung mới chèn giữa `start` và `end` của một quy tắc bỏ mục — task 2 — gộp follow-up F1 (contract bộ lọc chặt hơn)
+- Contract 61 không kiểm `start` của quy tắc bỏ mục chỉ khớp ở file `source` — task 2 — gộp follow-up F1 (contract bộ lọc chặt hơn)
+- Bản lọc còn `workflows:workflow-<slug>` ở `orchestrator/references/install-check.md` — task 2 — gộp follow-up F2 (mở rộng danh sách lọc)
+- Bản lọc còn số "5.5" không kèm tên model ở `model-routing.md` — task 3 — gộp follow-up F2 (mở rộng danh sách lọc)
+- README mục "New provider behavior" không nhắc `transform` — task 4 — sửa ngay (đã sửa 67c54a1e)
+
+## Follow-up
+
+- F1, contract bộ lọc chặt hơn: kiểm đoạn giữa `start` và `end` và tính duy nhất của `start`.
+- F2, mở rộng danh sách lọc: ngoài hai mục ở trên, bản lọc còn chuỗi riêng Claude nằm ngoài danh sách hẹp đã duyệt, vd `Read`, `Grep`, `Glob`, `/clear`, `/compact`, `CLAUDE_CODE_SUBAGENT_MODEL`, statusline.
