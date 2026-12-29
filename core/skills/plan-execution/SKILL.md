@@ -76,17 +76,14 @@ Model khi gọi agent (tham số `model`): implementer mặc định `sonnet`; t
 | Suy nghĩ | Thực tế |
 |---|---|
 | "Task nhỏ, bỏ review cho nhanh" | Chỉ cỡ Nhỏ ("Cỡ task và review từng task" của `references/task-loop.md`) bỏ review từng task; `BE`/`FE-INT` không TDD, Nhỏ theo diff (≤ 3 file, ≤ 80 dòng); `DB`, `CT`, `E2E`, `**TDD:** có` luôn review. |
-| "Agent báo xanh rồi" | Báo cáo agent là ý định; đối chiếu bằng diff và test do session chính chạy. |
 | "Finding này ngoài AC, sửa luôn cho tiện" | Khi nhận finding, theo `references/task-loop-review.md`: đổi hành vi ngoài AC là thẻ G3, không tự sửa. |
 | "Rủi ro này nhỏ, gộp vào task sau cho tiện" | Đổi hành vi ngoài AC đi thẻ G3 ở mọi mức severity; `Ruling:` không mở rộng `**Files:**` cho việc đó (khi nhận finding: `references/task-loop-review.md`). |
-| "Đang chạy liền tới G3, khỏi báo gì" | Không hỏi, nhưng vẫn cập nhật danh sách task và gửi một dòng tiến độ sau mỗi task. |
-| "Plan hơi lệch, tôi tự chỉnh rồi chạy tiếp" | Đổi AC đã duyệt hoặc mọi hướng đều là đoán thuộc 6 trường hợp phải dừng hỏi. |
 | "Skip test này tạm thời để task qua" | Mục `## Dấu hiệu nới kiểm` của review package hiện dòng đó; không có lý do là `major`. |
 
 ## Tham chiếu
 
 - [references/task-loop.md](references/task-loop.md): giao thức từng task, bảng bước → file; `references/task-loop-review.md` đọc khi xếp finding, sửa, hết vòng 3; `references/task-loop-parts.md` đọc khi chia part hoặc part vướng; `references/task-loop-ledger.md` đọc khi ghi ledger, báo tiến độ.
-- [references/startup-details.md](references/startup-details.md): đọc khi chuẩn bị trước Task 1 (thẻ Kiểm thử, Cách thực thi).
+- [references/startup-details.md](references/startup-details.md): đọc khi chuẩn bị trước Task 1.
 - [references/task-size.md](references/task-size.md): bốn điều kiện cỡ Nhỏ; [references/quality-bar-setup.md](references/quality-bar-setup.md): dò lệnh kiểm, ghi `project-knowledge/quality-bar.md` (mục `## Review`).
 - [references/prompts/implementer.md](references/prompts/implementer.md), [task-review.md](references/prompts/task-review.md),
   [re-review.md](references/prompts/re-review.md), [final-review.md](references/prompts/final-review.md): mẫu prompt giao việc.
