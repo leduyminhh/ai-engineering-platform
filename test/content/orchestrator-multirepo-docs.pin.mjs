@@ -1,12 +1,12 @@
 // Pin: docs/requests/2026-12-08-orchestrator-mode-followup, part 03 — chữ của giao thức đa repo (AC3.2, AC5.1, AC5.2):
-// mục "Đa repo" của orchestrator.md, tài liệu request ở checkout của phiên gốc, Bảng part có hai cột tuỳ chọn Repo và Chạy.
+// file orchestrator-multirepo.md, tài liệu request ở checkout của phiên gốc, Bảng part có hai cột tuỳ chọn Repo và Chạy.
 export default async function run({ ok, ctx }) {
   const { fs, path, REPO_ROOT } = ctx;
   const flat = (...p) => fs.readFileSync(path.join(REPO_ROOT, ...p), 'utf8').replace(/\s+/g, ' ');
   const has = (text, words) => words.every((w) => text.includes(w));
 
   const orch = flat('core', 'skills', 'plan-execution', 'references', 'orchestrator.md');
-  const sec = orch.slice(orch.indexOf('## Đa repo'));
+  const sec = flat('core', 'skills', 'plan-execution', 'references', 'orchestrator-multirepo.md');
   ok(orch.includes('## Đa repo') && orch.indexOf('- Đa repo') > 0 && orch.indexOf('- Đa repo') < orch.indexOf('## Điều kiện vào'), 'AC3.2: orchestrator.md có mục "Đa repo" và dòng mục lục');
   ok(has(sec, ['`Repo`', '`Chạy`', '`session`', '`subagent`', '`inline`', 'mặc định `.`']), 'AC3.1: mục Đa repo nêu cột Repo, Chạy, ba giá trị Chạy và mặc định `.`');
   ok(has(sec, ['merge --no-ff', 'theo từng repo', 'Part <nn>: merged <hash>', '`hash`']), 'AC3.2: merge --no-ff theo từng repo, ghi hash của repo đó');

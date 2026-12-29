@@ -204,7 +204,7 @@ export default async function run({ ok, ctx }) {
     const t0 = Date.now();
     ok(typeof validateLine(long) === 'string' && Date.now() - t0 < 500, 'AC5.3: dòng dài bị chặn bằng MAX_LINE, không lùi regex');
 
-    // orchestrator.md mục "Đa repo" bước 5 bảo root ghi dòng verified vào ledger root/
+    // orchestrator-multirepo.md bước 5 bảo root ghi dòng verified vào ledger root/
     for (const [line, valid, name] of [
       ['Part 02: verified abc1234', true, 'verified kèm hash'],
       ['Part 02-web: verified', true, 'verified có slug, không hash'],

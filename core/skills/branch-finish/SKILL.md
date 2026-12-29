@@ -38,6 +38,7 @@ Chọn chế độ rồi đọc file của nó trước khi làm bước đầu 
 
 ## Tham chiếu
 
-- [references/finish.md](references/finish.md): thứ tự bước, G3, merge local, nhiều repo, trạng thái, ghi nhận.
+- [references/finish.md](references/finish.md): thứ tự bước, G3, merge local, trạng thái, ghi nhận.
+- [references/finish-multirepo.md](references/finish-multirepo.md): request nhiều repo.
 - [references/cleanup.md](references/cleanup.md): quét, chọn, archive phiên, gỡ worktree, xoá nhánh.
 - `scripts/scan.mjs`: quét chỉ đọc worktree và nhánh.

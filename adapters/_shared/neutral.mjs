@@ -335,7 +335,7 @@ export const PHRASE_RULES = [
   // Hook của aip không được chiếu sang provider khác.
   {
     name: 'nguyên nhân commit merge hỏng',
-    source: 'core/skills/branch-finish/references/finish.md',
+    source: 'core/skills/branch-finish/references/finish-multirepo.md',
     from: '(vd chưa gọi `core:git-workflow`, message bị hook từ chối)',
     to: '(vd message bị hook của repo từ chối)',
   },

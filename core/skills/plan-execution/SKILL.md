@@ -87,7 +87,7 @@ Model khi gọi agent (tham số `model`): implementer mặc định `sonnet`; t
 - [references/task-size.md](references/task-size.md): bốn điều kiện cỡ Nhỏ; [references/quality-bar-setup.md](references/quality-bar-setup.md): dò lệnh kiểm, ghi `project-knowledge/quality-bar.md` (mục `## Review`).
 - [references/prompts/implementer.md](references/prompts/implementer.md), [task-review.md](references/prompts/task-review.md),
   [re-review.md](references/prompts/re-review.md), [final-review.md](references/prompts/final-review.md): mẫu prompt giao việc.
-- [references/inline.md](references/inline.md): chế độ inline (ledger cần `tests: <lệnh> exit 0`); [references/orchestrator.md](references/orchestrator.md): điều phối part.
+- [references/inline.md](references/inline.md): chế độ inline (ledger cần `tests: <lệnh> exit 0`); [references/orchestrator.md](references/orchestrator.md): điều phối part ([nhiều repo](references/orchestrator-multirepo.md)).
 - [references/minor-triage.md](references/minor-triage.md): phân loại minor; [references/self-review.md](references/self-review.md): tự rà soát; [references/evol-schema.md](references/evol-schema.md): schema `evol.jsonl`.
 - [references/model-routing.md](references/model-routing.md): model, effort, xoay phiên; [references/ask-user.md](references/ask-user.md): cách hỏi người dùng ở mọi cổng.
 - `scripts/`: `task-brief.mjs`, `review-package.mjs`, `ledger.mjs` (`--rulings`, `--minors`, `--incidents`: chỉ đọc), `autonomy.mjs` `runtime-signals.mjs` (`scan`), `secret-scrub.mjs`, `dispatch.mjs`: Node thuần.
