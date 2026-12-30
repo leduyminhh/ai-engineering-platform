@@ -1887,4 +1887,24 @@ export default async function run({ ok, ctx }) {
     ok(!/blog 2012 không dùng phần lớn|không dùng phần lớn các từ này/.test(sum) && /\[Unverified\]/.test(sum) && /2017/.test(sum),
       'AC5.5: python-clean Summary bỏ khẳng định blog 2012 không dùng thuật ngữ, giữ [Unverified] khớp Context');
   }
+
+  // Task 8 (AC4.1, AC4.2): @Value tham số constructor, Lombok mọi method trong domain, allowEmptyShould, README hệ quả M3.
+  {
+    const RULES = ['plugins', 'backend', 'templates', 'structure', 'rules', 'java-spring'];
+    const cct = read(...RULES, 'CrossCuttingArchitectureTest.java');
+    ok(/getConstructors\(\)/.test(cct) && /getMethods\(\)/.test(cct) && /getParameters\(\)/.test(cct) && /khongDungValue/.test(cct),
+      'AC4.2: CrossCuttingArchitectureTest có nhánh kiểm @Value trên method và tham số constructor qua getConstructors() + getParameters()');
+    ok(/getConstructors\(\)\.stream\(\)[\s\S]{0,260}getParameters\(\)/.test(cct),
+      'AC4.2: nhánh constructor của khongDungValue đọc getParameters() để bắt @Value trên tham số');
+    ok(/noMethods\(\)[\s\S]{0,300}resideInAPackage\("\.\.domain\.\."\)[\s\S]{0,300}lombok\.Generated/.test(cct) && !/lombokDataSetterKhongODomain/.test(cct),
+      'AC4.2: rule Lombok domain bắt mọi method mang lombok.Generated trong ..domain.., không chỉ setter');
+    const allow = (cct.match(/allowEmptyShould\(true\)/g) ?? []).length;
+    const archRules = (cct.match(/static final ArchRule /g) ?? []).length;
+    ok(allow === archRules && archRules >= 8, `AC4.1: mọi rule ArchUnit trong CrossCuttingArchitectureTest còn allowEmptyShould(true) (${allow}/${archRules})`);
+    ok(['exceptionPhaiCoKey', 'sharedDocLap', 'utilTinhFinalPrivateCtor'].every((r) => cct.includes(`static final ArchRule ${r} =`)),
+      'AC4.1: exceptionPhaiCoKey, sharedDocLap, utilTinhFinalPrivateCtor còn nguyên trong CrossCuttingArchitectureTest');
+    const rReadme = read(...RULES, 'README.md');
+    ok(/(M3|mapperChiDichDuLieu)/.test(rReadme) && /Presenter[^\n]*(Output Data|Output Boundary)/.test(rReadme) && /(giữ[^\n]*rule|không nới|không[^\n]*mở[^\n]*rule)/.test(rReadme),
+      'AC4.1: README rules/java-spring nêu hệ quả M3: Presenter nhận Output Data/Output Boundary, giữ rule không nới');
+  }
 }
