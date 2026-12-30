@@ -357,6 +357,24 @@ export default async function run({ ok, ctx }) {
   ok(/\[Inference\][^\n]*vì nó dựng đồ thị từ câu lệnh import/.test(pyReadme), 'AC7.3: README gắn [Inference] cho lý do import-linter không bắt os.environ');
   ok(!/Hexagonal\/Clean/.test(pyReadme), 'AC10.3: README Python không còn Hexagonal/Clean');
 
+  // P5 (P3a): contract inbound-khong-goi-outbound cho cả bốn kiểu; nguồn/đích theo gói từng kiểu.
+  const INBOUND = {
+    onion: { src: ['myapp.infrastructure.inbound.messaging', 'myapp.infrastructure.inbound.scheduler'], forbid: ['myapp.infrastructure.outbound.persistence', 'myapp.infrastructure.outbound.messaging', 'myapp.infrastructure.outbound.payment', 'myapp.infrastructure.outbound.event'] },
+    hexagonal: { src: ['myapp.infrastructure.inbound.messaging', 'myapp.infrastructure.inbound.scheduler'], forbid: ['myapp.infrastructure.outbound.persistence', 'myapp.infrastructure.outbound.messaging', 'myapp.infrastructure.outbound.payment'] },
+    cqrs: { src: ['myapp.infrastructure.inbound.messaging', 'myapp.infrastructure.inbound.scheduler'], forbid: ['myapp.infrastructure.outbound.persistence', 'myapp.infrastructure.outbound.messaging', 'myapp.infrastructure.outbound.payment'] },
+    clean: { src: ['myapp.adapter.messaging', 'myapp.adapter.scheduler'], forbid: ['myapp.adapter.persistence', 'myapp.adapter.publisher'] },
+  };
+  for (const [kind, want] of Object.entries(INBOUND)) {
+    const p = exists(...PYR, `${kind}.importlinter`) ? read(...PYR, `${kind}.importlinter`) : '';
+    const c = contract(p, 'inbound-khong-goi-outbound');
+    ok(/^type = forbidden$/m.test(c) && list(c, 'source_modules').join() === want.src.join() && list(c, 'forbidden_modules').join() === want.forbid.join(),
+      `AC1.2: ${kind}.importlinter có contract forbidden inbound-khong-goi-outbound (nguồn: ${want.src.join(', ')}; đích: ${want.forbid.join(', ')})`);
+    const all = [...p.matchAll(/^\[importlinter:contract:([\w-]+)\]/gm)].map((m) => m[1]);
+    ok(all.length === (kind === 'cqrs' ? 8 : 7), `AC1.2: ${kind}.importlinter có ${kind === 'cqrs' ? 8 : 7} contract (đang có ${all.length})`);
+  }
+  ok(pyReadme.includes('inbound-khong-goi-outbound') && /`web-khong-goi-persistence`[^\n]*chỉ chặn web ↔ persistence, không phải mọi cặp inbound\/outbound/.test(pyReadme),
+    'AC1.2/AC4.4: README Python nêu contract inbound-khong-goi-outbound và nói rõ web-khong-goi-persistence chỉ chặn web ↔ persistence');
+
   // Template java-clean: H2 như template cùng bộ, thuật ngữ Clean có nhãn, bảng "Chiều phụ thuộc" đọc theo từng hàng module, rule ArchUnit khớp file nguồn.
   const cleanPath = [...ARCH, 'java-clean.template.md'];
   ok(exists(...cleanPath), 'AC9.1: java-clean.template.md tồn tại');
@@ -566,7 +584,7 @@ export default async function run({ ok, ctx }) {
     const names = [...cl.matchAll(/^\[importlinter:contract:([\w-]+)\]/gm)].map((m) => m[1]);
     const arch = section(t, 'Ép ranh giới');
     const noName = names.filter((n) => !arch.includes(`\`${n}\``));
-    ok(names.length === 6 && noName.length === 0, `AC9.2: mục import-linter nêu đủ ${names.length} contract của clean.importlinter (thiếu: ${noName.join(', ') || 'không'})`);
+    ok(names.length === 7 && noName.length === 0, `AC9.2: mục import-linter nêu đủ ${names.length} contract của clean.importlinter (thiếu: ${noName.join(', ') || 'không'})`);
     ok(['lint-imports', 'PYTHONUTF8=1', 'grep', 'os.environ'].every((s) => arch.includes(s)) && /\[Inference\][^\n]*(import|đồ thị)/.test(arch),
       'AC9.2: mục import-linter nêu lệnh lint-imports, PYTHONUTF8=1 trên Windows và giới hạn os.environ (grep, [Inference])');
 
@@ -1011,10 +1029,10 @@ export default async function run({ ok, ctx }) {
 
   // Template python-hexagonal-ddd và python-onion-ddd: cùng bộ kiểm với python-clean; tầng, chỗ đặt config, contract, thư mục test đọc từ .importlinter, configuration.md và test-layout.md, không hard-code.
   const PY_KINDS = [
-    { kind: 'hexagonal', file: 'python-hexagonal-ddd', title: 'Python · Hexagonal + DDD', up: 'HEXAGONAL', tl: 'P-HEXAGONAL', java: 'java-hexagonal-ddd', other: 'python-onion-ddd', special: ['application/ports/inbound.py', 'application/ports/outbound.py', 'infrastructure/outbound/payment/http_adapter.py'] },
-    { kind: 'onion', file: 'python-onion-ddd', title: 'Python · Onion + DDD', up: 'ONION', tl: 'P-ONION', java: 'java-onion-ddd', other: 'python-hexagonal-ddd', special: ['domain/repository/invoice_repository.py', 'application/ports/gateways.py', 'infrastructure/outbound/event/publisher.py'] },
+    { kind: 'hexagonal', file: 'python-hexagonal-ddd', title: 'Python · Hexagonal + DDD', up: 'HEXAGONAL', tl: 'P-HEXAGONAL', java: 'java-hexagonal-ddd', other: 'python-onion-ddd', contracts: 7, special: ['application/ports/inbound.py', 'application/ports/outbound.py', 'infrastructure/outbound/payment/http_adapter.py'] },
+    { kind: 'onion', file: 'python-onion-ddd', title: 'Python · Onion + DDD', up: 'ONION', tl: 'P-ONION', java: 'java-onion-ddd', other: 'python-hexagonal-ddd', contracts: 7, special: ['domain/repository/invoice_repository.py', 'application/ports/gateways.py', 'infrastructure/outbound/event/publisher.py'] },
     // CQRS: hai router, persistence tách write/ và read/ (đọc không có mapper), port đọc nằm ở query/ để command không đi qua file chứa InvoiceView.
-    { kind: 'cqrs', file: 'python-hexagonal-cqrs', title: 'Python · Hexagonal + CQRS', up: 'CQRS', tl: 'P-CQRS', java: 'java-hexagonal-cqrs', other: 'python-hexagonal-ddd', contracts: 7,
+    { kind: 'cqrs', file: 'python-hexagonal-cqrs', title: 'Python · Hexagonal + CQRS', up: 'CQRS', tl: 'P-CQRS', java: 'java-hexagonal-cqrs', other: 'python-hexagonal-ddd', contracts: 8,
       routers: ['command_router.py', 'query_router.py'], persist: ['write/models.py', 'write/mapper.py', 'write/adapter.py', 'read/queries.py', 'read/adapter.py'],
       rel: ['java-hexagonal-cqrs', 'python-hexagonal-ddd', 'python-onion-ddd', 'python-clean'],
       special: ['application/command/issue_invoice.py', 'application/command/handlers/issue_invoice_handler.py', 'application/query/get_invoice.py', 'application/query/handlers/get_invoice_handler.py',
