@@ -1697,44 +1697,46 @@ export default async function run({ ok, ctx }) {
     const t1 = flat(section(tmpl, '1. Phạm vi'));
     ok(t1.includes('](../architecture/cross-cutting/README.md)') && ['`*Properties`', '`KeyedException`', '`shared`'].every((s) => t1.includes(s)), 'AC11.2: review-output-template mục 1 trỏ cross-cutting/README.md và nêu ba hạng mục đã soát (*Properties, KeyedException, shared)');
 
-    // review-dimensions: nguyên văn Trục 2 cũ (hash đoạn từ tiêu đề tới hết ghi chú layered, đo trên bản trước request, cập nhật khi cho application dùng @Service/@Transactional), ba hạng mục mới chỉ nằm phía sau.
+    // review-dimensions (F6 + AC2.4): rút "Quy ước cắt ngang" còn lời dẫn + 3 mục ngắn, thêm 4 bullet thực hành nền; pin kiểm cấu trúc thay hash Trục 2/3 bullet cố định.
     const dim = read(...SK, 'backend-code-review', 'references', 'review-dimensions.md');
-    const from = dim.indexOf('## Trục 2 — ');
-    const to = dim.indexOf('\n\n## Trục 3');
-    const OLD_LEN = 2769;
-    const t2 = from >= 0 && to > from ? dim.slice(from, to) : '';
-    ok(t2.length > OLD_LEN && sha1(t2.slice(0, OLD_LEN)) === '5940e6b91d8aff27ac5cf8c073c7cb4926e91875', 'AC11.2: review-dimensions giữ nguyên văn mọi dòng Trục 2 cũ; hạng mục mới chỉ thêm phía sau (hash 2769 ký tự đầu của mục)');
-    const added = t2.slice(OLD_LEN);
-    const bullets = added.split(/\n(?=- \*\*)/).slice(1).map(flat);
-    const pick = (title) => bullets.find((b) => b.startsWith(`- **${title}`)) ?? '';
-    const cfgB = pick('Cấu hình chỉ qua `*Properties`/`Settings`');
-    const excB = pick('Exception nghiệp vụ mang key');
-    const sharedB = pick('Util tĩnh dùng chung ở `shared`');
-    ok(bullets.length === 3 && cfgB !== '' && excB !== '' && sharedB !== '', `AC11.2: review-dimensions thêm đúng ba hạng mục sau Trục 2 cũ: config qua *Properties/Settings, exception mang key, util tĩnh ở shared (đếm được ${bullets.length})`);
-    const lead = flat(added.split(/\n(?=- \*\*)/)[0]);
-    ok(lead.includes('](../architecture/cross-cutting/README.md)') && /onion-ddd, hexagonal-ddd, hexagonal-cqrs, clean/.test(lead) && /layered/.test(lead),
-      'AC11.2: lời dẫn ba hạng mục trỏ cross-cutting/README.md, nêu áp cho bốn kiến trúc và layered đối chiếu convention');
-
-    // Mỗi rule nằm đúng một hạng mục và có thật trong file nguồn; hạng mục nào không có công cụ ép thì ghi "kiểm bằng review".
-    const javaRules = read('plugins', 'backend', 'templates', 'structure', 'rules', 'java-spring', 'CrossCuttingArchitectureTest.java');
-    const RULE = [[cfgB, ['valueChiTrongGoiConfig', 'environmentChiTrongGoiConfig', 'getenvChiTrongGoiConfig']], [excB, ['exceptionPhaiCoKey']], [sharedB, ['sharedDocLap', 'utilTinhFinalPrivateCtor']]];
-    for (const [b, names] of RULE) {
-      for (const n of names) {
-        ok(javaRules.includes(`static final ArchRule ${n} =`) && b.includes(`\`${n}\``) && RULE.filter(([o]) => o !== b).every(([o]) => !o.includes(n)), `AC11.2: rule ${n} có thật trong CrossCuttingArchitectureTest.java và chỉ được nêu ở đúng hạng mục của nó`);
-      }
-      ok(/kiểm bằng review/.test(b), 'AC11.2: hạng mục nêu phần không có công cụ ép là "kiểm bằng review"');
+    const i2 = dim.indexOf('## Trục 2 — ');
+    const j2 = i2 < 0 ? -1 : dim.indexOf('\n## ', i2 + 1);
+    const t2 = i2 < 0 ? '' : dim.slice(i2, j2 < 0 ? undefined : j2);
+    const flat2 = flat(t2);
+    ok(t2 !== '' && t2.includes('](../architecture/cross-cutting/README.md)') && /Quy ước cắt ngang/.test(t2),
+      'AC2.4/F6: review-dimensions Trục 2 có khối Quy ước cắt ngang trỏ cross-cutting/README.md');
+    ok(/onion-ddd[^.]*hexagonal-ddd[^.]*hexagonal-cqrs[^.]*clean/i.test(flat2) && /layered/.test(flat2),
+      'AC7.5: review-dimensions nêu áp cho bốn kiến trúc và layered đối chiếu convention');
+    const ccAt = t2.indexOf('**Quy ước cắt ngang**');
+    const nextH3 = ccAt < 0 ? -1 : t2.indexOf('\n### ', ccAt);
+    const cc = ccAt < 0 ? '' : t2.slice(ccAt, nextH3 < 0 ? t2.length : nextH3);
+    const ccBullets = cc.split(/\n(?=- \*\*)/).slice(1).map(flat);
+    ok(ccBullets.length === 3
+      && ccBullets.some((b) => /Cấu hình/.test(b) && /configuration\.md/.test(b) && /Properties|Settings/.test(b))
+      && ccBullets.some((b) => /Exception/.test(b) && /exceptions-i18n\.md/.test(b) && /key|khóa/i.test(b))
+      && ccBullets.some((b) => /Util|shared/i.test(b) && /shared-module\.md/.test(b) && /shared/.test(b)),
+      `AC11.2/F6: khối Quy ước cắt ngang còn đúng 3 mục ngắn config/exception/shared, mỗi mục trỏ file cross-cutting (đếm được ${ccBullets.length})`);
+    ok(cc.length <= 900 && !/```/.test(cc) && !/valueChiTrongGoiConfig|exceptionPhaiCoKey|sharedDocLap|utilTinhFinalPrivateCtor/.test(cc),
+      'AC11.2/F6: khối Quy ước cắt ngang không chép lại rule từng chữ (ngắn, không mã, không tên rule)');
+    ok(/\[Unverified\]/.test(t2), 'AC7.5: review-dimensions giữ ghi chú [Unverified] cho rule chưa chạy trên project thật');
+    const practice = [
+      ['authz', [/thiếu kiểm quyền\/ownership/i, /tin[^\n]*(tenant|user|role)[^\n]*client/i, /\b401\/403\/404\b/]],
+      ['data-access', [/transaction[^\n]*ngoài use.?case/i, /thiếu lock|CAS/i, /không giới hạn|không phân trang/i]],
+      ['messaging-outbox', [/dual-write/i, /idempoten/i, /\bDLQ\b/i]],
+      ['resilience-cache', [/timeout/i, /retry chồng/i, /invalidation\/TTL|TTL\/invalidation/i]],
+    ];
+    const pAt = t2.indexOf('Thực hành nền');
+    const pBlock = pAt < 0 ? '' : t2.slice(pAt);
+    const pBullets = pBlock.split(/\n(?=- \*\*)/).slice(1).map(flat).filter((b) => /backend-implement/.test(b));
+    for (const [file, signs] of practice) {
+      const b = pBullets.find((x) => x.includes(`references/practices/${file}.md`)) ?? '';
+      ok(b !== '' && b.includes('backend-implement') && signs.every((re) => re.test(b)),
+        `AC2.4: review-dimensions có bullet ${file} nêu dấu hiệu rà và trỏ backend-implement + references/practices/${file}.md`);
+      ok(new RegExp(`\\]\\([^)]*backend-implement/references/practices/${file}\\.md\\)`).test(b) && exists('plugins', 'backend', 'skills', 'backend-implement', 'references', 'practices', `${file}.md`),
+        `AC2.4: bullet ${file} link tới file practice có thật`);
     }
-    const pyContracts = ['onion', 'hexagonal', 'cqrs', 'clean'].map((k) => read('plugins', 'backend', 'templates', 'structure', 'rules', 'python', `${k}.importlinter`));
-    for (const [b, c] of [[cfgB, 'config-chi-o-config'], [sharedB, 'shared-doc-lap']]) {
-      ok(b.includes(`\`${c}\``) && pyContracts.every((il) => il.includes(`[importlinter:contract:${c}]`)), `AC11.2: contract Python ${c} được nêu ở đúng hạng mục và có trong cả bốn file .importlinter`);
-    }
-    ok(cfgB.includes('](../architecture/cross-cutting/configuration.md)') && ['`@Value`', '`Environment`', '`System.getenv`', '`os.environ`', '`pydantic_settings`'].every((s) => cfgB.includes(s)), 'AC11.2: hạng mục config trỏ configuration.md và nêu @Value, Environment, System.getenv, os.environ, pydantic_settings');
-    ok(/`os\.environ`.{0,80}import-linter không bắt.{0,120}\[Inference\]/.test(cfgB), 'AC11.2: hạng mục config nói import-linter không bắt os.environ (gắn [Inference])');
-    ok(excB.includes('](../architecture/cross-cutting/exceptions-i18n.md)') && ['`KeyedException`', '`DomainError`', '`ApiExceptionHandler`', '`MessageSource`', '`vi`', '`en`'].every((s) => excB.includes(s)), 'AC11.2: hạng mục exception trỏ exceptions-i18n.md và nêu KeyedException, DomainError, ApiExceptionHandler, MessageSource, bundle vi/en');
-    ok(/`exceptionPhaiCoKey`.{0,200}không bắt.{0,120}`extends Exception`/.test(excB) && /Python.{0,80}không có contract/.test(excB), 'AC11.2: hạng mục exception nói exceptionPhaiCoKey không bắt exception kiểm tra (extends Exception) và Python không có contract');
-    ok(sharedB.includes('](../architecture/cross-cutting/shared-module.md)') && ['`final`', '`private`', '`Utils`', '`Constants`'].every((s) => sharedB.includes(s)), 'AC11.2: hạng mục util tĩnh trỏ shared-module.md và nêu final, constructor private, Utils/Constants');
-    ok(/`sharedDocLap` bắt `shared` import/.test(sharedB) && /`utilTinhFinalPrivateCtor` bắt/.test(sharedB) && /Không rule nào bắt:.{0,200}kiểm bằng review/.test(sharedB), 'AC11.2: hạng mục util tĩnh nói sharedDocLap bắt shared import tầng BC/Spring/JPA, utilTinhFinalPrivateCtor bắt theo tên, phần còn lại không rule nào bắt');
-    ok(/\[Unverified\]/.test(added) && /project thật/.test(added), 'AC11.2: ba hạng mục gắn [Unverified] cho việc rule chưa chạy trên project thật');
+    ok(pBullets.length === 4, `AC2.4: review-dimensions có đúng 4 bullet thực hành nền trỏ backend-implement (đếm được ${pBullets.length})`);
+    ok(pBlock.length <= 1400 && !/```/.test(pBlock), 'AC2.4: 4 bullet thực hành nền ngắn, không chép lại nội dung reference (không khối mã)');
 
     // AC10.2: tên cũ chỉ còn ở ba file giữ alias; quét toàn repo (trừ docs, build, thư mục phụ thuộc, worktree).
     {
