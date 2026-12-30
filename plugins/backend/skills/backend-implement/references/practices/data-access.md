@@ -102,7 +102,7 @@ Theo [draft IETF `-09`](https://datatracker.ietf.org/doc/draft-ietf-httpapi-idem
 - **Giữ khoá:** `INSERT` dòng `PROCESSING` kèm token sở hữu trong transaction ngắn riêng, để ràng buộc duy nhất chọn bên thắng; không `SELECT` rồi mới `INSERT`.
 - **Lưu kết quả:** ghi nghiệp vụ và response (status, body) trong **cùng transaction**; rollback thì xoá dòng giữ khoá, chỉ khi nó còn `PROCESSING` và đúng token của mình.
 - **Gọi lại:** thiếu khoá bắt buộc → `400`; cùng khoá khác fingerprint → `422`; request đầu chưa xong → `409`; đã xong → trả kết quả đã lưu, không chạy lại nghiệp vụ.
-- **Hạn giữ:** dài hơn cửa sổ retry của client, công bố trong contract, có job dọn. Dòng `PROCESSING` cần hạn riêng để chiếm lại khi process chết: update có điều kiện đổi token sở hữu; bên cũ lưu kết quả theo token, rowcount 0 thì rollback.
+- **Hạn giữ:** dài hơn cửa sổ retry của client, công bố trong contract, có job dọn. Dòng `PROCESSING` cần hạn riêng để chiếm lại khi process chết (thao tác có thể đã gọi dịch vụ ngoài thì đối soát trước khi chạy lại): update có điều kiện đổi token sở hữu; bên cũ lưu kết quả theo token, rowcount 0 thì rollback.
 - **Gọi dịch vụ ngoài** (thanh toán): rollback không hoàn tác được. Gọi thẳng hay qua outbox đều không gửi nguyên khoá client, vì nó chỉ duy nhất theo chủ thể và thao tác: gửi khoá suy ra ổn định (ví dụ hash) từ (tenant, chủ thể, thao tác, khoá client). Không dùng id của dòng idempotency, vì dòng bị xoá khi rollback. Chưa đối soát thì giữ dòng, không chạy lại.
 
 ## Mặc định ORM và connection pool

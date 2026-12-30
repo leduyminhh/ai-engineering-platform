@@ -8,8 +8,10 @@ Chi tiết Bước 4. Hành động, Đầu ra, Khi fail và Evidence đầy đ�
   nào và người ngoài có điều khiển được không, có đường nào tới chỗ gây tác động (sink), trên đường đó có lớp chặn gì,
   đoạn code có tới được khi chạy không. Secret, dependency, cấu hình không có đường input thì xét: giá trị thật hay mẫu,
   hàm dính lỗi có nơi gọi không, cấu hình nào đang có hiệu lực. Finding `component@version` thì tra manifest hoặc
-  lockfile xem phiên bản đang khai; finding chỉ có URL thì lần từ route đăng ký tới handler. Chỉ đọc: không gửi payload
-  hay request, không in hay đem thử giá trị secret; điều chỉ chạy code mới biết thì để test ở Bước 7.
+  lockfile xem phiên bản đang khai; finding chỉ có URL thì lần từ route đăng ký tới handler. Finding về dòng bị gỡ hoặc
+  file đã xoá thì đọc ở `<mốc>`, commit gốc của diff (`git show <mốc>:<path>`, số dòng cũ): đọc được ở đó là đọc lại
+  được, không phải lý do `bác bỏ`. Chỉ đọc: không gửi payload hay request, không in hay đem thử giá trị secret; điều chỉ
+  chạy code mới biết thì để test ở Bước 7.
 - **Kết luận**, mỗi finding đúng một:
   - `xác nhận`: có bằng chứng (`file:line`; với dependency là manifest và nơi gọi) rằng lỗi xảy ra được.
   - `bác bỏ`: có bằng chứng phủ định (lớp chặn đủ, nguồn không điều khiển được, không tới được, phiên bản không dính

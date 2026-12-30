@@ -21,7 +21,7 @@ dính lỗi có nơi gọi không; chuỗi là giá trị thật hay mẫu; cấ
 | Kết luận | Khi nào | Đi tiếp |
 |---|---|---|
 | `xác nhận` | nguồn điều khiển được, có đường tới `sink`, code tới được khi chạy, không có lớp chặn đủ | triage theo [triage-and-fix.md](triage-and-fix.md) |
-| `bác bỏ` | có bằng chứng phủ định: lớp chặn đủ, nguồn không điều khiển được, không có đường tới hay code không chạy tới, hoặc finding mã nguồn không đọc lại được `file:line` | ghi lý do, không đưa vào danh sách sửa |
+| `bác bỏ` | có bằng chứng phủ định: lớp chặn đủ, nguồn không điều khiển được, không có đường tới hay code không chạy tới, hoặc finding mã nguồn không đọc lại được `file:line` (dòng bị gỡ, file đã xoá: đọc ở `<mốc>`, commit gốc của diff, bằng `git show <mốc>:<path>`, số dòng cũ; đọc được ở đó là đọc lại được, không phải lý do `bác bỏ`) | ghi lý do, không đưa vào danh sách sửa |
 | `chưa kiểm được` | thiếu dữ liệu hay môi trường: cấu hình runtime, mã không có trong repo, nơi gọi động | giữ severity, không tự sửa (Propose hoặc Defer), ghi còn thiếu gì vào residual risk |
 
 Không thấy lớp chặn: đã xem hết những chỗ có thể đặt nó trên đường đi (nơi nhận, từng nơi gọi, filter hoặc middleware,
