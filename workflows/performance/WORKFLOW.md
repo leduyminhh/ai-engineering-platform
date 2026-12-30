@@ -97,7 +97,7 @@ Phạm vi có phía FE → đọc thêm `references/frontend.md`, mục Bước 
 - **Ràng buộc:** không đổi điều kiện đo so với Bước 3 và không so số đo khác điều kiện với baseline; FE không đo trên dev server.
 - **Đầu ra:** số đo sau + kết luận đạt/không đạt ngưỡng.
 - **Gate:** bảng baseline vs sau cùng điều kiện; đạt ngưỡng hoặc báo không đạt; độ lệch vượt P3 → không kết luận; script, bảng điều kiện Bước 3 và `assets-baseline.txt` không đổi (`git hash-object`).
-- **Khi fail:** không đạt ngưỡng → quay lại Bước 4 hoặc dừng theo người dùng; nhiễu vượt ngưỡng → đo lại tối đa 2 lần rồi `ask_user` hỏi người dùng; agent `blocked` + câu hỏi → hỏi người dùng, gọi lại; đổi điều kiện đo → quay lại Bước 3.
+- **Khi fail:** không đạt ngưỡng → quay lại Bước 4 hoặc dừng theo người dùng; nhiễu vượt ngưỡng → đo lại tối đa 2 lần rồi `ask_user`; agent `blocked` + câu hỏi → hỏi người dùng, gọi lại; đổi điều kiện đo → quay lại Bước 3.
 - **Evidence:** report agent + `git hash-object` hiện tại so với mốc Bước 3.
 
 ### Bước 7 — Review
@@ -116,10 +116,10 @@ Phạm vi có phía FE → đọc thêm `references/frontend.md`, mục Bước 
 - **Thực hiện:** skill `git-workflow`, rồi skill `branch-finish`
 - **Đầu vào:** Bước 1–7
 - **Hành động:** trình commit message và diff cho người dùng duyệt. Commit xong, chạy full suite; xanh thì `branch-finish` "Kết thúc sau bugfix".
-- **Ràng buộc:** hỏi duyệt theo `ask-user.md`; không tự commit khi người dùng chưa duyệt diff, kể cả trên feature branch.
+- **Ràng buộc:** hỏi duyệt theo `ask-user.md`, kèm dòng `Ảnh hưởng spec` (`branch-finish`); không tự commit khi chưa duyệt diff, kể cả trên feature branch.
 - **Đầu ra:** commit đã tạo.
 - **Gate:** người dùng duyệt diff.
-- **Khi fail:** người dùng yêu cầu sửa thêm → quay lại bước người dùng chỉ định, không commit tạm; suite đỏ → quay lại Bước 5, tối đa 2 lần rồi hỏi.
+- **Khi fail:** người dùng yêu cầu sửa thêm → quay lại bước họ chỉ định, không commit tạm; suite đỏ → quay lại Bước 5, tối đa 2 lần rồi hỏi.
 - **Evidence:** hash commit + message; full suite + exit code.
 
 ## Checkpoint

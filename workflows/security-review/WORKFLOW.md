@@ -51,7 +51,7 @@ Mỗi bước có đủ 8 trường. Bước kết thúc bằng checkpoint ngư�
 - **Ràng buộc:** không mở rộng phạm vi; không bỏ vùng rủi ro mà không ghi lý do.
 - **Đầu ra:** vùng rủi ro áp dụng + lý do loại vùng không áp dụng.
 - **Gate:** như Đầu ra.
-- **Khi fail:** phạm vi không rõ → hỏi lại người dùng.
+- **Khi fail:** phạm vi không rõ → hỏi lại.
 - **Evidence:** report bước.
 
 ### Bước 3 — Review & scan
@@ -106,7 +106,7 @@ Mỗi bước có đủ 8 trường. Bước kết thúc bằng checkpoint ngư�
 - **Ràng buộc:** chỉ viết test; chỉ chạy local/test; không secret thật, không dịch vụ ngoài.
 - **Đầu ra:** test regression đỏ đúng lý do + finding "không áp dụng".
 - **Gate:** test đỏ đúng lý do lỗ hổng; file đổi so với mốc đầu bước chỉ gồm file test (và fixture/mock).
-- **Khi fail:** test xanh trên code chưa sửa hoặc đỏ vì lỗi test → sửa test, tối đa 2 lần rồi `ask_user` hỏi người dùng; test đúng mà vẫn xanh → quay lại Bước 4.
+- **Khi fail:** test xanh trên code chưa sửa hoặc đỏ vì lỗi test → sửa test, tối đa 2 lần rồi hỏi người dùng; test đúng mà vẫn xanh → quay lại Bước 4.
 - **Evidence:** lệnh test + exit code khác 0 + lý do đỏ; file đổi.
 
 ### Bước 8 — Sửa
@@ -136,10 +136,10 @@ Mỗi bước có đủ 8 trường. Bước kết thúc bằng checkpoint ngư�
 - **Thực hiện:** skill `git-workflow`, rồi skill `branch-finish`
 - **Đầu vào:** Bước 1–9
 - **Hành động:** tóm tắt finding đã sửa + chấp nhận rủi ro; trình commit message, diff. Commit xong, chạy full suite; xanh thì `branch-finish` "Kết thúc sau bugfix".
-- **Ràng buộc:** hỏi duyệt theo `ask-user.md`; không tự commit khi chưa duyệt diff; không push trừ khi được yêu cầu; không commit secret thật.
+- **Ràng buộc:** hỏi duyệt theo `ask-user.md`, kèm dòng `Ảnh hưởng spec` (`branch-finish`); không tự commit khi chưa duyệt diff; không push trừ khi được yêu cầu; không commit secret thật.
 - **Đầu ra:** commit đã tạo.
 - **Gate:** người dùng duyệt diff.
-- **Khi fail:** người dùng yêu cầu sửa thêm → quay lại bước người dùng chỉ định, không commit tạm; suite đỏ → quay lại Bước 8, tối đa 2 lần rồi hỏi.
+- **Khi fail:** người dùng yêu cầu sửa thêm → quay lại bước họ chỉ định, không commit tạm; suite đỏ → quay lại Bước 8, tối đa 2 lần rồi hỏi.
 - **Evidence:** hash commit + message; full suite + exit code.
 
 ## Checkpoint
@@ -156,7 +156,7 @@ Supervisor (session chính) kiểm `agent_result` của worker và giới hạn 
 
 | Tình huống | Hành động |
 |---|---|
-| Reviewer báo `blocker` về bản sửa (Bước 9) | Quay lại Bước 8 sửa, re-scan và review lại; tối đa 2 lần quay lại |
+| Reviewer báo `blocker` về bản sửa (Bước 9) | Quay lại Bước 8 sửa, re-scan và review lại; tối đa 2 lần |
 
 - **Rollback:** người dùng tự xoá thay đổi chưa commit (không tự `reset --hard`). Tình huống khác, điều kiện dừng → `references/error-matrix.md`.
 

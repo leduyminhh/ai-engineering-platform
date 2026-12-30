@@ -7,6 +7,10 @@ Chi tiết Bước 9. Ràng buộc đầy đủ của bước; trường tương
 - **Ràng buộc:** câu hỏi duyệt ở bước này hỏi theo tài liệu `ask-user.md` của skill `plan-execution` (mục Tham chiếu của skill đó; bản cài plugin: `core:plan-execution`): mở file hoặc diff cần duyệt ở pane rồi hỏi bằng lựa chọn bấm được (hướng khuyến nghị đứng đầu), không hỏi suông; không tự commit khi người dùng chưa duyệt diff; không push trừ khi được yêu cầu.
   Đây là chốt riêng của workflow, áp cả trên feature branch. Không có công cụ hỏi có lựa chọn (điều kiện như Bước 5): in danh sách đánh số kèm lựa chọn khuyến nghị, kết thúc lượt bằng `workflow_result` có `status: blocked` và câu hỏi ở `next_actions`; không commit; chỉ câu trả lời của người dùng ở lượt sau mới cho commit.
 
+## Ảnh hưởng spec
+
+Sau tự rà soát, trước khi trình diff: khai `Ảnh hưởng spec` theo skill `branch-finish`, `references/spec-impact.md` (bản cài plugin: `core:branch-finish`). Thẻ duyệt diff có dòng `Ảnh hưởng spec: <năng-lực> R<n>` hoặc `Không ảnh hưởng: <lý do>`; có ảnh hưởng thì spec sống được sửa trong commit sửa.
+
 ## Tự rà soát
 
 Chạy đầu Bước 9, trước khi trình diff, theo `core:plan-execution` `references/self-review.md` (năm bước; mục "Biến thể bugfix"):
