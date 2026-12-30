@@ -49,6 +49,42 @@ Khi thêm/cập nhật một endpoint, khai đủ:
 - **Nullable theo 3.1:** OpenAPI 3.1 dùng `type: ["string","null"]` (JSON Schema), KHÔNG dùng `nullable: true`
   kiểu 3.0 — giữ đúng phiên bản đã khai ở `openapi`.
 
+## Schema lỗi dùng chung
+
+Khai một schema `ApiError` ở `components.schemas`; mọi response 4xx `$ref` tới `#/components/schemas/ApiError`, kể cả lỗi validation và body hỏng. `errors` chỉ có khi lỗi gắn với trường cụ thể nên không nằm trong `required`; `traceId` cũng vậy vì request có thể không có trace.
+
+```json
+{
+  "components": {
+    "schemas": {
+      "ApiError": {
+        "type": "object",
+        "required": ["code", "message"],
+        "properties": {
+          "code": { "type": "string" },
+          "message": { "type": "string" },
+          "traceId": { "type": "string" },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["field", "code", "message"],
+              "properties": {
+                "field": { "type": "string" },
+                "code": { "type": "string" },
+                "message": { "type": "string" }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+```
+
+Project code-first với FastAPI: schema 422 tự sinh là `HTTPValidationError`, nên khai `responses={422: {"model": ApiError}}` ([Additional Responses](https://fastapi.tiangolo.com/advanced/additional-responses/)). `[Unverified]` Kiểm `/openapi.json` xuất ra để chắc schema mặc định đã được thay.
+
 ## Sau khi chốt contract
 
 1. Kiểm hợp lệ: parse được, không `$ref` gãy, mỗi operation có response (bước 5 của SKILL).
