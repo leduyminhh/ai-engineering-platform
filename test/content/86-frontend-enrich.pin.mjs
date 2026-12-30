@@ -155,4 +155,46 @@ export default async function run({ ok, ctx }) {
     ok(/axe/i.test(strategy) && /jest-axe|vitest-axe/.test(strategy),
       'AC4.1 test-strategy: gợi ý axe tuỳ chọn ở tầng component');
   }
+
+  // AC6.1–AC6.3: bất biến phạm vi — không thêm skill/routing, giữ frontend-code-review, Park Storybook, không còn con trỏ cũ.
+  {
+    const skillsDir = path.join(frontend, 'skills');
+    const skillDirs = fs.readdirSync(skillsDir, { withFileTypes: true })
+      .filter((e) => e.isDirectory()).map((e) => e.name).sort();
+    const expected = ['frontend-code-review', 'frontend-data-integration', 'frontend-e2e-testing',
+      'frontend-fix', 'frontend-implement', 'frontend-init', 'frontend-manual-check',
+      'frontend-migrate-architecture', 'frontend-performance', 'frontend-refactor',
+      'frontend-testing', 'frontend-ui-inventory'].sort();
+    ok(JSON.stringify(skillDirs) === JSON.stringify(expected),
+      `AC6.1: frontend có đúng 12 thư mục skill, không thêm skill mới (thực tế: ${skillDirs.join(', ')})`);
+    ok(skill('frontend-code-review').length === 12243,
+      'AC6.1: frontend-code-review/SKILL.md giữ nguyên 12243 ký tự (không chạm trần 12.946)');
+    const routingFiles = fs.readdirSync(path.join(REPO_ROOT, 'test', 'routing'), { withFileTypes: true })
+      .filter((e) => e.isFile()).map((e) => e.name);
+    ok(!routingFiles.some((n) => n.includes('frontend-enrich')),
+      'AC6.1: không có fixture routing mới cho frontend-enrich');
+    for (const rel of [
+      'plugins/frontend/skills/frontend-init/references/boundary-lint-install.md',
+      'plugins/frontend/skills/frontend-implement/references/forms-and-validation.md',
+      'plugins/frontend/templates/architecture/references/security-and-auth.md',
+      'plugins/frontend/skills/frontend-data-integration/references/server-state-advanced.md',
+      'plugins/frontend/skills/frontend-e2e-testing/references/visual-and-a11y.md']) {
+      ok(fs.existsSync(path.join(REPO_ROOT, rel)), `AC6.1: file nội dung mới tồn tại — ${rel}`);
+    }
+    const design = readIn(path.join(REPO_ROOT, 'docs', 'requests', '2026-12-30-frontend-enrich'), 'design.md');
+    ok(/^#{2,4} .*Park.*Storybook|^#{2,4} .*Storybook.*Park/im.test(design),
+      'AC6.2: design có mục Park Storybook');
+    ok(design.includes('không thêm skill mới') && design.includes('AC4.3 không áp dụng'),
+      'AC6.2: design ghi rõ không thêm skill mới và AC4.3 không áp dụng');
+    const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+      const p = path.join(dir, e.name);
+      return e.isDirectory() ? walk(p) : [p];
+    });
+    const frontendFiles = walk(frontend).filter((f) => /\.(md|jsonc|js|ts)$/.test(f));
+    const stale = frontendFiles.filter((f) => fs.readFileSync(f, 'utf8').includes('workflow-output-contract'));
+    ok(stale.length === 0,
+      `AC6.3: không file frontend nào trỏ workflow-output-contract cũ (${stale.map((f) => path.relative(REPO_ROOT, f)).join(', ')})`);
+    ok(frontendFiles.some((f) => fs.readFileSync(f, 'utf8').includes('core:principles')),
+      'AC6.3: ít nhất một file frontend còn trỏ core:principles');
+  }
 }
