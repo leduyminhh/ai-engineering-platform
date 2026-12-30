@@ -1,6 +1,6 @@
 # Spec: workflows
 
-Cập nhật: 2026-12-29
+Cập nhật: 2026-12-30
 
 ## Mục đích
 
@@ -67,6 +67,8 @@ Workflow và orchestrator điều phối các worker agent qua `graph.json`; nă
 - **workflows/R51** — Trước G3 và ở câu hỏi của chế độ "Kết thúc sau bugfix", `branch-finish` lập bảng `AC → code → test`, phần không kiểm được và kết luận "Đạt" hoặc "Đạt có điều kiện" theo `references/verification.md`; AC không đạt thì chưa trình G3; lệnh chạy 0 test hoặc khớp 0 file không tính là xanh. Request có `design.md` thì bảng được chép vào mục `## Kiểm chứng` trong commit docs ghi `Trạng thái`. Nguồn: [2026-12-29-core-workflows-trim](../../requests/2026-12-29-core-workflows-trim/design.md) (thêm); test `test/content/85-core-workflows-trim.pin.mjs`
 - **workflows/R52** — `git-release` ghi `.aip/release/<version>-preview.md` (HEAD của `release/*` hoặc `hotfix/*`, điều kiện chặn có ba giá trị có/không/chưa kiểm, version, kế hoạch, xác nhận) và chờ người dùng xác nhận trước khi merge vào chặng cuối và tạo tag. Nguồn: [2026-12-29-core-workflows-trim](../../requests/2026-12-29-core-workflows-trim/design.md) (thêm); test `test/content/85-core-workflows-trim.pin.mjs`
 - **workflows/R53** — Trước Task 1, `plan-execution` đối chiếu giả định của plan với code theo `references/plan-check.md`, ghi bảng vào `plan-check.md` của workspace; dòng lệch được tự áp (một cách sửa hợp lý, AC và phạm vi giữ nguyên), quay về design, hoặc hỏi người dùng. Nguồn: [2026-12-29-core-workflows-trim](../../requests/2026-12-29-core-workflows-trim/design.md) (thêm); test `test/content/85-core-workflows-trim.pin.mjs`
+- **workflows/R54** — sau khi có nguyên nhân gốc, `workflow-bugfix` và `workflow-security-review` tìm biến thể cùng gốc và trình người dùng quyết; `workflow-security-review` Bước 4 kết luận mỗi finding là xác nhận, bác bỏ hoặc chưa kiểm được kèm bằng chứng. Nguồn: [2026-12-30-plugin-enrich-research](../../requests/2026-12-30-plugin-enrich-research/design.md) (thêm)
+- **workflows/R55** — trước commit sửa, ba workflow sửa lỗi khai `Ảnh hưởng spec: <năng-lực> R<n>` hoặc `Không ảnh hưởng: <lý do>` ở thẻ duyệt diff; có ảnh hưởng thì sửa spec sống trong commit sửa. Nguồn: [2026-12-30-plugin-enrich-research](../../requests/2026-12-30-plugin-enrich-research/design.md) (thêm)
 
 ## Lịch sử
 
@@ -193,3 +195,5 @@ Workflow và orchestrator điều phối các worker agent qua `graph.json`; nă
 | 2026-12-29 | [2026-12-29-core-workflows-trim](../../requests/2026-12-29-core-workflows-trim/design.md) | workflows/R52 | thêm |
 | 2026-12-29 | [2026-12-29-core-workflows-trim](../../requests/2026-12-29-core-workflows-trim/design.md) | workflows/R53 | thêm |
 | 2026-12-29 | [2026-12-29-core-workflows-trim](../../requests/2026-12-29-core-workflows-trim/design.md) | workflows/R7 | đổi |
+| 2026-12-30 | [2026-12-30-plugin-enrich-research](../../requests/2026-12-30-plugin-enrich-research/design.md) | workflows/R54 | thêm |
+| 2026-12-30 | [2026-12-30-plugin-enrich-research](../../requests/2026-12-30-plugin-enrich-research/design.md) | workflows/R55 | thêm |

@@ -12,6 +12,7 @@
 - Nội dung dài đặt ở `references/`; thân `SKILL.md` và `WORKFLOW.md` chỉ thêm dòng trỏ.
 - Mỗi part một file pin: `test/content/88-gaps-backend.pin.mjs`, `89-gaps-frontend.pin.mjs`, `90-gaps-engineering.pin.mjs`, mỗi assert mang ID AC.
 - Kiểm thử: TDD (người dùng chọn ở G1): pin đỏ trước, rồi mới viết nội dung.
+- Sửa sau review cuối: dependency dính lỗi có bản vá patch/minor vẫn tự bump theo `triage-and-fix.md`; `bác bỏ` một dependency chỉ khi phiên bản đang khai không dính lỗi.
 
 ## Thiết kế
 
@@ -65,9 +66,9 @@ E6 không sửa `check-request.mjs`: dòng bắt đầu bằng `>` không khớp
 ## Bảng part
 | Part | Phụ thuộc | Song song | Trạng thái |
 |---|---|---|---|
-| 01-backend | — | A | chưa làm |
-| 02-frontend | — | A | chưa làm |
-| 03-engineering | — | A | chưa làm |
+| 01-backend | — | A | merged 8b669649 |
+| 02-frontend | — | A | merged 7dbe7b79 |
+| 03-engineering | — | A | merged 5fed8c2b |
 
 Ba part không chung file nội dung. Bump version, build, lock và `npm test` làm một lần ở plan gốc sau khi gộp.
 
@@ -104,3 +105,25 @@ Ba part không chung file nội dung. Bump version, build, lock và `npm test` l
 ## Rủi ro và câu hỏi mở
 - [Inference] Chưa đo được agent có đọc đúng reference khi làm việc, vì eval thật đang dừng.
 - Mẫu mã Java và Python mới không được biên dịch hay chạy trong repo này, nên gắn `[Unverified]`.
+
+## Minor đã phân loại (2026-12-30)
+- Khối `HANDLER` trong `exceptions-i18n.md` thiếu `extends` — task 1 — bỏ: câu phía trên đã nêu lớp kế thừa và trỏ mẫu đủ
+- `getParameterName` trả tên tham số Java — task 1 — gộp follow-up F1 (chạy thật mẫu backend)
+- `error-responses.md` dài hơn 150 dòng — task 1 — bỏ: trần 150 dòng không áp cho file này
+- Mã lỗi tham số Spring chưa xác minh, đang gắn `[Unverified]` — task 1 — gộp follow-up F1 (chạy thật mẫu backend)
+- Python trả `unreadable` với cả 422 và 400 — task 1 — bỏ: hành vi chủ ý, giữ status mặc định của framework
+- Mẫu Java trong `concurrency.md` không có import — task 2 — bỏ: đoạn rời đã gắn `[Unverified]`
+- `SKILL.md` frontend không nhắc env và source map ở điều kiện đọc `security-and-auth.md` — task 1 — gộp follow-up F2 (điều kiện đọc reference frontend)
+- Đầu `refactor-catalog.md` lệch mục 10 — task 1 — sửa ngay (đã sửa 5fed8c2b)
+- `detection-heuristic.md` còn đặt bộ lọc ở `stores/` — task 2 — sửa ngay (đã sửa 5fed8c2b)
+- `root-cause.md` mục "Khi fail" thiếu đường quay lại Bước 3 — task 1 — bỏ: đã sửa trong vòng 3 của task
+- `report-template.md` không có chỗ ghi kết luận xác minh — task 2 — sửa ngay (đã sửa 5fed8c2b)
+- Security-review còn chữ "false positive", "bị loại" — task 2 — gộp follow-up F3 (từ vựng và oracle của security-review)
+- `security-review/references/fix.md` Bước 8 ghi oracle là `file:line` — task 2 — gộp follow-up F3 (từ vựng và oracle của security-review)
+- `spec-impact.md` thiếu mẫu `Nguồn:` cho "đổi" — task 3 — sửa ngay (đã sửa 5fed8c2b)
+- Workflow performance và security-review không trỏ `spec-impact.md` — task 3 — sửa ngay (đã sửa 5fed8c2b)
+- `bugfix/references/commit.md` đặt "Ảnh hưởng spec" trước "Tự rà soát" — task 3 — bỏ: câu đầu mục đã nêu thứ tự
+- `spec-structure.md` chưa nhắc dòng `>` — task 4 — sửa ngay (đã sửa 5fed8c2b)
+- `root-cause.md` ghi một giả thuyết còn skill ghi 3–5 — review cuối — bỏ: nit
+- Gate Bước 4 của security-review không nhắc bằng chứng — review cuối — bỏ: nit, Evidence và `validate.md` vẫn đòi
+- Câu `bác bỏ` dependency không giới hạn ở trường hợp có bản vá — re-review cuối — bỏ: hướng an toàn, đoạn ghi rõ thắng bảng

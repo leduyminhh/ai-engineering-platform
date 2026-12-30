@@ -8,7 +8,7 @@ Bốn template cấu trúc Java và bốn template Python của plugin `backend`
 
 ## Phạm vi
 
-- Gồm: cây thư mục, bảng chiều phụ thuộc, các mục biến thể, chỗ đặt consumer, scheduler, migration, contract bất đồng bộ, exception và policy trong bốn template Java và bốn template Python; ARD mục 5 và 6.4; các file `cross-cutting/` liên quan; rule ArchUnit ở `structure/rules/java-spring/` và rule import-linter ở `structure/rules/python/`; references `authz`, `data-access`, `messaging-outbox`, `resilience-cache`, `asyncapi`; câu hỏi chọn module của `backend-init`.
+- Gồm: cây thư mục, bảng chiều phụ thuộc, các mục biến thể, chỗ đặt consumer, scheduler, migration, contract bất đồng bộ, exception và policy trong bốn template Java và bốn template Python; ARD mục 5 và 6.4; các file `cross-cutting/` liên quan; rule ArchUnit ở `structure/rules/java-spring/` và rule import-linter ở `structure/rules/python/`; references `authz`, `data-access`, `messaging-outbox`, `resilience-cache`, `asyncapi`, `concurrency`, `error-responses`; câu hỏi chọn module của `backend-init`.
 - Không gồm: chiếu file ra provider (`projection`); công cụ `structure-tool.mjs`.
 
 ## Yêu cầu
@@ -22,6 +22,8 @@ Bốn template cấu trúc Java và bốn template Python của plugin `backend`
 - **backend-templates/R7** — Bốn template Python phủ P5–P8 (consumer, scheduler, outbox/publisher, migration Alembic ở gốc project, event contract ở `docs/contracts/`) và `backend-init` dựng được khung Python tương ứng. Nguồn: [2026-12-30-backend-enrich](../../requests/2026-12-30-backend-enrich/design.md) (thêm)
 - **backend-templates/R8** — Plugin có references thực hành `authz` (gồm multi-tenant), `data-access`, `messaging-outbox`, `resilience-cache` và `asyncapi`, được skill nêu trực tiếp. Nguồn: [2026-12-30-backend-enrich](../../requests/2026-12-30-backend-enrich/design.md) (thêm)
 - **backend-templates/R9** — F1–F7 đã xử lý: CQRS Java đưa `InvoiceView`/`InvoiceReadRepository` vào `application`, DTO ở `api-contract`; rule ArchUnit/import-linter, khung init, pin và tài liệu khớp với template. Nguồn: [2026-12-30-backend-enrich](../../requests/2026-12-30-backend-enrich/design.md) (thêm)
+- **backend-templates/R10** — lỗi validation và body hỏng trả cùng khuôn `{code, message, traceId}` với lỗi nghiệp vụ, lỗi theo trường ở `errors[]`; contract khai schema lỗi dùng chung, `backend-implement` có mẫu handler Java và Python. Nguồn: [2026-12-30-plugin-enrich-research](../../requests/2026-12-30-plugin-enrich-research/design.md) (thêm)
+- **backend-templates/R11** — references của `backend-implement` nêu bẫy bất đồng bộ, cách hiện thực `Idempotency-Key` (lưu khoá, fingerprint, `400`/`409`/`422`) và mặc định ORM, connection pool lúc chạy. Nguồn: [2026-12-30-plugin-enrich-research](../../requests/2026-12-30-plugin-enrich-research/design.md) (thêm)
 
 ## Lịch sử
 
@@ -36,3 +38,5 @@ Bốn template cấu trúc Java và bốn template Python của plugin `backend`
 | 2026-12-30 | [2026-12-30-backend-enrich](../../requests/2026-12-30-backend-enrich/design.md) | backend-templates/R7 | thêm |
 | 2026-12-30 | [2026-12-30-backend-enrich](../../requests/2026-12-30-backend-enrich/design.md) | backend-templates/R8 | thêm |
 | 2026-12-30 | [2026-12-30-backend-enrich](../../requests/2026-12-30-backend-enrich/design.md) | backend-templates/R9 | thêm |
+| 2026-12-30 | [2026-12-30-plugin-enrich-research](../../requests/2026-12-30-plugin-enrich-research/design.md) | backend-templates/R10 | thêm |
+| 2026-12-30 | [2026-12-30-plugin-enrich-research](../../requests/2026-12-30-plugin-enrich-research/design.md) | backend-templates/R11 | thêm |
