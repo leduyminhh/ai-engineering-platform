@@ -1753,7 +1753,17 @@ export default async function run({ ok, ctx }) {
       const t = read(...p);
       const lines = t.trimEnd().split('\n').length;
       const treeB = t.match(/<!-- block:(?:ONION|HEXAGONAL|CQRS)-TREE -->\n```\n([\s\S]*?)\n```/)?.[1] ?? '';
-      const hasNode = (s) => treeB.includes(s);
+      const nodes = [];
+      const stk = [];
+      for (const l of treeB.split('\n')) {
+        const m = l.match(/^((?:│   |    )*)[├└]── (\S+)/);
+        if (!m) continue;
+        const d = m[1].length / 4;
+        stk.length = d; stk[d] = m[2];
+        nodes.push(stk.join('').replace(/^src\/billing\//, ''));
+      }
+      const nodeSet = new Set(nodes.flatMap((n) => [...n.matchAll(/\//g)].map((mm) => n.slice(0, mm.index + 1)).concat(n)));
+      const hasNode = (s) => nodeSet.has(s);
       const need = ['alembic.ini', 'migrations/env.py', 'migrations/versions/', 'docs/contracts/topics.md', 'docs/contracts/asyncapi.yaml', 'docs/contracts/events/invoice-issued.schema.json',
         'infrastructure/inbound/messaging/payment_received_consumer.py', 'infrastructure/inbound/messaging/mapper.py', 'infrastructure/inbound/scheduler/overdue_invoice_scheduler.py',
         'infrastructure/outbound/messaging/publisher_adapter.py', 'infrastructure/outbound/messaging/outbox/outbox_model.py', 'infrastructure/outbound/messaging/outbox/outbox_relay.py',
