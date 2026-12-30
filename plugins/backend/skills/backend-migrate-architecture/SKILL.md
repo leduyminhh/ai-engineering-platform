@@ -154,8 +154,11 @@ Sau khi dời xong, chạy CÔNG CỤ kiểm chiều phụ thuộc theo stack đ
 THỰC SỰ thành hình (không chỉ "đúng thư mục"):
 - **Java/Spring:** thêm test ArchUnit theo `structure/rules/java-spring/`, chọn file theo kiểu đích
   (`onion-ddd` → `OnionArchitectureTest.java`, `hexagonal-ddd` → `HexagonalArchitectureTest.java`,
-  `hexagonal-cqrs` → `CqrsArchitectureTest.java`, `clean` → `CleanArchitectureTest.java`; đổi
-  `com.example` thành `basePackage` của `structure.json`), chạy trong test suite — lõi không phụ
+  `hexagonal-cqrs` → `CqrsArchitectureTest.java`, `clean` → `CleanArchitectureTest.java`); chép thêm
+  `CrossCuttingArchitectureTest.java` từ `structure/rules/java-spring/` cùng file rule kiến trúc đích
+  (Lombok, cấu hình, exception theo key, `shared`); đổi `com.example` chỉ trong `package` và
+  `@AnalyzeClasses(packages = ...)` thành `basePackage` của `structure.json`, không sửa comment đầu file
+  rule (comment đã bỏ chuỗi `com.example`), chạy trong test suite — lõi không phụ
   thuộc tầng ngoài (Clean: `entity`/`usecase` không phụ thuộc `adapter`/`framework`), adapter chỉ
   phụ thuộc port...
 - **Python:** thêm contract import-linter theo `structure/rules/python/`, chọn theo kiểu đích
