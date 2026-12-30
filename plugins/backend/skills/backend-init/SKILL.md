@@ -30,7 +30,7 @@ Copy nguyên cây `templates/` (đi kèm skill) vào gốc project, skip file đ
   code-convention, tech-stack)
 - `docs/requests/_TEMPLATE/` (requirement, design, plan), `docs/contracts/`
 - `docs/decisions/` (_TEMPLATE, 0001, 0002-code-convention)
-- `src/shared/`, `tests/`
+- `tests/`
 
 Nếu project CHƯA có `AGENTS.md`: copy `AGENTS.template.md` (đi kèm skill) → `./AGENTS.md`. Đã
 có thì giữ nguyên.
@@ -55,7 +55,11 @@ template kiến trúc ở `architecture/`, cùng cấp với file này (sharedAs
   BC publish API cho service khác gọi bằng Feign. Dựng hai phần này là ngoại lệ của nhãn N4
   (`architecture/ARD.md` mục 9: AI không tự tạo module mới lúc implement; riêng `backend-init`
   dựng được lúc khởi tạo). Nội dung và ràng buộc: `architecture/cross-cutting/shared-module.md`,
-  `architecture/cross-cutting/feign-contract.md`.
+  `architecture/cross-cutting/feign-contract.md`. Với Python, hỏi thêm `inbound` (mặc định KHÔNG;
+  có thì dựng thư mục consumer/scheduler) và `event-contract` (mặc định KHÔNG; có thì tạo/giữ
+  `docs/contracts/topics.md` + `docs/contracts/events/`). Python `shared` mặc định CÓ: dựng
+  `src/<bc>/shared/__init__.py` và `exception.py` chứa `DomainError`; bản nháp bước 2 map node
+  `api-contract`, `i18n/`, `migrations/` (chi tiết ở `references/new-project-structure.md` bước 2).
 - Dựng bản nháp cây thư mục từ template kiến trúc, mở trang chỉnh sửa (`render`) cho người dùng
   sửa, `check-structure`, rồi DỪNG chờ người dùng xác nhận trong chat. Kiểu `layered` không có
   template và không có rule: dựng cây từ lựa chọn của người dùng, bỏ qua chép rule và ghi
