@@ -28,6 +28,10 @@ Không thấy lớp chặn: đã xem hết những chỗ có thể đặt nó tr
 cấu hình framework) thì tính là không có lớp chặn; còn chỗ chưa xem hay không đọc được thì là `chưa kiểm được`. Không
 lần được đường đi cũng chưa phải là đã chứng minh an toàn: `chưa kiểm được`.
 
+Ngoại lệ dependency (thắng bảng trên): phiên bản đang khai dính lỗi và có bản vá patch/minor thì vẫn theo bảng quyết
+định của [triage-and-fix.md](triage-and-fix.md) (tự bump, chạy build/test), dù chưa lần được nơi gọi; nơi gọi chỉ đổi
+thứ tự ưu tiên. `bác bỏ` một dependency chỉ khi phiên bản đang khai không dính lỗi.
+
 `bác bỏ` của agent không tự đổi số đếm go-live: finding chỉ bị loại khi người dùng đưa vào `--fp`. Finding pentest do
 người dùng quyết giữ hay bỏ ([pentest.md](pentest.md)).
 

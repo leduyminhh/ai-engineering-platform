@@ -36,7 +36,7 @@ code, BÁO trước khi tiếp.
 | Gọi API / `fetch` / `axios` / client HTTP + DTO | `features/<domain>/api/` (vd `get-invoices.ts`, `invoice.dto.ts`) qua `lib/api-client.ts` | KHÔNG có thư mục `shared/api` — client base nằm ở `lib/api-client.ts` (flat root, xem hàng cuối) |
 | Kiểu DTO đã map / view-model | `features/<domain>/types/` | Tên đúng là `types/` — KHÔNG phải `model/` (đó là quy ước FSD) |
 | Hàm map DTO→view-model / format riêng feature | `features/<domain>/utils/` (tuỳ) | Map ở đây, không map trong component |
-| Client-state riêng feature (bộ lọc, tab đang mở) | `features/<domain>/stores/` (tuỳ) | KHÔNG chứa server-state/cache API |
+| Client-state riêng feature (tạm: panel đang mở, lựa chọn chưa áp dụng) | `features/<domain>/stores/` (tuỳ) | KHÔNG chứa server-state/cache API |
 | Component gắn với route | `app/routes/<domain>.tsx` | Feature-Based **KHÔNG có** thư mục `pages/` (đó là FSD) — tầng `app/routes` là nơi HỢP PHÁP ghép nhiều feature |
 | Hạ tầng/UI-kit/state dùng chung (không mang nghiệp vụ) | phẳng ở gốc `src/`: `components/`, `hooks/`, `lib/`, `stores/`, `config/`, `types/`, `utils/`, `assets/`, `testing/` | KHÔNG có thư mục `shared/` bọc ngoài (bulletproof-react đặt phẳng dưới `src/`) — xem "Bảng quy tắc thư mục" trong template để chọn đúng thư mục con |
 

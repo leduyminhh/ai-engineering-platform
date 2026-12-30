@@ -81,10 +81,10 @@ Mỗi bước có đủ 8 trường. Bước kết thúc bằng checkpoint ngư�
 - **Thực hiện:** session chính
 - **Đầu vào:** Bước 4
 - **Hành động:** trình finding theo severity; người dùng chọn finding sửa ngay, finding chấp nhận rủi ro (ghi lý do).
-- **Ràng buộc:** hỏi duyệt theo `ask-user.md`; không tự bỏ qua finding `blocker` khi chưa có xác nhận rõ ràng.
+- **Ràng buộc:** hỏi duyệt theo `ask-user.md`; không tự bỏ qua finding `blocker` khi chưa có xác nhận rõ.
 - **Đầu ra:** finding chọn sửa + **danh sách file được sửa cho mỗi finding** + finding chấp nhận rủi ro.
 - **Gate:** người dùng chọn finding cần sửa; có danh sách file được sửa.
-- **Khi fail:** người dùng chưa quyết định → dừng, không tự sửa.
+- **Khi fail:** người dùng chưa quyết → dừng, không tự sửa.
 - **Evidence:** finding chọn sửa/chấp nhận + xác nhận người dùng.
 
 ### Bước 6 — Thu hồi secret ⏸
@@ -95,7 +95,7 @@ Mỗi bước có đủ 8 trường. Bước kết thúc bằng checkpoint ngư�
 - **Ràng buộc:** hỏi duyệt theo `ask-user.md`; không tự rotate, không đọc hay in giá trị secret; không viết lại lịch sử git.
 - **Đầu ra:** người dùng xác nhận đã rotate mọi secret bị lộ, hoặc "không áp dụng".
 - **Gate:** như Đầu ra.
-- **Khi fail:** chưa rotate → dừng; finding không đóng, ghi vào `remaining_risks`.
+- **Khi fail:** chưa rotate → dừng; finding không đóng, ghi `remaining_risks`.
 - **Evidence:** như Đầu ra, không kèm secret.
 
 ### Bước 7 — Regression test (đỏ)
@@ -124,7 +124,7 @@ Mỗi bước có đủ 8 trường. Bước kết thúc bằng checkpoint ngư�
 
 - **Thực hiện:** agent `engineering-quality-auditor` ∥ agent `backend-reviewer` ∥ agent `frontend-reviewer` (reviewer chỉ phía có sửa)
 - **Đầu vào:** Bước 8 + Bước 5
-- **Hành động:** auditor scan lại vùng đã sửa; reviewer review bản sửa; có report pentest → đối chiếu với re-scan (`references/re-scan.md`).
+- **Hành động:** auditor scan lại vùng đã sửa; reviewer review bản sửa; có report pentest → đối chiếu re-scan (`references/re-scan.md`).
 - **Ràng buộc:** không tự đóng finding khi chưa scan lại; finding chấp nhận rủi ro không tính blocker còn lại; reviewer chỉ đọc.
 - **Đầu ra:** finding đã sửa không còn; finding còn lại; finding của reviewer.
 - **Gate:** finding đã sửa không còn; 0 finding `blocker` (từ auditor và từ reviewer) hoặc blocker được chấp nhận rõ ràng.
@@ -136,7 +136,7 @@ Mỗi bước có đủ 8 trường. Bước kết thúc bằng checkpoint ngư�
 - **Thực hiện:** skill `git-workflow`, rồi skill `branch-finish`
 - **Đầu vào:** Bước 1–9
 - **Hành động:** tóm tắt finding đã sửa + chấp nhận rủi ro; trình commit message, diff. Commit xong, chạy full suite; xanh thì `branch-finish` "Kết thúc sau bugfix".
-- **Ràng buộc:** hỏi duyệt theo `ask-user.md`, kèm dòng `Ảnh hưởng spec` (`branch-finish`); không tự commit khi chưa duyệt diff; không push trừ khi được yêu cầu; không commit secret thật.
+- **Ràng buộc:** hỏi duyệt theo `ask-user.md`, kèm dòng `Ảnh hưởng spec` (`spec-impact.md` của `branch-finish`); không tự commit khi chưa duyệt diff; không push trừ khi được yêu cầu; không commit secret thật.
 - **Đầu ra:** commit đã tạo.
 - **Gate:** người dùng duyệt diff.
 - **Khi fail:** người dùng yêu cầu sửa thêm → quay lại bước họ chỉ định, không commit tạm; suite đỏ → quay lại Bước 8, tối đa 2 lần rồi hỏi.

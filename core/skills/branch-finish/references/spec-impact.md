@@ -17,8 +17,8 @@ cổng.
 Sửa spec trước khi trình diff. Session chính tự sửa, không giao fixer: file spec không tính vào danh sách file được
 sửa và được duyệt cùng thẻ diff.
 
-- Thêm, sửa hoặc gạch bỏ `R<n>` (mới: `Nguồn: fix-<slug> (thêm)`; bỏ: `~~…~~ đã bỏ bởi fix-<slug>`); cập nhật
-  dòng `Cập nhật:`.
+- Thêm, sửa hoặc gạch bỏ `R<n>` (mới: `Nguồn: fix-<slug> (thêm)`; đổi: nối `; fix-<slug> (đổi)` vào `Nguồn:`; bỏ:
+  `~~…~~ đã bỏ bởi fix-<slug>`); cập nhật dòng `Cập nhật:`.
 - Thêm một hàng vào bảng lịch sử, cột Request ghi `fix-<slug>` dạng chữ (`<slug>` theo thư mục request hoặc tên
   nhánh). Không link: thư mục `-fix-` không có `design.md`.
 - File spec vào chính commit sửa lỗi, không tách commit docs.

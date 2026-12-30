@@ -13,7 +13,8 @@ Chi tiết Bước 4. Hành động, Đầu ra, Khi fail và Evidence đầy đ�
 - **Kết luận**, mỗi finding đúng một:
   - `xác nhận`: có bằng chứng (`file:line`; với dependency là manifest và nơi gọi) rằng lỗi xảy ra được.
   - `bác bỏ`: có bằng chứng phủ định (lớp chặn đủ, nguồn không điều khiển được, không tới được, phiên bản không dính
-    lỗi, hoặc finding mã nguồn không đọc lại được `file:line`); loại, ghi lý do.
+    lỗi, hoặc finding mã nguồn không đọc lại được `file:line`); loại, ghi lý do. Riêng dependency chỉ `bác bỏ` khi
+    phiên bản đang khai không dính lỗi.
   - `chưa kiểm được`: thiếu dữ liệu hay môi trường; giữ severity, vẫn trình ở Bước 5 và ghi `remaining_risks` kèm còn
     thiếu gì. Secret chưa rõ thật hay mẫu thì vẫn đưa sang Bước 6.
 - **Biến thể cùng gốc:** với finding `xác nhận`, rút mẫu lỗi từ nguyên nhân gốc, tìm trong phạm vi của Bước 2 (chỉ đọc)

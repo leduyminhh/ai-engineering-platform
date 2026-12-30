@@ -2,7 +2,7 @@
 
 Tài liệu tham chiếu cho `frontend-refactor`. Dấu hiệu minh hoạ bằng React 18+ / TypeScript. Kiến trúc
 nền + chiều phụ thuộc + quy tắc đặt tầng/slice: blueprint `architecture/react-<feature-based|fsd|micro-frontend>.template.md`.
-Mỗi move dưới đây **giữ nguyên hành vi quan sát được từ phía người dùng**; đổi hành vi/UX là việc riêng
+Mỗi move dưới đây **giữ nguyên hành vi quan sát được từ phía người dùng**, trừ mục 10; đổi hành vi/UX là việc riêng
 của `frontend-implement`.
 
 Nguyên tắc chung cho MỌI move:
