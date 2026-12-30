@@ -130,7 +130,7 @@ published (e.g. the `data-oltp-*` / `data-olap-*` skills) stay drafts, installab
 | `frontend` | Frontend (web app / SPA) project. | `frontend-init`, `frontend-migrate-architecture` |
 | `data` | Data project — OLTP DB (`data-oltp-*`) + OLAP warehouse/pipeline (`data-olap-*`). *(partly published: `data-db-migration`; the other four are draft)* | `data-db-migration` (published); `data-init`, `data-oltp-implement`, `data-olap-implement`, `data-olap-ingest` (draft) |
 | `engineering` | Cross-cutting engineering capabilities (quality gate, spec, plan, task breakdown, TDD, debugging, diagram, ADR, release notes, convention, onboarding, repo audit, writing style). | `engineering-adr`, `engineering-api-research`, `engineering-codebase-onboarding`, `engineering-convention-enforce`, `engineering-debugging`, `engineering-diagram`, `engineering-plan-writing`, `engineering-quality-gate`, `engineering-release-notes`, `engineering-repo-audit`, `engineering-spec-backfill`, `engineering-spec-writing`, `engineering-task-breakdown`, `engineering-tdd`, `engineering-writing-style` |
-| `ops` | Server maintenance — deploy/release, incident triage, observability. | `ops-deploy-release`, `ops-incident-troubleshooting`, `ops-observability` |
+| `ops` | Server maintenance — CI/CD pipeline, deploy/release, incident triage, observability. | `ops-ci-pipeline`, `ops-deploy-release`, `ops-incident-troubleshooting`, `ops-observability` |
 
 Each `*-init` skill is a **docs-only scaffolder**: it drops the `templates/init`
 tree + `AGENTS.template.md`, asks the domain basics (stack / framework / engine /
@@ -234,7 +234,6 @@ Open gaps — not yet built.
 | --- | --- | --- | --- |
 | G3 | `engineering-dependency-upgrade` | engineering | `workflow-dependency-upgrade` |
 | G4 | `engineering-bugfix` (reproduce → evidence → failing test → root cause → minimal fix) | engineering | WF02 |
-| G6 | `ops-ci-pipeline` (GitHub Actions / GitLab CI / Jenkins) | ops | — |
 | G8 | `engineering-tech-debt-audit` | engineering | `workflow-tech-debt-review` |
 | G11 | `engineering-docs-sync` | engineering | — |
 

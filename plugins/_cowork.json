@@ -38,6 +38,7 @@
     "ops:ops-deploy-release",
     "ops:ops-incident-troubleshooting",
     "ops:ops-observability",
+    "ops:ops-ci-pipeline",
     "data:data-db-migration",
     "data:data-init",
     "data:data-oltp-implement",

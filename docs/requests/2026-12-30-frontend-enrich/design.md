@@ -1,7 +1,7 @@
 # Thiết kế: Làm giàu nội dung plugin frontend (P3b)
 
 - Ngày: 2026-12-30
-- Trạng thái: approved — G1 đã duyệt 2026-12-30
+- Trạng thái: merged 45affc05 (2026-12-30)
 - Requirement: [requirement.md](../2026-12-25-aip-upgrade-roadmap/requirement.md) (AC4.1, AC4.3); phạm vi theo [design.md](../2026-12-25-aip-upgrade-roadmap/design.md) mục `### P3b — frontend`
 
 ## Vấn đề và lý do

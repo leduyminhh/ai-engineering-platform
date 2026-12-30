@@ -144,9 +144,9 @@ ok(covEx.exitCode === 0 && covEx.exempt.length === 1, 'AC1.4: skill trong exempt
 const covCross = coverage({ targets: covTargets.slice(0, 1), cases: { backend: { f1: withSkill('backend-fix'), f2: cm('backend-fix'), f3: cm('backend-fix', { tags: ['skill-backend-fix', 'cross-plugin'] }) } }, exempt: [] });
 ok(covCross.missing[0]?.need === 1, 'AC1.4: case cross-plugin không đếm vào 3');
 
-// evalTargets: 56 đích (42 skill plugin published + 9 core + 5 workflow); plan-execution đo ở evals/workflows.
+// evalTargets: 57 đích (43 skill plugin published + 9 core + 5 workflow); plan-execution đo ở evals/workflows.
 const targets = evalTargets();
-ok(targets.length === 56, `AC1.1: evalTargets có 56 đích (thấy ${targets.length})`);
+ok(targets.length === 57, `AC1.1: evalTargets có 57 đích (thấy ${targets.length})`);
 ok(targets.find((t) => t.skill === 'plan-execution')?.dir === 'workflows' && !targets.some((t) => t.skill.endsWith('-principles') || t.skill === 'data-init'), 'AC1.1: plan-execution thuộc evals/workflows; không có *-principles hay skill draft');
 
 // readCaseMeta đọc tag từ prompt.md, bỏ thư mục results.

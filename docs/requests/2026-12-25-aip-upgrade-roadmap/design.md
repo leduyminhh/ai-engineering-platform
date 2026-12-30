@@ -185,10 +185,10 @@ Slug có `<ngày>` là ngày mở request. Cỡ S/M/L là ước lượng [giả
 | P1 | [`2026-12-28-content-standardize-routing`](../2026-12-28-content-standardize-routing/design.md) | P1 | `workflow-feature` | P0c | `core/`, `plugins/*/`, `workflows/`, `test/routing/` | AC2.1, AC2.2 | L | merged `e0d9f1da`; routing 90% / 95% (sát ngưỡng), floor 45.291 |
 | P2a | [`2026-12-28-provider-install-fixes`](../2026-12-28-provider-install-fixes/design.md) | P2 | `workflow-feature` | P0c | `cli/`, `adapters/`, `test/` | AC3.1, AC3.3, AC3.4 | S | merged `4eea8a9d` (thêm AC3.5–AC3.8); Antigravity chưa vào `PROVIDERS` |
 | P2b | [`2026-12-29-provider-content-filter`](../2026-12-29-provider-content-filter/design.md) | P2 | `workflow-feature` | P1, P2a | `adapters/`, `test/` | AC3.2 | S | merged `cdd0675b`; lọc danh sách hẹp, mở rộng là F2 của request |
-| P3a | `<ngày>-backend-enrich` | P3 | `workflow-feature` | P2b, P3e | `plugins/backend/` | AC4.1, AC4.3 | L | chưa mở |
-| P3b | `<ngày>-frontend-enrich` | P3 | `workflow-feature` | P2b, P3e | `plugins/frontend/` | AC4.1, AC4.3 | L | chưa mở |
-| P3c | `<ngày>-ops-enrich` | P3 | `workflow-feature` | P2b, P3e | `plugins/ops/` | AC4.1, AC4.3 | M | chưa mở |
-| P3d | `<ngày>-data-publish` | P3 | `workflow-feature` | P2b, P3e | `plugins/data/`, `plugins/_published.json` | AC4.2 | M | chưa mở |
+| P3a | [`2026-12-30-backend-enrich`](../2026-12-30-backend-enrich/design.md) | P3 | `workflow-feature` | P2b, P3e | `plugins/backend/` | AC4.1, AC4.3 | L | merged `c9904f30`; AC5.3 ghi nhận pytest -m unit exit 5 trên khung rỗng |
+| P3b | [`2026-12-30-frontend-enrich`](../2026-12-30-frontend-enrich/design.md) | P3 | `workflow-feature` | P2b, P3e | `plugins/frontend/` | AC4.1, AC4.3 | L | merged `45affc05`; Storybook park |
+| P3c | [`2026-12-30-ops-enrich`](../2026-12-30-ops-enrich/design.md) | P3 | `workflow-feature` | P2b, P3e | `plugins/ops/` | AC4.1, AC4.3 | M | merged `2683c6f5`; `ops-ci-pipeline` thêm mới |
+| P3d | `<ngày>-data-publish` | P3 | `workflow-feature` | P2b, P3e | `plugins/data/`, `plugins/_published.json` | AC4.2 | M | chờ pilot thật |
 | P3e | [`2026-12-29-core-workflows-trim`](../2026-12-29-core-workflows-trim/design.md) | P3 | `workflow-feature` | P2b | `plugins/engineering/`, `core/`, `workflows/` | AC4.1, AC2.5 | M | merged `34f5c395`; floor 45.139, routing 90% / 95% |
 | P4 | `<ngày>-eval-after-report` | P4 | `workflow-feature` | P3a–P3e | `evals/`, `docs/requests/` | AC5.1–AC5.3 | S | chưa mở |
 

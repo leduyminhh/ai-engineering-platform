@@ -1,7 +1,7 @@
 # Thiết kế: Làm giàu plugin backend (P3a)
 
 - Ngày: 2026-12-30
-- Trạng thái: approved — G1 đã duyệt 2026-12-30
+- Trạng thái: merged c9904f30 (2026-12-30)
 - Requirement: không có; nguồn: mục P3a của [lộ trình 2026-12-25-aip-upgrade-roadmap](../2026-12-25-aip-upgrade-roadmap/design.md) (AC4.1, AC4.3 ở [requirement.md](../2026-12-25-aip-upgrade-roadmap/requirement.md)) và nhóm F1–F7 ở [2026-12-09-backend-template-standardization](../2026-12-09-backend-template-standardization/design.md)
 
 ## Vấn đề và lý do
@@ -342,3 +342,24 @@ Mỗi ý đặt phương án khuyến nghị trước; chưa chốt thì design 
 - Rủi ro: nhiều chỗ trong F7 minor có thể đã được sửa ở các task trước (đã thấy `[tool.importlinter]` và `messages.properties` gốc đã xử lý); khi code phải xác nhận lại để không tạo diff thừa hoặc khẳng định sai "còn lỗi".
 - Rủi ro: `npm test` hiện có thể có ca đỏ theo tải máy (AC3.4 hook timing từng ghi nhận) hoặc khác biệt worktree; phải ghi rõ kết quả thật, không che.
 - Câu hỏi mở chưa chốt: 9 ý ở `## Để G1 quyết`; ngoài ra khi code cần đọc lại `docs/requests/2026-12-24-java-template-variants/research/` và `report.md:128-129` (Python P5/P6) để tham khảo cách đặt tên/bằng chứng; chưa đọc toàn văn các research đó ở lượt soạn.
+
+## Kiểm chứng
+
+Đo ngày 2026-12-30 trên worktree P3a và trên `master` sau khi gộp P3b/P3c.
+
+- Pin: `node test/validate.mjs --only backend-cross-cutting` 974 pass / 0 fail; `--only backend-practices` 70 pass / 0 fail; `--only references` 310 pass; `--only templates` 255 pass; `--only versions` xanh sau khi bump `1.25.0` và `versions.mjs --lock`; `npm test` trên master: xem báo cáo phiên gốc (chạy lại sau tích hợp).
+- Fixture rule Java: 5 fixture dương 138 test xanh; fixture âm 8 test, 2 failure đúng dự kiến (6 vi phạm Lombok, 1 vi phạm `@Value`). Scaffold Java: Onion 23/23, CQRS 21/21, Clean 19/19; thuộc tính khung 158/158 (`research/rules-java.md`, `research/scaffold-run.md`).
+- Python: 4 kiểu dương `lint-imports` exit 0 (8/7/7/7 kept); 4 kiểu âm exit 1 chỉ contract `Inbound adapter khong goi thang outbound adapter` đỏ; scaffold `lint-imports` 7 kept / 0 broken (`research/rules-python.md`, `research/scaffold-run.md`).
+- Floor: 45.139 trên nhánh, 45.270 trên master sau khi gộp P3c (≤ 45.389 phần P3a; trần lộ trình 48.000). `skill-size`: không thêm ngoại lệ; `backend-migrate-architecture` 15.550 ≤ 15.557. Routing trên master sau gộp: positive 233/258 (90%), negative 178/187 (95%) (`research/routing.md`).
+- Giới hạn ghi nhận (quyết định G3): `pytest -m unit` trên khung init rỗng trả exit 5 (0 test collected); giữ nguyên hiện trạng, không sinh test giả và không đổi AC5.3 — vế Java/cấu trúc/`lint-imports` của AC5.3 đạt.
+
+| Nhóm | Kết quả |
+|---|---|
+| F1 CQRS Java | đã sửa: `InvoiceView`/`InvoiceReadRepository` vào `application/query`; `InvoiceResponse`/`IssueInvoiceRequest` ở `api-contract`; mapper ở `web-api`; cập nhật template CQRS, `ARD.md`, `cross-cutting/README.md`, `checklist.md`, pin 86 |
+| F2 rule & claim | đã sửa: rule ArchUnit (`@Value` tham số ctor, Lombok domain), contract Python `inbound-khong-goi-outbound`, câu claim khớp rule, giữ `allowEmptyShould(true)`, cập nhật số đo khung rỗng |
+| F3 khung `backend-init` | đã sửa: bỏ câu "chỉ Java", thêm node `shared`, mapping bước 2, `CrossCuttingArchitectureTest` trong `backend-migrate-architecture`; `ApiExceptionHandler`/`LocaleConfig`/`MessageKeysTest` giao `backend-implement` |
+| F4 pin & routing | đã sửa: đổi tên pin sang `86-backend-cross-cutting.pin.mjs`, thêm ca âm, `backend-testing` lệnh pytest theo marker, `research/routing.md` |
+| F5 mẫu mã | đã sửa: `KeyedException` null-safe, secret config, Feign timeout/decoder, bảng "Map ở biên" 8 template |
+| F6 tài liệu | đã sửa: `ARD.md`, `architecture-guide.html`, nhãn `[Unverified]` trích dẫn/eGov, `shared/principles.md`, `review-dimensions.md` |
+| F7 Python | đã sửa: tên `domain/exceptions.py`, `adapter/messaging|scheduler|publisher` phẳng, `docs/contracts/`, Alembic gốc project, `test-layout.md`, `checklist.md`; xác nhận khối `[tool.importlinter]` tự dựng đã không còn |
+

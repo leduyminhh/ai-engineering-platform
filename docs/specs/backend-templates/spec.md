@@ -1,15 +1,15 @@
 # Spec: backend-templates
 
-Cập nhật: 2026-12-24
+Cập nhật: 2026-12-30
 
 ## Mục đích
 
-Bốn template cấu trúc Java của plugin `backend` (`java-hexagonal-ddd`, `java-hexagonal-cqrs`, `java-onion-ddd`, `java-clean`), cùng bộ rule ArchUnit, mô tả nơi đặt từng loại code cho một service Spring nhiều module, để agent dựng hoặc chuyển project theo một cây thống nhất.
+Bốn template cấu trúc Java và bốn template Python của plugin `backend` (`hexagonal-ddd`, `hexagonal-cqrs`, `onion-ddd`, `clean`), cùng bộ rule ArchUnit/import-linter và các reference thực hành, mô tả nơi đặt từng loại code cho một service nhiều module, để agent dựng hoặc chuyển project theo một cây thống nhất.
 
 ## Phạm vi
 
-- Gồm: cây thư mục, bảng chiều phụ thuộc, các mục biến thể, chỗ đặt consumer, scheduler, migration, contract bất đồng bộ, exception và policy trong bốn template Java; ARD mục 5 và 6.4; các file `cross-cutting/` liên quan; rule ArchUnit ở `structure/rules/java-spring/` và câu hỏi chọn module của `backend-init`.
-- Không gồm: template Python (chưa phủ); chiếu file ra provider (`projection`); công cụ `structure-tool.mjs`.
+- Gồm: cây thư mục, bảng chiều phụ thuộc, các mục biến thể, chỗ đặt consumer, scheduler, migration, contract bất đồng bộ, exception và policy trong bốn template Java và bốn template Python; ARD mục 5 và 6.4; các file `cross-cutting/` liên quan; rule ArchUnit ở `structure/rules/java-spring/` và rule import-linter ở `structure/rules/python/`; references `authz`, `data-access`, `messaging-outbox`, `resilience-cache`, `asyncapi`; câu hỏi chọn module của `backend-init`.
+- Không gồm: chiếu file ra provider (`projection`); công cụ `structure-tool.mjs`.
 
 ## Yêu cầu
 
@@ -19,6 +19,9 @@ Bốn template cấu trúc Java của plugin `backend` (`java-hexagonal-ddd`, `j
 - **backend-templates/R4** — Migration Flyway đặt ở `src/main/resources/db/migration/` của module persistence (`billing-infrastructure`; Clean: `billing-adapter`; biến thể adapter: module persistence riêng). Nguồn: [2026-12-24-java-template-variants](../../requests/2026-12-24-java-template-variants/design.md) (thêm)
 - **backend-templates/R5** — Contract bất đồng bộ nằm ở module tuỳ chọn `<bc>-event-contract` (schema `.avsc` hoặc JSON Schema, `docs/topics.md`); `domain`/`entity`, `application`/`usecase` và `api-contract` không khai module này; ARD mục 6.4 mô tả quan hệ với `api-contract` và cách consumer khai contract của provider. Nguồn: [2026-12-24-java-template-variants](../../requests/2026-12-24-java-template-variants/design.md) (thêm)
 - **backend-templates/R6** — Cây có exception tầng application và package `policy` ở tầng use case, kèm ví dụ kiểu đi kèm port theo bảng P8 của design (cửa vào `*Command`/`*Query`, Hexagonal thêm `*Result`; cửa ra như `Page`); `moiLopThuocMotTang` của CQRS nhận `application.exception` và `application.policy`. Nguồn: [2026-12-24-java-template-variants](../../requests/2026-12-24-java-template-variants/design.md) (thêm)
+- **backend-templates/R7** — Bốn template Python phủ P5–P8 (consumer, scheduler, outbox/publisher, migration Alembic ở gốc project, event contract ở `docs/contracts/`) và `backend-init` dựng được khung Python tương ứng. Nguồn: [2026-12-30-backend-enrich](../../requests/2026-12-30-backend-enrich/design.md) (thêm)
+- **backend-templates/R8** — Plugin có references thực hành `authz` (gồm multi-tenant), `data-access`, `messaging-outbox`, `resilience-cache` và `asyncapi`, được skill nêu trực tiếp. Nguồn: [2026-12-30-backend-enrich](../../requests/2026-12-30-backend-enrich/design.md) (thêm)
+- **backend-templates/R9** — F1–F7 đã xử lý: CQRS Java đưa `InvoiceView`/`InvoiceReadRepository` vào `application`, DTO ở `api-contract`; rule ArchUnit/import-linter, khung init, pin và tài liệu khớp với template. Nguồn: [2026-12-30-backend-enrich](../../requests/2026-12-30-backend-enrich/design.md) (thêm)
 
 ## Lịch sử
 
@@ -30,3 +33,6 @@ Bốn template cấu trúc Java của plugin `backend` (`java-hexagonal-ddd`, `j
 | 2026-12-24 | [2026-12-24-java-template-variants](../../requests/2026-12-24-java-template-variants/design.md) | backend-templates/R4 | thêm |
 | 2026-12-24 | [2026-12-24-java-template-variants](../../requests/2026-12-24-java-template-variants/design.md) | backend-templates/R5 | thêm |
 | 2026-12-24 | [2026-12-24-java-template-variants](../../requests/2026-12-24-java-template-variants/design.md) | backend-templates/R6 | thêm |
+| 2026-12-30 | [2026-12-30-backend-enrich](../../requests/2026-12-30-backend-enrich/design.md) | backend-templates/R7 | thêm |
+| 2026-12-30 | [2026-12-30-backend-enrich](../../requests/2026-12-30-backend-enrich/design.md) | backend-templates/R8 | thêm |
+| 2026-12-30 | [2026-12-30-backend-enrich](../../requests/2026-12-30-backend-enrich/design.md) | backend-templates/R9 | thêm |

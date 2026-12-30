@@ -1,7 +1,7 @@
 # Thiết kế: Làm giàu nội dung plugin ops — CI/CD, container/k8s/Helm, backup/restore, IaC/Terraform (P3c)
 
 - Ngày: 2026-12-30
-- Trạng thái: approved — G1 đã duyệt 2026-12-30 (hướng B + B1)
+- Trạng thái: merged 2683c6f5 (2026-12-30)
 - Requirement: [2026-12-25-aip-upgrade-roadmap/design.md](../2026-12-25-aip-upgrade-roadmap/design.md) (mục `### P3c — ops`, `### Thứ tự và chạy song song`, AC4.1/AC4.3 của roadmap); [requirement.md](../2026-12-25-aip-upgrade-roadmap/requirement.md) (AC4.1, AC4.3). Request con này không có `requirement.md` riêng.
 
 ## Vấn đề và lý do
