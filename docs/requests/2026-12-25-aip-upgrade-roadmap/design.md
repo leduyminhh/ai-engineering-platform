@@ -189,7 +189,7 @@ Slug có `<ngày>` là ngày mở request. Cỡ S/M/L là ước lượng [giả
 | P3b | `<ngày>-frontend-enrich` | P3 | `workflow-feature` | P2b, P3e | `plugins/frontend/` | AC4.1, AC4.3 | L | chưa mở |
 | P3c | `<ngày>-ops-enrich` | P3 | `workflow-feature` | P2b, P3e | `plugins/ops/` | AC4.1, AC4.3 | M | chưa mở |
 | P3d | `<ngày>-data-publish` | P3 | `workflow-feature` | P2b, P3e | `plugins/data/`, `plugins/_published.json` | AC4.2 | M | chưa mở |
-| P3e | `<ngày>-core-workflows-trim` | P3 | `workflow-feature` | P2b | `plugins/engineering/`, `core/`, `workflows/` | AC4.1, AC2.5 | M | chưa mở |
+| P3e | [`2026-12-29-core-workflows-trim`](../2026-12-29-core-workflows-trim/design.md) | P3 | `workflow-feature` | P2b | `plugins/engineering/`, `core/`, `workflows/` | AC4.1, AC2.5 | M | merged `34f5c395`; floor 45.139, routing 90% / 95% |
 | P4 | `<ngày>-eval-after-report` | P4 | `workflow-feature` | P3a–P3e | `evals/`, `docs/requests/` | AC5.1–AC5.3 | S | chưa mở |
 
 ### Thứ tự và chạy song song

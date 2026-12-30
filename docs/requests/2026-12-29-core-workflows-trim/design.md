@@ -1,7 +1,7 @@
 # Thiết kế: Gọn core và workflows, thêm năm điểm học (P3e)
 
 - Ngày: 2026-12-29
-- Trạng thái: in-progress — nhánh feature/core-workflows-trim
+- Trạng thái: merged 34f5c395 (2026-12-30)
 - Requirement: [requirement.md](requirement.md)
 
 ## Vấn đề và lý do
