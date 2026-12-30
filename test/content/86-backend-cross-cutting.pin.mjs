@@ -2096,4 +2096,38 @@ export default async function run({ ok, ctx }) {
     const cleanText = read(...ARCH, 'python-clean.template.md');
     ok(!/HttpPaymentAdapter/.test(cleanText), 'AC7.4: Python Clean không có adapter payment trong cây nên không bắt hàng ACL');
   }
+
+  // Task 20 (AC7.5/F6): CQRS là pattern áp được cho mọi kiến trúc; principles không trỏ ADR-0004; giữ [Unverified] eGov/citation.
+  {
+    const ard = read(...ARCH, 'ARD.md');
+    const guide = read(...ARCH, 'architecture-guide.html');
+    const principles = read('plugins', 'backend', 'shared', 'principles.md');
+    const flat = (s) => s.replace(/\s*\n\s*/g, ' ');
+    const hasCqrsPattern = (s) => {
+      const f = flat(s);
+      return /CQRS[^.]{0,160}pattern/i.test(f) && /(áp được|dùng được)[^.]{0,100}(mọi kiến trúc|Clean)/i.test(f);
+    };
+    ok(hasCqrsPattern(ard) && hasCqrsPattern(guide),
+      'AC7.5: ARD và architecture-guide nêu CQRS là pattern áp/dùng được cho mọi kiến trúc (kể cả Clean)');
+    const noCleanNoCqrs = (s) => {
+      const f = flat(s);
+      return !/Clean[^.]{0,80}(không có|không áp dụng|không dùng được)[^.]{0,60}CQRS/i.test(f)
+        && !/CQRS[^.]{0,80}chỉ[^.]{0,60}Hexagonal/i.test(f)
+        && !/thêm\s+(?:\*\*|<em>)?CQRS(?:\*\*|<\/em>)?\s+lên\s+(?:trên\s+)?Hexagonal/i.test(f);
+    };
+    ok(noCleanNoCqrs(ard) && noCleanNoCqrs(guide),
+      'AC7.5: ARD/guide không còn câu ngụ ý Clean không có CQRS hoặc CQRS chỉ có ở Hexagonal');
+    ok(!/Hexagonal\/CQRS|Hexagonal\+CQRS/.test(ard + guide),
+      'AC7.5: ARD/guide không còn cách viết Hexagonal/CQRS gây hiểu CQRS chỉ có ở Hexagonal');
+    ok(!/ADR-0004/.test(principles), 'AC7.5: shared/principles.md không trỏ ADR-0004 của repo aip');
+    ok(!/xem ADR chốt ở init/i.test(principles) && /project-knowledge\/architecture\.md/.test(principles) && /ADR của project/i.test(principles),
+      'AC7.5: shared/principles.md nói quy ước kiến trúc chốt ở init, ghi vào project-knowledge/architecture.md hoặc ADR của project');
+    for (const tpl of ['java-onion-ddd.template.md', 'java-hexagonal-ddd.template.md', 'java-hexagonal-cqrs.template.md', 'java-clean.template.md']) {
+      const t = read(...ARCH, tpl);
+      const egov = section(t, 'Biến thể: nền tảng FPT eGov');
+      if (egov !== '') ok(/\[(Unverified|Inference)/.test(egov), `AC7.5: ${tpl} overlay eGov giữ [Unverified]/[Inference]`);
+      const badCite = t.split('\n').filter((l) => /(Vernon|Ford\/Parsons\/Kua|Young\/Dahan)/.test(l) && !/\[(Unverified|Inference)/.test(l));
+      ok(badCite.length === 0, `AC7.5: ${tpl} trích dẫn vẫn mang [Unverified]/[Inference] (còn ${badCite.length} dòng thiếu)`);
+    }
+  }
 }
