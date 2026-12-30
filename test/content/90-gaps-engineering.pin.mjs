@@ -35,4 +35,22 @@ export default async function run({ ok, ctx }) {
   has('AC3.2: pha 1 nêu thu nhỏ ca và tăng tỉ lệ tái hiện không che flaky', phase(1),
     ['thu nhỏ', 'tỉ lệ tái hiện', '`sleep`', 'nới timeout']);
   has('AC3.2: pha 3 xếp hạng 3–5 giả thuyết, giữ một biến mỗi lần', phase(3), ['3–5 giả thuyết', 'xếp hạng', 'một biến mỗi']);
+
+  // Task 2 (AC3.3, AC3.4, AC3.1): xác minh finding, review bảo mật theo diff, Bước 4 của security-review.
+  const gateDir = ['plugins', 'engineering', 'skills', 'engineering-quality-gate'];
+  const gateSkill = read(...gateDir, 'SKILL.md');
+  const docMap = gateSkill.split('## Bản đồ tài liệu')[1] ?? '';
+  const verdicts = ['`xác nhận`', '`bác bỏ`', '`chưa kiểm được`'];
+  const validate = read('workflows', 'security-review', 'references', 'validate.md');
+  const step4 = (read('workflows', 'security-review', 'WORKFLOW.md').split('### Bước 4')[1] ?? '').split('### Bước 5')[0];
+  has('AC3.3: finding-verification.md nêu ba kết luận và bằng chứng nguồn, sink, lớp chặn, khả năng tới được',
+    read(...gateDir, 'references', 'finding-verification.md'), [...verdicts, 'nguồn', '`sink`', 'lớp chặn', 'tới được']);
+  has('AC3.3: security-review/references/validate.md nêu ba kết luận, remaining_risks, biến thể, khi skill đã cài',
+    validate, [...verdicts, 'remaining_risks', 'biến thể', 'khi skill đã cài']);
+  has('AC3.3: Bước 4 của security-review trỏ references/validate.md', step4, ['`references/validate.md`']);
+  has('AC3.3: Bản đồ tài liệu của quality-gate trỏ finding-verification.md', docMap, ['](references/finding-verification.md)']);
+  has('AC3.4: Bản đồ tài liệu của quality-gate trỏ diff-security-review.md', docMap, ['](references/diff-security-review.md)']);
+  has('AC3.4: diff-security-review.md tra lịch sử dòng bị gỡ và đếm nơi gọi',
+    read(...gateDir, 'references', 'diff-security-review.md'), ['git log -S', 'git blame', 'nơi gọi', 'bị gỡ']);
+  has('AC3.1: validate.md để biến thể chưa sửa thành follow-up', validate, ['follow-up']);
 }
