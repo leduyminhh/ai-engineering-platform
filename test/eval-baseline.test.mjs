@@ -30,6 +30,8 @@ for (const k of ['skill', 'kind', 'status', 'regression', 'with', 'without', 'ra
 ok(bl.totals.with.pass === 8 && bl.totals.with.n === 9, `AC5.4: totals.with = 8/9 (thấy ${JSON.stringify(bl.totals.with)})`);
 ok(bl.cases.a.with.pass === 3 && bl.cases.a.without.pass === 1 && bl.cases.a.status === 'measured' && bl.cases.b.kind === 'trigger', 'AC5.1: số trial pass theo arm, status và kind');
 ok(bl.model === 'claude-sonnet-5-5' && bl.runs === 3 && bl.claudeVersion === '2.1.325', 'AC5.1: model, runs, claudeVersion cấp file');
+// run.costUsd của claude plugin eval đã gồm judgeCostUsd (run agent tốn 0 USD vẫn có costUsd = judgeCostUsd), nên không cộng thêm.
+ok(bl.cases.a.costUsd === 0.6 && bl.costUsd === 1.8, `costUsd: 6 run × 0.1, judge không cộng lần hai (thấy case ${bl.cases.a.costUsd}, file ${bl.costUsd})`);
 
 // AC3.2: without.pass == n → regression.
 ok(bl.cases.c.regression === true && bl.cases.a.regression === false, 'AC3.2: regression khi arm không plugin đạt mọi trial');

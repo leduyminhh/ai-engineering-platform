@@ -101,7 +101,8 @@ export const partialReports = (reports) => reports.filter((r) => r.partial === t
 
 export const missingCases = (caseMeta, baseline) => Object.keys(caseMeta).filter((name) => !(name in baseline.cases));
 
-const runCost = (runs = []) => runs.reduce((s, r) => s + (r.costUsd ?? 0) + (r.judgeCostUsd ?? 0), 0);
+// run.costUsd của report đã gồm judgeCostUsd; cộng thêm là tính judge hai lần.
+const runCost = (runs = []) => runs.reduce((s, r) => s + (r.costUsd ?? 0), 0);
 const round = (x) => Math.round(x * 1e6) / 1e6;
 
 export function hasDistinguishingCase(cases) {
