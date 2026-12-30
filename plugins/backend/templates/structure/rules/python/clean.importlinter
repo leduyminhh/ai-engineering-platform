@@ -80,3 +80,15 @@ forbidden_modules =
     myapp.framework
     sqlalchemy
     fastapi
+
+# P5: inbound khong phai web (messaging, scheduler) khong goi thang adapter ra; Clean gop web/persistence trong mot goi adapter nen layers khong tach.
+# Danh sach module khop cay template; project chua co goi nao trong so do thi bo dong tuong ung (import-linter bao module khong ton tai).
+[importlinter:contract:inbound-khong-goi-outbound]
+name = Inbound adapter khong goi thang outbound adapter
+type = forbidden
+source_modules =
+    myapp.adapter.messaging
+    myapp.adapter.scheduler
+forbidden_modules =
+    myapp.adapter.persistence
+    myapp.adapter.publisher

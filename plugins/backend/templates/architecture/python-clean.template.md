@@ -223,7 +223,7 @@ def create_app(session_factory: Callable[[], Session]) -> FastAPI:
 
 ### Ép ranh giới bằng import-linter
 
-Không có compiler ép chiều import; contract của [clean.importlinter](../structure/rules/python/clean.importlinter) chạy bằng `lint-imports` ở CI. Chép file vào `.importlinter`, đổi `myapp` thành `billing` (package gốc dưới `src/`, chạy với `PYTHONPATH=src`). Sáu contract:
+Không có compiler ép chiều import; contract của [clean.importlinter](../structure/rules/python/clean.importlinter) chạy bằng `lint-imports` ở CI. Chép file vào `.importlinter`, đổi `myapp` thành `billing` (package gốc dưới `src/`, chạy với `PYTHONPATH=src`). Bảy contract:
 
 | Contract | Chặn gì |
 |----------|---------|
@@ -231,6 +231,7 @@ Không có compiler ép chiều import; contract của [clean.importlinter](../s
 | `domain-independent` | `entity` và `usecase` không import `adapter`, `framework`, `sqlalchemy`, `fastapi` |
 | `loi-khong-biet-kieu-bien` | `entity` và `usecase` không import `adapter.web`, `adapter.persistence`; trùng một phần `clean-layers`, giữ để lỗi nêu đúng ranh giới |
 | `web-khong-goi-persistence` | `independence`: `adapter.web` và `adapter.persistence` không import nhau |
+| `inbound-khong-goi-outbound` | `forbidden`: `adapter.messaging`, `adapter.scheduler` không import `adapter.persistence`, `adapter.publisher` |
 | `config-chi-o-config` | `pydantic_settings` và `dotenv` chỉ được import trong `adapter/config/` hoặc `framework/config/` (cần là thư mục, không phải module `config.py`) |
 | `shared-doc-lap` | `shared` không import `entity`, `usecase`, `adapter`, `framework`, `sqlalchemy`, `fastapi` |
 
@@ -271,7 +272,7 @@ Khi hiện thực (entity, interactor, boundary, adapter, wiring), giữ ba đi�
 - **DTO qua ranh giới:** Command và Output Data là kiểu của `usecase`; `InvoiceRow` và request schema của web không bao giờ là kiểu của `usecase`.
 - **Exception:** lỗi nghiệp vụ kế thừa `DomainError`, mang key và tham số, không mang câu chữ; dịch ở `adapter/web/error_handler.py` (`cross-cutting/exceptions-i18n.md`).
 - **Cấu hình:** `BillingSettings` ở `framework/config/`, dựng một lần trong `create_app` (khối ví dụ trên bỏ bước này cho gọn), truyền giá trị cho lõi qua constructor.
-- **Naming + ranh giới ép bằng import-linter:** xem bảng sáu contract ở mục import-linter; file `.py` snake_case.
+- **Naming + ranh giới ép bằng import-linter:** xem bảng bảy contract ở mục import-linter; file `.py` snake_case.
 - Đặt tên theo **Ubiquitous Language** của nghiệp vụ, không theo thuật ngữ kỹ thuật.
 
 ## Best Practices

@@ -183,7 +183,7 @@ def create_app(session_factory: Callable[[], Session]) -> FastAPI:
 
 ### Ép ranh giới bằng import-linter
 
-Không có compiler ép chiều import; contract của [hexagonal.importlinter](../structure/rules/python/hexagonal.importlinter) chạy bằng `lint-imports` ở CI. Chép file vào `.importlinter`, đổi `myapp` thành `billing` (package gốc dưới `src/`, chạy với `PYTHONPATH=src`). Sáu contract:
+Không có compiler ép chiều import; contract của [hexagonal.importlinter](../structure/rules/python/hexagonal.importlinter) chạy bằng `lint-imports` ở CI. Chép file vào `.importlinter`, đổi `myapp` thành `billing` (package gốc dưới `src/`, chạy với `PYTHONPATH=src`). Bảy contract:
 
 | Contract | Chặn gì |
 |----------|---------|
@@ -191,6 +191,7 @@ Không có compiler ép chiều import; contract của [hexagonal.importlinter](
 | `domain-independent` | `domain` không import `infrastructure`, `sqlalchemy`, `fastapi`; `application` không phải nguồn của contract này |
 | `loi-khong-biet-kieu-bien` | `domain` và `application` không import `infrastructure.inbound.web`, `infrastructure.outbound.persistence`; trùng một phần `hexagonal-layers`, giữ để lỗi nêu đúng ranh giới |
 | `web-khong-goi-persistence` | `independence`: `infrastructure.inbound.web` và `infrastructure.outbound.persistence` không import nhau |
+| `inbound-khong-goi-outbound` | `forbidden`: `infrastructure.inbound.messaging`, `infrastructure.inbound.scheduler` không import `infrastructure.outbound` (persistence, messaging, payment) |
 | `config-chi-o-config` | `pydantic_settings` và `dotenv` chỉ được import trong `infrastructure/config/` (cần là thư mục, không phải module `config.py`) |
 | `shared-doc-lap` | `shared` không import `domain`, `application`, `infrastructure`, `sqlalchemy`, `fastapi` |
 
@@ -226,7 +227,7 @@ Domain event: aggregate `Invoice` ghi event nội bộ (`pull_events()`); **adap
 
 ## Standards
 
-- **Dependency Rule ép bằng import-linter (không phải dependency Maven):** contract trong `.importlinter` (sáu contract ở mục [Ép ranh giới bằng import-linter](#ép-ranh-giới-bằng-import-linter)), chạy `lint-imports` ở CI — vi phạm là fail build.
+- **Dependency Rule ép bằng import-linter (không phải dependency Maven):** contract trong `.importlinter` (bảy contract ở mục [Ép ranh giới bằng import-linter](#ép-ranh-giới-bằng-import-linter)), chạy `lint-imports` ở CI — vi phạm là fail build.
 - **Driving port:** tên use case + hậu tố `UseCase` (`IssueInvoiceUseCase`, là `Protocol`); command đi kèm hậu tố `Command` (`IssueInvoiceCommand`).
 - **Driven port:** động từ/năng lực + hậu tố `Port` (`SaveInvoicePort`, `NotificationPort`, `PaymentPort`), là `Protocol`.
 - **Adapter:** công nghệ/ngữ cảnh + vai trò (`SqlAlchemyInvoiceRepository`, `LogNotificationAdapter`, `HttpPaymentAdapter`) — "structural-implements" port, không cần kế thừa.

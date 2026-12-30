@@ -77,3 +77,16 @@ forbidden_modules =
     myapp.infrastructure
     sqlalchemy
     fastapi
+
+# P5: inbound khong phai web (consumer, scheduler) khong goi thang adapter ra; layers coi ca infrastructure la mot tang nen can contract rieng.
+# Danh sach module khop cay template; project chua co goi nao trong so do thi bo dong tuong ung (import-linter bao module khong ton tai).
+[importlinter:contract:inbound-khong-goi-outbound]
+name = Inbound adapter khong goi thang outbound adapter
+type = forbidden
+source_modules =
+    myapp.infrastructure.inbound.messaging
+    myapp.infrastructure.inbound.scheduler
+forbidden_modules =
+    myapp.infrastructure.outbound.persistence
+    myapp.infrastructure.outbound.messaging
+    myapp.infrastructure.outbound.payment

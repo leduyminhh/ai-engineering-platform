@@ -35,6 +35,10 @@ không cần contract mới.
 
 Python không có tương đương rule M1 của ArchUnit (import-linter chỉ thấy import, không thấy ai gọi cái gì), và không có contract M3 (mapper chỉ dịch dữ liệu): `mapper.py` chưa có ở khung rỗng nên contract trỏ vào nó làm `lint-imports` báo module không tồn tại. Chuyển đổi nằm ngoài mapper và mapper chứa nghiệp vụ do review Trục 2 của `backend-code-review` soát. Sửa các đường dẫn `infrastructure.inbound.web` và `infrastructure.outbound.persistence` cho khớp `project-knowledge/structure.json` của project. `clean.importlinter` dùng `entity` và `usecase` làm nguồn, `adapter.web` và `adapter.persistence` làm đích (một gói `adapter` chứa cả hai).
 
+## Rule inbound không gọi thẳng outbound (`inbound-khong-goi-outbound`)
+
+Thêm cho P5 (consumer, scheduler ngoài web): `inbound-khong-goi-outbound` là contract `forbidden` với nguồn là adapter vào không phải web (`myapp.infrastructure.inbound.messaging` và `myapp.infrastructure.inbound.scheduler`; Clean: `myapp.adapter.messaging`, `myapp.adapter.scheduler`) và đích là adapter ra (persistence, messaging/publisher, payment; Onion thêm event). `layers` coi cả `infrastructure` (Clean: `adapter`) là một tầng nên không bắt được consumer/scheduler gọi thẳng adapter ra; contract này chặn riêng. `web-khong-goi-persistence` chỉ chặn web ↔ persistence, không phải mọi cặp inbound/outbound. Cả bốn file sau khi thêm có 7 contract (cqrs 8, thêm `command-query-tach-roi`). Danh sách module khớp cây template; project chưa có gói nào trong số đó thì bỏ dòng tương ứng (import-linter báo module không tồn tại).
+
 ## Rule cấu hình và shared (`config-chi-o-config`, `shared-doc-lap`)
 
 Cả bốn file thêm hai contract; `(myapp.shared)` đứng cuối contract `layers` trong ngoặc, là layer tuỳ chọn nên project chưa có package `shared` vẫn chạy được:
@@ -55,3 +59,5 @@ Regex không khớp `from os import environ` hay `getattr(os, "environ")`.
 - Trên Windows, `lint-imports` đọc file cấu hình bằng codec hệ thống: comment tiếng Việt làm lệnh lỗi `'charmap' codec can't decode`. Đặt `PYTHONUTF8=1` (PowerShell: `$env:PYTHONUTF8 = "1"`) trước khi chạy.
 - `unmatched_ignore_imports_alerting = none` là bắt buộc ở `config-chi-o-config` (xem trên).
 - Hai gói `framework`/`adapter` của Clean và `infrastructure` của ba kiểu kia phải khớp tên gói thật trong project, nếu không contract báo module không tồn tại.
+
+**Đã chạy lại 2026-12-30 (P3a):** `lint-imports` 2.13 (Python 3.13) trên khung tối thiểu ngoài repo cho cả bốn file: khung đúng exit 0 (cqrs 8 contract kept; onion, hexagonal, clean 7 kept); thêm import `outbound.persistence` vào consumer/scheduler làm `inbound-khong-goi-outbound` đỏ, exit 1, chỉ contract đó broken. Chi tiết lệnh và exit code ở `research/rules-python.md` của request 2026-12-30-backend-enrich.

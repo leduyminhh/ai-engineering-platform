@@ -196,7 +196,7 @@ def create_app(session_factory: Callable[[], Session]) -> FastAPI:
 
 ### Ép ranh giới bằng import-linter
 
-Không có compiler ép chiều import; contract của [onion.importlinter](../structure/rules/python/onion.importlinter) chạy bằng `lint-imports` ở CI. Chép file vào `.importlinter`, đổi `myapp` thành `billing` (package gốc dưới `src/`, chạy với `PYTHONPATH=src`). Sáu contract:
+Không có compiler ép chiều import; contract của [onion.importlinter](../structure/rules/python/onion.importlinter) chạy bằng `lint-imports` ở CI. Chép file vào `.importlinter`, đổi `myapp` thành `billing` (package gốc dưới `src/`, chạy với `PYTHONPATH=src`). Bảy contract:
 
 | Contract | Chặn gì |
 |----------|---------|
@@ -204,6 +204,7 @@ Không có compiler ép chiều import; contract của [onion.importlinter](../s
 | `domain-independent` | `domain` không import `infrastructure`, `sqlalchemy`, `fastapi`; `application` không phải nguồn của contract này |
 | `loi-khong-biet-kieu-bien` | `domain` và `application` không import `infrastructure.inbound.web`, `infrastructure.outbound.persistence`; trùng một phần `onion-layers`, giữ để lỗi nêu đúng ranh giới |
 | `web-khong-goi-persistence` | `independence`: `infrastructure.inbound.web` và `infrastructure.outbound.persistence` không import nhau |
+| `inbound-khong-goi-outbound` | `forbidden`: `infrastructure.inbound.messaging`, `infrastructure.inbound.scheduler` không import `infrastructure.outbound` (persistence, messaging, payment, event) |
 | `config-chi-o-config` | `pydantic_settings` và `dotenv` chỉ được import trong `infrastructure/config/` (cần là thư mục, không phải module `config.py`) |
 | `shared-doc-lap` | `shared` không import `domain`, `application`, `infrastructure`, `sqlalchemy`, `fastapi` |
 
@@ -250,7 +251,7 @@ Domain event: aggregate `Invoice` ghi event nội bộ (`pull_events()`); `Issue
 - **Cấu hình:** `BillingSettings` ở `infrastructure/config/settings.py`, dựng một lần trong `create_app` (khối ví dụ trên bỏ bước này cho gọn), truyền giá trị cho lõi qua constructor.
 - **Test:** `tests/unit` và `tests/integration` phản chiếu `src/billing/`; marker `unit`/`integration` (`cross-cutting/test-layout.md`).
 - **Một transaction = một aggregate** (Vernon): mỗi use case ghi một aggregate instance; liên aggregate dùng eventual consistency, không nới transaction.
-- **Ranh giới ép bằng import-linter:** sáu contract ở mục import-linter; naming vẫn là quy ước/review.
+- **Ranh giới ép bằng import-linter:** bảy contract ở mục import-linter; naming vẫn là quy ước/review.
 - Đặt tên theo **Ubiquitous Language** của nghiệp vụ, không theo thuật ngữ kỹ thuật.
 
 ## Best Practices

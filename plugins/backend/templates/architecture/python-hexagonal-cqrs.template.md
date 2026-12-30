@@ -197,7 +197,7 @@ def create_app(session_factory: Callable[[], Session]) -> FastAPI:
 
 ### Ép ranh giới bằng import-linter
 
-Không có compiler ép chiều import; contract của [cqrs.importlinter](../structure/rules/python/cqrs.importlinter) chạy bằng `lint-imports` ở CI. Chép file vào `.importlinter`, đổi `myapp` thành `billing` (package gốc dưới `src/`, chạy với `PYTHONPATH=src`). Bảy contract:
+Không có compiler ép chiều import; contract của [cqrs.importlinter](../structure/rules/python/cqrs.importlinter) chạy bằng `lint-imports` ở CI. Chép file vào `.importlinter`, đổi `myapp` thành `billing` (package gốc dưới `src/`, chạy với `PYTHONPATH=src`). Tám contract:
 
 | Contract | Chặn gì |
 |----------|---------|
@@ -206,6 +206,7 @@ Không có compiler ép chiều import; contract của [cqrs.importlinter](../st
 | `command-query-tach-roi` | `independence`: `application.command` và `application.query` không import nhau, kể cả gián tiếp qua module thứ ba |
 | `loi-khong-biet-kieu-bien` | `domain` và `application` không import `infrastructure.inbound.web`, `infrastructure.outbound.persistence`; trùng một phần `cqrs-layers`, giữ để lỗi nêu đúng ranh giới |
 | `web-khong-goi-persistence` | `independence`: `infrastructure.inbound.web` và `infrastructure.outbound.persistence` không import nhau |
+| `inbound-khong-goi-outbound` | `forbidden`: `infrastructure.inbound.messaging`, `infrastructure.inbound.scheduler` không import `infrastructure.outbound` (persistence, messaging, payment) |
 | `config-chi-o-config` | `pydantic_settings` và `dotenv` chỉ được import trong `infrastructure/config/` (cần là thư mục, không phải module `config.py`) |
 | `shared-doc-lap` | `shared` không import `domain`, `application`, `infrastructure`, `sqlalchemy`, `fastapi` |
 
@@ -214,7 +215,7 @@ Không có compiler ép chiều import; contract của [cqrs.importlinter](../st
 - `os.environ` và `os.getenv` import-linter không bắt được. [Inference] Công cụ dựng đồ thị từ câu lệnh import, còn `os.environ` chỉ là truy cập thuộc tính. Kiểm bằng grep, kết quả phải rỗng: `grep -rnE "os\.(environ|getenv)" src --include=*.py --exclude-dir=config`.
 - `application` import `fastapi`/`sqlalchemy` chỉ là quy ước giữ bằng review: `domain-independent` chỉ có `domain` làm nguồn, nên `application` import chúng không đỏ. `query` import `domain.model` cũng không có contract nào chặn. Đặt tên (`*Repository`, `*Handler`) và việc mapper chỉ dịch dữ liệu cũng giữ bằng review.
 - `bootstrap` không nằm trong `layers`. Đã chạy trên khung: `domain` import `bootstrap` vẫn đỏ, vì `bootstrap` import `infrastructure` (chuỗi gián tiếp). [Inference] Một `bootstrap` không import `infrastructure` thì import vào nó không bị bắt.
-- Đã chạy `lint-imports` 2.13 (Python 3.13) trên khung đúng cây này: exit 0, bảy contract kept; mỗi vi phạm (`domain` import `application`, `domain` import `sqlalchemy`, `command` import `query`, `query` import `command`, `web` import `persistence`, `application` import `pydantic_settings`, `shared` import `domain`) đỏ đúng contract; `application` import `sqlalchemy` vẫn exit 0. Đã chạy trên khung: `query` import `domain.model` vẫn exit 0, nên quy ước đó chỉ giữ bằng review. `[Unverified]` Chưa chạy trên project thật nhiều package, hay khi contract nằm trong `pyproject.toml` thay vì `.importlinter`.
+- Đã chạy `lint-imports` 2.13 (Python 3.13) trên khung đúng cây này: exit 0, tám contract kept; mỗi vi phạm (`domain` import `application`, `domain` import `sqlalchemy`, `command` import `query`, `query` import `command`, `web` import `persistence`, `application` import `pydantic_settings`, `shared` import `domain`) đỏ đúng contract; `application` import `sqlalchemy` vẫn exit 0. Đã chạy trên khung: `query` import `domain.model` vẫn exit 0, nên quy ước đó chỉ giữ bằng review. `[Unverified]` Chưa chạy trên project thật nhiều package, hay khi contract nằm trong `pyproject.toml` thay vì `.importlinter`.
 
 ### Quy ước chung áp vào cây này
 
@@ -240,7 +241,7 @@ Khi hiện thực (aggregate, command/query handler, port `Protocol`, hai adapte
 
 ## Standards
 
-- **Dependency Rule ép bằng import-linter (không phải dependency Maven):** contract trong `.importlinter` (bảy contract ở mục [Ép ranh giới bằng import-linter](#ép-ranh-giới-bằng-import-linter)), chạy `lint-imports` ở CI — vi phạm là fail build.
+- **Dependency Rule ép bằng import-linter (không phải dependency Maven):** contract trong `.importlinter` (tám contract ở mục [Ép ranh giới bằng import-linter](#ép-ranh-giới-bằng-import-linter)), chạy `lint-imports` ở CI — vi phạm là fail build.
 - **Command:** use case + `Command` (`IssueInvoiceCommand`, dataclass) + `CommandHandler` (`IssueInvoiceCommandHandler`, trả id) ở `application/command`.
 - **Query:** use case + `Query` (`GetInvoiceByIdQuery`) + `QueryHandler` (`GetInvoiceByIdQueryHandler`, trả `InvoiceView`) ở `application/query`.
 - **Port tách đôi:** `InvoiceWriteRepository` (nhận aggregate) ở `application/ports/outbound.py` và `InvoiceReadRepository` (trả view) ở `application/query/ports.py`, đều là `Protocol`; `command` và `query` không import nhau nên mỗi phía chỉ dùng port của mình.
