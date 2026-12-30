@@ -25,8 +25,8 @@ export default async function run({ ok, ctx }) {
   has('AC3.1: SKILL.md của engineering-debugging trỏ variant-search.md', skill, ['](references/variant-search.md)']);
   const chosen = rootCause.split(/^(?=- |## )/m).find((s) => s.startsWith('- **Biến thể chọn sửa:**')) ?? '';
   has('AC3.1: root-cause.md đưa biến thể chọn sửa về Bước 3 để có oracle, tính đủ phía và cỡ', chosen.replace(/\s+/g, ' '),
-    ['danh sách file được sửa', 'phía có lỗi (Bước 3, 6–8)', 'Quay lại Bước 3', 'test đỏ đúng lý do', 'tái hiện thủ công', 'oracle Bước 6',
-      'không hỏi lại', 'lệch root cause', 'Thẻ xác nhận', 'cỡ', 'small.md']);
+    ['danh sách file được sửa', 'bổ sung vào Đầu ra Bước 2', 'Quay lại Bước 3', 'test đỏ đúng lý do', 'tái hiện thủ công', 'oracle Bước 6',
+      'cổng Bước 5 chạy lại', 'lệch root cause', 'Thẻ xác nhận', 'cỡ', 'small.md']);
   const graph = JSON.parse(read('workflows', 'bugfix', 'graph.json') || '{"steps":[]}');
   const back = graph.steps.find((s) => s.id === 'root-cause')?.on_fail?.find((f) => f.to === 'reproduce')?.when ?? '';
   has('AC3.1: graph.json cạnh root-cause → reproduce nhận cả đường quay về của biến thể', back, ['biến thể', 'lệch root cause']);
