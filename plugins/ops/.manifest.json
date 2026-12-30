@@ -1,12 +1,15 @@
 {
   "id": "ops",
   "name": "Ops — Maintain Server",
-  "description": "Luồng maintain server (opt-in, docs-only), read-only và đề xuất mặc định, con người duyệt trước khi tác động production. Skill: ops-deploy-release, ops-incident-troubleshooting, ops-observability.",
+  "description": "Luồng maintain server (opt-in, docs-only), read-only và đề xuất mặc định, con người duyệt trước khi tác động production. Skill: ops-deploy-release, ops-incident-troubleshooting, ops-observability, ops-ci-pipeline.",
   "keywords": [
     "ops",
     "deploy",
     "incident",
-    "observability"
+    "observability",
+    "ci",
+    "pipeline",
+    "terraform"
   ],
-  "version": "2.3.5"
+  "version": "2.4.0"
 }

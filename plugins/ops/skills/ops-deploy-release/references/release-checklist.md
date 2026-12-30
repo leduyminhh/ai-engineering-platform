@@ -21,6 +21,7 @@ backup, link thông báo…). Chưa kiểm → ghi **chưa đạt** (fail-loud),
 ### 3. Backup & điểm rollback
 - [ ] **Điểm khôi phục** đã sẵn: version/artifact trước đó còn deploy lại được (nêu tag/ID cụ thể).
 - [ ] Backup dữ liệu (nếu release đụng schema/dữ liệu) đã tạo + **verify khôi phục được** (nêu ID/thời điểm).
+- [ ] Chiến lược backup/restore có RPO/RTO và diễn tập restore theo [backup-restore.md](backup-restore.md); bản backup chưa diễn tập khôi phục tính là `chưa đạt`.
 
 ### 4. Cấu hình & secret
 - [ ] Biến môi trường / config cho môi trường đích đã đủ; **secret qua secret store / env**, chỉ nêu **tên
@@ -47,6 +48,13 @@ backup, link thông báo…). Chưa kiểm → ghi **chưa đạt** (fail-loud),
 - [ ] Digest image đang chạy của **mọi service** trong scope khớp digest đã quét trong report Trivy của image đó, hoặc khớp `Metadata.ImageID` của report khi report không có RepoDigests (ghi "so theo image ID"; xem [digest-check.md](digest-check.md)). Trạng thái: `đạt` / `không đạt` / `chưa đo`.
       Cách đọc và quy tắc so khớp: [digest-check.md](digest-check.md). Lệnh chỉ đọc, chạy sau khi người dùng xác nhận máy và phạm vi, hoặc khi người dùng dán output.
 - [ ] `không đạt` hoặc `chưa đo` → đề xuất **NO-GO** ở bước 1 của SKILL.md (`chưa đo` coi là chưa đạt); ghi rõ service và image lệch hoặc lý do chưa đo. Image không có report Trivy, hoặc report không có định danh dùng được, là `chưa đo`; không lấy image ID từ máy build thay cho report.
+
+### 9. Container & k8s/Helm (khi áp dụng)
+
+- [ ] Container đạt checklist [container-hardening.md](container-hardening.md): base pin, non-root, không secret trong layer,
+  giới hạn quyền/tài nguyên; ghi các mục chưa đạt kèm rủi ro.
+- [ ] Manifest/Helm chart đạt checklist [k8s-helm.md](k8s-helm.md): probe, tài nguyên, rollout/PDB, secret, `helm diff`/rollback;
+  mục chưa đạt phải ghi rõ và đề xuất NO-GO nếu là mục chặn.
 
 ## Hậu deploy (sau khi triển khai)
 
