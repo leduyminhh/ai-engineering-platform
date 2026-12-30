@@ -30,6 +30,9 @@ Nơi lỗi hay nấp; đây là trục ưu tiên. Dấu hiệu:
 - **Concurrency / race:** trạng thái chia sẻ mutable không đồng bộ; check-then-act không nguyên tử
   (vd kiểm tồn tại rồi mới ghi); `@Scheduled`/worker chạy song song trên cùng dữ liệu; dùng field non-thread-safe
   (SimpleDateFormat, HashMap) ở bean singleton; thiếu idempotency ở consumer/retry.
+- **Bất đồng bộ:** `@Async` gọi từ method cùng class (không qua proxy nên chạy đồng bộ); việc chạy ở thread khác
+  đọc `SecurityContext`/`MDC` mà không truyền ngữ cảnh; lời gọi blocking trong `async def`; executor không trần
+  → `backend-implement` [references/practices/concurrency.md](../../backend-implement/references/practices/concurrency.md).
 - **Resource leak:** connection/stream/file/`InputStream` không đóng (thiếu try-with-resources / `with` /
   `finally`); executor không shutdown; transaction/`EntityManager` mở mà không đóng; giữ tham chiếu gây rò bộ nhớ.
 - **Transaction:** ranh giới đặt sai tầng (rải `@Transactional` ở từng adapter thay vì bao use case);

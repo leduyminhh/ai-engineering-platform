@@ -40,7 +40,7 @@ gọi khi cần.
 - Kiểm API thư viện theo phiên bản thật trước khi gọi: theo mục "Kiểm nguồn" của skill `principles` (bản cài plugin: `core:principles`).
 - Đọc [robustness/robustness-checklist.md](robustness/robustness-checklist.md) (5 nhóm: kích thước input, che secret, idempotency, race/CAS, việc mồ côi sau lỗi) để thiết kế slice không lọt các lỗi này; dùng lại nó khi tự soát ở bước 5.
 - Đọc [cross-cutting/README.md](architecture/cross-cutting/README.md): mục lục quy ước cắt ngang (mapper, Lombok, `shared`, Feign, cấu hình, exception + i18n, bố trí test) và chỗ đặt từng loại file theo kiểu; chỉ mở file chủ đề mà slice chạm tới.
-- **Thực hành nền theo chủ đề:** `authz`, `data-access`, `error-responses`, `messaging-outbox`, `resilience-cache` trong `references/practices/`; hợp đồng event xem `backend-api-contract/references/asyncapi.md` — mở khi slice chạm quyền, dữ liệu, input từ client, messaging hoặc cache.
+- **Thực hành nền theo chủ đề:** `authz`, `concurrency`, `data-access`, `error-responses`, `messaging-outbox`, `resilience-cache` trong `references/practices/`; hợp đồng event xem `backend-api-contract/references/asyncapi.md` — mở khi slice chạm quyền, việc bất đồng bộ, dữ liệu, input từ client, messaging hoặc cache.
 
 ### 1. Chốt use-case
 Từ nguồn đầu vào (mô tả người dùng · `docs/requests/<...>/requirement.md` · contract
