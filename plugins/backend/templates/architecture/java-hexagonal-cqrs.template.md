@@ -352,7 +352,7 @@ Mỗi chủ đề viết một lần ở `cross-cutting/`; dưới đây chỉ n
 
 ## Implementation
 
-Khi hiện thực (pom, DTO, aggregate, handler, port, adapter, wiring), giữ ranh giới GHI/ĐỌC và ba điểm map ở biên để lõi luôn sạch, DTO/hạ tầng không rò vào trong:
+Khi hiện thực (pom, DTO, aggregate, handler, port, adapter, wiring), giữ ranh giới GHI/ĐỌC và các điểm map ở biên để lõi luôn sạch, DTO/hạ tầng không rò vào trong:
 
 | Ranh giới | Map ở | Quy tắc |
 |-----------|-------|---------|
@@ -360,6 +360,7 @@ Khi hiện thực (pom, DTO, aggregate, handler, port, adapter, wiring), giữ r
 | Read model (`InvoiceView`) ↔ DTO đọc (`InvoiceResponse`) | `InvoiceQueryController` (driving adapter ĐỌC, ở `billing-web-api`) **delegate** `InvoiceQueryDtoMapper` (MapStruct, ở `billing-web-api/.../invoice/mapper/`) | Handler trả `InvoiceView` (application/query); controller map sang `InvoiceResponse` (api-contract) rồi trả — DTO published không rò vào `application`. |
 | Aggregate ↔ JPA entity | `InvoiceWritePersistenceAdapter` (driven adapter GHI, ở `write/adapter/`) **delegate** `InvoiceEntityMapper` (MapStruct, ở `write/mapper/`) | `InvoiceEntity` **riêng** khỏi aggregate `Invoice`, aggregate KHÔNG mang annotation JPA; `InvoiceEntityMapper` (MapStruct) sinh `toEntity`/`toDomain`. `@Transactional` đặt **ở adapter ghi** (xem “Chỗ đặt transaction” dưới). |
 | Row SQL → read view | `InvoiceReadPersistenceAdapter` (driven adapter ĐỌC) | **Giữ `RowMapper`** (JdbcTemplate) dựng `InvoiceView` của `application/query` từ SQL thuần — **KHÔNG dùng MapStruct** ở persistence phía đọc; **không** đụng ORM/aggregate. |
+| DTO service thanh toán ngoài ↔ VO domain | `PaymentGatewayAdapter` (ở `infrastructure/out/payment/`) = **Anti-Corruption Layer** | Delegate `PaymentClient`; ACL **map tay** (khuôn J2, không MapStruct) dịch ngữ nghĩa DTO ngoài ↔ VO domain để DTO của payment service không lọt vào lõi; `MinioStorageAdapter` (ở `infrastructure/out/storage/`) cùng khuôn cho dữ liệu file. |
 
 > **Chỗ đặt transaction:** khung đặt `@Transactional` **ở adapter ghi** và khai handler làm bean ở `bootstrap/BeanConfig`. Đặt `@Service`/`@Transactional` trực tiếp trên handler ở `application` cũng được (`applicationChiDungAnnotationSpring` cho phép hai nhóm annotation này, xem [ARD.md](ARD.md)).
 >

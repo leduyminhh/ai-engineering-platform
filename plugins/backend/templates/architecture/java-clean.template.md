@@ -306,13 +306,14 @@ Mỗi chủ đề viết một lần ở `cross-cutting/`; dưới đây chỉ n
 
 ## Implementation
 
-Khi hiện thực (pom, entity, interactor, boundary, adapter, wiring), giữ ba điểm map ở biên để lõi sạch, DTO và hạ tầng không rò vào trong:
+Khi hiện thực (pom, entity, interactor, boundary, adapter, wiring), giữ các điểm map ở biên để lõi sạch, DTO và hạ tầng không rò vào trong:
 
 | Ranh giới | Map ở | Quy tắc |
 |-----------|-------|---------|
 | Request DTO → Command | `InvoiceController` (adapter vào) | Dựng Command cho Input Boundary; nhiều trường thì **delegate** `InvoiceWebMapper` (MapStruct) ở `in/web/mapper/`. Khung đã chạy `new PlaceInvoiceCommand(...)` trực tiếp để rút gọn. |
 | Output Data → ViewModel | `InvoicePresenter` (adapter vào) | Presenter nhận Output Data qua Output Boundary, dựng ViewModel; định dạng hiển thị (đơn vị tiền, ngày) ở đây, không ở use case. |
 | Entity ↔ JPA entity | `InvoiceGatewayImpl` (adapter ra) **delegate** `InvoiceEntityMapper` | `InvoiceEntity` **riêng** khỏi aggregate `Invoice`, aggregate KHÔNG mang annotation JPA; mapper sinh `toEntity`/`toDomain`. |
+| DTO payment ngoài ↔ VO domain | `PaymentGatewayImpl` (ở `adapter/out/payment/`) = **Anti-Corruption Layer** | Delegate `PaymentClient`; `PaymentAclMapper` (`adapter/out/payment/mapper/`) **viết tay** khuôn J2 — dịch ngữ nghĩa DTO ngoài ↔ VO domain, DTO của payment service không lọt vào `usecase`/`entity`. |
 
 > **Transaction:** [Inference] chưa chạy `@Transactional` trong khung. Đặt nó ở Gateway implementation (adapter ra), không ở Interactor, để `usecase` không biết Spring; khác `java-hexagonal-ddd.template.md`, nơi transaction bao quanh use case. Chỉ nguyên tử khi use case ghi **đúng một** aggregate; ghi nhiều aggregate thì dùng Gateway `TransactionGateway` (Unit of Work) hoặc transactional proxy bọc Interactor ở `bootstrap`.
 
@@ -323,7 +324,6 @@ Khi hiện thực (pom, entity, interactor, boundary, adapter, wiring), giữ ba
 - **Output Boundary:** `<UseCase>OutputBoundary` và `<UseCase>OutputData` ở `usecase/port/out`; Presenter `<Aggregate>Presenter` ở `adapter/in/presenter` hiện thực; ViewModel `<Aggregate>ViewModel` ở `adapter/in/web/view`.
 - **Gateway:** `<Aggregate>Gateway` ở `usecase/port/out`; hiện thực `<Aggregate>GatewayImpl` ở `adapter/out/persistence/adapter/`. Tên lớp dùng `Gateway`, **không** `Port`.
 - **Persistence (4 folder chuẩn):** `adapter/out/persistence/{adapter,entity,mapper,repository}`; adapter không đặt trực tiếp dưới `persistence/`.
-- **Mapper:** interface MapStruct (J1) hoặc class viết tay (J2, ACL) cạnh adapter dùng nó; định nghĩa và rule M1/M3 ở `ARD.md` mục 5.
 - **DTO qua ranh giới:** Command và Output Data là kiểu của `usecase`; entity JPA và request body của web không bao giờ là kiểu của `usecase`.
 - **Exception:** lỗi nghiệp vụ kế thừa `KeyedException`, mang key và tham số, không mang câu chữ; dịch ở `ApiExceptionHandler` (`cross-cutting/exceptions-i18n.md`).
 - **Ranh giới ép bằng ArchUnit (11 rule, không có rule đặt tên):** xem bảng mười một rule ở mục ArchUnit; tên lớp kiểm bằng review.

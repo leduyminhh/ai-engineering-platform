@@ -398,13 +398,13 @@ Mỗi chủ đề viết một lần ở `cross-cutting/`; dưới đây chỉ n
 
 ## Implementation
 
-Khi hiện thực (pom, DTO, aggregate, port, service, adapter, wiring), giữ ba điểm map ở biên để lõi luôn sạch, DTO/hạ tầng không rò vào trong:
+Khi hiện thực (pom, DTO, aggregate, port, service, adapter, wiring), giữ các điểm map ở biên để lõi luôn sạch, DTO/hạ tầng không rò vào trong:
 
 | Ranh giới | Map ở | Quy tắc |
 |-----------|-------|---------|
 | DTO web ↔ command/VO | `InvoiceController` (driving adapter, ở `billing-web-api`) **delegate** `InvoiceDtoMapper` (MapStruct, co-locate trong `billing-web-api`) | Controller không tự map trường; gọi `InvoiceDtoMapper` để đổi `IssueInvoiceRequest` ↔ `IssueInvoiceCommand`. |
 | Aggregate ↔ JPA entity | `InvoicePersistenceAdapter` (driven adapter, ở `persistence/adapter/`) **delegate** `InvoiceEntityMapper` (MapStruct, ở `persistence/mapper/`) | `InvoiceEntity` **riêng** khỏi aggregate `Invoice`, aggregate KHÔNG mang annotation JPA; `InvoiceEntityMapper` (MapStruct) sinh `toEntity`/`toDomain`. |
-| DTO service ngoài ↔ VO domain | `PaymentGatewayAdapter` = **Anti-Corruption Layer** | ACL không chỉ đổi tên trường — nó **dịch ngữ nghĩa giữa hai model** (model của hệ ngoài ↔ model của bạn), bảo vệ lõi khỏi khái niệm "lạ". DTO của payment service không lọt vào lõi. |
+| DTO service ngoài ↔ VO domain | `PaymentGatewayAdapter` (ở `infrastructure/out/payment/`) = **Anti-Corruption Layer** | Delegate `PaymentClient`; ACL **map tay** (khuôn J2, không MapStruct) không chỉ đổi tên trường — nó **dịch ngữ nghĩa giữa hai model** (model của hệ ngoài ↔ model của bạn), bảo vệ lõi khỏi khái niệm "lạ"; DTO của payment service không lọt vào lõi. `MinioStorageAdapter` (ở `infrastructure/out/storage/`) cùng khuôn cho dữ liệu file. |
 
 **Ranh giới transaction đặt ở use case, không ở adapter.** Một use case có thể ghi nhiều aggregate/adapter và cần nguyên tử **toàn use case**; đặt `@Transactional` lẻ ở từng adapter sẽ tạo nhiều transaction rời → mất nguyên tử. Cách ngắn nhất là `@Transactional` trên application service. Muốn `application` không dùng Spring thì khai báo một **`TransactionPort` (Unit of Work)** ở `application/port/out`, hiện thực `SpringTransactionAdapter` ở `infrastructure/out`, service gọi `txPort.inTransaction(() -> …)`; hoặc bọc transactional proxy quanh service ở `bootstrap`. Theo quy tắc DDD **một transaction sửa một aggregate** (Vernon, *Effective Aggregate Design* [Unverified]) — cần đổi nhiều aggregate thì dùng eventual consistency (domain event), đừng nới transaction.
 
