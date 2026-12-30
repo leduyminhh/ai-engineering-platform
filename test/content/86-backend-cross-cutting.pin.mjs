@@ -2017,4 +2017,15 @@ export default async function run({ ok, ctx }) {
       ok(!/không dựng ở bước này/.test(f), `AC5.2: ${name} không còn câu "không dựng ở bước này" mà giao việc`);
     }
   }
+
+  // Task 12 (AC5.4): backend-migrate-architecture G4 chép CrossCuttingArchitectureTest cùng file rule kiến trúc đích.
+  {
+    const skill = read('plugins', 'backend', 'skills', 'backend-migrate-architecture', 'SKILL.md');
+    const flat = (s) => s.replace(/\s*\n\s*/g, ' ');
+    const g4 = flat(section(skill, '8. Kiểm chứng ranh giới kiến trúc — CỔNG G4'));
+    ok(/CrossCuttingArchitectureTest\.java/.test(g4) && /structure\/rules\/java-spring\//.test(g4) && /cùng file rule kiến trúc đích/.test(g4),
+      'AC5.4: migrate-architecture G4 nêu chép CrossCuttingArchitectureTest.java từ structure/rules/java-spring/ cùng file rule kiến trúc đích');
+    ok(/không sửa comment đầu|comment[^.]*đã bỏ[^.]*`?com\.example|chỉ đổi[^.]*package[^.]*@AnalyzeClasses/.test(g4),
+      'AC5.4: G4 hướng dẫn thay com.example cẩn thận (không sửa comment đầu file rule / chỉ đổi package và @AnalyzeClasses)');
+  }
 }
