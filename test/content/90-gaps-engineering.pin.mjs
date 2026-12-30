@@ -23,6 +23,9 @@ export default async function run({ ok, ctx }) {
   has('AC3.1: root-cause.md trỏ variant-search.md có điều kiện cài skill',
     rootCause.split('\n').find((l) => l.includes('variant-search.md')) ?? '', ['khi skill đã cài']);
   has('AC3.1: SKILL.md của engineering-debugging trỏ variant-search.md', skill, ['](references/variant-search.md)']);
+  const chosen = rootCause.split(/^(?=- |## )/m).find((s) => s.startsWith('- **Biến thể chọn sửa:**')) ?? '';
+  has('AC3.1: root-cause.md buộc biến thể chọn sửa có oracle đỏ riêng, tính đủ phía và cỡ', chosen.replace(/\s+/g, ' '),
+    ['test đỏ đúng lý do của chính nó', 'theo cách của Bước 3', 'trước Bước 6', 'oracle Bước 6 gồm cả test đó', 'phía có lỗi', 'Bước 6–8', 'xếp lại cỡ']);
 
   // Task 1 (AC3.2): thu nhỏ ca, giả thuyết xếp hạng, tăng tỉ lệ tái hiện.
   has('AC3.2: pha 1 nêu thu nhỏ ca và tăng tỉ lệ tái hiện không che flaky', phase(1),

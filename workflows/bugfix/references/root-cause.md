@@ -10,8 +10,11 @@ Chi tiết Bước 5. Hành động, Ràng buộc, Đầu ra, Gate, Khi fail và
   nêu; trình bày cho người dùng để xác nhận trước khi fix. Pha 1–3 và cách truy ngược: skill `engineering-debugging` (khi skill đã cài); không làm pha 4 của skill ở bước này, việc sửa nằm ở Bước 6.
 - **Biến thể cùng gốc:** khi nguyên nhân gốc đã có evidence, rút mẫu lỗi từ nguyên nhân đó, tìm trong repo (chỉ đọc) và
   phân loại từng chỗ kèm `file:line`. Trình cùng lượt xác nhận root cause để người dùng quyết: sửa trong lần này hay để
-  follow-up; chỗ chọn sửa mới được thêm vào danh sách file được sửa. Không thấy thì ghi phạm vi đã tìm.
+  follow-up. Chỗ để follow-up ghi kèm `file:line` ở `remaining_risks` của report cuối. Không thấy thì ghi phạm vi đã tìm.
   Cách tìm rộng dần: tài liệu `variant-search.md` của skill `engineering-debugging` (khi skill đã cài).
+- **Biến thể chọn sửa:** thêm file của chỗ đó vào danh sách file được sửa. Chỗ đó phải có test đỏ đúng lý do của chính nó,
+  viết theo cách của Bước 3, trước Bước 6; oracle Bước 6 gồm cả test đó. Phía (BE/FE) của chỗ đó được cộng vào phía có lỗi
+  của Bước 2 cho Bước 6–8. Phạm vi tăng thì xếp lại cỡ theo `small.md`.
 
 ## Ràng buộc
 

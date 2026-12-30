@@ -31,7 +31,8 @@ Ba skill hay bị nhầm với nhau:
    Xem thay đổi gần đây của vùng nghi ngờ (`git log`, `git diff`, dependency, config). Hệ thống nhiều lớp thì thu evidence
    ở từng ranh giới (cái gì vào, cái gì ra) để biết lỗi xuất hiện ở lớp nào. Truy ngược từ chỗ nổ về nguồn:
    [references/root-cause-tracing.md](references/root-cause-tracing.md).
-   Đã đỏ được thì thu nhỏ ca tái hiện: bỏ dần dữ liệu, bước, cấu hình, giữ lại phần mà bỏ đi thì hết lỗi.
+   Đã đỏ được thì thu nhỏ ca tái hiện trên test, fixture hoặc bản sao: bỏ dần dữ liệu, bước, cấu hình, giữ lại phần mà bỏ
+   đi thì hết lỗi. Không xoá dữ liệu có sẵn; thay đổi tạm hoàn tác theo quy tắc ở pha 3.
    Lỗi chập chờn thì tăng tỉ lệ tái hiện (số lần đỏ trên tổng số lần chạy) bằng cách lặp, chạy song song, cố định seed và
    thời gian; không chèn `sleep`, không nới timeout.
 2. **So sánh mẫu.** Tìm đoạn tương tự đang chạy đúng; liệt kê mọi khác biệt, kể cả nhỏ; ghi giả định mà đoạn lỗi dựa vào.

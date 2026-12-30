@@ -19,7 +19,7 @@ Dừng nới khi kết quả mới hầu hết là nhiễu. Bỏ qua mã sinh ra
 Linux, chỉ đọc; thay mẫu và đường dẫn theo project):
 
 ```bash
-git grep -n --untracked "findFirst().get()" -- src
+git grep -n -F --untracked "findFirst().get()" -- src
 ```
 
 ## 3. Phân loại từng chỗ
