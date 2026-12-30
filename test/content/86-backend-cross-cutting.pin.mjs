@@ -1,4 +1,4 @@
-// Pin request 2026-12-09-backend-template-standardization: tài liệu chéo và research của template backend.
+// Pin request 2026-12-09-backend-template-standardization: tài liệu chéo và research của template backend; request 2026-12-30-backend-enrich (P3a) mở rộng pin này.
 // Khối mã/bảng được pin đặt ngay sau một dòng `<!-- block:<ID> -->`; mỗi task thêm assertion của AC mình ở cuối hàm.
 
 export default async function run({ ok, ctx }) {
@@ -71,8 +71,10 @@ export default async function run({ ok, ctx }) {
   ok(exists(...researchPath), 'AC9.4: research/clean-architecture.md tồn tại');
   if (exists(...researchPath)) {
     const research = read(...researchPath);
-    const sourceRows = research.split('\n').filter((l) => /^\| S\d+ \|/.test(l) && /https?:\/\/|sách/.test(l));
-    ok(sourceRows.length >= 3, `AC9.4: research nêu ≥ 3 nguồn (đếm được ${sourceRows.length})`);
+    // Chỉ đếm nguồn có trạng thái đã đọc; nguồn ghi [Unverified]/chưa đọc/không đọc được không tính là nguồn đã đối chiếu.
+    const statusCell = (l) => (l.split('|').at(-2) ?? '').trim();
+    const sourceRows = research.split('\n').filter((l) => /^\| S\d+ \|/.test(l) && /https?:\/\/|sách/.test(l) && /^Đã đọc/i.test(statusCell(l)));
+    ok(sourceRows.length >= 3, `AC9.4: research nêu ≥ 3 nguồn có trạng thái đã đọc (đếm được ${sourceRows.length})`);
     ok(research.trimEnd().split('\n').length <= 120, 'AC9.4: research không quá 120 dòng');
   }
 
@@ -838,6 +840,33 @@ export default async function run({ ok, ctx }) {
       'AC2.1: cqrs OutboxRelay ở lại adapter ra, phân biệt với scheduler inbound ở cây và bullet billing-inbound');
     const dead = [...prose.matchAll(/\]\(([^)#\s]+)(?:#[^)]*)?\)/g)].map((m) => m[1]).filter((l) => !/^https?:/.test(l) && !exists(...ARCH, l));
     ok(dead.length === 0, `AC9.1: java-hexagonal-cqrs không có link tương đối chết (${dead.join(', ') || 'không'})`);
+
+    // F1 (P3a): read model CQRS Java thuộc application/query; DTO published ở api-contract; map ở biên web bằng mapper.
+    const appPkg = MAIN('application', 'application/');
+    const contractPkg = MAIN('api-contract', 'contract/');
+    const webPkg = MAIN('web-api', 'webapi/');
+    ok(has(`${appPkg}query/InvoiceView.java`), 'AC3.1: cây cqrs đặt read model InvoiceView ở application/query/InvoiceView.java');
+    ok(has(`${contractPkg}dto/InvoiceResponse.java`) && has(`${contractPkg}dto/IssueInvoiceRequest.java`), 'AC3.1: billing-api-contract có DTO published InvoiceResponse và IssueInvoiceRequest');
+    ok(!nodes.some((n) => n.startsWith(`${webPkg}invoice/dto/`)) && !has(`${contractPkg}dto/InvoiceView.java`), 'AC3.1: không còn InvoiceView dưới api-contract và không còn thư mục webapi/invoice/dto');
+    ok(has(`${webPkg}invoice/mapper/InvoiceQueryDtoMapper.java`) && has(`${webPkg}invoice/mapper/InvoiceCommandDtoMapper.java`), 'AC3.1: web-api có InvoiceCommandDtoMapper và InvoiceQueryDtoMapper');
+    const readRepoLine = tree.split('\n').find((l) => l.includes('InvoiceReadRepository.java')) ?? '';
+    ok(readRepoLine.includes('InvoiceView') && readRepoLine.includes('application/query'), 'AC3.1: InvoiceReadRepository ở application/port/out trả InvoiceView của application/query');
+    ok(!/response đọc dùng InvoiceView từ api-contract/.test(t) && /InvoiceQueryDtoMapper/.test(t) && /InvoiceResponse/.test(t) && /application\/query/.test(t),
+      'AC3.1: template CQRS nêu mapper web map InvoiceView (application/query) sang InvoiceResponse (api-contract), không nói InvoiceView ở api-contract');
+    const readmeTxt = read(...ARCH, 'cross-cutting', 'README.md');
+    const readmeRows = block(readmeTxt, 'FILE-PLACEMENT').split('\n').filter((l) => l.startsWith('|')).slice(2).map((l) => l.split('|').slice(1, -1).map((c) => c.trim()));
+    const rowOf = (kw) => readmeRows.find((r) => r[0]?.toLowerCase().includes(kw)) ?? [];
+    ok(rowOf('read model')[5]?.includes('application/query/') && rowOf('read model')[6]?.includes('application/query/') && rowOf('read model').slice(1).filter((c, i) => ![4, 5].includes(i) && c !== '—').length === 0,
+      'AC3.1: README FILE-PLACEMENT có hàng "Read model (CQRS)" chỉ điền hai cột hexagonal-cqrs Java/Python application/query/, còn lại —');
+    ok(rowOf('request dto')[5] === '`contract/dto/`' && rowOf('response dto')[5] === '`contract/dto/`', 'AC3.1: README đặt Request DTO và Response DTO của hexagonal-cqrs Java ở contract/dto/');
+    ok(/`InvoiceResponse`/.test(readmeTxt) && /`InvoiceQueryDtoMapper`/.test(readmeTxt) && /`IssueInvoiceRequest`[^\n]*api-contract|api-contract[^\n]*`IssueInvoiceRequest`/.test(readmeTxt) && !/InvoiceView[^\n]*contract\/dto` \(Java\)/.test(readmeTxt),
+      'AC3.2: README nêu InvoiceResponse/IssueInvoiceRequest ở api-contract, mapper web map InvoiceView, không còn câu InvoiceView ở contract/dto (Java)');
+    const ardSec8 = section(read(...ARCH, 'ARD.md'), '8. ');
+    ok(ardSec8.includes('InvoiceResponse') && ardSec8.includes('InvoiceQueryDtoMapper') && /`InvoiceView`[^\n]*application\/query|application\/query[^\n]*`InvoiceView`/.test(ardSec8) && !/read repository trả thẳng `\*View` của api-contract/.test(ardSec8),
+      'AC3.2: ARD mục 8 nêu read model InvoiceView ở application/query, DTO InvoiceResponse ở api-contract, map bằng InvoiceQueryDtoMapper ở web');
+    const checkTxt = read('plugins', 'backend', 'skills', 'backend-implement', 'references', 'checklist.md');
+    ok(/Query \(CQRS\)[^\n]*read model[^\n]*application\/query[^\n]*InvoiceResponse[^\n]*mapper/.test(checkTxt),
+      'AC3.2: checklist nêu Query CQRS trả read model ở application/query, web map sang DTO api-contract bằng mapper');
   }
 
   // Template java-onion-ddd: cùng bộ kiểm với java-hexagonal-ddd nhưng web ở infrastructure (không có web-api), 5 → 7 module; rule ArchUnit khớp OnionArchitectureTest; overlay eGov giữ nguyên.
