@@ -214,7 +214,10 @@ export function parseCli(argv) {
     if (k === '--plugin') out.plugin = v;
     else if (k === '--from') out.from.push(v);
     else if (k === '--rerun') out.rerun.push(v);
-    else if (k === '--cases') out.cases = v;
+    else if (k === '--cases') {
+      if (out.cases !== undefined) throw new Error('--cases chỉ nhận một file');
+      out.cases = v;
+    }
     else out.model = v;
   }
   if (out.plugin !== null && !/^[a-z0-9][a-z0-9-]*$/.test(out.plugin)) throw new Error(`plugin id không hợp lệ: ${out.plugin}`);
