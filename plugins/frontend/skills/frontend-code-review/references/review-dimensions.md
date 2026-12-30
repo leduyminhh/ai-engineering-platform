@@ -41,11 +41,16 @@ Nơi lỗi hay nấp trong React; đây là trục ưu tiên. Dấu hiệu:
   thiếu/thừa như effect.
 - **Loading / error / empty:** thiếu xử lý một trong ba trạng thái của dữ liệu async (chỉ vẽ khi có data →
   crash/nháy khi loading, nuốt lỗi khi fail, trống trơn khi rỗng); render khi `data` còn `undefined`.
+- **Server-state nâng cao:** `queryKey` thiếu tham số (bộ lọc/trang/`userId`) → cache trả dữ liệu sai; mutation
+  không `invalidateQueries` nhánh liên quan hoặc xoá cả cache; optimistic update không có `rollback` khi lỗi;
+  quên xoá cache khi `logout` hoặc đổi người dùng; `useInfiniteQuery`/`prefetchQuery` tự cài lại bằng
+  `useEffect` + `useState`; `AbortSignal` bị bỏ qua khi key đổi.
 - **Thông báo do hành động gây ra nằm trong vùng bị gỡ khi loading:** thông báo lỗi hoặc thông báo trạng thái sinh ra từ một mutation (đổi trạng thái, xoá, tạo) được render bên trong vùng mà cha vẽ khi dữ liệu ở trạng thái `ready`, trong khi chính hành động đó kích hoạt tải lại nên vùng bị gỡ lúc loading, người dùng không còn thấy thông báo. Cách kiểm: lần từ nơi đặt thông báo tới nhánh render của cha theo `state.kind`, `isLoading` hoặc `isFetching`, rồi hỏi nhánh đó còn được render sau tải lại không; nếu không, thông báo phải nằm ngoài vùng bị gỡ, ví dụ ở cấp danh sách hoặc trang. Nhãn proven khi đã chỉ ra cả nơi đặt thông báo lẫn nhánh gỡ, nếu không thì suspected. Severity `major` khi AC yêu cầu thông báo đó (không dùng `blocker`: không crash, không mất dữ liệu).
 - **Logic sai:** điều kiện đảo, so sánh nhầm kiểu, sai định dạng số/tiền/ngày/timezone, `0`/chuỗi rỗng lọt
   vào `&&` render ra `0`, ép kiểu `any` che lỗi TypeScript.
 - **Form & controlled input:** controlled/uncontrolled lẫn lộn (value `undefined`→`defined`); không kiểm tra
   đầu vào trước khi gửi; mất dữ liệu khi validate lỗi.
+- **Auth, route guard & XSS/CSP:** render nội dung bảo vệ khi phiên còn `checking` hoặc thiếu quyền; `returnTo` nhận URL ngoài/`//` (open redirect); `403` vẫn lộ dữ liệu hoặc `401` không đăng xuất/xoá cache; token/secret trong `localStorage` hoặc hardcode; `dangerouslySetInnerHTML` chưa sanitize, URL nhận `javascript:`, thiếu `rel="noopener noreferrer"`; thiếu CSP hoặc có `unsafe-inline`/`unsafe-eval` tuỳ tiện. Dấu hiệu chạm lỗ hổng thật → route `engineering-quality-gate`.
 
 ## Trục 2 — Thiết kế & bám boundary
 

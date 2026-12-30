@@ -3,6 +3,17 @@
 Walkthrough là lần đi qua các bước của runbook bằng trình duyệt do agent điều khiển, để thu bằng chứng quan sát nhanh.
 Khác với test e2e tự động (`frontend-e2e-testing`): không để lại file test, không chạy lặp được, không thay cho test.
 
+## Mục lục
+
+- Điều kiện bắt đầu
+- Vòng một bước
+- Bốn kết quả
+- Trạng thái và ảnh chụp
+- Focus và thông báo
+- Đối chiếu Figma và axe
+- Luật an toàn
+- Mẫu báo cáo
+
 ## Điều kiện bắt đầu
 
 Kiểm đủ các điều sau trước khi mở trình duyệt. Thiếu một điều thì các bước liên quan là SKIP-PRECOND, không đoán (khi chạy nhúng từ workflow-feature mà thiếu công cụ trình duyệt hoặc môi trường: cả lượt trả `not_run`, xem SKILL.md).
@@ -60,6 +71,17 @@ Sau mỗi thao tác tải lại hoặc đổi nội dung tại chỗ (đổi tra
 3. FAIL khi, ở trạng thái ngay sau thao tác (trước khi nhấn `Tab`), focus ở `body` mà trang không đổi route và không vừa đóng dialog.
 
 Khi AC mô tả một thông báo lỗi hay thành công: kiểm thông báo có trong DOM, dưới dạng chữ hoặc `role="alert"`, sau đủ chuỗi sự kiện, kể cả sau khi tải lại danh sách. Thông báo nằm trong vùng bị gỡ cùng danh sách là FAIL.
+
+## Đối chiếu Figma và axe
+
+- Khi AC hoặc runbook có mockup Figma: dùng ảnh đã chụp ở mục `## Trạng thái và ảnh chụp`, so cùng viewport/breakpoint,
+  trạng thái và theme với Figma (layout, phân cấp, khoảng cách, token); ghi sai lệch kèm tên ảnh. Phần đánh giá bằng
+  mắt ghi **`[ước lượng]`**, không trình bày như số đo.
+- Ưu tiên chạy axe nếu công cụ trình duyệt của phiên hỗ trợ (tên công cụ `[Unverified]`, khác nhau giữa bản cài);
+  vi phạm `serious`/`critical` ghi FAIL ở bước tương ứng, mức thấp hơn ghi chú. Thiếu công cụ hoặc không chạy được thì
+  ghi **`chưa kiểm`** kèm lý do, không tự cài hay tự thêm dependency.
+- Axe chỉ bắt một phần a11y: vẫn kiểm bàn phím/focus ở mục trên; mockup lệch do font/trình duyệt ghi rõ là quan sát,
+  không kết luận lỗi ứng dụng nếu runbook không nêu.
 
 ## Luật an toàn
 

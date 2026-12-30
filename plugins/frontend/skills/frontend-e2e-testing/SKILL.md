@@ -73,6 +73,8 @@ dùng "đảm bảo / loại bỏ hoàn toàn / test hết"; luôn nêu luồng 
   và BE/DB test của project (docker compose hoặc script). Ghi lại phiên bản `@playwright/test` thật nếu đã cài.
 - Cấu hình, đăng nhập và môi trường: [references/playwright-config-and-auth.md](references/playwright-config-and-auth.md).
   Chọn luồng, mẫu test và xử lý flaky: [references/flow-selection-and-patterns.md](references/flow-selection-and-patterns.md).
+- Đối chiếu Figma bằng screenshot, axe và visual regression (khi AC cần hoặc project đã có công cụ):
+  [references/visual-and-a11y.md](references/visual-and-a11y.md).
 
 ### E1. Môi trường
 

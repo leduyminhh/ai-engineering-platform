@@ -52,6 +52,8 @@ Mục đích: artefact đo và build không lọt vào git. Chỉ thêm dòng c�
   Dependency Rule và ranh giới tầng/slice của template đã chọn; `code-convention.md`, `tech-stack.yml` theo
   stack (mặc định Tailwind + component-lib). KHÔNG copy skeleton code — chỉ mô tả cấu trúc.
 - Ghi ADR cho quyết định lớn (framework, kiểu kiến trúc UI) vào `docs/decisions/`.
+- Cài boundary lint theo kiến trúc đã chốt (khi project dùng ESLint): đọc `references/boundary-lint-install.md`; chỉ tạo/sửa cấu hình ESLint khi người dùng đồng ý, không tự cài package, không ghi đè rule của `frontend-ui-inventory`.
+- Khi project có đăng nhập/phân quyền hoặc cần XSS/CSP: đọc `architecture/references/security-and-auth.md` để ghi cách giữ phiên, route guard và CSP vào `project-knowledge/architecture.md` + ADR.
 
 ### 4. Tài liệu đặc thù frontend (nhẹ)
 - `project-knowledge/design-system.md`: design tokens + nguyên tắc UI (mô tả, không code).

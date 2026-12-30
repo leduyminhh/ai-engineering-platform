@@ -66,6 +66,7 @@ nối); không dùng "đảm bảo / an toàn tuyệt đối"; luôn nêu rủi 
   phải chạy. Mục còn `[giả định]` (endpoint, map lỗi) → hỏi lại. Kết thúc: báo trạng thái đề xuất cho session chính;
   KHÔNG sửa `tasks.md`.
 - Kiểm API thư viện theo phiên bản thật trước khi gọi: theo mục "Kiểm nguồn" của skill `principles` (bản cài plugin: `core:principles`).
+- Với auth/session, route guard, XSS/CSP (401/403, lưu token, URL/HTML): đọc `architecture/references/security-and-auth.md`.
 
 ### I1. Contract
 
@@ -110,7 +111,8 @@ viện data mới → cần ADR trước khi dùng.
 
 Mỗi màn hình có đủ **loading / error / empty / success**; map lỗi 401 / 4xx / 5xx theo
 [references/states-and-errors.md](references/states-and-errors.md). Container chuyển kết quả hook thành props cho
-presentational; presentational không biết đến hook hay HTTP.
+presentational; presentational không biết đến hook hay HTTP. Query key, cache, mutation/optimistic, phân trang và
+đăng xuất: [references/server-state-advanced.md](references/server-state-advanced.md).
 
 **Đỏ khi:** thiếu một trạng thái hoặc lỗi bị nuốt → bổ sung.
 

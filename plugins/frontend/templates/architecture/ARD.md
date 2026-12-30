@@ -48,8 +48,8 @@ của chính nó. Đổi/xoá một domain gói gọn trong một thư mục; đ
 tính năng" — **Feature-Based**. Ranh giới mềm: chưa tách "thực thể" khỏi "hành động", chưa ép public API
 cứng, chỉ cấm cross-import ruột feature bằng lint. Chuẩn tham chiếu là **bulletproof-react**: `src/` phẳng
 (top-level `app`, `features`, `components`, `hooks`, `lib`, `stores`, `config`… — dùng chung KHÔNG gói trong
-`shared/`), và **unidirectional codebase** `shared → features → app` ép bằng `import/no-restricted-paths`
-(chi tiết: [react-feature-based.template.md](react-feature-based.template.md)).
+`shared/`), và **unidirectional codebase** `shared → features → app` ép bằng `eslint-plugin-boundaries`
+(biến thể thay thế `import/no-restricted-paths`; chi tiết: [react-feature-based.template.md](react-feature-based.template.md)).
 
 ### FSD methodology — Feature-Sliced Design
 
@@ -128,7 +128,7 @@ Vì frontend không có compiler cô lập module, ranh giới là **fitness fun
 
 | Kiến trúc | Công cụ ép ranh giới | Ép cái gì |
 |-----------|----------------------|-----------|
-| Feature-Based | `eslint-plugin-boundaries` | feature ↔ feature disallow; mọi tầng → `shared` allow; `app → pages → features` |
+| Feature-Based | `eslint-plugin-boundaries` | feature ↔ feature disallow; `shared → features → app` (không import ngược, không có tầng `pages`) |
 | FSD | `steiger` (chính) + `eslint-plugin-boundaries` (bổ trợ luật layer) | thứ tự layer, no cross-import cùng layer, public API `index.ts`, segment |
 | Micro-Frontend | federation config (React singleton + `shared` + module `expose`) + `eslint-plugin-boundaries` mỗi app | remote không import ruột remote khác; chỉ qua module expose + `packages/*`; deps nền singleton |
 
@@ -155,6 +155,7 @@ Quy ước chung mọi kiến trúc:
   [module-federation.host.vite.ts](references/module-federation.host.vite.ts) +
   [module-federation.remote.vite.ts](references/module-federation.remote.vite.ts) +
   [integration-patterns.md](references/integration-patterns.md).
+- **Bảo mật & auth:** [security-and-auth.md](references/security-and-auth.md) — phiên đăng nhập, route guard, XSS và CSP.
 
 ## 6. Checklist review PR
 

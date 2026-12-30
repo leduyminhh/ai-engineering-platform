@@ -76,11 +76,14 @@ Feature-Based). Chỉ tầng chạm data mới cần msw.
 - **Các state hiển thị:** loading, empty, error, có dữ liệu; nhánh điều kiện render (feature flag,
   quyền, role) và fallback.
 - **Tương tác người dùng:** click/submit/nhập liệu → thay đổi UI hoặc gọi callback đúng tham số;
-  validation form (thông báo lỗi hiển thị), disable nút khi chưa hợp lệ.
+  validation form (thông báo lỗi theo trường, `aria-invalid`, disable nút khi chưa hợp lệ hoặc đang gửi).
 - **Logic trong hook:** tính toán, debounce/throttle theo hành vi, chuyển trạng thái, xử lý lỗi từ
   data layer.
 - **Ranh giới data:** map DTO→view model, hiển thị đúng khi response rỗng/lỗi/timeout (giả qua msw).
 - **A11y cơ bản:** phần tử có role/label truy cập được (query theo role chạy được = tín hiệu tốt).
+- **A11y tự động (tuỳ chọn):** nếu project đã có `jest-axe`/`vitest-axe` hoặc người dùng duyệt cài (hỏi trước),
+  thêm assertion axe vào test component cho vài trạng thái chính (ưu tiên `serious`/`critical`); axe chỉ bắt một phần
+  a11y, vẫn cần kiểm bàn phím/focus và review mắt.
 - Vùng vừa sửa/refactor và hồi quy quanh nó.
 
 Ít/không đáng viết test riêng:

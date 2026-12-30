@@ -9,8 +9,7 @@ thay vì theo loại kỹ thuật. Mỗi `features/<domain>/` tự chứa đủ 
 Đây là biến thể **mềm hơn FSD**: **không** có tầng `widgets`/`entities`, chỉ **ba tầng**
 (`shared → features → app`). Hai luật cốt lõi: (1) **codebase một chiều** — import chảy
 `shared → features → app`, cấm ngược; (2) một `feature` **không** import ruột `feature` khác — compose ở
-**tầng app** (`app/routes`). Ranh giới ép bằng **`import/no-restricted-paths`** (đúng cách bulletproof-react
-dùng). Cây minh hoạ bằng domain `invoices`. **Không chứa code skeleton** — chỉ blueprint cấu trúc.
+**tầng app** (`app/routes`). Ranh giới ép bằng **`eslint-plugin-boundaries`** (khuyến nghị chính; `import/no-restricted-paths` là thay thế tương đương theo bulletproof-react). Cây minh hoạ bằng domain `invoices`. **Không chứa code skeleton** — chỉ blueprint cấu trúc.
 
 ## Context
 
@@ -59,7 +58,7 @@ Khác FSD: **không** tách `entities`/`widgets`, chỉ **ba tầng**. Hai luậ
 (`shared → features → app`) và **feature không import ruột feature khác** — cần liên kết thì hạ phần chung
 xuống `shared` hoặc compose ở `app/routes`; mọi import vào feature đi qua `index.ts`. Server-state ở
 `features/<x>/api` (React Query); presentational thuần ở `features/<x>/components`. Ép chiều phụ thuộc bằng
-**`import/no-restricted-paths`** — chi tiết cấu hình ở
+**`eslint-plugin-boundaries`** (khuyến nghị chính; `import/no-restricted-paths` là thay thế) — chi tiết cấu hình ở
 [references/eslint-boundaries.feature-based.jsonc](references/eslint-boundaries.feature-based.jsonc).
 
 ## Architecture
@@ -157,7 +156,7 @@ Tra cứu nhanh: mỗi thư mục trong cây trên đặt gì / không đặt g�
 
 ### Vai trò & ranh giới (ba tầng)
 
-Ranh giới do `import/no-restricted-paths` ép (React/TS không có compiler cô lập module như Maven). Ba tầng,
+Ranh giới do `eslint-plugin-boundaries` ép (khuyến nghị chính; `import/no-restricted-paths` là thay thế) — React/TS không có compiler cô lập module như Maven. Ba tầng,
 từ cao xuống thấp:
 
 - **`app` (tầng cao nhất)** — dựng providers (QueryClient/Router/Theme) + `app/routes` compose feature(s)
@@ -177,21 +176,28 @@ bulletproof-react diễn giải: *"code chảy một chiều, từ phần dùng 
 từ `features` và `shared`."* Thêm luật cô lập: **`features/A` không import `features/B`** — compose ở
 `app/routes`, hoặc hạ phần chung xuống `shared`.
 
-Ép bằng **`import/no-restricted-paths`** (eslint-plugin-import) — vi phạm là **fail lint**. Trích ngắn luật
-**cấm cross-feature** (mỗi feature một entry, `except` = chính nó):
+Ép bằng **`eslint-plugin-boundaries`** (khuyến nghị chính; biến thể `import/no-restricted-paths` là thay thế) — vi phạm là **fail lint**. Trích ngắn luật
+`boundaries/element-types` (cross-feature + một chiều) và `boundaries/entry-point` (public API):
 
 ```jsonc
-// .eslintrc — TRÍCH NGẮN; cấu hình đầy đủ ở references/eslint-boundaries.feature-based.jsonc
-"import/no-restricted-paths": ["error", { "zones": [
-  // cấm import chéo feature: features/invoices chỉ được import chính nó
-  { "target": "./src/features/invoices",  "from": "./src/features", "except": ["./invoices"] },
-  { "target": "./src/features/customers", "from": "./src/features", "except": ["./customers"] }
-  // + luật MỘT CHIỀU (features !-> app; shared !-> features/app) — xem file references/
-]}]
+// TRÍCH NGẮN; cấu hình đầy đủ ở references/eslint-boundaries.feature-based.jsonc
+"settings": { "boundaries/elements": [
+  { "type": "app", "pattern": "src/app/*" },
+  { "type": "feature", "pattern": "src/features/*", "capture": ["domain"] },
+  { "type": "shared", "pattern": "src/(components|hooks|lib|stores|config|types|utils|assets|testing)/*" }
+] },
+"rules": {
+  "boundaries/element-types": ["error", { "default": "disallow", "rules": [
+    { "from": "app", "allow": ["feature", "shared"] },
+    { "from": "feature", "allow": ["shared"] },
+    { "from": "shared", "allow": ["shared"] }
+  ] }],
+  "boundaries/entry-point": ["error", { "default": "disallow", "rules": [{ "target": ["feature"], "allow": "index.ts" }] }]
+}
 ```
 
-> **Cấu hình đầy đủ** (cross-feature + một chiều `shared→features→app`, kèm biến thể
-> `eslint-plugin-boundaries` tương đương và naming/absolute-import tuỳ chọn) nằm ở
+> **Cấu hình đầy đủ** (cross-feature + một chiều `shared→features→app` bằng `eslint-plugin-boundaries`,
+> kèm biến thể thay thế `import/no-restricted-paths` và naming/absolute-import tuỳ chọn) nằm ở
 > [references/eslint-boundaries.feature-based.jsonc](references/eslint-boundaries.feature-based.jsonc).
 > Public API (`index.ts`) và trade-off barrel-file vs tree-shaking: xem
 > [references/feature-public-api.md](references/feature-public-api.md). Cấu hình là khởi điểm, chỉnh theo
@@ -263,7 +269,7 @@ Map ở biên để presentational luôn sạch, DTO backend không rò vào UI:
 - **Feature tự chứa:** mã một domain nằm gọn trong `features/<domain>/` (`api/components/hooks/stores/types/
   utils`); chỉ tạo segment thật sự cần.
 - **Codebase một chiều:** import chảy `shared → features → app`; `features` không import `app`; `shared`
-  không import `features`/`app`. Ép bằng `import/no-restricted-paths`.
+  không import `features`/`app`. Ép bằng `eslint-plugin-boundaries` (hoặc `import/no-restricted-paths` nếu chọn thay thế).
 - **Không cross-import feature:** `features/invoices` **không** import `features/customers`; liên kết qua
   `shared` hoặc compose ở `app/routes`.
 - **Public API:** mỗi feature có `index.ts`; ngoài feature dùng public API, hạn chế import sâu (xem trade-off
@@ -322,7 +328,7 @@ Luồng màn hình `/invoices` (danh sách + nút tạo):
 
 Scaffold coi là đúng khi:
 
-- [ ] `import/no-restricted-paths` xanh: một chiều `shared→features→app` (không import ngược); feature không
+- [ ] `eslint-plugin-boundaries` xanh (hoặc `import/no-restricted-paths` nếu chọn thay thế): một chiều `shared→features→app` (không import ngược); feature không
       import feature khác; import vào feature qua `index.ts`.
 - [ ] Mỗi feature có `index.ts` (public API); ngoài feature hạn chế import sâu.
 - [ ] Không có `fetch`/`axios` ngoài `features/<x>/api` (qua `@/lib/api-client`).
@@ -348,12 +354,12 @@ Scaffold coi là đúng khi:
     <https://github.com/alan2207/bulletproof-react/blob/master/docs/project-standards.md>
 - **Companion (cấu hình THẬT, copy-paste được):**
   - [references/eslint-boundaries.feature-based.jsonc](references/eslint-boundaries.feature-based.jsonc) —
-    `import/no-restricted-paths` ép cross-feature + một chiều; kèm biến thể `eslint-plugin-boundaries`.
+    `eslint-plugin-boundaries` (khuyến nghị chính) ép cross-feature + một chiều + public API; kèm biến thể thay thế `import/no-restricted-paths`.
   - [references/feature-public-api.md](references/feature-public-api.md) — quy ước public API `index.ts` +
     trade-off barrel-file vs tree-shaking (theo bulletproof-react).
   - [references/testing-toolchain.md](references/testing-toolchain.md) — package test chuẩn, script, file
     setup (`setup-tests.ts`, `mocks/server.ts`, `render.tsx`).
-- `import/no-restricted-paths` (eslint-plugin-import) — ép chiều import + cô lập feature (fitness function;
+- `eslint-plugin-boundaries` (khuyến nghị chính) / `import/no-restricted-paths` (thay thế) — ép chiều import + cô lập feature (fitness function;
   tương đương ArchUnit/import-linter của backend). Cấu hình trong references/ là khởi điểm, chỉnh theo dự án.
 - TanStack Query — quản server-state (cache/refetch/mutation) ở `features/<x>/api` thay cho `useEffect` thủ công.
 
