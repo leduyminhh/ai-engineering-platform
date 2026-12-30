@@ -2052,4 +2052,23 @@ export default async function run({ ok, ctx }) {
     ok(/connectTimeout/.test(feign) && /readTimeout/.test(feign) && /\*Properties[^\n]*(connectTimeout|readTimeout)|(connectTimeout|readTimeout)[^\n]*\*Properties/.test(feign) && /\[Unverified\][^\n]*(Timeout|timeout)/.test(feign),
       'AC7.3: Feign nêu timeout mặc định connectTimeout/readTimeout trong *Properties kèm câu [Unverified]');
   }
+
+  // Task 14 (AC7.4): bảng "Map ở biên" của bốn template Java có hàng ACL và CQRS có hàng RowMapper đọc.
+  {
+    const implRows = (tpl) => section(read(...ARCH, tpl), 'Implementation').split('\n').filter((l) => /^\|/.test(l));
+    const hasRow = (rows, checks) => rows.some((l) => checks.every((re) => re.test(l)));
+    const cqrsRows = implRows('java-hexagonal-cqrs.template.md');
+    ok(hasRow(cqrsRows, [/InvoiceReadPersistenceAdapter/, /RowMapper/, /InvoiceView/, /JdbcTemplate/, /không dùng MapStruct/i]),
+      'AC7.4: CQRS Java có hàng Row SQL → read view nêu InvoiceReadPersistenceAdapter, RowMapper (JdbcTemplate) dựng InvoiceView, không dùng MapStruct');
+    ok(hasRow(cqrsRows, [/Anti-Corruption|ACL/, /PaymentGatewayAdapter/, /infrastructure\/out\/payment\//, /PaymentClient/, /MinioStorageAdapter/, /infrastructure\/out\/storage\//, /map tay|viết tay/]),
+      'AC7.4: CQRS Java có hàng ACL PaymentGatewayAdapter (infrastructure/out/payment/) và MinioStorageAdapter (infrastructure/out/storage/), map tay');
+    for (const tpl of ['java-onion-ddd.template.md', 'java-hexagonal-ddd.template.md']) {
+      const rows = implRows(tpl);
+      ok(hasRow(rows, [/Anti-Corruption|ACL/, /PaymentGatewayAdapter/, /infrastructure\/out\/payment\//, /PaymentClient/, /MinioStorageAdapter/, /infrastructure\/out\/storage\//, /map tay|viết tay/]),
+        `AC7.4: ${tpl} có hàng ACL PaymentGatewayAdapter (infrastructure/out/payment/) và MinioStorageAdapter (infrastructure/out/storage/), map tay`);
+    }
+    const cleanRows = implRows('java-clean.template.md');
+    ok(hasRow(cleanRows, [/Anti-Corruption|ACL/, /PaymentGatewayImpl/, /adapter\/out\/payment\//, /PaymentClient/, /PaymentAclMapper/, /adapter\/out\/payment\/mapper\//, /viết tay|map tay/]),
+      'AC7.4: Clean Java có hàng ACL PaymentGatewayImpl (adapter/out/payment/) và PaymentAclMapper viết tay khuôn J2');
+  }
 }
