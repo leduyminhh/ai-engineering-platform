@@ -1,6 +1,6 @@
 ---
 name: ops-incident-troubleshooting
-description: "Triage và điều tra sự cố production: khoanh vùng theo tầng, đọc log/metric/trace, kiểm chứng giả thuyết, viết RCA; chỉ đọc và đề xuất mitigation. Dùng khi người dùng muốn \"điều tra sự cố\", \"prod lỗi\", \"server down\", \"RCA\", \"đọc log lỗi\". Không dùng khi lỗi tái hiện ở local → workflow-bugfix."
+description: "Điều tra sự cố production: khoanh vùng theo tầng, đọc log/metric/trace, kiểm chứng giả thuyết, viết RCA; chỉ đọc, đề xuất mitigation. Dùng khi người dùng muốn \"điều tra sự cố\", \"prod lỗi\", \"server down\", \"RCA\". Không dùng khi lỗi tái hiện local → workflow-bugfix."
 order: 2
 title: "Incident troubleshooting — triage, khoanh vùng theo tầng, giả thuyết → kiểm chứng, mitigation đề xuất + RCA"
 runsIn: execute

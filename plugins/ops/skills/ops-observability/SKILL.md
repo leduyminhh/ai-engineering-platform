@@ -1,6 +1,6 @@
 ---
 name: ops-observability
-description: "Thiết lập và đánh giá observability cho service: dò stack hiện có, metrics/logs/traces, golden signals + SLI/SLO, alerting bám SLO; chỉ tài liệu và đề xuất. Dùng khi người dùng muốn \"observability, giám sát\", \"SLO/SLI, golden signals\", \"dashboard\", \"alert rule, runbook\", \"correlation id nối log trace\". Không dùng khi đang có sự cố → ops-incident-troubleshooting."
+description: "Observability: metrics/logs/traces, golden signals + SLI/SLO, alerting bám SLO; chỉ đề xuất. Dùng khi người dùng muốn \"observability, giám sát\", \"SLO/SLI, golden signals\", \"dashboard\", \"alert rule, runbook\", \"correlation id nối log trace\". Không dùng khi đang có sự cố → ops-incident-troubleshooting."
 order: 3
 title: "Observability — ba trụ cột metrics/logs/traces, golden signals + SLI/SLO, alerting theo triệu chứng, đánh giá độ phủ"
 runsIn: execute
