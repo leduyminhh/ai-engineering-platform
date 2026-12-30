@@ -77,6 +77,8 @@ export default async function run({ ok, ctx }) {
     section(read('skills', 'frontend-init', 'references', 'boundary-lint-install.md'), '5.'),
     ["import reactHooks from 'eslint-plugin-react-hooks'", "import jsxA11y from 'eslint-plugin-jsx-a11y'",
       'reactHooks.configs.flat.recommended', 'jsxA11y.flatConfigs.recommended', 'peerDependencies', 'không tự cài', "'warn'"]);
+  ok(section(read('skills', 'frontend-init', 'references', 'boundary-lint-install.md'), '5.').split('```js')[0].includes('[Unverified]'),
+    'AC2.3: boundary-lint-install.md gắn [Unverified] trước mẫu cấu hình ESLint chưa chạy thật');
 
   // Task 2 (AC2.4): lọc, tab, trang, sắp xếp cần chia sẻ thì ở URL.
   for (const name of ['react-feature-based', 'react-fsd', 'react-micro-frontend']) {

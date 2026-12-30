@@ -39,6 +39,9 @@ Ngoài luật ranh giới, project dùng ESLint nên có [`eslint-plugin-react-h
 - Kiểm dải peer trước: so phiên bản ESLint của project với `peerDependencies` của đúng bản plugin sẽ cài (`npm view <plugin>@<bản> peerDependencies`). Tại 2026-12-30, [`jsx-a11y` 6.10.2](https://registry.npmjs.org/eslint-plugin-jsx-a11y/latest) khai tới ESLint 9, [`react-hooks` 7.1.1](https://registry.npmjs.org/eslint-plugin-react-hooks/latest) khai tới ESLint 10.
 - ESLint ngoài dải của plugin nào thì báo, không cài plugin đó, không ép bằng `--force` hay `--legacy-peer-deps`. Trong dải thì đề xuất `npm i -D <plugin>` và chờ đồng ý.
 - Plugin đã có trong cấu hình (khai trực tiếp hoặc qua cấu hình chia sẻ) thì không thêm lần nữa.
+- Plugin nào không cài thì bỏ dòng import, preset và rule của plugin đó khỏi các mẫu dưới đây.
+
+`[Unverified]` Hai mẫu cấu hình dưới đây chưa chạy với ESLint thật; chạy lint trên project trước khi commit.
 
 ```js
 // eslint.config.js: thêm vào mảng đang có, không thay cả file
