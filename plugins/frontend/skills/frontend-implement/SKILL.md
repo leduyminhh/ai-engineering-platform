@@ -56,6 +56,7 @@ tương tác nhìn thấy) TRƯỚC khi sinh code. Cách rút cho từng dạng:
 - Ưu tiên **tái dùng component-library** của project (Button/Card/Dialog/Table/Tabs…) trước khi tự dựng;
   phần không có trong lib mới dựng bằng Tailwind. Bảng map theo lib: [references/component-mapping.md](references/component-mapping.md).
 - Map giá trị style quan sát → class Tailwind + token: [references/tailwind-token-map.md](references/tailwind-token-map.md).
+- Form và validation: đọc [references/forms-and-validation.md](references/forms-and-validation.md) khi dựng form (schema, lỗi theo trường, a11y, chống double-submit).
 
 ### 3. Sinh component ĐÚNG kiến trúc
 - **Đặt file đúng tầng/slice** theo kiến trúc đã chọn và **tôn trọng import boundary** (Feature-Based:

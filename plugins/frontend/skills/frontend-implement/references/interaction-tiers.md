@@ -11,8 +11,8 @@ và tương tác nội bộ nhìn thấy được — nhưng **chưa nối dữ 
   chuyển tab, controlled input, hover/focus/selected. Dùng `useState`/`useReducer` cục bộ.
 - **Các state hiển thị:** dựng sẵn variant cho `hover/active/disabled/selected` và, khi thiết kế có,
   `loading`/`empty`/`error` — nhận qua props (`isLoading`, `items=[]`) chứ không tự fetch.
-- **Form:** ràng buộc controlled + validate phía UI cơ bản (required/format) hoặc `react-hook-form` nếu
-  project dùng; submit gọi `props.onSubmit(values)` — KHÔNG tự gọi API.
+- **Form:** ràng buộc controlled + validate phía UI cơ bản (required/format) hoặc thư viện project đã dùng; xem
+  [forms-and-validation.md](forms-and-validation.md) cho schema, lỗi theo trường, a11y và chống double-submit; submit gọi `props.onSubmit(values)` — KHÔNG tự gọi API.
 - **A11y:** role/aria, label liên kết, điều hướng bàn phím, focus nhìn thấy.
 
 ## KHÔNG LÀM (ngoài phạm vi — để bước hiện thực sau)

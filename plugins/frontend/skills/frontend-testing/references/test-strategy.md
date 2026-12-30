@@ -76,7 +76,7 @@ Feature-Based). Chỉ tầng chạm data mới cần msw.
 - **Các state hiển thị:** loading, empty, error, có dữ liệu; nhánh điều kiện render (feature flag,
   quyền, role) và fallback.
 - **Tương tác người dùng:** click/submit/nhập liệu → thay đổi UI hoặc gọi callback đúng tham số;
-  validation form (thông báo lỗi hiển thị), disable nút khi chưa hợp lệ.
+  validation form (thông báo lỗi theo trường, `aria-invalid`, disable nút khi chưa hợp lệ hoặc đang gửi).
 - **Logic trong hook:** tính toán, debounce/throttle theo hành vi, chuyển trạng thái, xử lý lỗi từ
   data layer.
 - **Ranh giới data:** map DTO→view model, hiển thị đúng khi response rỗng/lỗi/timeout (giả qua msw).
