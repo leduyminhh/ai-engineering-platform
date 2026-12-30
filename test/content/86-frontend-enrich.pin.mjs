@@ -99,4 +99,29 @@ export default async function run({ ok, ctx }) {
     ok(rev.includes('engineering-quality-gate'),
       'AC3.2 review-dimensions: giữ ranh giới quét bảo mật sâu → engineering-quality-gate');
   }
+
+  // AC2.2, AC5.1: lỗi trường từ server + server-state nâng cao.
+  {
+    const di = skill('frontend-data-integration');
+    const doc = ref('frontend-data-integration', 'server-state-advanced.md');
+    const states = ref('frontend-data-integration', 'states-and-errors.md');
+    const rev = ref('frontend-code-review', 'review-dimensions.md');
+    ok(di.includes('references/server-state-advanced.md'),
+      'AC5.1 frontend-data-integration: SKILL.md trỏ references/server-state-advanced.md');
+    ok(doc.length > 0, 'AC5.1 frontend-data-integration: có server-state-advanced.md');
+    ok(doc && (lineCount(doc) <= 100 || /^## Mục lục$/m.test(doc)),
+      'AC5.1 server-state-advanced: ≤ 100 dòng hoặc có mục lục');
+    for (const s of ['queryKey', 'staleTime', 'gcTime', 'invalidateQueries', 'optimistic', 'rollback',
+      'useInfiniteQuery', 'prefetchQuery', 'AbortSignal', 'logout', 'msw', 'v4', 'v5', 'Feature-Based', 'FSD', 'Micro-FE']) {
+      ok(doc.includes(s), `AC5.1 server-state-advanced: nêu ${s}`);
+    }
+    for (const s of ['400', '422', 'mutation', 'pending', 'form', 'msw']) {
+      ok(states.includes(s), `AC2.2 states-and-errors: nêu ${s}`);
+    }
+    ok(/thông báo lỗi theo trường|lỗi theo trường|field error/i.test(states),
+      'AC2.2 states-and-errors: map lỗi trường 400/422 vào form');
+    ok(rev.includes('optimistic') && rev.includes('rollback') && rev.includes('logout')
+      && /query key|queryKey/.test(rev) && /invalidat/i.test(rev),
+      'AC5.1 review-dimensions: có dấu hiệu server-state nâng cao');
+  }
 }
