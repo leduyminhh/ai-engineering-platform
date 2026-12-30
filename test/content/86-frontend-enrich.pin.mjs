@@ -124,4 +124,35 @@ export default async function run({ ok, ctx }) {
       && /query key|queryKey/.test(rev) && /invalidat/i.test(rev),
       'AC5.1 review-dimensions: có dấu hiệu server-state nâng cao');
   }
+
+  // AC4.1: đối chiếu Figma bằng screenshot, axe và visual regression (tuỳ chọn theo stack/E-r7).
+  {
+    const e2e = skill('frontend-e2e-testing');
+    const doc = ref('frontend-e2e-testing', 'visual-and-a11y.md');
+    const wt = ref('frontend-manual-check', 'walkthrough.md');
+    const fid = ref('frontend-implement', 'fidelity-checklist.md');
+    const strategy = ref('frontend-testing', 'test-strategy.md');
+    ok(e2e.includes('references/visual-and-a11y.md'),
+      'AC4.1 frontend-e2e-testing: SKILL.md trỏ references/visual-and-a11y.md');
+    ok(doc.length > 0, 'AC4.1 frontend-e2e-testing: có visual-and-a11y.md');
+    ok(doc && (lineCount(doc) <= 100 || /^## Mục lục$/m.test(doc)),
+      'AC4.1 visual-and-a11y: ≤ 100 dòng hoặc có mục lục');
+    for (const s of ['Figma', 'screenshot', 'viewport', 'trạng thái', '[ước lượng]',
+      '@axe-core/playwright', 'jest-axe', 'vitest-axe', 'serious', 'critical',
+      'toHaveScreenshot', 'baseline', 'animation', 'local/test', 'E-r7', 'not_run', 'chưa kiểm']) {
+      ok(doc.includes(s), `AC4.1 visual-and-a11y: nêu ${s}`);
+    }
+    ok(/không tự cài|không tự thêm/i.test(doc), 'AC4.1 visual-and-a11y: không tự cài dependency');
+    const wtH2 = wt.split('\n').filter((l) => /^## /.test(l));
+    ok(wtH2[0] === '## Mục lục', 'AC4.1 walkthrough: ## Mục lục là H2 đầu tiên');
+    ok(/^## Đối chiếu Figma và axe$/m.test(wt),
+      'AC4.1 walkthrough: có mục ## Đối chiếu Figma và axe');
+    ok(/Figma/.test(wt) && /axe/i.test(wt) && /\[ước lượng\]/.test(wt) && /chưa kiểm/.test(wt),
+      'AC4.1 walkthrough: nêu đối chiếu Figma, ghi [ước lượng] và chưa kiểm khi thiếu công cụ');
+    ok(fid.includes('screenshot') && fid.includes('axe') && /visual regression|toHaveScreenshot/.test(fid)
+      && fid.includes('chưa kiểm'),
+      'AC4.1 fidelity-checklist: dẫn chứng screenshot/axe/visual regression hoặc chưa kiểm');
+    ok(/axe/i.test(strategy) && /jest-axe|vitest-axe/.test(strategy),
+      'AC4.1 test-strategy: gợi ý axe tuỳ chọn ở tầng component');
+  }
 }
