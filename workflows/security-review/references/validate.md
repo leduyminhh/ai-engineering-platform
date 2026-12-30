@@ -4,14 +4,16 @@ Chi tiết Bước 4. Hành động, Đầu ra, Khi fail và Evidence đầy đ�
 
 ## Hành động
 
-- **Hành động:** đọc lại `file:line` từng finding và trả lời bốn câu: nguồn input nào và người ngoài có điều khiển được
-  không, có đường nào tới chỗ gây tác động (sink), trên đường đó có lớp chặn gì, đoạn code có tới được khi chạy không.
-  Secret, dependency, cấu hình không có đường input thì xét: giá trị thật hay mẫu, hàm dính lỗi có nơi gọi không, cấu
-  hình nào đang có hiệu lực. Chỉ đọc: không gửi payload, không in hay đem thử giá trị secret; điều chỉ chạy code mới
-  biết thì để test ở Bước 7.
+- **Hành động:** đọc lại vị trí từng finding (`file:line`, `component@version` hoặc URL) và trả lời bốn câu: nguồn input
+  nào và người ngoài có điều khiển được không, có đường nào tới chỗ gây tác động (sink), trên đường đó có lớp chặn gì,
+  đoạn code có tới được khi chạy không. Secret, dependency, cấu hình không có đường input thì xét: giá trị thật hay mẫu,
+  hàm dính lỗi có nơi gọi không, cấu hình nào đang có hiệu lực. Finding `component@version` thì tra manifest hoặc
+  lockfile xem phiên bản đang khai; finding chỉ có URL thì lần từ route đăng ký tới handler. Chỉ đọc: không gửi payload
+  hay request, không in hay đem thử giá trị secret; điều chỉ chạy code mới biết thì để test ở Bước 7.
 - **Kết luận**, mỗi finding đúng một:
-  - `xác nhận`: có bằng chứng `file:line` rằng lỗi xảy ra được.
-  - `bác bỏ`: có bằng chứng phủ định (lớp chặn đủ, không tới được, hoặc không đọc lại được `file:line`); loại, ghi lý do.
+  - `xác nhận`: có bằng chứng (`file:line`; với dependency là manifest và nơi gọi) rằng lỗi xảy ra được.
+  - `bác bỏ`: có bằng chứng phủ định (lớp chặn đủ, nguồn không điều khiển được, không tới được, phiên bản không dính
+    lỗi, hoặc finding mã nguồn không đọc lại được `file:line`); loại, ghi lý do.
   - `chưa kiểm được`: thiếu dữ liệu hay môi trường; giữ severity, vẫn trình ở Bước 5 và ghi `remaining_risks` kèm còn
     thiếu gì. Secret chưa rõ thật hay mẫu thì vẫn đưa sang Bước 6.
 - **Biến thể cùng gốc:** với finding `xác nhận`, rút mẫu lỗi từ nguyên nhân gốc, tìm trong phạm vi của Bước 2 (chỉ đọc)
@@ -30,9 +32,11 @@ Chi tiết Bước 4. Hành động, Đầu ra, Khi fail và Evidence đầy đ�
 
 ## Khi fail
 
-- **Khi fail:** không đọc lại được `file:line` → `bác bỏ`, ghi lý do. Finding trở lại từ Bước 7 vì test viết đúng mà
-  vẫn xanh → kết luận lại theo bằng chứng mới, không giữ `xác nhận` theo lần đọc trước.
+- **Khi fail:** finding mã nguồn không đọc lại được `file:line` → `bác bỏ`, ghi lý do; finding `component@version` hoặc
+  URL thiếu dữ liệu để kiểm → `chưa kiểm được`. Finding trở lại từ Bước 7 vì test viết đúng mà vẫn xanh → kết luận lại
+  theo bằng chứng mới, không giữ `xác nhận` theo lần đọc trước.
 
 ## Evidence
 
-- **Evidence:** mỗi finding một kết luận kèm `file:line` làm bằng chứng (secret đã mask); mẫu và phạm vi đã tìm biến thể.
+- **Evidence:** mỗi finding một kết luận kèm bằng chứng (`file:line`, `component@version` hoặc URL; secret đã mask); mẫu
+  và phạm vi đã tìm biến thể.

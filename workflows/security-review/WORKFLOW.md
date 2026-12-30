@@ -69,11 +69,11 @@ Mỗi bước có đủ 8 trường. Bước kết thúc bằng checkpoint ngư�
 
 - **Thực hiện:** session chính
 - **Đầu vào:** Bước 3
-- **Hành động:** đọc lại `file:line`, kết luận từng finding và tìm biến thể theo `references/validate.md`.
-- **Ràng buộc:** không giữ finding không đọc lại được; không tự hạ severity để giảm blocker.
+- **Hành động:** đọc lại vị trí, kết luận từng finding và tìm biến thể theo `references/validate.md`.
+- **Ràng buộc:** không giữ finding mã nguồn không đọc lại được; không tự hạ severity để giảm blocker.
 - **Đầu ra:** finding đã validate + số finding bị loại kèm lý do.
-- **Gate:** từng finding đọc lại `file:line`.
-- **Khi fail:** không đọc lại được `file:line` → `bác bỏ`, ghi lý do.
+- **Gate:** mỗi finding có một kết luận.
+- **Khi fail:** finding mã nguồn không đọc lại được `file:line` → `bác bỏ`, ghi lý do.
 - **Evidence:** finding đã validate.
 
 ### Bước 5 — Kế hoạch remediation ⏸
@@ -162,7 +162,7 @@ Supervisor (session chính) kiểm `agent_result` của worker và giới hạn 
 
 ## Definition of Done
 
-- [ ] Baseline đã đo; vùng rủi ro; finding validate bằng `file:line`, secret đã mask; người dùng chọn finding sửa; secret bị lộ đã rotate hoặc không áp dụng — evidence: Bước 1–6
+- [ ] Baseline đã đo; vùng rủi ro; finding đã validate, secret đã mask; người dùng chọn finding sửa; secret bị lộ đã rotate hoặc không áp dụng — evidence: Bước 1–6
 - [ ] Regression đỏ đúng lý do trước khi sửa (hoặc "không áp dụng"); build/test xanh sau khi sửa; re-scan: finding đã sửa không còn, reviewer không báo `blocker` — evidence: Bước 7–9
 - [ ] Người dùng duyệt diff, commit đã tạo; mọi gate `passed`; 0 finding `blocker` (hoặc được chấp nhận, ghi `remaining_risks`) — evidence: Bước 10
 

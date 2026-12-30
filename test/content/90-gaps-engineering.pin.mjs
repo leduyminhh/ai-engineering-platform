@@ -53,4 +53,13 @@ export default async function run({ ok, ctx }) {
   has('AC3.4: diff-security-review.md tra lịch sử dòng bị gỡ và đếm nơi gọi',
     read(...gateDir, 'references', 'diff-security-review.md'), ['git log -S', 'git blame', 'nơi gọi', 'bị gỡ']);
   has('AC3.1: validate.md để biến thể chưa sửa thành follow-up', validate, ['follow-up']);
+  const onFail = (validate.split('## Khi fail\n')[1] ?? '').split('\n## ')[0].replace(/\s+/g, ' ');
+  has('AC3.3: validate.md chỉ bác bỏ finding mã nguồn không đọc lại được, component@version và URL thiếu dữ liệu là chưa kiểm được',
+    onFail, ['finding mã nguồn không đọc lại được', '`component@version`', 'URL', '`chưa kiểm được`']);
+  const field = (name) => step4.split('\n').find((l) => l.startsWith(`- **${name}:**`)) ?? '';
+  ok(['Ràng buộc', 'Khi fail'].every((n) => field(n).includes('finding mã nguồn')) && !field('Gate').includes('file:line'),
+    'AC3.3: Bước 4 của security-review giới hạn luật đọc lại file:line ở finding mã nguồn');
+  has('AC3.4: diff-security-review.md tách lệnh cho working tree, nhánh và dải commit',
+    read(...gateDir, 'references', 'diff-security-review.md'),
+    ['git diff <mốc> -- <path>', '--untracked', 'git diff <mốc> HEAD -- <path>', 'git diff A B -- <path>', '"<tên hàm>" B -- <thư mục nguồn>']);
 }

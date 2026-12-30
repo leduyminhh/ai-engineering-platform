@@ -24,8 +24,9 @@ dính lỗi có nơi gọi không; chuỗi là giá trị thật hay mẫu; cấ
 | `bác bỏ` | có bằng chứng phủ định: lớp chặn đủ, nguồn không điều khiển được, không có đường tới hay code không chạy tới, hoặc finding mã nguồn không đọc lại được `file:line` | ghi lý do, không đưa vào danh sách sửa |
 | `chưa kiểm được` | thiếu dữ liệu hay môi trường: cấu hình runtime, mã không có trong repo, nơi gọi động | giữ severity, không tự sửa (Propose hoặc Defer), ghi còn thiếu gì vào residual risk |
 
-Không tìm thấy lớp chặn chưa phải là đã chứng minh có lỗi, và không lần được đường đi cũng chưa phải là đã chứng minh
-an toàn: cả hai trường hợp thiếu dữ liệu đều là `chưa kiểm được`.
+Không thấy lớp chặn: đã xem hết những chỗ có thể đặt nó trên đường đi (nơi nhận, từng nơi gọi, filter hoặc middleware,
+cấu hình framework) thì tính là không có lớp chặn; còn chỗ chưa xem hay không đọc được thì là `chưa kiểm được`. Không
+lần được đường đi cũng chưa phải là đã chứng minh an toàn: `chưa kiểm được`.
 
 `bác bỏ` của agent không tự đổi số đếm go-live: finding chỉ bị loại khi người dùng đưa vào `--fp`. Finding pentest do
 người dùng quyết giữ hay bỏ ([pentest.md](pentest.md)).
