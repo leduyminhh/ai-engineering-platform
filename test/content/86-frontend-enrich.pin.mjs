@@ -74,4 +74,29 @@ export default async function run({ ok, ctx }) {
     ok(/thông báo lỗi theo trường|aria-invalid/.test(strategy),
       'AC2.1 test-strategy: có gợi ý test thông báo lỗi theo trường');
   }
+
+  // AC3.1, AC3.2: auth, route guard, XSS/CSP ở kiến trúc dùng chung + dấu hiệu review.
+  {
+    const doc = arch('references/security-and-auth.md');
+    const rev = ref('frontend-code-review', 'review-dimensions.md');
+    ok(doc.length > 0, 'AC3.1: có architecture/references/security-and-auth.md');
+    ok(doc && (lineCount(doc) <= 100 || /^## Mục lục$/m.test(doc)),
+      'AC3.1 security-and-auth: ≤ 100 dòng hoặc có mục lục');
+    for (const s of ['Feature-Based', 'FSD', 'Micro-FE', 'host', 'httpOnly', 'localStorage', 'checking',
+      'returnTo', 'open redirect', '401', '403', 'logout', 'dangerouslySetInnerHTML', 'sanitize',
+      'javascript:', 'noopener noreferrer', 'CSP', 'nonce', 'unsafe-inline', 'unsafe-eval', 'Report-Only',
+      'engineering-quality-gate']) {
+      ok(doc.includes(s), `AC3.1/AC3.2 security-and-auth: nêu ${s}`);
+    }
+    for (const [id, text] of [['frontend-init', skill('frontend-init')],
+      ['frontend-implement', skill('frontend-implement')], ['frontend-data-integration', skill('frontend-data-integration')]]) {
+      ok(text.includes('architecture/references/security-and-auth.md'),
+        `AC3.1 ${id}: SKILL.md trỏ architecture/references/security-and-auth.md`);
+    }
+    ok(rev.includes('dangerouslySetInnerHTML') && rev.includes('localStorage') && rev.includes('CSP')
+      && (rev.includes('returnTo') || rev.includes('open redirect')) && rev.includes('403'),
+      'AC3.2 review-dimensions: có dấu hiệu auth/XSS/CSP (dangerouslySetInnerHTML, localStorage, CSP, guard/403)');
+    ok(rev.includes('engineering-quality-gate'),
+      'AC3.2 review-dimensions: giữ ranh giới quét bảo mật sâu → engineering-quality-gate');
+  }
 }
