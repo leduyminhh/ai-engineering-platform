@@ -1744,7 +1744,7 @@ export default async function run({ ok, ctx }) {
     }
   }
 
-  // P5–P8 (P3a): cây, vai trò, test và liên kết cross-cutting của ba template Python (chưa gồm python-clean — Task 5).
+  // P5–P8 (P3a): cây, vai trò, test và liên kết cross-cutting của bốn template Python.
   {
     const PYF = ['python-onion-ddd', 'python-hexagonal-ddd', 'python-hexagonal-cqrs'];
     for (const file of PYF) {
@@ -1782,7 +1782,36 @@ export default async function run({ ok, ctx }) {
     ok(/invoice_repository\.py[^\n]*Page/.test(oc) && /get_invoice_query\.py/.test(oc), 'AC1.1: python-onion-ddd đặt Page ở domain/repository/invoice_repository.py và có application/queries/get_invoice_query.py');
     const cq = read(...ARCH, 'python-hexagonal-cqrs.template.md');
     ok(/query\/ports\.py[^\n]*Page|Page[^\n]*query\/ports\.py/.test(cq), 'AC1.1: python-hexagonal-cqrs đặt Page ở application/query/ports.py');
-    // README: các hàng loại file mới có ô hợp lệ cho 3 cột Python đã cập nhật, cột clean Python còn — chờ Task 5.
+
+    const cleanT = read(...ARCH, 'python-clean.template.md');
+    const cleanLines = cleanT.trimEnd().split('\n').length;
+    const cleanTreeB = cleanT.match(/<!-- block:CLEAN-TREE -->\n```\n([\s\S]*?)\n```/)?.[1] ?? '';
+    const cleanNodes = [];
+    const cleanStk = [];
+    for (const l of cleanTreeB.split('\n')) {
+      const m = l.match(/^((?:│   |    )*)[├└]── (\S+)/);
+      if (!m) continue;
+      const d = m[1].length / 4;
+      cleanStk.length = d; cleanStk[d] = m[2];
+      cleanNodes.push(cleanStk.join('').replace(/^src\/billing\//, ''));
+    }
+    const cleanSet = new Set(cleanNodes.flatMap((n) => [...n.matchAll(/\//g)].map((mm) => n.slice(0, mm.index + 1)).concat(n)));
+    const cleanNeed = ['alembic.ini', 'migrations/env.py', 'migrations/versions/0001_init.py', 'docs/contracts/topics.md', 'docs/contracts/asyncapi.yaml', 'docs/contracts/events/invoice-issued.schema.json',
+      'adapter/messaging/payment_received_consumer.py', 'adapter/messaging/mapper.py', 'adapter/scheduler/overdue_invoice_scheduler.py',
+      'adapter/publisher/publisher_adapter.py', 'adapter/publisher/outbox/outbox_model.py', 'adapter/publisher/outbox/outbox_relay.py',
+      'usecase/exception/invoice_not_found_error.py', 'usecase/policy/invoice_issue_policy.py', 'usecase/port/gateway.py',
+      'tests/unit/billing/contract/test_invoice_issued_schema.py', 'tests/unit/billing/adapter/test_payment_received_consumer.py',
+      'tests/unit/billing/adapter/test_overdue_invoice_scheduler.py', 'tests/integration/billing/adapter/test_payment_received_consumer_it.py',
+      'tests/integration/billing/adapter/test_outbox_relay.py', 'tests/integration/billing/adapter/test_migrations.py'];
+    const cleanMiss = cleanNeed.filter((s) => !cleanSet.has(s));
+    ok(cleanLines <= 400 && cleanMiss.length === 0, `AC1.1: python-clean có cây P5–P8 với adapter phẳng, migrations/docs contracts, exception/policy/Page và ≤ 400 dòng (${cleanLines}; thiếu: ${cleanMiss.join(', ') || 'không'})`);
+    ok(/gateway\.py[^\n]*Page|Page[^\n]*gateway\.py/.test(cleanT) && /usecase\/exception\//.test(cleanT) && /usecase\/policy\//.test(cleanT),
+      'AC1.1: python-clean đặt Page ở usecase/port/gateway.py, exception ở usecase/exception/, policy ở usecase/policy/');
+    ok(/outbox_relay\.py/.test(cleanT) && /inbound-khong-goi-outbound/.test(cleanT), 'AC1.1: python-clean nêu outbox relay khác scheduler và contract inbound-khong-goi-outbound');
+    const cleanCl = read('plugins', 'backend', 'templates', 'structure', 'rules', 'python', 'clean.importlinter');
+    const cleanContractNames = [...cleanCl.matchAll(/^\[importlinter:contract:([\w-]+)\]/gm)].map((m) => m[1]);
+    ok(cleanContractNames.length === 7 && cleanContractNames.includes('inbound-khong-goi-outbound'), `AC1.4: clean.importlinter có đúng 7 contract gồm inbound-khong-goi-outbound (đang có: ${cleanContractNames.length})`);
+    // README: các hàng loại file mới có ô hợp lệ cho cả 4 cột Python.
     const readmeTxt = read(...ARCH, 'cross-cutting', 'README.md');
     const rows = block(readmeTxt, 'FILE-PLACEMENT').split('\n').filter((l) => l.startsWith('|')).slice(2).map((l) => l.split('|').slice(1, -1).map((c) => c.trim()));
     const rowOf = (kw) => rows.find((r) => r[0]?.toLowerCase().includes(kw)) ?? [];
@@ -1802,6 +1831,20 @@ export default async function run({ ok, ctx }) {
       ok(r.length === 9 && cols.every((c) => (r[c] ?? '').includes(sub)), `AC1.4: README FILE-PLACEMENT hàng "${kw}" có ô 3 cột Python chứa ${sub}`);
     }
     ok(cols.every((c) => (rowOf('page')[c] ?? '') !== '—' && (rowOf('page')[c] ?? '').includes('`')), 'AC1.4: README FILE-PLACEMENT hàng Page điền đường dẫn cho 3 cột Python');
-    ok(rowOf('inbound consumer')[8] === '—' && rowOf('migration')[8] === '—', 'AC1.4: README hàng mới để cột clean Python là — cho tới Task 5');
+    const cleanWant = {
+      'inbound consumer': 'adapter/messaging/',
+      'inbound scheduler': 'adapter/scheduler/',
+      'outbound messaging / outbox': 'adapter/publisher/',
+      'migration': 'alembic.ini',
+      'event contract': 'docs/contracts/topics.md',
+      'policy': 'usecase/policy/',
+      'exception tầng application': 'usecase/exception/',
+      'mapper inbound': 'adapter/messaging/mapper.py',
+    };
+    for (const [kw, sub] of Object.entries(cleanWant)) {
+      const r = rowOf(kw);
+      ok(r.length === 9 && (r[8] ?? '').includes(sub), `AC1.4: README FILE-PLACEMENT hàng "${kw}" có ô clean Python chứa ${sub}`);
+    }
+    ok((rowOf('page')[8] ?? '').includes('usecase/port/gateway.py'), 'AC1.4: README FILE-PLACEMENT hàng Page điền usecase/port/gateway.py cho cột clean Python');
   }
 }
