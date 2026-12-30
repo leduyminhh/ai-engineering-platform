@@ -14,7 +14,7 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
 
-// Mẫu ArchUnit cho Hexagonal + CQRS (kiểu hexagonal-cqrs). Đổi "com.example" cho khớp project.
+// Mẫu ArchUnit cho Hexagonal + CQRS (kiểu hexagonal-cqrs). Đổi package và @AnalyzeClasses(packages = ...) cho khớp project.
 @AnalyzeClasses(packages = "com.example", importOptions = ImportOption.DoNotIncludeTests.class)
 class CqrsArchitectureTest {
 

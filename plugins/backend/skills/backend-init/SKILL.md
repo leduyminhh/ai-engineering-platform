@@ -70,13 +70,10 @@ template kiến trúc ở `architecture/`, cùng cấp với file này (sharedAs
   `src/test/java/<package>/` kèm `.gitkeep`, pom cha cấu hình surefire (`*Test`) và failsafe (`*IT`);
   Python có `tests/unit/`, `tests/integration/` và marker `unit`, `integration` với
   `--strict-markers` trong `pyproject.toml`.
-- Dựng hạ tầng kỹ thuật không mang nghiệp vụ: Java `lombok.config` (`architecture/cross-cutting/lombok.md`),
-  `application.yml` mẫu (`architecture/cross-cutting/configuration.md`), lớp nền exception theo key và
-  bundle `messages_vi` kèm cấu hình `MessageSource` (`architecture/cross-cutting/exceptions-i18n.md`);
-  Python lớp nền exception và marker pytest. [Unverified] Phần này chưa chạy trên project thật.
+- Dựng hạ tầng kỹ thuật không mang nghiệp vụ: Java tạo `pom.xml` gốc `packaging=pom` liệt kê module (nếu chưa có), `lombok` trong `<dependencyManagement>` của parent (chỉ module bảng Chiều phụ thuộc ghi mới khai dependency, không xuống `shared`/`api-contract`/`feign-client`/`event-contract`), `junit-jupiter` `<scope>test</scope>` ở đúng module bảng ghi; `lombok.config` (`architecture/cross-cutting/lombok.md`), `application.yml` mẫu (`architecture/cross-cutting/configuration.md`), lớp nền exception theo key và bundle `messages.properties` gốc + `messages_vi`/`messages_en` kèm cấu hình `MessageSource` (`architecture/cross-cutting/exceptions-i18n.md`); Python lớp nền exception và marker pytest. `ApiExceptionHandler`, `LocaleConfig`, `MessageKeysTest` (Java) và `error_handler.py` + catalog `i18n/vi.json`, `en.json` (Python) do `backend-implement` lượt slice đầu dựng/ghi (cần key nghiệp vụ thật và `spring-boot-starter-web`), `backend-init` không tạo. [Unverified] Phần này chưa chạy trên project thật.
 - Chép rule ArchUnit/import-linter từ `structure/rules/` theo kiểu (`clean` → `CleanArchitectureTest.java` /
   `clean.importlinter`; `hexagonal-cqrs` → `CqrsArchitectureTest.java` / `cqrs.importlinter`; bảng đủ
-  bốn kiểu ở reference), thay `basePackage`, chạy test kiến trúc trên khung rỗng (không có
+  bốn kiểu ở reference), thay `basePackage` ở `package` và `@AnalyzeClasses(packages = ...)` (không sửa comment đầu file rule), chạy test kiến trúc trên khung rỗng (không có
   Maven/`import-linter` thì ghi `not_run` kèm lý do).
 - Ghi khối cây vào `project-knowledge/source-structure.md` và khối chỉ dẫn ≤ 8 dòng vào
   `CLAUDE.md` bằng `write-block`.

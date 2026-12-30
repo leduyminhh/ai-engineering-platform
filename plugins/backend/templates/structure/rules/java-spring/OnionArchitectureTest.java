@@ -16,7 +16,7 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
 
-// Mẫu ArchUnit cho Onion+DDD. Đổi "com.example" thành base package thật của project.
+// Mẫu ArchUnit cho Onion+DDD. Đổi package và @AnalyzeClasses(packages = ...) thành basePackage thật của project.
 @AnalyzeClasses(packages = "com.example", importOptions = ImportOption.DoNotIncludeTests.class)
 class OnionArchitectureTest {
 

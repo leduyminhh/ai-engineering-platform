@@ -78,6 +78,7 @@ Theo [references/slice-workflow.md](references/slice-workflow.md) — **DEFER c�
 - **Ranh giới transaction ở use-case**, không ở adapter; **một transaction = một aggregate** (ARD).
 - **Cắt ngang:** cấu hình chỉ qua `*Properties`/`Settings` ([configuration.md](architecture/cross-cutting/configuration.md)); exception mang key ([exceptions-i18n.md](architecture/cross-cutting/exceptions-i18n.md));
   Lombok theo [lombok.md](architecture/cross-cutting/lombok.md) (chỉ Java/Spring Boot); đặt test theo [test-layout.md](architecture/cross-cutting/test-layout.md).
+- **Lớp nền hạ tầng của lượt slice đầu:** `backend-implement` lượt slice đầu dựng/ghi `ApiExceptionHandler`, `LocaleConfig`, `MessageKeysTest` (Java) và `error_handler.py` + catalog `i18n/vi.json`, `en.json` (Python) — cần key nghiệp vụ thật và `spring-boot-starter-web`; `backend-init` không dựng các lớp này.
 - Tuân thủ `code-convention.md` + quy ước đặt tên của template **tuyệt đối**.
 
 ### 5. Verify (Definition of Done)
