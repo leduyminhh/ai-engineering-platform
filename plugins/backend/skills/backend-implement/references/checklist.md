@@ -28,7 +28,7 @@ thành thật phần bỏ qua/giả định. Ngôn ngữ đo được — mỗi 
       Không sinh thêm feature/port/adapter chưa dùng.
 - [ ] **Một transaction = một aggregate**; transaction bao quanh use-case, không rải ở adapter; liên aggregate
       dùng domain event (không nới transaction).
-- [ ] Nhánh **Query (CQRS)** trả read model (`*View`) trực tiếp, KHÔNG qua aggregate/command/mapper command.
+- [ ] Nhánh **Query (CQRS)** trả read model (`*View`) trực tiếp, KHÔNG qua aggregate/command/mapper command: với Java, read model `InvoiceView` ở `application/query` (không ở `api-contract`), controller web map sang DTO published `InvoiceResponse` bằng `InvoiceQueryDtoMapper` (mapper DTO phía đọc); Python read model ở `application/query`, web dùng schema Pydantic.
 
 ## Đúng kiến trúc + convention
 

@@ -322,30 +322,33 @@ Hợp đồng của slice đó (mọi stack + mọi kiến trúc):
   (application, gọi qua driving port `port/in`) → aggregate + quy tắc (domain) → driven port + adapter
   (persistence, kèm mapper aggregate↔entity) → wiring (bootstrap/DI). CQRS: nhánh **Command** như trên (ghi
   qua aggregate, trả id); nhánh **Query** bỏ qua aggregate, **trả read model (`*View`) trực tiếp** — KHÔNG
-  qua command, KHÔNG mapper command.
+  qua command, KHÔNG mapper command. Với CQRS Java, read model (`InvoiceView`) sống ở `application/query`
+  (không nằm ở `:api-contract`); controller web map `InvoiceView` → `InvoiceResponse` (DTO published ở
+  `:api-contract`) bằng `InvoiceQueryDtoMapper`.
 - **Domain THẬT của dự án** — KHÔNG dùng `billing`/`Invoice` của blueprint (đó chỉ là minh hoạ cấu
   trúc). Nếu domain chưa rõ: hỏi nhanh MỘT aggregate + MỘT use case tiêu biểu rồi sinh theo đó.
 - **Một file tối thiểu cho mỗi folder mà use case đi qua**, đúng vai trò annotation của folder đó trong
   cây template — không bỏ tầng, không gộp tầng.
 - **Kiểu ở biên sinh ĐÚNG tên theo template — KHÔNG mặc định gọi "DTO":** dùng danh xưng của template đã
-  chọn. Java web: request là `*Request` (RIÊNG của web-api); **response TÁI DÙNG `*Response`/`*View` của
-  `:api-contract`** (xem bullet `:api-contract` — KHÔNG khai `*Response` riêng ở web-api). CQRS:
-  request/command cho nhánh ghi + **`*View` (read model)** của `:api-contract` cho nhánh đọc. Python: Pydantic
-  trong `schemas.py`. Request kênh web và response-contract là hai vai trò KHÁC nhau — nhưng response chỉ có
-  MỘT nơi khai (`:api-contract`), không nhân bản sang web.
+  chọn. Java web: request là `*Request` của `:api-contract` (`IssueInvoiceRequest`; Hex/Clean vẫn có thể là DTO nội bộ của web khi không có contract liên-service); **response TÁI DÙNG `*Response` của
+  `:api-contract`** (xem bullet `:api-contract` — KHÔNG khai `*Response` riêng ở web-api). CQRS Java:
+  request/command cho nhánh ghi ở `:api-contract`; nhánh đọc có **read model `InvoiceView` ở `application/query`** (không nằm ở `:api-contract`), controller web map `InvoiceView` → `InvoiceResponse` (DTO published ở `:api-contract`) bằng `InvoiceQueryDtoMapper`;
+  `application` không phụ thuộc `:api-contract`. Python: Pydantic trong `schemas.py` (read model ở `application/query`).
+  Request kênh web và response-contract là hai vai trò KHÁC nhau — response chỉ có MỘT nơi khai (`:api-contract`),
+  không nhân bản sang web.
 - **Mapper ở mỗi ranh giới model (theo "Quy tắc mapper" mục 5):** mỗi adapter đổi model sinh mapper RIÊNG
-  cạnh adapter — **Java: MapStruct** (`*DtoMapper` biên↔command ở `<bc>-web-api`; `*EntityMapper`
+  cạnh adapter — **Java: MapStruct** (`*DtoMapper` biên↔command và `InvoiceQueryDtoMapper` read model→response DTO ở `<bc>-web-api`; `*EntityMapper`
   aggregate↔entity ở `persistence/mapper/`); **Python: module hàm thuần** (`web/mapper.py`,
   `persistence/mapper.py`). KHÔNG map tay inline (ngoại lệ: ACL). Nhánh Query CQRS trả read model trực tiếp →
-  KHÔNG mapper command.
+  KHÔNG mapper command (chỉ mapper DTO phía web cho CQRS Java, `InvoiceQueryDtoMapper`).
 - **`:api-contract` — mặt published, nằm trên nhánh response (Java Hexagonal/CQRS/Onion):** example sinh phần
   contract tối thiểu cho đúng use case — endpoint declaration (`*Api` `@HttpExchange`, mặt published cho
-  service khác gọi — dùng thật khi tích hợp liên-service) + **response DTO
-  published** (`*Response`/`*View`, được web tái dùng ngay trong slice) ở module `:api-contract`. Adapter web **TÁI DÙNG** response DTO của
-  `:api-contract` (**KHÔNG** khai lại `*Response`/`*View` trùng tên trong web-api); mapper biên map domain →
-  response DTO đó (nhánh Query CQRS: read repository trả thẳng `*View` của api-contract). Chỉ khai DTO response
-  RIÊNG ở web khi kênh web thật sự khác shape với contract liên-service. Vậy vertical slice chạm `:api-contract`
-  ở nhánh response, KHÔNG để module contract rỗng.
+  service khác gọi — dùng thật khi tích hợp liên-service) + **response DTO published** (`*Response`, vd
+  `InvoiceResponse`, được web tái dùng ngay trong slice) ở module `:api-contract`. Adapter web **TÁI DÙNG** response DTO của
+  `:api-contract` (**KHÔNG** khai lại `*Response` trùng tên trong web-api); mapper biên map read model/domain →
+  response DTO đó (nhánh Query CQRS: read model `InvoiceView` ở `application/query`, `InvoiceQueryDtoMapper` map sang
+  `InvoiceResponse` của api-contract). Chỉ khai DTO response RIÊNG ở web khi kênh web thật sự khác shape với
+  contract liên-service. Vậy vertical slice chạm `:api-contract` ở nhánh response, KHÔNG để module contract rỗng.
 - **Tối giản, không phình:** một aggregate, một–hai value object, một use case, một driven port + một
   adapter. KHÔNG sinh nhiều feature trong một lượt — feature khác là slice khác.
 - **Giữ ranh giới:** đúng Dependency Rule + quy ước đặt tên của template; `domain` thuần
