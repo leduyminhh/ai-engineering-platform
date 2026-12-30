@@ -1981,4 +1981,40 @@ export default async function run({ ok, ctx }) {
     ok(/sharedDocLap/.test(jsReadme) && /CrossCuttingArchitectureTest[^\n]*8 rule|8 rule[^\n]*CrossCuttingArchitectureTest/.test(jsReadme) && ['OnionArchitectureTest.java', 'HexagonalArchitectureTest.java', 'CqrsArchitectureTest.java', 'CleanArchitectureTest.java'].every((f) => jsReadme.includes(f)),
       'AC4.5: rules/java-spring/README nêu danh sách file rule, số rule CrossCutting 8 và sharedDocLap kiểm shared');
   }
+
+  // Task 11 (AC5.2): pom gốc/junit-jupiter/Lombok dependencyManagement, bundle gốc, comment rule, chủ sở hữu lớp nền.
+  {
+    const INIT = ['plugins', 'backend', 'skills', 'backend-init'];
+    const IMPL = ['plugins', 'backend', 'skills', 'backend-implement'];
+    const skill = read(...INIT, 'SKILL.md');
+    const ref = read(...INIT, 'references', 'new-project-structure.md');
+    const impl = read(...IMPL, 'SKILL.md');
+    const ck = read(...IMPL, 'references', 'checklist.md');
+    const exc = read(...ARCH, 'cross-cutting', 'exceptions-i18n.md');
+    const flat = (s) => s.replace(/\s*\n\s*/g, ' ');
+    const step = (re) => ref.split('\n').find((l) => re.test(l)) ?? '';
+    const step6 = step(/^6\. \*\*Module Maven con/);
+    const step8 = step(/^8\. \*\*Hạ tầng kỹ thuật/);
+    const step9 = step(/^9\. \*\*Chép rule/);
+    const sec2b = flat(section(skill, '2b.'));
+    ok(/packaging `pom`[^.]*liệt kê[^.]*module/.test(step6 + ' ' + sec2b), 'AC5.2: init nêu pom gốc packaging pom liệt kê module');
+    ok(/junit-jupiter[^.]*<scope>test<\/scope>/.test(step6) && /junit-jupiter/.test(sec2b), 'AC5.2: init nêu junit-jupiter test scope ở đúng module bảng ghi');
+    ok(/dependencyManagement/.test(step6 + step8 + sec2b) && /lombok/i.test(step6 + ' ' + step8)
+      && /shared[^.]*api-contract[^.]*feign-client[^.]*event-contract/.test(step6 + ' ' + step8 + ' ' + sec2b),
+      'AC5.2: Lombok khai qua dependencyManagement parent, chỉ ở module được phép, không xuống shared/api-contract/feign-client/event-contract');
+    ok(['messages.properties', 'messages_vi', 'messages_en'].every((s) => (step8 + ' ' + sec2b).includes(s)), 'AC5.2: init nêu messages.properties gốc + messages_vi + messages_en');
+    ok(/com\.example/.test(step9) && /không sửa comment đầu file rule|comment[^.]*(không còn|đã bỏ)[^.]*com\.example/.test(step9),
+      'AC5.2: bước 9 hướng dẫn thay com.example cẩn thận, không sửa comment đầu file rule');
+    for (const f of ['OnionArchitectureTest.java', 'HexagonalArchitectureTest.java', 'CqrsArchitectureTest.java', 'CleanArchitectureTest.java', 'CrossCuttingArchitectureTest.java']) {
+      const src = read('plugins', 'backend', 'templates', 'structure', 'rules', 'java-spring', f);
+      ok(!src.split('\n').slice(0, 40).some((l) => /^\s*\/\//.test(l) && l.includes('com.example')), `AC5.4: ${f} không còn com.example trong comment đầu file`);
+    }
+    const owners = [['backend-init/SKILL.md', skill], ['new-project-structure.md', ref], ['backend-implement/SKILL.md', impl], ['checklist.md', ck], ['exceptions-i18n.md', exc]];
+    for (const [name, text] of owners) {
+      const f = flat(text);
+      ok(['ApiExceptionHandler', 'LocaleConfig', 'MessageKeysTest', 'error_handler.py'].every((s) => f.includes(s)) && /backend-implement/.test(f) && /slice đầu/i.test(f),
+        `AC5.2: ${name} nêu chủ sở hữu ApiExceptionHandler, LocaleConfig, MessageKeysTest, error_handler.py do backend-implement lượt slice đầu`);
+      ok(!/không dựng ở bước này/.test(f), `AC5.2: ${name} không còn câu "không dựng ở bước này" mà giao việc`);
+    }
+  }
 }
