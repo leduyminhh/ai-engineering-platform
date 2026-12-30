@@ -1847,4 +1847,38 @@ export default async function run({ ok, ctx }) {
     }
     ok((rowOf('page')[8] ?? '').includes('usecase/port/gateway.py'), 'AC1.4: README FILE-PLACEMENT hàng Page điền usecase/port/gateway.py cho cột clean Python');
   }
+
+  // Task 6 (AC1.5, AC5.5): bố trí test P5–P8, tên contract theo kiểu, Clean web/client tách file, checklist exception, Summary python-clean.
+  {
+    const tl = read(...ARCH, 'cross-cutting', 'test-layout.md');
+    const jPart = tl.split(/^## Python$/m)[0] ?? '';
+    const pPart = tl.split(/^## Python$/m)[1] ?? '';
+    const bullet = (part) => part.split('\n').find((l) => /^- /.test(l) && /consumer/i.test(l) && /scheduler/i.test(l) && /outbox/i.test(l) && /migration/i.test(l) && /(contract|schema)/i.test(l)) ?? '';
+    const jb = bullet(jPart);
+    ok(jb !== '' && /\*Test/.test(jb) && /\*IT/.test(jb) && /(billing-inbound|billing-infrastructure|billing-adapter)/.test(jb),
+      'AC1.5: test-layout có gạch đầu dòng chỗ đặt test consumer/scheduler/outbox/migration/contract schema cho Java (*Test/*IT)');
+    const pb = bullet(pPart);
+    ok(pb !== '' && /marker `unit`/.test(pb) && /marker `integration`/.test(pb) && /test_\*\.py|test_\w+\.py/.test(pb) && /PYTHONUTF8=1/.test(pb),
+      'AC1.5: test-layout có gạch đầu dòng chỗ đặt test consumer/scheduler/outbox/migration/contract schema cho Python (marker unit/integration, PYTHONUTF8=1)');
+    const pTbl = (id) => block(pPart, `P-${id}`).split('\n');
+    const archRow = (id) => pTbl(id).find((l) => l.startsWith('| Kiến trúc |')) ?? '';
+    const archBad = ['ONION', 'HEXAGONAL', 'CQRS', 'CLEAN'].filter((id) => !archRow(id).includes(`\`${id.toLowerCase()}.importlinter\``));
+    ok(archBad.length === 0 && !/ba file còn lại/.test(tl), `AC5.5: test-layout hàng Kiến trúc mỗi kiểu nêu đúng tên file .importlinter, không còn "ba file còn lại" (lệch: ${archBad.join(', ') || 'không'})`);
+    const rowOf = (id, label) => pTbl(id).find((l) => l.startsWith(`| ${label} |`)) ?? '';
+    const cleanWeb = rowOf('CLEAN', 'Web slice');
+    const cleanCli = rowOf('CLEAN', 'Adapter client ra');
+    ok(cleanWeb !== cleanCli && /test_\w+\.py/.test(cleanWeb.split('|')[2] ?? '') && /test_\w+\.py/.test(cleanCli.split('|')[2] ?? ''),
+      'AC5.5: test-layout Clean tách Web slice và Adapter client ra bằng tên file cụ thể');
+    const ck = read('plugins', 'backend', 'skills', 'backend-implement', 'references', 'checklist.md');
+    const excItem = ck.split(/\n(?=- \[ \] )/).find((b) => b.includes('Exception mang key')) ?? '';
+    ok(/`domain\/exception\/`/.test(excItem) && /`domain\/exceptions\.py`/.test(excItem) && /`entity\/exception\/`/.test(excItem) && /Java/.test(excItem) && /Python/.test(excItem),
+      'AC5.5: checklist dùng domain/exception/ cho Java, domain/exceptions.py cho Python, entity/exception/ cho Clean');
+    for (const f of ['python-onion-ddd', 'python-hexagonal-ddd', 'python-hexagonal-cqrs', 'python-clean']) {
+      const t = read(...ARCH, `${f}.template.md`);
+      ok(!/domain\/exception(?!s)/.test(t), `AC5.5: ${f} không dùng domain/exception/ cho Python (dùng domain/exceptions.py)`);
+    }
+    const sum = section(read(...ARCH, 'python-clean.template.md'), 'Summary');
+    ok(!/blog 2012 không dùng phần lớn|không dùng phần lớn các từ này/.test(sum) && /\[Unverified\]/.test(sum) && /2017/.test(sum),
+      'AC5.5: python-clean Summary bỏ khẳng định blog 2012 không dùng thuật ngữ, giữ [Unverified] khớp Context');
+  }
 }
