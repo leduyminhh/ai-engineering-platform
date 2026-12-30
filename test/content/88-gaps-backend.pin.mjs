@@ -1,4 +1,5 @@
 // Pin request 2026-12-30-plugin-enrich-research, part 01-backend: khoảng thiếu B1–B4.
+// AC4.1, AC4.2 (build, version, lock, npm test) kiểm ở bước kết thúc của plan gốc.
 export default async function run({ ok, ctx }) {
   const { fs, path, REPO_ROOT } = ctx;
   const readMaybe = (...p) => {
@@ -40,5 +41,28 @@ export default async function run({ ok, ctx }) {
     ok(/\]\(https:\/\/docs\.spring\.io\/spring-boot\/|\[Unverified\]/.test(starter), 'AC1.1: yêu cầu spring-boot-starter-validation có link tài liệu chính thức hoặc [Unverified]');
 
     ok(readMaybe(...IMPL, 'SKILL.md').includes('error-responses'), 'AC1.1: backend-implement/SKILL.md trỏ error-responses');
+  }
+
+  // Task 2 (AC1.2–AC1.4): bẫy bất đồng bộ, Idempotency-Key, mặc định ORM và pool.
+  {
+    const conc = readMaybe(...IMPL, 'references', 'practices', 'concurrency.md');
+    const concMiss = missing(conc, ['@Async', 'gọi nội bộ', 'SecurityContext', 'DelegatingSecurityContext', 'MDC', 'async def', 'blocking', 'https://docs.spring.io/', 'https://fastapi.tiangolo.com/']);
+    ok(concMiss.length === 0, `AC1.2: practices/concurrency.md nêu bẫy bất đồng bộ Java và Python (thiếu: ${none(concMiss)})`);
+
+    const dims = readMaybe('plugins', 'backend', 'skills', 'backend-code-review', 'references', 'review-dimensions.md');
+    const axis1 = dims.slice(dims.indexOf('\n## Trục 1'), dims.indexOf('\n## Trục 2'));
+    const axisMiss = missing(axis1, ['@Async', 'async def', '](../../backend-implement/references/practices/concurrency.md)']);
+    ok(axisMiss.length === 0, `AC1.2: review-dimensions.md Trục 1 có dấu hiệu bất đồng bộ và trỏ concurrency.md (thiếu: ${none(axisMiss)})`);
+    ok(readMaybe(...IMPL, 'SKILL.md').includes('`concurrency`'), 'AC1.2: backend-implement/SKILL.md trỏ concurrency');
+
+    const data = readMaybe(...IMPL, 'references', 'practices', 'data-access.md');
+    const section = (title) => data.split(/^## /m).find((s) => s.startsWith(`${title}\n`)) ?? '';
+
+    const idemMiss = missing(section('Idempotency-Key').toLowerCase(), ['ràng buộc duy nhất', 'chủ thể', 'thao tác', 'fingerprint', 'đã lưu', '400', '409', '422', 'hạn giữ', 'draft']);
+    ok(idemMiss.length === 0, `AC1.3: data-access.md mục Idempotency-Key đủ cách hiện thực (thiếu: ${none(idemMiss)})`);
+
+    const ormMiss = missing(section('Mặc định ORM và connection pool'), ['spring.jpa.open-in-view=false', 'LazyInitializationException', 'EAGER', 'maximumPoolSize', 'pool_size', 'cạn pool']);
+    ok(ormMiss.length === 0, `AC1.4: data-access.md nêu mặc định ORM và connection pool (thiếu: ${none(ormMiss)})`);
+    ok(lineCount(data) >= 1 && lineCount(data) <= 150, `AC1.4: data-access.md ≤ 150 dòng (đếm được ${lineCount(data)})`);
   }
 }
