@@ -188,7 +188,7 @@ Slug có `<ngày>` là ngày mở request. Cỡ S/M/L là ước lượng [giả
 | P3a | [`2026-12-30-backend-enrich`](../2026-12-30-backend-enrich/design.md) | P3 | `workflow-feature` | P2b, P3e | `plugins/backend/` | AC4.1, AC4.3 | L | merged `c9904f30`; AC5.3 ghi nhận pytest -m unit exit 5 trên khung rỗng |
 | P3b | [`2026-12-30-frontend-enrich`](../2026-12-30-frontend-enrich/design.md) | P3 | `workflow-feature` | P2b, P3e | `plugins/frontend/` | AC4.1, AC4.3 | L | merged `45affc05`; Storybook park |
 | P3c | [`2026-12-30-ops-enrich`](../2026-12-30-ops-enrich/design.md) | P3 | `workflow-feature` | P2b, P3e | `plugins/ops/` | AC4.1, AC4.3 | M | merged `2683c6f5`; `ops-ci-pipeline` thêm mới |
-| P3d | `<ngày>-data-publish` | P3 | `workflow-feature` | P2b, P3e | `plugins/data/`, `plugins/_published.json` | AC4.2 | M | chờ pilot thật |
+| P3d | [`2026-12-30-data-publish`](../2026-12-30-data-publish/design.md) | P3 | `workflow-feature` | P2b, P3e | `plugins/data/`, `plugins/_published.json` | AC4.2 | M | park; chưa có pilot và ví dụ OLAP, lý do từng skill ở design |
 | P3e | [`2026-12-29-core-workflows-trim`](../2026-12-29-core-workflows-trim/design.md) | P3 | `workflow-feature` | P2b | `plugins/engineering/`, `core/`, `workflows/` | AC4.1, AC2.5 | M | merged `34f5c395`; floor 45.139, routing 90% / 95% |
 | P4 | `<ngày>-eval-after-report` | P4 | `workflow-feature` | P3a–P3e | `evals/`, `docs/requests/` | AC5.1–AC5.3 | S | chưa mở |
 
