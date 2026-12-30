@@ -2071,4 +2071,27 @@ export default async function run({ ok, ctx }) {
     ok(hasRow(cleanRows, [/Anti-Corruption|ACL/, /PaymentGatewayImpl/, /adapter\/out\/payment\//, /PaymentClient/, /PaymentAclMapper/, /adapter\/out\/payment\/mapper\//, /viết tay|map tay/]),
       'AC7.4: Clean Java có hàng ACL PaymentGatewayImpl (adapter/out/payment/) và PaymentAclMapper viết tay khuôn J2');
   }
+
+  // Task 15 (AC7.4): bảng "Map ở biên" Python có hàng read adapter ở CQRS và hàng ACL nơi cây có adapter payment.
+  {
+    const implRows = (tpl) => section(read(...ARCH, tpl), 'Implementation').split('\n').filter((l) => /^\|/.test(l));
+    const hasRow = (rows, checks) => rows.some((l) => checks.every((re) => re.test(l)));
+    const cqrsRead = implRows('python-hexagonal-cqrs.template.md');
+    ok(hasRow(cqrsRead, [/read\/adapter\.py/, /InvoiceView/, /text\(\)/, /Row SQL|read view/, /không[^\n]*mapper\.py|KHÔNG cần[^\n]*mapper\.py/i]),
+      'AC7.4: Python CQRS có hàng read adapter (read/adapter.py dựng InvoiceView từ text(), không mapper.py riêng)');
+    const pyAcl = [
+      ['python-hexagonal-cqrs.template.md', /PaymentPort/],
+      ['python-hexagonal-ddd.template.md', /PaymentPort/],
+      ['python-onion-ddd.template.md', /PaymentGateway/],
+    ];
+    for (const [tpl, portRe] of pyAcl) {
+      const text = read(...ARCH, tpl);
+      ok(/HttpPaymentAdapter/.test(text) && /payment\//.test(text) && /http_adapter\.py/.test(text), `AC7.4: ${tpl} có HttpPaymentAdapter trong cây`);
+      const rows = implRows(tpl);
+      ok(hasRow(rows, [/Anti-Corruption|ACL/, /HttpPaymentAdapter/, /infrastructure\/outbound\/payment\/http_adapter\.py/, portRe, /map tay|viết tay|hand-written/i, /không tách mapper|không[^\n]*mapper riêng|không[^\n]*mapper\.py/i]),
+        `AC7.4: ${tpl} có hàng ACL HttpPaymentAdapter (infrastructure/outbound/payment/http_adapter.py), nêu port và map tay không tách mapper`);
+    }
+    const cleanText = read(...ARCH, 'python-clean.template.md');
+    ok(!/HttpPaymentAdapter/.test(cleanText), 'AC7.4: Python Clean không có adapter payment trong cây nên không bắt hàng ACL');
+  }
 }
