@@ -188,4 +188,22 @@ export default async function run({ ok, ctx }) {
         'AC2.2 asyncapi: trỏ messaging-outbox.md của skill backend-implement');
     }
   }
+
+  // Task 18 (AC2.2, AC2.3): SKILL.md trỏ references mới, mỗi file chỉ thêm tối đa một dòng.
+  {
+    const implRel = ['plugins', 'backend', 'skills', 'backend-implement', 'SKILL.md'];
+    const apiRel = ['plugins', 'backend', 'skills', 'backend-api-contract', 'SKILL.md'];
+    const impl = readMaybe(...implRel);
+    const api = readMaybe(...apiRel);
+    const implLines = lineCount(impl);
+    const apiLines = lineCount(api);
+    ok(implLines >= 1 && implLines <= 122, `AC2.3: backend-implement/SKILL.md chỉ thêm tối đa 1 dòng so với 121 dòng (đang ${implLines})`);
+    ok(apiLines >= 1 && apiLines <= 144, `AC2.3: backend-api-contract/SKILL.md chỉ thêm tối đa 1 dòng so với 143 dòng (đang ${apiLines})`);
+    ok(impl !== '' && impl.includes('references/practices/') && impl.includes('references/asyncapi.md'),
+      'AC2.3: backend-implement/SKILL.md nêu cả references/practices/ và references/asyncapi.md');
+    ok(impl.split('\n').some((l) => l.includes('references/practices/') && ['authz', 'data-access', 'messaging-outbox', 'resilience-cache'].every((n) => l.includes(n))),
+      'AC2.3: backend-implement/SKILL.md có một câu trỏ references/practices/ đủ bốn chủ đề authz, data-access, messaging-outbox, resilience-cache');
+    ok(api !== '' && api.includes('references/asyncapi.md') && api.includes('references/practices/'),
+      'AC2.3: backend-api-contract/SKILL.md nêu cả references/asyncapi.md và references/practices/');
+  }
 }
