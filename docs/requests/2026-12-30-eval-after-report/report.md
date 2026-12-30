@@ -80,8 +80,10 @@ Trace ghi `claude-sonnet-5-5` ở dòng khởi tạo, nhưng không lượt nào
 
 1. Cho sandbox eval xác thực được. [Unverified] Thử `CLAUDE_CODE_OAUTH_TOKEN` (từ `claude setup-token`) hoặc `ANTHROPIC_API_KEY` trong terminal.
 2. Trên Windows, gọi qua Git Bash, không gọi thẳng từ PowerShell. `npm run build` trước.
-3. Chạy từng case của [`evals/eval-set.json`](../../../evals/eval-set.json): `node scripts/eval-run.mjs --plugin <id> --case <tên> --scaffold --model claude-sonnet-5-5 --max-cost-usd <usd>`.
+3. Chạy từng case của [`evals/eval-set.json`](../../../evals/eval-set.json): `node scripts/eval-run.mjs --plugin <id> --case <tên> --scaffold --model claude-sonnet-5-5 --max-cost-usd <usd>`. Cộng dồn `costUsd` của mọi lượt, không vượt 50 USD gồm cả 0,138 đã tiêu.
 4. `node scripts/eval-baseline.mjs compare --plugin <id> --cases evals/eval-set.json --from <report>…`.
+5. `compare` thoát 2: chép report lượt đầu sang tên khác trước khi chạy lại, vì lượt chạy lại ghi đè `latest-<case>.json`. Chạy lại case được nêu rồi gọi `compare` với đủ `--cases`, `--from` và thêm `--rerun`.
+6. Đo skill mới, ngoài tập 64 case: `core` với `branch-finish-held-base`, `git-worktree-dirty-cleanup`, `git-worktree-windows-junction`; `ops` với `ci-pipeline-trigger`, `ci-pipeline-review-readonly`, `ci-pipeline-terraform-review`. Ghi tỉ lệ đạt tuyệt đối.
 
 ## Trạng thái AC của lộ trình
 
@@ -107,4 +109,3 @@ Trace ghi `claude-sonnet-5-5` ở dòng khởi tạo, nhưng không lượt nào
 | AC3.4 (3 case `ops-ci-pipeline`) | đạt một phần | 3 case và `coverage` thoát 0; chưa có tỉ lệ đạt |
 | AC4.1 (nội dung báo cáo) | đạt một phần | phần eval thay bằng lý do không đo được |
 | AC4.2 (chỉ đo tĩnh khi eval không chạy được) | đạt | báo cáo này |
-

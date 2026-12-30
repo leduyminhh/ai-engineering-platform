@@ -98,7 +98,7 @@ Rerun procedure:
 1. `compare` exits 2 and prints the cases to rerun.
 2. Rerun those cases with `--case`. This writes `evals/<id>/results/latest-<glob>.json`:
    `node scripts/eval-run.mjs --plugin <id> --max-cost-usd <usd> --case <glob>`
-3. `node scripts/eval-baseline.mjs compare --plugin <id> --rerun evals/<id>/results/latest-<glob>.json`
+3. `node scripts/eval-baseline.mjs compare --plugin <id> --rerun evals/<id>/results/latest-<glob>.json` (repeat `--cases` and `--from` if the first run used them)
    Exit 1: a rerun case still drops by more than one trial, or the total stays low after every dropped case was rerun.
 4. To move the baseline after a full run plus case reruns, list the reports in order: `record --plugin <id> --from evals/<id>/results/latest.json --from evals/<id>/results/latest-<glob>.json`.
 

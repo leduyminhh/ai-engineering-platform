@@ -96,7 +96,7 @@ Quy trình chạy lại:
 1. `compare` thoát 2 và in danh sách case cần chạy lại.
 2. Chạy lại các case đó bằng `--case`. Lệnh này ghi `evals/<id>/results/latest-<glob>.json`:
    `node scripts/eval-run.mjs --plugin <id> --max-cost-usd <usd> --case <glob>`
-3. `node scripts/eval-baseline.mjs compare --plugin <id> --rerun evals/<id>/results/latest-<glob>.json`
+3. `node scripts/eval-baseline.mjs compare --plugin <id> --rerun evals/<id>/results/latest-<glob>.json` (truyền lại `--cases` và `--from` nếu lượt đầu đã dùng)
    Thoát 1: một case đã chạy lại vẫn giảm quá một lượt, hoặc tổng vẫn thấp sau khi mọi case giảm đã được chạy lại.
 4. Muốn dời mốc sau một lượt đầy đủ cộng các lượt chạy lại, liệt kê report theo thứ tự: `record --plugin <id> --from evals/<id>/results/latest.json --from evals/<id>/results/latest-<glob>.json`.
 
