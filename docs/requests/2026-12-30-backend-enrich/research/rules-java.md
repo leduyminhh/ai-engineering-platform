@@ -64,8 +64,23 @@ mvn -q -f C:/Users/ldmle/AppData/Local/Temp/aip-p3a-archunit-violation/pom.xml t
 
 Hai rule đỏ ở trên; sáu rule còn lại trong `CrossCuttingArchitectureTest` (`lombokDataEqualsKhongOEntity`, `environmentChiTrongGoiConfig`, `getenvChiTrongGoiConfig`, `sharedDocLap`, `utilTinhFinalPrivateCtor`, `exceptionPhaiCoKey`) xanh trên cùng fixture. Kết luận: rule `lombokGeneratedKhongODomain` (bắt mọi method mang `lombok.Generated` trong `..domain..`, không chỉ setter) bắt được `@Data` all-final — trường hợp rule setter cũ bỏ sót; nhánh `getConstructors()` + `getParameters()` của `khongDungValue` bắt đúng `@Value` trên tham số constructor.
 
+## Chạy lại cuối — Task 22 (2026-12-30)
+
+Chạy lại toàn bộ fixture trên JDK 21.0.6 / Maven 3.9.9, kết quả không đổi so với các mục trên:
+
+```bash
+mvn -q -f C:/Users/ldmle/AppData/Local/Temp/aip-p3a-archunit/pom.xml test              # exit 0, 57 test (15/10/13/11/8)
+mvn -q -f C:/Users/ldmle/AppData/Local/Temp/aip-p3a-archunit-onion/pom.xml test        # exit 0, 23 test (15 + 8)
+mvn -q -f C:/Users/ldmle/AppData/Local/Temp/aip-p3a-archunit-hexagonal/pom.xml test    # exit 0, 18 test (10 + 8)
+mvn -q -f C:/Users/ldmle/AppData/Local/Temp/aip-p3a-archunit-cqrs/pom.xml test         # exit 0, 21 test (13 + 8)
+mvn -q -f C:/Users/ldmle/AppData/Local/Temp/aip-p3a-archunit-clean/pom.xml test        # exit 0, 19 test (11 + 8)
+mvn -q -f C:/Users/ldmle/AppData/Local/Temp/aip-p3a-archunit-violation/pom.xml test    # exit 1, 8 test, 2 failure (6 vi phạm lombokGeneratedKhongODomain + 1 vi phạm valueChiTrongGoiConfig)
+```
+
+Ghi chú chạy lại: fixture rỗng `aip-p3a-archunit` ban đầu còn sót `package-info.java` cũ nên `moiLopThuocMotTang` đỏ 4 test; xoá hết `package-info.java` trong `src/main` rồi chạy lại mới đạt 57/57. Fixture rỗng từng kiểu và fixture vi phạm không phải sửa gì. Tổng kiểm chứng fixture Java: 57 + 81 = 138 test xanh trên 5 fixture dương, 8 test / 2 failure đúng dự kiến trên fixture âm.
+
 ## Giới hạn
 
-- `[Unverified]` Chưa chạy trên project thật nhiều module Maven hay có `package-info` trộn cây của kiểu khác; fixture chỉ mô phỏng một module và cây package đúng template.
+- `[Unverified]` Chưa chạy trên project thật nhiều module Maven hay có `package-info` trộn cây của kiểu khác; fixture chỉ mô phỏng một module và cây package đúng template. (Task 22 đã chạy thêm khung Maven nhiều module tối giản ở `research/scaffold-run.md`, không thay fixture một module ở trên.)
 - Output console Windows hiển thị câu tiếng Việt trong tên điều kiện ArchUnit bị lỗi mã hoá (ví dụ `kh�ng d�ng @Value`); exit code và tên rule/test vẫn đúng, không ảnh hưởng kết quả.
 - `@Data` all-final không sinh setter nên `CleanArchitectureTest.lombokSetterKhongOVongLoi` (chỉ bắt setter) không thay được `lombokGeneratedKhongODomain`; rule chung trong `CrossCuttingArchitectureTest` là chỗ bắt.
