@@ -64,6 +64,10 @@ export default async function run({ ok, ctx }) {
     const outMiss = missing(outbound, ['không gửi nguyên khoá client', 'suy ra', '(tenant, chủ thể, thao tác, khoá client)']);
     ok(outMiss.length === 0, `AC1.3: khoá gửi dịch vụ ngoài suy ra từ tenant, chủ thể, thao tác, khoá client (thiếu: ${none(outMiss)})`);
 
+    const expiry = section('Idempotency-Key').split('\n').find((l) => l.startsWith('- **Hạn giữ:**')) ?? '';
+    const expiryMiss = missing(expiry, ['chiếm lại', 'dịch vụ ngoài', 'đối soát trước khi chạy lại']);
+    ok(expiryMiss.length === 0, `AC1.3: chỗ chiếm lại dòng PROCESSING buộc đối soát trước khi chạy lại thao tác gọi ngoài (thiếu: ${none(expiryMiss)})`);
+
     const ormMiss = missing(section('Mặc định ORM và connection pool'), ['spring.jpa.open-in-view=false', 'LazyInitializationException', 'EAGER', 'maximumPoolSize', 'pool_size', 'cạn pool']);
     ok(ormMiss.length === 0, `AC1.4: data-access.md nêu mặc định ORM và connection pool (thiếu: ${none(ormMiss)})`);
     ok(lineCount(data) >= 1 && lineCount(data) <= 150, `AC1.4: data-access.md ≤ 150 dòng (đếm được ${lineCount(data)})`);

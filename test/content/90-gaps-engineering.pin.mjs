@@ -72,6 +72,12 @@ export default async function run({ ok, ctx }) {
     read(...gateDir, 'references', 'diff-security-review.md'),
     ['git diff <mốc> -- <path>', '--untracked', 'git diff <mốc> HEAD -- <path>', 'git diff A B -- <path>', '"<tên hàm>" B -- <thư mục nguồn>']);
 
+  const removed = ['bị gỡ', 'đã xoá', '`<mốc>`', 'git show <mốc>:<path>', 'số dòng cũ', 'đọc được ở đó là đọc lại được', 'không phải lý do `bác bỏ`'];
+  const rejectRow = read(...gateDir, 'references', 'finding-verification.md').split('\n').find((l) => l.startsWith('| `bác bỏ` |')) ?? '';
+  has('AC3.3: finding-verification.md đọc lại finding về dòng bị gỡ hoặc file đã xoá ở mốc', rejectRow, removed);
+  const action = (validate.split('## Hành động\n')[1] ?? '').split('\n## ')[0].replace(/\s+/g, ' ');
+  has('AC3.4: validate.md đọc lại finding về dòng bị gỡ hoặc file đã xoá ở mốc', action, removed);
+
   // Task 3 (AC3.5): khai ảnh hưởng spec ở thẻ duyệt diff của workflow sửa lỗi.
   const finishDir = ['core', 'skills', 'branch-finish'];
   const impact = read(...finishDir, 'references', 'spec-impact.md');
