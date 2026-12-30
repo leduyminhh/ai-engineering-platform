@@ -36,6 +36,8 @@ export default async function run({ ok, ctx }) {
     ok(refMiss.length === 0, `AC1.1: practices/error-responses.md có mẫu handler Java và Python (thiếu: ${none(refMiss)})`);
     const advices = (ref.match(/^@RestControllerAdvice/gm) || []).length;
     ok(advices === 1, `AC1.1: mẫu Java chỉ có một handler, không thêm lớp thứ hai (đếm được ${advices})`);
+    const starter = ref.split('\n').find((l) => l.includes('spring-boot-starter-validation')) ?? '';
+    ok(/\]\(https:\/\/docs\.spring\.io\/spring-boot\/|\[Unverified\]/.test(starter), 'AC1.1: yêu cầu spring-boot-starter-validation có link tài liệu chính thức hoặc [Unverified]');
 
     ok(readMaybe(...IMPL, 'SKILL.md').includes('error-responses'), 'AC1.1: backend-implement/SKILL.md trỏ error-responses');
   }

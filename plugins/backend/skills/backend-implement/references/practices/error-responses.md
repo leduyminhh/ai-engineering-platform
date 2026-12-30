@@ -16,7 +16,9 @@ Reference cho slice có input từ client. Đọc cùng [slice-workflow.md](../s
 - Sai ràng buộc: `common.request.invalid`. Không đọc được body: `common.request.unreadable`.
 - Status giữ mặc định của framework (Spring 400, FastAPI 422) trừ khi contract nói khác.
 - Không trả giá trị bị từ chối (`rejectedValue`, `input`) hay message của parser: chúng có thể chứa secret hoặc tên lớp nội bộ.
-- Mẫu chỉ gộp hai loại lỗi này. 4xx khác do framework tự sinh (405, 415, thiếu tham số) giữ body mặc định; contract khai chúng theo khuôn chung thì gộp thêm trong chính handler đó (Java: override `handleExceptionInternal`).
+- Mẫu chỉ gộp hai loại lỗi này. Java: 405, 415, thiếu tham số và sai kiểu tham số (type mismatch) giữ body mặc định của lớp cha ([Error Responses](https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-ann-rest-exceptions.html)).
+- FastAPI: thiếu hoặc sai kiểu tham số cũng là `RequestValidationError` ([Handling errors](https://fastapi.tiangolo.com/tutorial/handling-errors/)) nên thành `common.request.invalid`; 401, 404, 405 từ `HTTPException` giữ body mặc định.
+- Project theo `openapi-first.md` của skill `backend-api-contract` (mọi 4xx `$ref` `ApiError`) phải gộp các mã còn lại: Java override `handleExceptionInternal`, Python đổi nhánh cuối của `on_http_error`. `[Unverified]` 401/403 của Spring Security trả từ filter nên không qua handler này.
 
 ## Key và bundle
 
@@ -36,10 +38,17 @@ public enum RequestErrorKey implements ErrorKey {
 # i18n/messages_vi.properties
 common.request.invalid=Dữ liệu gửi lên không hợp lệ.
 common.request.unreadable=Không đọc được nội dung yêu cầu.
+NotBlank=Trường này không được để trống.
 # i18n/messages_en.properties
 common.request.invalid=The request is invalid.
 common.request.unreadable=The request body could not be read.
+NotBlank=This field must not be blank.
 ```
+
+`errors[].message` dịch theo key riêng của từng lỗi:
+
+- Java: `MessageSource` thử `NotBlank.<object>.<field>`, `NotBlank.<field>`, `NotBlank.<kiểu>` rồi `NotBlank` ([DefaultMessageCodesResolver](https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/validation/DefaultMessageCodesResolver.html)). `[Unverified]` Không có key nào thì ra message mặc định của validator; lỗi trên tham số sinh dãy mã khác nhưng vẫn kết thúc bằng tên constraint, nên key `NotBlank` phủ cả hai.
+- Python: `error_body` tra `validation.<type>` trong catalog, không có thì giữ `msg` của Pydantic ([danh sách type](https://pydantic.dev/docs/validation/latest/errors/validation_errors/)). Ví dụ `i18n/vi.json`: `"validation.missing": "Trường này là bắt buộc."`
 
 ## Java: một handler
 
@@ -101,7 +110,8 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 ```
 
 - `HandlerMethodValidationException` xuất hiện khi constraint đặt thẳng trên tham số; `@Validated` ở mức lớp controller chuyển sang proxy AOP và handler trên không bắt, nên bỏ nó ([Spring MVC validation](https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-controller/ann-validation.html)).
-- `@Valid` cần `spring-boot-starter-validation`; project chưa có thì báo người dùng trước khi thêm.
+- `handleHandlerMethodValidationException` có từ Spring Framework 6.1 (javadoc ở trên), tức [Spring Boot 3.2](https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-3.2-Release-Notes) trở lên; project cũ hơn thì bỏ override này.
+- `@Valid` cần một bản cài Bean Validation trên classpath, thường qua `spring-boot-starter-validation` ([Spring Boot Validation](https://docs.spring.io/spring-boot/reference/io/validation.html)); project chưa có thì báo người dùng trước khi thêm.
 
 ## Python: FastAPI
 
@@ -127,10 +137,12 @@ async def on_validation_error(request: Request, exc: RequestValidationError) -> 
 
 @app.exception_handler(StarletteHTTPException)
 async def on_http_error(request: Request, exc: StarletteHTTPException):
-    if exc.status_code == 400:  # code của app ném DomainError, không ném HTTPException(400)
+    if exc.status_code == 400 and exc.detail == "There was an error parsing the body":
         return error_body(request, 400, "common.request.unreadable")
     return await http_exception_handler(request, exc)  # từ fastapi.exception_handlers
 ```
+
+`[Unverified]` Chuỗi `detail` là chi tiết nội bộ của FastAPI, có thể đổi theo phiên bản; test một body không giải mã được (ví dụ byte không phải UTF-8) để bắt thay đổi này. `HTTPException` 400 khác đi handler mặc định.
 
 ## Test
 
