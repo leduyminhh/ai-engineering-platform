@@ -1937,4 +1937,48 @@ export default async function run({ ok, ctx }) {
       'AC1.3/AC5.1: bước 2b/2 mapping có node api-contract, i18n/, migrations/');
     ok(/pyproject\.toml/.test(step7) && /alembic/i.test(step7) && /sqlalchemy/i.test(step7), 'AC1.3: bước 7 ghi chú dependency Alembic/SQLAlchemy trong pyproject.toml cho Python có migrations/');
   }
+
+  // Task 10 (AC4.3, AC4.5, AC7.5): claim ArchUnit khớp file rule, số module guide, sharedDocLap, trích dẫn và eGov [Unverified].
+  {
+    const RULES = ['plugins', 'backend', 'templates', 'structure', 'rules', 'java-spring'];
+    const ruleNames = (file) => [...read(...RULES, file).matchAll(/static final ArchRule (\w+)/g)].map((m) => m[1]);
+    const EXPECT = [
+      ['java-onion-ddd', 'OnionArchitectureTest.java', 15],
+      ['java-hexagonal-ddd', 'HexagonalArchitectureTest.java', 10],
+      ['java-hexagonal-cqrs', 'CqrsArchitectureTest.java', 13],
+      ['java-clean', 'CleanArchitectureTest.java', 11],
+    ];
+    for (const [tpl, file, n] of EXPECT) {
+      const t = read(...ARCH, `${tpl}.template.md`);
+      const names = ruleNames(file);
+      const archSec = section(t, 'Ép ranh giới');
+      ok(names.length === n && names.every((r) => archSec.includes(`\`${r}\``)) && archSec.includes(`${n} rule`),
+        `AC4.3: ${tpl} nêu đúng ${n} rule của ${file} (tên rule khớp file, đếm được ${names.length})`);
+      ok(new RegExp(`${n} rule`).test(t) && /CrossCuttingArchitectureTest\.java[^\n]*8 rule|8 rule[^\n]*CrossCuttingArchitectureTest\.java/.test(t),
+        `AC4.3: ${tpl} nêu ${n} rule và CrossCuttingArchitectureTest 8 rule`);
+      ok(/sharedDocLap/.test(t), `AC4.3: ${tpl} nêu sharedDocLap kiểm shared thay vì chỉ dựa vào pom`);
+      ok(!/ArchUnit[^.\n]{0,40}\bép\b[^.\n]*(cycle|naming|đặt tên|layered|query[^.\n]*aggregate)/i.test(t)
+        && !/\(cycle, naming, layered\)/.test(t) && !/ArchUnit[^.\n]*ép[^.\n]*query[^.\n]*aggregate/i.test(t),
+        `AC4.3: ${tpl} không khẳng định ArchUnit ép cycle/naming/layered hay query không dùng aggregate khi file rule không có rule tương ứng`);
+      ok(/kiểm bằng review/.test(t), `AC4.3: ${tpl} nói rõ quy ước không có rule thì kiểm bằng review`);
+    }
+    const cleanT = read(...ARCH, 'java-clean.template.md');
+    ok(/Mười một rule|11 rule/.test(cleanT), 'AC4.3: java-clean nêu 11 rule (Mười một rule)');
+    const guide = read(...ARCH, 'architecture-guide.html');
+    ok(/Onion \+ DDD[\s\S]{0,260}5 module[\s\S]{0,200}tối đa 8/.test(guide) && /Hexagonal \+ DDD[\s\S]{0,400}6 module[\s\S]{0,300}tối đa 10/.test(guide) && /Clean[\s\S]{0,500}6 module[\s\S]{0,500}tối đa 9/.test(guide),
+      'AC4.3: architecture-guide nêu số module theo kiểu khớp template: Onion 5 + 3 tuỳ chọn tối đa 8; Hex/CQRS 6 + 4 tối đa 10; Clean 6 + 3 tối đa 9');
+    for (const tpl of ['java-onion-ddd', 'java-hexagonal-ddd', 'java-hexagonal-cqrs', 'java-clean']) {
+      const t = read(...ARCH, `${tpl}.template.md`);
+      const badCite = t.split('\n').filter((l) => /(Vernon|Ford\/Parsons\/Kua|Young\/Dahan)/.test(l) && !/\[(Unverified|Inference)/.test(l));
+      ok(badCite.length === 0, `AC7.5: ${tpl} mọi trích dẫn Vernon/Ford/Parsons/Kua/Young/Dahan mang [Unverified] hoặc [Inference] (còn: ${badCite.length} dòng)`);
+      const egov = section(t, 'Biến thể: nền tảng FPT eGov');
+      if (egov !== '') {
+        ok(['be-egov-parent', 'platform-exception', 'platform-security-core'].every((s) => egov.includes(s)) && /\[(Unverified|Inference)/.test(egov),
+          `AC7.5: ${tpl} overlay eGov (be-egov-parent, platform-exception, platform-security-core) mang [Unverified]/[Inference]`);
+      }
+    }
+    const jsReadme = read(...RULES, 'README.md');
+    ok(/sharedDocLap/.test(jsReadme) && /CrossCuttingArchitectureTest[^\n]*8 rule|8 rule[^\n]*CrossCuttingArchitectureTest/.test(jsReadme) && ['OnionArchitectureTest.java', 'HexagonalArchitectureTest.java', 'CqrsArchitectureTest.java', 'CleanArchitectureTest.java'].every((f) => jsReadme.includes(f)),
+      'AC4.5: rules/java-spring/README nêu danh sách file rule, số rule CrossCutting 8 và sharedDocLap kiểm shared');
+  }
 }
