@@ -49,7 +49,15 @@ Số file vượt trần giảm từ 9 xuống 6.
 
 ## Eval thật
 
-Chưa chạy.
+Chưa có số eval. Lượt chạy thử ngày 2026-12-30 dừng vì lỗi đăng nhập:
+
+```
+node scripts/eval-run.mjs --plugin core --case aip-status-blocked-text --scaffold --runs 3 --model claude-sonnet-5-5 --max-cost-usd 1
+```
+
+- Claude Code 2.1.358 (mốc đo bằng 2.1.333), exit 2, `costUsd` 0, `partialReason` `auth_failed`.
+- Lượt của agent: `Not logged in · Please run /login`. Grader `llm`: `Invalid API key · Fix external API key`.
+- Trace ghi model `claude-sonnet-5-5` ở dòng khởi tạo. Chưa có message nào của agent do model trả, nên AC3.3 chưa kiểm được.
 
 ## Trạng thái AC của lộ trình
 
