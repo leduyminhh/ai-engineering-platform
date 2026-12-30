@@ -26,7 +26,15 @@ export default async function run({ ok, ctx }) {
   has('AC2.1: review-dimensions.md Trục 1 soát error boundary', section(dims, 'Trục 1'),
     ['error boundary', 'mức app', 'mức route', 'event handler', 'bất đồng bộ', 'vite:preloadError']);
   {
-    const sample = [...states.matchAll(/```js\n([\s\S]*?)```/g)].map((m) => m[1]).find((c) => c.includes('vite:preloadError'));
+    // Template khai React 18+, còn boundary chỉ bắt lỗi trong startTransition từ React 19.
+    const bullet = (text, title) => text.split(/^- /m).find((s) => s.startsWith(title)) ?? '';
+    for (const [file, text] of [['states-and-errors.md', bullet(section(states, '4.'), '**Boundary không bắt**')],
+      ['review-dimensions.md', bullet(section(dims, 'Trục 1'), '**Error boundary:**')]]) {
+      has(`AC2.1: ${file} ghi phiên bản cho ngoại lệ startTransition`, text, ['startTransition', 'React 19', 'React 18', 'try/catch']);
+    }
+  }
+  {
+    const sample =[...states.matchAll(/```js\n([\s\S]*?)```/g)].map((m) => m[1]).find((c) => c.includes('vite:preloadError'));
     const reloadsAfterTwoErrors = (storage) => {
       let reloads = 0;
       let handler = () => {};

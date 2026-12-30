@@ -39,8 +39,9 @@ Khi phần dựng là cả trang hoặc layout, kiểm thêm theo WCAG 2.2 (mụ
       [1.4.10 (AA)](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html).
 - [ ] Vùng chạm tối thiểu 24×24 CSS px hoặc thuộc ngoại lệ của tiêu chí:
       [2.5.8 (AA)](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html).
-- [ ] Chuyển động do tương tác tắt theo `prefers-reduced-motion`:
-      [2.3.3 (AAA)](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions.html).
+- [ ] Chuyển động do tương tác tắt theo `prefers-reduced-motion`, trừ chuyển động thiết yếu cho chức năng hoặc thông tin:
+      [2.3.3 (AAA)](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions.html). Mức AAA: project nhắm
+      AA thì đây là gợi ý, không chặn.
 
 ## Ranh giới tier (không vượt phạm vi)
 

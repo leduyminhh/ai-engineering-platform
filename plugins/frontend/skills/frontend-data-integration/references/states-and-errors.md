@@ -65,10 +65,11 @@ cả UI ([react.dev](https://react.dev/reference/react/Component#catching-render
 - **Fallback:** thông báo chung và nút tải lại trang, không hiện stack; ghi lỗi ở `componentDidCatch` sang công cụ giám
   sát project đang dùng.
 - **Boundary không bắt** lỗi trong event handler, code bất đồng bộ (vd callback `setTimeout`), SSR và lỗi của chính nó;
-  các chỗ đó tự `try/catch` rồi đưa vào trạng thái lỗi. Ngoại lệ: lỗi trong hàm chạy bằng `startTransition` của
-  `useTransition` thì boundary bắt được.
+  các chỗ đó tự `try/catch` rồi đưa vào trạng thái lỗi. Ngoại lệ từ React 19: boundary bắt được lỗi trong hàm chạy bằng
+  `startTransition` của `useTransition`. React 18 thì vẫn tự `try/catch`: tài liệu
+  [18.react.dev](https://18.react.dev/reference/react/useTransition) ghi phần này mới có ở kênh canary.
 - **Route `lazy`:** `import()` reject thì `lazy` ném lý do tới boundary gần nhất và cache promise, nên reset boundary
-  không gọi lại `load` ([react.dev](https://react.dev/reference/react/lazy)). Nút thử lại cho lỗi chunk phải tải lại trang.
+  không gọi lại `load` ([react.dev](https://react.dev/reference/react/lazy)). Nút thử lại cho lỗi chunk nên tải lại trang.
 
 ### Lỗi tải chunk sau khi deploy
 

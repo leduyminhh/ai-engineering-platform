@@ -41,7 +41,7 @@ Nơi lỗi hay nấp trong React; đây là trục ưu tiên. Dấu hiệu:
   thiếu/thừa như effect.
 - **Error boundary:** thiếu error boundary ở mức app hoặc mức route (lỗi render làm trắng cả app), route `lazy` không
   có boundary bao ngoài; trông chờ boundary bắt lỗi trong event handler hoặc code bất đồng bộ (nó không bắt, trừ hàm
-  chạy bằng `startTransition` của `useTransition` —
+  chạy bằng `startTransition` của `useTransition` từ React 19; React 18 vẫn phải tự `try/catch` —
   [react.dev](https://react.dev/reference/react/Component#catching-rendering-errors-with-an-error-boundary)); nghe
   `vite:preloadError` rồi reload không giới hạn. Cách xử lý:
   [states-and-errors.md](../../frontend-data-integration/references/states-and-errors.md) mục 4.
@@ -165,7 +165,8 @@ hình) ghi là suspected/cần kiểm.
   - Vùng chạm nhỏ hơn 24×24 CSS px mà không thuộc ngoại lệ (đủ giãn cách, có control tương đương, nằm trong câu chữ,
     kích thước mặc định của trình duyệt, bắt buộc phải thế):
     [2.5.8 (AA)](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html).
-  - Chuyển động do tương tác không tắt được, bỏ qua `prefers-reduced-motion`:
+  - Chuyển động do tương tác không tắt được, bỏ qua `prefers-reduced-motion` (trừ chuyển động thiết yếu cho chức năng
+    hoặc thông tin):
     [2.3.3 (AAA)](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions.html); project chỉ nhắm AA thì
     đây là gợi ý, không chặn.
 

@@ -118,8 +118,9 @@ Nguyên tắc chung cho MỌI move:
   vào việc reset đó (dù vô tình) thì coi là đổi hành vi và tách thành bước riêng.
 
 ## 10. Waterfall, route nặng, cập nhật không khẩn
-Ba move này đổi thời điểm tải và hiển thị, người dùng thấy được: đo trước (tab Network, bundle, Profiler) và nêu thay
-đổi cho người duyệt.
+Khác các move trên, ba move này **đổi hành vi thấy được** (thời điểm phát request, trạng thái chờ, lúc UI cập nhật):
+không trộn vào lượt refactor giữ hành vi. Đo trước (tab Network, bundle, Profiler), nêu thay đổi và làm thành bước riêng
+sau khi người dùng duyệt.
 - **Request waterfall:** `await` nối tiếp các request độc lập → `Promise.all` hoặc khai query song song. Chỉ làm khi
   request sau không cần kết quả hay điều kiện thành công của request trước (vd kiểm quyền); không áp cho mutation có
   thứ tự. `Promise.all` reject ngay khi một request lỗi, nên giữ nguyên cách hiển thị lỗi từng phần.
