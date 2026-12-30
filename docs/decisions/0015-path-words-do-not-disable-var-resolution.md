@@ -1,8 +1,8 @@
 # ADR-0015: Chữ trùng tên builtin nằm trong đường dẫn không tắt giải biến của `guard-bash`
 
-- Trạng thái: Proposed
+- Trạng thái: Accepted (2026-12-30)
 - Ngày: 2026-12-30
-- Người quyết định: chủ repo (chưa chốt)
+- Người quyết định: chủ repo chấp nhận phương án B ngày 2026-12-30
 - Liên quan: [spec hooks-gates](../specs/hooks-gates/spec.md), [lộ trình nâng cấp](../requests/2026-12-25-aip-upgrade-roadmap/design.md) (nới quyền hook cần ADR)
 
 ## Bối cảnh và vấn đề
@@ -18,12 +18,12 @@
 ## Các phương án
 
 1. **A. Giữ nguyên.** Ưu: không nới gì. Nhược: kết quả hook phụ thuộc tên thư mục; người dùng phải đổi đường dẫn hoặc đổi mode.
-2. **B. Bỏ qua chữ dính `.`, `/`, `-`, trừ các dạng builtin vẫn chạy được (đề xuất).** Lệnh có `>&-`/`<&-`, `${…}` không phải `${tên}`, chữ `function`, hay `.` có nháy hoặc dấu thoát thì khớp theo luật cũ. Ưu: sửa vài dòng, bao các dạng thông dụng. Nhược: vẫn là khớp chữ; còn vài dạng cố tình ở mục Hệ quả được cho qua.
+2. **B. Bỏ qua chữ dính `.`, `/`, `-`, trừ các dạng builtin vẫn chạy được (đã chọn).** Lệnh có `>&-`/`<&-`, `${…}` không phải `${tên}`, chữ `function`, hay `.` có nháy hoặc dấu thoát thì khớp theo luật cũ. Ưu: sửa vài dòng, bao các dạng thông dụng. Nhược: vẫn là khớp chữ; còn vài dạng cố tình ở mục Hệ quả được cho qua.
 3. **C. Chỉ tính tên lệnh theo từ đã tách (`scanWords`/`leadInfo`).** Ưu: đúng nghĩa "tên lệnh thật". Nhược: an toàn của hook phụ thuộc bộ tìm tên lệnh, hiện còn bỏ sót thân `function f { }` và `{fd}>`; diện sửa và rủi ro lớn hơn.
 
 ## Kết quả quyết định
 
-Đề xuất B. A giữ lỗi chặn nhầm; C cần vá bộ tìm tên lệnh trước mới không nới rộng hơn B.
+Chọn B. A giữ lỗi chặn nhầm; C cần vá bộ tìm tên lệnh trước mới không nới rộng hơn B.
 
 ### Hệ quả
 
