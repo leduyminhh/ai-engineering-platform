@@ -2028,4 +2028,28 @@ export default async function run({ ok, ctx }) {
     ok(/không sửa comment đầu|comment[^.]*đã bỏ[^.]*`?com\.example|chỉ đổi[^.]*package[^.]*@AnalyzeClasses/.test(g4),
       'AC5.4: G4 hướng dẫn thay com.example cẩn thận (không sửa comment đầu file rule / chỉ đổi package và @AnalyzeClasses)');
   }
+
+  // Task 13 (AC7.1, AC7.2, AC7.3): KEYED null args, secret masking, Feign path-only decoder + timeout.
+  {
+    const exc = read(...ARCH, 'cross-cutting', 'exceptions-i18n.md');
+    const cfg = read(...ARCH, 'cross-cutting', 'configuration.md');
+    const feign = read(...ARCH, 'cross-cutting', 'feign-contract.md');
+    const keyed = block(exc, 'KEYED');
+    ok(/args\s*==\s*null\s*\?\s*new Object\[0\]\s*:\s*args\.clone\(\)/.test(keyed) && /KeyedException\(ErrorKey errorKey, Object\.\.\. args\)/.test(keyed) && !/KeyedException\(\s*String/.test(keyed),
+      'AC7.1: KEYED chuẩn hoá args null (args == null ? new Object[0] : args.clone()) và giữ constructor (ErrorKey, Object...)');
+    for (const [name, text] of [['exceptions-i18n.md', exc], ['configuration.md', cfg], ['feign-contract.md', feign]]) {
+      ok(text.trimEnd().split('\n').length <= 150, `AC7.1: ${name} không quá 150 dòng`);
+    }
+    const props = block(cfg, 'PROPS');
+    ok(/toString\(\)\s*\{[\s\S]*apiKey\s*=\s*\*{3}/.test(props),
+      'AC7.1: PROPS ghi đè toString che apiKey (apiKey=***), không in giá trị bí mật');
+    const pySet = block(cfg, 'PY-SETTINGS');
+    ok(/from pydantic import[^\n]*SecretStr/.test(pySet) && /api_key:\s*SecretStr/.test(pySet) && /\[Unverified\]/.test(cfg.split('\n').find((l) => /SecretStr/.test(l) && !l.includes('api_key:')) ?? ''),
+      'AC7.2: PY-SETTINGS dùng SecretStr cho api_key và câu về SecretStr có [Unverified]');
+    const dec = block(feign, 'FEIGN-DECODER');
+    ok(/URI\.create\([^)]*\.url\(\)\)\.getPath\(\)/.test(dec) && !/url\.substring|url\.split|query/i.test(dec.replace(/\/\/.*$/gm, '')),
+      'AC7.3: FEIGN-DECODER lấy đoạn path bằng URI.create(...).getPath(), không cắt chuỗi URL hay đưa query vào message');
+    ok(/connectTimeout/.test(feign) && /readTimeout/.test(feign) && /\*Properties[^\n]*(connectTimeout|readTimeout)|(connectTimeout|readTimeout)[^\n]*\*Properties/.test(feign) && /\[Unverified\][^\n]*(Timeout|timeout)/.test(feign),
+      'AC7.3: Feign nêu timeout mặc định connectTimeout/readTimeout trong *Properties kèm câu [Unverified]');
+  }
 }
