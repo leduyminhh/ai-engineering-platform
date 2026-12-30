@@ -12,6 +12,8 @@ của backend.
 
 ## Feature-Based → `eslint-plugin-boundaries`
 
+`eslint-plugin-boundaries` là công cụ khuyến nghị chính cho cả ba kiến trúc (G1 P3b 2026-12-30); biến thể `import/no-restricted-paths` trong jsonc của template chỉ là thay thế. Cụ thể cho Feature-Based:
+
 - Cài `eslint-plugin-boundaries`, khai `boundaries/elements` theo cây (`app`, `features`, và nhóm dùng chung
   phẳng gốc `src/`: `components/hooks/lib/stores/config/types/utils` — KHÔNG có `pages`, KHÔNG có `shared/`
   bọc ngoài) và luật `boundaries/element-types` "chỉ trỏ xuống" — lấy sketch từ blueprint Feature-Based.
