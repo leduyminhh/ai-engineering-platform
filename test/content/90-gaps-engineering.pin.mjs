@@ -1,4 +1,7 @@
 // Pin request 2026-12-30-plugin-enrich-research, part 03-engineering: khoảng thiếu E1–E6.
+// AC4.1, AC4.2 (toàn request) kiểm ở bước kết thúc của plan gốc, không pin ở đây.
+import { parseImpact } from '../../core/skills/artifact-templates/scripts/check-request.mjs';
+
 export default async function run({ ok, ctx }) {
   const { fs, path, REPO_ROOT } = ctx;
   const read = (...p) => {
@@ -80,4 +83,17 @@ export default async function run({ ok, ctx }) {
     ok(text.split('\n').some((l) => ['Ảnh hưởng spec', 'branch-finish', ...need].every((s) => l.includes(s))),
       `AC3.5: ${label} nêu Ảnh hưởng spec theo branch-finish`);
   }
+
+  // Task 4 (AC3.6): câu chữ quy tắc nằm trong design ở dòng `>`, check-request bỏ qua dòng đó, bước gộp lấy từ đó.
+  const atDir = ['core', 'skills', 'artifact-templates', 'references'];
+  const impactSection = (read(...atDir, 'design.template.md').split('\n## Ảnh hưởng spec\n')[1] ?? '').split('\n## ')[0];
+  has('AC3.6: mục Ảnh hưởng spec của design.template.md có dòng câu chữ quy tắc', impactSection,
+    ['> <năng-lực>/R<n> (thêm|đổi): ']);
+  const { entries } = parseImpact(['## Ảnh hưởng spec', '- x: thêm R1', '  > x/R1 (thêm): câu']);
+  ok(entries.length === 1 && entries[0].items.length === 1, 'AC3.6: parseImpact không đọc dòng `>` thành dòng khai năng lực');
+  has('AC3.6: bước gộp spec của finish.md lấy câu chữ từ dòng `>` của design',
+    (read(...finishDir, 'references', 'finish.md').split('2. **Cập nhật spec sống.**')[1] ?? '').split('3. **Chạy')[0],
+    ['> <năng-lực>/R<n> (thêm|đổi): ']);
+  has('AC3.6: docs-conventions.md nêu dòng `>` câu chữ quy tắc', read(...atDir, 'docs-conventions.md'),
+    ['> <capability>/R<n> (thêm|đổi): ']);
 }
