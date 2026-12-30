@@ -69,11 +69,11 @@ Mỗi bước có đủ 8 trường. Bước kết thúc bằng checkpoint ngư�
 
 - **Thực hiện:** session chính
 - **Đầu vào:** Bước 3
-- **Hành động:** đọc lại `file:line` từng finding; loại finding không tái lập được hoặc false positive, ghi lý do.
+- **Hành động:** đọc lại `file:line`, kết luận từng finding và tìm biến thể theo `references/validate.md`.
 - **Ràng buộc:** không giữ finding không đọc lại được; không tự hạ severity để giảm blocker.
 - **Đầu ra:** finding đã validate + số finding bị loại kèm lý do.
 - **Gate:** từng finding đọc lại `file:line`.
-- **Khi fail:** không đọc lại được `file:line` → loại finding, ghi lý do.
+- **Khi fail:** không đọc lại được `file:line` → `bác bỏ`, ghi lý do.
 - **Evidence:** finding đã validate.
 
 ### Bước 5 — Kế hoạch remediation ⏸

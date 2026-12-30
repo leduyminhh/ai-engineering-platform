@@ -73,11 +73,16 @@ cấu trúc thư mục/file (không phải chất lượng hay bảo mật) → 
      [references/security-review-areas.md](references/security-review-areas.md), áp **rule engine**
      [references/security-rule-engine.md](references/security-rule-engine.md), ánh xạ OWASP/ASVS/CWE qua
      [references/owasp-asvs-cwe-mapping.md](references/owasp-asvs-cwe-mapping.md). Dùng output scanner **chỉ
-     làm enrichment**, không thay cho review source.
+     làm enrichment**, không thay cho review source. Phạm vi là diff hoặc PR thì thêm
+     [references/diff-security-review.md](references/diff-security-review.md) cho dòng kiểm quyền, validate bị gỡ
+     hay nới.
    **Gộp** tất cả vào một danh sách chung; mỗi finding có nguồn, severity, vị trí (`file:line` hoặc
    `component@version`), và (nếu là bảo mật) OWASP/ASVS/CWE + evidence (trích code/config/manifest).
 
 3. **Triage.**
+   Xác minh từng finding bảo mật trước theo
+   [references/finding-verification.md](references/finding-verification.md): `xác nhận`, `bác bỏ` hoặc
+   `chưa kiểm được`, kèm bằng chứng.
    Phân loại severity (chuẩn hoá về một trục chung), gom theo file/component, ưu tiên **blocker/critical**,
    **vulnerability có bản vá**, và **finding bảo mật có exploitability + impact rõ**. Quyết mỗi finding
    **fix / propose / defer** theo bảng quyết định trong [references/triage-and-fix.md](references/triage-and-fix.md).
@@ -134,6 +139,8 @@ Nạp đúng file khi cần:
 - [references/security-rule-engine.md](references/security-rule-engine.md): phương pháp **review source-first**, rule theo stack, mask secret.
 - [references/security-review-areas.md](references/security-review-areas.md): checklist 6 vùng rủi ro, gồm ứng dụng gọi LLM.
 - [references/owasp-asvs-cwe-mapping.md](references/owasp-asvs-cwe-mapping.md): ánh xạ OWASP Top 10 ↔ ASVS ↔ CWE.
+- [references/finding-verification.md](references/finding-verification.md): xác minh finding, ba kết luận kèm bằng chứng.
+- [references/diff-security-review.md](references/diff-security-review.md): review theo diff, lịch sử dòng bị gỡ, nơi gọi.
 - [references/triage-and-fix.md](references/triage-and-fix.md): quyết fix/propose/defer, luồng **fix-từ-report**.
 - [references/report-template.md](references/report-template.md): mẫu report.
 - [references/go-live.md](references/go-live.md): đếm ngưỡng go-live (cờ script, bảng nguồn).
