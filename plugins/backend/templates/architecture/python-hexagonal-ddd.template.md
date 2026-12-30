@@ -251,7 +251,7 @@ Mỗi chủ đề viết một lần ở `cross-cutting/`; dưới đây chỉ n
 
 ## Implementation
 
-Khi hiện thực (aggregate, port `Protocol`, service, adapter, container), giữ ba điểm map ở biên để lõi luôn sạch, DTO/hạ tầng không rò vào trong:
+Khi hiện thực (aggregate, port `Protocol`, service, adapter, container), giữ các điểm map ở biên để lõi luôn sạch, DTO/hạ tầng không rò vào trong:
 
 | Ranh giới | Map ở | Quy tắc |
 |-----------|-------|---------|
@@ -259,7 +259,7 @@ Khi hiện thực (aggregate, port `Protocol`, service, adapter, container), gi�
 | Message broker ↔ command | `inbound/messaging/payment_received_consumer.py` gọi `messaging/mapper.py` | `to_command` map message (dict/event schema) thành command rồi gọi `IssueInvoiceUseCase`; consumer không gọi adapter ra (contract `inbound-khong-goi-outbound`). |
 | Aggregate ↔ SQLAlchemy row | `SqlAlchemyInvoiceRepository` gọi `persistence/mapper.py` (`to_row`/`to_domain`) (driven adapter) | `InvoiceRow` **riêng** khỏi aggregate `Invoice`; hàm thuần `to_row`/`to_domain` trong `persistence/mapper.py`, không codegen. Aggregate KHÔNG kế thừa `Base`. |
 | Outbox ↔ event ra broker | `outbound/messaging/outbox/outbox_relay.py` đọc `outbox_model.py` | Ghi `OutboxRow` cùng transaction lệnh ghi; relay đọc và đẩy qua `publisher_adapter.py` (at-least-once, consumer idempotent) — tránh dual-write. |
-| DTO service ngoài ↔ VO domain | `HttpPaymentAdapter` = **Anti-Corruption Layer** (hand-written, không tách mapper riêng) | ACL không chỉ đổi tên trường — nó **dịch ngữ nghĩa giữa hai model** (model hệ ngoài ↔ model của bạn), bảo vệ lõi khỏi khái niệm "lạ". DTO của payment service không lọt vào lõi. |
+| DTO service ngoài ↔ VO domain | `infrastructure/outbound/payment/http_adapter.py` (`HttpPaymentAdapter`) = **Anti-Corruption Layer** (hand-written, không tách mapper riêng) | Hiện thực `PaymentPort`; ACL không chỉ đổi tên trường — nó **dịch ngữ nghĩa giữa hai model** (model hệ ngoài ↔ model của bạn), bảo vệ lõi khỏi khái niệm "lạ". DTO của payment service không lọt vào lõi. |
 
 **Ranh giới transaction đặt ở use case, không ở adapter.** Python không có `@Transactional`; đừng để mỗi adapter tự `commit`. Mở/commit một **Unit of Work** (session SQLAlchemy) bao trọn use case — ví dụ một dependency của `router.py` mở session, `IssueInvoiceService` chạy trong đó, commit/rollback ở cuối; hoặc khai báo một `TransactionPort`/context-manager ở `application/ports/outbound.py`, hiện thực ở `infrastructure`. [Inference] Use case ghi nhiều adapter mà mỗi adapter tự commit sẽ mất nguyên tử; adapter lưu của khung đã chạy tự `commit` là bản tối giản, ranh giới transaction chưa được kiểm. Theo quy tắc DDD **một transaction sửa một aggregate** (Vernon) — nhiều aggregate thì dùng eventual consistency.
 
