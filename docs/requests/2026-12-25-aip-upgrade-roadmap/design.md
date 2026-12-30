@@ -190,7 +190,7 @@ Slug có `<ngày>` là ngày mở request. Cỡ S/M/L là ước lượng [giả
 | P3c | [`2026-12-30-ops-enrich`](../2026-12-30-ops-enrich/design.md) | P3 | `workflow-feature` | P2b, P3e | `plugins/ops/` | AC4.1, AC4.3 | M | merged `2683c6f5`; `ops-ci-pipeline` thêm mới |
 | P3d | [`2026-12-30-data-publish`](../2026-12-30-data-publish/design.md) | P3 | `workflow-feature` | P2b, P3e | `plugins/data/`, `plugins/_published.json` | AC4.2 | M | park; chưa có pilot và ví dụ OLAP, lý do từng skill ở design |
 | P3e | [`2026-12-29-core-workflows-trim`](../2026-12-29-core-workflows-trim/design.md) | P3 | `workflow-feature` | P2b | `plugins/engineering/`, `core/`, `workflows/` | AC4.1, AC2.5 | M | merged `34f5c395`; floor 45.139, routing 90% / 95% |
-| P4 | `<ngày>-eval-after-report` | P4 | `workflow-feature` | P3a–P3e | `evals/`, `docs/requests/` | AC5.1–AC5.3 | S | chưa mở |
+| P4 | [`2026-12-30-eval-after-report`](../2026-12-30-eval-after-report/design.md) | P4 | `workflow-feature` | P3a–P3e | `evals/`, `docs/requests/` | AC5.1–AC5.3 | S | merged `bc183f14`; chỉ đo tĩnh (AC5.4), AC5.1 và AC5.3 chưa kiểm được; floor 45.270, routing 90% / 95% |
 
 ### Thứ tự và chạy song song
 

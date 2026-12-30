@@ -1,7 +1,7 @@
 # Thiết kế: Đo chất lượng sau lộ trình nâng cấp (P4)
 
 - Ngày: 2026-12-30
-- Trạng thái: approved — G1 duyệt 2026-12-30
+- Trạng thái: merged bc183f14
 - Requirement: [requirement.md](requirement.md)
 
 ## Vấn đề và lý do
