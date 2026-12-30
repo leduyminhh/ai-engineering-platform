@@ -99,15 +99,15 @@ Theo [draft IETF `-09`](https://datatracker.ietf.org/doc/draft-ietf-httpapi-idem
 
 - **Nơi lưu:** bảng có ràng buộc duy nhất theo chủ thể (kèm tenant nếu có) + thao tác + khoá; chủ thể lấy từ principal đã xác thực. Kiểm định dạng và độ dài khoá.
 - **Fingerprint:** băm tham số đường dẫn và body đã chuẩn hoá, lưu cùng khoá. Draft để tuỳ chọn, nhưng thiếu nó thì không phát hiện được khoá dùng lại cho nội dung khác.
-- **Giữ khoá:** `INSERT` dòng `PROCESSING` trong transaction ngắn riêng, để ràng buộc duy nhất chọn bên thắng; không `SELECT` rồi mới `INSERT`.
-- **Lưu kết quả:** ghi nghiệp vụ và response (status, body) trong **cùng transaction**; rollback thì xoá dòng giữ khoá của chính request đó.
+- **Giữ khoá:** `INSERT` dòng `PROCESSING` kèm token sở hữu trong transaction ngắn riêng, để ràng buộc duy nhất chọn bên thắng; không `SELECT` rồi mới `INSERT`.
+- **Lưu kết quả:** ghi nghiệp vụ và response (status, body) trong **cùng transaction**; rollback thì xoá dòng giữ khoá, chỉ khi nó còn `PROCESSING` và đúng token của mình.
 - **Gọi lại:** thiếu khoá bắt buộc → `400`; cùng khoá khác fingerprint → `422`; request đầu chưa xong → `409`; đã xong → trả kết quả đã lưu, không chạy lại nghiệp vụ.
 - **Hạn giữ:** dài hơn cửa sổ retry của client, công bố trong contract, có job dọn. Dòng `PROCESSING` cần hạn riêng để chiếm lại khi process chết: update có điều kiện đổi token sở hữu; bên cũ lưu kết quả theo token, rowcount 0 thì rollback.
-- **Gọi dịch vụ ngoài** (thanh toán): rollback không hoàn tác được. Truyền khoá xuống bên đó hoặc đi qua outbox; chưa đối soát thì giữ dòng, không chạy lại.
+- **Gọi dịch vụ ngoài** (thanh toán): rollback không hoàn tác được. Gọi thẳng hay qua outbox đều không gửi nguyên khoá client, vì nó chỉ duy nhất theo chủ thể và thao tác: gửi khoá suy ra ổn định (ví dụ hash) từ (tenant, chủ thể, thao tác, khoá client). Không dùng id của dòng idempotency, vì dòng bị xoá khi rollback. Chưa đối soát thì giữ dòng, không chạy lại.
 
 ## Mặc định ORM và connection pool
 
-- Spring Boot 3.5, ứng dụng web servlet dùng JPA, [bật sẵn](https://github.com/spring-projects/spring-boot/blob/v3.5.0/spring-boot-project/spring-boot-autoconfigure/src/main/java/org/springframework/boot/autoconfigure/orm/jpa/JpaBaseConfiguration.java) Open EntityManager in View để lazy load được ở tầng web. Đặt `spring.jpa.open-in-view=false` ([Spring Boot](https://docs.spring.io/spring-boot/reference/data/sql.html)) để truy vấn không phát sinh lúc render response.
+- Spring Boot 3.5, ứng dụng web servlet dùng JPA, [bật sẵn](https://github.com/spring-projects/spring-boot/blob/v3.5.0/spring-boot-project/spring-boot-autoconfigure/src/main/java/org/springframework/boot/autoconfigure/orm/jpa/JpaBaseConfiguration.java) Open EntityManager in View để lazy load được ở tầng web. Đặt `spring.jpa.open-in-view=false` ([Spring Boot](https://docs.spring.io/spring-boot/reference/data/sql.html)) để truy vấn không phát sinh lúc render response. Project đang chạy: rà các đường đọc còn lazy load ở tầng web và chạy test trước khi tắt, làm thành thay đổi riêng.
 - `LazyInitializationException` là chạm dữ liệu chưa nạp khi session đã đóng ([Javadoc](https://docs.hibernate.org/orm/current/javadocs/org/hibernate/LazyInitializationException.html)): nạp đủ trong transaction (`JOIN FETCH`, `@EntityGraph`, projection) rồi map sang DTO. Không đổi sang `EAGER`, vì mọi nơi nạp entity đó đều phải gánh.
 - [`@ManyToOne`](https://github.com/jakartaee/persistence/blob/3.1-3.1.0-RELEASE/api/src/main/java/jakarta/persistence/ManyToOne.java) và [`@OneToOne`](https://github.com/jakartaee/persistence/blob/3.1-3.1.0-RELEASE/api/src/main/java/jakarta/persistence/OneToOne.java) mặc định `EAGER` (JPA 3.1): khai `fetch = FetchType.LAZY`.
 - SQLAlchemy asyncio: lazy load ngầm sẽ lỗi. Nạp bằng `selectinload`, đặt `expire_on_commit=False`, cân nhắc `lazy="raise"` ([asyncio ORM](https://docs.sqlalchemy.org/en/20/orm/extensions/asyncio.html)).

@@ -60,6 +60,9 @@ export default async function run({ ok, ctx }) {
 
     const idemMiss = missing(section('Idempotency-Key').toLowerCase(), ['ràng buộc duy nhất', 'chủ thể', 'thao tác', 'fingerprint', 'đã lưu', '400', '409', '422', 'hạn giữ', 'draft']);
     ok(idemMiss.length === 0, `AC1.3: data-access.md mục Idempotency-Key đủ cách hiện thực (thiếu: ${none(idemMiss)})`);
+    const outbound = section('Idempotency-Key').split('\n').find((l) => l.startsWith('- **Gọi dịch vụ ngoài**')) ?? '';
+    const outMiss = missing(outbound, ['không gửi nguyên khoá client', 'suy ra', '(tenant, chủ thể, thao tác, khoá client)']);
+    ok(outMiss.length === 0, `AC1.3: khoá gửi dịch vụ ngoài suy ra từ tenant, chủ thể, thao tác, khoá client (thiếu: ${none(outMiss)})`);
 
     const ormMiss = missing(section('Mặc định ORM và connection pool'), ['spring.jpa.open-in-view=false', 'LazyInitializationException', 'EAGER', 'maximumPoolSize', 'pool_size', 'cạn pool']);
     ok(ormMiss.length === 0, `AC1.4: data-access.md nêu mặc định ORM và connection pool (thiếu: ${none(ormMiss)})`);

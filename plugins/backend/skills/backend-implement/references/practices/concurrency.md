@@ -12,13 +12,14 @@ Reference thực hành cho slice có việc chạy bất đồng bộ. Lỗi ở
 
 ## `@Async` đi qua proxy
 
+- Cần `@EnableAsync` trên một lớp `@Configuration` ([Spring: scheduling](https://docs.spring.io/spring-framework/reference/integration/scheduling.html)); thiếu thì `@Async` không có tác dụng và method chạy đồng bộ.
 - Ở chế độ mặc định (proxy), **gọi nội bộ** trong cùng class không qua proxy: method chạy đồng bộ trên thread của người gọi, không báo lỗi ([Spring: scheduling](https://docs.spring.io/spring-framework/reference/integration/scheduling.html)). Tách method sang bean khác.
 - Kiểu trả về là `void` hoặc kiểu `Future` như `CompletableFuture`. Với `void`, exception không về tới người gọi và mặc định chỉ được log; cần xử lý thì khai `AsyncUncaughtExceptionHandler` ([cùng trang](https://docs.spring.io/spring-framework/reference/integration/scheduling.html)).
 
 ## Ngữ cảnh bảo mật và log
 
 - `SecurityContext` mặc định gắn theo thread. Bọc executor bằng `DelegatingSecurityContextAsyncTaskExecutor` và không truyền `SecurityContext` cố định, để lấy context của thread gửi việc ([Spring Security: concurrency](https://docs.spring.io/spring-security/reference/features/integrations/concurrency.html)).
-- `MDC` không tự sang thread của executor ([Logback: MDC](https://logback.qos.ch/manual/mdc.html)): chép bằng `MDC.getCopyOfContextMap()` ở thread gửi, đặt lại ở thread chạy, xong thì xoá. Gắn bằng [`TaskDecorator`](https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/core/task/TaskDecorator.html).
+- `MDC` không tự sang thread của executor ([Logback: MDC](https://logback.qos.ch/manual/mdc.html)): chép bằng `MDC.getCopyOfContextMap()` ở thread gửi, đặt lại ở thread chạy, xong thì trả lại MDC cũ của thread chạy. Không xoá trắng: với [`CallerRunsPolicy`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/ThreadPoolExecutor.CallerRunsPolicy.html), task chạy ngay trên thread gửi. Gắn bằng [`TaskDecorator`](https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/core/task/TaskDecorator.html).
 
 `[Unverified]` Hai mẫu mã trong file này chưa chạy trên project thật. Với mẫu dưới, test rằng việc bất đồng bộ đọc được đúng user và `traceId`.
 
@@ -32,8 +33,9 @@ ThreadPoolTaskExecutor mailPool() {
   pool.setTaskDecorator(task -> {
     var mdc = MDC.getCopyOfContextMap();   // chụp ở thread gửi việc
     return () -> {
-      if (mdc != null) MDC.setContextMap(mdc);
-      try { task.run(); } finally { MDC.clear(); }
+      var previous = MDC.getCopyOfContextMap();
+      putMdc(mdc);
+      try { task.run(); } finally { putMdc(previous); }
     };
   });
   return pool;
@@ -43,14 +45,19 @@ ThreadPoolTaskExecutor mailPool() {
 AsyncTaskExecutor mailExecutor(ThreadPoolTaskExecutor mailPool) {
   return new DelegatingSecurityContextAsyncTaskExecutor(mailPool);  // dùng: @Async("mailExecutor")
 }
+
+private static void putMdc(Map<String, String> context) {
+  if (context == null) MDC.clear(); else MDC.setContextMap(context);
+}
 ```
+
+**Cảnh báo khi chép mẫu:** hai bean trên đều là `TaskExecutor` và không bean nào tên `taskExecutor`. `@Async` không ghi tên sẽ rơi về `SimpleAsyncTaskExecutor`, trừ khi có bean `@Primary` hoặc `AsyncConfigurer` ([Javadoc `@EnableAsync`](https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/scheduling/annotation/EnableAsync.html)); Boot cũng thôi tạo executor tự cấu hình. Muốn giữ executor đó, Boot nêu `@Bean(defaultCandidate = false)` kèm `@Qualifier` ([Spring Boot: task execution](https://docs.spring.io/spring-boot/reference/features/task-execution-and-scheduling.html), thuộc tính có từ [Spring 6.2](https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/context/annotation/Bean.html)); `[Unverified]` chưa thử với mẫu hai bean này.
 
 ## Executor có giới hạn
 
 - `ThreadPoolTaskExecutor` mặc định core 1, max và hàng đợi không giới hạn ([Javadoc](https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/scheduling/concurrent/ThreadPoolTaskExecutor.html)): đặt cả ba và chọn cách xử lý khi đầy.
 - Spring Boot tự cấu hình pool 8 core thread, chỉnh bằng `spring.task.execution.pool.*`; bật virtual thread thì thay bằng `SimpleAsyncTaskExecutor`. Khai bean `Executor` riêng thì Boot mặc định không tạo executor tự cấu hình nữa ([Spring Boot: task execution](https://docs.spring.io/spring-boot/reference/features/task-execution-and-scheduling.html)).
 - `SimpleAsyncTaskExecutor` không tái dùng thread và mặc định không giới hạn số việc song song; đặt `setConcurrencyLimit` ([Javadoc](https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/core/task/SimpleAsyncTaskExecutor.html)).
-- `@Async` không ghi tên executor chỉ chọn được khi có đúng một bean `TaskExecutor` hoặc bean tên `taskExecutor`, không thì rơi về `SimpleAsyncTaskExecutor` ([Javadoc `@EnableAsync`](https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/scheduling/annotation/EnableAsync.html)).
 
 ## Blocking trong `async def`
 
