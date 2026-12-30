@@ -2,7 +2,7 @@
 
 ## Summary
 
-Blueprint **cấu trúc** cho một Bounded Context viết bằng Python theo **Clean Architecture** của Robert Martin: bốn vòng `entity` → `usecase` → `adapter` → `framework` trong một package `src/<bc>/`, cộng package `shared` ở đáy và `src/main.py` lắp ráp; ranh giới ép bằng **import-linter** và `typing.Protocol`, không có compiler cô lập như Maven. Các thuật ngữ Input Boundary, Output Boundary, Presenter, ViewModel, Gateway, Main và Plugin theo sách *Clean Architecture* (2017) của Martin là [Unverified]: tác giả template chưa đọc sách, còn bài blog 2012 không dùng phần lớn các từ này (bảng nguồn ở [Context](#context)). Điểm riêng của Clean so với Hexagonal: use case khai báo **Input Boundary** (cửa vào) và **Output Boundary** (cửa trả kết quả), **Presenter** ở vòng adapter dựng **ViewModel**, và lớp lưu trữ gọi là **Gateway**. Cây thư mục **minh hoạ bằng domain `billing`** (aggregate `Invoice`), thay bằng domain thật theo bảng đối chiếu ở [Context](#context). **Không chứa code nghiệp vụ**: chỉ là blueprint cấu trúc kèm một khối lắp ráp mẫu để scaffold.
+Blueprint **cấu trúc** cho một Bounded Context viết bằng Python theo **Clean Architecture** của Robert Martin: bốn vòng `entity` → `usecase` → `adapter` → `framework` trong một package `src/<bc>/`, cộng package `shared` ở đáy và `src/main.py` lắp ráp; ranh giới ép bằng **import-linter** và `typing.Protocol`, không có compiler cô lập như Maven. Các thuật ngữ Input Boundary, Output Boundary, Presenter, ViewModel, Gateway, Main và Plugin theo sách *Clean Architecture* (2017) của Martin là [Unverified]: tác giả template chưa đọc sách, còn bài blog 2012 không dùng phần lớn các từ này (bảng nguồn ở [Context](#context)). Điểm riêng của Clean so với Hexagonal: use case khai báo **Input Boundary** (cửa vào) và **Output Boundary** (cửa trả kết quả), **Presenter** ở vòng adapter dựng **ViewModel**, và lớp lưu trữ gọi là **Gateway**; adapter đặt phẳng theo vai trò (`web`, `persistence`, `messaging`, `scheduler`, `publisher`), kèm P5–P8: consumer/scheduler, outbox, Alembic, event contract, exception/policy và `Page`. Cây thư mục **minh hoạ bằng domain `billing`** (aggregate `Invoice`), thay bằng domain thật theo bảng đối chiếu ở [Context](#context). **Không chứa code nghiệp vụ**: chỉ là blueprint cấu trúc kèm một khối lắp ráp mẫu để scaffold.
 
 ## Context
 
@@ -54,13 +54,24 @@ Bốn vòng đồng tâm, **phụ thuộc mã nguồn chỉ trỏ vào trong** (
 
 ### Cây thư mục
 
-Cây dưới minh hoạ domain `billing`. Mọi thư mục dưới `src/billing/` là package có `__init__.py` (bỏ khỏi cây cho gọn). Ở package lá chỉ nêu **các file tượng trưng của luồng đặt hoá đơn**; phần còn lại của cây là đề xuất. Python không cho `in` làm tên package nên `usecase/port/` dùng `input_boundary.py`, `output_boundary.py`, `gateway.py` thay cho `in/` và `out/` của bản Java.
+Cây dưới minh hoạ domain `billing`. Mọi thư mục dưới `src/billing/` là package có `__init__.py` (bỏ khỏi cây cho gọn). Ở package lá chỉ nêu **các file tượng trưng của luồng đặt hoá đơn**; phần còn lại của cây là đề xuất. Python không cho `in` làm tên package nên `usecase/port/` dùng `input_boundary.py`, `output_boundary.py`, `gateway.py` thay cho `in/` và `out/` của bản Java. Adapter của Clean đặt phẳng theo vai trò: `adapter/web/`, `adapter/persistence/`, `adapter/messaging/`, `adapter/scheduler/`, `adapter/publisher/`; migration (`alembic.ini`, `migrations/`) và event contract (`docs/contracts/`) nằm ở gốc project, ngoài package `billing`.
 
 <!-- block:CLEAN-TREE -->
 ```
 .                                                         # gốc project Python
 ├── pyproject.toml                                        # marker pytest unit/integration (cross-cutting/test-layout.md)
 ├── .importlinter                                         # chép từ clean.importlinter, đổi myapp thành billing
+├── alembic.ini                                           # P6: cấu hình Alembic (script_location = migrations)
+├── migrations/                                           # P6: migration schema ở gốc project (ngoài package billing)
+│   ├── env.py                                            #   import Base.metadata từ adapter/persistence/models.py
+│   └── versions/
+│       └── 0001_init.py
+├── docs/
+│   └── contracts/                                        # P7: event contract bất đồng bộ (dữ liệu, không import vào lõi)
+│       ├── topics.md                                     #   topic, key, producer, consumer, quy tắc tương thích
+│       ├── asyncapi.yaml                                 #   AsyncAPI channels/messages
+│       └── events/
+│           └── invoice-issued.schema.json
 ├── .env.example                                          # tên biến BILLING_* và giá trị mẫu không bí mật
 │
 ├── src/
@@ -78,10 +89,14 @@ Cây dưới minh hoạ domain `billing`. Mọi thư mục dưới `src/billing/
 │       │   │   └── place_invoice.py                      #   PlaceInvoiceCommand (dataclass) — Input Data
 │       │   ├── interactor/
 │       │   │   └── place_invoice.py                      #   PlaceInvoiceInteractor: chỉ biết Gateway + Output Boundary
+│       │   ├── exception/
+│       │   │   └── invoice_not_found_error.py            #   P8: InvoiceNotFoundError(DomainError), key ở entity/exception/
+│       │   ├── policy/
+│       │   │   └── invoice_issue_policy.py               #   P8: dataclass frozen, dựng từ BillingSettings ở framework/app.py
 │       │   └── port/
 │       │       ├── input_boundary.py                     #   CỬA VÀO — router gọi (Protocol)
 │       │       ├── output_boundary.py                    #   CỬA RA — Presenter hiện thực (Protocol) + PlaceInvoiceOutputData
-│       │       └── gateway.py                            #   InvoiceGateway, PaymentGateway (Protocol) — adapter ra hiện thực
+│       │       └── gateway.py                            #   InvoiceGateway, PaymentGateway (Protocol) + Page (phân trang) — adapter ra hiện thực
 │       │
 │       ├── adapter/                                      # VÒNG 3 — Interface Adapters: web, presenter, persistence, mapper
 │       │   ├── web/                                      #   DRIVING — router, schema, presenter, ViewModel
@@ -95,9 +110,19 @@ Cây dưới minh hoạ domain `billing`. Mọi thư mục dưới `src/billing/
 │       │   │       ├── vi.json                           #     catalog mặc định
 │       │   │       └── en.json
 │       │   ├── persistence/                              #   DRIVEN — chỉ package này được import sqlalchemy
-│       │   │   ├── invoice_gateway.py                    #     SqlAlchemyInvoiceGateway -> InvoiceGateway
+│       │   │   ├── invoice_gateway.py                    #     SqlAlchemyInvoiceGateway -> InvoiceGateway (có Page cho truy vấn)
 │       │   │   ├── models.py                             #     InvoiceRow (SQLAlchemy) — RIÊNG khỏi aggregate
 │       │   │   └── mapper.py                             #     hàm thuần to_row/to_domain (P1)
+│       │   ├── messaging/                                #   P5 — DRIVEN inbound: consumer nhận event broker
+│       │   │   ├── payment_received_consumer.py          #     gọi Input Boundary qua interactor, không chạm persistence/publisher
+│       │   │   └── mapper.py                             #     hàm thuần to_command: message → command (P1)
+│       │   ├── scheduler/                                #   P5 — DRIVEN inbound: gọi use case theo lịch
+│       │   │   └── overdue_invoice_scheduler.py          #     KHÁC OutboxRelay (relay kỹ thuật của adapter ra)
+│       │   ├── publisher/                                #   P5 — DRIVEN outbound: publish ra broker + transactional outbox
+│       │   │   ├── publisher_adapter.py                  #     KafkaPublisherAdapter -> DomainEventPublisher
+│       │   │   └── outbox/
+│       │   │       ├── outbox_model.py                   #     OutboxRow (SQLAlchemy) — ghi CÙNG transaction lệnh ghi
+│       │   │       └── outbox_relay.py                   #     OutboxRelay: publish sau, KHÔNG gọi use case
 │       │   └── config/
 │       │       └── payment_settings.py                   #   BaseSettings của nhóm BILLING_PAYMENT_*, cạnh adapter dùng nó
 │       │
@@ -116,13 +141,21 @@ Cây dưới minh hoạ domain `billing`. Mọi thư mục dưới `src/billing/
     │       ├── entity/
     │       │   └── test_invoice.py                       #   unit lõi — không FastAPI, không DB
     │       ├── usecase/
-    │       │   └── test_place_invoice.py                 #   mock Gateway + Output Boundary
+    │       │   ├── test_place_invoice.py                 #   mock Gateway + Output Boundary
+    │       │   └── test_invoice_issue_policy.py          #   P8: policy thuần
+    │       ├── contract/
+    │       │   └── test_invoice_issued_schema.py         #   P7: contract test schema docs/contracts/events (marker unit)
     │       └── adapter/
-    │           └── test_presenter.py                     #   presenter, web slice, adapter client ra
+    │           ├── test_presenter.py                     #   presenter, web slice, adapter client ra
+    │           ├── test_payment_received_consumer.py     #   P5: consumer (marker unit, mock gateway/Input Boundary)
+    │           └── test_overdue_invoice_scheduler.py     #   P5: scheduler (marker unit)
     └── integration/
         └── billing/
             ├── adapter/
-            │   └── test_invoice_gateway.py               #   adapter persistence với DB thật
+            │   ├── test_invoice_gateway.py               #   adapter persistence với DB thật
+            │   ├── test_payment_received_consumer_it.py  #   P5: consumer với broker thật
+            │   ├── test_outbox_relay.py                  #   P5: outbox + broker (marker integration)
+            │   └── test_migrations.py                    #   P6: alembic upgrade head (marker integration)
             └── framework/
                 └── test_app.py                           #   TestClient(app) với wiring thật
 ```
@@ -132,9 +165,10 @@ Cây dưới minh hoạ domain `billing`. Mọi thư mục dưới `src/billing/
 ### Vai trò & ranh giới từng tầng
 
 - **`entity`** (vòng 1) — aggregate, value object, enum key và exception nghiệp vụ. **Python thuần, KHÔNG `import fastapi` / `sqlalchemy`.** Phụ thuộc duy nhất là `shared` (nếu có). Đổi database, giao thức hay framework không được chạm vào đây.
-- **`usecase`** (vòng 2) — Interactor hiện thực **Input Boundary**; khai báo **Output Boundary**, Output Data và **Gateway** bằng `Protocol`. Command và Output Data là `dataclass` riêng của use case, không dùng `InvoiceRow` hay request schema của web làm kiểu của `usecase`. Interactor là plain class, wiring ở `framework`.
-- **`adapter`** (vòng 3) — mọi bộ chuyển đổi: router, request schema, **Presenter**, **ViewModel**, error handler (`web/`, adapter vào); Gateway implementation, `InvoiceRow`, mapper (`persistence/`, adapter ra). Nơi duy nhất được đụng FastAPI, SQLAlchemy và mạng ra ngoài. **Web và persistence cùng một package** nên `web` ↮ `persistence` do contract `web-khong-goi-persistence` ép.
+- **`usecase`** (vòng 2) — Interactor hiện thực **Input Boundary**; khai báo **Output Boundary**, Output Data và **Gateway** bằng `Protocol`; `Page` (phân trang) ở `usecase/port/gateway.py`. Command và Output Data là `dataclass` riêng của use case, không dùng `InvoiceRow` hay request schema của web làm kiểu của `usecase`. Exception tầng usecase (`InvoiceNotFoundError(DomainError)`) ở `usecase/exception/`, key ở `entity/exception/`; policy thuần ở `usecase/policy/` dựng từ `BillingSettings` ở `framework/app.py`. Interactor là plain class, wiring ở `framework`.
+- **`adapter`** (vòng 3) — mọi bộ chuyển đổi: router, request schema, **Presenter**, **ViewModel**, error handler (`web/`, adapter vào); Gateway implementation, `InvoiceRow`, mapper (`persistence/`, adapter ra); consumer + mapper message→command (`messaging/`), scheduler (`scheduler/`), publisher + transactional outbox (`publisher/`). Nơi duy nhất được đụng FastAPI, SQLAlchemy và mạng ra ngoài. **Web và persistence cùng một package** nên `web` ↮ `persistence` do contract `web-khong-goi-persistence` ép; `messaging`/`scheduler` ↮ `persistence`/`publisher` do `inbound-khong-goi-outbound` ép.
 - **`framework`** (vòng 4) — cấu hình dùng chung mà không thuộc adapter nào (`framework/config/settings.py`), kết nối DB, `create_app`. Là tầng duy nhất "thấy" cả bốn vòng; giữ framework và wiring ra khỏi hai vòng trong.
+- **`migrations/` và `docs/contracts/`** — ngoài package `billing` nên contract layers không xét; `migrations/env.py` là chỗ duy nhất được import `adapter/persistence/models.py` (`Base.metadata`), một chuỗi migration cho mọi bảng gồm outbox; `docs/contracts/` là tài liệu dữ liệu event (topic, AsyncAPI, JSON schema).
 - **`src/main.py`** — điểm vào của uvicorn, nằm ngoài package `billing` nên không thuộc vòng nào; chỉ tạo app từ `create_app`.
 - **`shared`** (tuỳ chọn) — `DomainError` và util thuần. Không tên nghiệp vụ, không framework (`cross-cutting/shared-module.md`).
 
@@ -154,7 +188,8 @@ Mũi tên chỉ trỏ **vào trong**, về phía `shared` ở đáy; ép bằng 
 
 - `usecase` và `entity` không import `adapter` hay `framework`; `shared` không import tầng nghiệp vụ nào. Vi phạm là **fail `lint-imports`**.
 - `adapter/web` và `adapter/persistence` không import nhau: `layers` coi cả `adapter` là một tầng nên contract `independence` ép riêng.
-- Contract `layers` cho phép tầng trên import **mọi** tầng dưới, không chỉ tầng liền kề; bảng nêu chỗ thực dùng. `shared` ở đáy là layer tuỳ chọn: project không có package này thì bỏ khỏi `layers` và xoá contract `shared-doc-lap`.
+- `adapter/messaging` và `adapter/scheduler` không import `adapter/persistence` hay `adapter/publisher`; chúng gọi Input Boundary/Interactor rồi để use case quyết định ghi hay phát event.
+- Contract `layers` cho phép tầng trên import **mọi** tầng dưới, không chỉ tầng liền kề; bảng nêu chỗ thực dùng. `shared` ở đáy là layer tuỳ chọn: project không có package này thì bỏ khỏi `layers` và xoá contract `shared-doc-lap`. `migrations/` và `docs/contracts/` nằm ngoài package `billing` nên không bị contract nào xét.
 
 ### Clean khác Hexagonal ở đâu
 
@@ -239,16 +274,17 @@ Không có compiler ép chiều import; contract của [clean.importlinter](../s
 - `os.environ` và `os.getenv` import-linter không bắt được. [Inference] Công cụ dựng đồ thị từ câu lệnh import, còn `os.environ` chỉ là truy cập thuộc tính. Kiểm bằng grep, kết quả phải rỗng: `grep -rnE "os\.(environ|getenv)" src --include=*.py --exclude-dir=config`.
 - `usecase` không import `pydantic` chỉ là quy ước, giữ bằng review. Đặt tên (`*Gateway`, `*Interactor`) và việc mapper chỉ dịch dữ liệu cũng giữ bằng review.
 - Đã chạy `lint-imports` 2.13 (Python 3.13) trên khung đúng cây này: exit 0; mỗi vi phạm (`entity` import `usecase`, `usecase` import `adapter`, `web` import `persistence`, `usecase` import `sqlalchemy`, `shared` import `entity`) đỏ đúng contract. `[Unverified]` Chưa chạy trên project thật nhiều package, hay khi contract nằm trong `pyproject.toml` thay vì `.importlinter`.
+- Contract `inbound-khong-goi-outbound` chặn `adapter.messaging` và `adapter.scheduler` import `adapter.persistence`/`adapter.publisher`; bỏ dòng package không có khi project chưa dùng messaging/scheduler. `migrations/env.py` import `models.py` hợp lệ vì `migrations/` ngoài package `billing`; Alembic kiểm bằng `alembic upgrade head` trên DB test (`0001_init.py` dựng cả bảng outbox) — `[Unverified]` chưa chạy Alembic thật.
 
 ### Quy ước chung áp vào cây này
 
 Mỗi chủ đề viết một lần ở `cross-cutting/`; dưới đây chỉ nêu chỗ đặt riêng của Clean. Hai file `lombok.md` và `feign-contract.md` chỉ dành cho Java.
 
-- [Mapping](cross-cutting/mapping.md): mapper là module hàm thuần `mapper.py` (khuôn P1) đặt cạnh adapter dùng nó, ở `adapter/web/` và `adapter/persistence/`; Output Data → ViewModel nằm ở Presenter, không phải mapper.
+- [Mapping](cross-cutting/mapping.md): mapper là module hàm thuần `mapper.py` (khuôn P1) đặt cạnh adapter dùng nó, ở `adapter/web/`, `adapter/persistence/` và `adapter/messaging/` (message → command); Output Data → ViewModel nằm ở Presenter, không phải mapper.
 - [Shared](cross-cutting/shared-module.md): package `shared` ở đáy contract `clean-layers`; `entity` import được nó (nơi `DomainError` sống), `shared` không import tầng nào và không `fastapi`/`sqlalchemy` (contract `shared-doc-lap`).
-- [Cấu hình](cross-cutting/configuration.md): `pydantic-settings` chỉ trong `framework/config/` (phần dùng chung) hoặc `adapter/config/` (adapter dùng), là thư mục chứ không phải `config.py`; `entity` và `usecase` nhận giá trị qua constructor, không đọc cấu hình.
-- [Exception theo key](cross-cutting/exceptions-i18n.md): enum key của BC ở `entity/exception/`, `DomainError` ở `shared/`; `error_handler.py` và catalog `vi.json`/`en.json` cùng ở `adapter/web/` (`i18n/`), mặc định `vi`.
-- [Bố trí test](cross-cutting/test-layout.md): unit ở `tests/unit/billing/<tầng>/` với marker `unit`; adapter persistence và test wiring ở `tests/integration/billing/adapter/` và `framework/` với marker `integration`.
+- [Cấu hình](cross-cutting/configuration.md): `pydantic-settings` chỉ trong `framework/config/` (phần dùng chung) hoặc `adapter/config/` (adapter dùng), là thư mục chứ không phải `config.py`; `entity` và `usecase` nhận giá trị qua constructor, không đọc cấu hình; policy ở `usecase/policy/` cũng nhận tham số qua constructor từ `framework/app.py`.
+- [Exception theo key](cross-cutting/exceptions-i18n.md): enum key của BC ở `entity/exception/`, `DomainError` ở `shared/`; exception tầng usecase (`InvoiceNotFoundError(DomainError)`) ở `usecase/exception/`; `error_handler.py` và catalog `vi.json`/`en.json` cùng ở `adapter/web/` (`i18n/`), mặc định `vi`.
+- [Bố trí test](cross-cutting/test-layout.md): unit ở `tests/unit/billing/<tầng>/` với marker `unit` (gồm contract schema event và consumer/scheduler với mock); adapter persistence, outbox relay, migration và test wiring ở `tests/integration/billing/adapter/` và `framework/` với marker `integration`.
 
 ## Implementation
 
@@ -259,6 +295,8 @@ Khi hiện thực (entity, interactor, boundary, adapter, wiring), giữ ba đi�
 | Request schema → Command | `router.py` gọi `adapter/web/mapper.py` | Hàm thuần `to_command(request)` dựng Command cho Input Boundary; nhiều trường thì gọi mapper. Khung đã chạy dựng `PlaceInvoiceCommand(...)` trực tiếp để rút gọn. |
 | Output Data → ViewModel | `InvoicePresenter` (adapter vào) | Presenter nhận Output Data qua Output Boundary, dựng ViewModel; định dạng hiển thị (đơn vị tiền, ngày) ở đây, không ở use case. |
 | Entity ↔ row SQLAlchemy | `invoice_gateway.py` gọi `persistence/mapper.py` | `InvoiceRow` **riêng** khỏi aggregate `Invoice`, aggregate KHÔNG kế thừa `Base`; hàm thuần `to_row`/`to_domain`, `adapter` chỉ `add` rồi `commit`. |
+| Message broker → Command | consumer gọi `adapter/messaging/mapper.py` | Hàm thuần `to_command(message)` dựng Command cho Input Boundary; consumer không tin payload, map lỗi schema thành retry/DLQ, không gọi persistence/publisher trực tiếp. |
+| Outbox ghi cùng transaction | `adapter/publisher/outbox/outbox_model.py` | `OutboxRow` ghi cùng transaction nghiệp vụ; `outbox_relay.py` (scheduler kỹ thuật của adapter ra) đọc và publish sau, không gọi use case; relay idempotent, at-least-once. |
 
 > **Transaction:** [Inference] chưa chạy ranh giới transaction trong khung (Gateway tự `commit` là bản tối giản). Đặt session `commit`/`rollback` ở Gateway implementation hoặc ở dependency của router, không ở Interactor, để `usecase` không biết SQLAlchemy; chỉ nguyên tử khi use case ghi **đúng một** aggregate. Ghi nhiều aggregate thì mở **một Unit of Work** bao trọn Interactor (dependency của router mở và commit, hoặc `Protocol` Unit of Work ở `usecase/port/`), đừng để mỗi Gateway tự commit.
 
@@ -267,7 +305,8 @@ Khi hiện thực (entity, interactor, boundary, adapter, wiring), giữ ba đi�
 - **Dependency Rule:** phụ thuộc chỉ trỏ vào trong; `entity` và `usecase` **không** import `fastapi`/`sqlalchemy` — `lint-imports` fail build nếu vi phạm.
 - **Input Boundary:** `<UseCase>InputBoundary` (`Protocol`) ở `usecase/port/input_boundary.py`; Interactor `<UseCase>Interactor` ở `usecase/interactor/`; router gọi Input Boundary, **không** gọi Interactor trực tiếp.
 - **Output Boundary:** `<UseCase>OutputBoundary` (`Protocol`) và `<UseCase>OutputData` (`dataclass`) ở `usecase/port/output_boundary.py`; Presenter `<Aggregate>Presenter` và ViewModel `<Aggregate>ViewModel` ở `adapter/web/`.
-- **Gateway:** `<Aggregate>Gateway` (`Protocol`) ở `usecase/port/gateway.py`; hiện thực `SqlAlchemy<Aggregate>Gateway` ở `adapter/persistence/`. Tên lớp dùng `Gateway`, **không** `Port`.
+- **Gateway:** `<Aggregate>Gateway` (`Protocol`) ở `usecase/port/gateway.py`; hiện thực `SqlAlchemy<Aggregate>Gateway` ở `adapter/persistence/`. Tên lớp dùng `Gateway`, **không** `Port`. `Page` (phân trang) khai báo cạnh Gateway ở `usecase/port/gateway.py`.
+- **P5–P8:** consumer ở `adapter/messaging/` (mapper message→command) và scheduler ở `adapter/scheduler/` không gọi thẳng `adapter/persistence`/`adapter/publisher` (contract `inbound-khong-goi-outbound`); publish + outbox ở `adapter/publisher/`; migration Alembic ở `migrations/` (`env.py` là chỗ duy nhất import `models.py`); event contract ở `docs/contracts/`; exception tầng usecase ở `usecase/exception/`, policy ở `usecase/policy/`.
 - **Mapper:** module hàm thuần `mapper.py` cạnh adapter dùng nó (`adapter/web/`, `adapter/persistence/`); không codegen, không thư viện mapping.
 - **DTO qua ranh giới:** Command và Output Data là kiểu của `usecase`; `InvoiceRow` và request schema của web không bao giờ là kiểu của `usecase`.
 - **Exception:** lỗi nghiệp vụ kế thừa `DomainError`, mang key và tham số, không mang câu chữ; dịch ở `adapter/web/error_handler.py` (`cross-cutting/exceptions-i18n.md`).
@@ -284,7 +323,8 @@ Khi hiện thực (entity, interactor, boundary, adapter, wiring), giữ ba đi�
 - Validate hình dạng request bằng Pydantic ở `adapter/web/schemas.py`; bất biến nghiệp vụ trong `entity`.
 - Test Interactor bằng fake Gateway và Output Boundary, không dựng FastAPI hay DB; adapter persistence có integration test.
 - Một Output Boundary cho một use case giữ Presenter nhỏ; dùng chung một Presenter cho nhiều use case khi kết quả cùng hình dạng.
-- Chạy `lint-imports` ở CI cùng `pytest`; chỉ dùng Clean khi team chọn từ vựng này, cùng luật phụ thuộc các template Hexagonal vẫn hợp lệ.
+- Ghi outbox trong cùng transaction với lệnh ghi; relay publish sau và idempotent; consumer ack sau commit, chống trùng bằng event id.
+- Chạy `lint-imports` ở CI cùng `pytest` (gồm contract test schema event ở `tests/unit/billing/contract/`); chỉ dùng Clean khi team chọn từ vựng này, cùng luật phụ thuộc các template Hexagonal vẫn hợp lệ.
 
 ## Anti-patterns
 
@@ -299,6 +339,8 @@ Khi hiện thực (entity, interactor, boundary, adapter, wiring), giữ ba đi�
 - `entity` hay `usecase` đọc `os.environ` hoặc import `pydantic_settings`; module đơn `config.py` thay cho thư mục `config/`.
 - `framework` chứa use case; `shared` chứa tên aggregate hay quy tắc nghiệp vụ.
 - Mỗi Gateway tự `commit` trong use case ghi nhiều aggregate → nhiều transaction rời.
+- Consumer hoặc scheduler import thẳng `adapter/persistence`/`adapter/publisher` (`inbound-khong-goi-outbound` chặn); `outbox_relay.py` gọi use case thay vì chỉ publish bảng outbox kỹ thuật.
+- Ghi outbox ở transaction riêng rồi mới commit nghiệp vụ, hoặc để `migrations/env.py` import lõi; message đi thẳng vào use case không qua mapper biên.
 - Áp Clean cho app CRUD nhỏ, đội ít người (thừa tầng, tăng chi phí bảo trì).
 
 ## Examples
@@ -324,6 +366,8 @@ Scaffold coi là đúng khi:
 - [ ] Bảng "Chiều phụ thuộc" khớp import thực: `entity` → `shared`; `usecase` → `entity`; `adapter` → `usecase`; `framework` → `adapter`; `shared` không import tầng nào.
 - [ ] `InvoiceRow` riêng khỏi aggregate; mapper cạnh adapter; `grep -rnE "os\.(environ|getenv)" src --include=*.py --exclude-dir=config` rỗng.
 - [ ] `pytest -m unit` xanh **không cần** DB (unit test Interactor dùng fake Gateway); adapter persistence và wiring có integration test (`pytest -m integration`).
+- [ ] Consumer/scheduler chỉ gọi qua Input Boundary, mapper biên ở `adapter/messaging/mapper.py`; outbox ghi cùng transaction và relay tách khỏi scheduler inbound.
+- [ ] `alembic upgrade head` xanh trên DB test (một chuỗi migration gồm bảng outbox); `docs/contracts/` có topics, AsyncAPI, schema event với contract test; `Page`, `usecase/exception/`, `usecase/policy/` có mặt đúng chỗ.
 
 ## References
 
