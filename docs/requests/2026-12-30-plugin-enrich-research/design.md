@@ -59,7 +59,7 @@ E6 không sửa `check-request.mjs`: dòng bắt đầu bằng `>` không khớp
 
 ### Đã đối chiếu tài liệu chính thức (2026-12-30)
 - Đúng: handler của `ResponseEntityExceptionHandler`; `@Async` gọi nội bộ không được chặn; `SecurityContext` theo luồng; `def` của FastAPI chạy ở threadpool; mặc định HikariCP (10, 30 giây); QueuePool SQLAlchemy 5 + 10; `VITE_*` lộ ra client và `build.sourcemap` mặc định `false`; `vite:preloadError`; mức WCAG 2.2; "không khai component trong component".
-- Sửa so với giả định: `Idempotency-Key` là draft IETF `-09`, chưa phải RFC, ghi như khuyến nghị; `reactHooks.configs.flat['recommended-latest']`; `jsx-a11y` khai peer ESLint tới 9; FastAPI chỉ chuyển lỗi giải mã JSON thành `RequestValidationError`, lỗi đọc body khác thành `HTTPException` 400.
+- Sửa so với giả định: `Idempotency-Key` là draft IETF `-09`, chưa phải RFC, ghi như khuyến nghị; `reactHooks.configs.flat.recommended` ([README của plugin](https://github.com/facebook/react/blob/main/packages/eslint-plugin-react-hooks/README.md); preset này bật cả rule của React Compiler, `recommended-latest` thêm rule thử nghiệm); `jsx-a11y` khai peer ESLint tới 9; FastAPI chỉ chuyển lỗi giải mã JSON thành `RequestValidationError`, lỗi đọc body khác thành `HTTPException` 400.
 - `[Unverified]`, builder kiểm lại hoặc giữ nhãn: mặc định `spring.jpa.open-in-view=true`; `TaskDecorator` chép MDC; `replace` của `setSearchParams`; lazy load ngầm lỗi dưới asyncio; `asyncio.to_thread` giữ context.
 
 ## Bảng part
