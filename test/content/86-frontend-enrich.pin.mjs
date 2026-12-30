@@ -52,4 +52,26 @@ export default async function run({ ok, ctx }) {
       && !/Ép bằng \*\*`import\/no-restricted-paths`\*\*/.test(fb),
       'AC1.2 template Feature-Based: eslint-plugin-boundaries là chính, import/no-restricted-paths là thay thế');
   }
+
+  // AC2.1: form/validation phía client — schema, lỗi theo trường, a11y, submit pending.
+  {
+    const impl = skill('frontend-implement');
+    const doc = ref('frontend-implement', 'forms-and-validation.md');
+    const tiers = ref('frontend-implement', 'interaction-tiers.md');
+    const strategy = ref('frontend-testing', 'test-strategy.md');
+    ok(impl.includes('references/forms-and-validation.md'),
+      'AC2.1 frontend-implement: SKILL.md trỏ references/forms-and-validation.md');
+    ok(doc.length > 0, 'AC2.1 frontend-implement: có reference forms-and-validation.md');
+    ok(doc && (lineCount(doc) <= 100 || /^## Mục lục$/m.test(doc)),
+      'AC2.1 forms-and-validation: ≤ 100 dòng hoặc có mục lục');
+    for (const s of ['model', 'Feature-Based', 'FSD', 'Micro-FE', 'aria-invalid', 'aria-describedby',
+      'focus', 'double-submit', 'userEvent', 'msw']) {
+      ok(doc.includes(s), `AC2.1 forms-and-validation: nêu ${s}`);
+    }
+    ok(/không tự thêm dependency|không tự cài|hỏi/i.test(doc),
+      'AC2.1 forms-and-validation: không tự thêm dependency, dùng thư viện project đã có hoặc hỏi');
+    ok(tiers.includes('forms-and-validation.md'), 'AC2.1 interaction-tiers: trỏ forms-and-validation.md');
+    ok(/thông báo lỗi theo trường|aria-invalid/.test(strategy),
+      'AC2.1 test-strategy: có gợi ý test thông báo lỗi theo trường');
+  }
 }
