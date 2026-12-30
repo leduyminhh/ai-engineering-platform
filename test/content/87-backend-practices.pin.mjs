@@ -133,4 +133,59 @@ export default async function run({ ok, ctx }) {
     const topicsWithBoth = [authz.t, data.t, res.t].filter((t) => t && codeBlocks(t, 'java').length > 0 && codeBlocks(t, 'python').length > 0).length;
     ok(topicsWithBoth >= 3, `AC2.1: ít nhất ba chủ đề có mã mẫu ngắn cho cả Java và Python (đếm được ${topicsWithBoth})`);
   }
+
+  // Task 17 (AC2.1, AC2.2): messaging-outbox.md và asyncapi.md.
+  {
+    const docCheck = (rel, label, needUnverified) => {
+      const abs = path.join(REPO_ROOT, ...rel);
+      ok(exists(...rel), `${label}: ${rel.slice(-2).join('/')} tồn tại`);
+      const t = readMaybe(...rel);
+      if (!t) return '';
+      const n = lineCount(t);
+      ok(n >= 1 && n <= 150, `${label}: ${rel.slice(-2).join('/')} ≤ 150 dòng (đếm được ${n})`);
+      if (n > 100) {
+        const tp = tocProblem(t);
+        ok(tp === '', `${label}: ${rel.slice(-2).join('/')} > 100 dòng có ## Mục lục đúng (${tp})`);
+      }
+      if (needUnverified) ok(/\[Unverified\]|\[Inference\]/.test(t), `${label}: có ít nhất một nhãn [Unverified]/[Inference]`);
+      const dead = deadLinks(t, abs);
+      ok(dead.length === 0, `${label}: ${rel.slice(-2).join('/')} không có link tương đối chết (${dead.join(', ') || 'không'})`);
+      return t;
+    };
+
+    const ms = docCheck([...REFS, 'messaging-outbox.md'], 'AC2.1', true);
+    if (ms) {
+      ok(/transactional outbox/i.test(ms) && /(ghi|cùng)[^\n]*transaction|transaction[^\n]*(ghi|cùng)/i.test(ms),
+        'AC2.1 messaging: transactional outbox ghi cùng transaction lệnh ghi');
+      ok(/relay/i.test(ms) && /at-least-once/i.test(ms) && /(thứ tự|order)[^\n]*key|key[^\n]*(thứ tự|order)/i.test(ms) && /(dọn|dọn dẹp|xoá|purge|retention)[^\n]*(bảng|outbox|row)/i.test(ms),
+        'AC2.1 messaging: relay, at-least-once, thứ tự theo key và dọn bảng outbox');
+      ok(/(idempoten|inbox)/i.test(ms) && /event[_ ]?id|eventId/i.test(ms) && /(khoá duy nhất|unique|primary key|khoá chính)/i.test(ms),
+        'AC2.1 messaging: consumer idempotency/inbox khoá theo event_id (unique)');
+      ok(/ack[^\n]*sau[^\n]*commit|sau[^\n]*commit[^\n]*ack/i.test(ms), 'AC2.1 messaging: ack sau commit');
+      ok(/retry|thử lại/i.test(ms) && /backoff/i.test(ms) && /DLQ|dead.?letter/i.test(ms), 'AC2.1 messaging: retry/backoff/DLQ');
+      ok(/(mapper|map[^\n]*message[^\n]*command|message[^\n]*(→|->)[^\n]*command)/i.test(ms), 'AC2.1 messaging: map message → command ở biên');
+      ok(/OutboxRelay/.test(ms) && /scheduler/i.test(ms) && /(inbound|use.?case|vào)/i.test(ms) && /(khác|phân biệt)/i.test(ms),
+        'AC2.1 messaging: phân biệt OutboxRelay với scheduler inbound');
+      ok(/backend-api-contract/.test(ms) && /references\/asyncapi\.md/.test(ms), 'AC2.1 messaging: trỏ backend-api-contract và references/asyncapi.md');
+      ok(codeBlocks(ms, 'java').length > 0 && codeBlocks(ms, 'python').length > 0, 'AC2.1 messaging: có mã mẫu ngắn cho Java và Python');
+    }
+
+    const api = docCheck(['plugins', 'backend', 'skills', 'backend-api-contract', 'references', 'asyncapi.md'], 'AC2.2', true);
+    if (api) {
+      ok(/channels/.test(api) && /messages/.test(api) && /payload/i.test(api) && /schema/i.test(api),
+        'AC2.2 asyncapi: nêu channels, messages, payload schema');
+      ok(/docs\/contracts\/asyncapi\.yaml/.test(api) && /docs\/contracts\/topics\.md/.test(api)
+        && /docs\/contracts\/events\/(\*|<topic>|\{topic\}|[a-z0-9_-]+)\.schema\.json/.test(api),
+        'AC2.2 asyncapi: vị trí docs/contracts/asyncapi.yaml, topics.md và docs/contracts/events/*.schema.json');
+      ok(/tương thích|versioning/i.test(api) && /(thêm field|optional|tùy chọn)/i.test(api) && /(breaking|phá vỡ|phá tương thích)/i.test(api) && /(phiên bản mới|version mới|major|bump)/i.test(api),
+        'AC2.2 asyncapi: quy tắc versioning/tương thích (thêm field optional = tương thích; đổi/bỏ field/đổi nghĩa = breaking, phiên bản mới)');
+      ok(/drift/i.test(api) && /producer|consumer/i.test(api) && /schema/i.test(api),
+        'AC2.2 asyncapi: cách kiểm drift schema ↔ producer/consumer');
+      ok(/eventId/.test(api) && /occurredAt/.test(api) && /aggregateId/.test(api) && /\bversion\b/.test(api),
+        'AC2.2 asyncapi: ví dụ envelope có eventId, occurredAt, aggregateId, version');
+      ok(/\[Unverified\]/.test(api), 'AC2.2 asyncapi: có ít nhất một nhãn [Unverified]');
+      ok(/backend-implement/.test(api) && /references\/practices\/messaging-outbox\.md/.test(api),
+        'AC2.2 asyncapi: trỏ messaging-outbox.md của skill backend-implement');
+    }
+  }
 }
