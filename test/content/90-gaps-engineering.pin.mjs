@@ -1,0 +1,31 @@
+// Pin request 2026-12-30-plugin-enrich-research, part 03-engineering: khoảng thiếu E1–E6.
+export default async function run({ ok, ctx }) {
+  const { fs, path, REPO_ROOT } = ctx;
+  const read = (...p) => {
+    const file = path.join(REPO_ROOT, ...p);
+    return fs.existsSync(file) ? fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n') : '';
+  };
+  const has = (label, text, list) => {
+    const miss = list.filter((s) => !text.includes(s));
+    ok(miss.length === 0, `${label} (thiếu: ${miss.join(', ') || 'không'})`);
+  };
+
+  const debugDir = ['plugins', 'engineering', 'skills', 'engineering-debugging'];
+  const skill = read(...debugDir, 'SKILL.md').replace(/^---\n[\s\S]*?\n---\n/, '');
+  const variant = read(...debugDir, 'references', 'variant-search.md');
+  const rootCause = read('workflows', 'bugfix', 'references', 'root-cause.md');
+  const phase = (n) => skill.split(/^(?=\d\. \*\*|## )/m).find((s) => s.startsWith(`${n}. **`)) ?? '';
+
+  // Task 1 (AC3.1): tìm biến thể cùng gốc, người dùng quyết.
+  has('AC3.1: variant-search.md nêu biến thể cùng nguyên nhân gốc và follow-up', variant,
+    ['nguyên nhân gốc', 'biến thể', 'người dùng', 'follow-up']);
+  has('AC3.1: bugfix/references/root-cause.md nêu tìm biến thể', rootCause, ['biến thể', 'follow-up', 'variant-search.md']);
+  has('AC3.1: root-cause.md trỏ variant-search.md có điều kiện cài skill',
+    rootCause.split('\n').find((l) => l.includes('variant-search.md')) ?? '', ['khi skill đã cài']);
+  has('AC3.1: SKILL.md của engineering-debugging trỏ variant-search.md', skill, ['](references/variant-search.md)']);
+
+  // Task 1 (AC3.2): thu nhỏ ca, giả thuyết xếp hạng, tăng tỉ lệ tái hiện.
+  has('AC3.2: pha 1 nêu thu nhỏ ca và tăng tỉ lệ tái hiện không che flaky', phase(1),
+    ['thu nhỏ', 'tỉ lệ tái hiện', '`sleep`', 'nới timeout']);
+  has('AC3.2: pha 3 xếp hạng 3–5 giả thuyết, giữ một biến mỗi lần', phase(3), ['3–5 giả thuyết', 'xếp hạng', 'một biến mỗi']);
+}
