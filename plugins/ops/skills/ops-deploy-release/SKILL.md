@@ -1,6 +1,6 @@
 ---
 name: ops-deploy-release
-description: "Hướng dẫn deploy/release service an toàn: chốt scope, checklist tiền deploy, đối chiếu digest image trên SIT/UAT, chọn rolling/blue-green/canary, verify hậu deploy; chỉ đề xuất lệnh, chờ xác nhận. Dùng khi người dùng muốn \"deploy\", \"release checklist\", \"kiểm digest image\", \"canary\", \"rollback\". Không dùng khi cần tạo version/tag → git-release."
+description: "Deploy/release an toàn: checklist tiền/hậu deploy, digest image SIT/UAT, health-check, rolling/blue-green/canary, container/k8s/Helm, backup/restore, rollback. Dùng khi người dùng muốn \"deploy\", \"release checklist\", \"kiểm digest image\", \"canary\", \"rollback\". Không dùng khi tạo version/tag → git-release."
 order: 1
 title: "Deploy / Release an toàn — checklist tiền/hậu deploy, chiến lược triển khai, health-check + rollback"
 runsIn: execute
@@ -49,7 +49,9 @@ production khi chưa có xác nhận** — con người giữ chốt và duyệt
    (`.github/workflows`, `.gitlab-ci.yml`, Jenkinsfile…), **script release** có sẵn. Xác định **môi trường**
    (staging / prod) và **biến env chứa secret** (chỉ nêu **tên biến**, không đọc giá trị). **Chốt scope
    release:** version / artifact / service cụ thể. Thiếu cấu hình → nói rõ (fail-loud), đề nghị người cung cấp
-   thay vì tự bịa.
+   thay vì tự bịa. Nếu yêu cầu là rà soát container hardening, k8s/Helm hoặc backup/restore (không phải một
+   lần deploy cụ thể), đọc reference tương ứng ở Bản đồ tài liệu và giữ nguyên chế độ read-only/đề xuất;
+   với IaC/Terraform hoặc CI pipeline → route sang `ops-ci-pipeline`.
 
 1. **Chuẩn bị & checklist tiền deploy.**
    Chạy [references/release-checklist.md](references/release-checklist.md): build/test/lint xanh, **migration**
@@ -114,3 +116,9 @@ Nạp đúng file khi cần, đừng nạp tất cả:
   prod, không secret, không lệnh phá huỷ, scope-bound, con người duyệt; mẫu trình bày kế hoạch chờ xác nhận.
 - [references/digest-check.md](references/digest-check.md): **đối chiếu digest** image đang chạy trên SIT/UAT với
   image đã quét — lệnh chỉ đọc, quy tắc `đạt` / `không đạt` / `chưa đo`, so theo image ID khi thiếu RepoDigest.
+- [references/container-hardening.md](references/container-hardening.md): **container hardening** — checklist Dockerfile
+  (base/pin, multi-stage, non-root, không secret trong layer) và runtime container (capabilities, read-only rootfs, limit).
+- [references/k8s-helm.md](references/k8s-helm.md): **k8s/Helm** — probe, tài nguyên, rollout/PDB, secret, NetworkPolicy/RBAC,
+  review chart/values, `helm diff`/`--atomic`/rollback, kiểm sau deploy.
+- [references/backup-restore.md](references/backup-restore.md): **backup/restore** — RPO/RTO, 3-2-1, mã hoá/retention, diễn tập
+  restore có kiểm chứng, quy trình đề xuất restore production (chờ người duyệt).
