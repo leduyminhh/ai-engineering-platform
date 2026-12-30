@@ -45,6 +45,17 @@ Cây dưới minh hoạ domain `billing` (aggregate `Invoice`) — một Bounded
 .                                                         # gốc project Python
 ├── pyproject.toml                                        # marker pytest unit/integration (cross-cutting/test-layout.md)
 ├── .importlinter                                         # chép từ cqrs.importlinter, đổi myapp thành billing
+├── alembic.ini                                           # P6: cấu hình Alembic (script_location = migrations)
+├── migrations/                                           # P6: migration schema ở gốc project (ngoài package billing)
+│   ├── env.py                                            #   import Base.metadata từ infrastructure/outbound/persistence/write/models.py
+│   └── versions/
+│       └── 0001_init.py
+├── docs/
+│   └── contracts/                                        # P7: event contract bất đồng bộ (dữ liệu, không import vào lõi)
+│       ├── topics.md                                     #   topic, key, producer, consumer, quy tắc tương thích
+│       ├── asyncapi.yaml                                 #   AsyncAPI channels/messages
+│       └── events/
+│           └── invoice-issued.schema.json
 ├── .env.example                                          # tên biến BILLING_* và giá trị mẫu không bí mật
 │
 ├── src/
@@ -65,14 +76,22 @@ Cây dưới minh hoạ domain `billing` (aggregate `Invoice`) — một Bounded
 │       │   │       └── issue_invoice_handler.py          #     IssueInvoiceCommandHandler — qua aggregate, trả id
 │       │   ├── query/                                    #   luồng ĐỌC
 │       │   │   ├── get_invoice.py                        #     GetInvoiceByIdQuery + InvoiceView (READ MODEL, Pydantic)
-│       │   │   ├── ports.py                              #     InvoiceReadRepository (Protocol) — port ĐỌC, ở phía query
+│       │   │   ├── ports.py                              #     InvoiceReadRepository (Protocol) + Page — port ĐỌC, ở phía query
 │       │   │   └── handlers/
 │       │   │       └── get_invoice_handler.py            #     GetInvoiceByIdQueryHandler — đọc THẲNG, bỏ qua aggregate
-│       │   └── ports/
-│       │       └── outbound.py                           #   InvoiceWriteRepository (Protocol) + PaymentPort — phía GHI
+│       │   ├── ports/
+│       │   │   └── outbound.py                           #   InvoiceWriteRepository (Protocol) + PaymentPort — phía GHI
+│       │   ├── exceptions.py                             #   P8: InvoiceNotFoundError(DomainError), key ở domain/exceptions.py
+│       │   └── policy/
+│       │       └── dunning_policy.py                     #   P8: dataclass frozen, dựng từ BillingSettings ở container
 │       │
 │       ├── infrastructure/                               # adapter — nơi DUY NHẤT có fastapi/sqlalchemy/mạng
 │       │   ├── inbound/
+│       │   │   ├── messaging/                            #     P5: consumer nhận event broker (gọi command handler qua application)
+│       │   │   │   ├── payment_received_consumer.py      #       gọi IssueInvoiceCommandHandler
+│       │   │   │   └── mapper.py                         #       to_command: message → command
+│       │   │   ├── scheduler/                            #     P5: scheduler gọi command handler theo lịch
+│       │   │   │   └── overdue_invoice_scheduler.py      #       KHÁC OutboxRelay (scheduler kỹ thuật của adapter ra)
 │       │   │   └── web/
 │       │   │       ├── command_router.py                 #     route GHI (POST) — gọi mapper.py để map DTO -> command
 │       │   │       ├── query_router.py                   #     route ĐỌC (GET) — trả InvoiceView
@@ -83,6 +102,11 @@ Cây dưới minh hoạ domain `billing` (aggregate `Invoice`) — một Bounded
 │       │   │           ├── vi.json                       #       catalog mặc định
 │       │   │           └── en.json
 │       │   ├── outbound/
+│       │   │   ├── messaging/                            #     P5: publish ra broker + transactional outbox (phía GHI)
+│       │   │   │   ├── publisher_adapter.py              #       KafkaPublisherAdapter -> DomainEventPublisher
+│       │   │   │   └── outbox/
+│       │   │   │       ├── outbox_model.py               #         OutboxRow (SQLAlchemy) — ghi CÙNG transaction lệnh GHI
+│       │   │   │       └── outbox_relay.py               #         OutboxRelay @Scheduled publish sau, KHÔNG gọi use case
 │       │   │   ├── persistence/
 │       │   │   │   ├── write/                            #     ghi qua ORM
 │       │   │   │   │   ├── models.py                     #       InvoiceRow (SQLAlchemy ORM) — RIÊNG khỏi aggregate
@@ -110,8 +134,14 @@ Cây dưới minh hoạ domain `billing` (aggregate `Invoice`) — một Bounded
     │       ├── application/
     │       │   ├── test_issue_invoice_handler.py         #   mock/fake InvoiceWriteRepository
     │       │   └── test_get_invoice_handler.py           #   mock/fake InvoiceReadRepository
+    │       ├── contract/
+    │       │   └── test_invoice_issued_schema.py         #   P7: contract test schema docs/contracts/events (marker unit)
     │       └── infrastructure/
     │           ├── inbound/
+    │           │   ├── messaging/
+    │           │   │   └── test_payment_received_consumer.py   # P5: consumer (marker unit, mock handler)
+    │           │   ├── scheduler/
+    │           │   │   └── test_overdue_invoice_scheduler.py   # P5: scheduler (marker unit)
     │           │   └── web/
     │           │       └── test_error_handler.py         #   web slice: handler và catalog vi/en đủ key
     │           └── outbound/
@@ -120,10 +150,16 @@ Cây dưới minh hoạ domain `billing` (aggregate `Invoice`) — một Bounded
     └── integration/
         └── billing/
             ├── infrastructure/
+            │   ├── inbound/
+            │   │   └── messaging/
+            │   │       └── test_payment_received_consumer_it.py  # P5: broker thật (marker integration)
             │   └── outbound/
+            │       ├── messaging/
+            │       │   └── test_outbox_relay.py          #   P5: outbox + broker (marker integration)
             │       └── persistence/
             │           ├── test_invoice_write_repository.py   # adapter ghi với DB
-            │           └── test_invoice_read_repository.py    # adapter đọc với DB
+            │           ├── test_invoice_read_repository.py    # adapter đọc với DB
+            │           └── test_migrations.py            #   P6: alembic upgrade head (marker integration)
             └── bootstrap/
                 └── test_app.py                           #   TestClient(app) với wiring thật
 ```
@@ -137,8 +173,8 @@ Cây dưới minh hoạ domain `billing` (aggregate `Invoice`) — một Bounded
 Ba tầng `domain`, `application`, `infrastructure`, cộng `bootstrap` lắp ráp và `shared` tuỳ chọn ở đáy. `application` và `infrastructure` **chẻ đôi theo GHI/ĐỌC**; ranh giới không do compiler ép mà do **import-linter + `Protocol`** (fail build ở CI).
 
 - **`domain`** — **write model**: aggregate `Invoice` + VO `Money` cho luồng ghi, enum key của lỗi nghiệp vụ (`BillingErrorKey`). Thuần Python, **KHÔNG `import fastapi`/`sqlalchemy`**. Phụ thuộc duy nhất là `shared` (nếu có). Query **không** dùng model này.
-- **`application`** — tách `command/` (`IssueInvoiceCommandHandler` đi qua aggregate, trả id) khỏi `query/` (`GetInvoiceByIdQueryHandler` đọc thẳng read model); **hai `Protocol` port tách riêng**: `InvoiceWriteRepository` ở `ports/outbound.py`, `InvoiceReadRepository` ở `query/ports.py`. Read model `InvoiceView` (Pydantic phẳng) đặt ở `query/`, không ở `domain`. Thuần Python, trừ read model dùng Pydantic.
-- **`infrastructure`** — hai router (`command_router`/`query_router`) và hai adapter: `write/` dùng SQLAlchemy ORM, `read/` dùng SQLAlchemy Core/`text()` SQL thuần (bỏ qua ORM), cộng HTTP client `payment/` và cấu hình `BaseSettings` (`config/`). Nơi duy nhất đụng FastAPI/SQLAlchemy/mạng. Map ở biên qua **mapper module hand-written** đặt cạnh adapter: `web/mapper.py` (DTO ghi ↔ command) và `write/mapper.py` (aggregate ↔ row) — không đặt ở `domain`/`application`. **Read side KHÔNG có mapper riêng**: `read/adapter.py` tự map `text()` row → `InvoiceView` ngay trong adapter, vì đây là luồng đọc phẳng một chiều, tách thêm module là thừa tầng. `error_handler.py` và catalog `i18n/` của web adapter là nơi duy nhất dịch key lỗi ra câu.
+- **`application`** — tách `command/` (`IssueInvoiceCommandHandler` đi qua aggregate, trả id) khỏi `query/` (`GetInvoiceByIdQueryHandler` đọc thẳng read model); **hai `Protocol` port tách riêng**: `InvoiceWriteRepository` ở `ports/outbound.py`, `InvoiceReadRepository` + `Page` ở `query/ports.py`. Read model `InvoiceView` (Pydantic phẳng) đặt ở `query/`, không ở `domain`. Exception tầng application kế thừa `DomainError` ở `exceptions.py` (key ở `domain/exceptions.py`), policy thuần giá trị ở `policy/dunning_policy.py` (dựng từ `BillingSettings` ở container). Thuần Python, trừ read model dùng Pydantic.
+- **`infrastructure`** — hai router (`command_router`/`query_router`), consumer/scheduler không phải web (`inbound/messaging/`, `inbound/scheduler/` — chỉ gọi command handler qua `application`, KHÔNG gọi adapter ra) và hai adapter: `write/` dùng SQLAlchemy ORM, `read/` dùng SQLAlchemy Core/`text()` SQL thuần (bỏ qua ORM), messaging + outbox (`outbound/messaging/`, `outbound/messaging/outbox/`), HTTP client `payment/` và cấu hình `BaseSettings` (`config/`). Nơi duy nhất đụng FastAPI/SQLAlchemy/mạng. Map ở biên qua **mapper module hand-written** đặt cạnh adapter: `web/mapper.py` (DTO ghi ↔ command), `messaging/mapper.py` (message → command) và `write/mapper.py` (aggregate ↔ row) — không đặt ở `domain`/`application`. **Read side KHÔNG có mapper riêng**: `read/adapter.py` tự map `text()` row → `InvoiceView` ngay trong adapter, vì đây là luồng đọc phẳng một chiều, tách thêm module là thừa tầng. `error_handler.py` và catalog `i18n/` của web adapter là nơi duy nhất dịch key lỗi ra câu.
 - **`bootstrap`** — `container.py` cung cấp riêng hai handler (write/read), đăng ký cả hai router và handler lỗi, dựng `BillingSettings` một lần. **Package duy nhất "thấy" cả lõi lẫn adapter**; không nằm trong contract `layers`.
 - **`shared`** (tuỳ chọn) — `DomainError` và util thuần. Không tên nghiệp vụ, không framework (`cross-cutting/shared-module.md`).
 
@@ -159,7 +195,9 @@ Không có compiler như Maven; "bảng dependency" của Python là **contract 
 - `application/command` và `application/query` không import nhau, **kể cả gián tiếp** qua một module thứ ba. Mỗi bên chỉ dùng port của phía mình (`ports/outbound.py` cho ghi, `query/ports.py` cho đọc).
 - `application/query` không import `domain.model` (đọc bỏ qua aggregate) là quy ước giữ bằng review: không contract nào ép.
 - `infrastructure/inbound/web` và `infrastructure/outbound/persistence` không import nhau: `layers` coi cả `infrastructure` là một tầng nên contract `web-khong-goi-persistence` ép riêng. Các cặp còn lại (ví dụ `web` và `payment`) chỉ giữ bằng review.
+- `infrastructure/inbound/messaging`, `infrastructure/inbound/scheduler` không import `infrastructure/outbound/*`: contract `inbound-khong-goi-outbound` (`forbidden`) ép thay vì review.
 - Contract `layers` cho phép tầng trên import **mọi** tầng dưới, không chỉ tầng liền kề; bảng nêu chỗ thực dùng. `shared` ở đáy là layer tuỳ chọn: project không có package này thì bỏ khỏi `layers` và xoá contract `shared-doc-lap`.
+- `alembic.ini`, `migrations/`, `docs/contracts/` nằm ngoài package `billing` nên không thuộc contract `layers`; `migrations/env.py` import `Base.metadata` từ `infrastructure/outbound/persistence/write/models.py`, lõi không import `migrations/`. Outbox (`outbox_model.py`, `outbox_relay.py`) là adapter ra phía GHI: ghi cùng transaction lệnh ghi, `OutboxRelay` publish sau — khác `inbound/scheduler` (gọi handler).
 
 ### Command vs Query
 
@@ -234,7 +272,9 @@ Khi hiện thực (aggregate, command/query handler, port `Protocol`, hai adapte
 | Ranh giới | Map ở | Quy tắc |
 |-----------|-------|---------|
 | DTO web ↔ command | `command_router.py` gọi `web/mapper.py` | `web/mapper.py` khai báo `to_command`/`to_response`: map `IssueInvoiceRequest` (Pydantic) → `IssueInvoiceCommand`; router chỉ gọi handler và trả `{"id": ...}`; không nhét logic. |
+| Message broker ↔ command | `inbound/messaging/payment_received_consumer.py` gọi `messaging/mapper.py` | `to_command` map message (dict/event schema) thành command rồi gọi `IssueInvoiceCommandHandler`; consumer không gọi adapter ra (contract `inbound-khong-goi-outbound`). |
 | Aggregate ↔ SQLAlchemy row | `write/adapter.py` gọi `write/mapper.py` (`to_row`/`to_domain`) | `InvoiceRow` **riêng** khỏi aggregate; hàm thuần `to_row`/`to_domain` trong `write/mapper.py`, không codegen; `adapter.py` chỉ gọi mapper rồi ghi qua session. Aggregate KHÔNG kế thừa `Base`. |
+| Outbox ↔ event ra broker | `outbound/messaging/outbox/outbox_relay.py` đọc `outbox_model.py` | Ghi `OutboxRow` cùng transaction lệnh GHI; relay đọc và đẩy qua `publisher_adapter.py` (at-least-once, consumer idempotent) — tránh dual-write. |
 | Row SQL → read view | `read/adapter.py` (mapping GIỮ TRONG adapter, không tách mapper) | Chạy `text()` SELECT, dựng `InvoiceView` ngay trong `adapter.py`; **không** đụng ORM/aggregate. Đọc là luồng phẳng một chiều nên KHÔNG cần `mapper.py` riêng ở read side. |
 
 `@Transactional` không có ở Python; đặt ranh giới giao dịch (session `commit`/`rollback`) **ở adapter ghi** hoặc dependency của `command_router`, giữ handler thuần Python. **Cảnh báo điều kiện biên:** cách này chỉ nguyên tử khi command ghi **đúng một** aggregate/adapter — trường hợp mặc định vì quy tắc DDD **một transaction sửa một aggregate** (Vernon). Command chạm nhiều aggregate/adapter thì mở **một Unit of Work (session)** bao trọn handler (dependency của router mở/commit, hoặc `TransactionPort`/context-manager ở `application`), đừng để mỗi adapter tự commit → nhiều transaction rời. [Inference] Adapter ghi của khung đã chạy tự `commit` là bản tối giản; ranh giới transaction chưa được kiểm.
@@ -244,9 +284,11 @@ Khi hiện thực (aggregate, command/query handler, port `Protocol`, hai adapte
 - **Dependency Rule ép bằng import-linter (không phải dependency Maven):** contract trong `.importlinter` (tám contract ở mục [Ép ranh giới bằng import-linter](#ép-ranh-giới-bằng-import-linter)), chạy `lint-imports` ở CI — vi phạm là fail build.
 - **Command:** use case + `Command` (`IssueInvoiceCommand`, dataclass) + `CommandHandler` (`IssueInvoiceCommandHandler`, trả id) ở `application/command`.
 - **Query:** use case + `Query` (`GetInvoiceByIdQuery`) + `QueryHandler` (`GetInvoiceByIdQueryHandler`, trả `InvoiceView`) ở `application/query`.
-- **Port tách đôi:** `InvoiceWriteRepository` (nhận aggregate) ở `application/ports/outbound.py` và `InvoiceReadRepository` (trả view) ở `application/query/ports.py`, đều là `Protocol`; `command` và `query` không import nhau nên mỗi phía chỉ dùng port của mình.
+- **Port tách đôi:** `InvoiceWriteRepository` (nhận aggregate) ở `application/ports/outbound.py` và `InvoiceReadRepository` (trả view) ở `application/query/ports.py`, đều là `Protocol`; `command` và `query` không import nhau nên mỗi phía chỉ dùng port của mình. `Page` ở `application/query/ports.py`.
 - **Adapter:** `SqlAlchemyInvoiceWriteRepository` (ORM) và `SqlInvoiceReadRepository` (`text()`/Core), ở `infrastructure/outbound/persistence/{write,read}`.
 - **Read model:** `InvoiceView` là Pydantic phẳng ở `application/query`, tách khỏi aggregate `Invoice`.
+- **P5–P8 (Python):** consumer ở `infrastructure/inbound/messaging/` (`*_consumer.py` + `mapper.py`), scheduler ở `infrastructure/inbound/scheduler/` (`*_scheduler.py`), đều gọi handler qua `application` (không gọi adapter ra); outbox `outbox_model.py`/`outbox_relay.py` ở `infrastructure/outbound/messaging/outbox/`; exception tầng application ở `application/exceptions.py` (kế thừa `DomainError`); policy ở `application/policy/` (dataclass frozen, không đọc env).
+- **P6–P7:** migration bằng Alembic (`alembic.ini`, `migrations/env.py` import `Base.metadata` từ `write/models.py`, `migrations/versions/`); event contract là tài liệu/schema ở `docs/contracts/` (`topics.md`, `asyncapi.yaml`, `events/*.schema.json`), không import vào `application`/`domain`; map message→command ở `inbound/messaging/mapper.py`.
 - **Mapper module (WRITE side only):** đặt cạnh adapter dùng nó (`web/mapper.py`, `write/mapper.py`), là module **hàm thuần** — `to_command`/`to_response` (DTO ↔ command), `to_row`/`to_domain` (aggregate ↔ row). Không codegen, không dùng thư viện mapping ma thuật. **Read side không có mapper riêng** — `read/adapter.py` tự map `text()` → `InvoiceView`.
 - **Exception:** lỗi nghiệp vụ kế thừa `DomainError` (`shared/exception.py`), mang key (`BillingErrorKey` ở `domain/exceptions.py`) và tham số, không mang câu chữ; dịch ở `infrastructure/inbound/web/error_handler.py` (`cross-cutting/exceptions-i18n.md`).
 - **Cấu hình:** `BillingSettings` ở `infrastructure/config/settings.py`, dựng một lần trong `create_app` (khối ví dụ trên bỏ bước này cho gọn), truyền giá trị cho lõi qua constructor.
@@ -307,8 +349,9 @@ Scaffold coi là đúng khi:
 - [ ] Query handler **không** import aggregate (review); phía đọc dùng `text()`/Core SQL thuần (bỏ qua ORM) và không có `mapper.py` riêng.
 - [ ] Adapter ghi map thủ công aggregate ↔ row; aggregate `Invoice` không kế thừa `Base`.
 - [ ] `grep -rnE "os\.(environ|getenv)" src --include=*.py --exclude-dir=config` rỗng; `BillingSettings` chỉ ở `infrastructure/config/`.
-- [ ] Command handler **chỉ trả id**; transaction bao trọn handler (command một aggregate) — nhiều aggregate dùng Unit of Work.
-- [ ] `pytest -m unit` xanh **không cần** DB (unit test handler mock/fake port); adapter ghi và đọc có integration test (`pytest -m integration`).
+- [ ] Command handler **chỉ trả id**; transaction bao trọn handler (command một aggregate) — nhiều aggregate dùng Unit of Work; outbox ghi cùng transaction lệnh ghi, `OutboxRelay` publish sau (không dual-write).
+- [ ] `pytest -m unit` xanh **không cần** DB (unit test handler mock/fake port; consumer/scheduler mock handler); adapter ghi, đọc, outbox/messaging, migration (`alembic upgrade head`) và `create_app` có integration test (`pytest -m integration`).
+- [ ] `inbound/messaging` và `inbound/scheduler` không import `outbound/*` (`lint-imports` xanh với `inbound-khong-goi-outbound`); exception tầng application kế thừa `DomainError`; `docs/contracts/topics.md` + `events/*.schema.json` khớp message thực; `application/policy/` không đọc env.
 
 ## References
 
