@@ -24,8 +24,9 @@ Bỏ khối này khi chép template ra dùng.
 |---|---|---|---|
 | 01-<part-slug> | — | — | chưa làm |
 ## Ảnh hưởng spec
-<chọn một trong hai dạng, bỏ dạng không dùng; hành động ∈ thêm|đổi|bỏ>
+<chọn một trong hai dạng, bỏ dạng không dùng; hành động ∈ thêm|đổi|bỏ; mỗi mã thêm hoặc đổi có một dòng `>` ghi câu chữ quy tắc, không mở đầu bằng `-` hay `*`>
 - <năng-lực>: thêm R<n>, đổi R<m>, bỏ R<k>
+  > <năng-lực>/R<n> (thêm|đổi): <câu chữ quy tắc>
 Không ảnh hưởng: <lý do>
 ## Ngoài phạm vi và anti-goal
 <...>
