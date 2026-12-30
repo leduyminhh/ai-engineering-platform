@@ -80,6 +80,7 @@ Tên module Clean theo `java-clean.template.md` (bốn vòng), web và persisten
 - Adapter client ra: dựng server HTTP giả ngay trong JVM thì đặt `*Test` (spike chạy `BillingFeignClientTest` bằng `com.sun.net.httpserver.HttpServer`); cần container thì đổi sang `*IT`.
 - `[Inference]` Module web không có `@SpringBootApplication` (nằm ở `bootstrap`), nên `@WebMvcTest` cần một lớp `@SpringBootConfiguration` riêng trong thư mục test của module.
 - Biến thể nhiều deployable: test kiến trúc và `*IT` toàn app nằm ở từng app, mỗi app chép đủ file rule; biến thể adapter theo công nghệ: `*IT` persistence nằm ở module persistence (`billing-adapter-persistence-jpa`). `[Unverified]` Chưa chạy trên project nhiều module.
+- Test consumer/scheduler/outbox/migration/contract schema (P5–P8): consumer và scheduler đặt `*Test` (mock use case, không cần broker) trong module inbound (`billing-inbound` với Hexagonal/CQRS, `billing-infrastructure` với Onion, `billing-adapter` với Clean) và `*IT` với broker thật ở module đó; `OutboxRelay` (scheduler kỹ thuật của adapter ra) đặt `*Test` cạnh `outbox/` ở module infrastructure/adapter và `*IT` với DB + broker; migration Flyway kiểm bằng `*IT` ở module persistence (Testcontainers, chạy `db/migration/V1__init.sql`); contract test schema event (`resources/schema/invoice-issued.schema.json`) là `*Test` thuần trong `billing-event-contract` (hoặc module sở hữu schema), không cần Spring.
 
 ## Python
 
@@ -140,7 +141,9 @@ Cây `src/billing/{entity,usecase,adapter,framework}` theo `python-clean.templat
 | Unit lõi | `tests/unit/billing/entity/` | `test_*.py`, marker `unit` | `pytest -m unit tests/unit/billing/entity` |
 | Use case mock port | `tests/unit/billing/usecase/` | `test_*.py`, marker `unit` | `pytest -m unit tests/unit/billing/usecase` |
 | Adapter persistence | `tests/integration/billing/adapter/` | `test_*.py`, marker `integration` | `pytest -m integration tests/integration/billing/adapter` |
-| Adapter client ra | `tests/unit/billing/adapter/` | `test_*.py`, marker `unit` | `pytest -m unit tests/unit/billing/adapter` |
-| Web slice | `tests/unit/billing/adapter/` | `test_*.py`, marker `unit` | `pytest -m unit tests/unit/billing/adapter` |
-| Kiến trúc | `clean.importlinter` cho Clean, ba file còn lại cho kiến trúc khác | không áp dụng | `lint-imports` |
+| Adapter client ra | `tests/unit/billing/adapter/` (file `test_http_adapter.py`) | `test_*.py`, marker `unit` | `pytest -m unit tests/unit/billing/adapter` |
+| Web slice | `tests/unit/billing/adapter/` (file `test_presenter.py`, `test_error_handler.py`) | `test_*.py`, marker `unit` | `pytest -m unit tests/unit/billing/adapter` |
+| Kiến trúc | `clean.importlinter` cho Clean; `onion.importlinter`, `hexagonal.importlinter`, `cqrs.importlinter` cho ba kiểu còn lại | không áp dụng | `lint-imports` |
 | Context toàn app | `tests/integration/billing/framework/` (`TestClient(app)` với wiring thật) | `test_*.py`, marker `integration` | `pytest -m integration tests/integration/billing/framework` |
+
+- Test P5–P8 (Python): consumer/scheduler là unit test `test_*.py` marker `unit` (mock use case, không broker) trong `tests/unit/billing/.../inbound/messaging|scheduler/` (Clean: `tests/unit/billing/adapter/test_payment_received_consumer.py`, `test_overdue_invoice_scheduler.py`); integration với broker/DB thật dùng marker `integration` ở `tests/integration/billing/.../inbound/messaging/`; `outbox_relay.py` (scheduler kỹ thuật của adapter ra) test ở `tests/integration/billing/.../outbound/messaging/test_outbox_relay.py` (Clean: `tests/integration/billing/adapter/test_outbox_relay.py`) marker `integration`; migration kiểm bằng `tests/integration/billing/.../persistence/test_migrations.py` (Clean: `tests/integration/billing/adapter/test_migrations.py`) chạy `alembic upgrade head` marker `integration`; contract test schema event ở `tests/unit/billing/contract/test_invoice_issued_schema.py` marker `unit` đọc `docs/contracts/events/invoice-issued.schema.json`; trên Windows đặt `PYTHONUTF8=1` khi chạy `pytest`/`lint-imports` đọc file tiếng Việt.

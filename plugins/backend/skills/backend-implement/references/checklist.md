@@ -47,7 +47,7 @@ thành thật phần bỏ qua/giả định. Ngôn ngữ đo được — mỗi 
 - [ ] **Lombok theo [lombok.md](../architecture/cross-cutting/lombok.md)** (chỉ Java/Spring Boot): KHÔNG `@Data`, `@Setter` ở `domain` (Clean: `entity`, vòng lõi); KHÔNG `@Data`,
       `@EqualsAndHashCode` ở entity JPA.
 - [ ] **Exception mang key** ([exceptions-i18n.md](../architecture/cross-cutting/exceptions-i18n.md)): exception nghiệp vụ kế thừa `KeyedException` (Java) /
-      `DomainError` (Python), mang key và tham số, KHÔNG mang câu chữ; chỉ handler dịch theo locale; key mới có ở cả bundle `vi` và `en`.
+      `DomainError` (Python), mang key và tham số, KHÔNG mang câu chữ; enum key của BC ở Java `domain/exception/`, Python `domain/exceptions.py` (Clean: `entity/exception/`); chỉ handler dịch theo locale; key mới có ở cả bundle `vi` và `en`.
 - [ ] **Test đặt theo [test-layout.md](../architecture/cross-cutting/test-layout.md)**: module và thư mục theo kiểu đã chọn; `*Test` không cần Docker, `*IT` cần
       container; Python dùng marker `unit`/`integration`.
 
