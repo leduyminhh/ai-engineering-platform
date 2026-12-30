@@ -75,7 +75,7 @@ node scripts/eval-baseline.mjs coverage
 | Lệnh | Đọc | Ghi | Mã thoát |
 |---|---|---|---|
 | `record` | `evals/<id>/results/latest.json`, hoặc từng `--from` | `evals/baseline/<id>.json` | 0 |
-| `compare` | các `--from` (mặc định `latest.json`), rồi các `--rerun` | không ghi gì | 0 đạt; 2 cần chạy lại; 1 vẫn trượt sau khi chạy lại |
+| `compare` | các `--from` (mặc định `latest.json`), rồi các `--rerun`, và danh sách `--cases` nếu có | không ghi gì | 0 đạt; 2 cần chạy lại; 1 vẫn trượt sau khi chạy lại |
 | `delta` | `evals/baseline/<id>.json` | không ghi gì | 0 có case mà nhánh có plugin hơn ít nhất 2 lượt; 1 không có |
 | `coverage` | mọi `evals/*/*/prompt.md`, `evals/coverage-pending.json` | không ghi gì | 0 mọi đích có đủ 3 case chạy được và grader `tool_used: Skill`; 1 nếu còn thiếu |
 

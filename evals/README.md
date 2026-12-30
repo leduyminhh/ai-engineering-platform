@@ -77,7 +77,7 @@ node scripts/eval-baseline.mjs coverage
 | Command | Reads | Writes | Exit code |
 |---|---|---|---|
 | `record` | `evals/<id>/results/latest.json`, or each `--from` report | `evals/baseline/<id>.json` | 0 |
-| `compare` | `--from` reports (default `latest.json`), then `--rerun` reports | nothing | 0 passes; 2 needs a rerun; 1 still fails after the rerun |
+| `compare` | `--from` reports (default `latest.json`), then `--rerun` reports, and the `--cases` list if given | nothing | 0 passes; 2 needs a rerun; 1 still fails after the rerun |
 | `delta` | `evals/baseline/<id>.json` | nothing | 0 some case has the plugin arm ahead by at least 2 trials; 1 none does |
 | `coverage` | every `evals/*/*/prompt.md`, `evals/coverage-pending.json` | nothing | 0 every target has 3 runnable cases and a Skill grader; 1 otherwise |
 

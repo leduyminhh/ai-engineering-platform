@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Unit test cho scripts/eval-baseline.mjs — chỉ hàm thuần với report giả, không gọi model, không đọc build/.
+// Unit test cho scripts/eval-baseline.mjs — hàm thuần với report giả, cộng ca CLI --cases đọc mốc backend thật, không gọi model, không đọc build/.
 // Chạy: node test/eval-baseline.test.mjs
 import fs from 'node:fs';
 import os from 'node:os';
