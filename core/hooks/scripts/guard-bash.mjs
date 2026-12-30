@@ -1065,12 +1065,218 @@ function pipedPaths(prev) {
 }
 // PowerShell: `(` ngoài nháy mở một biểu thức (kể cả giữa token: `T/a('x')` là hai đối số), `@tên` là splat, `@(` là mảng; chữ thô của chúng trông như tên tương đối.
 const PS_EXPR_WORD = /\(|^@\w/;
+// Cùng chuỗi xuất hiện hai lần với cờ khác nhau thì lấy glob (thận trọng).
+const globMap = (t) => {
+  const m = new Map();
+  t.forEach((x, i) => { if (t.globs?.[i] !== undefined) m.set(x, m.get(x) || t.globs[i]); });
+  return m;
+};
+// Lệnh con dựng từ đối số đã bỏ chuyển hướng: qpos 0 để `>` còn trong đó (vốn nằm trong nháy) không thành đích ghi.
+const asSegment = (words, globs) => Object.assign(words, { globs, qpos: words.map(() => 0) });
+// Đường dẫn không giải được: lệnh con ghi vào nó thành chưa rõ, lệnh con chỉ đọc vẫn qua.
+const UNRESOLVED = '$_';
+const MAX_FILL_CHARS = 65536;
+// Thay `mark` bằng từng đường dẫn, mỗi đường dẫn một lệnh để vai nguồn/đích của cp/mv không lẫn giữa chúng.
+function fill(cmd, mark, paths, globs, room) {
+  if (!cmd.some((x) => x.includes(mark))) return [asSegment(cmd, cmd.map((x) => globs.get(x)))];
+  // `..` đứng sau mark thì phán quyết tuỳ từng đường dẫn chứ không theo đại diện.
+  const used = cmd.some((x) => x.includes(mark) && /(^|[\\/])\.\.($|[\\/])/.test(x.slice(x.indexOf(mark) + mark.length))) ? [UNRESOLVED] : paths;
+  // Chuỗi phình theo tích hai độ dài: tính trước, quá trần thì không thay và nơi gọi coi là chưa rõ.
+  for (const x of cmd) {
+    const marks = x.split(mark).length - 1;
+    for (const p of used) room.left -= x.length + marks * (p.length - mark.length);
+  }
+  if (room.left < 0) return [];
+  return used.map((p) => asSegment(cmd.map((x) => x.replaceAll(mark, () => p)), cmd.map((x) => {
+    if (!x.includes(mark)) return globs.get(x);
+    const own = x === mark ? false : globs.get(x);
+    return own === undefined || globs.get(p) === undefined ? undefined : own || globs.get(p);
+  })));
+}
+// Đại diện cho mỗi (quyền, phán quyết): ghép mọi đường dẫn với mọi lệnh con là bậc hai, hook quá giờ bị huỷ thì lệnh chạy không qua cổng.
+function representatives(paths, globs, dir, unres, roots, msys) {
+  const uniq = new Set(paths);
+  const out = new Set();
+  for (const need of ['read', 'write', 'delete']) {
+    const seen = new Set();
+    for (const p of uniq) {
+      const c = classifyTarget(p, dir, unres, roots, msys, need, globs.get(p));
+      if (!seen.has(c)) { seen.add(c); out.add(p); }
+    }
+  }
+  return [...out];
+}
+
+const FIND_EXEC = /^-(exec|execdir|ok|okdir)$/;
+// Dấu gạch ngược đứng riêng là phần còn lại của `\;` ở cách nhìn thô (tách tại `;`).
+const FIND_END = new Set([';', '\\', '+']);
+function findCommands(args, globs, reps, room) {
+  const found = findRoots(args).roots;
+  const paths = reps(found.length ? found : ['.']);
+  const cmds = args.includes('-delete') ? [asSegment(['rm', ...paths], [false, ...paths.map((p) => globs.get(p))])] : [];
+  const seen = new Set();
+  for (let i = 0; i < args.length; i++) {
+    if (!FIND_EXEC.test(args[i])) continue;
+    let end = i + 1;
+    while (end < args.length && !FIND_END.has(args[end])) end++;
+    const cmd = args.slice(i + 1, end);
+    i = end;
+    const key = cmd.join('\0');
+    if (!seen.has(key)) { seen.add(key); pushAll(cmds, fill(cmd, '{}', paths, globs, room)); }
+  }
+  return cmds;
+}
+
+const XARGS_LONG_VALUE = ['arg-file', 'delimiter', 'max-args', 'max-chars', 'max-procs', 'process-slot-var'];
+// Ký tự riêng đánh dấu chỗ xargs nối đường dẫn vào cuối, để `{}` có sẵn trong lệnh không bị thay.
+const XARGS_APPEND = '\uE003';
+// Tìm lệnh con sau option của xargs; `-e`, `-i`, `-l` chỉ nhận giá trị dính liền.
+function parseXargs(args) {
+  let repl = null;
+  let fromFile = false;
+  let i = 0;
+  for (; i < args.length && /^-./.test(args[i]); i++) {
+    const a = args[i];
+    if (a === '--') { i++; break; }
+    if (a.startsWith('--')) {
+      const eq = a.indexOf('=');
+      const flag = a.slice(2, eq < 0 ? undefined : eq);
+      if ('replace'.startsWith(flag)) repl = eq < 0 ? '{}' : a.slice(eq + 1);
+      if ('arg-file'.startsWith(flag)) fromFile = true;
+      if (eq < 0 && XARGS_LONG_VALUE.some((n) => n.startsWith(flag))) i++;
+      continue;
+    }
+    const m = /^-[0oprtx]*([adEIJLnPRsSeil])([\s\S]*)$/.exec(a);
+    if (!m) continue;
+    const [, flag, rest] = m;
+    const value = rest || ('eil'.includes(flag) ? '' : args[++i]);
+    if (flag === 'I' || flag === 'J') repl = value;
+    else if (flag === 'i') repl = value || '{}';
+    else if (flag === 'a') fromFile = true;
+  }
+  return { cmd: args.slice(i), repl, fromFile };
+}
+
+const LIST_SOURCES = new Set(['ls', 'dir', 'realpath', 'readlink']);
+// Cờ ngắn nhận giá trị theo từng lệnh; nhận nhầm cờ không giá trị sẽ nuốt mất đường dẫn.
+const SEARCH_VALUE_FLAGS = new Map([['grep', 'efmABCdD'], ['egrep', 'efmABCdD'], ['fgrep', 'efmABCdD'], ['rg', 'efgtTmABCEMdjr'], ['ag', 'mG'], ['fd', 'etdESjco']]);
+const FILTER_VALUE_FLAGS = new Map([['sort', 'ktST'], ['uniq', 'fsw'], ['head', 'nc'], ['tail', 'nc'], ['tac', 's']]);
+const SEARCH_LONG_VALUE = new Set(['glob', 'iglob', 'type', 'type-not', 'type-add', 'include', 'exclude', 'exclude-dir', 'exclude-from', 'extension', 'regexp', 'file',
+  'max-count', 'after-context', 'before-context', 'context', 'max-depth', 'max-columns', 'max-filesize', 'encoding', 'replace', 'threads', 'colors', 'sort', 'sortr', 'size', 'label']);
+const LISTING_LONG = new Set(['files', 'files-with-matches', 'files-without-match', 'name-only']);
+const valueFlagAt = (a, flags) => [...a].findIndex((c, j) => j > 0 && flags.includes(c));
+// paths: đối số vị trí trừ mẫu (không có đối số mẫu khi đã cho bằng -e/-f/--files); lists: có cờ chỉ in tên file.
+function searchPaths(name, args) {
+  const short = SEARCH_VALUE_FLAGS.get(name);
+  const named = [];
+  const pos = [];
+  let patternGiven = false;
+  let lists = false;
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i];
+    if (a === '--') { pushAll(pos, args.slice(i + 1)); break; }
+    if (a.length < 2 || !a.startsWith('-')) { pos.push(a); continue; }
+    if (a.startsWith('--')) {
+      const eq = a.indexOf('=');
+      const flag = a.slice(2, eq < 0 ? undefined : eq);
+      if (LISTING_LONG.has(flag)) lists = true;
+      if (flag === 'files' || (name !== 'fd' && (flag === 'regexp' || flag === 'file'))) patternGiven = true;
+      if (flag === 'search-path' || flag === 'base-directory') named.push(eq < 0 ? args[++i] ?? '.' : a.slice(eq + 1));
+      else if (eq < 0 && SEARCH_LONG_VALUE.has(flag) && !(name === 'fd' && flag === 'glob')) i++;
+      continue;
+    }
+    const k = valueFlagAt(a, short);
+    // `-L` của rg là --follow, không phải liệt kê file.
+    if ((name === 'rg' ? /l/ : /[lL]/).test(a.slice(1, k < 0 ? undefined : k))) lists = true;
+    if (k < 0) continue;
+    // Ở fd `-e` là phần mở rộng tên file, không phải mẫu tìm.
+    if (name !== 'fd' && (a[k] === 'e' || a[k] === 'f')) patternGiven = true;
+    if (k === a.length - 1) i++;
+  }
+  return { paths: [...named, ...(patternGiven ? pos : pos.slice(1))], lists };
+}
+// Bộ lọc giữa ống chỉ giữ nguyên dòng khi nó đọc stdin và không viết lại dòng.
+function keepsLines(name, args) {
+  if (name === 'tee') return true;
+  if (name === 'cat') return !args.length;
+  if (name === 'tr') return ['\\n \\0', '\\n  ', '-d \\r'].includes(args.join(' '));
+  const valued = FILTER_VALUE_FLAGS.get(name);
+  if (valued === undefined) return false;
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i];
+    if (!a.startsWith('-')) { if (!/^\+\d+$/.test(a)) return false; }
+    else if (a.startsWith('--') ? /^--(lines|bytes|key|field-separator)$/.test(a) : valueFlagAt(a, valued) === a.length - 1) i++;
+  }
+  return true;
+}
+// ls-files luôn in tên file; lệnh git khác chỉ khi được yêu cầu, không thì in nội dung bất kỳ.
+function gitListsNames(sub, args) {
+  if (sub === 'ls-files') return true;
+  if (sub === 'grep') return searchPaths('grep', args).lists;
+  return /^(ls-tree|diff|diff-files|diff-index|diff-tree)$/.test(sub) && args.includes('--name-only');
+}
+// xargs tách theo khoảng trắng hoặc `-d`, và tự bóc nháy; `\n` của echo -e/printf có thể đứng ngay trước một đường dẫn. `%s` đổi thành `_` để không thành đường dẫn lạ.
+function textPaths(text, format) {
+  const parts = format
+    ? text.replace(/%[-+ #0-9.*']*[A-Za-z]/g, '_').split(/[\s,;'"]+|\\(?:[abcefnrtv\\]|[0-7]{1,3}|x[0-9A-Fa-f]{1,2})/)
+    : [text, ...text.split(/[\s,;'"]+|\\[nrt0](?=[\\/~]|\.\.|[A-Za-z]:|$)/)];
+  return parts.filter(Boolean);
+}
+const readsRedirect = (t) => t.some((x, i) => String(x).slice(0, t.qpos?.[i] ?? Infinity).includes('<'));
+const FIND_LISTERS = new Set(['grep', 'egrep', 'fgrep', 'rg']);
+// Đầu ra của find chỉ là đường dẫn dưới gốc khi -printf chỉ in %p và mọi -exec là lệnh tìm liệt kê tên của chính `{}`.
+function findPrintsPaths(args) {
+  return args.every((a, i) => {
+    if (a === '-fprintf') return false;
+    if (a === '-printf') return /^(%p|\\[n0]|\s)*$/.test(args[i + 1] ?? '');
+    if (!FIND_EXEC.test(a)) return true;
+    let end = i + 1;
+    while (end < args.length && !FIND_END.has(args[end])) end++;
+    const name = cmdName(args[i + 1] ?? '');
+    if (!FIND_LISTERS.has(name)) return false;
+    const { lists, paths } = searchPaths(name, args.slice(i + 2, end));
+    return lists && paths.every((p) => p === '{}');
+  });
+}
+// Nguồn đường dẫn của `… | xargs` ở Bash, lần ngược qua các bộ lọc giữ nguyên dòng: [[đường dẫn, cờ glob]], null khi không đọc được.
+function fedPaths(prev) {
+  for (let s = prev; s; s = s.pipeFrom) {
+    if (readsRedirect(s)) return null;
+    const { name, args } = writeTargets(s);
+    const globs = globMap(s);
+    const listed = (paths) => (paths.length ? paths : ['.']).map((p) => [p, globs.get(p)]);
+    const plain = () => args.filter((a) => !a.startsWith('-'));
+    const search = SEARCH_VALUE_FLAGS.has(name) ? searchPaths(name, args) : null;
+    if (s.pipeFrom) {
+      // Lệnh tìm giữa ống chỉ là bộ lọc khi không đọc file và không viết lại dòng (-o, rg -r).
+      if (search ? search.paths.length || args.some((x) => /^(-[A-Za-z]*o|--only-matching|--replace)/.test(x) || (name === 'rg' && x.startsWith('-r'))) : !keepsLines(name, args)) return null;
+      continue;
+    }
+    if (search) return search.lists || name === 'fd' ? listed(search.paths) : null;
+    if (name === 'find') return findPrintsPaths(args) ? listed(findRoots(args).roots) : null;
+    if (LIST_SOURCES.has(name)) return listed(plain());
+    if (name === 'echo' || name === 'printf') return plain().flatMap((a, i) => textPaths(a, name === 'printf' && i === 0).map((p) => [p, globs.get(a)]));
+    const g = name === 'git' ? gitCmd(s) : null;
+    return g && gitListsNames(g.sub, s.slice(g.i + 1)) ? listed(g.dirs) : null;
+  }
+  return null;
+}
+function xargsCommands(t, args, globs, reps, room) {
+  const { cmd, repl, fromFile } = parseXargs(args);
+  const plain = [asSegment(cmd, cmd.map((x) => globs.get(x)))];
+  const fed = fromFile || readsRedirect(t) || !t.pipeFrom ? null : fedPaths(t.pipeFrom);
+  // Cách nhìn thô cắt cả `|` trong nháy nên nguồn của nó có thể là mảnh vô nghĩa: chỉ giữ deny từ đường dẫn viết sẵn.
+  if (!fed && t.rough) return plain;
+  for (const [p, g] of fed ?? []) if (g !== undefined) globs.set(p, globs.get(p) || g);
+  const paths = fed ? reps(fed.map(([p]) => p)) : [UNRESOLVED];
+  const mark = repl || XARGS_APPEND;
+  // Nối hai lần vì chmod/chown coi đối số đầu là mode.
+  return paths.length ? fill(repl ? cmd : [...cmd, mark, mark], mark, paths, globs, room) : plain;
+}
 // Trả { deny: <quyền thiếu> } | 'ask' | null cho một đoạn lệnh; nơi gọi cho deny của bất kỳ đoạn nào thắng ask của đoạn khác.
-function confineSegment(t, dir, unres, roots, msys = true) {
+function confineSegment(t, dir, unres, roots, msys = true, depth = 0) {
   const { targets, needs, name, args } = writeTargets(t, msys);
-  // Cùng chuỗi xuất hiện hai lần với cờ khác nhau thì lấy glob (thận trọng).
-  const globOf = new Map();
-  t.forEach((x, i) => { if (t.globs?.[i] !== undefined) globOf.set(x, globOf.get(x) || t.globs[i]); });
+  const globOf = globMap(t);
   const inner = name === 'eval' || SHELLS.has(name) ? shellString(name, args) : null;
   const ask = Boolean(inner) && stringWrites(inner);
   let unknown = !msys && WRITE_CMDS.has(name) && t.some((x, i) => i > 0 && (t.exprs ? t.exprs[i] : PS_EXPR_WORD.test(String(x).slice(0, t.qpos?.[i] ?? Infinity))));
@@ -1091,6 +1297,19 @@ function confineSegment(t, dir, unres, roots, msys = true) {
       else if (c === 'outside' || c === 'blocked') return { deny: need, blocked: c === 'blocked' };
       if (c === 'unknown') unknown = true;
     }
+  }
+  // find/xargs đưa đường dẫn vào lệnh con chứ không ở vị trí đích: dựng lại lệnh con thật rồi xét như lệnh gõ trực tiếp.
+  // Lệnh sau xargs nhận đường dẫn từ đầu ống nên phân loại theo thư mục ở đó.
+  const at = (name === 'xargs' && t.at) || { dir, unres };
+  const reps = (paths) => representatives(paths, globOf, at.dir, at.unres, roots, msys);
+  const room = { left: MAX_FILL_CHARS };
+  const subs = name === 'find' ? findCommands(args, globOf, reps, room) : name === 'xargs' && msys ? xargsCommands(t, args, globOf, reps, room) : [];
+  if (room.left < 0 || (depth >= MAX_INNER_DEPTH && subs.length)) unknown = true;
+  for (const sub of depth < MAX_INNER_DEPTH ? subs : []) {
+    const r = confineSegment(sub, at.dir, at.unres, roots, msys, depth + 1);
+    if (r?.deny) return r;
+    if (r === 'ask') unknown = true;
+    else if (r === 'ask-read') readAsk = true;
   }
   return unknown || ask ? 'ask' : readAsk ? 'ask-read' : null;
 }
@@ -1330,12 +1549,17 @@ function rootStandIn(root) {
   // `x.claude` khớp GUARD_CONFIG với tên viết tường minh, nhưng tên glob thì không coi nó là thư mục `.claude`.
   return /\.claude[. ]*$/i.test(tail) ? 'x.claude' : '.';
 }
+// Gốc tìm là các đối số giữa option đầu (GNU và BSD) và biểu thức. `\(`, `\!` là dạng của cách nhìn thô, không phải gốc.
+function findRoots(argv) {
+  let skip = 0;
+  while (skip < argv.length && /^(-[HLPEXdsx]+|-O\d*|-D|--)$/.test(argv[skip])) skip += argv[skip] === '-D' ? 2 : 1;
+  const args = argv.slice(skip);
+  const first = args.findIndex((a) => a.startsWith('-') || /^\\?[(!]$/.test(a));
+  return { args, roots: first < 0 ? args : args.slice(0, first) };
+}
 // `find <gốc> -name <mẫu>` không nêu đường dẫn đầy đủ: ghép gốc với mẫu rồi xét cùng các gốc.
 function findPaths(argv) {
-  // -H/-L/-P đứng trước gốc tìm.
-  const args = argv.filter((a) => !/^-[HLP]$/.test(a));
-  const first = args.findIndex((a) => a.startsWith('-') || a === '(' || a === '!');
-  const roots = first < 0 ? args : args.slice(0, first);
+  const { args, roots } = findRoots(argv);
   const names = args.flatMap((a, i) => (/^-i?name$/.test(a) ? args.slice(i + 1, i + 2) : []));
   const standIns = [...new Set((roots.length ? roots : ['.']).map(rootStandIn))];
   return [...roots, ...names.flatMap((n) => standIns.map((r) => `${r}/${n}`))];
@@ -2135,6 +2359,8 @@ export function walkSegments(scan, { cwd, msys = true, dialect = 'bash', noVars 
     t.op = seg.sep === 'start' ? '' : seg.sep;
     t.callee = seg.callee;
     t.pipeFrom = seg.pipeIn ? prevT : null;
+    // Thư mục trước đoạn đầu ống, truyền xuôi cả ống: luật `|` sau `cd` không áp vào đường dẫn xargs nhận được.
+    t.at = t.pipeFrom?.at ?? { dir, unres: unres || (cdSeen && seg.sep === '||') };
     prevT = t;
     // PowerShell: đoạn trong khối mở bằng từ `{` (scanWords không tách nó ra khỏi lệnh).
     let ci = infos[i].cmdAt;
@@ -2306,7 +2532,10 @@ export function decide(input, { currentBranch = defaultBranch, commitState = rea
       const naive = !/["']/.test(src) ? (src === cmd ? naiveOuter : naiveSegments(src)) : naiveSegments(src, true);
       const first = walkSegments(scan, { cwd, msys, dialect, noVars });
       // Lần quét thô cắt theo `;` và `|` kể cả trong nháy nên không thấy cấu trúc `foreach (…) { … }`: dùng biến vòng mà lần quét scanWords (giữ phạm vi) đã nhận; hai kết quả được hợp nên không nới hơn.
-      walkedAll = [...first, ...walkSegments(naiveScan(naive), { cwd, msys, dialect, noVars }, undefined, isPs ? { loopAny: first.loopAny } : null)];
+      const rough = walkSegments(naiveScan(naive), { cwd, msys, dialect, noVars }, undefined, isPs ? { loopAny: first.loopAny } : null);
+      // scanWords đọc trọn lệnh thì cách nhìn thô không được kết luận nguồn của xargs là không đọc được.
+      if (!scan.unclosed) for (const { t } of rough) t.rough = true;
+      walkedAll = [...first, ...rough];
     } catch {
       walkedAll = legacy();
     }

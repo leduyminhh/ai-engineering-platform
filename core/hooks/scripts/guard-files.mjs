@@ -58,14 +58,51 @@ function isSecretPath(abs, target, re = SECRET) {
   return false;
 }
 
+const BRACE_GROUP = /\{([^{}]*)\}/;
+const MAX_BRACE_BRANCHES = 256;
+const MAX_PATTERN_BRANCHES = 1024;
+
+// Mở lần lượt từng nhóm, không đệ quy theo số nhóm; null khi quá trần vì hook quá hạn thì Grep chạy không qua cổng.
 function braceAlternatives(glob) {
-  const m = /\{([^{}]*)\}/.exec(glob);
-  if (!m) return [glob];
-  return m[1].split(',').flatMap((alt) => braceAlternatives(glob.slice(0, m.index) + alt + glob.slice(m.index + m[0].length)));
+  if (!glob.includes('{')) return [glob];
+  if (glob.length > 4096 || glob.split('{').length > 65) return null;
+  let list = [glob];
+  for (let m; (m = BRACE_GROUP.exec(list[0]));) {
+    if (list.length * m[1].split(',').length > MAX_BRACE_BRANCHES) return null;
+    list = list.flatMap((g) => {
+      const at = BRACE_GROUP.exec(g);
+      return at[1].split(',').map((alt) => g.slice(0, at.index) + alt + g.slice(at.index + at[0].length));
+    });
+  }
+  return list;
 }
 
+// Tách theo khoảng trắng/dấu phẩy ngoài `{}`; `{` không đóng thì không biết công cụ tách ở đâu nên tách mọi chỗ.
+function splitPatterns(glob) {
+  const parts = [''];
+  let depth = 0;
+  for (const c of glob) {
+    if (c === '{') depth++;
+    else if (c === '}' && depth) depth--;
+    if (!depth && /[\s,]/.test(c)) parts.push('');
+    else parts[parts.length - 1] += c;
+  }
+  return depth ? glob.split(/[\s,]+/) : parts;
+}
+
+// Xét cả chuỗi lẫn từng mẫu mà công cụ Grep tách ra, thà chặn thừa; mẫu `!` là loại trừ; vượt trần brace coi là nhắm bí mật.
 function globNamesSecret(glob, opts) {
-  return braceAlternatives(String(glob).replace(/\\/g, '/').split('/').pop()).some((g) => secretGlobName(g, opts) !== null);
+  const text = String(glob);
+  const base = (g) => g.replace(/\\/g, '/').split('/').pop();
+  const named = (g) => secretGlobName(g, opts) !== null;
+  const whole = braceAlternatives(base(text));
+  if (!whole || whole.some(named)) return true;
+  let extra = 0;
+  return splitPatterns(text).some((pattern) => {
+    if (pattern.startsWith('!')) return false;
+    const list = braceAlternatives(pattern);
+    return !list || (extra += list.length - 1) > MAX_PATTERN_BRANCHES || list.some((g) => named(base(g.trim())));
+  });
 }
 
 // Tên thật của đích: realpath phần đã tồn tại (bung 8.3, symlink, junction), phần chưa tồn tại chỉ đoán được từ chuỗi.
