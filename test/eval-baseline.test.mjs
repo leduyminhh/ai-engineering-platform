@@ -123,15 +123,15 @@ ok(warn.exitCode === 0 && warn.warnings.length === 2, `AC6.5: khác phiên bản
 
 // --cases: cổng chỉ xét case trong danh sách; case trong danh sách mà vắng ở report vẫn là thiếu.
 const sub = compareBaseline(gateBase, [newRun(3, 2, null)], [], ['a', 'b']);
-ok(sub.exitCode === 0 && sub.missing.length === 0 && sub.sum.baseline === 5 && sub.sum.current === 5, `--cases: case ngoài danh sách không bị báo thiếu và không cộng tổng (thấy ${JSON.stringify(sub)})`);
+ok(sub.exitCode === 0 && sub.missing.length === 0 && sub.sum.baseline === 5 && sub.sum.current === 5, `AC1.1 --cases: case ngoài danh sách không bị báo thiếu và không cộng tổng (thấy ${JSON.stringify(sub)})`);
 const gone = compareBaseline(gateBase, [newRun(3, null, 3)], [], ['a', 'b']);
-ok(gone.exitCode === 2 && gone.missing.includes('b') && gone.rerun.includes('b'), '--cases: case trong danh sách vắng ở report → exit 2, nằm trong thiếu và chạy lại');
-ok(compareBaseline(gateBase, [newRun(3, 2, 0)], [], ['a', 'b']).exitCode === 0, '--cases: case ngoài danh sách trượt trong report không ảnh hưởng cổng');
-ok(compareBaseline(gateBase, [newRun(3, 2, null)], [], ['a', 'a', 'b']).sum.baseline === 5, '--cases: tên lặp chỉ tính một lần');
+ok(gone.exitCode === 2 && gone.missing.includes('b') && gone.rerun.includes('b'), 'AC1.2 --cases: case trong danh sách vắng ở report → exit 2, nằm trong thiếu và chạy lại');
+ok(compareBaseline(gateBase, [newRun(3, 2, 0)], [], ['a', 'b']).exitCode === 0, 'AC1.1 --cases: case ngoài danh sách trượt trong report không ảnh hưởng cổng');
+ok(compareBaseline(gateBase, [newRun(3, 2, null)], [], ['a', 'a', 'b']).sum.baseline === 5, 'AC1.5 --cases: tên lặp chỉ tính một lần');
 for (const [bad, why] of [['zzz', 'tên không có trong mốc'], ['lin', 'case not_run'], ['toString', 'tên trùng thuộc tính Object']]) {
   let msg = '';
   try { compareBaseline(gateBase, [newRun(3, 2, 3)], [], ['a', bad]); } catch (e) { msg = e.message; }
-  ok(msg.includes(bad), `--cases: ${why} → lỗi nêu tên (thấy "${msg}")`);
+  ok(msg.includes(bad), `AC1.3 --cases: ${why} → lỗi nêu tên (thấy "${msg}")`);
 }
 
 // File danh sách: lỗi nào cũng phải ném, nếu không danh sách rỗng hoặc sai khoá làm cổng đạt giả. CLI đổi lỗi thành exit 3.
@@ -146,7 +146,7 @@ try {
   for (const [why, file] of badFiles) {
     let threw = false;
     try { loadCases(file, 'backend'); } catch { threw = true; }
-    ok(threw, `loadCases: ${why} → ném lỗi`);
+    ok(threw, `AC1.5 loadCases: ${why} → ném lỗi`);
   }
 
   // CLI trên mốc thật: lấy một case measured của backend để test không phụ thuộc tên case cụ thể.

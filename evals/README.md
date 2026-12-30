@@ -69,7 +69,7 @@ The baseline's `kind` is `hook-policy` first, then `trigger`, otherwise `behavio
 
 ```bash
 node scripts/eval-baseline.mjs record --plugin <id> [--from <report.json>…] [--model <id>]
-node scripts/eval-baseline.mjs compare --plugin <id> [--from <report.json>…] [--rerun <report.json>…]
+node scripts/eval-baseline.mjs compare --plugin <id> [--from <report.json>…] [--rerun <report.json>…] [--cases <list.json>]
 node scripts/eval-baseline.mjs delta --plugin <id>
 node scripts/eval-baseline.mjs coverage
 ```
@@ -91,6 +91,7 @@ Gate rules (plugin arm only):
 - A case passes when its current pass count `r` satisfies `r ≥ b − 1`, where `b` is the baseline pass count.
 - The plugin passes when every measured case passes and `Σr ≥ Σb − 1` (one trial of slack for n = 3 noise).
 - A case measured in the baseline but missing from the report fails, listed as missing. `not_run` cases are skipped.
+- `--cases <list.json>` limits `compare` to a subset. The file maps plugin ids to case names, e.g. `{ "core": ["aip-status-blocked-text"] }` (see `eval-set.json`). The rules above, including both totals, then apply to the listed cases only, and a listed case missing from the report still fails. A name that is not a measured case in the baseline, or a missing or empty list for the plugin, exits 3.
 
 Rerun procedure:
 

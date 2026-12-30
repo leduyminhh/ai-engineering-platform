@@ -67,7 +67,7 @@ Các case mang tag `cross-plugin`: `backend/code-review-quiet-on-scan`, `enginee
 
 ```bash
 node scripts/eval-baseline.mjs record --plugin <id> [--from <report.json>…] [--model <id>]
-node scripts/eval-baseline.mjs compare --plugin <id> [--from <report.json>…] [--rerun <report.json>…]
+node scripts/eval-baseline.mjs compare --plugin <id> [--from <report.json>…] [--rerun <report.json>…] [--cases <list.json>]
 node scripts/eval-baseline.mjs delta --plugin <id>
 node scripts/eval-baseline.mjs coverage
 ```
@@ -89,6 +89,7 @@ Luật cổng (chỉ xét nhánh có plugin):
 - Một case đạt khi số lượt đạt hiện tại `r` thoả `r ≥ b − 1`, với `b` là số lượt đạt trong mốc.
 - Plugin đạt khi mọi case đo được đều đạt và `Σr ≥ Σb − 1` (chừa một lượt cho nhiễu khi n = 3).
 - Case có trong mốc nhưng vắng ở report thì trượt, được báo là thiếu. Case `not_run` bị bỏ qua.
+- `--cases <list.json>` giới hạn `compare` vào một tập con. File ánh xạ id plugin sang tên case, ví dụ `{ "core": ["aip-status-blocked-text"] }` (xem `eval-set.json`). Khi đó các luật trên, kể cả hai tổng, chỉ tính trên case trong danh sách; case trong danh sách mà vắng ở report vẫn trượt. Tên không phải case đã đo trong mốc, hoặc danh sách của plugin thiếu hay rỗng, thì thoát 3.
 
 Quy trình chạy lại:
 
