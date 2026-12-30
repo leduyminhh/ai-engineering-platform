@@ -1,6 +1,6 @@
 # Thiết kế: làm giàu plugin backend, frontend, engineering theo 16 khoảng thiếu
 - Ngày: 2026-12-30
-- Trạng thái: approved — duyệt G1 ngày 2026-12-30
+- Trạng thái: in-progress — nhánh feature/plugin-enrich-research
 - Requirement: [requirement.md](requirement.md)
 
 ## Vấn đề và lý do
@@ -105,6 +105,7 @@ Ba part không chung file nội dung. Bump version, build, lock và `npm test` l
 ## Rủi ro và câu hỏi mở
 - [Inference] Chưa đo được agent có đọc đúng reference khi làm việc, vì eval thật đang dừng.
 - Mẫu mã Java và Python mới không được biên dịch hay chạy trong repo này, nên gắn `[Unverified]`.
+- Còn mở sau tự rà soát, chưa sửa: `aip status --review` bỏ qua hàng lịch sử spec ghi `fix-<slug>` không có link (`cli/lib/review.mjs`); mẫu Java trong `error-responses.md` lấy `field` từ tên tham số, build thiếu `-parameters` có thể NPE `[Unverified]`; mẫu Python có thể trả `field` rỗng khi thiếu body `[Unverified]`; câu tóm tắt Bước 4 của `workflow-security-review` chưa nhắc đọc dòng bị gỡ ở mốc; `data-access.md` chưa nói rõ giữ hay xoá dòng khoá khi rollback sau lời gọi ngoài `[Inference]`.
 
 ## Minor đã phân loại (2026-12-30)
 - Khối `HANDLER` trong `exceptions-i18n.md` thiếu `extends` — task 1 — bỏ: câu phía trên đã nêu lớp kế thừa và trỏ mẫu đủ
