@@ -59,6 +59,16 @@ node scripts/eval-run.mjs --plugin core --case aip-status-blocked-text --scaffol
 - Lượt của agent: `Not logged in · Please run /login`. Grader `llm`: `Invalid API key · Fix external API key`.
 - Trace ghi model `claude-sonnet-5-5` ở dòng khởi tạo. Chưa có message nào của agent do model trả, nên AC3.3 chưa kiểm được.
 
+Chạy lại cùng ngày ở terminal của người dùng:
+
+| Lượt | Cách gọi | Kết quả | `costUsd` |
+|---|---|---|---|
+| 1 | công cụ Bash của phiên | agent và grader `llm` đều lỗi xác thực | 0 |
+| 2 | PowerShell | `scaffold.sh` không chạy (exit 127): `bash` trên PATH làm mất dấu `\` trong đường dẫn Windows. [Inference] đó là `bash` của WSL | 0 |
+| 3 | `& 'C:\Program Files\Git\bin\bash.exe' -lc '…'` | grader `llm` chạy được, agent vẫn `Not logged in` | 0,138 |
+
+Tổng chi phí eval tới giờ: 0,138 USD. Cùng lỗi `Not logged in` đã gặp ở `docs/requests/2026-12-22-branch-finish-superpowers-followups/research/opening-baseline.md`.
+
 ## Trạng thái AC của lộ trình
 
 | AC | Trạng thái | Bằng chứng |
