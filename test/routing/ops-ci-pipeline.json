@@ -1,0 +1,14 @@
+{
+  "positive": [
+    "Soạn CI pipeline GitHub Actions build, test, scan rồi deploy có gate phê duyệt cho mình.",
+    "Review GitHub Actions workflow: cache, secret, quyền token, pin action theo SHA giúp mình.",
+    "Viết pipeline GitLab CI nhiều stage cho service Java, có artifact và môi trường staging.",
+    "Rà Terraform plan trước khi apply: state backend, locking, drift, secret trong state.",
+    "Kiểm cấu hình IaC Terraform: module, biến, quyền ai được apply production."
+  ],
+  "negative": [
+    "Chuẩn bị deploy release version mới lên prod, lập checklist và rollback plan.",
+    "Điều tra sự cố production API trả 500 từ 2 giờ sáng.",
+    "Tạo release branch, bump version và tag theo Gitflow."
+  ]
+}

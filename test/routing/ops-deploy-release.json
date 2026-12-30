@@ -5,7 +5,9 @@
     "Chuẩn bị lệnh deploy lên staging kèm các điểm health-check sau mỗi bước.",
     "Deploy xong rồi, kiểm tra error rate, latency, smoke test và nêu tiêu chí rollback.",
     "Trước khi go-live, kiểm digest image đang chạy trên SIT có trùng image đã quét Trivy không.",
-    "Đối chiếu digest Docker trên máy UAT với image đã scan, lệch thì đề xuất NO-GO."
+    "Đối chiếu digest Docker trên máy UAT với image đã scan, lệch thì đề xuất NO-GO.",
+    "Rà soát container hardening cho Dockerfile service API: user root, capabilities, secret trong layer image.",
+    "Kiểm kế hoạch backup/restore database trước deploy: RPO/RTO, diễn tập khôi phục."
   ],
   "negative": [
     "Production đang sập, 500 liên tục, điều tra giúp mình ngay.",
