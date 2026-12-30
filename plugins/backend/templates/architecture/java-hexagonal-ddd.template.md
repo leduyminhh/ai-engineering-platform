@@ -193,7 +193,7 @@ billing/                                              # Bounded Context minh ho�
 
 ### Vai trò & ranh giới từng module
 
-Sáu module Maven cố định (biến thể đổi số module: xem các mục Biến thể) cộng bốn module tuỳ chọn (`shared`, `feign-client`, `inbound`, `event-contract`), mỗi module một trách nhiệm; **ranh giới do trình biên dịch ép** (không khai báo dependency thì không import được) [Unverified: chưa chạy trên project nhiều module].
+Sáu module Maven cố định (biến thể đổi số module: xem các mục Biến thể) cộng bốn module tuỳ chọn (`shared`, `feign-client`, `inbound`, `event-contract`), mỗi module một trách nhiệm; **ranh giới do trình biên dịch ép** (không khai báo dependency thì không import được) [Unverified: chưa chạy trên project nhiều module]. Pom của module lõi chặn core khai Spring/JPA; đường bắc cầu qua `shared` được rule `sharedDocLap` (ArchUnit) kiểm `shared` không phụ thuộc Spring/JPA/tầng BC, không chỉ dựa vào pom [Inference].
 
 - **`billing-api-contract`** — hợp đồng gọi liên service: DTO phẳng ổn định + khai báo endpoint (`@HttpExchange`). **Chỉ hợp đồng, KHÔNG logic, KHÔNG domain, KHÔNG `shared`.** Là thứ service khác phụ thuộc để gọi bạn; đổi domain thoải mái, giữ contract ổn định.
 - **`billing-shared`** (tuỳ chọn) — phần kỹ thuật thuần mọi tầng cùng dùng: hằng số, util tĩnh, `KeyedException` + `ErrorKey`. Không tên aggregate, không quy tắc nghiệp vụ, không Spring/JPA. `domain` khai nó trực tiếp; các module khác nhận qua bắc cầu `[Inference]` (chưa chạy Maven) (`cross-cutting/shared-module.md`).
@@ -232,7 +232,7 @@ Mũi tên chỉ trỏ **vào trong**, về phía `domain`:
 
 ### Biến thể: nền tảng FPT eGov (platform baseline) — opt-in ở backend-init
 
-Khi `backend-init` chọn **stack Java + profile "FPT eGov platform"**, root pom **kế thừa `be-egov-parent`** (đã quản BOM Spring Boot/Cloud + version lombok/mapstruct + plugin) và các module dùng lại thư viện `platform-*` thay vì tự cấu hình. Bảng "Chiều phụ thuộc" ở trên **giữ nguyên cấu trúc module**, chỉ **overlay** dependency như dưới. Khác baseline generic: `domain`/`application` được phép dùng **lombok + `platform-exception`/`platform-security-core`** (POJO/compile-time, KHÔNG kéo Spring runtime vào lõi).
+Khi `backend-init` chọn **stack Java + profile "FPT eGov platform"**, root pom **kế thừa `be-egov-parent`** (đã quản BOM Spring Boot/Cloud + version lombok/mapstruct + plugin) và các module dùng lại thư viện `platform-*` thay vì tự cấu hình. Bảng "Chiều phụ thuộc" ở trên **giữ nguyên cấu trúc module**, chỉ **overlay** dependency như dưới. Khác baseline generic: `domain`/`application` được phép dùng **lombok + `platform-exception`/`platform-security-core`** (POJO/compile-time, KHÔNG kéo Spring runtime vào lõi). `[Unverified]` Overlay eGov chưa đối chiếu tài liệu platform-* (phiên bản `1.3.0` theo mẫu DAPS cũ).
 
 **Root pom** (`billing-parent`, `packaging=pom`) — chỉ giữ phần project-specific, KHÔNG lặp cái parent đã có (Java version, BOM, plugin version):
 
@@ -365,11 +365,11 @@ class ArchitectureTest {
 }
 ```
 
-Maven ép chiều **liên module** (gồm cả inbound↮outbound nhờ web-api tách module) [Unverified: chưa chạy trên project nhiều module]; ArchUnit ép các luật compiler không thấy (cycle, naming, layered) + giữ inbound↮outbound làm defense-in-depth. Hai lớp **bổ trợ**, không thay thế.
+Maven ép chiều **liên module** (gồm cả inbound↮outbound nhờ web-api tách module) [Unverified: chưa chạy trên project nhiều module]; `HexagonalArchitectureTest.java` có 10 rule giữ các luật trong module (lõi không phụ thuộc adapter, web ↮ infrastructure, inbound ↮ adapter ra, adapter ra không vòng lẫn, mapper, framework annotation, lớp thuộc một tầng) + giữ inbound↮outbound làm defense-in-depth; cycle giữa package và quy ước đặt tên không có rule — kiểm bằng review [Inference]. Hai lớp **bổ trợ**, không thay thế.
 
 Hai rule có thật trong `HexagonalArchitectureTest.java` bắt vi phạm khi inbound hoặc adapter ra vẫn nằm chung một module [Unverified: chưa kiểm trên project thật, chỉ kiểm trên khung mẫu]: `inboundKhongGoiAdapterRa` (gói `..inbound..` không phụ thuộc `..infrastructure..`) và `adapterKhongVongLan` (các nhóm `..infrastructure.out.(*)..` không phụ thuộc nhau).
 
-Hai file rule mẫu đặt ở `billing-bootstrap/src/test/.../architecture/` (biến thể nhiều deployable: chép vào `src/test/.../architecture/` của từng app): `HexagonalArchitectureTest.java` (ranh giới Hexagonal: lõi không phụ thuộc adapter, web không gọi thẳng infrastructure, mapper; domain không dùng Spring/JPA/JDBC, application chỉ dùng `@Service`, `@Transactional` của Spring, lớp nào cũng thuộc một tầng) và `CrossCuttingArchitectureTest.java` (Lombok, cấu hình, exception theo key, `shared`; dùng chung cho cả bốn kiến trúc). Rule mẫu dạng file: [HexagonalArchitectureTest.java](../structure/rules/java-spring/HexagonalArchitectureTest.java) và [CrossCuttingArchitectureTest.java](../structure/rules/java-spring/CrossCuttingArchitectureTest.java) (đổi base package thành của project).
+Hai file rule mẫu đặt ở `billing-bootstrap/src/test/.../architecture/` (biến thể nhiều deployable: chép vào `src/test/.../architecture/` của từng app): `HexagonalArchitectureTest.java` (`10 rule`: `loiKhongPhuThuocAdapter`, `webKhongGoiThangInfrastructure`, `inboundKhongGoiAdapterRa`, `adapterKhongVongLan`, `mapperChiONgoai`, `kieuBienChiKhoiTaoTuMapper`, `mapperChiDichDuLieu`, `domainKhongPhuThuocFramework`, `applicationChiDungAnnotationSpring`, `moiLopThuocMotTang`) và `CrossCuttingArchitectureTest.java` (8 rule: Lombok, cấu hình, exception theo key, `shared` qua `sharedDocLap`, util tĩnh; dùng chung cho cả bốn kiến trúc). Rule mẫu dạng file: [HexagonalArchitectureTest.java](../structure/rules/java-spring/HexagonalArchitectureTest.java) và [CrossCuttingArchitectureTest.java](../structure/rules/java-spring/CrossCuttingArchitectureTest.java) (đổi base package thành của project).
 
 ### Port — driving vs driven
 
@@ -406,7 +406,7 @@ Khi hiện thực (pom, DTO, aggregate, port, service, adapter, wiring), giữ b
 | Aggregate ↔ JPA entity | `InvoicePersistenceAdapter` (driven adapter, ở `persistence/adapter/`) **delegate** `InvoiceEntityMapper` (MapStruct, ở `persistence/mapper/`) | `InvoiceEntity` **riêng** khỏi aggregate `Invoice`, aggregate KHÔNG mang annotation JPA; `InvoiceEntityMapper` (MapStruct) sinh `toEntity`/`toDomain`. |
 | DTO service ngoài ↔ VO domain | `PaymentGatewayAdapter` = **Anti-Corruption Layer** | ACL không chỉ đổi tên trường — nó **dịch ngữ nghĩa giữa hai model** (model của hệ ngoài ↔ model của bạn), bảo vệ lõi khỏi khái niệm "lạ". DTO của payment service không lọt vào lõi. |
 
-**Ranh giới transaction đặt ở use case, không ở adapter.** Một use case có thể ghi nhiều aggregate/adapter và cần nguyên tử **toàn use case**; đặt `@Transactional` lẻ ở từng adapter sẽ tạo nhiều transaction rời → mất nguyên tử. Cách ngắn nhất là `@Transactional` trên application service. Muốn `application` không dùng Spring thì khai báo một **`TransactionPort` (Unit of Work)** ở `application/port/out`, hiện thực `SpringTransactionAdapter` ở `infrastructure/out`, service gọi `txPort.inTransaction(() -> …)`; hoặc bọc transactional proxy quanh service ở `bootstrap`. Theo quy tắc DDD **một transaction sửa một aggregate** (Vernon, *Effective Aggregate Design*) — cần đổi nhiều aggregate thì dùng eventual consistency (domain event), đừng nới transaction.
+**Ranh giới transaction đặt ở use case, không ở adapter.** Một use case có thể ghi nhiều aggregate/adapter và cần nguyên tử **toàn use case**; đặt `@Transactional` lẻ ở từng adapter sẽ tạo nhiều transaction rời → mất nguyên tử. Cách ngắn nhất là `@Transactional` trên application service. Muốn `application` không dùng Spring thì khai báo một **`TransactionPort` (Unit of Work)** ở `application/port/out`, hiện thực `SpringTransactionAdapter` ở `infrastructure/out`, service gọi `txPort.inTransaction(() -> …)`; hoặc bọc transactional proxy quanh service ở `bootstrap`. Theo quy tắc DDD **một transaction sửa một aggregate** (Vernon, *Effective Aggregate Design* [Unverified]) — cần đổi nhiều aggregate thì dùng eventual consistency (domain event), đừng nới transaction.
 
 Domain event: aggregate `Invoice` ghi event nội bộ (`pullDomainEvents()`); **service/adapter phát sau khi lưu, TRONG cùng transaction** với lệnh ghi. Phát ra bus **ngoài** sau khi commit là **dual-write** (lưu xong nhưng phát lỗi → mất event); muốn phát ra ngoài đáng tin cậy thì dùng **transactional outbox** (ghi event cùng transaction, một relay đọc outbox phát sau).
 
@@ -421,7 +421,7 @@ Domain event: aggregate `Invoice` ghi event nội bộ (`pullDomainEvents()`); *
 - **Persistence outbound (JPA) = 4 folder chuẩn:** `persistence/adapter/` (adapter class `*PersistenceAdapter`), `persistence/entity/` (JPA entity), `persistence/mapper/` (MapStruct), `persistence/repository/` (Spring Data). Adapter KHÔNG nằm trực tiếp dưới `persistence/`.
 - **Quy tắc mapper (Java — BẮT BUỘC):** mỗi khi một adapter cần map giữa hai model, **TẠO folder `mapper/` cạnh adapter đó** + một **interface MapStruct RIÊNG** (`@Mapper(componentModel = "spring")`, `*DtoMapper` / `*EntityMapper`) — KHÔNG map tay inline trong adapter, KHÔNG gom mapper dùng chung. Vị trí: DTO↔command là `InvoiceDtoMapper` ở `billing-web-api/.../mapper/`; aggregate↔entity là `InvoiceEntityMapper` ở `persistence/mapper/`. Ngoại lệ: ACL (`PaymentGatewayAdapter`) map tay để dịch ngữ nghĩa.
 - **Package theo chiều port:** `port/in` (driving) và `port/out` (driven) ở `application`; adapter driving (web) ở module `billing-web-api` (package `webapi`), adapter driven ở `infrastructure/out`; consumer và scheduler inbound ở `billing-inbound` (package `inbound`).
-- **Một transaction = một aggregate** (Vernon): mỗi use case ghi một aggregate instance; liên aggregate dùng eventual consistency, không nới transaction để ôm nhiều aggregate.
+- **Một transaction = một aggregate** (Vernon [Unverified]): mỗi use case ghi một aggregate instance; liên aggregate dùng eventual consistency, không nới transaction để ôm nhiều aggregate.
 - **Naming:** adapter kết thúc `Adapter`, driven port kết thúc `Port`, driving port kết thúc `UseCase`; quy ước kiểm bằng review, file rule mẫu chưa có rule đặt tên `[Inference]` (xem mục ArchUnit ở [Architecture](#architecture)).
 - **Exception:** lỗi nghiệp vụ ở `domain` kế thừa `KeyedException`, mang key và tham số, không mang câu chữ; dịch ở `ApiExceptionHandler` ở `billing-web-api` (`cross-cutting/exceptions-i18n.md`).
 - **Cấu hình:** `domain` và `application` không đọc cấu hình; mọi giá trị đi qua lớp `*Properties` ở gói `config` rồi vào constructor (`cross-cutting/configuration.md`).
@@ -489,7 +489,7 @@ Scaffold coi là đúng khi:
 
 - [ARD.md](ARD.md) — Dependency Rule, vai trò module (baseline 5 module; template này tách thêm `billing-web-api` → 6, cộng `billing-shared`, `billing-feign-client`, `billing-inbound` và `billing-event-contract` tuỳ chọn), checklist review PR (mục 7).
 - Ghi **lựa chọn kiến trúc này thành ADR** (theo `docs/decisions/_TEMPLATE.md`) trong `docs/decisions/` — vì sao chọn Hexagonal + DDD cho BC này, các phương án đã cân nhắc, hệ quả.
-- ArchUnit — <https://www.archunit.org>: fitness function ép ranh giới kiến trúc (Ford/Parsons/Kua, *Building Evolutionary Architectures*).
+- ArchUnit — <https://www.archunit.org>: fitness function ép ranh giới kiến trúc (Ford/Parsons/Kua, *Building Evolutionary Architectures* [Unverified]).
 
 ## Related
 

@@ -30,6 +30,18 @@ là CỔNG G4 (bước 8) và ở lại repo làm gate thường trực. File ch
 `CrossCuttingArchitectureTest.java` (Lombok, cấu hình, exception, `shared`) dùng cho cả bốn kiểu: chép
 thêm nó cạnh file của kiểu đích.
 
+## Bộ rule theo file
+
+| File | Số rule | Phạm vi |
+|---|---|---|
+| `OnionArchitectureTest.java` | 15 rule | Ranh giới Onion + mapper + framework annotation + lớp thuộc một tầng |
+| `HexagonalArchitectureTest.java` | 10 rule | Ranh giới Hexagonal + inbound ↮ adapter ra + mapper + framework annotation + lớp thuộc một tầng |
+| `CqrsArchitectureTest.java` | 13 rule | Như Hexagonal + query ↮ command + `domainDocLap` |
+| `CleanArchitectureTest.java` | 11 rule | Bốn vòng Clean + in ↮ out + mapper + framework annotation + lớp thuộc một tầng |
+| `CrossCuttingArchitectureTest.java` | 8 rule | Lombok (`lombokGeneratedKhongODomain`, `lombokDataEqualsKhongOEntity`), cấu hình (`valueChiTrongGoiConfig`, `environmentChiTrongGoiConfig`, `getenvChiTrongGoiConfig`), `shared` (`sharedDocLap`), util tĩnh (`utilTinhFinalPrivateCtor`), exception (`exceptionPhaiCoKey`) |
+
+Pom của module lõi chặn core khai Spring/JPA; đường bắc cầu qua `shared` được rule `sharedDocLap` kiểm (`shared` không phụ thuộc Spring/JPA/tầng BC), không chỉ dựa vào pom.
+
 Điều chỉnh tên package (`..domain..`, `..application..`, `..infrastructure..`, và `..webapi..` ở
 Hexagonal; `..entity..`, `..usecase..`, `..adapter..`, `..framework..` ở Clean) cho khớp
 `architecture/java-<kiểu>.template.md` của project.

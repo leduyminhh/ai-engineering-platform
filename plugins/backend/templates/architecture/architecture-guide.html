@@ -309,7 +309,7 @@
 
     <section id="templates">
       <h3>Templates — cấu trúc multi-module</h3>
-      <p>Các template dùng chung một cách chia module Maven, làm rõ ranh giới bằng chính trình biên dịch. <strong>Onion + DDD</strong> giữ <strong>5 module</strong> (web controller nằm trong <code>:infrastructure</code>); <strong>Hexagonal + DDD</strong> và <strong>Hexagonal + CQRS</strong> tách adapter web vào ra module riêng <code>:web-api</code> thành <strong>6 module</strong>:</p>
+      <p>Các template dùng chung một cách chia module Maven, làm rõ ranh giới bằng chính trình biên dịch. <strong>Onion + DDD</strong>: <strong>5 module</strong> (web controller nằm trong <code>:infrastructure</code>) cộng 3 module tuỳ chọn (<code>shared</code>, <code>feign-client</code>, <code>event-contract</code>) — tối đa 8 module; <strong>Hexagonal + DDD</strong> và <strong>Hexagonal + CQRS</strong>: <strong>6 module</strong> (tách adapter web ra <code>:web-api</code>) cộng 4 module tuỳ chọn (<code>shared</code>, <code>feign-client</code>, <code>inbound</code>, <code>event-contract</code>) — tối đa 10 module; <strong>Clean</strong>: <strong>6 module</strong> (<code>entity</code>, <code>usecase</code>, <code>adapter</code>, <code>framework</code>, <code>api-contract</code>, <code>bootstrap</code>) cộng 3 module tuỳ chọn (<code>shared</code>, <code>feign-client</code>, <code>event-contract</code>) — tối đa 9 module. Các module chung:</p>
       <ul>
         <li><code>:domain</code> + <code>:application</code> — lõi. <code>:domain</code> là POJO thuần, <strong>không</strong> khai báo dependency tới Spring; <code>:application</code> chỉ dùng <code>@Service</code>, <code>@Transactional</code> của Spring.</li>
         <li><code>:web-api</code> — <strong>driving/inbound adapter (web)</strong>, module riêng (package <code>webapi</code>): controller + DTO kênh web + MapStruct <code>*DtoMapper</code>. <strong>Chỉ Hexagonal/CQRS</strong>; <strong>KHÔNG</strong> phụ thuộc <code>:infrastructure</code> nên Maven ép inbound↮outbound. (Onion: web controller nằm trong <code>:infrastructure</code>.)</li>
@@ -319,7 +319,7 @@
       </ul>
       <div class="card core">
         <span class="tag">Vì sao tách :bootstrap và :api-contract</span>
-        <p><strong>:bootstrap</strong> giữ Spring và cấu hình ra khỏi lõi — <code>domain</code> không cần biết Spring tồn tại, trình biên dịch <em>ép</em> điều đó; <code>application</code> chỉ thấy <code>@Service</code>, <code>@Transactional</code>, do ArchUnit giữ. <strong>:api-contract</strong> là hợp đồng chia sẻ được (service khác phụ thuộc vào nó để gọi bạn), tách hẳn khỏi domain để không service nào phụ thuộc vào aggregate nội bộ của bạn.</p>
+        <p><strong>:bootstrap</strong> giữ Spring và cấu hình ra khỏi lõi — <code>domain</code> không cần biết Spring tồn tại, trình biên dịch <em>ép</em> điều đó; <code>application</code> chỉ thấy <code>@Service</code>, <code>@Transactional</code>, do ArchUnit giữ (<code>applicationChiDungAnnotationSpring</code>). Đường bắc cầu qua <code>shared</code> không chỉ dựa vào pom: rule <code>sharedDocLap</code> kiểm <code>shared</code> không phụ thuộc Spring/JPA/tầng BC [Unverified]. <strong>:api-contract</strong> là hợp đồng chia sẻ được (service khác phụ thuộc vào nó để gọi bạn), tách hẳn khỏi domain để không service nào phụ thuộc vào aggregate nội bộ của bạn.</p>
       </div>
 
       <div class="tabs">
