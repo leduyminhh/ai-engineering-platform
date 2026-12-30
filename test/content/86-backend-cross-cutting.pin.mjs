@@ -1406,7 +1406,16 @@ export default async function run({ ok, ctx }) {
     ok(/`shared` \(mặc định CÓ\)/.test(step1) && /`feign-client` \(mặc định KHÔNG/.test(step1) && /N4/.test(step1), 'AC4.2: bước Điều kiện của reference hỏi shared, feign-client và nêu N4');
     ok(!/bootstrap khai mọi module/.test(step(/^6\. \*\*Module Maven con/)) && /bootstrap khai các module đúng như bảng/.test(step(/^6\. \*\*Module Maven con/)), 'AC4.2: bước 6 để bootstrap khai module theo bảng "Chiều phụ thuộc", không "mọi module khác"');
     const step10 = step(/^10\. \*\*Chạy test kiến trúc/);
-    ok(/KHÔNG có `package-info\.java`/.test(step10) && /có `package-info\.java`[^.]*xanh 14\/14/.test(step10) && /chưa chứng minh ranh giới/.test(step10), 'AC4.2: bước 10 tách số đỏ (khung không package-info.java) khỏi trường hợp xanh có package-info.java');
+    const rjPath = ['docs', 'requests', '2026-12-30-backend-enrich', 'research', 'rules-java.md'];
+    const rj = exists(...rjPath) ? read(...rjPath) : '';
+    const rjNotRun = rj === '' || /not_run/.test(rj);
+    if (rjNotRun) {
+      ok(/\[Unverified\]/.test(step10), 'AC4.1: bước 10 ghi [Unverified] khi research rules-java không có số đo');
+    } else {
+      ok(['57/57', '23/23', '18/18', '21/21', '19/19'].every((n) => step10.includes(n)) && /KHÔNG có `package-info\.java`/.test(step10) && /có `package-info\.java`/.test(step10)
+        && /chưa chứng minh ranh giới/.test(step10) && !/2\/6|5\/8|14\/14/.test(step10),
+        'AC4.1: bước 10 dùng số đo khung rỗng thật từ research/rules-java.md (57/57; 23/23, 18/18, 21/21, 19/19), không còn số cũ 2/6, 5/8, 14/14');
+    }
 
     // Thư mục test và cấu hình chạy test (AC6.2): bước 2b trỏ test-layout.md; reference nêu từng thư mục và khối cấu hình.
     const testNeed = ['cross-cutting/test-layout.md', 'src/test/java', '.gitkeep', 'surefire', 'failsafe', '`*Test`', '`*IT`', 'tests/unit', 'tests/integration', 'marker', '--strict-markers'];
@@ -1906,5 +1915,26 @@ export default async function run({ ok, ctx }) {
     const rReadme = read(...RULES, 'README.md');
     ok(/(M3|mapperChiDichDuLieu)/.test(rReadme) && /Presenter[^\n]*(Output Data|Output Boundary)/.test(rReadme) && /(giữ[^\n]*rule|không nới|không[^\n]*mở[^\n]*rule)/.test(rReadme),
       'AC4.1: README rules/java-spring nêu hệ quả M3: Presenter nhận Output Data/Output Boundary, giữ rule không nới');
+  }
+
+  // Task 9 (AC1.3, AC5.1): init không còn src/shared luôn có; Python hỏi inbound/event-contract; mapping shared/api-contract/i18n/migrations.
+  {
+    const INIT = ['plugins', 'backend', 'skills', 'backend-init'];
+    const skill = read(...INIT, 'SKILL.md');
+    const ref = read(...INIT, 'references', 'new-project-structure.md');
+    const flat = (s) => s.replace(/\s*\n\s*/g, ' ');
+    const sec2b = flat(section(skill, '2b.'));
+    const step1 = ref.split('\n').find((l) => /^1\. \*\*Điều kiện/.test(l)) ?? '';
+    const step2 = ref.split('\n').find((l) => /^2\. \*\*Bản nháp/.test(l)) ?? '';
+    const step7 = ref.split('\n').find((l) => /^\d+\. \*\*Thư mục test/.test(l)) ?? '';
+    ok(!/`src\/shared\/`/.test(skill), 'AC5.1: backend-init SKILL không còn liệt kê src/shared/ như luôn có');
+    ok(!/`inbound` và `event-contract` chỉ có ở Java|Python chưa có template cho hai module này/.test(ref), 'AC1.3: new-project-structure bỏ câu inbound/event-contract chỉ có ở Java, Python chưa có template');
+    ok(/Python[^.]*inbound|inbound[^.]*Python/.test(step1) && /Python[^.]*event-contract|event-contract[^.]*Python/.test(step1) && /docs\/contracts\/topics\.md/.test(step1) && /docs\/contracts\/events\//.test(step1),
+      'AC1.3: bước 1 hỏi inbound (thư mục consumer/scheduler) và event-contract (docs/contracts/topics.md + docs/contracts/events/) cho cả Python');
+    ok(/src\/<bc>\/shared\/__init__\.py/.test(step2) && /exception\.py/.test(step2) && /DomainError/.test(step2) && /`shared`[^.]*mặc định CÓ[^.]*Python|Python[^.]*`shared`[^.]*mặc định CÓ/i.test(flat(step2 + ' ' + sec2b)),
+      'AC5.1: bước 2b/2 mapping shared mặc định CÓ cho Python: src/<bc>/shared/__init__.py + exception.py với DomainError');
+    ok(['api-contract', 'i18n/', 'migrations/'].every((s) => step2.includes(s)) && ['api-contract', 'i18n/', 'migrations/'].every((s) => sec2b.includes(s)),
+      'AC1.3/AC5.1: bước 2b/2 mapping có node api-contract, i18n/, migrations/');
+    ok(/pyproject\.toml/.test(step7) && /alembic/i.test(step7) && /sqlalchemy/i.test(step7), 'AC1.3: bước 7 ghi chú dependency Alembic/SQLAlchemy trong pyproject.toml cho Python có migrations/');
   }
 }
