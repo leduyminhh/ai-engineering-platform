@@ -28,7 +28,7 @@ public abstract class KeyedException extends RuntimeException {
   protected KeyedException(ErrorKey errorKey, Object... args) {
     super(errorKey.key());
     this.errorKey = errorKey;
-    this.args = args;
+    this.args = args == null ? new Object[0] : args.clone();
   }
   public ErrorKey errorKey() { return errorKey; }
   public Object[] args() { return args.clone(); }

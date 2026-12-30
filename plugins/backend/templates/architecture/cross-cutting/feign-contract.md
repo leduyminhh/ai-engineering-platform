@@ -71,13 +71,13 @@ public interface BillingFeignClient {
 
 Giá trị đến từ lớp `*Properties` của consumer (record `@Validated`; khuôn ở `configuration.md`), không hardcode. Spike chỉ dùng placeholder `${billing.client.url:…}` trong annotation và đặt khoá bằng `@DynamicPropertySource`; chưa dùng lớp `*Properties`.
 
-- `[Inference]` `BillingClientProperties` ở `infrastructure.config` của consumer khai prefix `app.billing-client` (url, timeout) theo quy ước `app.<nhóm>.<khoá>` của `configuration.md`, để kiểm giá trị lúc khởi động; placeholder trong annotation đọc cùng khoá (`${app.billing-client.url}`). Spike dùng khoá `billing.client.url` không có tiền tố `app.`.
+- `[Inference]` `BillingClientProperties` ở `infrastructure.config` của consumer khai prefix `app.billing-client` (url, `connectTimeout`, `readTimeout`) theo quy ước `app.<nhóm>.<khoá>` của `configuration.md`, để kiểm giá trị lúc khởi động; placeholder trong annotation đọc cùng khoá (`${app.billing-client.url}`). Spike dùng khoá `billing.client.url` không có tiền tố `app.`.
 - Mặc định `localhost` trong placeholder là của spike cho tiện test; `[Inference]` consumer thật nên bỏ mặc định để thiếu cấu hình thì lỗi sớm.
-- `[Unverified]` Timeout: spike chưa chạy; cách áp giá trị timeout vào client chưa thử.
+- `[Unverified]` Timeout: `connectTimeout` và `readTimeout` mặc định (2s/5s) khai trong `*Properties` của consumer rồi truyền vào `Request.Options`/`RequestConfig` của client; spike chưa chạy.
 
 ### ErrorDecoder
 
-`ErrorDecoder` dịch trạng thái HTTP thành exception có key: 404 thành `billing.remote.not-found`, trạng thái khác thành `billing.remote.failed`, tham số là đoạn cuối của path (giả định URL không có query). `BillingFeignClientTest` kiểm cả hai nhánh. Khối dưới rút gọn từ `FeignErrorDecoder.java` (bỏ import và comment).
+`ErrorDecoder` dịch trạng thái HTTP thành exception có key: 404 thành `billing.remote.not-found`, trạng thái khác thành `billing.remote.failed`, tham số là đoạn cuối của path lấy bằng `URI.create(response.request().url()).getPath()` — không đưa URL hay query vào message. `BillingFeignClientTest` kiểm cả hai nhánh. Khối dưới rút gọn từ `FeignErrorDecoder.java` (bỏ import và comment).
 
 <!-- block:FEIGN-DECODER -->
 ```java
@@ -85,8 +85,8 @@ public class FeignErrorDecoder implements ErrorDecoder {
 
   @Override
   public Exception decode(String methodKey, Response response) {
-    String url = response.request().url();
-    String resource = url.substring(url.lastIndexOf('/') + 1);
+    String path = URI.create(response.request().url()).getPath();
+    String resource = path.substring(path.lastIndexOf('/') + 1);
     String key = response.status() == 404
         ? RemoteBillingException.NOT_FOUND
         : RemoteBillingException.FAILED;

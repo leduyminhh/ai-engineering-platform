@@ -36,12 +36,17 @@ import org.springframework.validation.annotation.Validated;
 public record BillingProperties(
     @Min(1) int paymentTermDays,
     @NotBlank String currency,
-    @NotBlank String apiKey) {}
+    @NotBlank String apiKey) {
+  @Override
+  public String toString() {
+    return "BillingProperties[paymentTermDays=" + paymentTermDays + ", currency=" + currency + ", apiKey=***]";
+  }
+}
 ```
 
 `[Unverified]` Giá trị sai hay thiếu thì ứng dụng lỗi lúc khởi động, không chờ tới request đầu; chưa chạy.
 
-`[Unverified]` `toString()` do record sinh ra in cả giá trị `apiKey`: không log record cấu hình, hoặc bọc khoá bí mật bằng kiểu không in giá trị (chưa chạy).
+`[Unverified]` `toString()` của record mặc định in cả giá trị `apiKey`, nên khối PROPS ghi đè `toString()` che `apiKey` (`apiKey=***`); không log record cấu hình, hoặc bọc khoá bí mật bằng kiểu không in giá trị (chưa chạy).
 
 `[Unverified]` Policy record (`application/policy/`; Clean: `usecase/policy/`) là record giá trị, không đọc cấu hình. `BeanConfig` ở `bootstrap.config` đọc `*Properties` rồi dựng policy và truyền qua constructor, cùng cách với mọi giá trị cấu hình vào lõi.
 
@@ -91,6 +96,7 @@ BILLING_API_KEY=
 
 <!-- block:PY-SETTINGS -->
 ```python
+from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -99,10 +105,10 @@ class BillingSettings(BaseSettings):
 
     payment_term_days: int = 30
     currency: str = "VND"
-    api_key: str  # không mặc định: thiếu biến thì lỗi khi khởi động
+    api_key: SecretStr  # không mặc định: thiếu biến thì lỗi khi khởi động
 ```
 
-`[Unverified]` Khoá bí mật nên dùng `pydantic.SecretStr` thay cho `str` để `repr` không in giá trị; mã mẫu trên giữ `str` và chưa chạy bản `SecretStr`.
+`[Unverified]` Khoá bí mật dùng `SecretStr` cho `api_key` để `repr`/`str` không in giá trị; chưa chạy bản `SecretStr` thật trên project.
 
 Tên biến là `env_prefix` + tên field viết hoa (`BILLING_PAYMENT_TERM_DAYS`), nên `.env.example` ở trên dùng được nguyên cho Python.
 
