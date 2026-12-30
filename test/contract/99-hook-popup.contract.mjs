@@ -277,6 +277,19 @@ export default async function run({ ok, ctx }) {
     ok(denies(cdPrefixed(`cd ${here} && S="${fwd(scratch)}"`), withScratch), 'AC6.3: full — cd <dir> && S="<scratchpad>"; … → chặn (&& không được tin)');
     ok(bash('cd /khong-ton-tai && S=' + fwd(scratch) + '; rm -rf $S/', withScratch) !== null, 'AC6.3: full — cd <sai> && S=<scratch>; rm -rf $S/ → không được cho qua');
     ok(bash(cdPrefixed(`cd ${here}; S="${fwd(scratch)}"`), withScratch) === null, 'AC6.2: full — cd <dir>; S="<scratchpad>"; … → không hỏi');
+    // Chữ trùng tên builtin nằm trong đường dẫn (`eval-after-report`, `/usr/local/bin`, `~/source`) không phải lệnh nên vẫn giải biến.
+    for (const dir of ['/e/x/eval-after-report', '/e/x/source', '/e/x/pre-read', '/usr/local/bin', '/e/x/trap.d', '/e/x/unset/a', '/e/x/.eval']) {
+      ok(bash(cdPrefixed(`cd ${dir}; S="${fwd(scratch)}"`), withScratch) === null, `AC6.2: full — thư mục ${dir} không tắt giải biến`);
+    }
+    ok(bash(`cd /e/x/source; S=${fwd(scratch)}; echo x >"\${S}/out"`, withScratch) === null, 'AC6.2: full — ${S} thường không làm đường dẫn chứa source bị tính là lệnh');
+    // Ngược lại: builtin chạy thật vẫn tắt giải biến, kể cả khi dính `-`, `/` (`>&-read` bash tách thành `>&-` + `read`; `${q:-read}` nở ra `read`).
+    for (const run of ['\\read S <f', '"read" S <f', '>&-read S <f', '>& -read S <f', '<&-unset S', '>&-source ./v.sh',
+      'function f { ${q:-read} S <f; }; f', 'function f { ${a/${b}/read} S <f; }; f',
+      // `\`+xuống dòng tách `>&-`, `${`; thân `function` không kiểm tên lệnh tính động; `.` có nháy/thoát vẫn là source.
+      '>\\\n&-read S <f', 'function f { $\\\n{q:-read} S <f; }; f', 'function f { $(basename /read) S <f; }; f', '"." ./source.sh', '\\. ./source.sh']) {
+      const cmd = `S=${fwd(scratch)}; ${run}; rm -rf $S/x`;
+      ok(bash(cmd, withScratch) !== null, `AC6.3: full — builtin đổi biến vẫn bị hỏi hoặc chặn: ${cmd}`);
+    }
 
     const stay = [
       ['S=/etc; rm $S/x', 'deny', 'gán ra ngoài root → deny như viết thẳng đường dẫn'],

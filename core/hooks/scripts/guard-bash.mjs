@@ -1670,7 +1670,14 @@ function stripSimpleHeredocs(rest, mask = (l) => l) {
 
 // Giải biến cho H6 và kiểm bí mật ở full: một vòng duyệt các đoạn của scanWords theo thứ tự, theo dõi cd và phép gán; chỉ tin phép gán chắc chắn đã chạy.
 // Lệnh/cấu trúc làm shell đổi biến theo cách không đọc được (kể cả phép gán trong `$(( ))`, `$[ ]`, chỉ số mảng) thì tắt giải biến cả lệnh.
-const VAR_MUTATORS = /\b(?:unset|read|declare|typeset|local|readonly|eval|source|trap|mapfile|readarray|getopts)\b|printf\s+-v|\bIFS\b|(?:^|[;&|\n(])[ \t]*\.[ \t]|\$\(\(|\$\[|\$\{[A-Za-z_]\w*\[/;
+const MUTATOR_NAMES = '(?:unset|read|declare|typeset|local|readonly|eval|source|trap|mapfile|readarray|getopts)';
+// Tên dính `.`, `/`, `-` là một phần đường dẫn hay tên khác (`eval-after-report`, `/usr/local`) nên không tính.
+const VAR_MUTATORS = new RegExp(String.raw`(?<![\w./-])${MUTATOR_NAMES}(?![\w./-])|printf\s+-v|\bIFS\b|(?:^|[;&|\n(])[ \t]*\.[ \t]|\$\(\(|\$\[|\$\{[A-Za-z_]\w*\[`);
+// Dạng builtin vẫn chạy dù chữ trùng tên chỉ nằm dính đường dẫn: `>&-eval`, `${x:-eval}` (kể cả bị `\`+xuống dòng tách bằng khoảng trắng),
+// thân `function f { }` (không kiểm tên lệnh tính động) và `.` có nháy/thoát. Lệnh có một dạng này thì mọi chữ trùng tên đều tính.
+const GLUED_FORMS = /[<>][ \t]*&[ \t]*-|\$[ \t]*\{(?![A-Za-z_]\w*\})|\bfunction\b|(?:\\\.|"\."|'\.')[ \t]/;
+const ANY_MUTATOR = new RegExp(String.raw`\b${MUTATOR_NAMES}\b`);
+const mutatesVars = (cmd) => VAR_MUTATORS.test(cmd) || (GLUED_FORMS.test(cmd) && ANY_MUTATOR.test(cmd));
 // Cmdlet/tham số đổi biến theo cách không đọc được: tắt giải biến cả lệnh vì không liệt kê hết được các cách đổi.
 const PS_MUTATORS = /\b(?:set|new|remove|clear)-variable\b|\b(?:invoke-expression|iex|get-variable|psvariable)\b|variable:|(?:^|[\s;|({])(?:sv|nv|clv|rv|gv|set)\s|\s-(?:outvariable|ov|errorvariable|ev|warningvariable|wv|informationvariable|iv|pipelinevariable|pv)\b/i;
 // Chạy trên chuỗi đã bỏ backtick (`Set-Al`ias`); nháy đứng trước hoặc sau `sal`/`nal` vì tên lệnh có thể nằm trong chuỗi `-c`, `iex` hay `& 'sal'`.
@@ -2188,7 +2195,7 @@ function naiveScan(naive) {
 
 // Chuẩn bị đầu vào cho walkSegments: heredoc đơn giản bị bỏ thân (là dữ liệu, không phải lệnh); lệnh có dấu hiệu đổi biến khó đọc thì tắt giải biến cả lệnh.
 function prepareWalk(cmd, ps = false) {
-  let noVars = cmd.length > MAX_CMD_LEN || (ps ? PS_MUTATORS : VAR_MUTATORS).test(cmd) || (!ps && cmd.includes('<<<'));
+  let noVars = cmd.length > MAX_CMD_LEN || (ps ? PS_MUTATORS.test(cmd) : mutatesVars(cmd) || cmd.includes('<<<'));
   let text = cmd;
   if (!ps && !noVars && cmd.includes('<<')) {
     const s = stripSimpleHeredocs(cmd, (l) => l.replace(CYGPATH_MASK, 'C'));
