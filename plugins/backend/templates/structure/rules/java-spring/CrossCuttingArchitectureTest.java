@@ -28,12 +28,11 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noMethods;
 @AnalyzeClasses(packages = "com.example", importOptions = ImportOption.DoNotIncludeTests.class)
 class CrossCuttingArchitectureTest {
 
-    // Domain không có setter do Lombok sinh (@Data hoặc @Setter): trạng thái đổi qua hành vi của aggregate.
+    // Domain không có method do Lombok sinh (@Data, @Setter, @Value, @Builder...): trạng thái đổi qua hành vi của aggregate.
     @ArchTest
     // Khung rỗng chưa có lớp nào khớp; ArchUnit 1.x mặc định coi rule không kiểm được lớp nào là đỏ.
-    static final ArchRule lombokDataSetterKhongODomain = noMethods()
+    static final ArchRule lombokGeneratedKhongODomain = noMethods()
             .that().areDeclaredInClassesThat().resideInAPackage("..domain..")
-            .and().haveNameMatching("set[A-Z].*")
             .should().beAnnotatedWith("lombok.Generated")
             .allowEmptyShould(true);
 
@@ -107,10 +106,14 @@ class CrossCuttingArchitectureTest {
                 lop.getFields().stream()
                         .filter(field -> field.isAnnotatedWith(value))
                         .forEach(field -> events.add(SimpleConditionEvent.violated(lop, field.getDescription() + " có @Value")));
-                lop.getCodeUnits().stream()
-                        .filter(unit -> unit.isAnnotatedWith(value)
-                                || unit.getParameters().stream().anyMatch(p -> p.isAnnotatedWith(value)))
-                        .forEach(unit -> events.add(SimpleConditionEvent.violated(lop, unit.getDescription() + " có @Value")));
+                lop.getMethods().stream()
+                        .filter(method -> method.isAnnotatedWith(value)
+                                || method.getParameters().stream().anyMatch(p -> p.isAnnotatedWith(value)))
+                        .forEach(method -> events.add(SimpleConditionEvent.violated(lop, method.getDescription() + " có @Value")));
+                lop.getConstructors().stream()
+                        .filter(ctor -> ctor.isAnnotatedWith(value)
+                                || ctor.getParameters().stream().anyMatch(p -> p.isAnnotatedWith(value)))
+                        .forEach(ctor -> events.add(SimpleConditionEvent.violated(lop, ctor.getDescription() + " có @Value")));
             }
         };
     }
