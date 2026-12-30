@@ -1649,7 +1649,7 @@ export default async function run({ ok, ctx }) {
       ok(!/\bTask \d|chuẩn hoá template|docs\/requests\/\d/.test(text), `AC11.2: ${rel} không nêu số task hay thư mục request`);
     }
 
-    // backend-testing: lệnh pytest khớp marker và --strict-markers của test-layout (không bỏ lệnh cũ `-m "not integration"`).
+    // backend-testing: lệnh chính theo marker khớp test-layout; nếu giữ -m "not integration" thì ghi chú tương đương -m unit.
     const bt = read(...SK, 'backend-testing', 'SKILL.md');
     const bt0 = flat(section(bt, '0.'));
     const tlPy = block(read(...CCDIR, 'test-layout.md').split(/^## Python$/m)[1] ?? '', 'P-PYTEST');
@@ -1657,9 +1657,15 @@ export default async function run({ ok, ctx }) {
     ok(markers.join() === 'unit,integration' && /addopts = "[^"]*--strict-markers/.test(tlPy), 'AC6.3: test-layout khai marker unit, integration và --strict-markers (nguồn để so với backend-testing)');
     const link = '[test-layout.md](architecture/cross-cutting/test-layout.md)';
     const at = bt0.indexOf(link);
-    const near = at < 0 ? '' : bt0.slice(at, at + 400);
-    ok(markers.every((m) => new RegExp(`pytest -m ${m}(?![\\w])`).test(near)) && near.includes('--strict-markers') && /Python → `pyproject\.toml`[^;]*; lệnh `pytest -m "not integration"` \(unit, không Docker\)/.test(bt0),
-      'AC6.3: backend-testing bước 0 nêu pytest -m unit / -m integration và --strict-markers ngay sau link test-layout.md, giữ lệnh cũ -m "not integration"');
+    const near = at < 0 ? '' : bt0.slice(at, at + 520);
+    ok(['unit', 'integration'].every((m) => near.includes(`\`pytest -m ${m}\``)) && near.includes('--strict-markers'),
+      'AC6.3: backend-testing bước 0 nêu pytest -m unit / pytest -m integration là lệnh chính và --strict-markers ngay sau link test-layout.md');
+    const oldNote = bt0.split(/(?<=\.)\s+/).find((s) => s.includes('"not integration"')) ?? '';
+    ok(oldNote === '' || (/tương đương/.test(oldNote) && /marker `unit`/.test(oldNote)),
+      'AC6.3: nếu giữ pytest -m "not integration" thì ghi chú tương đương -m unit khi mọi test unit gắn marker unit');
+    const defS = bt0.split(/(?<=\.)\s+/).find((s) => /Lệnh test mặc định/.test(s)) ?? '';
+    ok(/pytest -m unit/.test(defS) && !/not integration/.test(defS),
+      'AC6.3: lệnh test mặc định cho Python là pytest -m unit, không dùng -m "not integration"');
 
     // backend-api-contract: bước 2 nói hai cách gọi client và nhãn module Feign (tuỳ chọn, chỉ Java/Spring, không dựng ở skill này); bước 3 gắn [Inference] cho semver client.
     const ac = read(...SK, 'backend-api-contract', 'SKILL.md');
