@@ -26,6 +26,73 @@ export default async function run({ ok, ctx }) {
   const codeLines = (b) => b.split('\n').filter((l) => l.trim() !== '' && !l.startsWith('```')).length;
   const CC = ['plugins', 'backend', 'templates', 'architecture', 'cross-cutting'];
 
+  // Helper thuần cho bảng FILE-PLACEMENT (F4): so theo đoạn nguyên vẹn (không prefix) và kiểm ngược ô `—`.
+  const normSegs = (p) => p.split('/').filter(Boolean);
+  const segPattern = (s) => new RegExp(`^${s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/<[^>/]+>/g, '[^/]+')}$`);
+  const pathSegEqual = (cell, node) => {
+    const c = normSegs(cell);
+    const n = normSegs(node);
+    return c.length === n.length && c.every((s, i) => segPattern(s).test(n[i]));
+  };
+  const ROW_MATCHERS = [
+    [/^Aggregate$/i, /(^|\/)domain\/model\/[^/]+\/|^entity\//],
+    [/^Value object$/i, /(^|\/)domain\/model\/[^/]+\/vo\/|^entity\/vo\/|^entity\/money\.py$/],
+    [/^Domain exception$/i, /(^|\/)domain\/exception\/|domain\/exceptions\.py$|^entity\/exception\//],
+    [/^Exception tầng application$/i, /(^|\/)application\/exception\/|application\/exceptions\.py$|^usecase\/exception\//],
+    [/^Lớp nền exception theo key$/i, /^shared\/exception(\/|\.py$)/],
+    [/^Use case \/ handler$/i, /(^|\/)application\/(service|services|command\/handler|query\/handler)\/|usecase\/interactor\//],
+    [/^Port vào$/i, /(^|\/)application\/port\/in\/|application\/ports\/inbound\.py$|usecase\/port\/in\/|usecase\/port\/input_boundary\.py$/],
+    [/^Port ra$/i, /(^|\/)domain\/repository\/|(^|\/)application\/ports?(\/out)?\/|usecase\/port\/out\/|usecase\/port\/gateway\.py$/],
+    [/^Controller$/i, /^webapi\/|(^|\/)infrastructure\/(.+\/)?web\/|(^|\/)adapter\/(in\/)?web\/?/],
+    [/^Request DTO$/i, /(^|\/)contract\/dto\/|webapi\/.+\/dto\/|schemas\.py$|adapter\/in\/web\/dto\/|adapter\/web\/schemas\.py$/],
+    [/^Response DTO$/i, /(^|\/)contract\/dto\/|schemas\.py$|adapter\/in\/web\/view\/|adapter\/web\/view_model\.py$/],
+    [/^Read model \(CQRS\)$/i, /(^|\/)application\/query\/(InvoiceView|.*(invoice_view|read_model)\.)/i],
+    [/^Mapper web$/i, /webapi\/.+\/mapper\/|infrastructure\/web\/mapper\/|(^|\/)web\/mapper\.py$|adapter\/in\/web\/mapper\/|adapter\/web\/mapper\.py$/],
+    [/^Mapper persistence$/i, /persistence\/(.+\/)?mapper(\/|\.py$)/],
+    [/^Mapper inbound \(consumer\)$/i, /inbound\/messaging\/mapper\/|adapter\/in\/messaging\/mapper\/|(adapter|messaging)\/mapper\.py$/],
+    [/^Mapper ACL của client ra ngoài$/i, /adapter\/out\/payment\/mapper\//],
+    [/^Entity JPA$/i, /(^|\/)persistence\/((write\/)?entity\/|(write\/)?models\.py$)/],
+    [/^Adapter persistence$/i, /persistence\/((.+\/)?adapter\/|(.+\/)?(adapter|gateway)\.py$)/],
+    [/^Client ra ngoài$/i, /(^|\/)infrastructure\/(.+\/)?payment\/|adapter\/out\/payment\//],
+    [/^Inbound consumer \(messaging\)$/i, /(^|\/)(infrastructure\/)?(inbound\/messaging|adapter\/messaging)\//],
+    [/^Inbound scheduler$/i, /(^|\/)(infrastructure\/)?(inbound\/scheduler|adapter\/scheduler)\//],
+    [/^Outbound messaging \/ outbox$/i, /(^|\/)out(bound)?\/messaging\/|adapter\/(out\/messaging|publisher)\//],
+    [/^Migration$/i, /db\/migration\/|^migrations\/|^alembic\.ini$/],
+    [/^Event contract$/i, /docs\/contracts\/topics\.md$|^billing-event-contract\//],
+    [/^Policy$/i, /(^|\/)application\/policy\/|usecase\/policy\//],
+    [/^Page$/i, /Page(\.java)?$|(^|\/)ports?\/(outbound|gateway|invoice_repository)\.py$|invoice_repository\.py$/],
+    [/^Lớp .*Properties$/i, /(^|\/)config\/|(^|\/)(settings|payment_settings)\.py$/],
+    [/^Lớp cấu hình bean$/i, /(^|\/)config\/|bootstrap\/container\.py$|framework\/app\.py$/],
+    [/^Bundle message$/i, /(^|\/)i18n\//],
+    [/^Util dùng chung$/i, /^shared\//],
+  ];
+  const rowMatcher = (label) => (ROW_MATCHERS.find(([re]) => re.test(label.trim())) ?? [])[1] ?? null;
+  const cellPairMismatches = (cells, nodes, file) => cells
+    .filter(({ p }) => !nodes.some((n) => pathSegEqual(p, n)))
+    .map(({ row, p }) => `${file}: ô "${row}" nêu \`${p}\` không có trong cây`);
+  const reverseDashMismatches = (rows, nodes, file, col) => {
+    const out = [];
+    for (const r of rows) {
+      if (r[col + 1] !== '—') continue;
+      const re = rowMatcher(r[0]);
+      if (!re) continue;
+      const hit = nodes.find((n) => re.test(n));
+      if (hit) out.push(`${file}: ô "${r[0]}" là — nhưng cây có \`${hit}\` khớp mẫu hàng`);
+    }
+    return out;
+  };
+  const placementPairs = (rows, trees) => {
+    const out = [];
+    for (const t of trees) {
+      const cells = rows
+        .filter((r) => r.length === 9 && r[t.col + 1] !== '—')
+        .flatMap((r) => [...r[t.col + 1].matchAll(/`([^`]+)`/g)].map((m) => ({ row: r[0], p: m[1] })));
+      out.push(...cellPairMismatches(cells, t.nodes, t.file));
+      out.push(...reverseDashMismatches(rows, t.nodes, t.file, t.col));
+    }
+    return out;
+  };
+
   const mappingPath = [...CC, 'mapping.md'];
   ok(exists(...mappingPath), 'AC1.1: cross-cutting/mapping.md tồn tại');
   if (exists(...mappingPath)) {
@@ -1239,13 +1306,11 @@ export default async function run({ ok, ctx }) {
       const splitPath = (p) => p.split('/').filter(Boolean);
       const KEY = /^(config|mapper|exceptions?|i18n)$/;
 
+      const trees = COLS.map(([, stack, file, id], i) => ({ col: i, file, nodes: treeNodes(file, id, stack === 'Java') }));
       const pairs = [];
-      COLS.forEach(([arch, stack, file, id], i) => {
-        const nodes = treeNodes(file, id, stack === 'Java');
+      COLS.forEach(([arch, stack, file], i) => {
+        const nodes = trees[i].nodes;
         const paths = rows.flatMap((r) => r.length === 9 && r[i + 1] !== '—' ? [...r[i + 1].matchAll(/`([^`]+)`/g)].map((m) => ({ row: r[0], p: m[1] })) : []);
-        for (const { row, p } of paths) {
-          if (!nodes.some((n) => seg(p).test(n))) pairs.push(`${file}: ô "${row}" nêu \`${p}\` không có trong cây`);
-        }
         const keyNodes = nodes.filter((n) => KEY.test(splitPath(n).at(-1).replace(/\.py$/, '')));
         for (const n of keyNodes) {
           const ns = splitPath(n);
@@ -1257,15 +1322,37 @@ export default async function run({ ok, ctx }) {
         }
         ok(nodes.length > 0 && keyNodes.length > 0, `AC2.2: đọc được cây ${file} (${nodes.length} nút, ${keyNodes.length} nút config/mapper/exception/i18n)`);
       });
+      pairs.push(...placementPairs(rows, trees));
       ok(pairs.length === 0, `AC2.2: đường dẫn trong ô và cây khớp hai chiều theo đoạn thư mục nguyên vẹn (lệch: ${pairs.join(' | ') || 'không'})`);
 
-      // Mục lục: một dòng cho mỗi file cross-cutting, link sống, nói file chốt điều gì.
+      // Mục lục: một dòng cho mỗi file cross-cutting, link đích đúng file, câu nội dung sau link; lombok nêu điều kiện Spring Boot.
       const toc = section(readme, 'Mục lục');
       const badToc = ['mapping', 'lombok', 'shared-module', 'feign-contract', 'configuration', 'exceptions-i18n', 'test-layout'].filter((f) => {
-        const l = toc.split('\n').find((x) => x.includes(`](${f}.md)`));
-        return !(l && exists(...ARCH, 'cross-cutting', `${f}.md`) && l.replace(/\]\([^)]*\)/, '').length > 60);
+        const l = toc.split('\n').find((x) => x.includes(`](${f}.md)`)) ?? '';
+        const m = l.match(/\[([^\]]+)\]\(([^)]+)\)(.+)$/);
+        const desc = m ? m[3].replace(/^:\s*/, '').trim() : '';
+        const words = desc.replace(/[^\p{L}\p{N}]+/gu, ' ').trim().split(/\s+/).filter(Boolean);
+        return !(m && m[2] === `${f}.md` && exists(...ARCH, 'cross-cutting', m[2]) && /[.!?]$/.test(desc) && words.length >= 4);
       });
-      ok(badToc.length === 0, `AC2.1: mục lục có một dòng cho mỗi file cross-cutting, link tồn tại, có câu nói file chốt điều gì (lệch: ${badToc.join(', ') || 'không'})`);
+      ok(badToc.length === 0, `AC2.1/F4: mục lục có một dòng cho mỗi file cross-cutting, link đích đúng tên file và có câu nội dung (lệch: ${badToc.join(', ') || 'không'})`);
+      const lomToc = toc.split('\n').find((x) => /\]\(lombok\.md\)/.test(x)) ?? '';
+      ok(/lombok\.md/.test(lomToc) && /Spring Boot/.test(lomToc), 'AC2.1/F4: dòng mục lục lombok.md nêu điều kiện chỉ Java/Spring Boot');
+
+      // F4: quy tắc suy module gốc Java theo prefix đường dẫn, và mọi ô Java dùng prefix có quy tắc hoặc đã nêu billing-*.
+      const MODULE_RULE = [['domain/', 'billing-domain'], ['application/', 'billing-application'], ['infrastructure/', 'billing-infrastructure'],
+        ['inbound/', 'billing-inbound'], ['webapi/', 'billing-web-api'], ['contract/', 'billing-api-contract'], ['shared/', 'billing-shared'],
+        ['bootstrap/', 'billing-bootstrap'], ['entity/', 'billing-entity'], ['usecase/', 'billing-usecase'], ['adapter/', 'billing-adapter'], ['framework/', 'billing-framework']];
+      const readmeFlat = readme.replace(/\s*\n\s*/g, ' ');
+      const ruleMiss = MODULE_RULE.filter(([pre, mod]) => !readmeFlat.includes(`\`${pre}\` → \`${mod}\``));
+      ok(ruleMiss.length === 0, `AC2.1/F4: README nêu quy tắc suy module gốc Java theo prefix đường dẫn (thiếu: ${ruleMiss.map(([p]) => p).join(', ') || 'không'})`);
+      const javaCols = COLS.map(([, stack], i) => (stack === 'Java' ? i : -1)).filter((i) => i >= 0);
+      const badMod = rows.flatMap((r) => (r.length === 9 ? javaCols.flatMap((col) => {
+        if (r[col + 1] === '—') return [];
+        return [...r[col + 1].matchAll(/`([^`]+)`/g)].map((m) => m[1])
+          .filter((p) => !/^billing-/.test(p) && !MODULE_RULE.some(([pre]) => p.startsWith(pre)))
+          .map((p) => `${r[0]} / ${p}`);
+      }) : []));
+      ok(badMod.length === 0, `AC2.1/F4: ô Java trong bảng nêu module gốc hoặc dùng prefix có quy tắc suy module (lệch: ${badMod.join('; ') || 'không'})`);
       // Quyết định đã chốt: bundle i18n không nằm ở bootstrap (Java).
       const TREE_KEY = { 'onion-ddd': 'ONION', 'hexagonal-ddd': 'HEXAGONAL', 'hexagonal-cqrs': 'CQRS', clean: 'CLEAN' };
       const bootI18n = Object.keys(TREE_KEY).filter((k) => {
@@ -2129,5 +2216,117 @@ export default async function run({ ok, ctx }) {
       const badCite = t.split('\n').filter((l) => /(Vernon|Ford\/Parsons\/Kua|Young\/Dahan)/.test(l) && !/\[(Unverified|Inference)/.test(l));
       ok(badCite.length === 0, `AC7.5: ${tpl} trích dẫn vẫn mang [Unverified]/[Inference] (còn ${badCite.length} dòng thiếu)`);
     }
+  }
+
+  // Task 21 (AC6.2, AC4.4): helper bảng FILE-PLACEMENT + ca âm, siết cấu trúc python-clean, rule predicate từ .java, contract inbound.
+  {
+    // Ca âm dữ liệu giả: helper phải báo lệch, không được chỉ khớp prefix hay bỏ qua ô —.
+    const fakeRow = (label, cells) => [label, ...cells];
+    const prefixRows = [fakeRow('Inbound consumer (messaging)', ['`adapter/messaging`', ...Array(7).fill('—')])];
+    const prefixTrees = [{ col: 0, file: 'fixture', nodes: ['adapter/', 'adapter/messagingx/', 'adapter/messagingx/consumer.py'] }];
+    const prefixMis = placementPairs(prefixRows, prefixTrees);
+    ok(prefixMis.some((m) => m.includes('adapter/messaging')),
+      'AC6.2 fixture: đường dẫn chỉ khớp prefix (adapter/messaging với cây adapter/messagingx/) phải bị báo lệch');
+    const dashRows = [fakeRow('Read model (CQRS)', Array(8).fill('—'))];
+    const dashTrees = [{ col: 0, file: 'fixture', nodes: ['application/', 'application/query/', 'application/query/InvoiceView.java'] }];
+    const dashMis = placementPairs(dashRows, dashTrees);
+    ok(dashMis.some((m) => m.includes('Read model (CQRS)')),
+      'AC6.2 fixture: ô — khi cây có node khớp mẫu của hàng phải bị báo lệch');
+    ok(cellPairMismatches([{ row: 'x', p: 'adapter/messaging' }], ['adapter/messagingx/'], 'fixture').length === 1
+      && reverseDashMismatches(dashRows, dashTrees[0].nodes, 'fixture', 0).length === 1,
+      'AC6.2 fixture: cellPairMismatches và reverseDashMismatches báo đúng ca âm');
+
+    // F4(e): đọc predicate thật từ rules/java-spring/*.java thay sha1 Trục 2.
+    const JDIR = ['plugins', 'backend', 'templates', 'structure', 'rules', 'java-spring'];
+    const ruleFiles = ['OnionArchitectureTest.java', 'HexagonalArchitectureTest.java', 'CqrsArchitectureTest.java', 'CleanArchitectureTest.java', 'CrossCuttingArchitectureTest.java'];
+    for (const f of ruleFiles) {
+      const src = read(...JDIR, f);
+      const bodies = [...src.matchAll(/static final ArchRule (\w+) =([\s\S]*?);/g)].map((m) => ({ name: m[1], body: m[2] }));
+      ok(bodies.length >= 8 && bodies.every((b) => /allowEmptyShould\(true\)/.test(b.body) && /(noClasses|noMethods|classes|slices|layeredArchitecture)\(\)/.test(b.body)),
+        `AC4.4/F4: ${f} đọc được ${bodies.length} predicate ArchRule thật, mỗi rule có allowEmptyShould(true)`);
+    }
+    const dimTxt = read('plugins', 'backend', 'skills', 'backend-code-review', 'references', 'review-dimensions.md');
+    ok(!/\b[0-9a-f]{40}\b/.test(dimTxt), 'AC7.5/F4: review-dimensions không còn sha1 Trục 2 (pin đọc predicate từ file .java thay hash)');
+
+    // AC4.4: danh sách rule trong template khớp đúng tên + số lượng rule thật (fail khi thiếu hoặc nêu rule không có).
+    const actualRules = (f) => [...read(...JDIR, f).matchAll(/static final ArchRule (\w+)/g)].map((m) => m[1]);
+    const listed = {};
+    {
+      const onion = read(...ARCH, 'java-onion-ddd.template.md');
+      const chunk = onion.slice(onion.indexOf('Rule của `OnionArchitectureTest`'));
+      const afterHead = chunk.indexOf('\n') < 0 ? '' : chunk.slice(chunk.indexOf('\n') + 1).replace(/^\s*\n/, '');
+      const stop = afterHead.indexOf('\n\n');
+      listed['OnionArchitectureTest.java'] = [...afterHead.slice(0, stop < 0 ? afterHead.length : stop).matchAll(/^- ((?:`[^`]+`(?:, )?)+):/gm)]
+        .flatMap((m) => [...m[1].matchAll(/`([^`]+)`/g)].map((x) => x[1]));
+    }
+    {
+      const hex = read(...ARCH, 'java-hexagonal-ddd.template.md');
+      const hm = hex.match(/`HexagonalArchitectureTest\.java` \(`10 rule`: ([^)\n]+)\)/);
+      listed['HexagonalArchitectureTest.java'] = hm ? [...hm[1].matchAll(/`([^`]+)`/g)].map((m) => m[1]) : [];
+    }
+    {
+      const cqrs = read(...ARCH, 'java-hexagonal-cqrs.template.md');
+      const cm = cqrs.match(/`CqrsArchitectureTest\.java` \(13 rule: ([^;\n]+);/);
+      listed['CqrsArchitectureTest.java'] = cm ? [...cm[1].matchAll(/`([^`]+)`/g)].map((m) => m[1]) : [];
+    }
+    {
+      const clean = read(...ARCH, 'java-clean.template.md');
+      const at = clean.indexOf('| Rule | Chặn gì |');
+      const seg = at < 0 ? '' : clean.slice(at, clean.indexOf('\n\n', at) < 0 ? clean.length : clean.indexOf('\n\n', at));
+      listed['CleanArchitectureTest.java'] = [...seg.matchAll(/^\| `([^`]+)`(?: \([^)]*\))? \|/gm)].map((m) => m[1]);
+    }
+    for (const f of ['OnionArchitectureTest.java', 'HexagonalArchitectureTest.java', 'CqrsArchitectureTest.java', 'CleanArchitectureTest.java']) {
+      const actual = actualRules(f);
+      const got = listed[f] ?? [];
+      const miss = actual.filter((n) => !got.includes(n));
+      const extra = got.filter((n) => !actual.includes(n));
+      ok(got.length === actual.length && miss.length === 0 && extra.length === 0,
+        `AC4.4: template nêu đúng danh sách rule của ${f} (thiếu: ${miss.join(', ') || 'không'}; thừa: ${extra.join(', ') || 'không'})`);
+    }
+
+    // AC4.4: inbound-khong-goi-outbound có trong bốn file .importlinter và template nêu đúng tên.
+    const PYR = ['plugins', 'backend', 'templates', 'structure', 'rules', 'python'];
+    for (const [k, tpl] of [['onion', 'python-onion-ddd.template.md'], ['hexagonal', 'python-hexagonal-ddd.template.md'],
+      ['cqrs', 'python-hexagonal-cqrs.template.md'], ['clean', 'python-clean.template.md']]) {
+      const il = read(...PYR, `${k}.importlinter`);
+      const t = read(...ARCH, tpl);
+      ok(il.includes('[importlinter:contract:inbound-khong-goi-outbound]') && t.includes('inbound-khong-goi-outbound'),
+        `AC4.4: ${k}.importlinter và ${tpl} nêu đúng tên contract inbound-khong-goi-outbound`);
+    }
+
+    // F4(f): kiểm python-clean theo cấu trúc cây/contract (gồm usecase/port/), không dựa câu chữ.
+    const pyClean = read(...ARCH, 'python-clean.template.md');
+    const parseNodes = (raw) => {
+      const nodes = [];
+      const stack = [];
+      for (const l of raw.split('\n')) {
+        const m = l.match(/^((?:│   |    )*)[├└]── (\S+)/);
+        if (!m) continue;
+        const d = m[1].length / 4;
+        stack.length = d;
+        stack[d] = m[2];
+        nodes.push(stack.join(''));
+      }
+      return [...new Set(nodes)];
+    };
+    const cleanNodes = parseNodes(block(pyClean, 'CLEAN-TREE'));
+    const needStruct = ['alembic.ini', 'migrations/', 'migrations/env.py', 'migrations/versions/0001_init.py',
+      'docs/contracts/topics.md', 'docs/contracts/asyncapi.yaml', 'docs/contracts/events/invoice-issued.schema.json',
+      'src/billing/entity/', 'src/billing/entity/exception/', 'src/billing/usecase/', 'src/billing/usecase/port/',
+      'src/billing/usecase/port/input_boundary.py', 'src/billing/usecase/port/output_boundary.py', 'src/billing/usecase/port/gateway.py',
+      'src/billing/usecase/exception/', 'src/billing/usecase/policy/', 'src/billing/adapter/web/', 'src/billing/adapter/persistence/',
+      'src/billing/adapter/messaging/', 'src/billing/adapter/scheduler/', 'src/billing/adapter/publisher/', 'src/billing/adapter/publisher/outbox/',
+      'src/billing/framework/', 'src/billing/shared/'];
+    const missStruct = needStruct.filter((n) => !cleanNodes.includes(n));
+    ok(missStruct.length === 0, `AC1.1/F4: python-clean có cây cấu trúc đủ node (thiếu: ${missStruct.join(', ') || 'không'})`);
+    const cleanIl = read(...PYR, 'clean.importlinter');
+    const cleanContracts = [...cleanIl.matchAll(/^\[importlinter:contract:([\w-]+)\]/gm)].map((m) => m[1]);
+    const ctAt = pyClean.indexOf('Bảy contract:');
+    const thAt = ctAt < 0 ? -1 : pyClean.indexOf('| Contract | Chặn gì |', ctAt);
+    const ctEnd = thAt < 0 ? -1 : pyClean.indexOf('\n\n', thAt);
+    const ctBlock = thAt < 0 ? '' : pyClean.slice(thAt, ctEnd < 0 ? undefined : ctEnd);
+    const listedContracts = [...ctBlock.matchAll(/^\| `([\w-]+)` \|/gm)].map((m) => m[1]);
+    ok(cleanContracts.length === 7 && listedContracts.slice().sort().join(',') === cleanContracts.slice().sort().join(','),
+      `AC9.2/F4: python-clean liệt kê đúng ${cleanContracts.length} contract của clean.importlinter theo cấu trúc bảng (đang: ${listedContracts.join(', ') || 'không'})`);
   }
 }
