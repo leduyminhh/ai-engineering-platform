@@ -46,6 +46,7 @@ Nơi lỗi hay nấp trong React; đây là trục ưu tiên. Dấu hiệu:
   vào `&&` render ra `0`, ép kiểu `any` che lỗi TypeScript.
 - **Form & controlled input:** controlled/uncontrolled lẫn lộn (value `undefined`→`defined`); không kiểm tra
   đầu vào trước khi gửi; mất dữ liệu khi validate lỗi.
+- **Auth, route guard & XSS/CSP:** render nội dung bảo vệ khi phiên còn `checking` hoặc thiếu quyền; `returnTo` nhận URL ngoài/`//` (open redirect); `403` vẫn lộ dữ liệu hoặc `401` không đăng xuất/xoá cache; token/secret trong `localStorage` hoặc hardcode; `dangerouslySetInnerHTML` chưa sanitize, URL nhận `javascript:`, thiếu `rel="noopener noreferrer"`; thiếu CSP hoặc có `unsafe-inline`/`unsafe-eval` tuỳ tiện. Dấu hiệu chạm lỗ hổng thật → route `engineering-quality-gate`.
 
 ## Trục 2 — Thiết kế & bám boundary
 

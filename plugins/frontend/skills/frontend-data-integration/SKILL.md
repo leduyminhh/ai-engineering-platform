@@ -66,6 +66,7 @@ nối); không dùng "đảm bảo / an toàn tuyệt đối"; luôn nêu rủi 
   phải chạy. Mục còn `[giả định]` (endpoint, map lỗi) → hỏi lại. Kết thúc: báo trạng thái đề xuất cho session chính;
   KHÔNG sửa `tasks.md`.
 - Kiểm API thư viện theo phiên bản thật trước khi gọi: theo mục "Kiểm nguồn" của skill `principles` (bản cài plugin: `core:principles`).
+- Với auth/session, route guard, XSS/CSP (401/403, lưu token, URL/HTML): đọc `architecture/references/security-and-auth.md`.
 
 ### I1. Contract
 
