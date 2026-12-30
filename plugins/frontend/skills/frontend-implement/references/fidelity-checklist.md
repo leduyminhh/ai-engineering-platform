@@ -28,6 +28,20 @@ trung thực** cho phần không tự verify được (độ khớp thị giác)
 - [ ] Bấm được bằng bàn phím; focus nhìn thấy; không bẫy focus ngoài dialog; khi nội dung đổi tại chỗ (tải lại danh sách, phân trang, xoá dòng) focus không rơi về `body`.
 - [ ] Tương phản màu theo token đạt mức dùng được.
 
+Khi phần dựng là cả trang hoặc layout, kiểm thêm theo WCAG 2.2 (mục cần chạy thật mà chưa chạy thì ghi `chưa kiểm`):
+
+- [ ] Có skip link tới nội dung chính, hoặc cơ chế tương đương (landmark, heading):
+      [2.4.1 (A)](https://www.w3.org/WAI/WCAG22/Understanding/bypass-blocks.html).
+- [ ] `<title>` mô tả trang và đổi theo route:
+      [2.4.2 (A)](https://www.w3.org/WAI/WCAG22/Understanding/page-titled.html). Tier này không nối route nên ghi lại cho
+      lượt nối route, không tích.
+- [ ] Ở bề rộng 320 CSS px không mất nội dung, chức năng và không phải cuộn hai chiều, trừ phần buộc bố cục hai chiều:
+      [1.4.10 (AA)](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html).
+- [ ] Vùng chạm tối thiểu 24×24 CSS px hoặc thuộc ngoại lệ của tiêu chí:
+      [2.5.8 (AA)](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html).
+- [ ] Chuyển động do tương tác tắt theo `prefers-reduced-motion`:
+      [2.3.3 (AAA)](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions.html).
+
 ## Ranh giới tier (không vượt phạm vi)
 
 - [ ] Không `fetch`/API/React Query/route/global-store trong component (xem [interaction-tiers.md](interaction-tiers.md)).

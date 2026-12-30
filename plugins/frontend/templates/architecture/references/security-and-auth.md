@@ -31,8 +31,16 @@ Tài liệu dùng chung cho 3 kiến trúc (Feature-Based, FSD, Micro-FE). Quét
 - Chuyển tiếp bằng `Content-Security-Policy-Report-Only` trước khi bật chặn; thu báo cáo, xử lý nguồn bị chặn trước khi enforce.
 - CSP là lớp giảm thiệt hại, không thay escape/sanitize; khi thêm domain bên thứ ba phải nêu trong review và tài liệu cấu hình.
 
-## 5. Dấu hiệu review (cho `frontend-code-review`)
+## 5. Biến `VITE_*` và source map (project Vite)
+
+- Mọi biến `VITE_*` (hoặc tiền tố khai ở `envPrefix`) được đóng vào bundle lúc build, ai tải trang cũng đọc được: không đặt secret, API key riêng tư hay mật khẩu vào đó ([vite.dev](https://vite.dev/guide/env-and-mode)). Việc cần secret thì gọi qua backend.
+- Secret đã nằm trong bundle đã phát hành coi như đã lộ: người dùng tự rotate, đổi tên biến chưa đủ. Trước khi đổi tên hay bỏ biến trên project đang chạy, rà mọi chỗ đọc `import.meta.env` và biến khai ở CI/hosting.
+- `build.sourcemap` mặc định `false`. Build production giữ `false` hoặc `'hidden'`, không dùng `true` hay `'inline'` ([vite.dev](https://vite.dev/config/build-options#build-sourcemap)).
+- `'hidden'` chỉ bỏ comment trỏ tới map, file `.map` vẫn được sinh: không phục vụ `.map` công khai (tải lên công cụ giám sát lỗi rồi xoá khỏi thư mục deploy, hoặc chặn ở server). Trước khi đổi, rà công cụ giám sát lỗi đang đọc map từ đâu.
+
+## 6. Dấu hiệu review (cho `frontend-code-review`)
 
 - Guard render nội dung khi phiên còn `checking`; `returnTo` nhận URL ngoài hoặc `//` (open redirect); kiểm role chỉ ở UI mà thiếu kiểm server; 401/403 xử lý sai hoặc lộ dữ liệu; logout không xoá cache.
 - `dangerouslySetInnerHTML` không sanitize; URL nhận `javascript:`; thiếu `rel="noopener noreferrer"`; token/secret trong `localStorage` hoặc hardcode; thiếu CSP hay CSP có `unsafe-inline`/`unsafe-eval` tuỳ tiện.
+- Secret trong biến `VITE_*`; `build.sourcemap` là `true` hoặc `'inline'` ở build production, hoặc file `.map` được phục vụ công khai.
 - Khi finding chạm lỗ hổng thật (secret lộ, dependency CVE, input validation diện rộng) → ghi nhận và route sang `engineering-quality-gate`; không tự mở rộng thành security audit trong review UI.
