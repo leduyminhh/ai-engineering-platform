@@ -67,7 +67,7 @@ Các case mang tag `cross-plugin`: `backend/code-review-quiet-on-scan`, `enginee
 
 ```bash
 node scripts/eval-baseline.mjs record --plugin <id> [--from <report.json>…] [--model <id>]
-node scripts/eval-baseline.mjs compare --plugin <id> [--from <report.json>…] [--rerun <report.json>…]
+node scripts/eval-baseline.mjs compare --plugin <id> [--from <report.json>…] [--rerun <report.json>…] [--cases <list.json>]
 node scripts/eval-baseline.mjs delta --plugin <id>
 node scripts/eval-baseline.mjs coverage
 ```
@@ -75,7 +75,7 @@ node scripts/eval-baseline.mjs coverage
 | Lệnh | Đọc | Ghi | Mã thoát |
 |---|---|---|---|
 | `record` | `evals/<id>/results/latest.json`, hoặc từng `--from` | `evals/baseline/<id>.json` | 0 |
-| `compare` | các `--from` (mặc định `latest.json`), rồi các `--rerun` | không ghi gì | 0 đạt; 2 cần chạy lại; 1 vẫn trượt sau khi chạy lại |
+| `compare` | các `--from` (mặc định `latest.json`), rồi các `--rerun`, và danh sách `--cases` nếu có | không ghi gì | 0 đạt; 2 cần chạy lại; 1 vẫn trượt sau khi chạy lại |
 | `delta` | `evals/baseline/<id>.json` | không ghi gì | 0 có case mà nhánh có plugin hơn ít nhất 2 lượt; 1 không có |
 | `coverage` | mọi `evals/*/*/prompt.md`, `evals/coverage-pending.json` | không ghi gì | 0 mọi đích có đủ 3 case chạy được và grader `tool_used: Skill`; 1 nếu còn thiếu |
 
@@ -89,13 +89,14 @@ Luật cổng (chỉ xét nhánh có plugin):
 - Một case đạt khi số lượt đạt hiện tại `r` thoả `r ≥ b − 1`, với `b` là số lượt đạt trong mốc.
 - Plugin đạt khi mọi case đo được đều đạt và `Σr ≥ Σb − 1` (chừa một lượt cho nhiễu khi n = 3).
 - Case có trong mốc nhưng vắng ở report thì trượt, được báo là thiếu. Case `not_run` bị bỏ qua.
+- `--cases <list.json>` giới hạn `compare` vào một tập con. File ánh xạ id plugin sang tên case, ví dụ `{ "core": ["aip-status-blocked-text"] }` (xem `eval-set.json`). Khi đó các luật trên, kể cả hai tổng, chỉ tính trên case trong danh sách; case trong danh sách mà vắng ở report vẫn trượt. Tên không phải case đã đo trong mốc, hoặc danh sách của plugin thiếu hay rỗng, thì thoát 3.
 
 Quy trình chạy lại:
 
 1. `compare` thoát 2 và in danh sách case cần chạy lại.
 2. Chạy lại các case đó bằng `--case`. Lệnh này ghi `evals/<id>/results/latest-<glob>.json`:
    `node scripts/eval-run.mjs --plugin <id> --max-cost-usd <usd> --case <glob>`
-3. `node scripts/eval-baseline.mjs compare --plugin <id> --rerun evals/<id>/results/latest-<glob>.json`
+3. `node scripts/eval-baseline.mjs compare --plugin <id> --rerun evals/<id>/results/latest-<glob>.json` (truyền lại `--cases` và `--from` nếu lượt đầu đã dùng)
    Thoát 1: một case đã chạy lại vẫn giảm quá một lượt, hoặc tổng vẫn thấp sau khi mọi case giảm đã được chạy lại.
 4. Muốn dời mốc sau một lượt đầy đủ cộng các lượt chạy lại, liệt kê report theo thứ tự: `record --plugin <id> --from evals/<id>/results/latest.json --from evals/<id>/results/latest-<glob>.json`.
 

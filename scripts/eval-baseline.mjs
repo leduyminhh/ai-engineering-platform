@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Mốc eval: đọc report của `claude plugin eval` (qua scripts/eval-run.mjs) và ghi evals/baseline/<plugin>.json. Zero-dependency.
 // Dùng: node scripts/eval-baseline.mjs record --plugin <id> [--from <report.json>…] [--model <id>]
-//       node scripts/eval-baseline.mjs compare --plugin <id> [--from <report.json>…] [--rerun <report.json>…]   (exit 0 đạt, 2 cần chạy lại, 1 trượt)
+//       node scripts/eval-baseline.mjs compare --plugin <id> [--from <report.json>…] [--rerun <report.json>…] [--cases <list.json>]   (exit 0 đạt, 2 cần chạy lại, 1 trượt)
 //       node scripts/eval-baseline.mjs delta --plugin <id>   (exit 0 có case tách hai arm, 1 không có)
 //       node scripts/eval-baseline.mjs coverage   (exit 0 mọi đích đủ 3 case, 1 còn thiếu); lỗi dùng lệnh thoát 3
 import fs from 'node:fs';
@@ -150,7 +150,12 @@ export const serializeBaseline = (b) => JSON.stringify(b, null, 2) + '\n';
 
 // Cổng không tụt: chỉ nhìn arm có plugin. Case đạt khi r ≥ b − 1; plugin đạt khi mọi case đạt và Σr ≥ Σb − 1
 // (n = 3 nhiễu nên chừa một trial ở tổng). Chạy lại (--rerun) thay lượt đầu cho đúng các case nó phủ.
-export function compareBaseline(baseline, reports, reruns = []) {
+export function compareBaseline(baseline, reports, reruns = [], only) {
+  const names = only ? [...new Set(only)] : Object.keys(baseline.cases);
+  if (only) {
+    const bad = names.filter((n) => !Object.hasOwn(baseline.cases, n) || baseline.cases[n].status !== 'measured');
+    if (bad.length) throw new Error(`Case không có trong mốc hoặc mốc không đo: ${bad.join(', ')}`);
+  }
   const first = mergeReports(reports);
   const again = mergeReports(reruns);
   const failed = [];
@@ -158,7 +163,8 @@ export function compareBaseline(baseline, reports, reruns = []) {
   const dropped = [];
   let sumB = 0;
   let sumR = 0;
-  for (const [name, c] of Object.entries(baseline.cases)) {
+  for (const name of names) {
+    const c = baseline.cases[name];
     if (c.status !== 'measured') continue;
     const got = again.get(name) ?? first.get(name);
     // Case vắng đã là trượt "thiếu"; không cộng b của nó vào tổng, nếu không mọi case giảm 1 bị kéo vào danh sách chạy lại.
@@ -188,17 +194,27 @@ export function deltaCases(baseline) {
   return { exitCode: cases.length ? 0 : 1, cases };
 }
 
+// Danh sách rỗng hoặc sai khoá plugin sẽ làm cổng đạt mà không so case nào, nên coi là lỗi.
+export function loadCases(file, plugin) {
+  let data;
+  try { data = JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) { throw new Error(`Không đọc được danh sách case ${file}: ${e.message}`); }
+  const list = data?.[plugin];
+  if (!Array.isArray(list) || !list.length || list.some((n) => typeof n !== 'string')) throw new Error(`${file} cần mảng tên case không rỗng ở khoá "${plugin}"`);
+  return [...new Set(list)];
+}
+
 export function parseCli(argv) {
-  const out = { cmd: argv[0], plugin: null, from: [], rerun: [], model: undefined };
+  const out = { cmd: argv[0], plugin: null, from: [], rerun: [], model: undefined, cases: undefined };
   for (let i = 1; i < argv.length; i++) {
     const k = argv[i];
     const v = argv[i + 1];
-    if (!['--plugin', '--from', '--rerun', '--model'].includes(k)) throw new Error(`Đối số không hợp lệ: ${k}`);
+    if (!['--plugin', '--from', '--rerun', '--model', '--cases'].includes(k)) throw new Error(`Đối số không hợp lệ: ${k}`);
     if (v === undefined || v.startsWith('--')) throw new Error(`${k} thiếu giá trị`);
     i++;
     if (k === '--plugin') out.plugin = v;
     else if (k === '--from') out.from.push(v);
     else if (k === '--rerun') out.rerun.push(v);
+    else if (k === '--cases') out.cases = v;
     else out.model = v;
   }
   if (out.plugin !== null && !/^[a-z0-9][a-z0-9-]*$/.test(out.plugin)) throw new Error(`plugin id không hợp lệ: ${out.plugin}`);
@@ -237,7 +253,9 @@ function loadBaseline(plugin) {
 function compare(a) {
   const b = loadBaseline(a.plugin);
   const files = a.from.length ? a.from : [defaultReport(a.plugin)];
-  const res = compareBaseline(b, files.map(readJson), a.rerun.map(readJson));
+  const only = a.cases === undefined ? undefined : loadCases(a.cases, a.plugin);
+  const res = compareBaseline(b, files.map(readJson), a.rerun.map(readJson), only);
+  if (only) console.log(`Giới hạn vào ${only.length} case theo ${a.cases}`);
   for (const w of res.warnings) console.error(`Cảnh báo: ${w}`);
   console.log(`Tổng pass có plugin: ${res.sum.current} (mốc ${res.sum.baseline})`);
   if (res.failed.length) console.log(`Case giảm quá 1 trial: ${res.failed.join(', ')}`);

@@ -69,7 +69,7 @@ The baseline's `kind` is `hook-policy` first, then `trigger`, otherwise `behavio
 
 ```bash
 node scripts/eval-baseline.mjs record --plugin <id> [--from <report.json>…] [--model <id>]
-node scripts/eval-baseline.mjs compare --plugin <id> [--from <report.json>…] [--rerun <report.json>…]
+node scripts/eval-baseline.mjs compare --plugin <id> [--from <report.json>…] [--rerun <report.json>…] [--cases <list.json>]
 node scripts/eval-baseline.mjs delta --plugin <id>
 node scripts/eval-baseline.mjs coverage
 ```
@@ -77,7 +77,7 @@ node scripts/eval-baseline.mjs coverage
 | Command | Reads | Writes | Exit code |
 |---|---|---|---|
 | `record` | `evals/<id>/results/latest.json`, or each `--from` report | `evals/baseline/<id>.json` | 0 |
-| `compare` | `--from` reports (default `latest.json`), then `--rerun` reports | nothing | 0 passes; 2 needs a rerun; 1 still fails after the rerun |
+| `compare` | `--from` reports (default `latest.json`), then `--rerun` reports, and the `--cases` list if given | nothing | 0 passes; 2 needs a rerun; 1 still fails after the rerun |
 | `delta` | `evals/baseline/<id>.json` | nothing | 0 some case has the plugin arm ahead by at least 2 trials; 1 none does |
 | `coverage` | every `evals/*/*/prompt.md`, `evals/coverage-pending.json` | nothing | 0 every target has 3 runnable cases and a Skill grader; 1 otherwise |
 
@@ -91,13 +91,14 @@ Gate rules (plugin arm only):
 - A case passes when its current pass count `r` satisfies `r ≥ b − 1`, where `b` is the baseline pass count.
 - The plugin passes when every measured case passes and `Σr ≥ Σb − 1` (one trial of slack for n = 3 noise).
 - A case measured in the baseline but missing from the report fails, listed as missing. `not_run` cases are skipped.
+- `--cases <list.json>` limits `compare` to a subset. The file maps plugin ids to case names, e.g. `{ "core": ["aip-status-blocked-text"] }` (see `eval-set.json`). The rules above, including both totals, then apply to the listed cases only, and a listed case missing from the report still fails. A name that is not a measured case in the baseline, or a missing or empty list for the plugin, exits 3.
 
 Rerun procedure:
 
 1. `compare` exits 2 and prints the cases to rerun.
 2. Rerun those cases with `--case`. This writes `evals/<id>/results/latest-<glob>.json`:
    `node scripts/eval-run.mjs --plugin <id> --max-cost-usd <usd> --case <glob>`
-3. `node scripts/eval-baseline.mjs compare --plugin <id> --rerun evals/<id>/results/latest-<glob>.json`
+3. `node scripts/eval-baseline.mjs compare --plugin <id> --rerun evals/<id>/results/latest-<glob>.json` (repeat `--cases` and `--from` if the first run used them)
    Exit 1: a rerun case still drops by more than one trial, or the total stays low after every dropped case was rerun.
 4. To move the baseline after a full run plus case reruns, list the reports in order: `record --plugin <id> --from evals/<id>/results/latest.json --from evals/<id>/results/latest-<glob>.json`.
 

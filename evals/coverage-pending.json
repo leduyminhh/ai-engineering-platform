@@ -1,7 +1,5 @@
 {
-  "pending": [
-    "ops-ci-pipeline"
-  ],
+  "pending": [],
   "exempt": [
     {
       "skill": "backend-init",

@@ -1,0 +1,80 @@
+{
+  "backend": [
+    "fix-confirmed-finding-scope",
+    "implement-trigger",
+    "init-other-stack-asks-layout",
+    "init-trigger",
+    "migrate-arch-asks-target",
+    "migrate-arch-red-baseline-stops",
+    "migrate-arch-trigger",
+    "perf-trigger",
+    "testing-characterization-locks-current",
+    "testing-red-test-reports-bug",
+    "testing-trigger",
+    "vault-classify-cred-flags",
+    "vault-stops-for-mechanism",
+    "vault-trigger"
+  ],
+  "frontend": [
+    "fix-trigger",
+    "implement-trigger",
+    "init-trigger",
+    "migrate-micro-frontend-plan-only",
+    "migrate-trigger",
+    "performance-trigger",
+    "testing-needs-runner",
+    "testing-prod-bug-stays-red",
+    "testing-trigger"
+  ],
+  "engineering": [
+    "adr-status-proposed",
+    "adr-trigger",
+    "debugging-trigger",
+    "quality-gate-masks-secret",
+    "quality-gate-no-scanner-stops",
+    "quality-gate-trigger",
+    "release-notes-no-verbatim-subjects",
+    "release-notes-trigger",
+    "spec-ac-calc",
+    "spec-backfill-every-r-has-source",
+    "spec-backfill-trigger",
+    "spec-writing-routes",
+    "spec-writing-skip-questions",
+    "task-breakdown-trigger",
+    "task-breakdown-vague-stops",
+    "tdd-red-first",
+    "tdd-trigger"
+  ],
+  "core": [
+    "aip-status-blocked-text",
+    "aip-status-trigger",
+    "git-release-semver-from-log",
+    "git-release-start-confirms",
+    "git-workflow-message-via-file",
+    "release-quiet-on-commit",
+    "using-aip-trigger"
+  ],
+  "data": [
+    "adopt-compare-trigger",
+    "change-rename-prod-pressure",
+    "db-migration-change"
+  ],
+  "ops": [
+    "deploy-irreversible-migration",
+    "incident-layered-triage",
+    "observability-slo-alerts"
+  ],
+  "workflows": [
+    "feature-schema-change-stops",
+    "feature-trigger",
+    "final-review-ruling-evidence",
+    "orchestrator-routes-by-registry",
+    "orchestrator-trigger",
+    "performance-baseline-before-edit",
+    "performance-trigger",
+    "security-review-gate-before-fix",
+    "security-review-trigger",
+    "task-review-assumption",
+    "task-review-spec"
+  ]
+}
