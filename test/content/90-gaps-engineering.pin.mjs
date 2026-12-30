@@ -59,6 +59,12 @@ export default async function run({ ok, ctx }) {
   const onFail = (validate.split('## Khi fail\n')[1] ?? '').split('\n## ')[0].replace(/\s+/g, ' ');
   has('AC3.3: validate.md chỉ bác bỏ finding mã nguồn không đọc lại được, component@version và URL thiếu dữ liệu là chưa kiểm được',
     onFail, ['finding mã nguồn không đọc lại được', '`component@version`', 'URL', '`chưa kiểm được`']);
+  const depRule = read(...gateDir, 'references', 'finding-verification.md').split('\n\n')
+    .find((p) => p.startsWith('Ngoại lệ dependency')) ?? '';
+  has('AC3.3: finding-verification.md giữ dependency có bản vá theo triage-and-fix.md', depRule.replace(/\s+/g, ' '),
+    ['patch/minor', '](triage-and-fix.md)', 'chưa lần được nơi gọi', 'thứ tự ưu tiên', '`bác bỏ`', 'phiên bản đang khai không dính lỗi']);
+  has('AC3.3: validate.md không bác bỏ dependency đang khai phiên bản dính lỗi', validate.replace(/\s+/g, ' '),
+    ['dependency chỉ `bác bỏ` khi phiên bản đang khai không dính lỗi']);
   const field = (name) => step4.split('\n').find((l) => l.startsWith(`- **${name}:**`)) ?? '';
   ok(['Ràng buộc', 'Khi fail'].every((n) => field(n).includes('finding mã nguồn')) && !field('Gate').includes('file:line'),
     'AC3.3: Bước 4 của security-review giới hạn luật đọc lại file:line ở finding mã nguồn');
@@ -77,8 +83,8 @@ export default async function run({ ok, ctx }) {
   const commitStep = (wf, n) => (read('workflows', wf, 'WORKFLOW.md').split(`### Bước ${n} — Commit`)[1] ?? '').split(/\n## /)[0];
   for (const [label, text, need] of [
     ['bugfix/references/commit.md', read('workflows', 'bugfix', 'references', 'commit.md'), ['spec-impact.md']],
-    ['Bước 8 của performance', commitStep('performance', 8), []],
-    ['Bước 10 của security-review', commitStep('security-review', 10), []],
+    ['Bước 8 của performance', commitStep('performance', 8), ['spec-impact.md']],
+    ['Bước 10 của security-review', commitStep('security-review', 10), ['spec-impact.md']],
   ]) {
     ok(text.split('\n').some((l) => ['Ảnh hưởng spec', 'branch-finish', ...need].every((s) => l.includes(s))),
       `AC3.5: ${label} nêu Ảnh hưởng spec theo branch-finish`);
