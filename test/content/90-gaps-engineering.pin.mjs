@@ -62,4 +62,22 @@ export default async function run({ ok, ctx }) {
   has('AC3.4: diff-security-review.md tách lệnh cho working tree, nhánh và dải commit',
     read(...gateDir, 'references', 'diff-security-review.md'),
     ['git diff <mốc> -- <path>', '--untracked', 'git diff <mốc> HEAD -- <path>', 'git diff A B -- <path>', '"<tên hàm>" B -- <thư mục nguồn>']);
+
+  // Task 3 (AC3.5): khai ảnh hưởng spec ở thẻ duyệt diff của workflow sửa lỗi.
+  const finishDir = ['core', 'skills', 'branch-finish'];
+  const impact = read(...finishDir, 'references', 'spec-impact.md');
+  has('AC3.5: spec-impact.md nêu dòng khai, fix-<slug>, commit sửa và trường hợp chưa có spec sống', impact,
+    ['Ảnh hưởng spec: <năng-lực> R<n>', 'Không ảnh hưởng: <lý do>', 'Không ảnh hưởng: chưa có spec sống', 'fix-<slug>', 'commit sửa']);
+  has('AC3.5: spec-impact.md không thêm file, commit hay cổng', impact.replace(/\s+/g, ' ').match(/không thêm [^.]*/i)?.[0] ?? '',
+    ['file', 'commit', 'cổng']);
+  has('AC3.5: SKILL.md của branch-finish trỏ spec-impact.md', read(...finishDir, 'SKILL.md'), ['](references/spec-impact.md)']);
+  const commitStep = (wf, n) => (read('workflows', wf, 'WORKFLOW.md').split(`### Bước ${n} — Commit`)[1] ?? '').split(/\n## /)[0];
+  for (const [label, text, need] of [
+    ['bugfix/references/commit.md', read('workflows', 'bugfix', 'references', 'commit.md'), ['spec-impact.md']],
+    ['Bước 8 của performance', commitStep('performance', 8), []],
+    ['Bước 10 của security-review', commitStep('security-review', 10), []],
+  ]) {
+    ok(text.split('\n').some((l) => ['Ảnh hưởng spec', 'branch-finish', ...need].every((s) => l.includes(s))),
+      `AC3.5: ${label} nêu Ảnh hưởng spec theo branch-finish`);
+  }
 }
