@@ -25,10 +25,16 @@ https://tanstack.com/query/latest/docs/framework/react/guides/migrating-to-v5 �
 | Mã | Hiển thị / hành động | Ghi chú |
 |---|---|---|
 | 401 | Gọi callback do app/host cung cấp (vd `onUnauthorized`) hoặc trả lỗi kiểu `unauthenticated` cho container | **Không** quyết định nơi lưu token hay luồng refresh (ngoài phạm vi skill) |
-| 4xx khác | Hiển thị `message` theo schema lỗi của contract; lỗi theo trường thì đổ vào form | Không có schema lỗi trong contract → dùng thông báo chung và ghi vào `remaining_risks` |
+| 400 / 422 | Lỗi validation của server: đổ `thông báo lỗi theo trường` vào đúng field của form từ schema lỗi contract (vd `errors[].field`); lỗi không gắn field hoặc không có schema → thông báo chung | Giữ nguyên dữ liệu người dùng đã nhập; không xoá form |
+| 403 / 404 | 403: thông báo không có quyền; 404: thông báo không tìm thấy | Không hiển thị dữ liệu khi 403 |
+| 4xx khác | Hiển thị `message` theo schema lỗi của contract | Không có schema lỗi trong contract → dùng thông báo chung và ghi vào `remaining_risks` |
 | 5xx / mất mạng | Thông báo chung + nút thử lại | Không hiển thị stack hay chi tiết máy chủ |
 
 Container đổi lỗi này thành `props` (`error`, `onRetry`); presentational không biết `status`.
+
+**Mutation (tạo/sửa/xoá):** khoá nút submit khi `pending` (v5 `isPending`, v4 `isLoading`) để chống
+double-submit; lỗi 400/422 đổ vào form; lỗi khác hiện thông báo chung. Lỗi field từ mutation không được nuốt
+vào toast rồi bỏ trống field.
 
 ## 3. Test bằng msw (qua `frontend-testing`)
 
@@ -41,5 +47,8 @@ nhất:
 | loading → success | trả danh sách mẫu | thấy trạng thái tải rồi thấy dữ liệu (`findBy*`) |
 | lỗi 500 | `server.use(...)` trả 500 | thấy thông báo lỗi + nút thử lại |
 | rỗng | trả `[]` | thấy thông báo rỗng |
+| lỗi field 422 | `server.use(...)` trả 422 kèm danh sách lỗi | thấy thông báo lỗi theo trường gắn với input (`aria-invalid`) và giữ dữ liệu form |
+| mutation pending | handler trì hoãn trả lời | nút submit bị khoá khi `pending`, không phát request lần hai |
 
 Không mock `fetch`/`axios` thủ công; không kiểm cache React Query trực tiếp — kiểm qua thứ người dùng thấy.
+Handler msw đặt cạnh endpoint thật của slice; chi tiết mutation/optimistic ở `server-state-advanced.md`.

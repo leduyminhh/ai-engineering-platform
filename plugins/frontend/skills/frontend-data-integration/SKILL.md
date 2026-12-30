@@ -111,7 +111,8 @@ viện data mới → cần ADR trước khi dùng.
 
 Mỗi màn hình có đủ **loading / error / empty / success**; map lỗi 401 / 4xx / 5xx theo
 [references/states-and-errors.md](references/states-and-errors.md). Container chuyển kết quả hook thành props cho
-presentational; presentational không biết đến hook hay HTTP.
+presentational; presentational không biết đến hook hay HTTP. Query key, cache, mutation/optimistic, phân trang và
+đăng xuất: [references/server-state-advanced.md](references/server-state-advanced.md).
 
 **Đỏ khi:** thiếu một trạng thái hoặc lỗi bị nuốt → bổ sung.
 
