@@ -6,6 +6,7 @@ Chi tiết Bước 8. Đầu vào, Hành động, Ràng buộc, Đầu ra, Gate,
 
 - **Đầu vào:** oracle = test regression đỏ của Bước 7 + danh sách finding và danh sách file được sửa từ Bước 5.
   Finding không có test regression (Bước 7 "không áp dụng"): oracle = finding đã validate; gate xanh = Bước 9.
+  Khi quay lại từ Bước 10 (full suite đỏ): oracle = test đỏ; gate xanh = lệnh full suite đó.
   Khi quay lại từ Bước 9 (re-scan còn finding): oracle = finding còn lại đã validate (`file:line`); gate xanh =
   re-scan Bước 9 sạch.
 

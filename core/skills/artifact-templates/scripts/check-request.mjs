@@ -315,7 +315,7 @@ export function partRepoDir(reqDir, repo, { git = runGit } = {}) {
   return repoHome(path.resolve(mainCheckout(reqDir, git), repo), repo);
 }
 
-// Base của từng repo part: dòng "Repo <đường dẫn>: base <nhánh> <hash>" của ledger root/ (orchestrator.md, mục "Đa repo"); dòng sau cùng thắng.
+// Base của từng repo part: dòng "Repo <đường dẫn>: base <nhánh> <hash>" của ledger root/ (orchestrator-multirepo.md); dòng sau cùng thắng.
 function repoBases(reqDir) {
   const bases = new Map();
   // design.md ngoài repo git: ledger root nằm ở thư mục chứa docs/, nơi ledger.mjs được gọi.

@@ -90,7 +90,7 @@ Dòng `Ruling:` có `chạy lại:` phải truyền cho `ledger.mjs` trong nháy
 `mergeLocal: true`, `finish.md`), câu Kiểm thử cho phía chưa có giá trị (trước Task 1 hoặc khi có task phát sinh) và thẻ Cách thực thi trước Task 1 (`SKILL.md`) cùng câu hỏi cách chạy part trước mỗi nhóm Song song (bước 3 của
 "Chế độ part"; khoá chỉ là gợi ý, không bỏ câu hỏi), kèm một lời báo (không phải thẻ) khi app từ chối tự mở phiên part. Giữa G2 và G3 session chính không hỏi người dùng ngoài các điểm trên; nó báo tiến độ theo mục "Báo tiến
 độ" (không chờ trả lời). Note "đang chờ" của phiên con hay subagent không sinh dòng nào (nhận note thì đọc ledger, chạy
-tiếp); câu hỏi chỉ ở cổng, câu hỏi push, thẻ Cách thực thi, câu hỏi cách chạy part, lời báo khi app từ chối mở phiên part, loại dừng, lỗi chặn hoặc thẻ vướng của mục "Part vướng".
+tiếp); câu hỏi chỉ ở cổng, câu hỏi push, thẻ Cách thực thi, câu hỏi của rà plan (`plan-check.md`), câu hỏi cách chạy part, lời báo khi app từ chối mở phiên part, loại dừng, lỗi chặn hoặc thẻ vướng của mục "Part vướng".
 
 **Lỗi chặn** là: việc đã hết số lần thử theo "Khi fail" của bước hoặc vòng sửa mà vẫn cần người dùng (vd "tối đa 2 lần rồi
 hỏi người dùng"); agent trả `blocked` mà session chính không tự trả lời được từ spec/plan/design; subagent part trả

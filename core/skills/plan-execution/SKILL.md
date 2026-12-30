@@ -12,15 +12,15 @@ invoke: per-request
 Giao thức để **session chính** thực thi một `plan.md` đã duyệt: mỗi task đi một vòng
 (brief → implement → review task → sửa → commit → ledger), cả plan kết thúc bằng một lần review toàn nhánh rồi
 bước kết thúc nhánh. Session chính điều phối; mọi việc viết code, viết test và review do agent domain
-làm (trừ inline, `references/inline.md`), kết quả trả theo contract đầu ra (`core:principles`). Điều kiện chạy: có `plan.md` đã duyệt trong `docs/requests/<ngày>-<slug>/`, nhánh `feature/<slug>`; cỡ "thay đổi nhỏ" không có `plan.md` thì brief là `requirement.md` (kind và task id: khi đó đọc `references/startup-details.md`).
+làm (trừ inline, `references/inline.md`), kết quả trả theo contract đầu ra. Điều kiện chạy: có `plan.md` đã duyệt trong `docs/requests/<ngày>-<slug>/`, nhánh `feature/<slug>`; cỡ "thay đổi nhỏ" không có `plan.md` thì brief là `requirement.md` (kind và task id: khi đó đọc `references/startup-details.md`).
 
-Skill chỉ **điều phối**. `kind` của task và chuỗi agent tương ứng theo bảng ở [references/kinds.md](references/kinds.md); `engineering-plan-writing` (khi đã cài) ghi `**Kind:**` theo cùng bảng.
+Skill chỉ **điều phối**. `kind` của task và chuỗi agent tương ứng theo bảng ở [references/kinds.md](references/kinds.md).
 
 ## Quy trình
 
 1. **Chuẩn bị.** Đọc `plan.md` một lần (bản đồ file, Global Constraints, Review Focus, `**Interfaces:**`).
    Chạy `node <thư mục skill plan-execution>/scripts/ledger.mjs <plan.md> "# Ledger — plan: <đường dẫn plan.md>"` để tạo workspace `.aip/` và dòng đầu ledger;
-   ledger đã có thì đọc phần cuối và làm tiếp từ task chưa `complete`. Rà các cặp task chung file hoặc nối interface (`references/task-loop.md`, "Rà plan trước khi chạy"),
+   ledger đã có thì đọc phần cuối và làm tiếp từ task chưa `complete`. Rà interface giữa các task và đối chiếu giả định với code (`references/plan-check.md`),
    chạy `node <thư mục skill plan-execution>/scripts/autonomy.mjs` để lấy `mergeLocal`, `cleanup`, `partRunner`, `planRunner`.
    Đọc `project-knowledge/quality-bar.md`; trước `Task 1: start` hỏi thẻ Kiểm thử (phía thiếu giá trị) và thẻ Cách thực thi theo `references/startup-details.md` khi chuẩn bị; phiên part và subagent part không hỏi. `subagent` chạy vòng task bên dưới, `inline` chạy theo `references/inline.md`, `part` (`Chạy theo part`) đọc `references/task-loop-parts.md`.
 2. **Vòng task**, lần lượt từng task chưa `complete`, theo `references/task-loop.md`. Đọc file đó trước task đầu tiên
@@ -35,7 +35,7 @@ Request chia part: thứ tự part, song song và merge theo mục "Chế độ 
 
 **Điểm dừng và báo cáo.** Dừng chờ người dùng theo [references/ask-user.md](references/ask-user.md), hỏi bằng lựa chọn bấm được; chỉ ở G1 (duyệt design), G2 (duyệt plan), G3 (duyệt diff cả nhánh; thiếu khoá
 `mergeLocal` thì push + PR là lựa chọn 2 của chính câu hỏi G3), câu hỏi push/PR riêng một lần sau merge local (chỉ khi
-`mergeLocal: true`), câu Kiểm thử, thẻ Cách thực thi trước Task 1, câu hỏi cách chạy part trước mỗi nhóm Song song, và 6 loại dừng bên dưới;
+`mergeLocal: true`), câu Kiểm thử, thẻ Cách thực thi (và câu hỏi của rà plan) trước Task 1, câu hỏi cách chạy part trước mỗi nhóm Song song, và 6 loại dừng bên dưới;
 giữa G2 và G3 chạy liền, không hỏi ngoài các điểm đó hoặc khi lỗi chặn (đọc `references/task-loop-review.md` khi cần). Tiến độ: đăng đủ task lên danh sách task trước Task 1, cập nhật sau mỗi task kèm một dòng tiến độ không chờ trả lời (mục "Báo tiến độ", đọc khi báo: `references/task-loop-ledger.md`).
 
 ## Chế độ điều phối part
@@ -54,7 +54,7 @@ Khi người dùng chọn chế độ điều phối ở thẻ sau khi duyệt p
 | Quality/security gate | `engineering-quality-auditor`, chỉ ở review cuối |
 | Chế độ inline (chọn ở thẻ Cách thực thi, nói rõ, hoặc không có tool subagent) | session chính làm mọi task theo `references/inline.md` |
 
-Model khi gọi agent (tham số `model`): implementer mặc định `sonnet`; task review của task code (mọi kind trừ `DOCS`) dùng `sonnet`; re-review, task `DOCS` và task review của task `DOCS` dùng `haiku` (haiku sai một lần trong task đó → gọi lại bằng `sonnet`); vòng 3 của vòng sửa và reviewer của review cuối toàn nhánh dùng `opus`; lần sửa sau review cuối dùng `sonnet`. Plan không cần khai báo model riêng cho từng task.
+Model khi gọi agent (tham số `model`): implementer mặc định `sonnet`; task review của task code (mọi kind trừ `DOCS`) dùng `sonnet`; re-review, task `DOCS` và task review của task `DOCS` dùng `haiku` (haiku sai một lần trong task đó → gọi lại bằng `sonnet`); vòng 3 của vòng sửa và reviewer của review cuối toàn nhánh dùng `opus`; lần sửa sau review cuối dùng `sonnet`.
 
 ## Ranh giới an toàn
 
@@ -69,28 +69,25 @@ Model khi gọi agent (tham số `model`): implementer mặc định `sonnet`; t
 - Không merge, không push khi người dùng chưa chọn ở bước kết thúc nhánh (trừ merge part local đã được đồng ý; `mergeLocal: true` biến duyệt G3 thành chọn merge local; không khoá nào bật push); không xoá nhánh khi chưa được xác nhận rõ (trừ `cleanup: true`: chỉ nhánh đã là tổ tiên của nhánh gốc, skill `branch-finish`).
 - Không tuyên bố task hoặc plan xong khi chưa có evidence lệnh kiểm chứng; "xanh" do agent báo phải đối chiếu bằng diff và lần chạy test của chính session chính.
 - Ledger, brief và review package nằm ở `<gốc repo chính>/.aip/runs/<request>/<part>/` (`<part>` là `root` cho plan gốc), không bao giờ commit (`.aip/.gitignore` chứa `*`); script tự tính đường dẫn từ plan.
-- Thang severity và định dạng `agent_result`, `spec_verdict`, `tdd`, `rulings` theo contract đầu ra (`core:principles`).
+- Severity, `agent_result`, `spec_verdict`, `tdd` theo contract đầu ra (`core:principles`); `rulings` theo [references/output-contract.md](references/output-contract.md).
 
 ## Dấu hiệu đang tự biện minh
 
 | Suy nghĩ | Thực tế |
 |---|---|
 | "Task nhỏ, bỏ review cho nhanh" | Chỉ cỡ Nhỏ ("Cỡ task và review từng task" của `references/task-loop.md`) bỏ review từng task; `BE`/`FE-INT` không TDD, Nhỏ theo diff (≤ 3 file, ≤ 80 dòng); `DB`, `CT`, `E2E`, `**TDD:** có` luôn review. |
-| "Agent báo xanh rồi" | Báo cáo agent là ý định; đối chiếu bằng diff và test do session chính chạy. |
 | "Finding này ngoài AC, sửa luôn cho tiện" | Khi nhận finding, theo `references/task-loop-review.md`: đổi hành vi ngoài AC là thẻ G3, không tự sửa. |
 | "Rủi ro này nhỏ, gộp vào task sau cho tiện" | Đổi hành vi ngoài AC đi thẻ G3 ở mọi mức severity; `Ruling:` không mở rộng `**Files:**` cho việc đó (khi nhận finding: `references/task-loop-review.md`). |
-| "Đang chạy liền tới G3, khỏi báo gì" | Không hỏi, nhưng vẫn cập nhật danh sách task và gửi một dòng tiến độ sau mỗi task. |
-| "Plan hơi lệch, tôi tự chỉnh rồi chạy tiếp" | Đổi AC đã duyệt hoặc mọi hướng đều là đoán thuộc 6 trường hợp phải dừng hỏi. |
 | "Skip test này tạm thời để task qua" | Mục `## Dấu hiệu nới kiểm` của review package hiện dòng đó; không có lý do là `major`. |
 
 ## Tham chiếu
 
-- [references/task-loop.md](references/task-loop.md): giao thức từng task, bảng bước → file; `references/task-loop-review.md` đọc khi xếp finding, sửa, hết vòng 3; `references/task-loop-parts.md` đọc khi chia part hoặc part vướng; `references/task-loop-ledger.md` đọc khi ghi ledger, báo tiến độ.
-- [references/startup-details.md](references/startup-details.md): đọc khi chuẩn bị trước Task 1 (thẻ Kiểm thử, Cách thực thi).
+- [references/task-loop.md](references/task-loop.md): giao thức từng task, bảng bước → file; `references/task-loop-review.md` đọc khi xếp finding, sửa, hết vòng 3; `references/task-loop-parts.md` đọc khi chia part hoặc part vướng; `references/task-loop-ledger.md` đọc khi ghi ledger, báo tiến độ; [plan-check.md](references/plan-check.md) trước Task 1; [task-loop-unplanned.md](references/task-loop-unplanned.md) khi có việc ngoài plan.
+- [references/startup-details.md](references/startup-details.md): đọc khi chuẩn bị trước Task 1.
 - [references/task-size.md](references/task-size.md): bốn điều kiện cỡ Nhỏ; [references/quality-bar-setup.md](references/quality-bar-setup.md): dò lệnh kiểm, ghi `project-knowledge/quality-bar.md` (mục `## Review`).
 - [references/prompts/implementer.md](references/prompts/implementer.md), [task-review.md](references/prompts/task-review.md),
   [re-review.md](references/prompts/re-review.md), [final-review.md](references/prompts/final-review.md): mẫu prompt giao việc.
-- [references/inline.md](references/inline.md): chế độ inline (ledger cần `tests: <lệnh> exit 0`); [references/orchestrator.md](references/orchestrator.md): điều phối part.
+- [references/inline.md](references/inline.md): chế độ inline (ledger cần `tests: <lệnh> exit 0`); [references/orchestrator.md](references/orchestrator.md): điều phối part ([nhiều repo](references/orchestrator-multirepo.md)).
 - [references/minor-triage.md](references/minor-triage.md): phân loại minor; [references/self-review.md](references/self-review.md): tự rà soát; [references/evol-schema.md](references/evol-schema.md): schema `evol.jsonl`.
 - [references/model-routing.md](references/model-routing.md): model, effort, xoay phiên; [references/ask-user.md](references/ask-user.md): cách hỏi người dùng ở mọi cổng.
-- `scripts/`: `task-brief.mjs`, `review-package.mjs`, `ledger.mjs` (`--rulings`, `--minors`, `--incidents`: chỉ đọc), `autonomy.mjs` `runtime-signals.mjs` (`scan`), `secret-scrub.mjs`, `dispatch.mjs`: Node thuần, không cần bash.
+- `scripts/`: `task-brief.mjs`, `review-package.mjs`, `ledger.mjs` (`--rulings`, `--minors`, `--incidents`: chỉ đọc), `autonomy.mjs` `runtime-signals.mjs` (`scan`), `secret-scrub.mjs`, `dispatch.mjs`: Node thuần.

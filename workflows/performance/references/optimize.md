@@ -5,7 +5,7 @@ Chi tiết Bước 5. Đầu vào, Hành động, Gate, Khi fail, Evidence đầ
 ## Đầu vào
 
 - **Đầu vào:** giả thuyết đã xác nhận + danh sách file/hàm bottleneck từ Bước 4 (không có test đỏ; oracle là giả
-  thuyết có evidence profile). Khi quay lại từ Bước 7 (finding `blocker`): oracle = finding đã xác nhận
+  thuyết có evidence profile). Quay lại từ Bước 8 (full suite đỏ): oracle = test đỏ, gate = lệnh full suite đó xanh. Khi quay lại từ Bước 7 (finding `blocker`): oracle = finding đã xác nhận
   (`file:line`); gate xanh = review lại.
 
 ## Hành động

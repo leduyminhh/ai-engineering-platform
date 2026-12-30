@@ -45,6 +45,26 @@ main                                     ●  tag v1.3.0
    đầu CHANGELOG xử lý theo `conflict-rules.md`) ⏸ → `push --atomic origin main release/1.3.0 v1.2.4` ⏸.
 5. `release finish` thấy `release/1.3.0` có commit mới → đưa lại lên `staging` trước, rồi mới tới `main`.
 
+## File preview trước khi tag
+
+Trước khi merge vào chặng cuối (release và hotfix) ghi `.aip/release/<version>-preview.md` ở gốc repo chính, tạo
+`.aip/.gitignore` chứa `*` khi thiếu để file không vào commit. Chưa có "Xác nhận" của người dùng thì không merge, không tag.
+
+```text
+# Preview vX.Y.Z
+- HEAD: release/X.Y.Z (hoặc hotfix/X.Y.Z) <hash>
+- Điều kiện chặn (mỗi mục: có | không | chưa kiểm): worktree bẩn; tag đã tồn tại; build/test đỏ; conflict ngoài conflict-rules.md
+- Version đề xuất: X.Y.Z (đã xác nhận ở `start`), trước đó <tag>
+- Kế hoạch: merge vào chặng cuối → tag → merge-back → commit hậu tố dev (nếu có, chỉ release) → push (liệt kê đúng từng lệnh)
+- Xác nhận: <chờ | đồng ý, ngày>
+```
+
+Trước khi ghi preview phải kiểm: chạy (hoặc nhờ người dùng chạy) build/test trên HEAD của `release/*`, và xem
+conflict bằng `git merge-tree --write-tree <đích> release/X.Y.Z` cho chặng cuối và từng đích merge-back (git 2.38+, exit 1 là có conflict).
+Mục nào "có" thì dừng, không xin xác nhận (conflict trong conflict-rules.md không tính); mục "chưa kiểm" nêu trong câu hỏi xác nhận.
+Mỗi mục ghi kèm lệnh đã chạy; không chạy được thì ghi "chưa kiểm", không ghi "không". Chạy lại
+`finish` mà HEAD của `release/*` khác dòng HEAD thì lập lại preview, "Xác nhận" về `chờ`.
+
 ## Không có integration branch
 
 `release/*` tách từ chặng cuối; `finish` không merge-back; hotfix merge-back vào `release/*` nếu đang mở, không

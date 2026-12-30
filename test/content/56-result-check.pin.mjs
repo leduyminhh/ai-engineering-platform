@@ -269,7 +269,7 @@ export default async function run({ ok, ctx }) {
 
     // AC1.1, AC4.3, AC2.7: mục contract (Task 3) khớp khoá D1, lệnh mẫu và quy tắc aip-report
     const read = (...p) => fs.readFileSync(path.join(REPO_ROOT, ...p), 'utf8').replace(/\r\n/g, '\n');
-    const oc = read('core', 'principles', 'workflow-output-contract.md');
+    const oc = `${read('core', 'principles', 'workflow-output-contract.md')}\n${read('core', 'skills', 'plan-execution', 'references', 'output-contract.md')}`;
     const section = (title) => oc.split(/^## /m).slice(1).find((h) => h.split('\n')[0].trim() === title) ?? '';
     const agentBlock = (oc.split('agent_result:\n')[1] ?? '').split('```')[0];
     for (const k of ['changes', 'validation', 'remaining_risks', 'report_file', 'commits']) {

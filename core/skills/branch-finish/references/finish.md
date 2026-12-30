@@ -45,11 +45,12 @@ skill đều của skill `plan-execution`.
 4. **Full suite** của mọi component bị chạm và component phụ thuộc vào chúng, chạy một lần, chọn theo component chứ không
    theo từng test. Lệnh lấy từ `project-knowledge/quality-bar.md`, mục `## Lệnh kiểm`: các dòng có `Phạm vi` trùng component bị chạm hoặc `toàn project`; component là thư mục chứa file build của file đã đổi (monorepo: `be`, `fe` hoặc tên module), cùng cách `references/quality-bar-setup.md` đặt `Phạm vi`. File thiếu, hoặc không dòng nào khớp: dò theo `references/quality-bar-setup.md`, ghi lệnh dò được vào evidence, không hỏi và không ghi đè hay thêm dòng vào file. Nếu thay đổi cần bước phát hành theo quy ước dự án (bump version, cập nhật lock), làm trước lần chạy
    này. Đỏ → dừng: sửa trong phạm vi plan rồi chạy lại, hoặc báo `blocked`. Không đưa menu khi suite còn đỏ.
+   Lệnh chạy 0 test hoặc khớp 0 file không tính là xanh.
    Xanh thì session chính ghi một dòng ledger nguyên văn `Suite: green <hash> — <lệnh> exit 0` (hash là HEAD lúc chạy).
 4b. **Tự rà soát.** Làm theo `references/self-review.md` (năm bước; không chặn merge). Nếu bước sửa có commit thì chạy lại full suite
    của bước 4 trước khi sang bước 5 khi điều kiện ở mục "Thứ tự sau bước sửa" của `self-review.md` đạt (commit sau `Suite: green` đụng ngoài thư mục request); đỏ thì dừng và báo như bước 4. Kết quả trình ở thẻ G3 (bước 7).
 5. **Gom `Ruling:`.** Đọc ledger (request chia part: ledger `root/` và mọi ledger part), liệt kê mọi dòng `Ruling:` (cùng `minor (deferred)` còn mở) và đưa vào trường `rulings`
-   của `workflow_result` (định dạng theo contract đầu ra, `core:principles`); `Ruling:` lấy bằng `ledger.mjs <plan.md gốc> --rulings`. Trình các dòng này cho người dùng cùng
+   của `workflow_result` (định dạng ở mục "Result contract" của `plan-execution/references/output-contract.md`); `Ruling:` lấy bằng `ledger.mjs <plan.md gốc> --rulings`. Trình các dòng này cho người dùng cùng
    diff cả nhánh ở G3 (bước 7); dòng nào thuộc loại dừng hỏi của `task-loop-review.md` thì nêu riêng để người dùng quyết. Ruling mà review cuối gắn nhãn cần người dùng quyết (`ruling_review[]`: `matches: false`, cờ số đo không có lệnh chạy lại, lý do sai với code) cũng nêu riêng trong thẻ G3, kèm nhãn và lý do, không gộp vào danh sách Ruling thường.
    Liệt kê trong thẻ G3 mọi finding **ngoài AC, đổi hành vi hoặc API** (`task-loop-review.md`, mục "Nhận review"), mỗi mục kèm hệ quả.
    Người dùng chọn "làm" cho mục nào thì ghi mục đó thành follow-up (request hoặc task riêng, làm sau khi nhánh xong); không chạy tiếp trong nhánh và không thêm lane mới.
@@ -57,7 +58,7 @@ skill đều của skill `plan-execution`.
    tin nhắn G3; nhiều ứng viên thì không đoán, liệt kê và hỏi chọn ngay trong tin nhắn G3 (bước 7). Chạy
    `git remote`: kết quả rỗng thì repo chưa có remote, lựa chọn push + PR ghi "không khả dụng: repo chưa có remote" và
    không gợi ý lệnh `git push`.
-7. **G3.** Theo `ask-user.md`: mở diff cả nhánh ở pane diff trước, rồi hỏi bằng lựa chọn bấm được (`mergeLocal: true`: Duyệt / Sửa thêm / Giữ nguyên; thiếu khoá: 3 lựa chọn bên dưới), không chỉ viết câu hỏi bằng chữ. Thẻ G3 hiện người duyệt phụ của `Người duyệt diff G3` (nếu có) cạnh người dùng, chỉ để hiển thị; quyền duyệt không đổi. Một tin nhắn: diff cả nhánh + `rulings` + finding còn lại (`remaining_risks`) + tên nhánh feature và nhánh gốc
+7. **G3.** Theo `ask-user.md`: mở diff cả nhánh ở pane diff trước, rồi hỏi bằng lựa chọn bấm được (`mergeLocal: true`: Duyệt / Sửa thêm / Giữ nguyên; thiếu khoá: 3 lựa chọn bên dưới), không chỉ viết câu hỏi bằng chữ. Thẻ G3 hiện người duyệt phụ của `Người duyệt diff G3` (nếu có) cạnh người dùng, chỉ để hiển thị; quyền duyệt không đổi. Một tin nhắn: diff cả nhánh + `rulings` + finding còn lại (`remaining_risks`) + bảng kiểm chứng và kết luận ([verification.md](verification.md)) + tên nhánh feature và nhánh gốc
    (bước 6), dòng nhắc merge tay (cho lựa chọn 2 hoặc 3, xem "Ghi nhận"), hai khối: ADR `Proposed` mà `requirement.md`/`design.md` link tới (người dùng chốt Status theo `engineering-adr`, khi đã cài) và kết quả phân loại (`## Minor đã phân loại`: đếm từng loại, nhóm `F<n>` kèm tên, danh sách mục `bỏ` kèm lý do, hash commit sửa ngay; xin một quyết định gom cả bảng, đổi loại một mục nếu cần, không hỏi từng minor), rồi rẽ theo khoá `mergeLocal` của `autonomy.mjs` (đã đọc ở bước Chuẩn bị của `plan-execution`; chưa đọc thì chạy script đó):
    - `mergeLocal: true`: bản trình G3 nêu tên nhánh gốc và ba commit sẽ tạo, theo thứ tự: `docs(evolution)` trên nhánh feature (evol.jsonl, ghi sau khi người dùng trả lời thẻ G3, theo `references/self-review.md`), rồi trên nhánh gốc commit merge `--no-ff` của nhánh
      feature và một commit docs (Trạng thái `merged <hash>`, xoá `plan.md` và `parts/*/plan.md`); và xin một câu duyệt
@@ -107,30 +108,12 @@ Xoá nhánh chưa merge, huỷ công việc hay bỏ commit chỉ khi người d
 
 ## Nhiều repo
 
-Chỉ áp khi Bảng part của design có `Repo` khác `.`. "Repo của request" là repo chứa `design.md` cộng mọi `Repo` trong Bảng
-part. Repo không có commit nào so với base của nó thì bỏ khỏi suite, G3 và merge, và nêu tên trong báo cáo. Các mục khác của file này giữ nguyên, thêm:
-
-1. **Docs và spec sống** cập nhật ở repo chứa design; docs của repo khác sửa trên nhánh `feature/<slug>` của repo đó.
-2. **Full suite** chạy ở từng repo có thay đổi, theo `project-knowledge/quality-bar.md` của repo đó. Mỗi repo một dòng ledger
-   `root/` (chạy `ledger.mjs` khi đang đứng ở repo chứa design): `Suite: green <hash> — <lệnh> exit 0 (repo <đường dẫn>)`, repo chứa design ghi `repo .`; "dòng mới nhất" và điều
-   kiện bỏ suite tính theo từng repo. Tự rà soát theo `references/self-review.md`, cũng theo từng repo; lượt quét đọc lại package của review cuối, chỉ thêm diff của commit sau package ở repo có commit đó.
-3. **G3** là một câu hỏi, nêu cho từng repo: diff, nhánh feature, nhánh gốc (repo khác lấy từ dòng
-   `Repo <đường dẫn>: base <nhánh> <hash>` của ledger `root/`). Lựa chọn (merge local, push + PR, giữ nguyên) áp cho mọi repo
-   đã nêu. Với merge local, G3 liệt kê mọi commit sẽ tạo (`docs(evolution)`, một commit merge cho mỗi repo, một commit docs); duyệt rõ là đồng ý đúng danh sách đó, thay cho "ba commit" ở bước 7, kể cả khi nhánh gốc của repo khác là protected.
-4. **Merge local chạy hai pha.** Thứ tự repo theo cột Phụ thuộc: repo của part được phụ thuộc đứng trước; hai repo không phụ thuộc nhau thì repo chứa design đứng trước.
-   - **Cây merge** của mỗi repo: chạy `scan.mjs --repo <repo> --base <nhánh gốc>`; `baseHolder` là worktree khác cây đang đứng của repo đó thì cây merge là `baseHolder.path` (bẩn hoặc đang merge dở là lỗi chặn), còn lại là chính repo đó. Trong hai pha dưới đây, `<repo>` ở lệnh `git -C <repo>` và mọi lần merge, chạy suite, kiểm `MERGE_HEAD`, commit đều là cây merge.
-   - Pha một, ở từng repo theo thứ tự đó: bước 1–2 của "Merge local theo khoá" tới hết phần chạy suite trên cây đã merge
-     (`git merge --no-ff --no-commit`; bỏ suite được theo cùng điều kiện như một repo), chưa commit ở repo nào. Một repo gặp bất kỳ lỗi chặn nào của hai bước đó (cây bẩn, checkout, feature đã là tổ tiên, git từ chối bắt đầu, conflict, suite đỏ) thì `git merge --abort` chỉ ở các repo mà chính lượt này đã bắt đầu merge, không commit gì; merge dở có sẵn từ trước thì giữ nguyên.
-   - Pha hai, chỉ khi pha một xanh ở mọi repo: commit merge theo cùng thứ tự. Commit lỗi thì dừng, báo repo nào đã và chưa merge, không revert.
-     Trước khi dừng: nguyên nhân sửa được trong phạm vi quyền (vd chưa gọi `core:git-workflow`, message bị hook từ chối) thì sửa rồi commit lại. Khi dừng thì giữ nguyên merge dở, không tự `--abort`, và với mỗi repo chưa merge đưa hai lệnh để người dùng chọn: `git -C <repo> commit --no-edit` (hoàn tất) hoặc `git -C <repo> merge --abort` (bỏ). Mọi repo commit xong thì làm tiếp bước 5.
-     Chạy lại sau pha hai dở: repo còn `MERGE_HEAD` thì người dùng commit hoặc abort trước. Repo mà nhánh gốc đã có commit merge với parent thứ hai là tip nhánh feature (`git log --merges --format="%h %P" <nhánh gốc>` đối chiếu `git rev-parse <nhánh feature>`) là đã merge: bỏ khỏi pha một và pha hai (không tính là lỗi chặn), ghi hash merge đó ở bước 5.
-5. **Trạng thái.** `design.md` ghi `merged <hash repo chứa design>` ở Trạng thái và một dòng `Merged <đường dẫn>: <hash>` cho mỗi repo khác.
-6. **Push + PR:** mỗi repo push nhánh feature của mình và mở một PR.
-7. **Dọn** nhánh, worktree chỉ sau merge local, theo [cleanup.md](cleanup.md), ở từng repo.
+Bảng part của design có `Repo` khác `.` thì đọc [finish-multirepo.md](finish-multirepo.md) trước bước 1.
 
 ## Chi tiết từng lựa chọn
 
-Ghi `Trạng thái` trong `design.md` bằng một commit docs trước khi kết thúc, theo lựa chọn đã chọn:
+Ghi `Trạng thái` trong `design.md` bằng một commit docs trước khi kết thúc, theo lựa chọn đã chọn (commit này chép cả
+bảng kiểm chứng vào `## Kiểm chứng`):
 
 | Lựa chọn | Trạng thái ghi | Thời điểm |
 |---|---|---|
@@ -143,7 +126,7 @@ Với hai trạng thái `in-progress`, dòng nhắc merge tay (xem mục "Ghi nh
 - **merge local** (lựa chọn tay, khi thiếu khoá `mergeLocal`; với `mergeLocal` xem "Merge local theo khoá"): nhánh gốc là nhánh protected thì cần người dùng đã chọn tường minh lựa chọn này. Làm bước 1–4 của "Merge local theo khoá"
   (cây sạch, `git merge --no-ff --no-commit`, full suite trên cây đã merge hoặc bỏ theo điều kiện ở bước 2; đỏ hoặc conflict thì `git merge --abort`; xanh mới commit merge rồi commit docs, dọn hoặc hỏi dọn theo `cleanup`).
 - **push + PR**: không push lên nhánh protected; chỉ push nhánh feature đã nêu tên ở G3 (chọn lựa chọn này là xác nhận
-  tên nhánh). Mô tả PR bằng tiếng Việt, tóm
+  tên nhánh). Mô tả PR bảo mật không ghi bước khai thác hay finding còn mở. Mô tả PR bằng tiếng Việt, tóm
   tắt thay đổi, kết quả test, các `Ruling:`; không thêm dòng `Co-Authored-By` hay attribution. Push và tạo PR theo
   Skill `core:git-workflow`.
 - **giữ nguyên**: đây là lựa chọn mặc định; chỉ thêm hai commit: `docs(evolution)` rồi commit docs ghi `Trạng thái` (bảng trên), nhánh và (nếu có) worktree để nguyên.

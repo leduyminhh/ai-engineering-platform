@@ -18,6 +18,7 @@ Bổ sung cho bảng "Xử lý lỗi & rollback" trong `WORKFLOW.md`; trường 
 | Reviewer báo finding `blocker` về bản sửa (Bước 9) | Quay lại Bước 8 sửa theo finding đó, re-scan và review lại; tối đa 2 lần quay lại |
 | Build/Test fail | Chẩn đoán → sửa (không xoá/nới test) → chạy lại, tối đa 3 lần sửa thất bại/finding (Bước 8), rồi `ask_user` |
 | Finding `blocker` | Chặn hoàn thành cho tới khi sửa hoặc người dùng chấp nhận rủi ro rõ ràng |
+| Full suite đỏ sau commit (Bước 10) | Quay lại Bước 8 sửa bằng commit thêm, tối đa 2 lần rồi `ask_user` |
 | Người dùng không duyệt diff (sau Bước 10 ⏸) | Không commit, quay lại bước người dùng yêu cầu sửa |
 
 **Refusal** (classifier an toàn từ chối một lượt của worker):
@@ -26,6 +27,6 @@ Bổ sung cho bảng "Xử lý lỗi & rollback" trong `WORKFLOW.md`; trường 
 - **Người dùng làm:** với `cyber`, xin Cyber Verification Program (`https://support.claude.com/en/articles/14604842`, theo trang Opus 5.6). [Unverified] điều kiện, thời gian duyệt, và chương trình có áp cho Sonnet 5.6 hay không. Chương trình không gỡ refusal `cryptanalysis`. Hội thoại giữ nguyên yêu cầu đã bị từ chối có thể bị từ chối lại, nên sau khi chọn cách đi tiếp khác (không phải viết lại cùng yêu cầu) hoặc được duyệt thì mở phiên mới.
 - **Agent làm:** dừng bước bị từ chối; trả `status: blocked` (category ở `summary`, câu hỏi cho người dùng ở `questions`, phần chưa quét hoặc chưa review ở `remaining_risks`).
 - **Agent không làm:** không diễn đạt lại, chia nhỏ hay giấu mục đích của yêu cầu để vượt classifier (quy tắc của aip, không phải lời của nguồn: nguồn đã đọc không có lời khuyên diễn đạt lại); không bịa finding thay cho phần bị từ chối; không báo bước đã xong.
-- **Worker không trả được `agent_result`** vì bị từ chối: session chính tự ghi `blocked` và `ask_user`; không giao lại worker đó theo luật đầu ra hỏng của `workflow-output-contract.md`. Đây là ngoại lệ có chủ ý: contract chưa nêu refusal, và gửi lại đúng yêu cầu đã bị từ chối là điều dòng **Agent không làm** ở trên cấm.
+- **Worker không trả được `agent_result`** vì bị từ chối: session chính tự ghi `blocked` và `ask_user`; không giao lại worker đó theo luật đầu ra hỏng của `output-contract.md` (skill `plan-execution`). Đây là ngoại lệ có chủ ý: contract chưa nêu refusal, và gửi lại đúng yêu cầu đã bị từ chối là điều dòng **Agent không làm** ở trên cấm.
 
 **Điều kiện dừng:** secret không xử lý được an toàn; worker bị classifier từ chối và người dùng không chọn được cách đi tiếp; người dùng không rotate secret bị lộ, không quyết định được remediation sau nhiều vòng, không duyệt diff; finding `blocker` không sửa được và người dùng không chấp nhận rủi ro.

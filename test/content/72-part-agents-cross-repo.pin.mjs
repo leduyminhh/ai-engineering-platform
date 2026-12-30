@@ -2,7 +2,7 @@
 // Khoá nguyên câu (cả điều kiện lẫn hành động) của quy tắc.
 export default async function run({ ok, ctx }) {
   const { fs, path, REPO_ROOT } = ctx;
-  const flat = (name) => fs.readFileSync(path.join(REPO_ROOT, 'core', 'skills', name === 'finish.md' ? 'branch-finish' : 'plan-execution', 'references', name), 'utf8').replace(/\s+/g, ' ');
+  const flat = (name) => fs.readFileSync(path.join(REPO_ROOT, 'core', 'skills', name.startsWith('finish') ? 'branch-finish' : 'plan-execution', 'references', name), 'utf8').replace(/\s+/g, ' ');
   const has = (ac, name, phrases) => {
     const text = flat(name);
     for (const phrase of phrases) ok(text.includes(phrase), `${ac} ${name}: thiếu "${phrase}"`);
@@ -48,12 +48,12 @@ export default async function run({ ok, ctx }) {
   ok(planStructure.includes('Việc ở repo chứa design nằm trong `plan.md` gốc, không thành part; việc đó phải chờ repo khác thì là part `Repo` `.` có Phụ thuộc. Chỉ có một part thì chạy bằng "Chạy theo part", vì chế độ điều phối cần ít nhất hai part.'),
     'AC2.1 plan-structure.md: thiếu chỗ đặt việc của repo chứa design và cách chạy một part');
   has('AC2.1', 'task-loop-parts.md', [
-    'Part có `Repo` khác `.` thì worktree, nhánh, ledger và merge theo mục "Đa repo" của [orchestrator.md](orchestrator.md) ở mọi cách chạy; chọn Inline thì chạy lần lượt trong phiên.',
+    'Part có `Repo` khác `.` thì worktree, nhánh, ledger và merge theo [orchestrator-multirepo.md](orchestrator-multirepo.md) ở mọi cách chạy; chọn Inline thì chạy lần lượt trong phiên.',
   ]);
   has('AC2.1', 'task-loop-parts.md', [
     'Part có `Repo` khác `.` thì thư mục làm việc và cwd của phiên part là gốc repo của part (như `brief --session` in ra), nhánh là `feature/<slug>` của repo đó, và giữ dòng trust cho thư mục đó.',
   ]);
-  has('AC2.1', 'orchestrator.md', [
+  has('AC2.1', 'orchestrator-multirepo.md', [
     'Trước part đầu tiên của một repo khác repo chứa `design.md`, root kiểm file đã theo dõi của repo đó sạch (`git -C <repo> status --porcelain --untracked-files=no` rỗng)',
     'tạo `feature/<slug>` từ nhánh đang checkout và ghi vào ledger `root/` dòng `Repo <đường dẫn>: base <nhánh> <hash>`',
     'Nhánh đang checkout không phải nhánh mặc định của repo thì hỏi người dùng; cây bẩn thì dừng.',
@@ -65,21 +65,20 @@ export default async function run({ ok, ctx }) {
     'head là `feature/<slug>` của repo đó, không phải `HEAD`',
     'Vẫn một lần sửa và một lần re-review cho cả request.',
   ]);
-  has('AC2.4', 'finish.md', [
-    '- Nhiều repo',
-    '## Nhiều repo',
+  has('AC2.4', 'finish.md', ['- Nhiều repo', '## Nhiều repo']);
+  has('AC2.4', 'finish-multirepo.md', [
     'Full suite** chạy ở từng repo có thay đổi, theo `project-knowledge/quality-bar.md` của repo đó.',
     '`Suite: green <hash> — <lệnh> exit 0 (repo <đường dẫn>)`',
     '**G3** là một câu hỏi, nêu cho từng repo: diff, nhánh feature, nhánh gốc',
   ]);
-  has('AC2.5', 'finish.md', [
+  has('AC2.5', 'finish-multirepo.md', [
     'repo của part được phụ thuộc đứng trước; hai repo không phụ thuộc nhau thì repo chứa design đứng trước.',
     'chưa commit ở repo nào.',
     'Một repo gặp bất kỳ lỗi chặn nào của hai bước đó (cây bẩn, checkout, feature đã là tổ tiên, git từ chối bắt đầu, conflict, suite đỏ) thì `git merge --abort` chỉ ở các repo mà chính lượt này đã bắt đầu merge, không commit gì; merge dở có sẵn từ trước thì giữ nguyên.',
     'Pha hai, chỉ khi pha một xanh ở mọi repo: commit merge theo cùng thứ tự. Commit lỗi thì dừng, báo repo nào đã và chưa merge, không revert.',
     'một dòng `Merged <đường dẫn>: <hash>` cho mỗi repo khác.',
   ]);
-  has('AC2.4', 'finish.md', [
+  has('AC2.4', 'finish-multirepo.md', [
     'Repo không có commit nào so với base của nó thì bỏ khỏi suite, G3 và merge, và nêu tên trong báo cáo.',
     'G3 liệt kê mọi commit sẽ tạo (`docs(evolution)`, một commit merge cho mỗi repo, một commit docs); duyệt rõ là đồng ý đúng danh sách đó',
   ]);

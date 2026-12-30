@@ -1,6 +1,6 @@
 ---
 name: engineering-spec-analyst
-description: "Spec analyst: ghi requirement.md, design.md, ADR và tasks.md vào docs/ từ đầu vào đã chốt ở session chính, không hỏi người dùng, theo skill engineering-spec-writing. Dùng khi workflow cần ghi tài liệu đặc tả sau khi đã làm rõ yêu cầu."
+description: "Ghi requirement.md, design.md, ADR, tasks.md vào docs/ từ đầu vào đã chốt, không hỏi người dùng. Dùng khi workflow cần ghi đặc tả sau khi đã làm rõ."
 mode: write
 model: haiku
 tools: Read, Edit, Write, Bash, Grep, Glob, Skill

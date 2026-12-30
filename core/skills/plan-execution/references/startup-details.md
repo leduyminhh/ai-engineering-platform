@@ -7,7 +7,7 @@ Chi tiết bước 1 "Chuẩn bị" của `SKILL.md`: đọc khi chuẩn bị, t
 Đọc `plan.md` một lần (bản đồ file, Global Constraints, Review Focus, `**Interfaces:**`).
 Chạy `node <thư mục skill plan-execution>/scripts/ledger.mjs <plan.md> "# Ledger — plan: <đường dẫn plan.md>"` để tạo workspace `.aip/` và dòng đầu ledger;
 ledger đã có thì đọc phần cuối và làm tiếp từ task chưa `complete`, không làm lại task đã xong. Bước này đồng thời
-rà trước các cặp task chung file hoặc nối interface (xem `references/task-loop.md`, mục "Rà plan trước khi chạy") và
+rà plan trước (interface giữa các task, giả định so với code; xem `references/plan-check.md`) và
 chạy `node <thư mục skill plan-execution>/scripts/autonomy.mjs` một lần để lấy `mergeLocal`, `cleanup`, `partRunner`, `planRunner`
 (thiếu khoá hoặc sai giá trị = mặc định an toàn: hỏi merge local, hỏi dọn; `partRunner` và `planRunner` chỉ là gợi ý nên không làm bỏ qua câu hỏi cách chạy).
 Đọc `project-knowledge/quality-bar.md` (lệnh kiểm, mục `## Review`); thiếu file thì dò và hỏi một thẻ theo [quality-bar-setup.md](quality-bar-setup.md) trước thẻ Cách thực thi, chỉ khi chạy độc lập ngoài workflow; phiên part và subagent part không hỏi thẻ.

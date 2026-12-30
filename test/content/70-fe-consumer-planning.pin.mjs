@@ -20,7 +20,7 @@ export default async function run({ ok, ctx }) {
     'Phía gọi ở repo khác thì mỗi repo một part: `design.md` khai `## Bảng part` có cột `Repo`',
   ]);
   has('AC1.3 self-review.md', flat(...planWriting, 'self-review.md'), ['mỗi dòng `sửa` phải có task hoặc part; thiếu thì bổ sung trước khi trình G2.']);
-  has('AC2 task-loop.md', flat(...execution, 'task-loop.md'), [
+  has('AC2 task-loop-unplanned.md', flat(...execution, 'task-loop-unplanned.md'), [
     'Đang chạy request mà phải sửa code không task nào phủ (gồm phía gọi API như frontend), và không thuộc trường hợp mở rộng `**Files:**` cho file cùng phía trong cùng repo',
     'Xét theo thứ tự, dừng ở dòng đầu khớp:',
     'Còn lại (cùng repo hoặc repo đã có part), khi việc đó',
@@ -37,6 +37,8 @@ export default async function run({ ok, ctx }) {
     'khi việc đó nằm trong AC đã duyệt, hoặc cần để phía gọi giữ hành vi khi thay đổi contract đó đã có trong AC hay design đã duyệt: thêm task, ghi `Ruling:`, không hỏi.',
     'không tự thêm task: trả `blocked` kèm `questions[]`; phiên gốc ghi task vào plan của part giữ repo và phía đó rồi giao lại.',
     'ghi task dưới `## Task phát sinh` ở cuối `requirement.md`',
+  ]);
+  has('AC2 task-loop.md', flat(...execution, 'task-loop.md'), [
     'File thuộc phía khác (backend/frontend) hay repo khác, hoặc nằm ngoài hai loại nhưng phải sửa để phía gọi giữ hành vi: theo mục "Việc phát sinh ngoài plan".',
   ]);
   has('AC2 inline.md', flat(...execution, 'inline.md'), [

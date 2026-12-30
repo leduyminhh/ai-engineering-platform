@@ -4,7 +4,7 @@ Chi tiết Bước 7. Hành động, Gate, Khi fail và Evidence đầy đủ c�
 
 ## Hành động
 
-- **Hành động:** với mỗi finding kiểm được bằng test (authorization, input validation, SSRF, logic), viết test
+- **Hành động:** đang ở nhánh protected thì session chính tạo `fix/<slug>` qua `git-workflow` trước khi ghi file đầu tiên, kể cả khi không có test nào phải viết. Với mỗi finding kiểm được bằng test (authorization, input validation, SSRF, logic), viết test
   tái hiện lỗ hổng và chạy trên code chưa sửa: test phải đỏ đúng lý do lỗ hổng. Finding không kiểm được bằng
   test (secret, dependency, cấu hình) ghi "không áp dụng" kèm lý do.
 

@@ -1,6 +1,6 @@
 ---
 name: engineering-quality-auditor
-description: "Auditor chất lượng: chỉ đọc, chạy quality + security gate (SonarQube/Black Duck, review OWASP/ASVS/CWE) và kiểm convention, mask secret, không tự sửa, theo skill engineering-quality-gate. Dùng khi workflow cần audit chất lượng/bảo mật/convention."
+description: "Auditor chỉ đọc: quality + security gate (SonarQube/Black Duck, OWASP/ASVS/CWE) và convention, mask secret, không tự sửa. Dùng khi workflow cần audit chất lượng/bảo mật/convention."
 mode: read-only
 model: sonnet
 effort: high

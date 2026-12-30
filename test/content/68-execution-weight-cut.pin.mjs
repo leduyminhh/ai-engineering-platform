@@ -36,7 +36,7 @@ export default async function run({ ok, ctx }) {
 
   const loop = read(...PE, 'task-loop.md');
   ok(has(flat(loop), ['Đường một lượt', '`Task <n>: complete (commits <a>..<b>, review gộp)`']), 'AC2.2: task-loop trỏ đường một lượt và dòng ledger review gộp');
-  const pre = sec(loop, 'Rà plan trước khi chạy');
+  const pre = sec(read(...PE, 'plan-check.md'), 'Interface và quyết định để ngỏ');
   ok(has(pre, ['để ngỏ', 'thẻ Cách thực thi', '4 câu']), 'AC6.1: "Rà plan trước khi chạy" gom quyết định để ngỏ vào thẻ Cách thực thi, trần 4 câu');
   ok(has(pre, ['`blocked`', '`Ruling:`', 'sáu loại dừng']), 'AC6.2: blocked sau thẻ Cách thực thi trả bằng Ruling: trừ sáu loại dừng');
   ok(flat(read('core', 'skills', 'plan-execution', 'SKILL.md')).includes('trong 6 trường hợp: việc không đảo ngược được hoặc phá huỷ; bảo mật; tác động ngoài repo'),

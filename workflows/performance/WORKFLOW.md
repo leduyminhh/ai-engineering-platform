@@ -8,7 +8,7 @@ tier: 3
 risk: medium
 argument-hint: "[luồng | metric mục tiêu]"
 agents: "backend-performance-analyst,frontend-performance-analyst,backend-fixer,frontend-fixer,backend-reviewer,frontend-reviewer"
-requires: "core/git-workflow"
+requires: "core/git-workflow,core/branch-finish,core/plan-execution"
 runsIn: execute
 invoke: per-request
 ---
@@ -22,9 +22,9 @@ invoke: per-request
 
 ## Điều kiện tiên quyết
 
-- Skill/agent đã cài: agent ở frontmatter (gồm `backend-performance-analyst`, `frontend-performance-analyst`), skill `core/git-workflow`.
+- Skill/agent đã cài: agent ở frontmatter (gồm `backend-performance-analyst`, `frontend-performance-analyst`), skill `core/git-workflow`, `core/branch-finish`.
 - Phía FE: cần bản production + Chrome (Lighthouse), thiếu → `not_run`.
-- Baseline: build/test của vùng đụng đang XANH trước khi tối ưu — đo và ghi số mốc ở Bước 1.
+- Baseline: build/test vùng đụng XANH, đo ở Bước 1.
 
 Thiếu điều kiện nào → dừng, báo thiếu gì, không tự tạo thay.
 
@@ -38,7 +38,7 @@ Phạm vi có phía FE → đọc thêm `references/frontend.md`, mục Bước 
 
 - **Thực hiện:** session chính
 - **Đầu vào:** mô tả vấn đề hiệu năng
-- **Hành động:** có `brief.md` → đối chiếu `loại-việc`, `phạm-vi`, `rủi-ro` (theo `điều-kiện`) với hàng `workflow-performance` trong Registry (`references/baseline-routing.md`). Chạy build + test theo lệnh project, ghi số mốc (lệnh, exit code, pass/fail).
+- **Hành động:** có `brief.md` → đối chiếu `loại-việc`, `phạm-vi`, `rủi-ro` (theo `điều-kiện`) với hàng `workflow-performance` trong Registry (`references/baseline-routing.md`). Chạy build + test theo lệnh project, ghi số mốc.
 - **Ràng buộc:** chỉ build/test cục bộ; không sửa code để làm xanh.
 - **Đầu ra:** baseline build/test (lệnh + exit code + số liệu).
 - **Gate:** build xanh; test trong phạm vi xanh, số mốc đã ghi.
@@ -60,7 +60,7 @@ Phạm vi có phía FE → đọc thêm `references/frontend.md`, mục Bước 
 
 - **Thực hiện:** agent `backend-performance-analyst` ∥ agent `frontend-performance-analyst` (chế độ `measure`) — phía có đụng
 - **Đầu vào:** Bước 2
-- **Hành động:** ghi mốc `git status --porcelain`, dispatch; agent đo ≥ 3 lần local/test. Chi tiết → `references/baseline.md`, mục Hành động.
+- **Hành động:** nhánh protected thì tạo `refactor/<slug>` trước; ghi mốc `git status --porcelain`, dispatch; agent đo ≥ 3 lần local/test. Chi tiết → `references/baseline.md`, mục Hành động.
 - **Ràng buộc:** không đổi code production trước khi có baseline; không trỏ tải vào staging/production; thêm tool/dependency đo → hỏi trước; FE không đo trên dev server.
 - **Đầu ra:** bảng điều kiện đo + script đo + số đo baseline.
 - **Gate:** bảng điều kiện đầy đủ; ≥ 3 lần + độ lệch; diff so với mốc đầu bước chỉ gồm `perf/`, `bench/`, config tool đo (`references/baseline.md`, mục Gate).
@@ -81,7 +81,7 @@ Phạm vi có phía FE → đọc thêm `references/frontend.md`, mục Bước 
 ### Bước 5 — Tối ưu
 
 - **Thực hiện:** agent `backend-fixer` ∥ agent `frontend-fixer` (chỉ phía có đụng)
-- **Đầu vào:** Bước 4 (oracle = giả thuyết có evidence profile); quay lại từ Bước 7: oracle = finding `file:line`.
+- **Đầu vào:** Bước 4 (oracle = giả thuyết có evidence profile); quay lại từ Bước 7/8: oracle = finding `file:line` hoặc test đỏ.
 - **Hành động:** ghi mốc `git status --porcelain` (+ `git hash-object` file test bẩn) TRƯỚC khi dispatch; agent áp thay đổi theo giả thuyết (skill `backend-fix`/`frontend-fix`, chế độ `performance`) trong danh sách file; agent **không kết luận nhanh hơn** — số đo thuộc Bước 6. Chi tiết → `references/optimize.md`.
 - **Ràng buộc:** không tối ưu ngoài bottleneck và danh sách file (cần mở rộng → agent trả `blocked`, hỏi người dùng); không nới/skip test.
 - **Đầu ra:** code đã tối ưu, build/test xanh so với số mốc Bước 1.
@@ -113,14 +113,14 @@ Phạm vi có phía FE → đọc thêm `references/frontend.md`, mục Bước 
 
 ### Bước 8 — Commit ⏸
 
-- **Thực hiện:** skill `git-workflow`
+- **Thực hiện:** skill `git-workflow`, rồi skill `branch-finish`
 - **Đầu vào:** Bước 1–7
-- **Hành động:** đề xuất commit message Conventional Commits (header EN, body VI); trình diff cho người dùng duyệt.
+- **Hành động:** trình commit message và diff cho người dùng duyệt. Commit xong, chạy full suite; xanh thì `branch-finish` "Kết thúc sau bugfix".
 - **Ràng buộc:** hỏi duyệt theo `ask-user.md`; không tự commit khi người dùng chưa duyệt diff, kể cả trên feature branch.
-- **Đầu ra:** commit đã tạo sau khi người dùng duyệt.
+- **Đầu ra:** commit đã tạo.
 - **Gate:** người dùng duyệt diff.
-- **Khi fail:** người dùng yêu cầu sửa thêm → quay lại bước người dùng chỉ định, không commit tạm.
-- **Evidence:** hash commit + message.
+- **Khi fail:** người dùng yêu cầu sửa thêm → quay lại bước người dùng chỉ định, không commit tạm; suite đỏ → quay lại Bước 5, tối đa 2 lần rồi hỏi.
+- **Evidence:** hash commit + message; full suite + exit code.
 
 ## Checkpoint
 
@@ -128,8 +128,6 @@ Phạm vi có phía FE → đọc thêm `references/frontend.md`, mục Bước 
 |---|---|---|
 | 4 | Bottleneck + giả thuyết kèm evidence | Người dùng xác nhận hướng tối ưu |
 | 8 | Diff | Người dùng duyệt diff |
-
-Commit/push/tag qua `core:git-workflow` sau checkpoint cuối.
 
 ## Xử lý lỗi & rollback
 
@@ -139,10 +137,10 @@ Supervisor (session chính) kiểm `agent_result` của worker và giới hạn 
 |---|---|
 | Baseline build/test đỏ (Bước 1) | Dừng `blocked`, đề xuất `workflow-bugfix`; không tối ưu trên nền đỏ |
 
-Tình huống khác → `references/error-matrix.md`; Khi fail của bước vẫn là nguồn chính.
+Tình huống khác → `references/error-matrix.md`.
 
 - **Điều kiện dừng:** không có số đo trước/sau cùng điều kiện; không đồng ý hướng tối ưu; `blocker` không sửa được; không duyệt diff.
-- **Rollback:** trước commit, người dùng tự revert bằng git nếu benchmark không đạt; sau commit, rollback thuộc người dùng.
+- **Rollback:** người dùng tự revert bằng git khi benchmark không đạt, kể cả sau commit.
 
 ## Definition of Done
 
@@ -159,16 +157,16 @@ Trả về đúng khối sau; mục nào không chạy được ghi `status: not
 ```yaml
 workflow_result:
   workflow: workflow-performance
-  status: completed        # completed | failed | blocked | misrouted
+  status: completed # completed | failed | blocked | misrouted
   summary: "<1–3 câu>"
   changes: { added: [], modified: [], deleted: [] }
   validation:
     - command: "<lệnh>"
       exit_code: 0
-      status: passed       # passed | failed | not_run
+      status: passed # passed | failed | not_run
       summary: "<số liệu>"
       reason: ""
-  findings: []             # severity, category, location, evidence, impact, recommendation
+  findings: [] # theo contract đầu ra
   remaining_risks: []
   docs_updated: []
   next_actions: []

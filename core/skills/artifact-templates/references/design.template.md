@@ -35,6 +35,8 @@ Không ảnh hưởng: <lý do>
 <chỉ với bugfix: hành vi phải giữ nguyên; bỏ mục này nếu không phải bugfix>
 ## Kiểm thử
 <AC nào được kiểm ở tầng nào>
+## Kiểm chứng
+<điền khi kết thúc nhánh, bỏ mục này nếu chưa tới đó: kết luận đạt hoặc đạt có điều kiện, bảng AC → code → test, phần không kiểm được (`branch-finish/references/verification.md`)>
 ## Để builder quyết
 <...>
 ## Rủi ro và câu hỏi mở
