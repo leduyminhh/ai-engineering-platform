@@ -28,7 +28,7 @@ thành thật phần bỏ qua/giả định. Ngôn ngữ đo được — mỗi 
       Không sinh thêm feature/port/adapter chưa dùng.
 - [ ] **Một transaction = một aggregate**; transaction bao quanh use-case, không rải ở adapter; liên aggregate
       dùng domain event (không nới transaction).
-- [ ] Nhánh **Query (CQRS)** trả read model (`*View`) trực tiếp, KHÔNG qua aggregate/command/mapper command.
+- [ ] Nhánh **Query (CQRS)** trả read model (`*View`) trực tiếp, KHÔNG qua aggregate/command/mapper command: với Java, read model `InvoiceView` ở `application/query` (không ở `api-contract`), controller web map sang DTO published `InvoiceResponse` bằng `InvoiceQueryDtoMapper` (mapper DTO phía đọc); Python read model ở `application/query`, web dùng schema Pydantic.
 
 ## Đúng kiến trúc + convention
 
@@ -47,7 +47,8 @@ thành thật phần bỏ qua/giả định. Ngôn ngữ đo được — mỗi 
 - [ ] **Lombok theo [lombok.md](../architecture/cross-cutting/lombok.md)** (chỉ Java/Spring Boot): KHÔNG `@Data`, `@Setter` ở `domain` (Clean: `entity`, vòng lõi); KHÔNG `@Data`,
       `@EqualsAndHashCode` ở entity JPA.
 - [ ] **Exception mang key** ([exceptions-i18n.md](../architecture/cross-cutting/exceptions-i18n.md)): exception nghiệp vụ kế thừa `KeyedException` (Java) /
-      `DomainError` (Python), mang key và tham số, KHÔNG mang câu chữ; chỉ handler dịch theo locale; key mới có ở cả bundle `vi` và `en`.
+      `DomainError` (Python), mang key và tham số, KHÔNG mang câu chữ; enum key của BC ở Java `domain/exception/`, Python `domain/exceptions.py` (Clean: `entity/exception/`); chỉ handler dịch theo locale; key mới có ở cả bundle `vi` và `en`.
+- [ ] **Chủ sở hữu lớp nền:** lượt slice đầu của `backend-implement` dựng/ghi `ApiExceptionHandler`, `LocaleConfig`, `MessageKeysTest` (Java) và `error_handler.py` + catalog `i18n/vi.json`, `en.json` (Python); `backend-init` không tạo các lớp này.
 - [ ] **Test đặt theo [test-layout.md](../architecture/cross-cutting/test-layout.md)**: module và thư mục theo kiểu đã chọn; `*Test` không cần Docker, `*IT` cần
       container; Python dùng marker `unit`/`integration`.
 

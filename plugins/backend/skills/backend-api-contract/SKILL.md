@@ -103,6 +103,7 @@ Theo [references/versioning.md](references/versioning.md) + `architecture/ARD.md
 - Thay đổi **tương thích ngược** cập nhật trong cùng MAJOR; **breaking** phải bump MAJOR + ghi note, và chạy
   song song bản cũ tới khi consumer chuyển xong.
 - **Deprecate có lộ trình:** đánh dấu `deprecated: true` + note thay thế + mốc gỡ, không xoá đột ngột.
+- **Event bất đồng bộ:** AsyncAPI/topics/JSON Schema theo [references/asyncapi.md](references/asyncapi.md); thực hành outbox/consumer xem `backend-implement/references/practices/messaging-outbox.md` — tách khỏi OpenAPI.
 - Provider có `<bc>-feign-client`: semver theo góc nhìn consumer như contract (mục "Toạ độ và semver" của
   [feign-contract.md](architecture/cross-cutting/feign-contract.md)); `[Inference]` đổi MAJOR của contract kéo theo MAJOR của client.
 

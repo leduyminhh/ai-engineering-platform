@@ -16,7 +16,7 @@ import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.sli
 
 // Mẫu ArchUnit cho Hexagonal (ports & adapters), khớp java-hexagonal-ddd.template.md:
 // adapter vào nằm ở package `..webapi..`, adapter ra ở `..infrastructure.out..`.
-// Thay "com.example" (dòng package và packages bên dưới) bằng basePackage của project-knowledge/structure.json.
+// Thay package và packages trong @AnalyzeClasses bằng basePackage của project-knowledge/structure.json.
 @AnalyzeClasses(packages = "com.example", importOptions = ImportOption.DoNotIncludeTests.class)
 class HexagonalArchitectureTest {
 

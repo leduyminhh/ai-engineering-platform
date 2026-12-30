@@ -28,7 +28,7 @@ public abstract class KeyedException extends RuntimeException {
   protected KeyedException(ErrorKey errorKey, Object... args) {
     super(errorKey.key());
     this.errorKey = errorKey;
-    this.args = args;
+    this.args = args == null ? new Object[0] : args.clone();
   }
   public ErrorKey errorKey() { return errorKey; }
   public Object[] args() { return args.clone(); }
@@ -89,7 +89,7 @@ public class LocaleConfig {
 }
 ```
 
-`application.yml` đặt `spring.messages.basename: i18n/messages`, `spring.messages.fallback-to-system-locale: false` (`[Inference]` không rơi về locale hệ điều hành của máy chủ; spike chưa thử) và `spring.messages.encoding: UTF-8`. `[Unverified]` `encoding: UTF-8` bắt buộc: spike giữ bundle UTF-8 và test so chuỗi có dấu xanh, chưa chạy bản bỏ khoá này. Bundle nằm ở `i18n/` trong resources của module web (`webapi`; Onion: `infrastructure`; Clean: `adapter`) (biến thể nhiều deployable: module web); `ApiExceptionHandler` và `LocaleConfig` đặt cùng module đó.
+`application.yml` đặt `spring.messages.basename: i18n/messages`, `spring.messages.fallback-to-system-locale: false` (`[Inference]` không rơi về locale hệ điều hành của máy chủ; spike chưa thử) và `spring.messages.encoding: UTF-8`. `[Unverified]` `encoding: UTF-8` bắt buộc: spike giữ bundle UTF-8 và test so chuỗi có dấu xanh, chưa chạy bản bỏ khoá này. Bundle nằm ở `i18n/` trong resources của module web (`webapi`; Onion: `infrastructure`; Clean: `adapter`) (biến thể nhiều deployable: module web); `ApiExceptionHandler`, `LocaleConfig` và `MessageKeysTest` (Java), `error_handler.py` + catalog `i18n/vi.json`/`en.json` (Python) do `backend-implement` lượt slice đầu dựng/ghi theo key nghiệp vụ thật; `backend-init` không tạo các lớp này và đặt cùng module web.
 
 <!-- block:BUNDLE -->
 ```properties
@@ -130,7 +130,7 @@ void moiKeyCoTrongBundle(String lang) throws Exception {
 
 `[Unverified]` Mọi đoạn dưới đây chưa chạy: spike không có test Python (`not_run`).
 
-`[Inference]` Tương đương Java: `DomainError(key, **params)` ở package `shared`, key khai bằng một `Enum` của BC ở `domain/exceptions`, catalog `i18n/vi.json` và `i18n/en.json` ánh xạ key sang câu có tham số tên `{id}`, handler FastAPI ở web adapter đọc `Accept-Language`, mặc định `vi`. `CATALOG` là dict `{"vi": …, "en": …}` nạp từ hai file JSON lúc khởi động. Parse header chỉ lấy hai ký tự đầu, không xét `q`. Status 409 trong khối dưới chỉ là mặc định minh hoạ, cần ánh xạ theo từng loại `DomainError`. Test chống thiếu key bản Python tham số hoá theo `vi` và `en`, đọc từng file JSON và đòi mọi `value` của enum có trong đó.
+`[Inference]` Tương đương Java: `DomainError(key, **params)` ở package `shared`, key khai bằng một `Enum` của BC ở `domain/exceptions`, catalog `i18n/vi.json` và `i18n/en.json` ánh xạ key sang câu có tham số tên `{id}`, `error_handler.py` ở web adapter (handler FastAPI) đọc `Accept-Language`, mặc định `vi` — do `backend-implement` lượt slice đầu dựng/ghi, `backend-init` không tạo. `CATALOG` là dict `{"vi": …, "en": …}` nạp từ hai file JSON lúc khởi động. Parse header chỉ lấy hai ký tự đầu, không xét `q`. Status 409 trong khối dưới chỉ là mặc định minh hoạ, cần ánh xạ theo từng loại `DomainError`. Test chống thiếu key bản Python tham số hoá theo `vi` và `en`, đọc từng file JSON và đòi mọi `value` của enum có trong đó.
 
 <!-- block:PY-ERROR -->
 ```python

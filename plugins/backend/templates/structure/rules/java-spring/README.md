@@ -30,6 +30,18 @@ là CỔNG G4 (bước 8) và ở lại repo làm gate thường trực. File ch
 `CrossCuttingArchitectureTest.java` (Lombok, cấu hình, exception, `shared`) dùng cho cả bốn kiểu: chép
 thêm nó cạnh file của kiểu đích.
 
+## Bộ rule theo file
+
+| File | Số rule | Phạm vi |
+|---|---|---|
+| `OnionArchitectureTest.java` | 15 rule | Ranh giới Onion + mapper + framework annotation + lớp thuộc một tầng |
+| `HexagonalArchitectureTest.java` | 10 rule | Ranh giới Hexagonal + inbound ↮ adapter ra + mapper + framework annotation + lớp thuộc một tầng |
+| `CqrsArchitectureTest.java` | 13 rule | Như Hexagonal + query ↮ command + `domainDocLap` |
+| `CleanArchitectureTest.java` | 11 rule | Bốn vòng Clean + in ↮ out + mapper + framework annotation + lớp thuộc một tầng |
+| `CrossCuttingArchitectureTest.java` | 8 rule | Lombok (`lombokGeneratedKhongODomain`, `lombokDataEqualsKhongOEntity`), cấu hình (`valueChiTrongGoiConfig`, `environmentChiTrongGoiConfig`, `getenvChiTrongGoiConfig`), `shared` (`sharedDocLap`), util tĩnh (`utilTinhFinalPrivateCtor`), exception (`exceptionPhaiCoKey`) |
+
+Pom của module lõi chặn core khai Spring/JPA; đường bắc cầu qua `shared` được rule `sharedDocLap` kiểm (`shared` không phụ thuộc Spring/JPA/tầng BC), không chỉ dựa vào pom.
+
 Điều chỉnh tên package (`..domain..`, `..application..`, `..infrastructure..`, và `..webapi..` ở
 Hexagonal; `..entity..`, `..usecase..`, `..adapter..`, `..framework..` ở Clean) cho khớp
 `architecture/java-<kiểu>.template.md` của project.
@@ -83,7 +95,7 @@ và `@Transactional` của Spring). Cần nới thêm annotation thì thêm pack
 Định nghĩa mapper và kiểu biên nằm ở `architecture/ARD.md` mục 5. Ba rule mapper trong mỗi file mẫu:
 
 - `kieuBienChiKhoiTaoTuMapper` (M1): kiểu ở `..webapi..dto..`, `..contract.dto..` và `..infrastructure..entity..` chỉ được khởi tạo (`new`) từ mapper. Ngoại lệ ghi ngay trong rule: lớp tên kết thúc `Mapper`/`MapperImpl` (MapStruct sinh `*MapperImpl` vào cùng gói `mapper`), gói `..advice..` (`@RestControllerAdvice` dựng error response) và `..read..` (adapter đọc CQRS dựng `*View` bằng SQL thuần). Bản Onion dùng `..infrastructure.web..dto..` vì controller Onion nằm trong `infrastructure`; bản Clean dùng `..adapter.in.web..dto..` và `..adapter.out.persistence..entity..`.
-- `mapperChiDichDuLieu` (M3): lớp trong `..mapper..` không phụ thuộc `..port.out..`, `..repository..`, `..service..`.
+- `mapperChiDichDuLieu` (M3): lớp trong `..mapper..` không phụ thuộc `..port.out..`, `..repository..`, `..service..`. Rule chỉ chủ thể `..mapper..` nên Presenter của Clean (`adapter.in.presenter`) không bị chặn; hệ quả là Presenter nhận Output Data qua Output Boundary để dựng ViewModel thay vì đặt trong mapper, và mapper không phụ thuộc Output Boundary. Giữ rule M3, không nới.
 - `mapperChiONgoai`: lớp tên `*Mapper` chỉ nằm ở adapter và trong gói `mapper` (`RowMapper` phía đọc được ở `read`). Rule chỉ thấy tên lớp: code map viết thẳng trong controller hay adapter không bị bắt.
 
 [Inference] M1 chỉ thấy việc khởi tạo kiểu biên. Controller copy field bằng setter vào đối tượng có sẵn, hay service dựng `Map` để trả ra, không bị bắt; phần đó thuộc review Trục 2 của `backend-code-review`. Đã chạy `mvn test` thật (JDK 21, ArchUnit 1.3.0, MapStruct 1.5.5) trên fixture Hexagonal, CQRS và Onion: bố cục đúng xanh, controller `new` response trực tiếp thì M1 đỏ. Bản Clean đã chạy cùng cách (JDK 21, ArchUnit 1.3.0, một module Maven): bố cục đúng và tập lớp rỗng xanh, mỗi rule đỏ khi gặp một fixture vi phạm riêng; [Unverified] chưa chạy trên project Clean nhiều module Maven hay có module `bootstrap` thật.

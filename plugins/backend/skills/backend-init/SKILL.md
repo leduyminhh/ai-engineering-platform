@@ -30,7 +30,7 @@ Copy nguyên cây `templates/` (đi kèm skill) vào gốc project, skip file đ
   code-convention, tech-stack)
 - `docs/requests/_TEMPLATE/` (requirement, design, plan), `docs/contracts/`
 - `docs/decisions/` (_TEMPLATE, 0001, 0002-code-convention)
-- `src/shared/`, `tests/`
+- `tests/`
 
 Nếu project CHƯA có `AGENTS.md`: copy `AGENTS.template.md` (đi kèm skill) → `./AGENTS.md`. Đã
 có thì giữ nguyên.
@@ -55,7 +55,11 @@ template kiến trúc ở `architecture/`, cùng cấp với file này (sharedAs
   BC publish API cho service khác gọi bằng Feign. Dựng hai phần này là ngoại lệ của nhãn N4
   (`architecture/ARD.md` mục 9: AI không tự tạo module mới lúc implement; riêng `backend-init`
   dựng được lúc khởi tạo). Nội dung và ràng buộc: `architecture/cross-cutting/shared-module.md`,
-  `architecture/cross-cutting/feign-contract.md`.
+  `architecture/cross-cutting/feign-contract.md`. Với Python, hỏi thêm `inbound` (mặc định KHÔNG;
+  có thì dựng thư mục consumer/scheduler) và `event-contract` (mặc định KHÔNG; có thì tạo/giữ
+  `docs/contracts/topics.md` + `docs/contracts/events/`). Python `shared` mặc định CÓ: dựng
+  `src/<bc>/shared/__init__.py` và `exception.py` chứa `DomainError`; bản nháp bước 2 map node
+  `api-contract`, `i18n/`, `migrations/` (chi tiết ở `references/new-project-structure.md` bước 2).
 - Dựng bản nháp cây thư mục từ template kiến trúc, mở trang chỉnh sửa (`render`) cho người dùng
   sửa, `check-structure`, rồi DỪNG chờ người dùng xác nhận trong chat. Kiểu `layered` không có
   template và không có rule: dựng cây từ lựa chọn của người dùng, bỏ qua chép rule và ghi
@@ -66,13 +70,10 @@ template kiến trúc ở `architecture/`, cùng cấp với file này (sharedAs
   `src/test/java/<package>/` kèm `.gitkeep`, pom cha cấu hình surefire (`*Test`) và failsafe (`*IT`);
   Python có `tests/unit/`, `tests/integration/` và marker `unit`, `integration` với
   `--strict-markers` trong `pyproject.toml`.
-- Dựng hạ tầng kỹ thuật không mang nghiệp vụ: Java `lombok.config` (`architecture/cross-cutting/lombok.md`),
-  `application.yml` mẫu (`architecture/cross-cutting/configuration.md`), lớp nền exception theo key và
-  bundle `messages_vi` kèm cấu hình `MessageSource` (`architecture/cross-cutting/exceptions-i18n.md`);
-  Python lớp nền exception và marker pytest. [Unverified] Phần này chưa chạy trên project thật.
+- Dựng hạ tầng kỹ thuật không mang nghiệp vụ: Java tạo `pom.xml` gốc `packaging=pom` liệt kê module (nếu chưa có), `lombok` trong `<dependencyManagement>` của parent (chỉ module bảng Chiều phụ thuộc ghi mới khai dependency, không xuống `shared`/`api-contract`/`feign-client`/`event-contract`), `junit-jupiter` `<scope>test</scope>` ở đúng module bảng ghi; `lombok.config` (`architecture/cross-cutting/lombok.md`), `application.yml` mẫu (`architecture/cross-cutting/configuration.md`), lớp nền exception theo key và bundle `messages.properties` gốc + `messages_vi`/`messages_en` kèm cấu hình `MessageSource` (`architecture/cross-cutting/exceptions-i18n.md`); Python lớp nền exception và marker pytest. `ApiExceptionHandler`, `LocaleConfig`, `MessageKeysTest` (Java) và `error_handler.py` + catalog `i18n/vi.json`, `en.json` (Python) do `backend-implement` lượt slice đầu dựng/ghi (cần key nghiệp vụ thật và `spring-boot-starter-web`), `backend-init` không tạo. Đã chạy khung tối giản ngoài repo (mvn test, lint-imports xanh); [Unverified] chưa chạy trên project thật có đủ dependency framework.
 - Chép rule ArchUnit/import-linter từ `structure/rules/` theo kiểu (`clean` → `CleanArchitectureTest.java` /
   `clean.importlinter`; `hexagonal-cqrs` → `CqrsArchitectureTest.java` / `cqrs.importlinter`; bảng đủ
-  bốn kiểu ở reference), thay `basePackage`, chạy test kiến trúc trên khung rỗng (không có
+  bốn kiểu ở reference), thay `basePackage` ở `package` và `@AnalyzeClasses(packages = ...)` (không sửa comment đầu file rule), chạy test kiến trúc trên khung rỗng (không có
   Maven/`import-linter` thì ghi `not_run` kèm lý do).
 - Ghi khối cây vào `project-knowledge/source-structure.md` và khối chỉ dẫn ≤ 8 dòng vào
   `CLAUDE.md` bằng `write-block`.

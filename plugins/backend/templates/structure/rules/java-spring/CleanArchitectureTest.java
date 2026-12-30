@@ -20,7 +20,7 @@ import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.sli
 
 // Mẫu ArchUnit cho Clean Architecture: bốn vòng `entity` → `usecase` → `adapter` → `framework`; `bootstrap` chỉ lắp ráp nên không thuộc vòng nào.
 // Adapter vào ở `..adapter.in..` (web, presenter, messaging, scheduler), adapter ra ở `..adapter.out..` (persistence).
-// Thay "com.example" (dòng package và packages bên dưới) bằng basePackage của project-knowledge/structure.json.
+// Thay package và packages trong @AnalyzeClasses bằng basePackage của project-knowledge/structure.json.
 @AnalyzeClasses(packages = "com.example", importOptions = ImportOption.DoNotIncludeTests.class)
 class CleanArchitectureTest {
 

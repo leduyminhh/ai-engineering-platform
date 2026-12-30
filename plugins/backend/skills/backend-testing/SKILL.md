@@ -46,14 +46,14 @@ framework/DB** (nhanh, nhiều), còn adapter mới cần dependency thật (ít
     archunit); lệnh `mvn test` (unit) / `mvn verify` (gồm integration `*IT`).
   - Java Gradle → `build.gradle(.kts)`; lệnh `./gradlew test` (unit) / `./gradlew integrationTest`
     (task riêng của project, chứa test cần container; không nằm trong `test`).
-  - Python → `pyproject.toml` / `pytest.ini` / `tox.ini`; lệnh `pytest -m "not integration"` (unit,
-    không Docker) / `pytest -m integration` (test cần container). Project dựng theo
-    [test-layout.md](architecture/cross-cutting/test-layout.md) khai marker `unit`/`integration` với `--strict-markers` và chạy
-    `pytest -m unit` / `pytest -m integration`; hai lệnh unit chọn cùng tập khi mọi test không phải integration đều gắn `unit`.
+  - Python → `pyproject.toml` / `pytest.ini` / `tox.ini`; với project dựng theo
+    [test-layout.md](architecture/cross-cutting/test-layout.md) (khai marker `unit`/`integration` và `--strict-markers`),
+    lệnh chính là `pytest -m unit` (unit, không Docker) / `pytest -m integration` (test cần container).
+    `pytest -m "not integration"` tương đương `pytest -m unit` khi mọi test unit đều gắn marker `unit`; dùng khi project chưa gắn marker `unit` cho toàn bộ test unit.
 - **Lệnh test mặc định phải chạy xanh không cần Docker:** `mvn test`, `./gradlew test`,
-  `pytest -m "not integration"`. Test cần container (Testcontainers, DB/broker thật) tách khỏi lệnh
+  `pytest -m unit`. Test cần container (Testcontainers, DB/broker thật) tách khỏi lệnh
   này bằng hậu tố `*IT` + failsafe (Maven), task `integrationTest` (Gradle) hoặc marker
-  `@pytest.mark.integration` (Python). Project đã đặt `addopts` loại marker thì dùng lệnh
+  `@pytest.mark.integration` (Python, chạy bằng `pytest -m integration`). Project đã đặt `addopts` loại marker thì dùng lệnh
   của project; ghi đúng lệnh đã dò được, không đoán.
 - Đọc **test đã có** để tái dùng fixture/factory/helper/base class thay vì dựng mới trùng lặp.
 - Thiếu test runner/lệnh test → BÁO (fail-loud), đề nghị người xác nhận thay vì tự chế khung.

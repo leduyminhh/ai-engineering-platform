@@ -166,7 +166,7 @@ billing/                                                  # Bounded Context minh
 
 ### Vai trò & ranh giới từng module
 
-Bốn vòng cố định cộng ba module tuỳ chọn (`shared`, `feign-client`, `event-contract`); **ranh giới do trình biên dịch ép** giữa module (không khai dependency thì không import được) [Unverified: chưa chạy trên project nhiều module].
+Bốn vòng cố định cộng ba module tuỳ chọn (`shared`, `feign-client`, `event-contract`); **ranh giới do trình biên dịch ép** giữa module (không khai dependency thì không import được) [Unverified: chưa chạy trên project nhiều module]. Pom của module lõi chặn core khai Spring/JPA; đường bắc cầu qua `shared` được rule `sharedDocLap` (ArchUnit) kiểm `shared` không phụ thuộc Spring/JPA/tầng BC, không chỉ dựa vào pom [Inference].
 
 - **`billing-entity`** (vòng 1) — aggregate, value object, enum key và exception nghiệp vụ. **POJO thuần, KHÔNG `import org.springframework.*` / `jakarta.persistence.*` / `com.fasterxml.jackson.*`.** Phụ thuộc duy nhất là `shared` (nếu có). Đổi database, giao thức hay framework không được chạm vào đây.
 - **`billing-usecase`** (vòng 2) — Interactor hiện thực **Input Boundary**; khai báo **Output Boundary**, Output Data và **Gateway**. Kiểu đi kèm: `command/` (kiểu cửa vào), `exception/` (lỗi tầng use case, kế thừa `KeyedException`), `policy/` (record giá trị thuần), `port/out/` (Gateway và kiểu cửa ra như `Page`). Command/Query là kiểu riêng của use case, không dùng entity JPA hay request body của web. Vẫn là POJO thuần: interactor là plain class, bean khai báo ở `bootstrap`.
@@ -251,7 +251,7 @@ public class InvoicePresenter implements PlaceInvoiceOutputBoundary {
 
 ### Ép ranh giới bằng ArchUnit
 
-Maven ép chiều **liên module** [Unverified: chưa chạy trên project nhiều module]; ranh giới **trong** `adapter` (web ↮ persistence ↮ messaging) và thuần túy lõi do ArchUnit test ép, đặt ở `billing-bootstrap/src/test/java/com/acme/billing/architecture/` và chạy cùng `mvn test`. Nguồn: `structure/rules/java-spring/CleanArchitectureTest.java` (`@AnalyzeClasses(packages = "com.example")`; khi áp đổi thành `packagesOf = BillingApplication.class` [Inference: chưa chạy]), kèm `CrossCuttingArchitectureTest.java` cho Lombok, cấu hình, exception và `shared`. Mười một rule:
+Maven ép chiều **liên module** [Unverified: chưa chạy trên project nhiều module]; ranh giới **trong** `adapter` (web ↮ persistence ↮ messaging) và thuần túy lõi do ArchUnit test ép, đặt ở `billing-bootstrap/src/test/java/com/acme/billing/architecture/` và chạy cùng `mvn test`. Nguồn: `structure/rules/java-spring/CleanArchitectureTest.java` (`@AnalyzeClasses(packages = "com.example")`; khi áp đổi thành `packagesOf = BillingApplication.class` [Inference: chưa chạy]), kèm `CrossCuttingArchitectureTest.java` (8 rule: Lombok, cấu hình, exception theo key, `shared` qua `sharedDocLap`, util tĩnh). `CleanArchitectureTest.java` có 11 rule (Mười một rule):
 
 | Rule | Chặn gì |
 |------|---------|
@@ -306,13 +306,14 @@ Mỗi chủ đề viết một lần ở `cross-cutting/`; dưới đây chỉ n
 
 ## Implementation
 
-Khi hiện thực (pom, entity, interactor, boundary, adapter, wiring), giữ ba điểm map ở biên để lõi sạch, DTO và hạ tầng không rò vào trong:
+Khi hiện thực (pom, entity, interactor, boundary, adapter, wiring), giữ các điểm map ở biên để lõi sạch, DTO và hạ tầng không rò vào trong:
 
 | Ranh giới | Map ở | Quy tắc |
 |-----------|-------|---------|
 | Request DTO → Command | `InvoiceController` (adapter vào) | Dựng Command cho Input Boundary; nhiều trường thì **delegate** `InvoiceWebMapper` (MapStruct) ở `in/web/mapper/`. Khung đã chạy `new PlaceInvoiceCommand(...)` trực tiếp để rút gọn. |
 | Output Data → ViewModel | `InvoicePresenter` (adapter vào) | Presenter nhận Output Data qua Output Boundary, dựng ViewModel; định dạng hiển thị (đơn vị tiền, ngày) ở đây, không ở use case. |
 | Entity ↔ JPA entity | `InvoiceGatewayImpl` (adapter ra) **delegate** `InvoiceEntityMapper` | `InvoiceEntity` **riêng** khỏi aggregate `Invoice`, aggregate KHÔNG mang annotation JPA; mapper sinh `toEntity`/`toDomain`. |
+| DTO payment ngoài ↔ VO domain | `PaymentGatewayImpl` (ở `adapter/out/payment/`) = **Anti-Corruption Layer** | Delegate `PaymentClient`; `PaymentAclMapper` (`adapter/out/payment/mapper/`) **viết tay** khuôn J2 — dịch ngữ nghĩa DTO ngoài ↔ VO domain, DTO của payment service không lọt vào `usecase`/`entity`. |
 
 > **Transaction:** [Inference] chưa chạy `@Transactional` trong khung. Đặt nó ở Gateway implementation (adapter ra), không ở Interactor, để `usecase` không biết Spring; khác `java-hexagonal-ddd.template.md`, nơi transaction bao quanh use case. Chỉ nguyên tử khi use case ghi **đúng một** aggregate; ghi nhiều aggregate thì dùng Gateway `TransactionGateway` (Unit of Work) hoặc transactional proxy bọc Interactor ở `bootstrap`.
 
@@ -323,10 +324,9 @@ Khi hiện thực (pom, entity, interactor, boundary, adapter, wiring), giữ ba
 - **Output Boundary:** `<UseCase>OutputBoundary` và `<UseCase>OutputData` ở `usecase/port/out`; Presenter `<Aggregate>Presenter` ở `adapter/in/presenter` hiện thực; ViewModel `<Aggregate>ViewModel` ở `adapter/in/web/view`.
 - **Gateway:** `<Aggregate>Gateway` ở `usecase/port/out`; hiện thực `<Aggregate>GatewayImpl` ở `adapter/out/persistence/adapter/`. Tên lớp dùng `Gateway`, **không** `Port`.
 - **Persistence (4 folder chuẩn):** `adapter/out/persistence/{adapter,entity,mapper,repository}`; adapter không đặt trực tiếp dưới `persistence/`.
-- **Mapper:** interface MapStruct (J1) hoặc class viết tay (J2, ACL) cạnh adapter dùng nó; định nghĩa và rule M1/M3 ở `ARD.md` mục 5.
 - **DTO qua ranh giới:** Command và Output Data là kiểu của `usecase`; entity JPA và request body của web không bao giờ là kiểu của `usecase`.
 - **Exception:** lỗi nghiệp vụ kế thừa `KeyedException`, mang key và tham số, không mang câu chữ; dịch ở `ApiExceptionHandler` (`cross-cutting/exceptions-i18n.md`).
-- **Naming + ranh giới ép bằng ArchUnit:** xem bảng mười một rule ở mục ArchUnit.
+- **Ranh giới ép bằng ArchUnit (11 rule, không có rule đặt tên):** xem bảng mười một rule ở mục ArchUnit; tên lớp kiểm bằng review.
 - Đặt tên theo **Ubiquitous Language** của nghiệp vụ, không theo thuật ngữ kỹ thuật.
 
 ## Best Practices
