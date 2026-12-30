@@ -8,6 +8,10 @@ Chi tiết Bước 5. Hành động, Ràng buộc, Đầu ra, Gate, Khi fail và
   nhận/bác bỏ nó); xây dựng chuỗi nhân quả từ evidence tới hành vi lỗi quan sát được, truy ngược từ chỗ nổ lỗi
   từng cấp (giá trị này do ai gọi/truyền vào) tới nguồn; đối chiếu lý do đỏ của test Bước 3 với root cause đã
   nêu; trình bày cho người dùng để xác nhận trước khi fix. Pha 1–3 và cách truy ngược: skill `engineering-debugging` (khi skill đã cài); không làm pha 4 của skill ở bước này, việc sửa nằm ở Bước 6.
+- **Biến thể cùng gốc:** khi nguyên nhân gốc đã có evidence, rút mẫu lỗi từ nguyên nhân đó, tìm trong repo (chỉ đọc) và
+  phân loại từng chỗ kèm `file:line`. Trình cùng lượt xác nhận root cause để người dùng quyết: sửa trong lần này hay để
+  follow-up; chỗ chọn sửa mới được thêm vào danh sách file được sửa. Không thấy thì ghi phạm vi đã tìm.
+  Cách tìm rộng dần: tài liệu `variant-search.md` của skill `engineering-debugging` (khi skill đã cài).
 
 ## Ràng buộc
 
@@ -34,4 +38,5 @@ Chi tiết Bước 5. Hành động, Ràng buộc, Đầu ra, Gate, Khi fail và
 ## Evidence
 
 - **Evidence:** đoạn giải thích root cause + giả thuyết và cách kiểm + trích dẫn evidence tương ứng + chuỗi truy
-  ngược tới nguồn + đối chiếu lý do đỏ của test Bước 3 + danh sách file được sửa + xác nhận của người dùng.
+  ngược tới nguồn + đối chiếu lý do đỏ của test Bước 3 + biến thể tìm được và quyết định của người dùng + danh sách file
+  được sửa + xác nhận của người dùng.

@@ -31,12 +31,18 @@ Ba skill hay bị nhầm với nhau:
    Xem thay đổi gần đây của vùng nghi ngờ (`git log`, `git diff`, dependency, config). Hệ thống nhiều lớp thì thu evidence
    ở từng ranh giới (cái gì vào, cái gì ra) để biết lỗi xuất hiện ở lớp nào. Truy ngược từ chỗ nổ về nguồn:
    [references/root-cause-tracing.md](references/root-cause-tracing.md).
+   Đã đỏ được thì thu nhỏ ca tái hiện: bỏ dần dữ liệu, bước, cấu hình, giữ lại phần mà bỏ đi thì hết lỗi.
+   Lỗi chập chờn thì tăng tỉ lệ tái hiện (số lần đỏ trên tổng số lần chạy) bằng cách lặp, chạy song song, cố định seed và
+   thời gian; không chèn `sleep`, không nới timeout.
 2. **So sánh mẫu.** Tìm đoạn tương tự đang chạy đúng; liệt kê mọi khác biệt, kể cả nhỏ; ghi giả định mà đoạn lỗi dựa vào.
-3. **Giả thuyết và kiểm.** Viết một câu "X là nguyên nhân vì Y" kèm phép kiểm. Kiểm bằng thay đổi nhỏ nhất, một biến mỗi
+3. **Giả thuyết và kiểm.** Lập 3–5 giả thuyết, mỗi cái một câu "X là nguyên nhân vì Y" kèm phép kiểm, xếp hạng theo
+   evidence đang có và chi phí kiểm. Kiểm từng cái theo thứ hạng, bằng thay đổi nhỏ nhất, một biến mỗi
    lần. Giả thuyết bị bác bỏ thì bỏ hẳn, không chồng thêm bản sửa lên. Thay đổi thử chỉ tạm thời: hoàn tác
    ngay (đối chiếu với mốc `git status --porcelain` ghi từ đầu) trước khi sang bước khác, bằng Edit đảo đúng đoạn vừa
    chèn; không dùng `git checkout`, `git restore` hay `git reset` lên file chưa commit. File đã có thay đổi dở từ trước mốc
    thì hỏi người dùng trước khi thử. Chưa hiểu thì nói là chưa hiểu.
+   Nguyên nhân gốc đã có evidence thì tìm biến thể cùng gốc:
+   [references/variant-search.md](references/variant-search.md).
    Khi chạy trong `workflow-bugfix`, cổng của workflow thắng.
 4. **Sửa.** Chỉ khi người dùng muốn sửa luôn; nếu chỉ hỏi nguyên nhân thì dừng sau pha 3 và báo kết luận kèm đề xuất. Viết
    test tái hiện đỏ trước (kỷ luật của `engineering-tdd` khi skill đã cài; thiếu thì vẫn phải thấy test đỏ đúng lý do).
@@ -85,3 +91,4 @@ Kỹ thuật theo loại lỗi:
 - [references/condition-based-waiting.md](references/condition-based-waiting.md): test flaky, lỗi phụ thuộc thời gian.
 - [references/polluter-bisect.md](references/polluter-bisect.md): test chạy riêng qua, chạy chung đỏ; lỗi từ một commit nào đó.
 - [references/llm-failures.md](references/llm-failures.md): lỗi từ ứng dụng gọi LLM.
+- [references/variant-search.md](references/variant-search.md): tìm chỗ khác cùng nguyên nhân gốc (sau pha 3).
