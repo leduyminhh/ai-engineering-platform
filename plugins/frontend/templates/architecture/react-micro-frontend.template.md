@@ -228,6 +228,7 @@ Giữ ghép **lỏng lẻo** — remote không biết ruột remote khác. Ba k�
 | Runtime config / feature-flags | `packages/shared-config` (host cung cấp) | Host đọc, truyền xuống; remote **không** tự fetch flag global |
 | Server-state trong một miền | trong remote (`features|entities/<x>/api`) | React Query theo FSD của remote — không rò ra ngoài |
 | State nghiệp vụ của một miền | trong remote (`model` theo FSD) | Riêng remote; không chia sẻ store xuyên remote |
+| Trạng thái lọc, tab, trang, sắp xếp cần chia sẻ, bookmark hoặc Back được | URL search params, remote sở hữu route đọc và ghi | Store chỉ giữ trạng thái tạm |
 | Giao tiếp gián tiếp giữa remote | `packages/contracts` (event bus contract) | Trao đổi qua event có hợp đồng, **không** chia sẻ store trực tiếp |
 | UI-kit primitive | `packages/ui-kit` | Không giữ business state |
 
