@@ -1743,4 +1743,55 @@ export default async function run({ ok, ctx }) {
       ok(proseOld.length === 0, `AC10.3: file rule ArchUnit/import-linter không còn tên cũ Hexagonal/Clean hay Clean + CQRS (còn: ${proseOld.join(', ') || 'không'})`);
     }
   }
+
+  // P5–P8 (P3a): cây, vai trò, test và liên kết cross-cutting của ba template Python (chưa gồm python-clean — Task 5).
+  {
+    const PYF = ['python-onion-ddd', 'python-hexagonal-ddd', 'python-hexagonal-cqrs'];
+    for (const file of PYF) {
+      const p = [...ARCH, `${file}.template.md`];
+      if (!exists(...p)) continue;
+      const t = read(...p);
+      const lines = t.trimEnd().split('\n').length;
+      const treeB = t.match(/<!-- block:(?:ONION|HEXAGONAL|CQRS)-TREE -->\n```\n([\s\S]*?)\n```/)?.[1] ?? '';
+      const hasNode = (s) => treeB.includes(s);
+      const need = ['alembic.ini', 'migrations/env.py', 'migrations/versions/', 'docs/contracts/topics.md', 'docs/contracts/asyncapi.yaml', 'docs/contracts/events/invoice-issued.schema.json',
+        'infrastructure/inbound/messaging/payment_received_consumer.py', 'infrastructure/inbound/messaging/mapper.py', 'infrastructure/inbound/scheduler/overdue_invoice_scheduler.py',
+        'infrastructure/outbound/messaging/publisher_adapter.py', 'infrastructure/outbound/messaging/outbox/outbox_model.py', 'infrastructure/outbound/messaging/outbox/outbox_relay.py',
+        'application/exceptions.py', 'application/policy/dunning_policy.py',
+        'tests/unit/billing/contract/test_invoice_issued_schema.py', 'tests/unit/billing/infrastructure/inbound/messaging/test_payment_received_consumer.py',
+        'tests/unit/billing/infrastructure/inbound/scheduler/test_overdue_invoice_scheduler.py', 'tests/integration/billing/infrastructure/inbound/messaging/test_payment_received_consumer_it.py',
+        'tests/integration/billing/infrastructure/outbound/messaging/test_outbox_relay.py', 'tests/integration/billing/infrastructure/outbound/persistence/test_migrations.py'];
+      const miss = need.filter((s) => !hasNode(s));
+      ok(lines <= 400 && miss.length === 0, `AC1.1: ${file} có cây P5–P8 (node, test consumer/scheduler/outbox/migration/contract) và ≤ 400 dòng (${lines}; thiếu: ${miss.join(', ') || 'không'})`);
+      ok(/inbound-khong-goi-outbound/.test(t) && /outbox_relay\.py/.test(t) && /application\/exceptions\.py/.test(t) && /application\/policy\//.test(t),
+        `AC1.1: ${file} nêu contract inbound-khong-goi-outbound, outbox relay khác scheduler inbound, exception application và policy`);
+      const links = ['mapping.md', 'shared-module.md', 'configuration.md', 'exceptions-i18n.md', 'test-layout.md'].filter((l) => !t.includes(`](cross-cutting/${l})`));
+      ok(links.length === 0 && !/cross-cutting\/(lombok|feign-contract)\.md/.test(t), `AC1.6: ${file} chỉ link 5 file cross-cutting dành cho Python (thiếu: ${links.join(', ') || 'không'})`);
+    }
+    const oc = read(...ARCH, 'python-onion-ddd.template.md');
+    ok(/invoice_repository\.py[^\n]*Page/.test(oc) && /get_invoice_query\.py/.test(oc), 'AC1.1: python-onion-ddd đặt Page ở domain/repository/invoice_repository.py và có application/queries/get_invoice_query.py');
+    const cq = read(...ARCH, 'python-hexagonal-cqrs.template.md');
+    ok(/query\/ports\.py[^\n]*Page|Page[^\n]*query\/ports\.py/.test(cq), 'AC1.1: python-hexagonal-cqrs đặt Page ở application/query/ports.py');
+    // README: các hàng loại file mới có ô hợp lệ cho 3 cột Python đã cập nhật, cột clean Python còn — chờ Task 5.
+    const readmeTxt = read(...ARCH, 'cross-cutting', 'README.md');
+    const rows = block(readmeTxt, 'FILE-PLACEMENT').split('\n').filter((l) => l.startsWith('|')).slice(2).map((l) => l.split('|').slice(1, -1).map((c) => c.trim()));
+    const rowOf = (kw) => rows.find((r) => r[0]?.toLowerCase().includes(kw)) ?? [];
+    const cols = [2, 4, 6]; // onion P, hexagonal-ddd P, hexagonal-cqrs P (1-based sau tên = index 2/4/6)
+    const want = {
+      'inbound consumer': 'infrastructure/inbound/messaging/',
+      'inbound scheduler': 'infrastructure/inbound/scheduler/',
+      'outbound messaging / outbox': 'infrastructure/outbound/messaging/',
+      'migration': 'alembic.ini',
+      'event contract': 'docs/contracts/topics.md',
+      'policy': 'application/policy/',
+      'exception tầng application': 'application/exceptions.py',
+      'mapper inbound': 'infrastructure/inbound/messaging/mapper.py',
+    };
+    for (const [kw, sub] of Object.entries(want)) {
+      const r = rowOf(kw);
+      ok(r.length === 9 && cols.every((c) => (r[c] ?? '').includes(sub)), `AC1.4: README FILE-PLACEMENT hàng "${kw}" có ô 3 cột Python chứa ${sub}`);
+    }
+    ok(cols.every((c) => (rowOf('page')[c] ?? '') !== '—' && (rowOf('page')[c] ?? '').includes('`')), 'AC1.4: README FILE-PLACEMENT hàng Page điền đường dẫn cho 3 cột Python');
+    ok(rowOf('inbound consumer')[8] === '—' && rowOf('migration')[8] === '—', 'AC1.4: README hàng mới để cột clean Python là — cho tới Task 5');
+  }
 }
