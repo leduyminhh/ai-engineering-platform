@@ -24,8 +24,12 @@ export default async function run({ ok, ctx }) {
     rootCause.split('\n').find((l) => l.includes('variant-search.md')) ?? '', ['khi skill đã cài']);
   has('AC3.1: SKILL.md của engineering-debugging trỏ variant-search.md', skill, ['](references/variant-search.md)']);
   const chosen = rootCause.split(/^(?=- |## )/m).find((s) => s.startsWith('- **Biến thể chọn sửa:**')) ?? '';
-  has('AC3.1: root-cause.md buộc biến thể chọn sửa có oracle đỏ riêng, tính đủ phía và cỡ', chosen.replace(/\s+/g, ' '),
-    ['test đỏ đúng lý do của chính nó', 'theo cách của Bước 3', 'trước Bước 6', 'oracle Bước 6 gồm cả test đó', 'phía có lỗi', 'Bước 6–8', 'xếp lại cỡ']);
+  has('AC3.1: root-cause.md đưa biến thể chọn sửa về Bước 3 để có oracle, tính đủ phía và cỡ', chosen.replace(/\s+/g, ' '),
+    ['danh sách file được sửa', 'phía có lỗi (Bước 3, 6–8)', 'Quay lại Bước 3', 'test đỏ đúng lý do', 'tái hiện thủ công', 'oracle Bước 6',
+      'không hỏi lại', 'lệch root cause', 'Thẻ xác nhận', 'cỡ', 'small.md']);
+  const graph = JSON.parse(read('workflows', 'bugfix', 'graph.json') || '{"steps":[]}');
+  const back = graph.steps.find((s) => s.id === 'root-cause')?.on_fail?.find((f) => f.to === 'reproduce')?.when ?? '';
+  has('AC3.1: graph.json cạnh root-cause → reproduce nhận cả đường quay về của biến thể', back, ['biến thể', 'lệch root cause']);
 
   // Task 1 (AC3.2): thu nhỏ ca, giả thuyết xếp hạng, tăng tỉ lệ tái hiện.
   has('AC3.2: pha 1 nêu thu nhỏ ca và tăng tỉ lệ tái hiện không che flaky', phase(1),

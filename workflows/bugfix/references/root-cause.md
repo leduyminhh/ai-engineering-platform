@@ -12,9 +12,11 @@ Chi tiết Bước 5. Hành động, Ràng buộc, Đầu ra, Gate, Khi fail và
   phân loại từng chỗ kèm `file:line`. Trình cùng lượt xác nhận root cause để người dùng quyết: sửa trong lần này hay để
   follow-up. Chỗ để follow-up ghi kèm `file:line` ở `remaining_risks` của report cuối. Không thấy thì ghi phạm vi đã tìm.
   Cách tìm rộng dần: tài liệu `variant-search.md` của skill `engineering-debugging` (khi skill đã cài).
-- **Biến thể chọn sửa:** thêm file của chỗ đó vào danh sách file được sửa. Chỗ đó phải có test đỏ đúng lý do của chính nó,
-  viết theo cách của Bước 3, trước Bước 6; oracle Bước 6 gồm cả test đó. Phía (BE/FE) của chỗ đó được cộng vào phía có lỗi
-  của Bước 2 cho Bước 6–8. Phạm vi tăng thì xếp lại cỡ theo `small.md`.
+- **Biến thể chọn sửa:** thêm file của chỗ đó vào danh sách file được sửa; phía (BE/FE) của chỗ đó tính là phía có lỗi (Bước 3, 6–8).
+  Quay lại Bước 3 thêm test đỏ đúng lý do cho chỗ đó; chỉ tái hiện thủ công được thì ghi bước tái hiện, như Bước 3 đã cho
+  phép. Test hoặc bước tái hiện này thuộc failing test của Bước 3, nên oracle Bước 6 gồm cả chỗ đó. Root cause và lựa chọn đã
+  xác nhận giữ nguyên, không hỏi lại, trừ khi lý do đỏ lệch root cause. Thẻ xác nhận nêu kết quả kỳ vọng của từng chỗ và cỡ
+  nếu chọn sửa các chỗ đó (theo `small.md`).
 
 ## Ràng buộc
 

@@ -62,7 +62,7 @@
       "next": "fix",
       "on_fail": [
         { "to": "evidence", "when": "người dùng không đồng ý root cause → quay lại Bước 4 thu thêm evidence" },
-        { "to": "reproduce", "when": "lý do đỏ của test Bước 3 lệch root cause → quay lại Bước 3 sửa test", "max_attempts": 2 }
+        { "to": "reproduce", "when": "lý do đỏ của test Bước 3 lệch root cause hoặc chọn sửa biến thể → quay lại Bước 3 sửa, thêm test", "max_attempts": 2 }
       ],
       "gate": {
         "type": "human",
