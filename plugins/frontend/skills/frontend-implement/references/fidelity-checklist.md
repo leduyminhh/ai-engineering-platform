@@ -20,7 +20,7 @@ trung thực** cho phần không tự verify được (độ khớp thị giác)
 - [ ] **Các state** dựng đủ theo thiết kế: hover/active/disabled/selected và (nếu có) loading/empty/error.
 - [ ] **Responsive** theo breakpoint project nếu thiết kế thể hiện nhiều cỡ.
 - [ ] **Tái dùng component-lib** đúng chỗ (không dựng lại thứ lib đã có).
-- [ ] **Đã chạy thật và đối chiếu mockup:** chỉ tích khi có `dẫn chứng` (đường dẫn ảnh chụp hoặc lệnh đã chạy). Không chạy được (không có công cụ trình duyệt, không dựng được môi trường) thì ghi `chưa kiểm` kèm lý do, không tích; lượt Kiểm giao diện thật của `workflow-feature` hoặc skill `frontend-manual-check` lo phần này.
+- [ ] **Đã chạy thật và đối chiếu mockup:** chỉ tích khi có `dẫn chứng` (đường dẫn ảnh chụp hoặc lệnh đã chạy). Không chạy được (không có công cụ trình duyệt, không dựng được môi trường) thì ghi `chưa kiểm` kèm lý do, không tích; lượt Kiểm giao diện thật của `workflow-feature` hoặc skill `frontend-manual-check` lo phần này. Khi có mockup Figma hoặc AC yêu cầu a11y, `dẫn chứng` gồm thêm screenshot đối chiếu, kết quả axe và visual regression (`toHaveScreenshot`, baseline đã duyệt) nếu project đã có công cụ; thiếu công cụ hoặc chưa chạy thì ghi `chưa kiểm` kèm lý do, không tự cài (E-r7).
 
 ## A11y cơ bản
 
