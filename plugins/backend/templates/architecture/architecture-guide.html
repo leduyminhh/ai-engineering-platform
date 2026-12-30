@@ -266,9 +266,10 @@
         <li><strong>Domain nhiều quy tắc, ít kênh I/O</strong> → <em>Onion + DDD</em>: nhấn mạnh domain model, phân tầng tường minh.</li>
         <li><strong>Nhiều đầu vào/ra</strong> (REST + queue + cron + CLI cùng một lõi) → <em>Hexagonal + DDD</em>: ngôn ngữ port/adapter gọn nhất.</li>
         <li><strong>Muốn khuôn mẫu tổng quát để cả team theo</strong> → <em>Clean</em> với tầng use case đặt tên rõ.</li>
-        <li><strong>Đọc/ghi lệch nặng, read model khác hẳn write model</strong> → thêm <em>CQRS</em> lên trên Hexagonal.</li>
+        <li><strong>Đọc/ghi lệch nặng, read model khác hẳn write model</strong> → thêm <em>CQRS</em> lên kiến trúc đã chọn (mẫu có sẵn trên Hexagonal; <em>Clean</em> dùng được cùng pattern).</li>
         <li><strong>Cần audit/replay trạng thái đầy đủ</strong> → cân nhắc <em>Event Sourcing</em> (nặng đô, chỉ khi thật cần).</li>
       </ul>
+      <p><strong>CQRS</strong> là pattern, không phải kiến trúc riêng: áp được cho mọi kiến trúc (kể cả <em>Clean</em>) khi đọc/ghi lệch nặng; mẫu dưới đây đặt trên Hexagonal.</p>
       <div class="card warn">
         <span class="tag">Cảnh báo</span>
         <p>Chọn kiến trúc phức tạp hơn nhu cầu là cái bẫy phổ biến nhất. Bắt đầu bằng thứ đơn giản nhất đáp ứng được, nâng cấp khi có tín hiệu thật (domain phình, nhiều kênh I/O, đọc/ghi lệch). Kiến trúc là để phù hợp, không phải để "đúng".</p>
@@ -312,8 +313,8 @@
       <p>Các template dùng chung một cách chia module Maven, làm rõ ranh giới bằng chính trình biên dịch. <strong>Onion + DDD</strong>: <strong>5 module</strong> (web controller nằm trong <code>:infrastructure</code>) cộng 3 module tuỳ chọn (<code>shared</code>, <code>feign-client</code>, <code>event-contract</code>) — tối đa 8 module; <strong>Hexagonal + DDD</strong> và <strong>Hexagonal + CQRS</strong>: <strong>6 module</strong> (tách adapter web ra <code>:web-api</code>) cộng 4 module tuỳ chọn (<code>shared</code>, <code>feign-client</code>, <code>inbound</code>, <code>event-contract</code>) — tối đa 10 module; <strong>Clean</strong>: <strong>6 module</strong> (<code>entity</code>, <code>usecase</code>, <code>adapter</code>, <code>framework</code>, <code>api-contract</code>, <code>bootstrap</code>) cộng 3 module tuỳ chọn (<code>shared</code>, <code>feign-client</code>, <code>event-contract</code>) — tối đa 9 module. Các module chung:</p>
       <ul>
         <li><code>:domain</code> + <code>:application</code> — lõi. <code>:domain</code> là POJO thuần, <strong>không</strong> khai báo dependency tới Spring; <code>:application</code> chỉ dùng <code>@Service</code>, <code>@Transactional</code> của Spring.</li>
-        <li><code>:web-api</code> — <strong>driving/inbound adapter (web)</strong>, module riêng (package <code>webapi</code>): controller + DTO kênh web + MapStruct <code>*DtoMapper</code>. <strong>Chỉ Hexagonal/CQRS</strong>; <strong>KHÔNG</strong> phụ thuộc <code>:infrastructure</code> nên Maven ép inbound↮outbound. (Onion: web controller nằm trong <code>:infrastructure</code>.)</li>
-        <li><code>:infrastructure</code> — adapter RA/driven (JPA, HTTP client, messaging) hiện thực các port của lõi. Với Hexagonal/CQRS <strong>không còn</strong> web controller (đã sang <code>:web-api</code>).</li>
+        <li><code>:web-api</code> — <strong>driving/inbound adapter (web)</strong>, module riêng (package <code>webapi</code>): controller + DTO kênh web + MapStruct <code>*DtoMapper</code>. <strong>Chỉ template Java tách web</strong> (Hexagonal, CQRS); <strong>KHÔNG</strong> phụ thuộc <code>:infrastructure</code> nên Maven ép inbound↮outbound. (Onion: web controller nằm trong <code>:infrastructure</code>.)</li>
+        <li><code>:infrastructure</code> — adapter RA/driven (JPA, HTTP client, messaging) hiện thực các port của lõi. Với các template tách <code>:web-api</code> (Hexagonal, CQRS) <strong>không còn</strong> web controller (đã sang <code>:web-api</code>).</li>
         <li><code>:api-contract</code> — DTO + khai báo endpoint mà service khác dùng để gọi. Chỉ hợp đồng, không logic, không domain.</li>
         <li><code>:bootstrap</code> — module khởi động: chứa <code>main()</code>, <code>@SpringBootApplication</code>, cấu hình, lắp ráp bean. Là module duy nhất "thấy" tất cả.</li>
       </ul>

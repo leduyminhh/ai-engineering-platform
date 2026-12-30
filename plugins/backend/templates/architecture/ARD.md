@@ -6,7 +6,7 @@
 >
 > - **Onion + DDD** — vòng đồng tâm, repository interface ở domain. **Mặc định của kit** (domain nhiều quy tắc, ít kênh I/O). → [java-onion-ddd.template.md](java-onion-ddd.template.md) · [python-onion-ddd.template.md](python-onion-ddd.template.md)
 > - **Hexagonal + DDD** — Ports & Adapters. Chọn khi có nhiều kênh vào/ra dùng chung một lõi. → [java-hexagonal-ddd.template.md](java-hexagonal-ddd.template.md) · [python-hexagonal-ddd.template.md](python-hexagonal-ddd.template.md)
-> - **Hexagonal + CQRS** — tách luồng ghi/đọc. → [java-hexagonal-cqrs.template.md](java-hexagonal-cqrs.template.md) · [python-hexagonal-cqrs.template.md](python-hexagonal-cqrs.template.md)
+> - **CQRS** — pattern tách luồng ghi/đọc, áp được cho mọi kiến trúc (Onion, Hexagonal, Clean); template mẫu dựng trên Hexagonal: [java-hexagonal-cqrs.template.md](java-hexagonal-cqrs.template.md) · [python-hexagonal-cqrs.template.md](python-hexagonal-cqrs.template.md)
 > - **Clean** — bốn vòng `entity` / `usecase` / `adapter` / `framework`, tầng use case có ranh giới vào/ra đặt tên riêng. → [java-clean.template.md](java-clean.template.md) · [python-clean.template.md](python-clean.template.md)
 
 ## 1. Quy tắc nền — Dependency Rule
@@ -109,10 +109,10 @@ Cùng một class, ba tên gọi:
 | Domain nhiều quy tắc, ít kênh I/O | **Onion + DDD** | `<stack>-onion-ddd` |
 | Nhiều đầu vào/ra cùng một lõi | **Hexagonal + DDD** | `<stack>-hexagonal-ddd` |
 | Muốn khuôn mẫu tổng quát cả team theo | **Clean** với tầng use case đặt tên rõ | `<stack>-clean` |
-| Đọc/ghi lệch nặng, read model khác hẳn write model | Thêm **CQRS** lên Hexagonal | `<stack>-hexagonal-cqrs` |
+| Đọc/ghi lệch nặng, read model khác hẳn write model | Thêm **CQRS** lên kiến trúc đã chọn (Onion, Hexagonal hoặc Clean; mẫu có sẵn trên Hexagonal) | `<stack>-hexagonal-cqrs` |
 | Cần audit/replay trạng thái đầy đủ | **Event Sourcing** — nặng đô, chỉ khi thật cần | (chưa có) |
 
-> Cột Template: `<stack>` = `java` hoặc `python` theo stack đã chọn ở bước 2 của `backend-init`. Clean là template riêng (bốn vòng, không quy về Hexagonal); Clean không có biến thể CQRS.
+> Cột Template: `<stack>` = `java` hoặc `python` theo stack đã chọn ở bước 2 của `backend-init`. Clean là template riêng (bốn vòng, không quy về Hexagonal); CQRS là pattern áp được lên Clean (và mọi kiến trúc) khi đọc/ghi lệch — Clean dùng được CQRS, template mẫu đặt trên Hexagonal.
 
 **Tín hiệu nâng cấp** (bắt đầu đơn giản nhất, nâng khi có tín hiệu thật):
 
@@ -341,7 +341,7 @@ Hợp đồng của slice đó (mọi stack + mọi kiến trúc):
   aggregate↔entity ở `persistence/mapper/`); **Python: module hàm thuần** (`web/mapper.py`,
   `persistence/mapper.py`). KHÔNG map tay inline (ngoại lệ: ACL). Nhánh Query CQRS trả read model trực tiếp →
   KHÔNG mapper command (chỉ mapper DTO phía web cho CQRS Java, `InvoiceQueryDtoMapper`).
-- **`:api-contract` — mặt published, nằm trên nhánh response (Java Hexagonal/CQRS/Onion):** example sinh phần
+- **`:api-contract` — mặt published, nằm trên nhánh response (Java Onion, Hexagonal, Clean; CQRS theo mẫu chung):** example sinh phần
   contract tối thiểu cho đúng use case — endpoint declaration (`*Api` `@HttpExchange`, mặt published cho
   service khác gọi — dùng thật khi tích hợp liên-service) + **response DTO published** (`*Response`, vd
   `InvoiceResponse`, được web tái dùng ngay trong slice) ở module `:api-contract`. Adapter web **TÁI DÙNG** response DTO của
