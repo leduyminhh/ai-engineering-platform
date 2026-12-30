@@ -1,4 +1,5 @@
 // Pin request 2026-12-30-plugin-enrich-research, part 02-frontend: khoảng thiếu F1–F6.
+// AC4.1, AC4.2 kiểm ở bước kết thúc của plan gốc.
 export default async function run({ ok, ctx }) {
   const { fs, path, REPO_ROOT } = ctx;
   const read = (...p) => {
@@ -70,4 +71,26 @@ export default async function run({ ok, ctx }) {
     has(`AC2.6: ${file} nêu hiệu năng render và tải`, text,
       ['waterfall', '`lazy`', 'component trong component', 'useTransition', 'ô nhập']);
   }
+
+  // Task 2 (AC2.3): lint hooks và a11y, cấu hình flat, giữ cổng đồng ý.
+  has('AC2.3: boundary-lint-install.md mục 5 nêu lint react-hooks và jsx-a11y',
+    section(read('skills', 'frontend-init', 'references', 'boundary-lint-install.md'), '5.'),
+    ["import reactHooks from 'eslint-plugin-react-hooks'", "import jsxA11y from 'eslint-plugin-jsx-a11y'",
+      'reactHooks.configs.flat.recommended', 'jsxA11y.flatConfigs.recommended', 'peerDependencies', 'không tự cài', "'warn'"]);
+
+  // Task 2 (AC2.4): lọc, tab, trang, sắp xếp cần chia sẻ thì ở URL.
+  for (const name of ['react-feature-based', 'react-fsd', 'react-micro-frontend']) {
+    const text = read('templates', 'architecture', `${name}.template.md`);
+    const rows = (text.split(/^### Ranh giới state$/m)[1]?.split(/^##/m)[0] ?? '').split('\n').filter((l) => l.startsWith('|'));
+    ok(rows.some((r) => ['URL', 'search params', 'lọc'].every((s) => r.includes(s))),
+      `AC2.4: ${name} có dòng "Ranh giới state" đặt trạng thái lọc ở URL search params`);
+    if (name === 'react-feature-based') {
+      const local = text.split('\n').filter((l) => l.startsWith('|') && l.includes('Client-state riêng feature'));
+      ok(local.length > 0 && local.every((l) => !l.includes('bộ lọc')),
+        'AC2.4: react-feature-based không còn đặt "bộ lọc" vào client-state riêng feature');
+    }
+  }
+  const paging = section(read('skills', 'frontend-data-integration', 'references', 'server-state-advanced.md'), '4.');
+  ok(paging.split(/^- /m).some((b) => b.includes('URL search params') && b.includes('`queryKey`')),
+    'AC2.4: server-state-advanced.md mục 4 nêu queryKey lấy từ URL');
 }
