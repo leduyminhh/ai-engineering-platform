@@ -30,4 +30,26 @@ export default async function run({ ok, ctx }) {
       'AC1.1 frontend-init: hỏi người dùng trước khi tạo/sửa cấu hình ESLint');
     ok(/không tự cài/i.test(doc), 'AC1.1 frontend-init: không tự cài package');
   }
+
+  // AC1.2: công cụ boundary chính thống nhất là eslint-plugin-boundaries; import/no-restricted-paths là thay thế.
+  {
+    const jsonc = arch('references/eslint-boundaries.feature-based.jsonc');
+    const ard = arch('ARD.md');
+    const bt = ref('frontend-migrate-architecture', 'boundary-tooling.md');
+    const fb = arch('react-feature-based.template.md');
+    ok(jsonc.includes('eslint-plugin-boundaries') && jsonc.includes('boundaries/element-types')
+      && jsonc.includes('boundaries/entry-point') && jsonc.includes('import/no-restricted-paths'),
+      'AC1.2 jsonc Feature-Based: có eslint-plugin-boundaries (element-types/entry-point) và giữ biến thể thay thế');
+    ok(!/VARIANT A \(RECOMMENDED/.test(jsonc) && /KHUYẾN NGHỊ CHÍNH/.test(jsonc),
+      'AC1.2 jsonc Feature-Based: đánh dấu eslint-plugin-boundaries là khuyến nghị chính');
+    ok(ard.includes('eslint-plugin-boundaries') && !ard.includes('app → pages → features'),
+      'AC1.2 ARD: Feature-Based dùng eslint-plugin-boundaries, không còn app → pages → features');
+    ok(ard.includes('references/security-and-auth.md'), 'AC1.2 ARD: trỏ references/security-and-auth.md');
+    ok(bt.includes('eslint-plugin-boundaries') && /khuyến nghị chính|chính/i.test(bt),
+      'AC1.2 boundary-tooling: đồng bộ công cụ boundary chính');
+    ok(fb.includes('eslint-plugin-boundaries') && fb.includes('import/no-restricted-paths')
+      && !/Ranh giới do `import\/no-restricted-paths` ép/.test(fb)
+      && !/Ép bằng \*\*`import\/no-restricted-paths`\*\*/.test(fb),
+      'AC1.2 template Feature-Based: eslint-plugin-boundaries là chính, import/no-restricted-paths là thay thế');
+  }
 }
