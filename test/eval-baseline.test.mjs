@@ -4,7 +4,9 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { readCaseMeta, mergeReports, buildBaseline, serializeBaseline, missingCases, partialReports, compareBaseline, deltaCases, coverage, evalTargets } from '../scripts/eval-baseline.mjs';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { readCaseMeta, mergeReports, buildBaseline, serializeBaseline, missingCases, partialReports, compareBaseline, deltaCases, coverage, evalTargets, loadCases } from '../scripts/eval-baseline.mjs';
 
 let pass = 0;
 const fails = [];
@@ -118,6 +120,46 @@ ok(drop.failed.includes('a') && drop.rerun.includes('a'), 'AC6.3: exit 2 kèm da
 // AC6.5: khác claudeVersion hoặc model chỉ cảnh báo, không đổi kết quả cổng.
 const warn = compareBaseline(gateBase, [report(newRun(3, 2, 3).cases, { claudeVersion: '9.9.9', model: 'khac' })], []);
 ok(warn.exitCode === 0 && warn.warnings.length === 2, `AC6.5: khác phiên bản và model → 2 cảnh báo, exit 0 (thấy ${warn.warnings.length}, exit ${warn.exitCode})`);
+
+// --cases: cổng chỉ xét case trong danh sách; case trong danh sách mà vắng ở report vẫn là thiếu.
+const sub = compareBaseline(gateBase, [newRun(3, 2, null)], [], ['a', 'b']);
+ok(sub.exitCode === 0 && sub.missing.length === 0 && sub.sum.baseline === 5 && sub.sum.current === 5, `--cases: case ngoài danh sách không bị báo thiếu và không cộng tổng (thấy ${JSON.stringify(sub)})`);
+const gone = compareBaseline(gateBase, [newRun(3, null, 3)], [], ['a', 'b']);
+ok(gone.exitCode === 2 && gone.missing.includes('b') && gone.rerun.includes('b'), '--cases: case trong danh sách vắng ở report → exit 2, nằm trong thiếu và chạy lại');
+ok(compareBaseline(gateBase, [newRun(3, 2, 0)], [], ['a', 'b']).exitCode === 0, '--cases: case ngoài danh sách trượt trong report không ảnh hưởng cổng');
+ok(compareBaseline(gateBase, [newRun(3, 2, null)], [], ['a', 'a', 'b']).sum.baseline === 5, '--cases: tên lặp chỉ tính một lần');
+for (const [bad, why] of [['zzz', 'tên không có trong mốc'], ['lin', 'case not_run'], ['toString', 'tên trùng thuộc tính Object']]) {
+  let msg = '';
+  try { compareBaseline(gateBase, [newRun(3, 2, 3)], [], ['a', bad]); } catch (e) { msg = e.message; }
+  ok(msg.includes(bad), `--cases: ${why} → lỗi nêu tên (thấy "${msg}")`);
+}
+
+// File danh sách: lỗi nào cũng phải ném, nếu không danh sách rỗng hoặc sai khoá làm cổng đạt giả. CLI đổi lỗi thành exit 3.
+const lc = fs.mkdtempSync(path.join(os.tmpdir(), 'ebc-'));
+try {
+  const put = (name, body) => { const f = path.join(lc, name); fs.writeFileSync(f, typeof body === 'string' ? body : JSON.stringify(body)); return f; };
+  ok(JSON.stringify(loadCases(put('ok.json', { backend: ['a', 'a', 'b'] }), 'backend')) === '["a","b"]', 'loadCases: trả mảng tên của plugin, bỏ tên lặp');
+  const badFiles = [
+    ['file không tồn tại', path.join(lc, 'khong-co.json')], ['không phải JSON', put('x.json', '{')], ['thiếu khoá plugin', put('k.json', { core: ['a'] })],
+    ['mảng rỗng', put('e.json', { backend: [] })], ['phần tử không phải chuỗi', put('n.json', { backend: ['a', 1] })], ['giá trị không phải mảng', put('s.json', { backend: 'a' })], ['JSON là null', put('z.json', 'null')],
+  ];
+  for (const [why, file] of badFiles) {
+    let threw = false;
+    try { loadCases(file, 'backend'); } catch { threw = true; }
+    ok(threw, `loadCases: ${why} → ném lỗi`);
+  }
+
+  // CLI trên mốc thật: lấy một case measured của backend để test không phụ thuộc tên case cụ thể.
+  const script = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'scripts', 'eval-baseline.mjs');
+  const real = JSON.parse(fs.readFileSync(path.resolve(path.dirname(script), '..', 'evals', 'baseline', 'backend.json'), 'utf8'));
+  const name = Object.keys(real.cases).find((n) => real.cases[n].status === 'measured');
+  const from = put('r.json', report([kase(name, T(3), T(0))]));
+  const cli = (file) => spawnSync(process.execPath, [script, 'compare', '--plugin', 'backend', '--cases', file, '--from', from], { encoding: 'utf8' });
+  ok(cli(put('one.json', { backend: [name] })).status === 0, 'CLI --cases: danh sách một case đạt → exit 0');
+  const unknown = cli(put('u.json', { backend: [name, 'khong-co-case-nay'] }));
+  ok(unknown.status === 3 && unknown.stderr.includes('khong-co-case-nay'), `CLI --cases: tên lạ → exit 3 nêu tên (exit ${unknown.status})`);
+  ok(cli(path.join(lc, 'khong-co.json')).status === 3, 'CLI --cases: file không đọc được → exit 3');
+} finally { fs.rmSync(lc, { recursive: true, force: true }); }
 
 // AC3.1: delta liệt kê case with − without ≥ 2, không có thì exit 1.
 ok(deltaCases(bl).exitCode === 0 && deltaCases(bl).cases.includes('a') && !deltaCases(bl).cases.includes('b'), 'AC3.1: delta liệt kê case a (3 − 1 ≥ 2), exit 0');
