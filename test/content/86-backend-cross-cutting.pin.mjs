@@ -2044,10 +2044,10 @@ export default async function run({ ok, ctx }) {
     ok(/toString\(\)\s*\{[\s\S]*apiKey\s*=\s*\*{3}/.test(props),
       'AC7.1: PROPS ghi đè toString che apiKey (apiKey=***), không in giá trị bí mật');
     const pySet = block(cfg, 'PY-SETTINGS');
-    ok(/from pydantic import[^\n]*SecretStr/.test(pySet) && /api_key:\s*SecretStr/.test(pySet) && /\[Unverified\]/.test(cfg.split('\n').find((l) => /SecretStr/.test(l) && !l.includes('api_key:')) ?? ''),
+    ok(/from pydantic import[^\n]*SecretStr/.test(pySet) && /api_key:\s*SecretStr/.test(pySet) && /\[Unverified\]/.test(cfg.split('\n').find((l) => /SecretStr/.test(l) && !/\bapi_key:/.test(l) && !/^\s*(from|import)\b/.test(l)) ?? ''),
       'AC7.2: PY-SETTINGS dùng SecretStr cho api_key và câu về SecretStr có [Unverified]');
     const dec = block(feign, 'FEIGN-DECODER');
-    ok(/URI\.create\([^)]*\.url\(\)\)\.getPath\(\)/.test(dec) && !/url\.substring|url\.split|query/i.test(dec.replace(/\/\/.*$/gm, '')),
+    ok(/URI\.create\([^\n;]*\.url\(\)\)\.getPath\(\)/.test(dec) && !/url\.substring|url\.split|query/i.test(dec.replace(/\/\/.*$/gm, '')),
       'AC7.3: FEIGN-DECODER lấy đoạn path bằng URI.create(...).getPath(), không cắt chuỗi URL hay đưa query vào message');
     ok(/connectTimeout/.test(feign) && /readTimeout/.test(feign) && /\*Properties[^\n]*(connectTimeout|readTimeout)|(connectTimeout|readTimeout)[^\n]*\*Properties/.test(feign) && /\[Unverified\][^\n]*(Timeout|timeout)/.test(feign),
       'AC7.3: Feign nêu timeout mặc định connectTimeout/readTimeout trong *Properties kèm câu [Unverified]');
