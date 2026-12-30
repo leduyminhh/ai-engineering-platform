@@ -161,6 +161,8 @@ try {
   const unknown = cli(put('u.json', { backend: [name, 'khong-co-case-nay'] }));
   ok(unknown.status === 3 && unknown.stderr.includes('khong-co-case-nay'), `CLI --cases: tên lạ → exit 3 nêu tên (exit ${unknown.status})`);
   ok(cli(path.join(lc, 'khong-co.json')).status === 3, 'CLI --cases: file không đọc được → exit 3');
+  const twice = spawnSync(process.execPath, [script, 'compare', '--plugin', 'backend', '--cases', path.join(lc, 'one.json'), '--cases', path.join(lc, 'one.json'), '--from', from], { encoding: 'utf8' });
+  ok(twice.status === 3 && twice.stderr.includes('--cases'), `CLI --cases: truyền hai lần → exit 3, không để file sau ghi đè lặng lẽ (exit ${twice.status})`);
 } finally { fs.rmSync(lc, { recursive: true, force: true }); }
 
 // AC3.1: delta liệt kê case with − without ≥ 2, không có thì exit 1.
