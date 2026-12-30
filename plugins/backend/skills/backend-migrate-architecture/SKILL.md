@@ -12,10 +12,9 @@ sharedAssets: templates/architecture, templates/structure
 
 Recipe tái tổ chức mã nguồn của một BACKEND project ĐÃ TỒN TẠI sang một kiểu kiến trúc
 đích trong bộ chuẩn — GIỮ NGUYÊN hành vi nghiệp vụ, chỉ đổi cách phân tầng/ranh giới phụ
-thuộc. Gọi độc lập trên project đã có mã nguồn (đã hoặc chưa chạy `backend-init`); bước quét
-dùng subagent `Explore` khi môi trường có, không có thì session chính tự quét. Project chưa có
-mã nguồn nghiệp vụ thì không migrate: dừng và chuyển sang `backend-init` (bước 2b).
-KHÔNG tách microservice, KHÔNG đổi logic nghiệp vụ.
+thuộc. Chạy độc lập trên project đã có mã nguồn (đã/chưa chạy `backend-init`); bước quét dùng
+subagent `Explore` khi có, không thì session chính tự quét. Chưa có mã nguồn nghiệp vụ thì dừng,
+chuyển sang `backend-init` (bước 2b). KHÔNG tách microservice, KHÔNG đổi logic nghiệp vụ.
 
 ## Tiền đề
 - Project có mã nguồn thật + VCS sạch có kiểm soát. **Baseline XANH** (bước 1, G1).
@@ -155,10 +154,9 @@ THỰC SỰ thành hình (không chỉ "đúng thư mục"):
 - **Java/Spring:** thêm test ArchUnit theo `structure/rules/java-spring/`, chọn file theo kiểu đích
   (`onion-ddd` → `OnionArchitectureTest.java`, `hexagonal-ddd` → `HexagonalArchitectureTest.java`,
   `hexagonal-cqrs` → `CqrsArchitectureTest.java`, `clean` → `CleanArchitectureTest.java`); chép thêm
-  `CrossCuttingArchitectureTest.java` từ `structure/rules/java-spring/` cùng file rule kiến trúc đích
-  (Lombok, cấu hình, exception theo key, `shared`); đổi `com.example` chỉ trong `package` và
-  `@AnalyzeClasses(packages = ...)` thành `basePackage` của `structure.json`, không sửa comment đầu file
-  rule (comment đã bỏ chuỗi `com.example`), chạy trong test suite — lõi không phụ
+  `CrossCuttingArchitectureTest.java` cùng file rule kiến trúc đích, chỉ đổi `com.example` trong
+  `package` và `@AnalyzeClasses` thành `basePackage` của `structure.json`, không sửa comment đầu file
+  rule (đã bỏ chuỗi này), chạy trong test suite — lõi không phụ
   thuộc tầng ngoài (Clean: `entity`/`usecase` không phụ thuộc `adapter`/`framework`), adapter chỉ
   phụ thuộc port...
 - **Python:** thêm contract import-linter theo `structure/rules/python/`, chọn theo kiểu đích
@@ -167,7 +165,7 @@ THỰC SỰ thành hình (không chỉ "đúng thư mục"):
   `basePackage`), chạy `lint-imports`.
 
 Bảng đầy đủ kiểu → file rule: `backend-init`, `references/new-project-structure.md`.
-Cạnh test kiến trúc, chạy `node structure/structure-tool.mjs check-placement project-knowledge/structure.json --root .` (không `--since`, toàn cây; exit 0 là đạt, exit 1 là vi phạm; exit 2 là lỗi cấu hình như không tìm thấy thư mục nguồn: nêu lý do và dừng, không tính là đỏ kiến trúc; chạy cả với `layered`). Trước khi bàn giao, chép `structure/structure-tool.mjs` thành `tools/structure-tool.mjs` (file đã có thì không đè, hỏi trước; bản chép để CI và vòng task gọi một đường dẫn ổn định, chỉ dùng cho `check-placement`, `check-structure`, `markdown`) và nêu cho người dùng thêm hai lệnh G-A (`check-placement` ở trên) và G-B (`mvn test -Dtest='*ArchitectureTest' "-Dsurefire.failIfNoSpecifiedTests=false"` hoặc `lint-imports`) vào `## Lệnh kiểm` của `project-knowledge/quality-bar.md`; skill không ghi file đó.
+Cạnh test kiến trúc, chạy `node structure/structure-tool.mjs check-placement project-knowledge/structure.json --root .` (không `--since`; exit 0 đạt, 1 vi phạm, 2 lỗi cấu hình như thiếu thư mục nguồn: nêu lý do và dừng, không tính đỏ kiến trúc; chạy cả với `layered`). Trước khi bàn giao, chép `structure/structure-tool.mjs` thành `tools/structure-tool.mjs` (không đè, hỏi trước; dùng cho `check-placement`, `check-structure`, `markdown`), nêu người dùng thêm hai lệnh G-A (như trên) và G-B (`mvn test -Dtest='*ArchitectureTest' "-Dsurefire.failIfNoSpecifiedTests=false"` hoặc `lint-imports`) vào `## Lệnh kiểm` của `project-knowledge/quality-bar.md`; skill không ghi file đó.
 Đỏ (còn vi phạm) → kiến trúc CHƯA thành hình, quay lại bước 7 sửa, cũng tối đa 3 vòng mỗi lô
 rồi dừng và báo. Test/contract này ở lại repo làm gate thường trực. Kiểu đích `layered` chưa có
 rule ở `structure/rules/`: ghi `not_run` kèm lý do và hỏi người dùng có muốn viết rule tay không.
