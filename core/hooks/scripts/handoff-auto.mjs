@@ -33,18 +33,33 @@ export function contextFromTail(text) {
   return null;
 }
 
-function newestOpenLedger(deps, runs, maxAgeMs) {
+// Quy ước tên nhánh → request (và part) của phiên; null khi nhánh không gắn với request nào.
+function branchScope(branch) {
+  const wt = String(branch).match(/^worktree-(.+)-p(\d{2})$/);
+  const [, kind, name] = String(branch).match(/^(feature|fix|bugfix)\/(.+)$/) ?? [];
+  if (!wt && !kind) return null;
+  const slugs = wt ? [wt[1]] : kind === 'feature' ? [name] : [name, `fix-${name}`];
+  return {
+    request: (req) => slugs.includes(req.match(/^\d{4}-\d{2}-\d{2}-(.+)$/)?.[1]),
+    part: (part) => !wt || part === wt[2] || part.startsWith(`${wt[2]}-`),
+  };
+}
+
+function newestOpenLedger(deps, runs, maxAgeMs, git) {
   const found = [];
   const now = deps.now();
   let budget = MAX_LEDGERS;
   let reqs = [];
   // .aip có nhưng chưa có runs/ nghĩa là chưa có ledger nào.
   try { reqs = deps.readdir(runs).map(String).sort().reverse(); } catch (e) { if (e?.code === 'ENOENT' || e?.code === 'ENOTDIR') return null; throw e; }
-  for (const req of reqs) {
+  const scope = reqs.length ? branchScope(git().branch) : null;
+  if (!scope) return null;
+  // Lọc theo nhánh trước khi trừ budget: ledger của phiên khác không được đẩy ledger khớp ra ngoài.
+  for (const req of reqs.filter(scope.request)) {
     if (budget <= 0) break;
     let parts = [];
     try { parts = deps.readdir(path.join(runs, req)).map(String); } catch (e) { if (e?.code === 'ENOENT' || e?.code === 'ENOTDIR') continue; throw e; }
-    for (const part of parts) {
+    for (const part of parts.filter(scope.part)) {
       if (budget <= 0) break;
       // File lẻ trong thư mục request (handoff.md, status.html) không phải thư mục part.
       if (part.includes('.')) continue;
@@ -82,11 +97,13 @@ export function handoffAuto(input, deps) {
 
     const maxAgeMs = (Number.isFinite(cfg.handoffMaxAgeHours) ? cfg.handoffMaxAgeHours : DEFAULT_MAX_AGE_HOURS) * HOUR_MS;
     const hint = `Context ~${tokens} token (ngưỡng ${threshold}).`;
-    const noLedger = { systemMessage: `${hint} Chưa có request dở trong .aip/runs để dựng bản nháp: chạy \`aip handoff\` để tạo bản nháp bàn giao rồi cân nhắc mở phiên mới.` };
+    const noLedger = { systemMessage: `${hint} Không có request dở nào khớp nhánh hiện tại để dựng bản nháp: chạy \`aip handoff --request <yyyy-mm-dd>-<slug>\` (tên thư mục trong .aip/runs) rồi cân nhắc mở phiên mới.` };
     const aip = path.join(deps.main, '.aip');
     const runs = path.join(aip, 'runs');
     if (!deps.exists(aip)) { deps.marker.set(mark); return noLedger; }
-    const ledger = newestOpenLedger(deps, runs, maxAgeMs);
+    let gitInfo;
+    const git = () => (gitInfo ??= deps.git());
+    const ledger = newestOpenLedger(deps, runs, maxAgeMs, git);
     if (!ledger) { deps.marker.set(mark); return noLedger; }
 
     const target = path.join(runs, ledger.req, 'handoff.md');
@@ -101,7 +118,7 @@ export function handoffAuto(input, deps) {
         ledger: `.aip/runs/${ledger.req}/${ledger.part}/progress.md`,
       },
       ledgerTail: ledger.text,
-      git: deps.git(),
+      git: git(),
     });
     const kept = deps.write(target, draft, 'wx', stale);
     deps.marker.set(mark);
@@ -136,7 +153,7 @@ function writeDraft(file, text, flag, stale) {
 
 const gitOut = (cwd, ...args) => execFileSync('git', ['-C', cwd, ...args], { encoding: 'utf8', timeout: 3000, stdio: ['ignore', 'pipe', 'ignore'], env: safeGitEnv() }).trim();
 
-// deps thật cho hook: chỉ gọi git khi sắp ghi bản nháp (qua deps.git), nên phiên dưới ngưỡng không tốn lần spawn nào.
+// deps thật cho hook: git chỉ chạy qua deps.git sau khi context chạm ngưỡng, nên phiên dưới ngưỡng không tốn lần spawn nào.
 export function makeHandoffDeps(input, gate = resolveGate(path.resolve(input?.cwd || '.'), { globalFile: globalGateFile() })) {
   const cwd = path.resolve(input?.cwd || '.');
   return {

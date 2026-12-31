@@ -39,6 +39,8 @@ const EVENT_FORMATS = [
   [/^\s*plan:/i, /^Plan: complete$/, 'Plan: complete'],
   [/^\s*part:/i, /^Part: complete(?: [0-9a-f]{7,40})?$/, 'Part: complete [<hash>]'],
   [/^\s*part \d/i, /^Part \d{2}\S*: (?:merged|verified)(?: [0-9a-f]{7,40})?$/, 'Part <nn>[-<slug>]: <merged|verified> [<hash>]'],
+  // --minors lọc theo tiền tố "minor (deferred):": dòng có nhãn, số task hay in đậm đứng trước sẽ mất khỏi review cuối.
+  [/^[\s*_>#-]*(?:(?:\[[^\]]*\]|task \d+(?:\s*[:—–-])?)[\s*_]*)*minor\s*\(?deferred\b/i, /^minor \(deferred\):\s+\S/, 'minor (deferred): <nội dung>'],
 ];
 
 // ctx = { tdd, kind } của task trong plan; thiếu ctx thì chỉ kiểm định dạng như trước.
@@ -47,6 +49,8 @@ export function validateLine(line, ctx) {
   // Đối số nhiều dòng được kiểm từng dòng: một dòng hợp lệ không được che dòng inline thiếu evidence.
   for (const l of line.split(LINE_SPLIT)) {
     if (l.length > MAX_LINE) return `dòng ledger dài quá ${MAX_LINE} ký tự`;
+    // Cờ đọc đã rẽ nhánh ở main, nên tới đây "--…" là cờ gõ sai.
+    if (l.startsWith('--')) return 'dòng ledger không được mở đầu bằng "--" (cờ đọc: --rulings, --minors, --incidents, đứng một mình)';
     const fmt = EVENT_FORMATS.find(([prefix]) => prefix.test(l));
     if (fmt && !fmt[1].test(l)) return `dòng ledger sai định dạng, cần "${fmt[2]}"`;
     let evidence = l;

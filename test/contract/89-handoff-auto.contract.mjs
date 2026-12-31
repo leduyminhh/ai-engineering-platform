@@ -19,9 +19,10 @@ export default async function run({ ok, ctx }) {
   const HOUR = 3600000;
   const MAIN = path.resolve('ha-main');
   const RUNS = path.join(MAIN, '.aip', 'runs');
-  const GIT = { branch: 'worktree-x-p01', head: 'deadbeef', recent: ['deadbee msg'], dirtyCount: 0 };
+  // Nhánh mặc định khớp request REQ bên dưới: chỉ ledger của request khớp nhánh mới được dựng bản nháp.
+  const GIT = { branch: 'feature/demo', head: 'deadbeef', recent: ['deadbee msg'], dirtyCount: 0 };
   // files: { 'tương/đối/từ/main': { text, mtime } }; transcript: văn bản trả về từ readTail
-  const mk = ({ files = {}, cfg = {}, tail = transcript(300000), env = {}, boom = null, hasAip = true, marks = new Set() } = {}) => {
+  const mk = ({ files = {}, cfg = {}, tail = transcript(300000), env = {}, boom = null, hasAip = true, marks = new Set(), branch = GIT.branch } = {}) => {
     const abs = new Map(Object.entries(files).map(([k, v]) => [path.join(MAIN, k), v]));
     const calls = { write: [], readTail: [] };
     const guard = (name, fn) => (...a) => { if (boom === name) throw new Error('boom ' + name); return fn(...a); };
@@ -37,7 +38,7 @@ export default async function run({ ok, ctx }) {
       tmpdir: guard('tmpdir', () => 'T'),
       marker: { has: guard('has', (m) => marks.has(m)), set: guard('set', (m) => { marks.add(m); }) },
       write: guard('write', (p, text, flag) => { calls.write.push({ p, text, flag }); }),
-      git: guard('git', () => GIT),
+      git: guard('git', () => ({ ...GIT, branch })),
       now: guard('now', () => NOW),
       env,
     };
@@ -63,11 +64,12 @@ export default async function run({ ok, ctx }) {
   }
   // AC1.1: chọn ledger dở mới nhất, bỏ ledger đã xong
   {
-    const a = mk({ files: {
-      [ledgerOf('2026-12-16-old')]: { text: 'Task 1: start (base a)\n', mtime: NOW - 5000 },
+    // Cả bốn request cùng slug để đều khớp nhánh: thứ tự chọn chỉ còn phụ thuộc mtime và trạng thái xong.
+    const a = mk({ branch: 'feature/new', files: {
+      [ledgerOf('2026-12-16-new')]: { text: 'Task 1: start (base a)\n', mtime: NOW - 5000 },
       [ledgerOf('2026-12-17-new', '01-a')]: { text: 'Task 1: start (base a)\n', mtime: NOW - 100 },
-      [ledgerOf('2026-12-17-done')]: { text: 'Plan: complete\n', mtime: NOW - 10 },
-      [ledgerOf('2026-12-17-partdone', '01-a')]: { text: 'Part: complete abc\n', mtime: NOW - 5 },
+      [ledgerOf('2026-12-18-new')]: { text: 'Plan: complete\n', mtime: NOW - 10 },
+      [ledgerOf('2026-12-19-new', '01-a')]: { text: 'Part: complete abc\n', mtime: NOW - 5 },
     } });
     handoffAuto(stopInput(), a.deps);
     ok(a.calls.write.length === 1 && a.calls.write[0].p === path.join(RUNS, '2026-12-17-new', 'handoff.md'), 'AC1.1: chọn ledger dở có mtime mới nhất, bỏ Plan/Part complete');
@@ -149,6 +151,78 @@ export default async function run({ ok, ctx }) {
     ok(a.calls.readTail.length === 1 && a.calls.readTail[0][1] <= 524288 && a.calls.readTail[0][1] > 0, `AC1.7: readTail gọi một lần với ≤ 524288 byte (${JSON.stringify(a.calls.readTail.map((c) => c[1]))})`);
   }
 
+  // Sự cố 2026-12-30: bản nháp lấy ledger mới nhất của mọi request nên có thể mô tả việc của phiên khác.
+  {
+    const newer = { text: 'Task 9: start (base fff)\n', mtime: NOW - 10 };
+    const wrote = (a, req, part) => a.calls.write.length === 1
+      && a.calls.write[0].p === path.join(RUNS, req, 'handoff.md')
+      && a.calls.write[0].text.includes(ledgerOf(req, part));
+    const got = (a) => JSON.stringify(a.calls.write.map((w) => w.text.match(/\.aip\/runs\/\S+progress\.md/)?.[0]));
+    const run = (branch, files) => {
+      const a = mk({ branch, files });
+      const r = handoffAuto(stopInput(), a.deps);
+      return { ...a, r };
+    };
+
+    for (const [branch, want, other] of [
+      ['feature/demo', REQ, '2026-12-18-other'],
+      ['feature/demo', REQ, '2026-12-18-demo-extra'],
+      ['feature/demo', REQ, '2026-12-18-fix-demo'],
+      ['fix/demo', REQ, '2026-12-18-other'],
+      ['fix/demo', '2026-12-17-fix-demo', '2026-12-18-other'],
+      ['bugfix/demo', REQ, '2026-12-18-other'],
+      ['bugfix/demo', '2026-12-17-fix-demo', '2026-12-18-other'],
+    ]) {
+      const a = run(branch, { [ledgerOf(want)]: open, [ledgerOf(other)]: newer });
+      ok(wrote(a, want, 'root'), `Nhánh ${branch}: chọn ledger của ${want}, không lấy ${other} mới hơn (được ${got(a)})`);
+    }
+
+    const multi = run('feature/demo', {
+      [ledgerOf('2026-12-16-demo')]: { ...open, mtime: NOW - 9000 },
+      [ledgerOf(REQ, '01-a')]: { ...open, mtime: NOW - 5000 },
+      [ledgerOf(REQ, '02-b')]: { ...open, mtime: NOW - 500 },
+      [ledgerOf('2026-12-18-other')]: newer,
+    });
+    ok(wrote(multi, REQ, '02-b'), `Nhánh feature/demo: giữa các ledger khớp vẫn lấy mtime mới nhất (được ${got(multi)})`);
+
+    for (const part of ['01', '01-a']) {
+      const a = run('worktree-demo-p01', {
+        [ledgerOf(REQ, part)]: open,
+        [ledgerOf(REQ, '010-x')]: newer,
+        [ledgerOf(REQ, '02-b')]: newer,
+        [ledgerOf(REQ, 'root')]: newer,
+        [ledgerOf('2026-12-18-other', '01-a')]: newer,
+      });
+      ok(wrote(a, REQ, part), `Nhánh worktree-demo-p01: chỉ lấy part ${part} của ${REQ} (được ${got(a)})`);
+    }
+
+    // Cùng thông điệp và dấu phiên với đường "không có ledger dở".
+    const noLedgerMsg = handoffAuto(stopInput(), mk().deps)?.systemMessage;
+    ok(/nhánh/i.test(noLedgerMsg) && noLedgerMsg.includes('aip handoff') && noLedgerMsg.includes('--request'),
+      `Nhánh: thông điệp không có ledger khớp phải nói không request nào khớp nhánh hiện tại và chỉ aip handoff --request (được ${JSON.stringify(noLedgerMsg)})`);
+    for (const [branch, only] of [
+      ['feature/demo', ledgerOf('2026-12-17-demo-extra')],
+      ['worktree-demo-p01', ledgerOf(REQ, '02-b')],
+      ['worktree-demo-p01', ledgerOf(REQ, 'root')],
+      ['worktree-demo', ledgerOf(REQ)],
+      ['master', ledgerOf('2026-12-17-master')],
+      ['HEAD', ledgerOf('2026-12-17-HEAD')],
+      ['claude/demo', ledgerOf(REQ)],
+    ]) {
+      const a = run(branch, { [only]: open });
+      ok(a.calls.write.length === 0 && a.r?.systemMessage === noLedgerMsg && a.marks.has(path.join('T', 'aip-handoff-sid-1')),
+        `Nhánh ${branch} không khớp ${only}: không ghi, nhắc aip handoff và đặt dấu phiên (được ghi ${got(a)})`);
+    }
+
+    // Ledger không khớp không được tiêu ngân sách quét.
+    const others = Object.fromEntries(Array.from({ length: 12 }, (_, i) => [ledgerOf(`2027-01-${i + 10}-other`), newer]));
+    const far = run('feature/demo', { ...others, [ledgerOf()]: open });
+    ok(wrote(far, REQ, 'root'), `Nhánh feature/demo: 12 request khác đứng trước không đẩy ledger khớp ra khỏi ngân sách quét (được ${got(far)})`);
+    const parts = Object.fromEntries(Array.from({ length: 10 }, (_, i) => [ledgerOf(REQ, `${String(i + 1).padStart(2, '0')}-x`), newer]));
+    const last = run('worktree-demo-p11', { ...parts, [ledgerOf(REQ, '11-x')]: open });
+    ok(wrote(last, REQ, '11-x'), `Nhánh worktree-demo-p11: 10 part khác đứng trước không đẩy part 11 ra khỏi ngân sách quét (được ${got(last)})`);
+  }
+
   // AC1.12: entry PostToolUse chặn tần suất 30 giây bằng đồng hồ tiêm
   const postMod = await import(pathToFileURL(path.join(CORE_DIR, 'hooks', 'scripts', 'handoff-auto-post.mjs')).href);
   {
@@ -195,10 +269,11 @@ export default async function run({ ok, ctx }) {
     const env = { ...process.env };
     delete env.AIP_STOP_GATE;
     const cleanups = [];
-    const mkProj = (ledgers) => {
+    const mkProj = (ledgers, branch = 'feature/proc') => {
       const proj = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'aip-ha-')));
       cleanups.push(proj);
       git(proj, 'init', '-q');
+      git(proj, 'symbolic-ref', 'HEAD', `refs/heads/${branch}`);
       git(proj, 'config', 'user.name', 'aip-test');
       git(proj, 'config', 'user.email', 'aip-test@example.com');
       fs.writeFileSync(path.join(proj, 'README.md'), 'x\n');
@@ -256,7 +331,7 @@ export default async function run({ ok, ctx }) {
         && !fs.existsSync(path.join(proj2, '.aip', 'runs', REQ2, 'handoff.md')), 'AC1.6: transcript không tồn tại → stdout rỗng, không ghi');
 
       // Thông điệp ghép: handoff + evol-remind cùng một systemMessage
-      const proj3 = mkProj({ '2026-12-18-open/root': OPEN, '2026-12-17-finished/root': 'Task 1: complete (c)\nPlan: complete\n' });
+      const proj3 = mkProj({ '2026-12-18-open/root': OPEN, '2026-12-17-finished/root': 'Task 1: complete (c)\nPlan: complete\n' }, 'feature/open');
       const both = JSON.parse(exec('gate-stop.mjs', { hook_event_name: 'Stop', stop_hook_active: false, cwd: proj3, session_id: sidOf(), transcript_path: mkTranscript(300000) }));
       const msg = both?.systemMessage ?? '';
       ok(msg.includes('handoff.md') && msg.includes('evol.jsonl') && msg.indexOf('handoff.md') < msg.indexOf('evol.jsonl') && !('decision' in both), 'AC1.1: cả hai nguồn → một systemMessage ghép, handoff trước evol-remind');
