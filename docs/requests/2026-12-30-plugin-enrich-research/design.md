@@ -1,6 +1,6 @@
 # Thiết kế: làm giàu plugin backend, frontend, engineering theo 16 khoảng thiếu
 - Ngày: 2026-12-30
-- Trạng thái: in-progress — nhánh feature/plugin-enrich-research
+- Trạng thái: merged 14677373
 - Requirement: [requirement.md](requirement.md)
 
 ## Vấn đề và lý do
