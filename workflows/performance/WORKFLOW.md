@@ -49,7 +49,7 @@ Phạm vi có phía FE → đọc thêm `references/frontend.md`, mục Bước 
 
 - **Thực hiện:** session chính
 - **Đầu vào:** mô tả vấn đề hiệu năng
-- **Hành động:** chọn metric đo (latency/throughput/memory/…) và ngưỡng mục tiêu cần đạt.
+- **Hành động:** chọn metric đo (latency/throughput/memory/…) và ngưỡng mục tiêu.
 - **Ràng buộc:** không bắt đầu tối ưu khi chưa có metric + ngưỡng.
 - **Đầu ra:** metric + ngưỡng + điều kiện đo sơ bộ (local/test, endpoint/luồng, tải).
 - **Gate:** metric + ngưỡng + điều kiện đo.
@@ -92,19 +92,19 @@ Phạm vi có phía FE → đọc thêm `references/frontend.md`, mục Bước 
 ### Bước 6 — Benchmark & so sánh
 
 - **Thực hiện:** agent `backend-performance-analyst` ∥ agent `frontend-performance-analyst` (chế độ `measure`) — phía có đụng
-- **Đầu vào:** Bước 5 + script và bảng điều kiện đo của Bước 3
+- **Đầu vào:** Bước 5 + script và bảng điều kiện đo Bước 3
 - **Hành động:** ghi mốc `git status --porcelain`, dispatch; agent build + khởi chạy lại từ working tree, chạy lại đúng script + bảng điều kiện Bước 3 (≥ 3 lần), lập bảng baseline vs sau. Chi tiết → `references/benchmark.md`.
 - **Ràng buộc:** không đổi điều kiện đo so với Bước 3 và không so số đo khác điều kiện với baseline; FE không đo trên dev server.
 - **Đầu ra:** số đo sau + kết luận đạt/không đạt ngưỡng.
 - **Gate:** bảng baseline vs sau cùng điều kiện; đạt ngưỡng hoặc báo không đạt; độ lệch vượt P3 → không kết luận; script, bảng điều kiện Bước 3 và `assets-baseline.txt` không đổi (`git hash-object`).
-- **Khi fail:** không đạt ngưỡng → quay lại Bước 4 hoặc dừng theo người dùng; nhiễu vượt ngưỡng → đo lại tối đa 2 lần rồi `ask_user` hỏi người dùng; agent `blocked` + câu hỏi → hỏi người dùng, gọi lại; đổi điều kiện đo → quay lại Bước 3.
+- **Khi fail:** không đạt ngưỡng → quay lại Bước 4 hoặc dừng theo người dùng; nhiễu vượt ngưỡng → đo lại tối đa 2 lần rồi `ask_user`; agent `blocked` + câu hỏi → hỏi người dùng, gọi lại; đổi điều kiện đo → quay lại Bước 3.
 - **Evidence:** report agent + `git hash-object` hiện tại so với mốc Bước 3.
 
 ### Bước 7 — Review
 
 - **Thực hiện:** agent `backend-reviewer` ∥ agent `frontend-reviewer` (chỉ phía có đụng)
 - **Đầu vào:** Bước 5 + số đo Bước 6
-- **Hành động:** review thay đổi theo trục correctness/performance của phía tương ứng, trả finding.
+- **Hành động:** review thay đổi theo trục correctness/performance của phía đó, trả finding.
 - **Ràng buộc:** chỉ đọc, không tự sửa code.
 - **Đầu ra:** danh sách finding.
 - **Gate:** 0 finding blocker.
@@ -115,11 +115,11 @@ Phạm vi có phía FE → đọc thêm `references/frontend.md`, mục Bước 
 
 - **Thực hiện:** skill `git-workflow`, rồi skill `branch-finish`
 - **Đầu vào:** Bước 1–7
-- **Hành động:** trình commit message và diff cho người dùng duyệt. Commit xong, chạy full suite; xanh thì `branch-finish` "Kết thúc sau bugfix".
-- **Ràng buộc:** hỏi duyệt theo `ask-user.md`; không tự commit khi người dùng chưa duyệt diff, kể cả trên feature branch.
+- **Hành động:** trình commit message, diff cho người dùng duyệt. Commit xong, chạy full suite; xanh thì `branch-finish` "Kết thúc sau bugfix".
+- **Ràng buộc:** hỏi duyệt theo `ask-user.md`, kèm dòng `Ảnh hưởng spec` (`spec-impact.md` của `branch-finish`); không tự commit khi chưa duyệt diff, kể cả trên feature branch.
 - **Đầu ra:** commit đã tạo.
 - **Gate:** người dùng duyệt diff.
-- **Khi fail:** người dùng yêu cầu sửa thêm → quay lại bước người dùng chỉ định, không commit tạm; suite đỏ → quay lại Bước 5, tối đa 2 lần rồi hỏi.
+- **Khi fail:** người dùng yêu cầu sửa thêm → quay lại bước họ chỉ định, không commit tạm; suite đỏ → quay lại Bước 5, tối đa 2 lần rồi hỏi.
 - **Evidence:** hash commit + message; full suite + exit code.
 
 ## Checkpoint
@@ -147,7 +147,7 @@ Tình huống khác → `references/error-matrix.md`.
 - [ ] Baseline build/test đã đo, build xanh; metric + ngưỡng; baseline hiệu năng đo đúng điều kiện (≥ 3 lần, từng phía có đụng) — evidence: Bước 1–3
 - [ ] Bottleneck có evidence, người dùng xác nhận hướng; build/test xanh sau tối ưu — evidence: Bước 4–5
 - [ ] Số đo sau cùng điều kiện, đạt hoặc báo không đạt (từng phía); 0 finding `blocker` — evidence: Bước 6–7
-- [ ] Người dùng đã duyệt diff, commit đã tạo — evidence: Bước 8
+- [ ] Người dùng duyệt diff, commit đã tạo — evidence: Bước 8
 - [ ] Mọi gate có evidence `passed`; không có số đo trước/sau cùng điều kiện → không được `completed`
 
 ## Report cuối

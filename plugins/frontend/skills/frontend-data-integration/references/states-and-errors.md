@@ -52,3 +52,48 @@ nhất:
 
 Không mock `fetch`/`axios` thủ công; không kiểm cache React Query trực tiếp — kiểm qua thứ người dùng thấy.
 Handler msw đặt cạnh endpoint thật của slice; chi tiết mutation/optimistic ở `server-state-advanced.md`.
+
+## 4. Error boundary và lỗi tải chunk
+
+Trạng thái `error` ở mục 1 chỉ lo lỗi của request. Lỗi ném ra khi render cần **error boundary**, không có thì React gỡ
+cả UI ([react.dev](https://react.dev/reference/react/Component#catching-rendering-errors-with-an-error-boundary)).
+
+- **Đặt ở hai mức:** mức app (bọc router, chốt chặn cuối) và mức route (bọc từng route tải lười cùng `Suspense`) để
+  một màn hỏng không kéo theo khung và điều hướng. Đổi route thì boundary mức route phải xoá trạng thái lỗi.
+- **Dùng thứ project đã có:** thư viện boundary hoặc cơ chế lỗi theo route của router. Chưa có thì viết class component
+  với `static getDerivedStateFromError`; không tự thêm dependency.
+- **Fallback:** thông báo chung và nút tải lại trang, không hiện stack; ghi lỗi ở `componentDidCatch` sang công cụ giám
+  sát project đang dùng.
+- **Boundary không bắt** lỗi trong event handler, code bất đồng bộ (vd callback `setTimeout`), SSR và lỗi của chính nó;
+  các chỗ đó tự `try/catch` rồi đưa vào trạng thái lỗi. Ngoại lệ từ React 19: boundary bắt được lỗi trong hàm chạy bằng
+  `startTransition` của `useTransition`. React 18 thì vẫn tự `try/catch`: tài liệu
+  [18.react.dev](https://18.react.dev/reference/react/useTransition) ghi phần này mới có ở kênh canary.
+- **Route `lazy`:** `import()` reject thì `lazy` ném lý do tới boundary gần nhất và cache promise, nên reset boundary
+  không gọi lại `load` ([react.dev](https://react.dev/reference/react/lazy)). Nút thử lại cho lỗi chunk nên tải lại trang.
+
+### Lỗi tải chunk sau khi deploy
+
+Tab mở từ trước còn trỏ chunk cũ đã bị xoá. Vite bắn `vite:preloadError` trên `window` khi dynamic import thất bại;
+`event.payload` là lỗi gốc, gọi `event.preventDefault()` thì lỗi không được ném
+([vite.dev](https://vite.dev/guide/build#load-error-handling)). Tự tải lại trang tối đa **một lần**:
+
+```js
+// Đặt ở entry (main.tsx), trước khi render.
+window.addEventListener('vite:preloadError', () => {
+  if (!navigator.onLine) return; // reload lúc mất mạng là mất luôn app đang mở
+  try {
+    if (sessionStorage.getItem('chunk-reloaded')) return; // đã thử: để lỗi tới error boundary
+    sessionStorage.setItem('chunk-reloaded', '1');
+  } catch {
+    return; // không ghi được cờ thì không reload, tránh lặp
+  }
+  window.location.reload();
+});
+```
+
+- Mẫu không gọi `preventDefault()` để lỗi vẫn tới boundary.
+- Không xoá cờ lúc app khởi động: app lên được mà chunk của route vẫn thiếu thì thành vòng lặp reload. Đổi lại, mỗi tab
+  chỉ tự reload một lần; những lần sau người dùng bấm nút ở fallback.
+- Trước khi thêm vào project đang chạy, rà: đã có handler lỗi chunk hay service worker lo việc tải lại chưa; dữ liệu
+  đang nhập có mất khi reload không; HTML đã trả `Cache-Control: no-cache` chưa (Vite khuyến nghị, để không nhận lại
+  HTML cũ).

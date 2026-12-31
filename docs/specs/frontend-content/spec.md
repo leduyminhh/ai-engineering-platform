@@ -8,7 +8,7 @@ Gom các nội dung hướng dẫn làm giàu của plugin `frontend` (boundary 
 
 ## Phạm vi
 
-- Gồm: `frontend-init` cài boundary lint; form và validation phía client; auth, route guard, XSS/CSP; đối chiếu screenshot Figma, axe và visual regression; server-state nâng cao và map lỗi trường.
+- Gồm: `frontend-init` cài boundary lint; form và validation phía client; auth, route guard, XSS/CSP; đối chiếu screenshot Figma, axe và visual regression; server-state nâng cao và map lỗi trường; error boundary, biến môi trường và source map, a11y mức trang, hiệu năng render, state ở URL.
 - Không gồm: quét bảo mật sâu (`engineering-quality-gate`); quy ước đặt tên và cấu trúc skill (`skill-quality`); test e2e ngoài các hướng dẫn kiểm ảnh/a11y.
 
 ## Yêu cầu
@@ -18,6 +18,8 @@ Gom các nội dung hướng dẫn làm giàu của plugin `frontend` (boundary 
 - **frontend-content/R3** — Plugin có reference `security-and-auth.md` nêu chủ sở hữu auth/session theo kiến trúc, quy tắc lưu token, hành vi route guard và dấu hiệu XSS/CSP, kèm dấu hiệu review trong `review-dimensions.md`. Nguồn: [2026-12-30-frontend-enrich](../../requests/2026-12-30-frontend-enrich/design.md) (thêm)
 - **frontend-content/R4** — `frontend-e2e-testing`, `frontend-manual-check` và `fidelity-checklist.md` hướng dẫn đối chiếu screenshot với Figma, chạy axe khi có công cụ, dùng `toHaveScreenshot` cho visual regression và ghi `not_run`/`chưa kiểm` khi thiếu công cụ. Nguồn: [2026-12-30-frontend-enrich](../../requests/2026-12-30-frontend-enrich/design.md) (thêm)
 - **frontend-content/R5** — `frontend-data-integration` có reference server-state nâng cao: query key, `staleTime`/`gcTime`, invalidation, optimistic update kèm rollback, phân trang/infinite query/prefetch, cache gắn phiên và huỷ request, cách test bằng msw. Nguồn: [2026-12-30-frontend-enrich](../../requests/2026-12-30-frontend-enrich/design.md) (thêm)
+- **frontend-content/R6** — nội dung frontend nêu error boundary và lỗi tải chunk, biến `VITE_*` và source map, lint `react-hooks` và `jsx-a11y`, trạng thái lọc/tab/trang ở URL. Nguồn: [2026-12-30-plugin-enrich-research](../../requests/2026-12-30-plugin-enrich-research/design.md) (thêm)
+- **frontend-content/R7** — review và checklist frontend soát a11y mức trang theo WCAG 2.2, request waterfall, tải lười, component khai trong component và transition. Nguồn: [2026-12-30-plugin-enrich-research](../../requests/2026-12-30-plugin-enrich-research/design.md) (thêm)
 
 ## Lịch sử
 
@@ -28,3 +30,5 @@ Gom các nội dung hướng dẫn làm giàu của plugin `frontend` (boundary 
 | 2026-12-30 | [2026-12-30-frontend-enrich](../../requests/2026-12-30-frontend-enrich/design.md) | frontend-content/R3 | thêm |
 | 2026-12-30 | [2026-12-30-frontend-enrich](../../requests/2026-12-30-frontend-enrich/design.md) | frontend-content/R4 | thêm |
 | 2026-12-30 | [2026-12-30-frontend-enrich](../../requests/2026-12-30-frontend-enrich/design.md) | frontend-content/R5 | thêm |
+| 2026-12-30 | [2026-12-30-plugin-enrich-research](../../requests/2026-12-30-plugin-enrich-research/design.md) | frontend-content/R6 | thêm |
+| 2026-12-30 | [2026-12-30-plugin-enrich-research](../../requests/2026-12-30-plugin-enrich-research/design.md) | frontend-content/R7 | thêm |

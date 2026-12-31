@@ -28,6 +28,12 @@ thật của project (v4 hay v5) trước khi dùng tên API.
 
 ## 4. Phân trang, vô hạn và prefetch
 
+- Lọc, tab, trang, sắp xếp cần chia sẻ, bookmark hoặc quay lại bằng Back: đặt ở URL search params và lấy
+  `queryKey` từ đó (đọc, kiểm kiểu, đặt mặc định rồi đưa vào key). Không chép sang store hay `useState` để đồng bộ
+  hai chiều; store chỉ giữ trạng thái tạm. Không đưa token hay dữ liệu cá nhân lên URL.
+- React Router: `setSearchParams` mặc định thêm một mục lịch sử; ô tìm kiếm ghi URL theo từng phím thì truyền
+  `{ replace: true }` ([setter](https://api.reactrouter.com/v7/types/react-router.SetURLSearchParams.html),
+  [`NavigateOptions`](https://api.reactrouter.com/v7/interfaces/react-router.NavigateOptions.html)).
 - Danh sách phân trang thường: đưa số trang vào `queryKey`; giữ dữ liệu trang trước bằng `placeholderData`
   (v5) / `keepPreviousData` (v4) khi cần tránh nháy.
 - Cuộn vô hạn: `useInfiniteQuery` với `getNextPageParam` và key không chứa trang; không tự gộp mảng bằng state.

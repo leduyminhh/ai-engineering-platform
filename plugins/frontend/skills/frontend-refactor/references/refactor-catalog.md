@@ -2,7 +2,7 @@
 
 Tài liệu tham chiếu cho `frontend-refactor`. Dấu hiệu minh hoạ bằng React 18+ / TypeScript. Kiến trúc
 nền + chiều phụ thuộc + quy tắc đặt tầng/slice: blueprint `architecture/react-<feature-based|fsd|micro-frontend>.template.md`.
-Mỗi move dưới đây **giữ nguyên hành vi quan sát được từ phía người dùng**; đổi hành vi/UX là việc riêng
+Mỗi move dưới đây **giữ nguyên hành vi quan sát được từ phía người dùng**, trừ mục 10; đổi hành vi/UX là việc riêng
 của `frontend-implement`.
 
 Nguyên tắc chung cho MỌI move:
@@ -27,6 +27,8 @@ Nguyên tắc chung cho MỌI move:
 - 6. Trùng lặp component / style
 - 7. Re-render không cần / memoize
 - 8. Đổi tên / làm phẳng điều kiện trong JSX
+- 9. Component khai trong component
+- 10. Waterfall, route nặng, cập nhật không khẩn
 - Chống nợ mới khi refactor
 
 ## 1. Component quá lớn
@@ -106,6 +108,28 @@ Nguyên tắc chung cho MỌI move:
 - **Rủi ro / giữ hành vi:** rename phải cập nhật mọi nơi import (ưu tiên Rename của IDE); làm phẳng điều
   kiện phải giữ nguyên nhánh render cho mọi tổ hợp state (kể cả null/loading/empty). Đừng đổi nhánh mặc
   định lúc "dọn".
+
+## 9. Component khai trong component
+- **Dấu hiệu:** component trong component — `function Row()`, `const Row = () => …` hoặc `lazy(...)` nằm trong thân
+  component khác; component con mất state hoặc focus sau mỗi lần cha render.
+- **Move:** dời ra cấp module; biến đang đóng từ cha chuyển thành props
+  ([react.dev](https://react.dev/learn/your-first-component#nesting-and-organizing-components)).
+- **Rủi ro / giữ hành vi:** state con trước đây bị reset mỗi lần cha render, sau khi dời sẽ được giữ. Chỗ nào đang dựa
+  vào việc reset đó (dù vô tình) thì coi là đổi hành vi và tách thành bước riêng.
+
+## 10. Waterfall, route nặng, cập nhật không khẩn
+Khác các move trên, ba move này **đổi hành vi thấy được** (thời điểm phát request, trạng thái chờ, lúc UI cập nhật):
+không trộn vào lượt refactor giữ hành vi. Đo trước (tab Network, bundle, Profiler), nêu thay đổi và làm thành bước riêng
+sau khi người dùng duyệt.
+- **Request waterfall:** `await` nối tiếp các request độc lập → `Promise.all` hoặc khai query song song. Chỉ làm khi
+  request sau không cần kết quả hay điều kiện thành công của request trước (vd kiểm quyền); không áp cho mutation có
+  thứ tự. `Promise.all` reject ngay khi một request lỗi, nên giữ nguyên cách hiển thị lỗi từng phần.
+- **Route nặng không tải lười:** `lazy` khai ở cấp module, bọc `Suspense` và error boundary
+  ([states-and-errors.md](../../frontend-data-integration/references/states-and-errors.md) mục 4). Move này thêm trạng
+  thái chờ và một đường lỗi mới.
+- **Cập nhật không khẩn:** bọc bằng `startTransition` của `useTransition` (đổi tab, lọc danh sách lớn); UI cũ còn hiển
+  thị trong lúc pending. Không dùng cho state điều khiển ô nhập
+  ([react.dev](https://react.dev/reference/react/useTransition)).
 
 ## Chống nợ mới khi refactor
 - Không thêm trừu tượng "phòng xa" chưa có nhu cầu thật (YAGNI) — component/hook/context chỉ tách khi gỡ

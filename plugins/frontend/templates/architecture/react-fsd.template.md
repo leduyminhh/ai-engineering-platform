@@ -72,7 +72,7 @@ src/
 ├── widgets/                          # KHỐI UI ghép độc lập, tái dùng nhiều page (không phải 1 use case đơn)
 │   └── invoice-table/
 │       ├── ui/InvoiceTable.tsx
-│       ├── model/                    #   state riêng của widget (sort/paging) nếu có
+│       ├── model/                    #   state tạm của widget (hàng đang mở) nếu có
 │       └── index.ts
 │
 ├── features/                         # HÀNH ĐỘNG người dùng mang giá trị — MỖI feature = 1 use case
@@ -237,6 +237,7 @@ entities/
 | Server-state của thực thể (đọc list/detail) | `entities/<x>/api` | React Query `useQuery` |
 | Server-state của hành động (tạo/sửa) | `features/<x>/api` | React Query `useMutation` |
 | State nghiệp vụ / form | `features|entities/<x>/model` | store slice (Zustand) / react-hook-form |
+| Trạng thái lọc, tab, trang, sắp xếp cần chia sẻ, bookmark hoặc Back được | URL search params; đọc ở `pages/<x>` hoặc `model` của slice sở hữu UI | `useSearchParams` của router; store chỉ giữ trạng thái tạm |
 | UI-state cục bộ | trong `ui/` component | `useState` |
 | Hạ tầng dùng chung | `shared` | — (không giữ business state) |
 

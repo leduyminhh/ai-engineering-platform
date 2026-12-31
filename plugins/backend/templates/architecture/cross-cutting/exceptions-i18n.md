@@ -2,15 +2,17 @@
 
 Mọi exception nghiệp vụ mang một key và tham số, không mang câu chữ người đọc. Câu chữ chỉ sinh ở một chỗ, `ApiExceptionHandler`, theo locale của request. Ví dụ Java đã chạy trong spike Maven (JDK 21, target Java 17, Spring Boot 3.3.4; spike nằm trong repo aip, không đi kèm plugin): `ErrorMessageTest` 5 ca xanh qua MockMvc, `MessageKeysTest` 2 ca xanh (đọc bundle trực tiếp). Khối mã là bản rút gọn: bỏ import và comment; `HANDLER` gộp `statusOf` thành một dòng và bỏ handler của lỗi feign.
 
+## Lỗi validation và body hỏng
+
+- Cùng khuôn `{code, message, traceId}`: `code` là `common.request.invalid` (sai ràng buộc) hoặc `common.request.unreadable` (không đọc được body); lỗi theo trường nằm ở `errors[] {field, code, message}`.
+- Status giữ mặc định của framework (Spring 400, [FastAPI](https://fastapi.tiangolo.com/tutorial/handling-errors/) 422) trừ khi contract nói khác.
+- Java: chính `ApiExceptionHandler` kế thừa [`ResponseEntityExceptionHandler`](https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/web/servlet/mvc/method/annotation/ResponseEntityExceptionHandler.html) và override cho `MethodArgumentNotValidException`, `HandlerMethodValidationException`, `HttpMessageNotReadableException`; Python: handler cho `RequestValidationError`, `StarletteHTTPException`. `[Unverified]` Mẫu chưa chạy trong spike, xem `references/practices/error-responses.md` của skill `backend-implement`.
+
 ## Java
 
 ### Luồng ném, bắt, dịch
 
-1. Lõi ném exception kế thừa `KeyedException` kèm key và tham số: `new InvoiceNotDraftException("INV-9")`.
-2. `ApiExceptionHandler` (`@RestControllerAdvice` ở module web) bắt `KeyedException`.
-3. Handler gọi `MessageSource` với locale của request, trả body lỗi `{code, message, traceId}`: `code` là key, `message` là câu đã dịch.
-
-Handler là nơi duy nhất gọi `MessageSource`; lõi không biết locale. Key có dạng `<bc>.<aggregate>.<lý-do>`, chữ thường, lý do viết kebab (`billing.invoice.not-draft`). Key cũng là `code` trong body nên là một phần contract với client: đổi key là đổi contract.
+Lõi ném exception kế thừa `KeyedException` kèm key và tham số (`new InvoiceNotDraftException("INV-9")`). `ApiExceptionHandler` (`@RestControllerAdvice` ở module web) bắt, gọi `MessageSource` với locale của request và trả body lỗi `{code, message, traceId}`: `code` là key, `message` là câu đã dịch. Handler là nơi duy nhất gọi `MessageSource`; lõi không biết locale. Key có dạng `<bc>.<aggregate>.<lý-do>`, chữ thường, lý do viết kebab (`billing.invoice.not-draft`). Key cũng là `code` trong body nên là một phần contract với client: đổi key là đổi contract.
 
 ### KeyedException và enum key
 

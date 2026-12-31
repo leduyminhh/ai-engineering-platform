@@ -39,6 +39,22 @@ Nơi lỗi hay nấp trong React; đây là trục ưu tiên. Dấu hiệu:
 - **Memo hoá sai:** `useMemo`/`useCallback`/`React.memo` cho thứ rẻ (phức tạp vô ích) **hoặc** thiếu khi
   truyền callback/object mới mỗi render xuống child đã `memo` (memo vô hiệu); deps của `useMemo`/`useCallback`
   thiếu/thừa như effect.
+- **Error boundary:** thiếu error boundary ở mức app hoặc mức route (lỗi render làm trắng cả app), route `lazy` không
+  có boundary bao ngoài; trông chờ boundary bắt lỗi trong event handler hoặc code bất đồng bộ (nó không bắt, trừ hàm
+  chạy bằng `startTransition` của `useTransition` từ React 19; React 18 vẫn phải tự `try/catch` —
+  [react.dev](https://react.dev/reference/react/Component#catching-rendering-errors-with-an-error-boundary)); nghe
+  `vite:preloadError` rồi reload không giới hạn. Cách xử lý:
+  [states-and-errors.md](../../frontend-data-integration/references/states-and-errors.md) mục 4.
+- **Hiệu năng render và tải:**
+  - Request waterfall: `await` nối tiếp các request không phụ thuộc nhau, hoặc con chỉ bắt đầu fetch sau khi cha tải
+    xong dù không cần dữ liệu của cha.
+  - Route hoặc thư viện nặng không tải lười (`lazy`, `import()`).
+  - Định nghĩa component trong component (kể cả `lazy(...)` khai trong thân component): mỗi lần cha render là một
+    component mới nên state con bị reset
+    ([react.dev](https://react.dev/learn/your-first-component#nesting-and-organizing-components)).
+  - Cập nhật không khẩn làm khựng UI (đổi tab, lọc danh sách lớn) mà không dùng `useTransition`; dùng transition cho
+    state điều khiển ô nhập là sai ([react.dev](https://react.dev/reference/react/useTransition)).
+  - Waterfall, tải lười và transition chưa có số đo thì gắn suspected, tối đa `minor`.
 - **Loading / error / empty:** thiếu xử lý một trong ba trạng thái của dữ liệu async (chỉ vẽ khi có data →
   crash/nháy khi loading, nuốt lỗi khi fail, trống trơn khi rỗng); render khi `data` còn `undefined`.
 - **Server-state nâng cao:** `queryKey` thiếu tham số (bộ lọc/trang/`userId`) → cache trả dữ liệu sai; mutation
@@ -139,6 +155,20 @@ hình) ghi là suspected/cần kiểm.
 - **Tương phản & trạng thái:** chỉ dùng **màu** để truyền trạng thái (lỗi/thành công) không kèm text/icon;
   tương phản chữ/nền thấp (đối chiếu design-system — nếu không đo được thì suspected).
 - **ARIA đúng:** `aria-*` sai thuộc tính/giá trị, hoặc lạm dụng `role` che mất semantic gốc.
+- **Mức trang (WCAG 2.2),** khi diff chạm layout, route hoặc cả màn hình:
+  - Không có skip link tới nội dung chính, cũng không có cơ chế tương đương (landmark, heading) để bỏ qua khối lặp:
+    [2.4.1 (A)](https://www.w3.org/WAI/WCAG22/Understanding/bypass-blocks.html).
+  - `<title>` không mô tả trang hoặc không đổi theo route trong SPA:
+    [2.4.2 (A)](https://www.w3.org/WAI/WCAG22/Understanding/page-titled.html).
+  - Ở bề rộng 320 CSS px mất nội dung, chức năng hoặc phải cuộn hai chiều, trừ phần buộc phải bố cục hai chiều (vd
+    bảng dữ liệu): [1.4.10 (AA)](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html).
+  - Vùng chạm nhỏ hơn 24×24 CSS px mà không thuộc ngoại lệ (đủ giãn cách, có control tương đương, nằm trong câu chữ,
+    kích thước mặc định của trình duyệt, bắt buộc phải thế):
+    [2.5.8 (AA)](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html).
+  - Chuyển động do tương tác không tắt được, bỏ qua `prefers-reduced-motion` (trừ chuyển động thiết yếu cho chức năng
+    hoặc thông tin):
+    [2.3.3 (AAA)](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions.html); project chỉ nhắm AA thì
+    đây là gợi ý, không chặn.
 
 ## Trục 5 — Readability & naming
 

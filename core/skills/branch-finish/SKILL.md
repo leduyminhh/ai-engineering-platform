@@ -40,6 +40,7 @@ Chọn chế độ rồi đọc file của nó trước khi làm bước đầu 
 
 - [references/finish.md](references/finish.md): thứ tự bước, G3, merge local, trạng thái, ghi nhận.
 - [references/finish-multirepo.md](references/finish-multirepo.md): request nhiều repo.
+- [references/spec-impact.md](references/spec-impact.md): dòng `Ảnh hưởng spec` ở thẻ duyệt diff của workflow sửa lỗi; đọc trước commit sửa.
 - [references/verification.md](references/verification.md): bảng AC → code → test và kết luận trước G3.
 - [references/cleanup.md](references/cleanup.md): quét, chọn, archive phiên, gỡ worktree, xoá nhánh.
 - `scripts/scan.mjs`: quét chỉ đọc worktree và nhánh.

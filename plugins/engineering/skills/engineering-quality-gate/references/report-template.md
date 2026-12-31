@@ -114,6 +114,9 @@ Script không thấy finding đã bị file ignore ẩn khỏi report. Liệt k�
 | SCA (Black Duck/Trivy) | CVE-XXXX-NNNN | Critical/…/Low (CVSS x.x) | component@version → fixed x.y.z | A06 | dependency | CWE-1104 | Đã sửa (bump) / Hoãn |
 | Review | injection/authz/secret/… | Critical/…/Low | file:line + evidence | A0x | <họ control> | CWE-nnn | Đã sửa / Propose / Defer |
 
+Finding bảo mật ghi thêm ở cột Trạng thái kết luận xác minh (`xác nhận` / `bác bỏ` / `chưa kiểm được`) kèm lý do. `bác bỏ`
+không đưa vào mục FP đã loại: mục đó chỉ dành cho `--fp`.
+
 ## Đã sửa
 - <mô tả ngắn> — <file:line hoặc component@version> — verify: <build/test/lint/rescan xanh>
 - ...

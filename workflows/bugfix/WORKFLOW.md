@@ -83,7 +83,7 @@ Mỗi bước có đủ 8 trường. Bước kết thúc bằng checkpoint ngư�
 - **Ràng buộc:** không kết luận khi evidence chưa đủ khớp. Không có công cụ hỏi có lựa chọn → `status: blocked`, câu hỏi ở `next_actions`, không sửa code.
 - **Đầu ra:** root cause kèm evidence; **danh sách file/module được sửa**; cỡ nhỏ hay đủ (`references/small.md`); người dùng xác nhận.
 - **Gate:** nhân quả khớp evidence và lý do đỏ của test Bước 3; người dùng đồng ý; có danh sách file được sửa; không còn thay đổi thử.
-- **Khi fail:** người dùng không đồng ý root cause → quay lại Bước 4 hoặc xem lại giả thuyết; lý do đỏ của test Bước 3 lệch → quay lại Bước 3 sửa test.
+- **Khi fail:** người dùng không đồng ý root cause → quay lại Bước 4 hoặc xem lại giả thuyết; lý do đỏ của test Bước 3 lệch hoặc chọn sửa biến thể → quay lại Bước 3 sửa, thêm test.
 - **Evidence:** giả thuyết, evidence trích dẫn, danh sách file, xác nhận.
 
 ### Bước 6 — Fix tối thiểu

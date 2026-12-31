@@ -140,7 +140,7 @@ Tra cứu nhanh: mỗi thư mục trong cây trên đặt gì / không đặt g�
 | `features/<domain>/assets/` (tuỳ) | Ảnh/icon riêng của feature | Asset chỉ dùng trong đúng feature này | KHÔNG đặt asset dùng chung nhiều feature (hạ xuống `assets/` gốc shared) | Icon riêng cho màn hình invoices |
 | `features/<domain>/components/` | Presentational + container nhẹ của feature | Component thuần (props in/events out) + container gọi hook `api` rồi đổ props xuống presentational | KHÔNG gọi `fetch`/`axios` trực tiếp trong component (phải qua `api` + hook); không chứa logic gọi backend | `invoice-list.tsx`, `invoice-list-container.tsx`, `create-invoice-form.tsx` |
 | `features/<domain>/hooks/` | Logic/state cục bộ feature (bọc quanh hook `api` nếu cần) | Custom hook `use*` xử lý state/logic riêng feature | KHÔNG đặt component/JSX; KHÔNG gọi trực tiếp backend (phải qua `api/`, chỉ điều phối/bọc hook đã có) | `features/invoices/hooks/use-invoice-filters.ts` |
-| `features/<domain>/stores/` (tuỳ) | Client-state riêng feature | Store Zustand cho state UI cục bộ feature (bộ lọc, tab đang mở) | KHÔNG chứa server-state/cache API (việc của `api` + React Query); KHÔNG dùng cho state toàn cục (đó là `stores/` gốc) | `features/invoices/stores/invoice-ui.store.ts` |
+| `features/<domain>/stores/` (tuỳ) | Client-state riêng feature | Store Zustand cho state UI tạm của feature (panel đang mở, lựa chọn chưa áp dụng) | KHÔNG chứa server-state/cache API (việc của `api` + React Query); KHÔNG dùng cho state toàn cục (đó là `stores/` gốc); KHÔNG giữ trạng thái lọc/tab/trang cần chia sẻ (đặt ở URL search params) | `features/invoices/stores/invoice-ui.store.ts` |
 | `features/<domain>/types/` | Type/view-model của feature | Kiểu domain (view model) sau khi map từ DTO | KHÔNG đặt DTO backend thô (đó là `api/*.dto.ts`); KHÔNG đặt type dùng chung toàn app (đó là `types/` gốc) | `features/invoices/types/invoice.ts` (`Invoice`) |
 | `features/<domain>/utils/` (tuỳ) | Hàm thuần riêng feature | Hàm map DTO→VM, format domain (map ở đây, không ở component) | KHÔNG gọi API/side-effect; KHÔNG đặt hàm dùng chung nhiều feature (hạ xuống `utils/` gốc) | `features/invoices/utils/to-invoice.ts` |
 | `features/<domain>/index.ts` | Public API — cổng duy nhất feature mở ra ngoài | Re-export component/hook/type công khai cần dùng ngoài feature | KHÔNG export DTO/store nội bộ, hàm map, container; KHÔNG `export *` nguyên cây (phình bundle, phá tree-shaking) | `export { InvoiceList } from './components/invoice-list'; export { useInvoices } from './api/get-invoices';` |
@@ -208,7 +208,8 @@ từ `features` và `shared`."* Thêm luật cô lập: **`features/A` không im
 | Loại state | Ở đâu | Công cụ |
 |-----------|-------|---------|
 | Server-state (list/detail/cache/refetch/mutation) | `features/<x>/api` | **React Query** (`useQuery`/`useMutation`) — KHÔNG copy vào `useState` |
-| Client-state riêng feature (bộ lọc, tab đang mở của feature) | `features/<x>/stores` hoặc `hooks` | Zustand / `useReducer` |
+| Trạng thái lọc, tab, trang, sắp xếp cần chia sẻ, bookmark hoặc Back được | URL search params; hook ở `features/<x>/hooks` đọc và ghi | `useSearchParams` của router |
+| Client-state riêng feature (tạm: panel đang mở, lựa chọn chưa áp dụng) | `features/<x>/stores` hoặc `hooks` | Zustand / `useReducer` |
 | Client-state toàn cục (theme, sidebar, auth UI) | `stores/` (gốc, dùng chung) | Zustand/Context |
 | UI-state cục bộ (input, mở/đóng menu) | trong `features/<x>/components` | `useState`/`useReducer` |
 

@@ -28,12 +28,15 @@ Detail moved out of the `### Workflow defaults` section of the AI Engineering ba
   yet) is expected and W7 is skipped: never delete `**Files:**` or test entries to silence them. Re-run once
   the tests are written, and use `--strict` in CI only from then on.
 - `design.md` has a `## Ảnh hưởng spec` section: one line `- <capability>: thêm|đổi|bỏ R<n>` per affected
-  capability, or `Không ảnh hưởng: <reason>`. An older `docs/requests/_TEMPLATE/design.md` may lack it; add the
-  section by hand, since the validator warns (W10) when it is missing. W23 warns when the design says
+  capability, or `Không ảnh hưởng: <reason>`. Each `thêm`/`đổi` ID also carries its rule text on a line
+  `> <capability>/R<n> (thêm|đổi): <rule text>` below (never starting with `-` or `*`).
+  An older `docs/requests/_TEMPLATE/design.md` may lack the section; add it
+  by hand, since the validator warns (W10) when it is missing. W23 warns when the design says
   `Không ảnh hưởng` but the repo has no `docs/specs/<capability>/spec.md` at all (a README alone does not count): declare the capability or run `engineering-spec-backfill` (plugin `engineering`). W24 warns when a task marked `**Kind:** FE-UI` has no non-empty `**UI dùng:**` line (advisory only).
   W25 warns when `design.md` says `in-progress — nhánh <name>` (or `— PR nhánh <name>`) and HEAD is another branch whose committed `design.md` carries the same status line (merged by hand, status not updated). W26 warns when a linked ADR in `docs/decisions/` is still `Proposed` and the request is merged or W25 fires. W27 warns on working files in a request folder dated 2026-12-07 or later. All three are advisory (exit 0). W28 warns when a request with `Trạng thái: merged`, dated 2026-12-08 or later, has no `evol.jsonl`: run the self-review (`plan-execution/references/self-review.md`) or write a `measure` line with `skipped: true` (advisory only). W29 warns when such a merged request (dated 2026-12-08 or later) still has an item in `## Minor còn mở` that does not end with `(đã sửa <hash>)`: move it to `## Minor đã phân loại` or mark it fixed (`plan-execution/references/minor-triage.md`; advisory only).
 - Merge step: update `docs/specs/<capability>/spec.md` as the design's `## Ảnh hưởng spec` section says
-  (add, edit or strike through requirements `<capability>/R<n>`, add a row to the spec's history table; if you
+  (add, edit or strike through requirements `<capability>/R<n>`, wording taken from the design's `>` lines,
+  add a row to the spec's history table; if you
   created a new capability, also add it to `docs/specs/README.md`, the entry point: a capability table, a docs map
   and the `aip status --requests` command, never a table of open requests; template `specs-readme.template.md`), then run `check-request.mjs` (with
   `--base <ref>` in CI). Do this before finishing the branch (`plan-execution`).
