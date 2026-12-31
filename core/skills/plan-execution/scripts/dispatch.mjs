@@ -228,9 +228,13 @@ function briefCmd(dir, part, ci, session) {
   const request = path.basename(dir);
   const partNum = part.split('-')[0];
   // Tuyệt đối vì worker part đa repo có cwd ở gốc repo của part; ledger nằm ở repo chính kể cả khi cwd là worktree.
-  const runs = `${mainRootOf(repoRoot(dir, row.repo) || path.resolve(dir)).replace(/\\/g, '/')}/.aip/runs/${request}/${part}`;
-  const report = `${runs}/report.md`;
-  const ledger = `${runs}/progress.md`;
+  const top = repoRoot(dir, row.repo) || path.resolve(dir);
+  const runsIn = (root) => `${root.replace(/\\/g, '/')}/.aip/runs/${request}/${part}`;
+  const ledger = `${runsIn(mainRootOf(top))}/progress.md`;
+  // Report do worker Write, mà cô lập worktree của Claude Code chặn ghi sang checkout khác nên phải nằm ở nơi worker làm việc.
+  // Part tuần tự không có worktree nên bỏ qua worktree sót; part Song song chưa có worktree (phiên mở sẵn) thì chưa biết đường dẫn.
+  const work = row.group ? worktreeOf(top, partBranch(dir, part)) ?? '<gốc checkout của part>' : top;
+  const report = `${runsIn(work)}/report.md`;
   const docs = path.resolve(dir).replace(/\\/g, '/');
   const brief = [
     `# Brief part ${part}`,
@@ -246,6 +250,7 @@ function briefCmd(dir, part, ci, session) {
     '',
     '## Định dạng báo cáo',
     `- Ghi khối agent_result vào ${report} (status: completed | failed | blocked; blocked kèm questions).`,
+    '- Report nằm ở gốc checkout bạn được giao làm việc: tạo `.aip/.gitignore` chứa `*` ở đó nếu chưa có; không lách cô lập worktree bằng redirect của shell.',
     `- Trả đúng một dòng: aip-report v1 from=part-${partNum} status=<completed|blocked|failed> [hash=<sha>] [tests=<pass|fail|not_run>] [note="<≤120 ký tự>"].`,
     '- Không commit ngoài nhánh part; không sửa file ngoài "File được ghi".',
     '',
@@ -253,7 +258,7 @@ function briefCmd(dir, part, ci, session) {
     `- Plan của part: ${docs}/parts/${part}/plan.md`,
     `- Design: ${docs}/design.md`,
     '- Tài liệu request nằm ở checkout của phiên gốc: chỉ đọc design.md và plan.md, không sửa và không chép vào worktree của part.',
-    `- Ledger part: ${ledger}`,
+    `- Ledger part: ${ledger} (ghi bằng \`ledger.mjs\`, không Write/Edit)`,
     '',
     '## Task (nguyên văn)',
     ...sections.flatMap((s) => [s, '']),
@@ -325,7 +330,8 @@ function uncommittedFiles(top, head, requestDir) {
     files.push(entries[i].slice(3));
     if (/^R/.test(entries[i])) i++;
   }
-  return files.filter((f) => !under(f));
+  // .aip/ là workspace không bao giờ commit, và report của worker nằm đó khi part chạy trong worktree.
+  return files.filter((f) => !under(f) && !f.startsWith('.aip/'));
 }
 
 function consumeCmd(dir, part, report, base, line) {
