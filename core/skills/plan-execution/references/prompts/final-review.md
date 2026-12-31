@@ -49,7 +49,9 @@ Dạng lỗi phải thử (dạng nào diff chạm tới thì thử, kể cả k
 - đầu vào biên của logic mới: rỗng, một phần tử, đúng bằng ngưỡng, thiếu khoá;
 - lệnh phá huỷ do hướng dẫn mới đặt ra (xoá, `reset`, `--force`, ghi đè): chạy trên trạng thái nào thì mất dữ liệu;
 - dữ liệu đã xoá mềm (`deleted=1`): truy vấn, đếm, ràng buộc duy nhất mới có loại nó ra không;
-- thời điểm lấy mốc thời gian so với lời gọi ra ngoài: lấy trước hay sau lời gọi có làm lệch thứ tự, hạn hết hạn không.
+- thời điểm lấy mốc thời gian so với lời gọi ra ngoài: lấy trước hay sau lời gọi có làm lệch thứ tự, hạn hết hạn không;
+- văn bản hướng dẫn lệch với script kiểm nó: làm đúng theo chữ rồi chạy script đó, có bị từ chối hay lọt không;
+- quy tắc từ chối hoặc chặn mới: thử với ca hợp lệ gần giống, có bị chặn nhầm không.
 Finding làm sai một AC thì không hạ xuống `minor`, dù ca tái hiện hiếm.
 
 Trả khối agent_result: khoá bắt buộc `findings` và `ruling_review[]` (mục "Agent result" và "Khoá bỏ được" của contract); `declined_to_judge[]` ghi điều bỏ qua kèm lý do; `validation[]`, `remaining_risks[]`, `questions[]` khi có.
